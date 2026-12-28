@@ -309,9 +309,10 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** The server holds the tree of a run. An agent asks the
   server to spawn a child, and the server gives the task to a free
   worker on any machine.
-- **Idea.** The server has three layers: one for HTTP and WebSocket,
-  one that decides and one that reads and writes. Imports point down
-  only.
+- **Decided.** The server gets three layers. One takes HTTP and WebSocket in and
+  out. One decides and knows no HTTP, no SQL and no messaging. One
+  reads and writes and decides nothing. Imports point down only. The
+  first slice is built without the layers. They come after it.
 - **Idea.** Its API is a contract: a generated description is checked
   in and held to the code by a test. The web interface and a later
   editor extension use the same API.

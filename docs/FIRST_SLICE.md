@@ -68,6 +68,9 @@ models.
 - A login for the web interface and rights per worker.
 - Images for the server and the worker. Both run from the Python
   environment of the repository.
+- The three layers of the server. They are decided and come after the
+  slice. The slice keeps storage, messaging and the API in
+  sub-packages of their own, which the layers later take up.
 - Monitoring with Grafana and OpenTelemetry.
 - The text of a model piece by piece. The slice reports finished
   steps.

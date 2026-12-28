@@ -130,6 +130,10 @@ Decided 2026-12-28.
   is a request and reply over NATS, and the server answers it.
 - The server alone writes to PostgreSQL. The browser talks to the
   server alone.
+- The server gets three layers. One takes HTTP and WebSocket in and
+  out. One decides and knows no HTTP, no SQL and no messaging. One
+  reads and writes and decides nothing. Imports point down only. The
+  first slice is built without the layers. They come after it.
 - The web interface is written in TypeScript with React, on top of the
   API of the server. It shows results, messages and the history in real
   time.
