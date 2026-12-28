@@ -1,0 +1,30 @@
+# PostgreSQL for the tests. setup.sh starts it, down.sh removes it.
+
+name: agent-xt-test-database
+
+services:
+  database:
+    image: postgres:19.0-trixie
+    environment:
+      POSTGRES_USER: agent_xt_tests
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    ports:
+      - "127.0.0.1:45432:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      # The server that prepares the volume does not listen on TCP. This
+      # succeeds only when the real one runs.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=agent_xt_tests"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  data:
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password

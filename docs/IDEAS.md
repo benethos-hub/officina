@@ -316,11 +316,14 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** Its API is a contract: a generated description is checked
   in and held to the code by a test. The web interface and a later
   editor extension use the same API.
+- **Idea.** A command line tool for people, beside the web interface
+  and the editor extension. It uses the same API of the server.
 - **Idea.** The HTTP API of the server has several kinds of callers:
-  the web interface, a later editor extension and possibly others. It
-  tells roles apart, and each role has rights of its own. A caller
-  proves who it is, for example with a bearer token or through OAuth.
-  The first slice has neither roles nor a login.
+  the web interface, a command line tool, a later editor extension
+  and possibly others. It tells roles apart, and each role has rights
+  of its own. A caller proves who it is, for example with a bearer
+  token or through OAuth. The first slice has neither roles nor a
+  login.
 - **Idea.** Until an editor extension exists, the states of the code
   are viewed through the branches of the workers in Git.
 - **Idea.** Results that are not code are uploaded to the server:
