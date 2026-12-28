@@ -1,15 +1,20 @@
-"""The database that the tests of the server share."""
+"""The database and the connections that the tests of the server share."""
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from nats.aio.client import Client
+from nats.js.errors import NotFoundError
 
+from agent_xt_client.connection import WorkerConnection
+from agent_xt_client.connection import connect as connect_worker
 from agent_xt_common.events import (
     AgentFailed,
     AgentFailedData,
@@ -22,6 +27,8 @@ from agent_xt_common.events import (
     ModelRequestedData,
 )
 from agent_xt_common.texts import cut_text
+from agent_xt_server.messaging.connection import connect
+from agent_xt_server.messaging.stream import create_stream, stream_name
 from agent_xt_server.storage.database import Database
 from agent_xt_server.storage.revisions import upgrade
 
@@ -43,6 +50,35 @@ async def database(tables: str) -> AsyncIterator[Database]:
     database = Database(tables)
     yield database
     await database.close()
+
+
+@pytest.fixture
+async def nats_client(
+    nats_address: str, nats_server: tuple[str, str], subject_prefix: str
+) -> AsyncIterator[Client]:
+    """The connection of the server. The stream of the test goes at the end."""
+    async with connect(nats_address, *nats_server) as client:
+        yield client
+        with suppress(NotFoundError):
+            await client.jetstream().delete_stream(stream_name(subject_prefix))
+
+
+@pytest.fixture
+async def stream(nats_client: Client, subject_prefix: str) -> str:
+    """The name of the stream of the test."""
+    return await create_stream(
+        nats_client, subject_prefix, max_age=600, max_bytes=1024 * 1024
+    )
+
+
+@pytest.fixture
+async def worker(
+    nats_address: str, nats_worker: tuple[str, str], subject_prefix: str
+) -> AsyncIterator[WorkerConnection]:
+    async with connect_worker(
+        nats_address, *nats_worker, subject_prefix, timeout=2
+    ) as connection:
+        yield connection
 
 
 @pytest.fixture

@@ -69,6 +69,7 @@ source = { editable = "packages/server" }
 dependencies = [
     { name = "agent-xt-common" },
     { name = "alembic" },
+    { name = "nats-py" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "sqlalchemy", extra = ["asyncio"] },
@@ -78,6 +79,7 @@ dependencies = [
 requires-dist = [
     { name = "agent-xt-common", editable = "packages/common" },
     { name = "alembic", specifier = ">=1.20.1" },
+    { name = "nats-py", specifier = ">=2.17.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10" },

@@ -32,5 +32,8 @@ class Settings(BaseSettings):
     nats_user: str
     nats_password: SecretStr
     subject_prefix: Annotated[str, AfterValidator(_is_token)] = DEFAULT_PREFIX
+    # The stream of the events drops the oldest ones past these limits.
+    stream_max_age_hours: Annotated[int, Field(ge=1)] = 7 * 24
+    stream_max_bytes: Annotated[int, Field(ge=1024 * 1024)] = 1024 * 1024 * 1024
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400
