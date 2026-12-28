@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CONTAINERS = ROOT / "containers"
 COMPOSE_FILES = sorted(CONTAINERS.rglob("compose*.y*ml"))
 
-# A tag that begins with at least two numbers, such as 19.0-trixie.
-VERSIONED = re.compile(r"[^:]+(:\d+)?[^:]*:\d+\.\d+[\w.-]*(@sha256:[0-9a-f]{64})?")
+# A tag that begins with at least two numbers, such as 19.0-trixie or v1.2.3.
+VERSIONED = re.compile(r"[^:]+(:\d+)?[^:]*:v?\d+\.\d+[\w.-]*(@sha256:[0-9a-f]{64})?")
 
 each_compose_file = pytest.mark.parametrize(
     "file", COMPOSE_FILES, ids=lambda path: path.relative_to(ROOT).as_posix()

@@ -5,13 +5,14 @@ folders laid out by purpose.
 
 | Folder | What it holds |
 |---|---|
+| `development/gateway` | LiteLLM, the gateway to the language models, for a worker that runs from the repository |
 | `development/server` | PostgreSQL and NATS for a server that runs from the repository |
 | `test-database` | PostgreSQL for the tests |
 | `test-nats-server` | NATS with JetStream for the tests |
 
 - Every port is published on the loopback address only.
-- No password stands in a versioned file. A script named `setup.sh`
-  creates the passwords in a folder named `secrets` beside it. Git ignores
-  that folder.
+- No password and no key stands in a versioned file. A script named
+  `setup.sh` creates the passwords in a folder named `secrets` beside it.
+  Git ignores that folder. A key of a provider is entered there by hand.
 
 Containers run with Docker Compose first. Kubernetes comes later.

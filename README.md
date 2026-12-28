@@ -70,8 +70,9 @@ npm run dev --prefix packages/ui
 
 An agent needs a language model. Copy `.env.example` to `.env`, which Git
 ignores, and enter in the part of the worker what stands behind the name
-`default`. The file explains the two ways to reach a model. Then start a
-run in a third terminal:
+`default`. The file explains the two ways to reach a model. The folder
+[containers/development/gateway](containers/development/gateway/README.md)
+holds a gateway to the Claude API. Then start a run in a third terminal:
 
 ```
 uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents run --task "Read IDEAS.md and say what this project is about." --workdir docs --model default

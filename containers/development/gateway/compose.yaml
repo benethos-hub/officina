@@ -1,0 +1,39 @@
+# The model gateway LiteLLM for a worker that runs from the repository.
+# setup.sh starts it.
+
+name: agent-xt-development-gateway
+
+services:
+  gateway:
+    image: ghcr.io/berriai/litellm:v1.115.1
+    entrypoint: ["sh", "/etc/litellm/start.sh"]
+    command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+    environment:
+      # Fetch no lists and no news of LiteLLM. Requests to a model still go out.
+      LITELLM_OFFLINE_MODE: "true"
+      # No login through the web pages of LiteLLM.
+      DISABLE_ADMIN_UI: "True"
+    secrets:
+      - anthropic_api_key
+      - client_key
+    ports:
+      - "127.0.0.1:44000:4000"
+    volumes:
+      - ./config.yaml:/etc/litellm/config.yaml:ro
+      - ./start.sh:/etc/litellm/start.sh:ro
+    healthcheck:
+      # The image has neither wget nor curl. This address asks no model.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as r; r.urlopen('http://127.0.0.1:4000/health/readiness')"
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+secrets:
+  anthropic_api_key:
+    file: ./secrets/anthropic_api_key
+  client_key:
+    file: ./secrets/client_key
