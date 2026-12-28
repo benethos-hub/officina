@@ -156,12 +156,18 @@ The kinds of the slice:
 | `agent_started` | the agent begins | the type of the agent, the logical name of its model, the task |
 | `model_requested` | a request goes to the model | the number of the request within the run |
 | `model_responded` | the answer of the model is complete | its text, the names of the tools it calls, the tokens in and out |
-| `tool_called` | a tool starts | the name of the tool, its arguments |
-| `tool_returned` | a tool ends | the name of the tool, whether it worked, its result |
+| `tool_called` | a tool starts | the name of the tool, the id of the call, its arguments |
+| `tool_returned` | a tool ends | the name of the tool, the id of the call, whether it worked, its result |
 | `agent_finished` | the agent ends with a result | the result, the tokens and the requests of the whole run |
 | `agent_failed` | the agent ends with an error | the kind of the error, its message |
 
 - A text in an event is cut at a fixed length and marked as cut.
+- The id of the call pairs a result with its call, also when a model
+  calls the same tool twice in one answer.
+- A text holds no character that the storage cannot keep. The worker
+  replaces such a character before sending, and the server refuses
+  an event that carries one. Without this an event could never be
+  stored and would be delivered again and again.
 - An encoded event stays far below the limit of a message in NATS,
   which is 1 MB by default.
 
