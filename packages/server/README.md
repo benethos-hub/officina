@@ -25,6 +25,8 @@ it faces.
 - A decision that needs several writes opens one transaction of `data` and
   calls its reads and writes inside.
 
+The test `tests/test_layers.py` holds these rules.
+
 Three modules stand above the layers: `command` holds the command,
 `service` connects the parts to one process, and `settings` reads the
 settings from environment variables.
