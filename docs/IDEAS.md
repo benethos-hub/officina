@@ -7,8 +7,8 @@ repository.
 
 Each point carries its state:
 
-- **Decided.** Settled on the date of this file. Also listed in
-  CLAUDE.md.
+- **Decided.** Settled on the date of this file, or on the date the
+  point names. Also listed in CLAUDE.md.
 - **Idea.** Collected, not decided.
 - **Open.** A question without an answer yet.
 
@@ -45,7 +45,10 @@ index or a summary only, or was not checked against a source.
 - **Decided.** The agents are built on Pydantic AI.
 - **Decided.** Agents run on one machine or spread over several.
 - **Decided.** A run survives a restart.
-- **Open.** How far the system goes beyond code: taking in
+- **Idea.** The system goes beyond code. Conceivable results are
+  project plans, Word and Excel files, other files and graphics.
+  Roughly, it covers everything that can be managed digitally.
+- **Open.** What the work beyond code needs in detail: taking in
   requirements, estimating, tracking progress, documentation, test
   plans, acceptance and delivery.
 
@@ -119,11 +122,15 @@ Roles collected so far:
 - **Idea.** The product owner and the dispatcher could be one role at
   the start.
 - **Idea.** New use cases enter from outside, through the product
-  owner. An agent that notices a case nobody thought of reports it
-  upwards and does not build it. **Open:** whether agents report such
-  cases at all.
+  owner.
+- **Decided 2026-12-29.** For now an agent does not report use cases
+  nobody thought of. What rises is a question, to the level above or
+  to the models it consults.
 - **Idea.** A knowledge keeper is a role of its own, since its work
   spans runs and belongs to no single task.
+- **Idea.** A project manager could be the role that keeps the
+  knowledge of the project current, in place of a knowledge keeper.
+  **Open:** which of the two.
 - **Open.** The full list of roles, their names and the model of each.
 
 ## 4. Workflows
@@ -134,7 +141,9 @@ Roles collected so far:
 - **Idea.** The catalogue of workflows lives in the server. A workflow
   names agent types, their order, what runs in parallel, where a review
   loops back and where a person approves.
-- **Open.** What a workflow file looks like.
+- **Idea.** A workflow file is written like a prompt. It describes
+  the flow in text.
+- **Open.** What a workflow file looks like in detail.
 
 One flow as an example, not as the rule: the architect designs, the
 engineer cuts work packages, three workers build them in parallel, an
@@ -326,6 +335,8 @@ documentation calls each of them a filter, not a security boundary.
   login.
 - **Idea.** Until an editor extension exists, the states of the code
   are viewed through the branches of the workers in Git.
+- **Decided 2026-12-29.** Where results that are not code are stored
+  is a setting. The first two places are a disk and the server.
 - **Idea.** Results that are not code are uploaded to the server:
   documents, reports, logs. Their description is stored in PostgreSQL,
   the files in the file system of the server, behind an interface. The
@@ -380,11 +391,19 @@ Two ready solutions that need no access to the database from a worker:
 | Wait for a person without holding a worker | to be built | ready |
 | A tree over several workers | to be built | child workflows |
 | Operation | light, NATS is in the plan | a system of its own with its own database |
+| The route of a worker | NATS alone, as decided | a second connection, to Temporal **(to verify)** |
 | Limits | more to build | 2 MB per payload, strict rules for workflow code, fixed names of agents |
 
 The harness has a ready part for Temporal. The two overlap with each
 other and with the open question on tasks, so they are explored
 together.
+
+Pydantic AI 2.85.0 holds parts for saving a run with four systems:
+Temporal, DBOS, Prefect and Hatchet. Only their folders in the
+installed package were seen. How they work was not read. The NATS
+library in use knows a stream that works as a queue, a time limit
+for a confirmation and a limit for deliveries. These are the parts
+that hand out and redeliver a task.
 
 Other brokers were looked at. RabbitMQ is the mature choice for task
 queues and heavier to run. MQTT is a protocol for devices and lacks
@@ -422,8 +441,11 @@ What a gateway does, and who does it without one:
 - **Idea.** For workers on other machines and workers without a
   container, one central place keeps the keys of the providers: a
   gateway or the server.
-- **Open.** Which code may go to which model provider. A project with
-  sensitive code would allow local models only.
+- **Decided 2026-12-29.** For now nothing limits which code goes to
+  which model provider.
+- **Idea.** A set of rules says later which code may go to which
+  provider. A project with sensitive code would allow local models
+  only. **Open:** how such rules are written.
 
 Where embeddings could help: picking a workflow by similar earlier
 tasks, the memory of earlier runs and findings, search in the server,
@@ -502,6 +524,8 @@ is enough.
   file system, without capabilities, with ports on the loopback address
   and with memory limits.
 - **Open.** The final cut of the packages and their names.
+- **Decided 2026-12-29.** No order of building is set after the first
+  slice. The parts can be built in parallel.
 
 ## 16. Functions known from other coding agents
 
@@ -516,6 +540,10 @@ Accepted as a direction, not decided in detail.
 - **A strategy for compacting.** The session of an agent grows until
   it no longer fits. How it is compacted is an important point of
   the design and needs a strategy of its own, not only a function.
+  A rough course as an idea: the important parts go into the memory
+  first, then the session is compacted. A skill could define what
+  goes into the memory. Compacting starts by itself when the
+  session reaches a set share of the context.
 - **Plan mode.** Plan first, get the approval, then change.
 - **Undo.** Rewind files to an earlier step, and branch a run off from
   a step.
@@ -598,23 +626,23 @@ Read on 2026-12-28.
 
 ## 18. Open questions
 
-1. How far the system goes beyond code (section 1).
+1. What the work beyond code needs in detail (section 1).
 2. How tasks are handed to workers and taken up again: JetStream with a
    store for steps, or Temporal (section 11).
-3. What a workflow file looks like (section 4).
+3. What a workflow file looks like in detail (section 4).
 4. The registry of agent types: its fields, the roles and the model of
    each (section 3).
-5. Whether agents report use cases nobody thought of (section 3).
-6. Which levels and occasions get a consultation (section 6).
-7. How a worker without a container is secured (section 9).
-8. Who gets which token and for how long (section 9).
-9. Which code may go to which model provider (section 12).
-10. Where results that are not code are stored (section 10).
-11. Which role keeps the knowledge of the project current (section 3).
-12. The final cut of the packages and their names (section 15).
-13. The order of building after the first slice. No order is set. The
-    parts can be built in parallel.
-14. Which roles the API of the server knows, what each may do and how
-    a caller proves who it is (section 10).
-15. The strategy for compacting the session of an agent: when it
-    happens, what is kept and what is handed on before (section 16).
+5. Which levels and occasions get a consultation (section 6).
+6. How a worker without a container is secured (section 9).
+7. Who gets which token and for how long (section 9).
+8. How the rules are written that say which code may go to which
+   model provider (section 12).
+9. Which role keeps the knowledge of the project current: a project
+   manager or a knowledge keeper (section 3).
+10. The final cut of the packages and their names (section 15).
+11. Which roles the API of the server knows, what each may do and how
+    a caller proves who it is (section 10). This is decided when it is
+    needed.
+12. The strategy for compacting the session of an agent in detail: at
+    which share of the context it starts, what is kept and what goes
+    into the memory before (section 16).

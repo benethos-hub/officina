@@ -98,7 +98,7 @@ of the user interface and the command line.
 
 ## Decisions so far
 
-Decided 2026-12-28.
+Decided 2026-12-28, unless a section names another date.
 
 ### The agents
 
@@ -176,6 +176,17 @@ Decided 2026-12-28.
   before it moves to GitHub. Its history is replaced by a fresh initial
   commit at that point.
 - An extension for VS Code is a separate project and is not built here.
+
+### Decided 2026-12-29
+
+- For now an agent does not report use cases nobody thought of. What
+  rises is a question, to the level above or to the models it
+  consults.
+- Where results that are not code are stored is a setting. The first
+  two places are a disk and the server.
+- For now nothing limits which code goes to which model provider.
+- No order of building is set after the first slice. The parts can
+  be built in parallel.
 
 ## Not decided
 
