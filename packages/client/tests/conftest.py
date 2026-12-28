@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from uuid import uuid4
 
 import nats
 import pytest
 from nats.aio.client import Client
 
 from agent_xt_client.connection import WorkerConnection, connect
+from agent_xt_common.events import Event, ModelRequested, ModelRequestedData
+from agent_xt_common.subjects import all_events
 
 
 @pytest.fixture
@@ -33,3 +37,26 @@ async def server(
     )
     yield client
     await client.close()
+
+
+@pytest.fixture
+async def stream(server: Client, subject_prefix: str) -> AsyncIterator[str]:
+    """The name of a stream that stores the events of the test."""
+    name = f"EVENTS_{subject_prefix}"
+    await server.jetstream().add_stream(
+        name=name, subjects=[all_events(subject_prefix)]
+    )
+    yield name
+    await server.jetstream().delete_stream(name)
+
+
+@pytest.fixture
+def event() -> Event:
+    return ModelRequested(
+        id=uuid4(),
+        run_id=uuid4(),
+        agent_id=uuid4(),
+        seq=1,
+        time=datetime.now(UTC),
+        data=ModelRequestedData(request=1),
+    )

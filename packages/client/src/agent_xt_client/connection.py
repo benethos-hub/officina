@@ -16,9 +16,11 @@ from uuid import UUID
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
 from nats.errors import NoRespondersError
+from nats.js.api import Header
+from nats.js.errors import APIError, NoStreamResponseError
 
 from agent_xt_common import subjects
-from agent_xt_common.events import ContractError
+from agent_xt_common.events import ContractError, Event, event_to_bytes
 from agent_xt_common.requests import (
     OpenRun,
     RunOpened,
@@ -67,6 +69,30 @@ class WorkerConnection:
         if isinstance(answer, RunOpened):
             return answer.run_id
         raise RunRefusedError(f"The server opened no run: {answer.reason}")
+
+    async def report(self, event: Event) -> None:
+        """Hand an event to JetStream and wait until it is stored.
+
+        The message carries the id of the event. An event that is reported
+        again is stored once.
+        """
+        try:
+            await self._client.jetstream().publish(
+                subjects.events_of_agent(event.run_id, event.agent_id, self._prefix),
+                event_to_bytes(event),
+                timeout=self._timeout,
+                headers={Header.MSG_ID: str(event.id)},
+            )
+        except NoStreamResponseError:
+            raise ServerConnectionError("No stream stores the event.") from None
+        except APIError:
+            raise ServerConnectionError("The stream refused the event.") from None
+        except TimeoutError:
+            raise ServerConnectionError(
+                "The stream did not confirm the event in time."
+            ) from None
+        except NatsError as error:
+            raise _broken(error) from None
 
 
 def _broken(error: Exception) -> ServerConnectionError:
