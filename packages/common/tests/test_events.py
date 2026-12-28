@@ -61,9 +61,14 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 output_tokens=3,
             ),
         ),
-        ToolCalled(**_frame(), data=ToolCalledData(tool=name, arguments=cut)),
+        ToolCalled(
+            **_frame(), data=ToolCalledData(call_id="call-1", tool=name, arguments=cut)
+        ),
         ToolReturned(
-            **_frame(), data=ToolReturnedData(tool=name, succeeded=True, result=cut)
+            **_frame(),
+            data=ToolReturnedData(
+                call_id="call-1", tool=name, succeeded=True, result=cut
+            ),
         ),
         AgentFinished(
             **_frame(),
@@ -106,6 +111,19 @@ def test_the_message_the_refusals_start_from_is_valid() -> None:
 def test_a_message_that_breaks_the_contract_is_refused(fields: dict[str, Any]) -> None:
     with pytest.raises(ContractError):
         event_from_bytes(_changed(**fields))
+
+
+@pytest.mark.parametrize("event", _events()[3:5], ids=lambda event: event.kind)
+def test_a_tool_event_needs_the_id_of_the_call(event: Event) -> None:
+    message = json.loads(event_to_bytes(event))
+    assert message["data"]["call_id"] == "call-1"
+    for call_id in ("", "a" * 201, " a", "a\n", None):
+        message["data"]["call_id"] = call_id
+        with pytest.raises(ContractError):
+            event_from_bytes(json.dumps(message).encode())
+    del message["data"]["call_id"]
+    with pytest.raises(ContractError):
+        event_from_bytes(json.dumps(message).encode())
 
 
 @pytest.mark.parametrize("message", [b"", b"{", b"\xff", b"[]"])

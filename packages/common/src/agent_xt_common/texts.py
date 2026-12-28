@@ -29,8 +29,16 @@ def _sendable(text: str) -> str:
     return text
 
 
+def _without_outer_space(text: str) -> str:
+    if text != text.strip():
+        raise ValueError("the text begins or ends with white space")
+    return text
+
+
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
+# The id that a model gives something, such as a call of a tool.
+GivenId = Annotated[Name, Field(min_length=1), AfterValidator(_without_outer_space)]
 Names = Annotated[tuple[Name, ...], Field(max_length=MAX_NAMES)]
 
 

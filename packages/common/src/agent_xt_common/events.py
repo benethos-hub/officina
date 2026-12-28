@@ -20,7 +20,7 @@ from pydantic import (
     ValidationError,
 )
 
-from agent_xt_common.texts import Name, Names, Text
+from agent_xt_common.texts import GivenId, Name, Names, Text
 
 CONTRACT: Final = 1
 # The largest whole number that a browser holds exactly.
@@ -71,11 +71,13 @@ class ModelRespondedData(_Part):
 
 
 class ToolCalledData(_Part):
+    call_id: GivenId
     tool: Name
     arguments: Text
 
 
 class ToolReturnedData(_Part):
+    call_id: GivenId
     tool: Name
     succeeded: bool
     result: Text
