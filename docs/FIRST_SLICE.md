@@ -188,10 +188,17 @@ or failed.
   position. The id of an event is unique, and so is the triple of run,
   agent and number.
 - **Intake.** At its start the server creates the stream and the
-  consumer when they are missing. An event that breaks the contract or
-  names an unknown run is dropped for good and counted in a log line
-  that holds its id and no content. An event that cannot be stored is
-  not confirmed, so it comes again.
+  consumer when they are missing. It takes one event at a time, which
+  keeps the order. An event is dropped for good in four cases: it
+  breaks the contract, it names an unknown run, it carries a number
+  its agent used already, or its subject names another run or agent
+  than the event itself. A dropped event is counted in a log line that
+  holds its id and no content. An event that cannot be stored is not
+  confirmed, so it comes again.
+- **Requests.** The server answers a request only when the answer
+  goes to the prefix that workers use for their replies. A request
+  cannot direct an answer to the events or to the replies of the
+  server.
 - **HTTP.** The list of runs, one run, and the events of a run after a
   position.
 - **WebSocket.** One connection for changes to the list of runs. One
@@ -286,6 +293,13 @@ containers/
   not from the time.
 - **Large results.** A result that does not fit into a message has no
   way yet.
+- **One event at a time.** An event that cannot be stored holds back
+  the later events of every run. A storage that fails for good stops
+  the intake.
+- **A message the server never confirms.** The Python client of NATS
+  skips a message that carries a header named `Status`. A worker that
+  sets it on an event could hold up the intake **(to verify)**. This
+  was read in the source of the client and not tried.
 
 ## 12. Sources
 
