@@ -89,6 +89,32 @@ folders named `secrets` are there.
 
 The server has no login. It listens on the loopback address only.
 
+## What reaches other machines
+
+A running system is to reach only what its settings name: the model
+gateway or the provider of a model. Two parts would reach more by
+themselves, and the repository turns that off.
+
+- **Pydantic AI**, the framework of the agents, shows a banner at the
+  first run in a terminal. From the next run on it asks an address of
+  its maker once a day whether a newer version exists. The request
+  names the versions of Python and of its packages, the operating
+  system, the type of processor and the tool that installed it. This
+  was read in version 2.85.0. The command `agent-xt-agents` sets
+  `PYDANTIC_AI_NO_VERSION_CHECK` and `PYDANTIC_AI_NO_BANNER` at its
+  start, so neither happens.
+- **LiteLLM**, the model gateway, fetches lists of its own from the
+  network. Its container for development runs with
+  `LITELLM_OFFLINE_MODE`.
+
+The switch for Pydantic AI holds for that command alone. Another
+program on the same machine that uses Pydantic AI still makes the
+request. Set `PYDANTIC_AI_NO_VERSION_CHECK=1` for the user account to
+turn it off for every program. Pydantic AI also follows
+`DO_NOT_TRACK=1`.
+
+Installing with uv and npm reaches the registries of their packages.
+
 ## Checks
 
 ```
