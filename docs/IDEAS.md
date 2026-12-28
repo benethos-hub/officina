@@ -511,6 +511,9 @@ Accepted as a direction, not decided in detail.
   tree, detection of loops, and a stop that reaches the whole tree.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
+- **A strategy for compacting.** The session of an agent grows until
+  it no longer fits. How it is compacted is an important point of
+  the design and needs a strategy of its own, not only a function.
 - **Plan mode.** Plan first, get the approval, then change.
 - **Undo.** Rewind files to an earlier step, and branch a run off from
   a step.
@@ -611,3 +614,5 @@ Read on 2026-12-28.
     parts can be built in parallel.
 14. Which roles the API of the server knows, what each may do and how
     a caller proves who it is (section 10).
+15. The strategy for compacting the session of an agent: when it
+    happens, what is kept and what is handed on before (section 16).
