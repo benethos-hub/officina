@@ -5,10 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "agent-xt-client"
 version = "0.0.0"
-description = "A Python client of the API of the agent-xt server."
+description = "What a worker needs to reach the server of agent-xt over NATS."
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "agent-xt-common",
+    "nats-py>=2.17.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_xt_client"]

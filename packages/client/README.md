@@ -1,8 +1,12 @@
 # agent-xt-client
 
-A Python client of the API of the agent-xt server.
+What a worker needs to reach the server of agent-xt over NATS, a messaging
+system. A worker is the process that runs an agent.
 
 agent-xt is a system of AI agents that work together on IT projects. The
 [README of the repository](../../README.md) describes it.
 
-This package holds no code yet. Its name is a placeholder.
+The module `connection` opens the connection. Through it a worker opens a
+run.
+
+The name of the package is a placeholder.
