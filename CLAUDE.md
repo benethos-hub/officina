@@ -97,6 +97,10 @@ of the user interface and the command line.
   description anew, and `npm run types` in `packages/ui` the types.
 - `tests/test_layout.py` holds the layout. A new package is entered
   there and in the lists of the root `pyproject.toml`.
+- The server package has four folders for its three layers: `web` and
+  `intake` at the top, `domain` in the middle, `data` at the bottom.
+  `packages/server/tests/test_layers.py` holds the direction of the
+  imports. A new module belongs to one of the folders.
 
 ## Decisions so far
 
@@ -146,7 +150,8 @@ Decided 2026-12-28, unless a section names another date.
 - The server gets three layers. One takes HTTP and WebSocket in and
   out. One decides and knows no HTTP, no SQL and no messaging. One
   reads and writes and decides nothing. Imports point down only. The
-  first slice is built without the layers. They come after it.
+  first slice was built without the layers. They came with the second
+  slice.
 - The web interface is written in TypeScript with React, on top of the
   API of the server. It shows results, messages and the history in real
   time.
