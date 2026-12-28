@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -22,11 +23,17 @@ from agent_xt_common.texts import MAX_TEXT
 
 BuildModel = Callable[[str, Settings], Model]
 
+# Pydantic AI asks an address of its maker once a day whether a newer version
+# exists, and says so in a banner. The presence of a variable turns each off.
+_TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
+
 
 def main(
     arguments: Sequence[str] | None = None, build_model: BuildModel = model_for
 ) -> int:
     """Run the command and return its exit code."""
+    for variable in _TURNED_OFF:
+        os.environ.setdefault(variable, "1")
     parser = argparse.ArgumentParser(
         prog="agent-xt-agents", description="Start an agent that reports to the server."
     )

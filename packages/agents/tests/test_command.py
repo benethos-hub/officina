@@ -30,6 +30,7 @@ from agent_xt_server.settings import Settings as ServerSettings
 from agent_xt_server.storage.revisions import upgrade
 
 PREFIX = "AGENT_XT_WORKER_"
+TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
 MODELS = {"small": {"way": "gateway", "name": "small-model"}}
 Answer = Callable[[list[ModelMessage], AgentInfo], ModelResponse]
 
@@ -40,6 +41,10 @@ def variables(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in list(os.environ):
         if name.startswith(PREFIX):
             monkeypatch.delenv(name)
+    for name in TURNED_OFF:
+        # Set first, so that the end of the test removes what the command sets.
+        monkeypatch.setenv(name, "")
+        monkeypatch.delenv(name)
     monkeypatch.setenv(f"{PREFIX}NATS_ADDRESS", "nats://127.0.0.1:1")
     monkeypatch.setenv(f"{PREFIX}NATS_USER", "worker")
     monkeypatch.setenv(f"{PREFIX}NATS_PASSWORD", uuid4().hex)
@@ -242,3 +247,13 @@ def test_an_argument_that_does_not_fit_is_refused(
         main(line + arguments)
     assert end.value.code == 2
     assert reason in capsys.readouterr().err
+
+
+def test_the_command_turns_off_the_check_for_updates(
+    variables: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PYDANTIC_AI_NO_BANNER", "set before")
+    code = main(["run", "--task", "x", "--workdir", str(tmp_path), "--model", "none"])
+    assert code == 2
+    assert os.environ.get("PYDANTIC_AI_NO_VERSION_CHECK") == "1"
+    assert os.environ["PYDANTIC_AI_NO_BANNER"] == "set before"

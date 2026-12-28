@@ -10,6 +10,9 @@ agent-xt is a system of AI agents that work together on IT projects. The
 The command `agent-xt-agents run` starts one agent on a task. It prints the
 id of the run.
 
+The command turns off the banner of Pydantic AI and its daily check for
+updates, because a worker is to reach only what its settings name.
+
 | Module | What it holds |
 |---|---|
 | `command` | the command |
