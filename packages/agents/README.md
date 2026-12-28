@@ -11,6 +11,8 @@ agent-xt is a system of AI agents that work together on IT projects. The
 |---|---|
 | `settings` | the settings of a worker, read from environment variables |
 | `models` | turns the logical name of a model into a model |
+| `files` | reads a file of the working directory |
+| `agent` | the agent and its tool |
 
 A worker is the process that runs an agent.
 
