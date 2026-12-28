@@ -315,6 +315,10 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** Its API is a contract: a generated description is checked
   in and held to the code by a test. The web interface and a later
   editor extension use the same API.
+- **Idea.** The HTTP API of the server has several kinds of callers:
+  the web interface, a later editor extension and possibly others. It
+  tells roles apart, and each role has rights of its own. The first
+  slice has no roles.
 - **Idea.** Until an editor extension exists, the states of the code
   are viewed through the branches of the workers in Git.
 - **Idea.** Results that are not code are uploaded to the server:
@@ -339,8 +343,20 @@ each. An overview of many runs is the work of this project.
 ## 11. Messaging and task handling
 
 - **Decided.** NATS is part of the plan.
-- **Open.** How NATS and the server share the work: who talks to whom,
-  and where budgets and security checks take hold.
+- **Decided.** A worker reaches the system through NATS alone. Its
+  events go up on a subject, and JetStream keeps them until the server
+  has read them. Commands go down to it through NATS. A request that
+  needs an answer is a request and reply over NATS, and the server
+  answers it.
+- **Decided.** The server alone writes to PostgreSQL. The browser
+  talks to the server alone.
+- **Idea.** The server issues the rights of a worker in NATS for each
+  connection. NATS offers this as auth callout. Rights on JetStream
+  are hard to keep narrow, so a worker only publishes its events and
+  does not manage JetStream.
+- **Idea.** NATS checks the subject of a message and not its content.
+  Whatever costs money or widens the scope is a request to the server
+  or a call at the gateway, and is checked there.
 - **Idea.** Events go up, commands go down, and both are addressed by
   the path in the tree of agents.
 - **Idea.** The transport sits behind an interface of this project.
@@ -362,7 +378,8 @@ Two ready solutions that need no access to the database from a worker:
 | Limits | more to build | 2 MB per payload, strict rules for workflow code, fixed names of agents |
 
 The harness has a ready part for Temporal. The two overlap with each
-other and with the open question above, so they are explored together.
+other and with the open question on tasks, so they are explored
+together.
 
 Other brokers were looked at. RabbitMQ is the mature choice for task
 queues and heavier to run. MQTT is a protocol for devices and lacks
@@ -426,6 +443,9 @@ is enough.
 
 - **Decided.** Containers run with Docker Compose first. Kubernetes
   comes later.
+- **Decided.** The containers are described by Compose files, in
+  folders laid out by purpose: one per server the tests need, one for
+  development, and later one for the images and one for operation.
 - **Decided.** The repository is local for now. It gets no CI and no
   release to PyPI before it moves to GitHub.
 - **Idea.** A worker is one image that needs the address of its
@@ -569,19 +589,20 @@ Read on 2026-12-28.
 ## 18. Open questions
 
 1. How far the system goes beyond code (section 1).
-2. How NATS and the server share the work (section 11).
-3. How tasks are handed to workers and taken up again: JetStream with a
+2. How tasks are handed to workers and taken up again: JetStream with a
    store for steps, or Temporal (section 11).
-4. What a workflow file looks like (section 4).
-5. The registry of agent types: its fields, the roles and the model of
+3. What a workflow file looks like (section 4).
+4. The registry of agent types: its fields, the roles and the model of
    each (section 3).
-6. Whether agents report use cases nobody thought of (section 3).
-7. Which levels and occasions get a consultation (section 6).
-8. How a worker without a container is secured (section 9).
-9. Who gets which token and for how long (section 9).
-10. Which code may go to which model provider (section 12).
-11. Where results that are not code are stored (section 10).
-12. Which role keeps the knowledge of the project current (section 3).
-13. The final cut of the packages and their names (section 15).
-14. The smallest version that works from start to end, and the order of
-    building. No order is set. The parts can be built in parallel.
+5. Whether agents report use cases nobody thought of (section 3).
+6. Which levels and occasions get a consultation (section 6).
+7. How a worker without a container is secured (section 9).
+8. Who gets which token and for how long (section 9).
+9. Which code may go to which model provider (section 12).
+10. Where results that are not code are stored (section 10).
+11. Which role keeps the knowledge of the project current (section 3).
+12. The final cut of the packages and their names (section 15).
+13. The order of building after the first slice. No order is set. The
+    parts can be built in parallel.
+14. Which roles the API of the server knows and what each may do
+    (section 10).

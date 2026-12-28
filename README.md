@@ -7,6 +7,8 @@ and shows it.
 The project is in its planning stage. The repository holds its rough
 structure and no working code. [docs/IDEAS.md](docs/IDEAS.md) collects
 the ideas so far and says which of them are decided.
+[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md) describes the first version
+that is to work from start to end.
 
 ## Layout
 

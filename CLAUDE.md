@@ -13,7 +13,8 @@ structure: four empty Python packages, a folder for the web interface
 and the configuration of the tools. There is no working code yet. The
 decisions listed below are settled. Everything else is open. The ideas
 collected so far, with the state of each, are in
-[docs/IDEAS.md](docs/IDEAS.md).
+[docs/IDEAS.md](docs/IDEAS.md). The plan for the first code is in
+[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md).
 
 ## Golden rules
 
@@ -123,12 +124,25 @@ Decided 2026-12-28.
   written in Python and keeps its data in PostgreSQL.
 - A worker on another machine gets no direct access to the database.
 - NATS is part of the plan.
+- A worker reaches the system through NATS alone. Its events go up on
+  a subject, and JetStream keeps them until the server has read them.
+  Commands go down to it through NATS. A request that needs an answer
+  is a request and reply over NATS, and the server answers it.
+- The server alone writes to PostgreSQL. The browser talks to the
+  server alone.
 - The web interface is written in TypeScript with React, on top of the
   API of the server. It shows results, messages and the history in real
   time.
 - The server shows the domain: runs, agents and costs. Grafana shows
   the technical side, the server included.
 - Containers run with Docker Compose first. Kubernetes comes later.
+- The containers are described by Compose files, in folders laid out
+  by purpose: one per server the tests need, one for development, and
+  later one for the images and one for operation.
+- The first slice has four steps. One agent runs on the local machine
+  and works on a small task through the model gateway. It reports its
+  steps to the server. The server stores them in PostgreSQL. The web
+  interface shows them as they arrive.
 - A worker can also run without a container.
 
 ### The repository
@@ -150,8 +164,10 @@ Decided 2026-12-28.
 
 ## Not decided
 
-Everything that is not listed above is open. Among it: how NATS and the
-server share the work, how tasks are handed to workers and taken up
-again, how a worker without a container is secured, which roles the
-agents have, and what a workflow file looks like. Ask before building on
-any of it.
+Everything that is not listed above is open. Among it: how tasks are
+handed to workers and taken up again, how a worker without a container
+is secured, which roles the agents have, and what a workflow file looks
+like. Ask before building on any of it.
+
+The design in docs/FIRST_SLICE.md beyond its first section holds for
+the first slice. It is not a decision for the project.
