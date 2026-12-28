@@ -187,13 +187,16 @@ Decided 2026-12-28, unless a section names another date.
 - For now nothing limits which code goes to which model provider.
 - No order of building is set after the first slice. The parts can
   be built in parallel.
+- For now tasks are handed to workers and taken up again on
+  JetStream, with a store for steps of this project. This part is
+  enclosed, so that another solution can take its place.
 
 ## Not decided
 
-Everything that is not listed above is open. Among it: how tasks are
-handed to workers and taken up again, how a worker without a container
-is secured, which roles the agents have, and what a workflow file looks
-like. Ask before building on any of it.
+Everything that is not listed above is open. Among it: the details of
+how tasks are handed to workers and taken up again, how a worker
+without a container is secured, which roles the agents have, and what
+a workflow file looks like. Ask before building on any of it.
 
 The design in docs/FIRST_SLICE.md beyond its first section holds for
 the first slice. It is not a decision for the project.

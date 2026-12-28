@@ -379,8 +379,14 @@ each. An overview of many runs is the work of this project.
 - **Idea.** The text of a model as it arrives is not stored piece by
   piece. The finished step is stored, and the live stream runs beside
   it.
-- **Open.** How tasks are handed to workers, how a dead worker is
-  noticed and how a run is taken up again.
+- **Decided 2026-12-29.** For now tasks are handed to workers and
+  taken up again on JetStream, with a store for steps of this
+  project. This part is enclosed, so that another solution can
+  take its place.
+- **Idea.** A run is taken up again at the border of a step, not
+  in the middle of one.
+- **Open.** The details: how a task is handed out, how a dead
+  worker is noticed and how a run is taken up again.
 
 Two ready solutions that need no access to the database from a worker:
 
@@ -627,8 +633,9 @@ Read on 2026-12-28.
 ## 18. Open questions
 
 1. What the work beyond code needs in detail (section 1).
-2. How tasks are handed to workers and taken up again: JetStream with a
-   store for steps, or Temporal (section 11).
+2. The details of handing tasks to workers on JetStream: how a task
+   is handed out, how a dead worker is noticed and how a run is
+   taken up again (section 11).
 3. What a workflow file looks like in detail (section 4).
 4. The registry of agent types: its fields, the roles and the model of
    each (section 3).
