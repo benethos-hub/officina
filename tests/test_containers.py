@@ -64,6 +64,31 @@ def test_git_ignores_the_secrets(file: Path) -> None:
     assert ignored.returncode == 0
 
 
+def test_the_gateway_limits_what_is_spent() -> None:
+    folder = CONTAINERS / "development" / "gateway"
+    config = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
+    limit = config["litellm_settings"]
+    assert limit["max_budget"] == 30
+    # The count must not start again while the project runs.
+    assert limit["budget_duration"] == "3650d"
+    # LiteLLM keeps the count in a database only, and without one it warns
+    # and refuses nothing.
+    services = _services(folder / "compose.yaml")
+    assert "database" in services["gateway"]["depends_on"]
+    assert services["database"]["volumes"] == ["database:/var/lib/postgresql"]
+
+
+def test_the_gateway_knows_the_price_of_every_model() -> None:
+    config = CONTAINERS / "development" / "gateway" / "config.yaml"
+    models = yaml.safe_load(config.read_text(encoding="utf-8"))["model_list"]
+    known_to_the_image = {"anthropic/claude-haiku-5-5"}
+    for model in models:
+        settings = model["litellm_params"]
+        if settings["model"] not in known_to_the_image:
+            assert settings["input_cost_per_token"] > 0, model["model_name"]
+            assert settings["output_cost_per_token"] > 0, model["model_name"]
+
+
 def test_the_database_server_answers(postgres_url: str) -> None:
     with psycopg.connect(postgres_url) as connection:
         assert connection.info.server_version >= 190000

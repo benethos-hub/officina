@@ -1,5 +1,5 @@
-# The model gateway LiteLLM for a worker that runs from the repository.
-# setup.sh starts it.
+# The model gateway LiteLLM for a worker that runs from the repository, and
+# the database in which it keeps what has been spent. setup.sh starts both.
 
 name: agent-xt-development-gateway
 
@@ -20,14 +20,22 @@ services:
       LITELLM_LOCAL_POLICY_TEMPLATES: "true"
       # No login through the web pages of LiteLLM.
       DISABLE_ADMIN_UI: "True"
+      # Keep the tool that creates the tables from asking for a newer version.
+      CHECKPOINT_DISABLE: "1"
     secrets:
       - anthropic_api_key
+      - master_key
       - client_key
+      - database_password
+    depends_on:
+      database:
+        condition: service_healthy
     ports:
       - "127.0.0.1:44000:4000"
     volumes:
       - ./config.yaml:/etc/litellm/config.yaml:ro
       - ./start.sh:/etc/litellm/start.sh:ro
+      - ./add_client.py:/etc/litellm/add_client.py:ro
     healthcheck:
       # The image has neither wget nor curl. This address asks no model.
       test:
@@ -37,10 +45,35 @@ services:
         - "import urllib.request as r; r.urlopen('http://127.0.0.1:4000/health/readiness')"
       interval: 3s
       timeout: 5s
-      retries: 40
+      # The first start creates the tables.
+      retries: 80
+
+  database:
+    image: postgres:19.0-trixie
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+    secrets:
+      - database_password
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      # The server that prepares the volume does not listen on TCP. This
+      # succeeds only when the real one runs.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=litellm"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  database:
 
 secrets:
   anthropic_api_key:
     file: ./secrets/anthropic_api_key
+  master_key:
+    file: ./secrets/master_key
   client_key:
     file: ./secrets/client_key
+  database_password:
+    file: ./secrets/database_password

@@ -1,9 +1,13 @@
 # The model gateway for development
 
 [LiteLLM](https://docs.litellm.ai) between a worker of agent-xt and the
-Claude API. A worker is the process that runs an agent. The gateway offers
-one model under the name `sonnet`, which stands for `claude-sonnet-5-6`. It
-listens on the loopback address, port 44000, without TLS.
+Claude API. A worker is the process that runs an agent. The gateway listens
+on the loopback address, port 44000, without TLS. It offers two models:
+
+| Name | Model |
+|---|---|
+| `haiku` | `claude-haiku-5-5`, the cheaper one, which the examples use |
+| `sonnet` | `claude-sonnet-5-6` |
 
 Docker with Compose, `openssl` and a key of the Claude API are required.
 Enter the key in `containers/development/gateway/secrets/anthropic_api_key`,
@@ -14,8 +18,9 @@ gateway from the root of the repository:
 sh containers/development/gateway/setup.sh
 ```
 
-The script creates the key that clients of the gateway use and writes
-`secrets/worker.env`, which holds what a worker needs to reach the gateway.
+The script starts LiteLLM and a PostgreSQL of its own. It creates their keys
+and passwords and writes `secrets/worker.env`, which holds what a worker needs
+to reach the gateway.
 After a change of the key of the Claude API, call the script again.
 
 ## A run
@@ -33,7 +38,38 @@ uv run --env-file containers/development/gateway/secrets/worker.env --env-file c
 what stands behind the name `default`:
 
 ```
-{"default": {"way": "gateway", "name": "sonnet"}}
+{"default": {"way": "gateway", "name": "haiku"}}
+```
+
+## The spending limit
+
+The gateway refuses every request once 30 US dollars have been spent through
+it. LiteLLM counts in dollars, not in euros. The limit stands in `config.yaml`
+as `max_budget`. After a change of it, call `setup.sh` again.
+
+- The limit is for the whole time, not for a month. LiteLLM demands a time
+  after which the count starts again, and `budget_duration` sets ten years.
+- LiteLLM computes what a request cost from its tokens. The count can differ
+  from the bill of Anthropic. A limit in the account at Anthropic is the
+  safer one.
+- The image knows the price of `haiku`. The price of `sonnet` stands in
+  `config.yaml`, taken from the [prices of
+  Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) on
+  2026-12-29. A model without a price would not be counted.
+- The check happens before a request, and the cost is known after it. The
+  last request, and others that run at the same moment, can go past the limit.
+- The count is kept in the database of the gateway and survives a restart.
+  LiteLLM writes it about every 10 to 15 seconds. What was spent since the
+  last time is lost when the container is killed.
+- Without its database the gateway still answers for up to about a minute.
+  Then it refuses every request.
+
+This was tried with a stand-in for the Claude API. To start the count at zero,
+remove the database and set the gateway up again. The keys stay:
+
+```
+docker compose --project-directory containers/development/gateway down --volumes
+sh containers/development/gateway/setup.sh
 ```
 
 ## The version
@@ -73,13 +109,15 @@ was not measured.
 
 ## Notes
 
-- The key of the clients is the master key of LiteLLM. It may also change
-  the settings of the gateway. Keys with fewer rights need a database,
-  which this set-up does not have.
+- A worker has a key that may ask the models and nothing else. The master
+  key of LiteLLM may change the limit. It stays in `secrets/master_key`, and
+  no worker needs it.
+- The database holds the tokens and the cost of each request. The texts of
+  the requests and the answers are not in it.
 - LiteLLM reads the key of the Claude API from its environment.
   `start.sh` puts it there inside the container.
 
-Stop the gateway and keep the keys:
+Stop the gateway and keep the keys and the count:
 
 ```
 sh containers/development/gateway/down.sh

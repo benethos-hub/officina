@@ -9,24 +9,30 @@ if ! grep -q '[^[:space:]]' secrets/anthropic_api_key 2>/dev/null; then
     exit 1
 fi
 
-# The folder is closed to other users. Both keys are readable inside,
-# because the user of the container has another number.
+# The folder is closed to other users. The keys and the password are readable
+# inside, because the users of the containers have other numbers.
 chmod 700 secrets
-if [ ! -s secrets/client_key ]; then
-    echo "sk-$(openssl rand -hex 24)" > secrets/client_key
+for name in master client; do
+    if [ ! -s "secrets/${name}_key" ]; then
+        echo "sk-$(openssl rand -hex 24)" > "secrets/${name}_key"
+    fi
+done
+if [ ! -s secrets/database_password ]; then
+    openssl rand -hex 24 > secrets/database_password
 fi
-chmod 644 secrets/anthropic_api_key secrets/client_key
+chmod 644 secrets/*_key secrets/database_password
 
 # What a worker reads from its environment to reach the gateway.
 cat > secrets/worker.env <<END
 AGENT_XT_WORKER_GATEWAY_ADDRESS=http://127.0.0.1:44000
 AGENT_XT_WORKER_GATEWAY_KEY=$(cat secrets/client_key)
-AGENT_XT_WORKER_MODELS='{"default": {"way": "gateway", "name": "sonnet"}}'
+AGENT_XT_WORKER_MODELS='{"default": {"way": "gateway", "name": "haiku"}}'
 END
 chmod 600 secrets/worker.env
 
 # A new container reads the keys anew.
 docker compose up --detach --wait --force-recreate
+docker compose exec -T gateway python /etc/litellm/add_client.py
 
 echo "The gateway is ready. secrets/worker.env holds what a worker needs"
 echo "to reach it."

@@ -1,11 +1,31 @@
-# What the gateway offers. The keys come from the environment that start.sh
-# sets inside the container.
+# What the gateway offers and how much may be spent through it. The keys and
+# the address of the database come from the environment that start.sh sets
+# inside the container.
 
 model_list:
+  # The lists inside the image know the price of this model.
+  - model_name: haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  # They do not know this one. Without a price nothing would be counted. These
+  # are the prices of Anthropic in US dollars per token, read on 2026-12-29.
   - model_name: sonnet
     litellm_params:
       model: anthropic/claude-sonnet-5-6
       api_key: os.environ/ANTHROPIC_API_KEY
+      input_cost_per_token: 0.000002
+      output_cost_per_token: 0.00001
+      cache_creation_input_token_cost: 0.0000025
+      cache_creation_input_token_cost_above_1hr: 0.000004
+      cache_read_input_token_cost: 0.0000001
+
+litellm_settings:
+  # The limit for all requests together, in US dollars.
+  max_budget: 30
+  # LiteLLM demands a time after which the count starts again. These are ten
+  # years, so that the limit holds for the whole project.
+  budget_duration: 3650d
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
