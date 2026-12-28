@@ -383,6 +383,8 @@ each. An overview of many runs is the work of this project.
   taken up again on JetStream, with a store for steps of this
   project. This part is enclosed, so that another solution can
   take its place.
+- **Decided 2026-12-29.** The work on this part moves the worker's
+  side of the connection into the agents package (section 15).
 - **Idea.** A run is taken up again at the border of a step, not
   in the middle of one.
 - **Open.** The details: how a task is handed out, how a dead
@@ -504,9 +506,14 @@ is enough.
 - **Decided.** The repository starts with five packages: what all
   share, the server, a Python client of the server, the agents, and
   the web interface. This cut is provisional.
+- **Decided 2026-12-29.** The client package is the Python client of
+  the HTTP API of the server. It holds nothing else. Its present
+  content, the worker's side of the connection over NATS, moves into
+  the agents package. The move is part of the work on handing out
+  tasks.
 - **Idea.** The agents do not depend on the server package. They reach
-  the server through the client alone, so they run on another machine
-  without a change.
+  the server through one module alone, so they run on another machine
+  without a change. Today this module is the client package.
 - **Idea.** Each third-party library is imported in one module, or in
   one package for a framework. Pydantic AI is a framework of the agents
   package.

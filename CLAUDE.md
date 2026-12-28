@@ -190,6 +190,11 @@ Decided 2026-12-28, unless a section names another date.
 - For now tasks are handed to workers and taken up again on
   JetStream, with a store for steps of this project. This part is
   enclosed, so that another solution can take its place.
+- The client package is the Python client of the HTTP API of the
+  server. It holds nothing else.
+- The worker's side of the connection over NATS moves from the
+  client package into the agents package. The move is part of the
+  work on handing out tasks.
 
 ## Not decided
 
