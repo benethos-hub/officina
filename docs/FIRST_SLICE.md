@@ -246,6 +246,10 @@ one module or one sub-package of the server.
   directory and the logical name of a model.
 - **Tests.** A stand-in of Pydantic AI replaces the model. No test
   reaches a model or a gateway.
+- **No contact that nobody set up.** A worker reaches only what its
+  settings name. Pydantic AI shows a banner at the first run in a
+  terminal and then asks an address of its maker once a day whether a
+  newer version exists. The command of the worker turns both off.
 
 ## 9. The web interface
 
