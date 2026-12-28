@@ -1,0 +1,47 @@
+# PostgreSQL and NATS for a server that runs from the repository. setup.sh
+# starts them. Their data survives a restart.
+
+name: agent-xt-development-server
+
+services:
+  database:
+    image: postgres:19.0-trixie
+    environment:
+      POSTGRES_USER: agent_xt
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    ports:
+      - "127.0.0.1:45433:5432"
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      # The server that prepares the volume does not listen on TCP. This
+      # succeeds only when the real one runs.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=agent_xt"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+  nats:
+    image: nats:2.15.4-alpine
+    command: ["--config", "/etc/nats/nats.conf"]
+    ports:
+      - "127.0.0.1:44223:4222"
+    volumes:
+      - ./nats.conf:/etc/nats/nats.conf:ro
+      - ./secrets/passwords.conf:/etc/nats/passwords.conf:ro
+      - nats:/data
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8222/healthz"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  database:
+  nats:
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password

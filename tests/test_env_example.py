@@ -1,0 +1,52 @@
+"""The example lists every variable, holds no secret and is read as meant."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from pydantic_settings import BaseSettings
+
+from agent_xt_agents.settings import Settings as WorkerSettings
+from agent_xt_server.settings import Settings as ServerSettings
+
+EXAMPLE = Path(__file__).resolve().parent.parent / ".env.example"
+
+
+def _lines() -> list[str]:
+    lines = EXAMPLE.read_text(encoding="utf-8").splitlines()
+    return [line.removeprefix("# ") for line in lines if "AGENT_XT_" in line]
+
+
+def _variables(settings: type[BaseSettings]) -> set[str]:
+    prefix = settings.model_config.get("env_prefix", "")
+    return {f"{prefix}{field}".upper() for field in settings.model_fields}
+
+
+def test_the_example_lists_every_variable_once() -> None:
+    names = [line.split("=", 1)[0] for line in _lines()]
+    assert len(names) == len(set(names))
+    assert set(names) == _variables(ServerSettings) | _variables(WorkerSettings)
+
+
+def test_the_example_holds_no_secret() -> None:
+    values = dict(line.split("=", 1) for line in _lines())
+    for name, value in values.items():
+        if name.endswith(("_PASSWORD", "_KEY")):
+            assert value == "", name
+
+
+@pytest.mark.parametrize("settings", [ServerSettings, WorkerSettings])
+def test_the_example_is_valid_and_shows_the_defaults(
+    settings: type[BaseSettings], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    prefix = str(settings.model_config.get("env_prefix", ""))
+    for line in EXAMPLE.read_text(encoding="utf-8").splitlines():
+        name, _, value = line.removeprefix("# ").partition("=")
+        if not name.startswith(prefix):
+            continue
+        monkeypatch.setenv(name, value.strip("'"))
+        if line.startswith("# "):
+            field = settings.model_fields[name.removeprefix(prefix).lower()]
+            assert value == str(field.default), name
+    settings()

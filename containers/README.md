@@ -5,6 +5,7 @@ folders laid out by purpose.
 
 | Folder | What it holds |
 |---|---|
+| `development/server` | PostgreSQL and NATS for a server that runs from the repository |
 | `test-database` | PostgreSQL for the tests |
 | `test-nats-server` | NATS with JetStream for the tests |
 

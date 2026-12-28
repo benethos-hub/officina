@@ -4,11 +4,12 @@ agent-xt is planned as a system of AI agents that work together on IT
 projects. The agents can write code. A server collects what they report
 and shows it.
 
-The project is in its planning stage. The repository holds its rough
-structure and no working code. [docs/IDEAS.md](docs/IDEAS.md) collects
-the ideas so far and says which of them are decided.
-[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md) describes the first version
-that is to work from start to end.
+A first version works from start to end. One agent reads files to work on
+a small task and reports its steps. The server stores them in PostgreSQL,
+and the web interface shows them as they arrive.
+[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md) describes this version.
+[docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
+which of them are decided.
 
 ## Layout
 
@@ -46,6 +47,46 @@ a commit that carries a secret, a private address or a path of a
 machine. The second line creates the environment with the packages and
 the development tools. The third line installs the packages of the web
 interface.
+
+## Running it
+
+PostgreSQL and NATS, the messaging system between the server and the
+agents, run in containers. Docker with Compose and `openssl` are required.
+The first line starts both and creates their passwords. The second line
+creates the tables of the database, and the third starts the server.
+
+```
+sh containers/development/server/setup.sh
+uv run --env-file containers/development/server/secrets/server.env agent-xt-server migrate
+uv run --env-file containers/development/server/secrets/server.env agent-xt-server serve
+```
+
+The web interface runs in a second terminal. It is then at
+<http://127.0.0.1:5173>.
+
+```
+npm run dev --prefix packages/ui
+```
+
+An agent needs a language model. Copy `.env.example` to `.env`, which Git
+ignores, and enter in the part of the worker what stands behind the name
+`default`. The file explains the two ways to reach a model. Then start a
+run in a third terminal:
+
+```
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents run --task "Read IDEAS.md and say what this project is about." --workdir docs --model default
+```
+
+The second file holds the way to NATS and its password. It comes last, so
+its values replace the examples in `.env`. The command prints the id of
+the run, which then appears in the web interface.
+
+The agent can read every file below the folder after `--workdir`. What it
+reads goes to the model and to the server. Do not name a folder that holds
+passwords or keys. The root of this repository is one, once `.env` and the
+folders named `secrets` are there.
+
+The server has no login. It listens on the loopback address only.
 
 ## Checks
 
