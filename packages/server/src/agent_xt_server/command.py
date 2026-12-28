@@ -10,11 +10,11 @@ from collections.abc import Sequence
 
 from pydantic import ValidationError
 
-from agent_xt_server.messaging.connection import MessagingError
+from agent_xt_server.data.address import StorageError
+from agent_xt_server.data.connection import MessagingError
+from agent_xt_server.data.revisions import upgrade
 from agent_xt_server.service import serve
 from agent_xt_server.settings import Settings
-from agent_xt_server.storage.address import StorageError
-from agent_xt_server.storage.revisions import upgrade
 
 
 def main(arguments: Sequence[str] | None = None) -> int:

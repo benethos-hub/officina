@@ -8,7 +8,7 @@ import pytest
 from nats.aio.client import Client
 from nats.aio.msg import Msg
 
-from agent_xt_server.messaging.consumer import (
+from agent_xt_server.data.consumer import (
     Consumer,
     NoMessagesError,
     is_from_stream,

@@ -16,10 +16,10 @@ from agent_xt_common.requests import (
     request_to_bytes,
 )
 from agent_xt_common.subjects import open_run as open_run_subject
-from agent_xt_server.messaging.connection import MessagingError, connect
-from agent_xt_server.messaging.requests import answer_requests
-from agent_xt_server.messaging.stream import create_stream, stream_name
-from agent_xt_server.storage.database import Database
+from agent_xt_server.data.connection import MessagingError, connect
+from agent_xt_server.data.stream import create_stream, stream_name
+from agent_xt_server.domain.runs import Runs
+from agent_xt_server.intake.requests import answer_requests
 
 
 def test_the_stream_is_named_after_a_prefix_of_its_own() -> None:
@@ -45,12 +45,12 @@ async def test_a_second_start_leaves_the_stream_as_it_is(
 async def test_a_worker_opens_a_run_in_the_database(
     nats_client: Client,
     worker: WorkerConnection,
-    database: Database,
+    runs: Runs,
     subject_prefix: str,
 ) -> None:
-    await answer_requests(nats_client, subject_prefix, database.open_run)
+    await answer_requests(nats_client, subject_prefix, runs.open_run)
     run_id = await worker.open_run("Read a file.")
-    assert (await database.run(run_id)).task == "Read a file."
+    assert (await runs.run(run_id)).task == "Read a file."
 
 
 async def test_a_run_that_cannot_be_stored_is_refused(
@@ -68,10 +68,10 @@ async def test_a_broken_request_is_refused_without_its_content(
     nats_client: Client,
     nats_address: str,
     nats_worker: tuple[str, str],
-    database: Database,
+    runs: Runs,
     subject_prefix: str,
 ) -> None:
-    await answer_requests(nats_client, subject_prefix, database.open_run)
+    await answer_requests(nats_client, subject_prefix, runs.open_run)
     user, password = nats_worker
     bare = await nats.connect(nats_address, user=user, password=password)
     try:
@@ -83,7 +83,7 @@ async def test_a_broken_request_is_refused_without_its_content(
     answer = answer_from_bytes(message.data)
     assert isinstance(answer, RunRefused)
     assert "private" not in answer.reason
-    assert await database.runs() == []
+    assert await runs.runs() == []
 
 
 @pytest.mark.parametrize("reply", ["{prefix}.events.a.b", "_INBOX_SERVER.a"])

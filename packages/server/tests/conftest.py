@@ -27,10 +27,11 @@ from agent_xt_common.events import (
     ModelRequestedData,
 )
 from agent_xt_common.texts import cut_text
-from agent_xt_server.messaging.connection import connect
-from agent_xt_server.messaging.stream import create_stream, stream_name
-from agent_xt_server.storage.database import Database
-from agent_xt_server.storage.revisions import upgrade
+from agent_xt_server.data.connection import connect
+from agent_xt_server.data.database import Database
+from agent_xt_server.data.revisions import upgrade
+from agent_xt_server.data.stream import create_stream, stream_name
+from agent_xt_server.domain.runs import Runs
 
 MakeEvent = Callable[..., Event]
 
@@ -50,6 +51,11 @@ async def database(tables: str) -> AsyncIterator[Database]:
     database = Database(tables)
     yield database
     await database.close()
+
+
+@pytest.fixture
+def runs(database: Database) -> Runs:
+    return Runs(database)
 
 
 @pytest.fixture

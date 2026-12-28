@@ -9,16 +9,25 @@ agent-xt is a system of AI agents that work together on IT projects. The
 The command `agent-xt-server` has two parts. `migrate` brings the database
 to the newest revision of the tables. `serve` starts the server.
 
-| Part | What it holds |
-|---|---|
-| `command` | the command |
-| `service` | the whole server in one process |
-| `settings` | the settings, read from environment variables |
-| `runs` | what a run is and the rule for its state |
-| `api` | the side that faces the web interface, over HTTP and WebSocket |
-| `live` | what tells the open connections of the web interface about news |
-| `messaging` | the side that faces the workers, over NATS |
-| `storage` | the runs and their events in PostgreSQL |
+The server has three layers. The top one has two folders, one for each side
+it faces.
+
+| Layer | Folder | What it does | What it must not know |
+|---|---|---|---|
+| top | `web` | takes HTTP and WebSocket in and out | SQL, NATS |
+| top | `intake` | takes the messages of the workers in and answers their requests | HTTP, SQL |
+| middle | `domain` | decides what an event means for a run and what is passed on as news | HTTP, SQL, NATS |
+| bottom | `data` | reads and writes PostgreSQL and the streams of NATS | HTTP, and any rule |
+
+- `web` and `intake` call `domain`, and `domain` calls `data`. Nothing
+  calls upwards.
+- `intake` uses the parts of `data` that speak NATS directly.
+- A decision that needs several writes opens one transaction of `data` and
+  calls its reads and writes inside.
+
+Three modules stand above the layers: `command` holds the command,
+`service` connects the parts to one process, and `settings` reads the
+settings from environment variables.
 
 `openapi.json` describes the API. After a change to the API the script
 `scripts/write_openapi.py` writes it anew.

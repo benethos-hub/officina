@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_xt_server.runs import RunState, state_after
+from agent_xt_server.domain.runs import RunState, state_after
 
 
 @pytest.mark.parametrize(

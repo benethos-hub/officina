@@ -9,7 +9,7 @@ from alembic.config import Config
 from sqlalchemy import NullPool, create_engine
 from sqlalchemy.exc import OperationalError
 
-from agent_xt_server.storage.address import StorageError, with_driver
+from agent_xt_server.data.address import StorageError, with_driver
 
 _MIGRATIONS = Path(__file__).parent / "migrations"
 

@@ -19,9 +19,9 @@ from nats.aio.client import Client
 from agent_xt_client.connection import WorkerConnection
 from agent_xt_common.events import Event
 from agent_xt_server.command import main
+from agent_xt_server.data.database import Database
 from agent_xt_server.service import serve
 from agent_xt_server.settings import Settings
-from agent_xt_server.storage.database import Database
 
 PREFIX = "AGENT_XT_SERVER_"
 

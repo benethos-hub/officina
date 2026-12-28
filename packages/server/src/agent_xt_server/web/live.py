@@ -16,9 +16,9 @@ from uuid import UUID
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
 from agent_xt_common.events import MAX_NUMBER
-from agent_xt_server.api.models import Event, Run
-from agent_xt_server.live import Live
-from agent_xt_server.runs import RunReader, UnknownRunError
+from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.runs import RunReader, UnknownRunError
+from agent_xt_server.web.models import Event, Run
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
 

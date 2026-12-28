@@ -25,9 +25,9 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_xt_agents.command import main
 from agent_xt_agents.settings import Settings
+from agent_xt_server.data.revisions import upgrade
 from agent_xt_server.service import serve
 from agent_xt_server.settings import Settings as ServerSettings
-from agent_xt_server.storage.revisions import upgrade
 
 PREFIX = "AGENT_XT_WORKER_"
 TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")

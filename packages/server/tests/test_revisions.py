@@ -9,9 +9,9 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
-from agent_xt_server.storage.address import with_driver
-from agent_xt_server.storage.revisions import upgrade
-from agent_xt_server.storage.tables import metadata
+from agent_xt_server.data.address import with_driver
+from agent_xt_server.data.revisions import upgrade
+from agent_xt_server.data.tables import metadata
 
 
 @pytest.fixture

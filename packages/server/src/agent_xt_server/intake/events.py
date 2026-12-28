@@ -1,4 +1,4 @@
-"""Take the events from the stream and hand them to the storage."""
+"""Take the events from the stream and hand them to the domain."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from nats.errors import Error as NatsError
 
 from agent_xt_common.events import ID_HEADER, ContractError, Event, event_from_bytes
 from agent_xt_common.subjects import SubjectError, run_and_agent
-from agent_xt_server.messaging.consumer import Consumer, NoMessagesError
-from agent_xt_server.runs import EventRefusedError, StoredEvent
+from agent_xt_server.data.consumer import Consumer, NoMessagesError
+from agent_xt_server.domain.runs import EventRefusedError, StoredEvent
 
 _CONSUMER = "server"
 

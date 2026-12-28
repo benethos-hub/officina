@@ -8,10 +8,10 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from agent_xt_server.api.live import After, add_live_routes
-from agent_xt_server.api.models import Event, Run
-from agent_xt_server.live import Live
-from agent_xt_server.runs import RunReader, UnknownRunError
+from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.runs import RunReader, UnknownRunError
+from agent_xt_server.web.live import After, add_live_routes
+from agent_xt_server.web.models import Event, Run
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
