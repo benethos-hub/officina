@@ -8,12 +8,11 @@ agent-xt is planned as a general-purpose agent system with coding
 abilities, for running IT projects. Several agents work together in
 stages. A server collects what they report and shows it.
 
-The project is in its planning stage. The repository holds its rough
-structure: four empty Python packages, a folder for the web interface
-and the configuration of the tools. There is no working code yet. The
-decisions listed below are settled. Everything else is open. The ideas
-collected so far, with the state of each, are in
-[docs/IDEAS.md](docs/IDEAS.md). The plan for the first code is in
+The first slice is built: one agent works on a small task and reports
+its steps, the server stores them, and the web interface shows them.
+The decisions listed below are settled. Everything else is open. The
+ideas collected so far, with the state of each, are in
+[docs/IDEAS.md](docs/IDEAS.md). The design of the slice is in
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md).
 
 ## Golden rules
@@ -84,6 +83,16 @@ of the user interface and the command line.
 - `uv sync` creates the environment.
 - The checks are `uv run ruff format --check`, `uv run ruff check`,
   `uv run mypy` and `uv run pytest --cov`.
+- The tests that need PostgreSQL or NATS are skipped without the
+  variables `AGENT_XT_POSTGRES_TESTS` and `AGENT_XT_NATS_TESTS`. The
+  checks before a commit run with both set. The folders
+  `test-database` and `test-nats-server` under `containers/` say how.
+- The web interface has checks of its own, run in `packages/ui`:
+  `npm run lint`, `npm run typecheck`, `npm run test`,
+  `npm run build` and `npm run types:check`.
+- After a change to the API,
+  `uv run python packages/server/scripts/write_openapi.py` writes its
+  description anew, and `npm run types` in `packages/ui` the types.
 - `tests/test_layout.py` holds the layout. A new package is entered
   there and in the lists of the root `pyproject.toml`.
 
