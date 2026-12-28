@@ -10,6 +10,18 @@ from uuid import UUID
 from agent_xt_common.events import Event
 
 
+class EventRefusedError(Exception):
+    """An event does not fit to what is stored and never will."""
+
+
+class UnknownRunError(EventRefusedError):
+    """There is no run with this id."""
+
+
+class SeqTakenError(EventRefusedError):
+    """Another event of the same agent and run has this number already."""
+
+
 class RunState(StrEnum):
     OPENED = "opened"
     RUNNING = "running"

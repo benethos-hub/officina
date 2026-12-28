@@ -12,17 +12,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from agent_xt_common.events import Event, event_from_bytes
-from agent_xt_server.runs import Run, RunState, StoredEvent, state_after
+from agent_xt_server.runs import (
+    Run,
+    RunState,
+    SeqTakenError,
+    StoredEvent,
+    UnknownRunError,
+    state_after,
+)
 from agent_xt_server.storage.address import with_driver
 from agent_xt_server.storage.tables import events, runs
-
-
-class UnknownRunError(Exception):
-    """The database holds no run with this id."""
-
-
-class SeqTakenError(Exception):
-    """Another event of the same agent and run has this number already."""
 
 
 class Database:
@@ -31,7 +30,13 @@ class Database:
     def __init__(self, url: str) -> None:
         # The text of an error would hold tasks and results without
         # hide_parameters.
-        self._engine = create_async_engine(with_driver(url), hide_parameters=True)
+        self._engine = create_async_engine(
+            with_driver(url),
+            hide_parameters=True,
+            # In another zone the first and the last times do not fit into
+            # the type of Python.
+            connect_args={"options": "-c timezone=UTC"},
+        )
 
     async def close(self) -> None:
         await self._engine.dispose()

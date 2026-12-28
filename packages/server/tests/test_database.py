@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 
 from agent_xt_common.events import Event
-from agent_xt_server.runs import RunState
-from agent_xt_server.storage.database import Database, SeqTakenError, UnknownRunError
+from agent_xt_server.runs import RunState, SeqTakenError, UnknownRunError
+from agent_xt_server.storage.database import Database
 
 
 async def test_an_opened_run_is_read_back(database: Database) -> None:
@@ -41,6 +42,17 @@ async def test_an_event_is_read_back_as_it_was(
     position = await database.add_event(event)
     (stored,) = await database.events(run_id, after=0, limit=10)
     assert (stored.position, stored.event) == (position, event)
+
+
+@pytest.mark.parametrize("time", [datetime.min, datetime.max], ids=["first", "last"])
+async def test_the_first_and_the_last_time_are_stored(
+    time: datetime, database: Database, make_event: Callable[..., Event]
+) -> None:
+    run_id = await database.open_run("a task")
+    event = make_event(run_id, 1).model_copy(update={"time": time.replace(tzinfo=UTC)})
+    await database.add_event(event)
+    (stored,) = await database.events(run_id, after=0, limit=1)
+    assert stored.event == event
 
 
 async def test_the_same_event_is_stored_once(
