@@ -1,0 +1,23 @@
+# NATS with JetStream for the tests. setup.sh starts it, down.sh removes
+# it.
+
+name: agent-xt-test-nats-server
+
+services:
+  nats:
+    image: nats:2.15.4-alpine
+    command: ["--config", "/etc/nats/nats.conf"]
+    ports:
+      - "127.0.0.1:44222:4222"
+    volumes:
+      - ./nats.conf:/etc/nats/nats.conf:ro
+      - ./secrets/passwords.conf:/etc/nats/passwords.conf:ro
+      - data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8222/healthz"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  data:

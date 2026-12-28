@@ -33,6 +33,8 @@ dev = [
     "psycopg[binary]>=3.3.11",
     "pyyaml>=6.0.5",
     "types-pyyaml>=6.0.12.20261226",
+    "nats-py>=2.17.0",
+    "pytest-asyncio>=1.5.0",
 ]
 
 [tool.pytest.ini_options]
@@ -45,6 +47,8 @@ testpaths = [
 ]
 # The packages have tests with the same file names.
 addopts = "--import-mode=importlib"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 # A file, socket or database left open fails the run.
 filterwarnings = [
     "error::ResourceWarning",

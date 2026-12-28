@@ -7,9 +7,11 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import nats
 import psycopg
 import pytest
 import yaml
+from nats.aio.client import Client
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINERS = ROOT / "containers"
@@ -68,3 +70,27 @@ def test_the_database_server_answers(postgres_url: str) -> None:
         row = connection.execute("SELECT current_database()").fetchone()
     assert row is not None
     assert row[0].startswith("tests_")
+
+
+@pytest.mark.parametrize("user", ["nats_worker", "nats_server"])
+async def test_the_nats_server_answers_each_user(
+    user: str, nats_address: str, request: pytest.FixtureRequest
+) -> None:
+    name, password = request.getfixturevalue(user)
+    connection = await nats.connect(nats_address, user=name, password=password)
+    try:
+        assert connection.is_connected
+    finally:
+        await connection.close()
+
+
+async def test_the_nats_server_refuses_a_client_without_a_user(
+    nats_address: str,
+) -> None:
+    client = Client()
+    try:
+        with pytest.raises(nats.errors.Error, match="Authorization Violation"):
+            await client.connect(nats_address, allow_reconnect=False)
+    finally:
+        # A connection that was refused still holds its socket.
+        await client.close()

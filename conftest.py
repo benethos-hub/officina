@@ -48,3 +48,32 @@ def postgres_url() -> Iterator[str]:
             connection.execute(
                 sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name))
             )
+
+
+@pytest.fixture(scope="session")
+def nats_values() -> dict[str, str]:
+    """What the file of the NATS server says."""
+    return _connection_file("AGENT_XT_NATS_TESTS")
+
+
+@pytest.fixture(scope="session")
+def nats_address(nats_values: dict[str, str]) -> str:
+    return nats_values["NATS_ADDRESS"]
+
+
+@pytest.fixture(scope="session")
+def nats_worker(nats_values: dict[str, str]) -> tuple[str, str]:
+    """The name and the password of the user ``worker``."""
+    return nats_values["NATS_WORKER_USER"], nats_values["NATS_WORKER_PASSWORD"]
+
+
+@pytest.fixture(scope="session")
+def nats_server(nats_values: dict[str, str]) -> tuple[str, str]:
+    """The name and the password of the user ``server``."""
+    return nats_values["NATS_SERVER_USER"], nats_values["NATS_SERVER_PASSWORD"]
+
+
+@pytest.fixture
+def subject_prefix() -> str:
+    """The first token of the subjects of one test."""
+    return f"t{uuid4().hex}"
