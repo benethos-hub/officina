@@ -7,4 +7,11 @@ for agents on language models.
 agent-xt is a system of AI agents that work together on IT projects. The
 [README of the repository](../../README.md) describes it.
 
-This package holds no code yet. Its name is a placeholder.
+| Module | What it holds |
+|---|---|
+| `settings` | the settings of a worker, read from environment variables |
+| `models` | turns the logical name of a model into a model |
+
+A worker is the process that runs an agent.
+
+The name of the package is a placeholder.

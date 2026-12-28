@@ -1,0 +1,51 @@
+"""The settings of a worker, read from environment variables.
+
+The name of each variable is ``AGENT_XT_WORKER_`` and the name of the field
+in capital letters.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from agent_xt_common.subjects import DEFAULT_PREFIX, all_events
+
+
+def _is_token(prefix: str) -> str:
+    all_events(prefix)  # Refuses a prefix that is no token of a subject.
+    return prefix
+
+
+class ModelEntry(BaseModel):
+    """What stands behind a logical name.
+
+    ``gateway`` asks the gateway for the model of this name. ``direct``
+    asks a provider. Its name then has the form ``provider:model``.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    way: Literal["gateway", "direct"]
+    name: str
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="AGENT_XT_WORKER_",
+        frozen=True,
+        # The text of an error would hold the values of other settings.
+        hide_input_in_errors=True,
+    )
+
+    nats_address: str
+    nats_user: str
+    nats_password: SecretStr
+    subject_prefix: Annotated[str, AfterValidator(_is_token)] = DEFAULT_PREFIX
+    # Needed for the models that are reached through the gateway.
+    gateway_address: str | None = None
+    gateway_key: SecretStr | None = None
+    # The logical name of each model, as JSON.
+    models: dict[str, ModelEntry]
