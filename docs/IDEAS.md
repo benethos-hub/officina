@@ -446,18 +446,24 @@ is enough.
 - **Decided.** The repository holds several packages, with folders of
   their own for containers and documentation, and with quality rules
   and a set-up for all of them. The package names are not final.
-- **Idea.** Five packages: what all share, the server, a Python client
-  of the server, the agents, and the web interface. The agents do not
-  depend on the server package. They reach the server through the
-  client alone, so they run on another machine without a change.
+- **Decided.** The repository starts with five packages: what all
+  share, the server, a Python client of the server, the agents, and
+  the web interface. This cut is provisional.
+- **Idea.** The agents do not depend on the server package. They reach
+  the server through the client alone, so they run on another machine
+  without a change.
 - **Idea.** Each third-party library is imported in one module, or in
   one package for a framework. Pydantic AI is a framework of the agents
   package.
 - **Idea.** A rule on the layout has a test, or it is not a rule yet:
   the layers, the direction of imports, the homes of the libraries, the
   size of modules.
-- **Idea.** Tools: ruff, mypy and pytest, with a floor for coverage and
-  limits for the size of a function, a class and a module.
+- **Decided.** The tools are ruff, mypy and pytest. They hold these
+  limits. A line has at most 88 characters. A function has a
+  complexity of at most 10, at most 12 branches and at most 50
+  statements. The tests cover at least 80 % of the code. A module has
+  at most 500 lines.
+- **Idea.** A limit for the size of a class.
 - **Idea.** No test leaves the machine. Models are replaced by
   stand-ins. Checks against a real gateway are scripts run by hand.
 - **Idea.** Folders at the root: one per package under packages, docs,
@@ -468,7 +474,7 @@ is enough.
 - **Idea.** Containers run as a user that is not root, with a read-only
   file system, without capabilities, with ports on the loopback address
   and with memory limits.
-- **Open.** The cut of the packages and their names.
+- **Open.** The final cut of the packages and their names.
 
 ## 16. Functions known from other coding agents
 
@@ -576,6 +582,6 @@ Read on 2026-12-28.
 10. Which code may go to which model provider (section 12).
 11. Where results that are not code are stored (section 10).
 12. Which role keeps the knowledge of the project current (section 3).
-13. The cut of the packages and their names (section 15).
+13. The final cut of the packages and their names (section 15).
 14. The smallest version that works from start to end, and the order of
     building. No order is set. The parts can be built in parallel.

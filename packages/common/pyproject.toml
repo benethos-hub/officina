@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-xt-common"
+version = "0.0.0"
+description = "What the other packages of agent-xt share. Not meant to be used on its own."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_xt_common"]

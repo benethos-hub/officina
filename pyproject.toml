@@ -1,0 +1,106 @@
+# Workspace root. Not a package itself. It holds the packages under
+# packages/, the shared development tools and the tool configuration.
+#
+#   packages/common   what the other packages share
+#   packages/server   the command and control server
+#   packages/client   a Python client of the API of the server
+#   packages/agents   the agents, built on Pydantic AI
+#   packages/ui       the web interface, in TypeScript with React. It is
+#                     not a Python package and not a member.
+#
+# The cut of the packages is provisional and their names are placeholders.
+
+[tool.uv.workspace]
+members = ["packages/*"]
+exclude = ["packages/ui"]
+
+[tool.uv.sources]
+agent-xt-common = { workspace = true }
+agent-xt-server = { workspace = true }
+agent-xt-client = { workspace = true }
+agent-xt-agents = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "agent-xt-common",
+    "agent-xt-server",
+    "agent-xt-client",
+    "agent-xt-agents",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+    "packages/common/tests",
+    "packages/server/tests",
+    "packages/client/tests",
+    "packages/agents/tests",
+]
+# The packages have tests with the same file names.
+addopts = "--import-mode=importlib"
+# A file, socket or database left open fails the run.
+filterwarnings = [
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+]
+
+[tool.coverage.run]
+source = [
+    "agent_xt_common",
+    "agent_xt_server",
+    "agent_xt_client",
+    "agent_xt_agents",
+]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+src = ["packages/*/src", "packages/*/tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # isort (import sorting)
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "W",    # pycodestyle warnings
+    "N",    # pep8-naming
+    "C90",  # mccabe: the complexity of a function
+    "PLR0912",  # too many branches
+    "PLR0915",  # too many statements
+    "S101",  # assert: gone under python -O, so never a check of the code
+    "RUF100",  # a noqa that suppresses nothing
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A test says what it expects with assert.
+"packages/*/tests/**" = ["S101"]
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-statements = 50
+
+[tool.mypy]
+python_version = "3.13"
+files = [
+    "packages/common/src",
+    "packages/server/src",
+    "packages/client/src",
+    "packages/agents/src",
+    "tests",
+]
+strict = true

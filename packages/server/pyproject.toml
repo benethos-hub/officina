@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-xt-server"
+version = "0.0.0"
+description = "The command and control server of agent-xt. It receives what the agents report and shows it."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_xt_server"]

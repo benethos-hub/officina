@@ -8,7 +8,9 @@ agent-xt is planned as a general-purpose agent system with coding
 abilities, for running IT projects. Several agents work together in
 stages. A server collects what they report and shows it.
 
-The project is in its planning stage. There is no code yet. The
+The project is in its planning stage. The repository holds its rough
+structure: four empty Python packages, a folder for the web interface
+and the configuration of the tools. There is no working code yet. The
 decisions listed below are settled. Everything else is open. The ideas
 collected so far, with the state of each, are in
 [docs/IDEAS.md](docs/IDEAS.md).
@@ -73,6 +75,17 @@ of the user interface and the command line.
   bit by itself.
 - `.gitattributes` stores every text file with LF line endings.
 
+## Layout and checks
+
+- The Python packages are under `packages/` and form one uv workspace.
+  The root `pyproject.toml` holds the development tools and their
+  configuration. `packages/ui` is not a member.
+- `uv sync` creates the environment.
+- The checks are `uv run ruff format --check`, `uv run ruff check`,
+  `uv run mypy` and `uv run pytest --cov`.
+- `tests/test_layout.py` holds the layout. A new package is entered
+  there and in the lists of the root `pyproject.toml`.
+
 ## Decisions so far
 
 Decided 2026-12-28.
@@ -123,6 +136,13 @@ Decided 2026-12-28.
 - The repository holds several packages, with folders of their own for
   containers and documentation, and with quality rules and a set-up for
   all of them. The package names are not final.
+- The repository starts with five packages: what all share, the
+  server, a Python client of the server, the agents, and the web
+  interface. This cut is provisional.
+- The quality tools are ruff, mypy and pytest. They hold these limits.
+  A line has at most 88 characters. A function has a complexity of at
+  most 10, at most 12 branches and at most 50 statements. The tests
+  cover at least 80 % of the code. A module has at most 500 lines.
 - The repository is local for now. It gets no CI and no release to PyPI
   before it moves to GitHub. Its history is replaced by a fresh initial
   commit at that point.
