@@ -10,7 +10,11 @@ agent-xt is a system of AI agents that work together on IT projects. The
 |---|---|
 | `settings` | the settings, read from environment variables |
 | `runs` | what a run is and the rule for its state |
+| `api` | the side that faces the web interface, over HTTP |
 | `messaging` | the side that faces the workers, over NATS |
 | `storage` | the runs and their events in PostgreSQL |
+
+`openapi.json` describes the API. After a change to the API the script
+`scripts/write_openapi.py` writes it anew.
 
 The name of the package is a placeholder.

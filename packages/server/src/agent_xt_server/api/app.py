@@ -1,0 +1,61 @@
+"""The application that answers the web interface."""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, cast
+from uuid import UUID
+
+from fastapi import FastAPI, HTTPException, Query
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from agent_xt_common.events import MAX_NUMBER
+from agent_xt_server.api.models import Event, Run
+from agent_xt_server.runs import RunReader, UnknownRunError
+
+_UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
+
+After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
+Limit = Annotated[int, Query(ge=1, le=1000)]
+
+
+def create_app(reader: RunReader, *, host: str = "127.0.0.1") -> FastAPI:
+    """Build the application. ``host`` is the name it is reached under."""
+    app = FastAPI(
+        title="agent-xt server",
+        version="0",
+        openapi_url="/api/openapi.json",
+        # These pages load scripts from another server.
+        docs_url=None,
+        redoc_url=None,
+    )
+    # A page of another site can point its own name at this machine. The
+    # server has no login, so it answers under its own names only.
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", host]
+    )
+
+    @app.get("/api/runs")
+    async def list_runs() -> list[Run]:
+        return [Run.of(run) for run in await reader.runs()]
+
+    @app.get("/api/runs/{run_id}", responses=_UNKNOWN_RUN)
+    async def read_run(run_id: UUID) -> Run:
+        try:
+            return Run.of(await reader.run(run_id))
+        except UnknownRunError:
+            raise HTTPException(404, "There is no run with this id.") from None
+
+    @app.get("/api/runs/{run_id}/events", responses=_UNKNOWN_RUN)
+    async def list_events(
+        run_id: UUID, after: After = 0, limit: Limit = 100
+    ) -> list[Event]:
+        await read_run(run_id)
+        stored = await reader.events(run_id, after, limit)
+        return [Event.of(one) for one in stored]
+
+    return app
+
+
+def describe() -> dict[str, Any]:
+    """Return the OpenAPI description. It needs no database."""
+    return create_app(cast(RunReader, None)).openapi()
