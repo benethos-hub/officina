@@ -398,6 +398,8 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
 
 - **Decided.** The first model gateway is LiteLLM. The gateway stays
   replaceable, and the system must also work without one.
+- **Decided.** The gateway follows the long-term support line of
+  LiteLLM, not its newest release.
 - **Decided.** Embedding models are used where they help.
 - **Idea.** Agents and the registry name models by logical names only.
   A mapping in the configuration says which model stands behind a name

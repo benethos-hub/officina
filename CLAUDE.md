@@ -106,6 +106,8 @@ Decided 2026-12-28.
 - Agents can use models, MCP servers and skills.
 - The first model gateway is LiteLLM. The gateway stays replaceable,
   and the system must also work without one.
+- The gateway follows the long-term support line of LiteLLM, not its
+  newest release.
 - Embedding models are used where they help.
 - There is no fixed workflow. Workflows are stored as description
   files, one per kind of problem. A dispatching agent picks one and
