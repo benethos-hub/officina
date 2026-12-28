@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Any
@@ -27,13 +27,21 @@ from agent_xt_common.events import (
     ModelRequestedData,
 )
 from agent_xt_common.texts import cut_text
+from agent_xt_common.turns import BeginTurn, Task
 from agent_xt_server.data.connection import connect
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.revisions import upgrade
 from agent_xt_server.data.stream import create_stream, stream_name
+from agent_xt_server.domain.events import Events
+from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.turns import Turns
 
 MakeEvent = Callable[..., Event]
+Start = Callable[..., Awaitable[Task]]
+Working = Callable[..., Awaitable[UUID]]
 
 
 @pytest.fixture(scope="session")
@@ -47,15 +55,75 @@ def tables(postgres_url: str) -> str:
 async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
-        connection.execute("TRUNCATE runs, events")
+        connection.execute("TRUNCATE runs, agents, steps, tasks, events")
     database = Database(tables)
     yield database
     await database.close()
 
 
 @pytest.fixture
-def runs(database: Database) -> Runs:
-    return Runs(database)
+def stored_runs(database: Database) -> StoredRuns:
+    return StoredRuns(database)
+
+
+@pytest.fixture
+def live(stored_runs: StoredRuns) -> Live:
+    return Live(stored_runs)
+
+
+@pytest.fixture
+def published() -> list[Task]:
+    """The tasks that reached the queue."""
+    return []
+
+
+@pytest.fixture
+def tasks(database: Database, published: list[Task]) -> Tasks:
+    class Queue:
+        async def publish(self, task: Task) -> None:
+            published.append(task)
+
+    return Tasks(database, Queue())
+
+
+@pytest.fixture
+def runs(database: Database, live: Live, tasks: Tasks) -> Runs:
+    return Runs(database, live, tasks)
+
+
+@pytest.fixture
+def turns(database: Database, live: Live) -> Turns:
+    return Turns(database, live, confirm_within=30)
+
+
+@pytest.fixture
+def events(database: Database, live: Live) -> Events:
+    return Events(database, live)
+
+
+@pytest.fixture
+def start(runs: Runs, tasks: Tasks, published: list[Task]) -> Start:
+    """Start a run and return its first task."""
+
+    async def start(task: str = "a task") -> Task:
+        run_id = await runs.start(task)
+        await tasks.publish()
+        assert published[-1].run_id == run_id
+        return published[-1]
+
+    return start
+
+
+@pytest.fixture
+def working(start: Start, turns: Turns) -> Working:
+    """Start a run, begin the first turn of its agent and return its id."""
+
+    async def begin(task: str = "a task") -> UUID:
+        first = await start(task)
+        await turns.begin(BeginTurn(id=uuid4(), task=first))
+        return first.run_id
+
+    return begin
 
 
 @pytest.fixture
@@ -88,16 +156,18 @@ async def worker(
 
 
 @pytest.fixture
-def make_event() -> MakeEvent:
-    """Build an event of a kind for a run, one agent for each test."""
-    agent_id = uuid4()
+def make_event(published: list[Task]) -> MakeEvent:
+    """Build an event of a kind for the root agent of a run."""
 
-    def make(run_id: UUID, seq: int, kind: str = "model_requested") -> Event:
+    def make(
+        run_id: UUID, seq: int, kind: str = "model_requested", turn: int = 1
+    ) -> Event:
+        roots = {task.run_id: task.agent_id for task in published}
         frame: dict[str, Any] = {
             "id": uuid4(),
             "run_id": run_id,
-            "agent_id": agent_id,
-            "turn": 1,
+            "agent_id": roots.get(run_id) or uuid4(),
+            "turn": turn,
             "seq": seq,
             "time": datetime.now(UTC),
         }

@@ -17,7 +17,7 @@ from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
 from agent_xt_common.events import MAX_NUMBER
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.runs import RunReader, UnknownRunError
+from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.web.models import Event, Run
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
@@ -26,7 +26,7 @@ After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
 UNKNOWN_RUN = 4404
 
 
-def add_live_routes(app: FastAPI, reader: RunReader, live: Live) -> None:
+def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
     @app.websocket("/api/live/runs")
     async def watch_runs(websocket: WebSocket) -> None:
         async def send() -> None:

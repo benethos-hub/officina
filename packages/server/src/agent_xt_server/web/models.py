@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 from agent_xt_common import events
-from agent_xt_server.domain import runs
+from agent_xt_server.domain import reading
 
 # A field with a default is always there in what the server sends.
 _SENT = ConfigDict(json_schema_serialization_defaults_required=True)
@@ -18,11 +18,11 @@ _SENT = ConfigDict(json_schema_serialization_defaults_required=True)
 class Run(BaseModel):
     id: UUID
     task: str
-    state: runs.RunState
+    state: reading.RunState
     opened_at: datetime
 
     @classmethod
-    def of(cls, run: runs.Run) -> Run:
+    def of(cls, run: reading.Run) -> Run:
         return cls(id=run.id, task=run.task, state=run.state, opened_at=run.opened_at)
 
 
@@ -87,7 +87,7 @@ class Event(
     """An event of the contract and its position on the server."""
 
     @classmethod
-    def of(cls, stored: runs.StoredEvent) -> Event:
+    def of(cls, stored: reading.StoredEvent) -> Event:
         return cls.model_validate(
             {**stored.event.model_dump(), "position": stored.position}
         )

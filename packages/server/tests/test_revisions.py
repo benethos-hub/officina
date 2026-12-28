@@ -27,7 +27,14 @@ def test_an_empty_database_gets_the_tables(
     assert inspect(engine).get_table_names() == []
     upgrade(empty_postgres_url)
     tables = set(inspect(engine).get_table_names())
-    assert tables == {"alembic_version", "events", "runs"}
+    assert tables == {
+        "agents",
+        "alembic_version",
+        "events",
+        "runs",
+        "steps",
+        "tasks",
+    }
     with engine.connect() as connection:
         difference = compare_metadata(MigrationContext.configure(connection), metadata)
     assert difference == []

@@ -14,21 +14,20 @@ from nats.errors import Error as NatsError
 from agent_xt_common.events import ID_HEADER, ContractError, Event, event_from_bytes
 from agent_xt_common.subjects import SubjectError, run_and_agent
 from agent_xt_server.data.consumer import Consumer, NoMessagesError
-from agent_xt_server.domain.runs import EventRefusedError, StoredEvent
+from agent_xt_server.domain.events import EventRefusedError
 
 _CONSUMER = "server"
 
 _log = logging.getLogger(__name__)
 
-AddEvent = Callable[[Event], Awaitable[int | None]]
-OnStored = Callable[[StoredEvent], Awaitable[None]]
+TakeEvent = Callable[[Event], Awaitable[None]]
 
 
 class Intake:
-    """Store each event of the stream once and in order.
+    """Hand each event of the stream on, in order.
 
-    ``add_event`` stores an event and returns its position, or ``None`` when
-    it is known. ``on_stored`` is called after each event that is new.
+    ``take_event`` stores an event. It is called again after a failure, and
+    an event can come twice.
 
     One request for a message waits ``request_wait`` seconds. The loop looks
     at the signal to stop between two requests.
@@ -38,16 +37,14 @@ class Intake:
         self,
         client: Client,
         prefix: str,
-        add_event: AddEvent,
-        on_stored: OnStored,
+        take_event: TakeEvent,
         *,
         retry_after: float = 1.0,
         request_wait: float = 1.0,
     ) -> None:
         self._client = client
         self._prefix = prefix
-        self._add_event = add_event
-        self._on_stored = on_stored
+        self._take_event = take_event
         self._retry_after = retry_after
         self._request_wait = request_wait
 
@@ -76,7 +73,7 @@ class Intake:
     async def _take(self, message: Msg) -> None:
         try:
             event = self._event_of(message)
-            position = await self._add_event(event)
+            await self._take_event(event)
         except (ContractError, EventRefusedError) as error:
             _log.warning(
                 "An event was dropped: %s, subject %r, id %s",
@@ -90,8 +87,6 @@ class Intake:
             _log.error("An event could not be stored: %s", type(error).__name__)
             await message.nak(delay=self._retry_after)
             return
-        if position is not None:
-            await self._announce(StoredEvent(position, event))
         await message.ack()
 
     def _event_of(self, message: Msg) -> Event:
@@ -105,13 +100,6 @@ class Intake:
         if named != (event.run_id, event.agent_id):
             raise ContractError("the subject names another run or agent")
         return event
-
-    async def _announce(self, stored: StoredEvent) -> None:
-        # The event is stored. A failure here must not bring it back.
-        try:
-            await self._on_stored(stored)
-        except Exception:
-            _log.exception("An event was stored and could not be passed on")
 
 
 def _id_of(message: Msg) -> str:

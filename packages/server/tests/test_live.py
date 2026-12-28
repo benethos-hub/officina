@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -14,33 +14,41 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from agent_xt_common.events import Event
+from agent_xt_server.data.database import Database
+from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.runs import Run, Runs, StoredEvent
+from agent_xt_server.domain.reading import Run, StoredEvent, StoredRuns
+from agent_xt_server.domain.runs import Runs
 from agent_xt_server.web.app import create_app
+
+Working = Callable[..., Awaitable[UUID]]
 
 
 class System:
     """A server of the test and the way an event takes into it."""
 
-    def __init__(self, runs: Runs) -> None:
-        self.runs = runs
-        self.live = Live(runs)
+    def __init__(self, reader: StoredRuns, live: Live, events: Events) -> None:
+        self.live = live
         self.address = ""
+        self._reader = reader
+        self._events = events
 
     async def add(self, event: Event) -> int:
-        position = await self.runs.add_event(event)
-        assert position is not None
-        await self.live.event_stored(StoredEvent(position, event))
-        return position
+        """Store an event and return its position."""
+        await self._events.take(event)
+        stored = await self._reader.events(event.run_id, after=0, limit=1000)
+        return stored[-1].position
 
     def watch(self, run_id: UUID, after: int = 0) -> connect:
         return connect(f"{self.address}/api/live/runs/{run_id}?after={after}")
 
 
 @pytest.fixture
-async def system(runs: Runs) -> AsyncIterator[System]:
-    system = System(runs)
-    app = create_app(runs, system.live)
+async def system(
+    stored_runs: StoredRuns, live: Live, events: Events
+) -> AsyncIterator[System]:
+    system = System(stored_runs, live, events)
+    app = create_app(stored_runs, live)
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())
@@ -69,9 +77,9 @@ async def _is_silent(connection: ClientConnection) -> bool:
 
 
 async def test_a_watcher_gets_what_is_stored_and_then_what_is_new(
-    system: System, make_event: Callable[..., Event]
+    system: System, working: Working, make_event: Callable[..., Event]
 ) -> None:
-    run_id = await system.runs.open_run("a task")
+    run_id = await working()
     positions = [await system.add(make_event(run_id, seq)) for seq in (1, 2, 3)]
     async with system.watch(run_id, after=positions[0]) as connection:
         first = await _receive(connection, 2)
@@ -83,9 +91,9 @@ async def test_a_watcher_gets_what_is_stored_and_then_what_is_new(
 
 
 async def test_nothing_is_lost_or_doubled_while_events_arrive(
-    system: System, make_event: Callable[..., Event]
+    system: System, working: Working, make_event: Callable[..., Event]
 ) -> None:
-    run_id = await system.runs.open_run("a task")
+    run_id = await working()
     # More than one page is stored before anyone watches.
     for seq in range(1, 151):
         await system.add(make_event(run_id, seq))
@@ -105,47 +113,65 @@ async def test_nothing_is_lost_or_doubled_while_events_arrive(
 
 
 async def test_an_event_that_arrives_while_the_stored_ones_are_read_is_sent(
-    runs: Runs, make_event: Callable[..., Event]
+    working: Working,
+    stored_runs: StoredRuns,
+    database: Database,
+    make_event: Callable[..., Event],
 ) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await working()
     late = make_event(run_id, 2)
 
-    class SlowReader:
+    class SlowReader(StoredRuns):
         """Stores an event right after a page was read without it."""
 
         def __init__(self) -> None:
+            super().__init__(database)
             self.added = False
-
-        async def runs(self) -> list[Run]:
-            return await runs.runs()
-
-        async def run(self, run_id: UUID) -> Run:
-            return await runs.run(run_id)
 
         async def events(
             self, run_id: UUID, after: int, limit: int
         ) -> list[StoredEvent]:
-            page = await runs.events(run_id, after, limit)
+            page = await super().events(run_id, after, limit)
             if not self.added:
                 self.added = True
-                position = await runs.add_event(late)
-                assert position is not None
-                await live.event_stored(StoredEvent(position, late))
+                await events.take(late)
             return page
 
     live = Live(SlowReader())
-    await runs.add_event(make_event(run_id, 1))
-    events = live.events(run_id, after=0)
+    events = Events(database, live)
+    await events.take(make_event(run_id, 1))
+    given = live.events(run_id, after=0)
     async with asyncio.timeout(5):
-        seqs = [(await anext(events)).event.seq for _ in range(2)]
-    await events.aclose()
+        seqs = [(await anext(given)).event.seq for _ in range(2)]
+    await given.aclose()
     assert seqs == [1, 2]
 
 
-async def test_a_closed_connection_does_not_disturb_the_others(
-    system: System, make_event: Callable[..., Event]
+async def test_a_listener_that_fails_does_not_undo_the_event(
+    working: Working,
+    stored_runs: StoredRuns,
+    database: Database,
+    make_event: Callable[..., Event],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    run_id = await system.runs.open_run("a task")
+    run_id = await working()
+
+    class BrokenReader(StoredRuns):
+        async def run(self, run_id: UUID) -> Run:
+            raise RuntimeError("private words")
+
+    live = Live(BrokenReader(database))
+    with live.changed_runs():
+        await Events(database, live).take(make_event(run_id, 1, "agent_failed"))
+    assert len(await stored_runs.events(run_id, after=0, limit=10)) == 1
+    assert "RuntimeError" in caplog.text
+    assert "private" not in caplog.text
+
+
+async def test_a_closed_connection_does_not_disturb_the_others(
+    system: System, working: Working, make_event: Callable[..., Event]
+) -> None:
+    run_id = await working()
     async with system.watch(run_id) as stays:
         async with system.watch(run_id) as goes:
             await system.add(make_event(run_id, 1))
@@ -156,31 +182,28 @@ async def test_a_closed_connection_does_not_disturb_the_others(
 
 
 async def test_the_list_learns_about_new_runs_and_states(
-    system: System, make_event: Callable[..., Event]
+    system: System, working: Working, make_event: Callable[..., Event]
 ) -> None:
     async with connect(f"{system.address}/api/live/runs") as connection:
-        run_id = await system.runs.open_run("a task")
-        await system.live.run_changed(run_id)
-        (opened,) = await _receive(connection, 1)
+        run_id = await working()
+        # Both changes can be there before the first one is sent.
+        received = await _receive(connection, 1)
+        if received[0]["state"] == "opened":
+            received = await _receive(connection, 1)
+        assert (received[0]["task"], received[0]["state"]) == ("a task", "running")
         await system.add(make_event(run_id, 1, "agent_started"))
         await system.add(make_event(run_id, 2))
-        (running,) = await _receive(connection, 1)
         await system.add(make_event(run_id, 3, "agent_failed"))
         (failed,) = await _receive(connection, 1)
         assert await _is_silent(connection)
-    assert opened["task"] == "a task"
-    assert {run["id"] for run in (opened, running, failed)} == {str(run_id)}
-    states = [run["state"] for run in (opened, running, failed)]
-    assert states == ["opened", "running", "failed"]
+    assert (failed["id"], failed["state"]) == (str(run_id), "failed")
 
 
-async def test_a_slow_listener_gets_the_newest_state(runs: Runs) -> None:
-    live = Live(runs)
+async def test_a_slow_listener_gets_the_newest_state(runs: Runs, live: Live) -> None:
     with live.changed_runs() as changed:
-        first = await runs.open_run("first")
-        second = await runs.open_run("second")
-        for run_id in (first, second, first):
-            await live.run_changed(run_id)
+        first = await runs.start("first")
+        second = await runs.start("second")
+        await live.tell(first, run_changed=True)
         assert [(await changed.next()).id for _ in range(2)] == [first, second]
 
 
@@ -192,8 +215,10 @@ async def test_an_unknown_run_closes_the_connection(system: System) -> None:
     assert closed.value.rcvd.code == 4404
 
 
-async def test_the_page_of_another_site_is_refused(system: System) -> None:
-    run_id = await system.runs.open_run("a task")
+async def test_the_page_of_another_site_is_refused(
+    system: System, working: Working
+) -> None:
+    run_id = await working()
     own = system.address.replace("ws:", "http:")
     for path in ("/api/live/runs", f"/api/live/runs/{run_id}"):
         async with connect(system.address + path, origin=own):

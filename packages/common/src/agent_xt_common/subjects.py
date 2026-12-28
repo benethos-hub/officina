@@ -41,11 +41,6 @@ def all_events(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.events.>"
 
 
-def open_run(prefix: str = DEFAULT_PREFIX) -> str:
-    """Return the subject of the request to open a run."""
-    return f"{_token(prefix)}.server.runs.open"
-
-
 def tasks_of_pool(pool: str = DEFAULT_POOL, prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the tasks for the workers of one pool."""
     return f"{_token(prefix)}.tasks.{_token(pool)}"

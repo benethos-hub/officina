@@ -1,0 +1,182 @@
+"""A turn begins once for each request, and the newest one counts."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from uuid import UUID, uuid4
+
+import pytest
+
+from agent_xt_common.events import AgentFailed, Event
+from agent_xt_common.turns import (
+    MAX_STEP,
+    AddStep,
+    BeginTurn,
+    Briefing,
+    NothingToDo,
+    ReadSteps,
+    Refused,
+    Step,
+    StepsPage,
+    StepStored,
+    Task,
+    TurnOver,
+)
+from agent_xt_server.domain.events import Events
+from agent_xt_server.domain.reading import AgentState, RunState, StoredRuns
+from agent_xt_server.domain.turns import Turns
+
+MakeEvent = Callable[..., Event]
+Start = Callable[..., Awaitable[Task]]
+
+
+def _begin(task: Task) -> BeginTurn:
+    return BeginTurn(id=uuid4(), task=task)
+
+
+def _add(agent_id: UUID, turn: int, number: int, message: bytes = b"text") -> AddStep:
+    return AddStep(
+        agent_id=agent_id, turn=turn, step=Step(number=number, message=message)
+    )
+
+
+async def test_the_first_turn_brings_a_briefing(
+    start: Start, turns: Turns, stored_runs: StoredRuns
+) -> None:
+    task = await start("Read a file.")
+    assert await turns.begin(_begin(task)) == Briefing(
+        turn=1,
+        went_on=None,
+        agent="reader",
+        model="default",
+        task="Read a file.",
+        last_step=0,
+        last_seq=0,
+        confirm_within=30,
+    )
+    (agent,) = await stored_runs.agents(task.run_id)
+    assert (agent.state, agent.turn, agent.turn_open) == (AgentState.WORKING, 1, True)
+    assert (await stored_runs.run(task.run_id)).state == RunState.RUNNING
+
+
+async def test_the_same_request_gives_the_same_turn(start: Start, turns: Turns) -> None:
+    request = _begin(await start())
+    assert await turns.begin(request) == await turns.begin(request)
+
+
+async def test_a_turn_that_never_ended_is_followed_by_another(
+    start: Start, turns: Turns, events: Events, make_event: MakeEvent
+) -> None:
+    task = await start()
+    await turns.begin(_begin(task))
+    await turns.add_step(_add(task.agent_id, 1, 1))
+    await turns.add_step(_add(task.agent_id, 1, 2))
+    await events.take(make_event(task.run_id, 1))
+    briefing = await turns.begin(_begin(task))
+    assert isinstance(briefing, Briefing)
+    assert (briefing.turn, briefing.went_on) == (2, "worker_lost")
+    assert (briefing.last_step, briefing.last_seq) == (2, 1)
+
+
+async def test_three_lost_turns_fail_the_agent(
+    start: Start,
+    turns: Turns,
+    events: Events,
+    stored_runs: StoredRuns,
+    make_event: MakeEvent,
+) -> None:
+    task = await start()
+    for turn in (1, 2, 3):
+        briefing = await turns.begin(_begin(task))
+        assert isinstance(briefing, Briefing)
+        assert briefing.turn == turn
+        await events.take(make_event(task.run_id, turn, turn=turn))
+    assert await turns.begin(_begin(task)) == NothingToDo()
+
+    (agent,) = await stored_runs.agents(task.run_id)
+    assert (agent.state, agent.turn_open) == (AgentState.FAILED, False)
+    assert (await stored_runs.run(task.run_id)).state == RunState.FAILED
+    last = (await stored_runs.events(task.run_id, after=0, limit=10))[-1].event
+    assert isinstance(last, AgentFailed)
+    assert (last.turn, last.seq, last.data.error) == (3, 4, "WorkerLost")
+    assert await turns.add_step(_add(task.agent_id, 3, 1)) == TurnOver()
+
+
+@pytest.mark.parametrize("end", ["agent_finished", "agent_failed"])
+async def test_an_agent_at_its_end_gets_no_turn(
+    end: str, start: Start, turns: Turns, events: Events, make_event: MakeEvent
+) -> None:
+    task = await start()
+    request = _begin(task)
+    await turns.begin(request)
+    await events.take(make_event(task.run_id, 1, end))
+    # Neither the task that comes again nor a request that is repeated.
+    assert await turns.begin(_begin(task)) == NothingToDo()
+    assert await turns.begin(request) == NothingToDo()
+
+
+async def test_a_task_that_is_not_stored_begins_nothing(
+    start: Start, turns: Turns, stored_runs: StoredRuns
+) -> None:
+    task, other = await start(), await start()
+    for wrong in (
+        {"id": uuid4()},
+        {"id": other.id},
+        {"run_id": other.run_id},
+        {"agent_id": uuid4()},
+        {"run_id": uuid4()},
+    ):
+        request = _begin(task.model_copy(update=wrong))
+        assert await turns.begin(request) == NothingToDo()
+    (agent,) = await stored_runs.agents(task.run_id)
+    assert agent.turn == 0
+
+
+async def test_a_step_is_stored_once_and_in_order(start: Start, turns: Turns) -> None:
+    task = await start()
+    assert await turns.add_step(_add(task.agent_id, 1, 1)) == TurnOver()
+    await turns.begin(_begin(task))
+    first = _add(task.agent_id, 1, 1, b"\x00first")
+    assert await turns.add_step(first) == StepStored()
+    assert await turns.add_step(first) == StepStored()
+    for wrong in (
+        _add(task.agent_id, 1, 1, b"other"),
+        _add(task.agent_id, 1, 3),
+    ):
+        assert isinstance(await turns.add_step(wrong), Refused)
+    assert await turns.add_step(_add(uuid4(), 1, 1)) == TurnOver()
+    page = await turns.read_steps(ReadSteps(agent_id=task.agent_id, after=0))
+    assert page == StepsPage(steps=(first.step,))
+
+
+async def test_a_worker_that_was_cut_off_stores_no_step(
+    start: Start, turns: Turns
+) -> None:
+    task = await start()
+    await turns.begin(_begin(task))
+    await turns.add_step(_add(task.agent_id, 1, 1))
+    await turns.begin(_begin(task))
+    assert await turns.add_step(_add(task.agent_id, 1, 2)) == TurnOver()
+    # The number and the content are those of a stored step, the turn is not.
+    assert isinstance(await turns.add_step(_add(task.agent_id, 2, 1)), Refused)
+    assert await turns.add_step(_add(task.agent_id, 2, 2)) == StepStored()
+
+
+async def test_steps_are_read_in_pages_that_a_message_can_hold(
+    start: Start, turns: Turns
+) -> None:
+    task = await start()
+    await turns.begin(_begin(task))
+    sizes = [MAX_STEP, MAX_STEP // 2, MAX_STEP // 2, 1]
+    for number, size in enumerate(sizes, 1):
+        await turns.add_step(_add(task.agent_id, 1, number, b"a" * size))
+    pages: list[list[int]] = []
+    after = 0
+    while True:
+        page = await turns.read_steps(ReadSteps(agent_id=task.agent_id, after=after))
+        if not page.steps:
+            break
+        assert sum(len(step.message) for step in page.steps) <= MAX_STEP
+        pages.append([step.number for step in page.steps])
+        after = page.steps[-1].number
+    assert pages == [[1], [2, 3], [4]]

@@ -1,0 +1,117 @@
+"""The state of an agent follows its events, and that of a run its root."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime
+from typing import Any
+from uuid import uuid4
+
+import pytest
+
+from agent_xt_common.events import (
+    AgentFailed,
+    AgentFailedData,
+    AgentFinished,
+    AgentFinishedData,
+    AgentWaits,
+    AgentWaitsData,
+    Event,
+    ModelResponded,
+    ModelRespondedData,
+    ToolCalled,
+    ToolCalledData,
+    WaitingCall,
+)
+from agent_xt_common.texts import cut_text
+from agent_xt_server.data.records import Agent, AgentState, RunState
+from agent_xt_server.domain.states import agent_after, is_at_end, state_of_run
+
+AGENT = Agent(
+    id=uuid4(),
+    run_id=uuid4(),
+    parent_id=None,
+    type="reader",
+    model="default",
+    task="a task",
+    created_at=datetime.now(UTC),
+    state=AgentState.WORKING,
+    turn=3,
+    turn_open=True,
+    turn_request=uuid4(),
+    lost_turns=2,
+    input_tokens=10,
+    output_tokens=1,
+)
+FRAME: dict[str, Any] = {
+    "id": uuid4(),
+    "run_id": AGENT.run_id,
+    "agent_id": AGENT.id,
+    "turn": 3,
+    "seq": 1,
+    "time": datetime.now(UTC),
+}
+TEXT = cut_text("a text")
+CALLED = ToolCalled(
+    **FRAME, data=ToolCalledData(call_id="1", tool="read_file", arguments=TEXT)
+)
+RESPONDED = ModelResponded(
+    **FRAME,
+    data=ModelRespondedData(
+        text=TEXT, tools=(), tools_cut=False, input_tokens=5, output_tokens=2
+    ),
+)
+WAITS = AgentWaits(
+    **FRAME, data=AgentWaitsData(calls=(WaitingCall(call_id="1", tool="ask"),))
+)
+FINISHED = AgentFinished(
+    **FRAME,
+    data=AgentFinishedData(result=TEXT, requests=4, input_tokens=40, output_tokens=7),
+)
+FAILED = AgentFailed(**FRAME, data=AgentFailedData(error="Error", message=TEXT))
+
+
+def test_most_events_change_nothing() -> None:
+    assert agent_after(AGENT, CALLED) == AGENT
+
+
+def test_an_answer_of_the_model_adds_its_tokens() -> None:
+    after = agent_after(AGENT, RESPONDED)
+    assert after == replace(AGENT, input_tokens=15, output_tokens=3)
+
+
+@pytest.mark.parametrize(
+    ("event", "state", "tokens"),
+    [
+        (WAITS, AgentState.WAITING, (10, 1)),
+        (FAILED, AgentState.FAILED, (10, 1)),
+        # The totals of the worker count, since an event can be lost.
+        (FINISHED, AgentState.FINISHED, (40, 7)),
+    ],
+    ids=["waits", "failed", "finished"],
+)
+def test_three_events_end_the_turn(
+    event: Event, state: AgentState, tokens: tuple[int, int]
+) -> None:
+    after = agent_after(AGENT, event)
+    assert (after.state, after.turn, after.turn_open) == (state, 3, False)
+    assert after.lost_turns == 0
+    assert (after.input_tokens, after.output_tokens) == tokens
+    assert is_at_end(after) is (state != AgentState.WAITING)
+
+
+@pytest.mark.parametrize(
+    ("state", "turn", "expected"),
+    [
+        (AgentState.READY, 0, RunState.OPENED),
+        (AgentState.READY, 1, RunState.RUNNING),
+        (AgentState.WORKING, 1, RunState.RUNNING),
+        (AgentState.WAITING, 1, RunState.RUNNING),
+        (AgentState.FINISHED, 1, RunState.FINISHED),
+        (AgentState.FAILED, 1, RunState.FAILED),
+    ],
+)
+def test_the_state_of_a_run_is_that_of_its_root(
+    state: AgentState, turn: int, expected: RunState
+) -> None:
+    assert state_of_run(replace(AGENT, state=state, turn=turn)) == expected

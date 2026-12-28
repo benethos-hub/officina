@@ -1,0 +1,77 @@
+"""Read what is stored about the runs."""
+
+from __future__ import annotations
+
+from typing import Protocol
+from uuid import UUID
+
+from agent_xt_server.data.database import Database
+from agent_xt_server.data.records import (
+    Agent,
+    AgentState,
+    Run,
+    RunState,
+    StoredEvent,
+)
+
+# The layers above take these from here and not from the data.
+__all__ = [
+    "Agent",
+    "AgentState",
+    "Reader",
+    "Run",
+    "RunState",
+    "StoredEvent",
+    "StoredRuns",
+    "UnknownRunError",
+]
+
+
+class UnknownRunError(Exception):
+    """There is no run with this id."""
+
+
+class Reader(Protocol):
+    """What reads the runs."""
+
+    async def runs(self) -> list[Run]:
+        """Return every run, the newest first."""
+        ...
+
+    async def run(self, run_id: UUID) -> Run:
+        """Return one run or raise ``UnknownRunError``."""
+        ...
+
+    async def agents(self, run_id: UUID) -> list[Agent]:
+        """Return the agents of a run, the oldest first."""
+        ...
+
+    async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
+        """Return the events of a run after a position, in their order."""
+        ...
+
+
+class StoredRuns:
+    """Reads the runs from the database."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def runs(self) -> list[Run]:
+        async with self._database.transaction() as data:
+            return await data.runs.every()
+
+    async def run(self, run_id: UUID) -> Run:
+        async with self._database.transaction() as data:
+            run = await data.runs.one(run_id)
+        if run is None:
+            raise UnknownRunError(str(run_id))
+        return run
+
+    async def agents(self, run_id: UUID) -> list[Agent]:
+        async with self._database.transaction() as data:
+            return await data.agents.of_run(run_id)
+
+    async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
+        async with self._database.transaction() as data:
+            return await data.events.of_run(run_id, after, limit)

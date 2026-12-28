@@ -11,31 +11,19 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from uuid import UUID
 
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
-from nats.errors import NoRespondersError
 from nats.js.errors import APIError, NoStreamResponseError
 
 from agent_xt_common import subjects
-from agent_xt_common.events import ID_HEADER, ContractError, Event, event_to_bytes
-from agent_xt_common.requests import (
-    OpenRun,
-    RunOpened,
-    answer_from_bytes,
-    request_to_bytes,
-)
+from agent_xt_common.events import ID_HEADER, Event, event_to_bytes
 
 _log = logging.getLogger(__name__)
 
 
 class ServerConnectionError(Exception):
     """The server could not be reached or did not do what it was asked."""
-
-
-class RunRefusedError(ServerConnectionError):
-    """The server answered that it opens no run."""
 
 
 class WorkerConnection:
@@ -45,29 +33,6 @@ class WorkerConnection:
         self._client = client
         self._prefix = prefix
         self._timeout = timeout
-
-    async def open_run(self, task: str) -> UUID:
-        """Ask the server to open a run for a task and return its id."""
-        try:
-            message = await self._client.request(
-                subjects.open_run(self._prefix),
-                request_to_bytes(OpenRun(task=task)),
-                timeout=self._timeout,
-            )
-            answer = answer_from_bytes(message.data)
-        except NoRespondersError:
-            raise ServerConnectionError("No server answers the request.") from None
-        except TimeoutError:
-            raise ServerConnectionError("The server did not answer in time.") from None
-        except ContractError:
-            raise ServerConnectionError(
-                "The answer of the server is not valid."
-            ) from None
-        except NatsError as error:
-            raise _broken(error) from None
-        if isinstance(answer, RunOpened):
-            return answer.run_id
-        raise RunRefusedError(f"The server opened no run: {answer.reason}")
 
     async def report(self, event: Event) -> None:
         """Hand an event to JetStream and wait until it is stored.

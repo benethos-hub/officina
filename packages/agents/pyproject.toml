@@ -15,8 +15,5 @@ dependencies = [
     "pydantic-settings>=2.16.4",
 ]
 
-[project.scripts]
-agent-xt-agents = "agent_xt_agents.command:main"
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_xt_agents"]

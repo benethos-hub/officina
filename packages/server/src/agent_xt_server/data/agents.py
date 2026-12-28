@@ -1,0 +1,194 @@
+"""Read and write the agents, their steps and their tasks."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, func, insert, or_, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_common.turns import Step
+from agent_xt_server.data.records import Agent, AgentState, NewAgent, StoredTask
+from agent_xt_server.data.tables import agents, steps, tasks
+
+
+class AgentTable:
+    """The agents, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, agent: NewAgent, state: AgentState) -> None:
+        await self._connection.execute(
+            insert(agents).values(
+                **asdict(agent),
+                state=state,
+                turn=0,
+                turn_open=False,
+                lost_turns=0,
+                input_tokens=0,
+                output_tokens=0,
+            )
+        )
+
+    async def lock(self, agent_id: UUID) -> Agent | None:
+        """Return an agent and hold back other writers of it until the end."""
+        rows = await self._connection.execute(
+            select(agents).where(agents.c.id == agent_id).with_for_update()
+        )
+        row = rows.one_or_none()
+        return None if row is None else _agent(row)
+
+    async def of_run(self, run_id: UUID) -> list[Agent]:
+        """Return the agents of a run, the oldest first."""
+        rows = await self._connection.execute(
+            select(agents)
+            .where(agents.c.run_id == run_id)
+            .order_by(agents.c.created_at, agents.c.id)
+        )
+        return [_agent(row) for row in rows]
+
+    async def change(self, agent: Agent) -> None:
+        """Store the state, the turn and the tokens of an agent."""
+        await self._connection.execute(
+            update(agents)
+            .where(agents.c.id == agent.id)
+            .values(
+                state=agent.state,
+                turn=agent.turn,
+                turn_open=agent.turn_open,
+                turn_request=agent.turn_request,
+                lost_turns=agent.lost_turns,
+                input_tokens=agent.input_tokens,
+                output_tokens=agent.output_tokens,
+            )
+        )
+
+
+class StepTable:
+    """The steps of the agents, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, agent_id: UUID, turn: int, step: Step) -> None:
+        await self._connection.execute(
+            insert(steps).values(
+                agent_id=agent_id, turn=turn, number=step.number, message=step.message
+            )
+        )
+
+    async def one(self, agent_id: UUID, number: int) -> tuple[int, Step] | None:
+        """Return the turn that stored a step, and the step."""
+        rows = await self._connection.execute(
+            select(steps).where(steps.c.agent_id == agent_id, steps.c.number == number)
+        )
+        row = rows.one_or_none()
+        return None if row is None else (row.turn, _step(row))
+
+    async def last_number(self, agent_id: UUID) -> int:
+        """Return the number of the last step of an agent, or 0."""
+        number: int | None = await self._connection.scalar(
+            select(func.max(steps.c.number)).where(steps.c.agent_id == agent_id)
+        )
+        return number or 0
+
+    async def after(
+        self, agent_id: UUID, number: int, *, limit: int, max_bytes: int
+    ) -> list[Step]:
+        """Return the steps after a number, in their order.
+
+        They hold at most ``max_bytes`` together. A single step may hold more.
+        """
+        sizes = (
+            select(
+                steps.c.number,
+                steps.c.message,
+                func.sum(func.length(steps.c.message))
+                .over(order_by=steps.c.number)
+                .label("size"),
+                func.row_number().over(order_by=steps.c.number).label("row"),
+            )
+            .where(steps.c.agent_id == agent_id, steps.c.number > number)
+            .subquery()
+        )
+        rows = await self._connection.execute(
+            select(sizes.c.number, sizes.c.message)
+            .where(or_(sizes.c.size <= max_bytes, sizes.c.row == 1))
+            .where(sizes.c.row <= limit)
+            .order_by(sizes.c.number)
+        )
+        return [_step(row) for row in rows]
+
+
+class TaskTable:
+    """The tasks for the workers, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, task_id: UUID, agent_id: UUID) -> None:
+        await self._connection.execute(
+            insert(tasks).values(id=task_id, agent_id=agent_id, ended=False)
+        )
+
+    async def one(self, task_id: UUID) -> StoredTask | None:
+        rows = await self._connection.execute(_TASKS.where(tasks.c.id == task_id))
+        row = rows.one_or_none()
+        return None if row is None else _task(row)
+
+    async def end(self, agent_id: UUID) -> None:
+        """Mark the tasks of an agent as ended."""
+        await self._connection.execute(
+            update(tasks).where(tasks.c.agent_id == agent_id).values(ended=True)
+        )
+
+    async def unpublished(self, limit: int) -> list[StoredTask]:
+        """Return tasks that were never published, the oldest first."""
+        rows = await self._connection.execute(
+            _TASKS.where(tasks.c.published_at.is_(None), tasks.c.ended.is_(False))
+            .order_by(tasks.c.created_at)
+            .limit(limit)
+        )
+        return [_task(row) for row in rows]
+
+    async def mark_published(self, task_id: UUID) -> None:
+        await self._connection.execute(
+            update(tasks).where(tasks.c.id == task_id).values(published_at=func.now())
+        )
+
+
+_TASKS = select(tasks.c.id, agents.c.run_id, tasks.c.agent_id, tasks.c.ended).join_from(
+    tasks, agents, tasks.c.agent_id == agents.c.id
+)
+
+
+def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
+    return Agent(
+        id=row.id,
+        run_id=row.run_id,
+        parent_id=row.parent_id,
+        type=row.type,
+        model=row.model,
+        task=row.task,
+        created_at=row.created_at,
+        state=AgentState(row.state),
+        turn=row.turn,
+        turn_open=row.turn_open,
+        turn_request=row.turn_request,
+        lost_turns=row.lost_turns,
+        input_tokens=row.input_tokens,
+        output_tokens=row.output_tokens,
+    )
+
+
+def _step(row: Row[*tuple[Any, ...]]) -> Step:
+    return Step(number=row.number, message=row.message)
+
+
+def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
+    return StoredTask(
+        id=row.id, run_id=row.run_id, agent_id=row.agent_id, ended=row.ended
+    )

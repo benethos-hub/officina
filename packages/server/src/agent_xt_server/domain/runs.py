@@ -1,124 +1,42 @@
-"""The runs: what opens one, what an event means for it and who reads them."""
+"""Start a run."""
 
 from __future__ import annotations
 
-from typing import Protocol
 from uuid import UUID, uuid4
 
-from agent_xt_common.events import Event
-from agent_xt_server.data.database import Database, NumberTakenError
-from agent_xt_server.data.records import Run, RunState, StoredEvent
+from agent_xt_server.data.database import Database
+from agent_xt_server.data.records import AgentState, NewAgent, RunState
+from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.tasks import Tasks
 
-# The layers above take these from here and not from the data.
-__all__ = [
-    "EventRefusedError",
-    "Run",
-    "RunReader",
-    "RunState",
-    "Runs",
-    "SeqTakenError",
-    "StoredEvent",
-    "UnknownRunError",
-    "changes_state",
-    "state_after",
-]
-
-
-class EventRefusedError(Exception):
-    """An event does not fit to what is stored and never will."""
-
-
-class UnknownRunError(EventRefusedError):
-    """There is no run with this id."""
-
-
-class SeqTakenError(EventRefusedError):
-    """Another event of the same agent and run has this number already."""
-
-
-class RunReader(Protocol):
-    """What reads the stored runs."""
-
-    async def runs(self) -> list[Run]:
-        """Return every run, the newest first."""
-        ...
-
-    async def run(self, run_id: UUID) -> Run:
-        """Return one run or raise ``UnknownRunError``."""
-        ...
-
-    async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
-        """Return the events of a run after a position, in their order."""
-        ...
-
-
-_STATE_AFTER = {
-    "agent_started": RunState.RUNNING,
-    "agent_finished": RunState.FINISHED,
-    "agent_failed": RunState.FAILED,
-}
-
-
-def state_after(state: RunState, kind: str) -> RunState:
-    """Return the state of a run after an event of a kind."""
-    return _STATE_AFTER.get(kind, state)
-
-
-def changes_state(kind: str) -> bool:
-    """Say whether an event of a kind sets the state of its run."""
-    return kind in _STATE_AFTER
+# The one type of agent there is, and the logical name of its model.
+_TYPE = "reader"
+_MODEL = "default"
 
 
 class Runs:
-    """The runs of the server."""
+    """What a person does with the runs."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(self, database: Database, live: Live, tasks: Tasks) -> None:
         self._database = database
+        self._live = live
+        self._tasks = tasks
 
-    async def open_run(self, task: str) -> UUID:
-        """Store a new run and return its id."""
-        run_id = uuid4()
+    async def start(self, task: str) -> UUID:
+        """Store a run with its first agent and a task for a worker."""
+        run_id, agent_id = uuid4(), uuid4()
+        root = NewAgent(
+            id=agent_id,
+            run_id=run_id,
+            parent_id=None,
+            type=_TYPE,
+            model=_MODEL,
+            task=task,
+        )
         async with self._database.transaction() as data:
-            await data.add_run(run_id, task, RunState.OPENED)
+            await data.runs.add(run_id, task, RunState.OPENED)
+            await data.agents.add(root, AgentState.READY)
+            await data.tasks.add(uuid4(), agent_id)
+        self._tasks.wake()
+        await self._live.tell(run_id, run_changed=True)
         return run_id
-
-    async def add_event(self, event: Event) -> int | None:
-        """Store an event, set the state of its run and return its position.
-
-        Return ``None`` when the id of the event is known. Then nothing is
-        written.
-        """
-        async with self._database.transaction() as data:
-            # The lock lets the events of one run in one after another. A
-            # reader that saw a position never misses a lower one.
-            state = await data.lock_run(event.run_id)
-            if state is None:
-                raise UnknownRunError(str(event.run_id))
-            try:
-                position = await data.add_event(event)
-            except NumberTakenError:
-                raise SeqTakenError(str(event.id)) from None
-            if position is None:
-                return None
-            following = state_after(state, event.kind)
-            if following != state:
-                await data.set_state(event.run_id, following)
-            return position
-
-    async def runs(self) -> list[Run]:
-        """Return every run, the newest first."""
-        async with self._database.transaction() as data:
-            return await data.runs()
-
-    async def run(self, run_id: UUID) -> Run:
-        """Return one run or raise ``UnknownRunError``."""
-        async with self._database.transaction() as data:
-            run = await data.run(run_id)
-        if run is None:
-            raise UnknownRunError(str(run_id))
-        return run
-
-    async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
-        """Return the events of a run after a position, in their order."""
-        async with self._database.transaction() as data:
-            return await data.events(run_id, after, limit)

@@ -1,0 +1,66 @@
+"""The rules for the state of an agent and of its run."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from agent_xt_common.events import (
+    AgentFailed,
+    AgentFinished,
+    AgentWaits,
+    Event,
+    ModelResponded,
+)
+from agent_xt_server.data.records import Agent, AgentState, RunState
+
+# After so many turns in a row that began and never ended an agent fails.
+MAX_LOST_TURNS = 3
+
+_ENDS = {AgentState.FINISHED, AgentState.FAILED}
+
+
+def is_at_end(agent: Agent) -> bool:
+    """Say whether an agent gets no further turn."""
+    return agent.state in _ENDS
+
+
+def agent_after(agent: Agent, event: Event) -> Agent:
+    """Return an agent as an event of its newest turn leaves it."""
+    match event:
+        case ModelResponded(data=data):
+            return replace(
+                agent,
+                input_tokens=agent.input_tokens + data.input_tokens,
+                output_tokens=agent.output_tokens + data.output_tokens,
+            )
+        case AgentWaits():
+            return _turn_ended(agent, AgentState.WAITING)
+        case AgentFailed():
+            return _turn_ended(agent, AgentState.FAILED)
+        case AgentFinished(data=data):
+            # The worker sums these from the stored steps. An answer whose
+            # event was lost with its worker is part of them.
+            return replace(
+                _turn_ended(agent, AgentState.FINISHED),
+                input_tokens=data.input_tokens,
+                output_tokens=data.output_tokens,
+            )
+        case _:
+            return agent
+
+
+def _turn_ended(agent: Agent, state: AgentState) -> Agent:
+    return replace(agent, state=state, turn_open=False, lost_turns=0)
+
+
+def state_of_run(root: Agent) -> RunState:
+    """Return the state of a run, which follows from its root agent."""
+    match root.state:
+        case AgentState.FINISHED:
+            return RunState.FINISHED
+        case AgentState.FAILED:
+            return RunState.FAILED
+        case AgentState.READY if root.turn == 0:
+            return RunState.OPENED
+        case _:
+            return RunState.RUNNING

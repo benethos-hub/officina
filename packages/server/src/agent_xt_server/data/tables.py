@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     DateTime,
     ForeignKey,
     Identity,
     Index,
+    LargeBinary,
     MetaData,
     Table,
     Text,
@@ -34,6 +36,72 @@ runs = Table(
     ),
 )
 
+agents = Table(
+    "agents",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("run_id", Uuid, ForeignKey("runs.id", name="agents_run"), nullable=False),
+    Column("parent_id", Uuid, ForeignKey("agents.id", name="agents_parent")),
+    Column("type", Text, nullable=False),
+    # The logical name of its model.
+    Column("model", Text, nullable=False),
+    Column("task", Text, nullable=False),
+    Column("state", Text, nullable=False),
+    # The number of the newest turn and whether it is still going on.
+    Column("turn", BigInteger, nullable=False),
+    Column("turn_open", Boolean, nullable=False),
+    # The id of the request that began the newest turn.
+    Column("turn_request", Uuid),
+    # How many turns in a row began and never ended.
+    Column("lost_turns", BigInteger, nullable=False),
+    Column("input_tokens", BigInteger, nullable=False),
+    Column("output_tokens", BigInteger, nullable=False),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        nullable=False,
+        # Not the time of the transaction. Agents of one get different ones.
+        server_default=func.clock_timestamp(),
+    ),
+    Index("agents_of_run", "run_id", "created_at"),
+)
+
+steps = Table(
+    "steps",
+    metadata,
+    Column(
+        "agent_id", Uuid, ForeignKey("agents.id", name="steps_agent"), primary_key=True
+    ),
+    Column("number", BigInteger, primary_key=True, autoincrement=False),
+    Column("turn", BigInteger, nullable=False),
+    # The server does not look inside.
+    Column("message", LargeBinary, nullable=False),
+)
+
+tasks = Table(
+    "tasks",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column(
+        "agent_id", Uuid, ForeignKey("agents.id", name="tasks_agent"), nullable=False
+    ),
+    # A task ends when a turn that it began has ended.
+    Column("ended", Boolean, nullable=False),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    ),
+    Column("published_at", DateTime(timezone=True)),
+    Index("tasks_of_agent", "agent_id"),
+    Index(
+        "tasks_to_publish",
+        "created_at",
+        postgresql_where=Column("published_at").is_(None),
+    ),
+)
+
 events = Table(
     "events",
     metadata,
@@ -41,7 +109,9 @@ events = Table(
     Column("position", BigInteger, Identity(always=True), primary_key=True),
     Column("id", Uuid, nullable=False),
     Column("run_id", Uuid, ForeignKey("runs.id", name="events_run"), nullable=False),
-    Column("agent_id", Uuid, nullable=False),
+    Column(
+        "agent_id", Uuid, ForeignKey("agents.id", name="events_agent"), nullable=False
+    ),
     Column("turn", BigInteger, nullable=False),
     Column("seq", BigInteger, nullable=False),
     Column("time", DateTime(timezone=True), nullable=False),

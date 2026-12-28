@@ -18,10 +18,9 @@ from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.api import ConsumerConfig
 from nats.js.errors import NotFoundError
 
-from agent_xt_client.connection import RunRefusedError, WorkerConnection
+from agent_xt_client.connection import WorkerConnection
 from agent_xt_common.events import Event, event_to_bytes
-from agent_xt_common.requests import RunRefused, answer_to_bytes
-from agent_xt_common.subjects import all_events, events_of_agent, open_run
+from agent_xt_common.subjects import all_events, begin_turn, events_of_agent
 
 
 @dataclass
@@ -54,21 +53,22 @@ async def bare(
     await client.close()
 
 
-async def test_a_worker_reports_an_event_and_opens_a_run(
+async def test_a_worker_reports_an_event_and_asks_the_server(
     worker: WorkerConnection,
+    bare: BareWorker,
     server: Client,
     stream: str,
     event: Event,
     subject_prefix: str,
 ) -> None:
-    async def refuse(message: Msg) -> None:
-        await message.respond(answer_to_bytes(RunRefused(reason="A test.")))
+    async def answer(message: Msg) -> None:
+        await message.respond(b"an answer")
 
-    await server.subscribe(open_run(subject_prefix), cb=refuse)
+    await server.subscribe(begin_turn(subject_prefix), cb=answer)
     await server.flush()
     await worker.report(event)
-    with pytest.raises(RunRefusedError, match="A test."):
-        await worker.open_run("Read a file.")
+    message = await bare.client.request(begin_turn(subject_prefix), b"", timeout=2)
+    assert message.data == b"an answer"
 
 
 async def test_a_worker_cannot_create_a_stream(

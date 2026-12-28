@@ -8,34 +8,42 @@ nothing piles up for it.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import contextmanager
 from uuid import UUID
 
-from agent_xt_server.domain.runs import Run, RunReader, StoredEvent, changes_state
+from agent_xt_server.domain.reading import Reader, Run, StoredEvent
 
 # How many events a listener reads at a time.
 _PAGE = 100
+
+_log = logging.getLogger(__name__)
 
 
 class Live:
     """What passes new events and changed runs on, inside one process."""
 
-    def __init__(self, reader: RunReader) -> None:
+    def __init__(self, reader: Reader) -> None:
         self._reader = reader
         self._waiting_for_events: dict[UUID, set[asyncio.Event]] = {}
         self._changed_runs: set[ChangedRuns] = set()
 
-    async def event_stored(self, stored: StoredEvent) -> None:
-        """Pass on an event that is in the storage."""
-        run_id = stored.event.run_id
+    async def tell(self, run_id: UUID, *, run_changed: bool) -> None:
+        """Pass on that something about a run is stored.
+
+        ``run_changed`` says that the run is new or has another state. A
+        failure here is logged and undoes nothing, since all is stored.
+        """
         for news in self._waiting_for_events.get(run_id, ()):
             news.set()
-        if changes_state(stored.event.kind):
-            await self.run_changed(run_id)
+        if run_changed:
+            try:
+                await self._pass_on(run_id)
+            except Exception as error:
+                _log.error("A run was not passed on: %s", type(error).__name__)
 
-    async def run_changed(self, run_id: UUID) -> None:
-        """Pass on a run that was opened or has another state."""
+    async def _pass_on(self, run_id: UUID) -> None:
         if self._changed_runs:
             run = await self._reader.run(run_id)
             for changed in self._changed_runs:

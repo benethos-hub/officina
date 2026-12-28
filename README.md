@@ -73,20 +73,10 @@ ignores, and enter in the part of the worker what stands behind the name
 `default`. The file explains the two ways to reach a model. The folder
 [containers/development/gateway](containers/development/gateway/README.md)
 holds a gateway to the Claude API. It refuses requests once 30 US dollars
-have been spent, and its README says how to change or reset that. Then start a run in a third terminal:
+have been spent, and its README says how to change or reset that.
 
-```
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents run --task "Read IDEAS.md and say what this project is about." --workdir docs --model default
-```
-
-The second file holds the way to NATS and its password. It comes last, so
-its values replace the examples in `.env`. The command prints the id of
-the run, which then appears in the web interface.
-
-The agent can read every file below the folder after `--workdir`. What it
-reads goes to the model and to the server. Do not name a folder that holds
-passwords or keys. The root of this repository is one, once `.env` and the
-folders named `secrets` are there.
+No agent can be started at the moment. A run is to start at the server, and
+a worker is to take it from there. This is being built.
 
 The server has no login. It listens on the loopback address only.
 
@@ -101,9 +91,9 @@ themselves, and the repository turns that off as far as said here.
   its maker once a day whether a newer version exists. The request
   names the versions of Python and of its packages, the operating
   system, the type of processor and the tool that installed it. This
-  was read in version 2.85.0. The command `agent-xt-agents` sets
-  `PYDANTIC_AI_NO_VERSION_CHECK` and `PYDANTIC_AI_NO_BANNER` at its
-  start, so neither happens.
+  was read in version 2.85.0. The variables
+  `PYDANTIC_AI_NO_VERSION_CHECK` and `PYDANTIC_AI_NO_BANNER` turn both
+  off.
 - **LiteLLM**, the model gateway, fetches lists of its own from the
   network, among them a list of models with their prices. Its container
   for development sets five variables that turn this off. Two contacts
@@ -114,9 +104,8 @@ themselves, and the repository turns that off as far as said here.
   not measured. The [README of the
   gateway](containers/development/gateway/README.md) names the variables.
 
-The switch for Pydantic AI holds for that command alone. Another
-program on the same machine that uses Pydantic AI still makes the
-request. Set `PYDANTIC_AI_NO_VERSION_CHECK=1` for the user account to
+Another program on the same machine that uses Pydantic AI still makes
+the request. Set `PYDANTIC_AI_NO_VERSION_CHECK=1` for the user account to
 turn it off for every program. Pydantic AI also follows
 `DO_NOT_TRACK=1`.
 

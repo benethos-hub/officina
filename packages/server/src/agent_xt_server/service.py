@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 import signal
 from collections.abc import Iterator
 from contextlib import contextmanager
-from uuid import UUID
 
 import uvicorn
 from uvicorn.server import HANDLED_SIGNALS
@@ -15,17 +13,15 @@ from uvicorn.server import HANDLED_SIGNALS
 from agent_xt_server.data.connection import connect
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.stream import create_stream
+from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.runs import Runs
+from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.intake.events import Intake
-from agent_xt_server.intake.requests import answer_requests
 from agent_xt_server.settings import Settings
 from agent_xt_server.web.app import create_app
 
 # How long open connections may take to end when the server stops.
 _LAST_SECONDS = 5
-
-_log = logging.getLogger(__name__)
 
 
 class _WebServer(uvicorn.Server):
@@ -55,17 +51,9 @@ async def serve(settings: Settings, stop: asyncio.Event | None = None) -> None:
 
 
 async def _serve(settings: Settings, database: Database, stop: asyncio.Event) -> None:
-    runs = Runs(database)
-    live = Live(runs)
+    reader = StoredRuns(database)
+    live = Live(reader)
     prefix = settings.subject_prefix
-
-    async def open_run(task: str) -> UUID:
-        run_id = await runs.open_run(task)
-        try:
-            await live.run_changed(run_id)
-        except Exception as error:
-            _log.warning("A run was not passed on: %s", type(error).__name__)
-        return run_id
 
     async with connect(
         settings.nats_address,
@@ -78,10 +66,10 @@ async def _serve(settings: Settings, database: Database, stop: asyncio.Event) ->
             max_age=settings.stream_max_age_hours * 3600,
             max_bytes=settings.stream_max_bytes,
         )
-        intake = Intake(client, prefix, runs.add_event, live.event_stored)
+        intake = Intake(client, prefix, Events(database, live).take)
         web = _WebServer(
             uvicorn.Config(
-                create_app(runs, live, host=settings.host),
+                create_app(reader, live, host=settings.host),
                 host=settings.host,
                 port=settings.port,
                 log_config=None,
@@ -102,6 +90,5 @@ async def _serve(settings: Settings, database: Database, stop: asyncio.Event) ->
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(take_events())
             tasks.create_task(stop_web())
-            await answer_requests(client, prefix, open_run)
             await web.serve()
             stop.set()

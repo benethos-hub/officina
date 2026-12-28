@@ -1,0 +1,70 @@
+"""Hand the stored tasks to the workers.
+
+A task is stored first and published after. What was not published, since
+the server or the queue was away, is published later.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import suppress
+from typing import Protocol
+
+from agent_xt_common.turns import Task
+from agent_xt_server.data.database import Database
+
+_PAGE = 100
+
+_log = logging.getLogger(__name__)
+
+
+class Queue(Protocol):
+    """What keeps a task until a worker has confirmed it."""
+
+    async def publish(self, task: Task) -> None:
+        """Hand over a task. The same task is kept once."""
+        ...
+
+
+class Tasks:
+    """Publishes the stored tasks."""
+
+    def __init__(self, database: Database, queue: Queue) -> None:
+        self._database = database
+        self._queue = queue
+        self._new = asyncio.Event()
+
+    def wake(self) -> None:
+        """Say that a new task is stored."""
+        self._new.set()
+
+    async def publish(self) -> None:
+        """Publish every task that was not published yet."""
+        while True:
+            async with self._database.transaction() as data:
+                stored = await data.tasks.unpublished(_PAGE)
+            for one in stored:
+                await self._queue.publish(
+                    Task(id=one.id, run_id=one.run_id, agent_id=one.agent_id)
+                )
+                async with self._database.transaction() as data:
+                    await data.tasks.mark_published(one.id)
+            if len(stored) < _PAGE:
+                return
+
+    async def run(self, stop: asyncio.Event, *, interval: float = 5.0) -> None:
+        """Publish at the start, for each new task and at intervals.
+
+        After ``stop`` is set it ends with the next of these. The interval is
+        for what could not be published before.
+        """
+        while not stop.is_set():
+            self._new.clear()
+            try:
+                await self.publish()
+            except Exception as error:
+                _log.warning("A task was not published: %s", type(error).__name__)
+            with suppress(TimeoutError):
+                async with asyncio.timeout(interval):
+                    await self._new.wait()

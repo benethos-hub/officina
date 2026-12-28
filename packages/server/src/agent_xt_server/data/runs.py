@@ -1,0 +1,138 @@
+"""Read and write the runs and their events."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as insert_or_skip
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_common.events import Event, event_from_bytes
+from agent_xt_server.data.records import Run, RunState, StoredEvent
+from agent_xt_server.data.tables import events, runs
+
+
+class NumberTakenError(Exception):
+    """The number of an event is taken. The transaction is of no use after it."""
+
+
+class RunTable:
+    """The runs, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, run_id: UUID, task: str, state: RunState) -> None:
+        await self._connection.execute(
+            insert(runs).values(id=run_id, task=task, state=state)
+        )
+
+    async def lock(self, run_id: UUID) -> Run | None:
+        """Return a run and hold back other writers of it until the end."""
+        return await self._one(run_id, lock=True)
+
+    async def set_state(self, run_id: UUID, state: RunState) -> None:
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(state=state)
+        )
+
+    async def every(self) -> list[Run]:
+        """Return every run, the newest first."""
+        rows = await self._connection.execute(
+            select(runs).order_by(runs.c.opened_at.desc(), runs.c.id)
+        )
+        return [_run(row) for row in rows]
+
+    async def one(self, run_id: UUID) -> Run | None:
+        return await self._one(run_id, lock=False)
+
+    async def _one(self, run_id: UUID, *, lock: bool) -> Run | None:
+        query = select(runs).where(runs.c.id == run_id)
+        rows = await self._connection.execute(
+            query.with_for_update() if lock else query
+        )
+        row = rows.one_or_none()
+        return None if row is None else _run(row)
+
+
+class EventTable:
+    """The events of the runs, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, event: Event) -> int | None:
+        """Store an event of a stored run and agent and return its position.
+
+        Return ``None`` when the id of the event is known. Raise
+        ``NumberTakenError`` when another event of its agent has its number.
+        """
+        try:
+            position: int | None = await self._connection.scalar(
+                insert_or_skip(events)
+                .values(
+                    id=event.id,
+                    run_id=event.run_id,
+                    agent_id=event.agent_id,
+                    turn=event.turn,
+                    seq=event.seq,
+                    time=event.time,
+                    kind=event.kind,
+                    data=event.data.model_dump(mode="json"),
+                )
+                .on_conflict_do_nothing(constraint="events_id")
+                .returning(events.c.position)
+            )
+        except IntegrityError:
+            # The run and the agent are there, and a known id is skipped.
+            raise NumberTakenError(str(event.id)) from None
+        return position
+
+    async def is_known(self, event_id: UUID) -> bool:
+        found = await self._connection.scalar(
+            select(events.c.position).where(events.c.id == event_id)
+        )
+        return found is not None
+
+    async def last_number(self, run_id: UUID, agent_id: UUID) -> int:
+        """Return the highest number of an event of an agent, or 0."""
+        number: int | None = await self._connection.scalar(
+            select(func.max(events.c.seq)).where(
+                events.c.run_id == run_id, events.c.agent_id == agent_id
+            )
+        )
+        return number or 0
+
+    async def of_run(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
+        """Return the events of a run after a position, in their order."""
+        rows = await self._connection.execute(
+            select(events)
+            .where(events.c.run_id == run_id, events.c.position > after)
+            .order_by(events.c.position)
+            .limit(limit)
+        )
+        return [_stored_event(row) for row in rows]
+
+
+def _run(row: Row[*tuple[Any, ...]]) -> Run:
+    return Run(
+        id=row.id, task=row.task, state=RunState(row.state), opened_at=row.opened_at
+    )
+
+
+def _stored_event(row: Row[*tuple[Any, ...]]) -> StoredEvent:
+    message = {
+        "id": str(row.id),
+        "run_id": str(row.run_id),
+        "agent_id": str(row.agent_id),
+        "turn": row.turn,
+        "seq": row.seq,
+        "time": row.time.isoformat(),
+        "kind": row.kind,
+        "data": row.data,
+    }
+    return StoredEvent(row.position, event_from_bytes(json.dumps(message).encode()))

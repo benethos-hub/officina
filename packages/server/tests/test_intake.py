@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
 
@@ -15,31 +15,32 @@ from nats.aio.client import Client
 from agent_xt_client.connection import WorkerConnection
 from agent_xt_common.events import Event, event_to_bytes
 from agent_xt_common.subjects import events_of_agent
-from agent_xt_server.domain.runs import Runs, StoredEvent
-from agent_xt_server.intake.events import AddEvent, Intake
+from agent_xt_server.domain.events import Events
+from agent_xt_server.domain.reading import StoredRuns
+from agent_xt_server.intake.events import Intake, TakeEvent
 
 
 class Setting:
-    """An intake of the test and what it passed on."""
+    """An intake of the test and the events that were taken."""
 
     def __init__(self, client: Client, stream: str, prefix: str) -> None:
-        self.passed_on: list[StoredEvent] = []
+        self.taken: list[Event] = []
         self._client = client
         self._stream = stream
         self._prefix = prefix
         self._changed = asyncio.Event()
 
-    async def _keep(self, stored: StoredEvent) -> None:
-        self.passed_on.append(stored)
-        self._changed.set()
-
     @asynccontextmanager
-    async def running(self, add_event: AddEvent) -> AsyncIterator[None]:
+    async def running(self, take: TakeEvent) -> AsyncIterator[None]:
+        async def take_and_note(event: Event) -> None:
+            await take(event)
+            self.taken.append(event)
+            self._changed.set()
+
         intake = Intake(
             self._client,
             self._prefix,
-            add_event,
-            self._keep,
+            take_and_note,
             retry_after=0.05,
             request_wait=0.1,
         )
@@ -53,7 +54,7 @@ class Setting:
 
     async def wait_for(self, count: int) -> None:
         async with asyncio.timeout(5):
-            while len(self.passed_on) < count:
+            while len(self.taken) < count:
                 self._changed.clear()
                 await self._changed.wait()
 
@@ -63,40 +64,43 @@ def setting(nats_client: Client, stream: str, subject_prefix: str) -> Setting:
     return Setting(nats_client, stream, subject_prefix)
 
 
-async def _seqs(runs: Runs, run_id: UUID) -> list[int]:
-    stored = await runs.events(run_id, after=0, limit=100)
+async def _seqs(stored_runs: StoredRuns, run_id: UUID) -> list[int]:
+    stored = await stored_runs.events(run_id, after=0, limit=100)
     return [one.event.seq for one in stored]
 
 
 async def test_reported_events_arrive_in_order(
     setting: Setting,
     worker: WorkerConnection,
-    runs: Runs,
+    working: Callable[..., Awaitable[UUID]],
+    events: Events,
+    stored_runs: StoredRuns,
     make_event: Callable[..., Event],
 ) -> None:
-    run_id = await runs.open_run("a task")
-    async with setting.running(runs.add_event):
+    run_id = await working()
+    async with setting.running(events.take):
         for seq in range(1, 6):
             await worker.report(make_event(run_id, seq))
         await setting.wait_for(5)
-    assert await _seqs(runs, run_id) == [1, 2, 3, 4, 5]
-    assert setting.passed_on == await runs.events(run_id, after=0, limit=100)
+    assert await _seqs(stored_runs, run_id) == [1, 2, 3, 4, 5]
 
 
 async def test_events_wait_for_an_intake_that_is_not_running(
     setting: Setting,
     worker: WorkerConnection,
-    runs: Runs,
+    working: Callable[..., Awaitable[UUID]],
+    events: Events,
+    stored_runs: StoredRuns,
     make_event: Callable[..., Event],
 ) -> None:
-    run_id = await runs.open_run("a task")
-    async with setting.running(runs.add_event):
+    run_id = await working()
+    async with setting.running(events.take):
         await worker.report(make_event(run_id, 1))
         await setting.wait_for(1)
     await worker.report(make_event(run_id, 2))
-    async with setting.running(runs.add_event):
+    async with setting.running(events.take):
         await setting.wait_for(2)
-    assert await _seqs(runs, run_id) == [1, 2]
+    assert await _seqs(stored_runs, run_id) == [1, 2]
 
 
 async def test_an_event_that_cannot_be_kept_is_dropped(
@@ -105,11 +109,13 @@ async def test_an_event_that_cannot_be_kept_is_dropped(
     nats_address: str,
     nats_worker: tuple[str, str],
     subject_prefix: str,
-    runs: Runs,
+    working: Callable[..., Awaitable[UUID]],
+    events: Events,
+    stored_runs: StoredRuns,
     make_event: Callable[..., Event],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await working()
     event = make_event(run_id, 1)
     user, password = nats_worker
     bare = await nats.connect(nats_address, user=user, password=password)
@@ -130,9 +136,9 @@ async def test_an_event_that_cannot_be_kept_is_dropped(
     await worker.report(make_event(run_id, 2))
 
     with caplog.at_level(logging.WARNING):
-        async with setting.running(runs.add_event):
+        async with setting.running(events.take):
             await setting.wait_for(2)
-    assert await _seqs(runs, run_id) == [1, 2]
+    assert await _seqs(stored_runs, run_id) == [1, 2]
     assert len(caplog.records) == 5
     assert str(unknown.id) in caplog.text
     assert "private" not in caplog.text
@@ -141,17 +147,19 @@ async def test_an_event_that_cannot_be_kept_is_dropped(
 async def test_an_event_comes_again_after_a_failure_of_the_storage(
     setting: Setting,
     worker: WorkerConnection,
-    runs: Runs,
+    working: Callable[..., Awaitable[UUID]],
+    events: Events,
+    stored_runs: StoredRuns,
     make_event: Callable[..., Event],
 ) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await working()
     attempts: list[int] = []
 
-    async def fail_once(event: Event) -> int | None:
+    async def fail_once(event: Event) -> None:
         attempts.append(event.seq)
         if len(attempts) == 1:
             raise RuntimeError
-        return await runs.add_event(event)
+        await events.take(event)
 
     await worker.report(make_event(run_id, 1))
     await worker.report(make_event(run_id, 2))
@@ -159,50 +167,25 @@ async def test_an_event_comes_again_after_a_failure_of_the_storage(
         await setting.wait_for(2)
     # The later event waited, so the order holds.
     assert attempts == [1, 1, 2]
-    assert await _seqs(runs, run_id) == [1, 2]
+    assert await _seqs(stored_runs, run_id) == [1, 2]
 
 
-async def test_a_known_event_is_confirmed_and_not_passed_on(
+async def test_a_known_event_is_confirmed_and_stored_once(
     setting: Setting,
     worker: WorkerConnection,
-    runs: Runs,
+    working: Callable[..., Awaitable[UUID]],
+    events: Events,
+    stored_runs: StoredRuns,
     make_event: Callable[..., Event],
 ) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await working()
     known = make_event(run_id, 1)
-    await runs.add_event(known)
+    await events.take(known)
     await worker.report(known)
     await worker.report(make_event(run_id, 2))
-    async with setting.running(runs.add_event):
-        await setting.wait_for(1)
-    assert [stored.event.seq for stored in setting.passed_on] == [2]
-    assert await _seqs(runs, run_id) == [1, 2]
-
-
-async def test_a_listener_that_fails_does_not_stop_the_intake(
-    nats_client: Client,
-    stream: str,
-    subject_prefix: str,
-    worker: WorkerConnection,
-    runs: Runs,
-    make_event: Callable[..., Event],
-) -> None:
-    run_id = await runs.open_run("a task")
-    stop = asyncio.Event()
-
-    async def fail(stored: StoredEvent) -> None:
-        if stored.event.seq == 2:
-            stop.set()
-        raise RuntimeError
-
-    await worker.report(make_event(run_id, 1))
-    await worker.report(make_event(run_id, 2))
-    async with asyncio.timeout(5):
-        intake = Intake(
-            nats_client, subject_prefix, runs.add_event, fail, request_wait=0.1
-        )
-        await intake.run(stream, stop)
-    assert await _seqs(runs, run_id) == [1, 2]
+    async with setting.running(events.take):
+        await setting.wait_for(2)
+    assert await _seqs(stored_runs, run_id) == [1, 2]
 
 
 @pytest.mark.parametrize(
@@ -218,10 +201,12 @@ async def test_an_event_with_another_header_is_dropped(
     nats_address: str,
     nats_worker: tuple[str, str],
     subject_prefix: str,
-    runs: Runs,
+    working: Callable[..., Awaitable[UUID]],
+    events: Events,
+    stored_runs: StoredRuns,
     make_event: Callable[..., Event],
 ) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await working()
     event = make_event(run_id, 1)
     user, password = nats_worker
     bare = await nats.connect(nats_address, user=user, password=password)
@@ -234,6 +219,6 @@ async def test_an_event_with_another_header_is_dropped(
     finally:
         await bare.close()
     await worker.report(make_event(run_id, 2))
-    async with setting.running(runs.add_event):
+    async with setting.running(events.take):
         await setting.wait_for(1)
-    assert await _seqs(runs, run_id) == [2]
+    assert await _seqs(stored_runs, run_id) == [2]

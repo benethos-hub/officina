@@ -15,8 +15,8 @@ it faces.
 | Layer | Folder | What it does | What it must not know |
 |---|---|---|---|
 | top | `web` | takes HTTP and WebSocket in and out | SQL, NATS |
-| top | `intake` | takes the messages of the workers in and answers their requests | HTTP, SQL |
-| middle | `domain` | decides what an event means for a run and what is passed on as news | HTTP, SQL, NATS |
+| top | `intake` | takes the events of the workers in | HTTP, SQL |
+| middle | `domain` | decides what an event means for an agent and its run, when a turn begins and what is passed on as news | HTTP, SQL, NATS |
 | bottom | `data` | reads and writes PostgreSQL and the streams of NATS | HTTP, and any rule |
 
 - `web` and `intake` call `domain`, and `domain` calls `data`. Nothing

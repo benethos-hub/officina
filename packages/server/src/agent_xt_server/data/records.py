@@ -17,12 +17,60 @@ class RunState(StrEnum):
     FAILED = "failed"
 
 
+class AgentState(StrEnum):
+    # A task for its next turn lies ready for a worker.
+    READY = "ready"
+    WORKING = "working"
+    WAITING = "waiting"
+    FINISHED = "finished"
+    FAILED = "failed"
+
+
 @dataclass(frozen=True)
 class Run:
     id: UUID
     task: str
     state: RunState
     opened_at: datetime
+
+
+@dataclass(frozen=True)
+class NewAgent:
+    """An agent that is not stored yet."""
+
+    id: UUID
+    run_id: UUID
+    parent_id: UUID | None
+    type: str
+    # The logical name of its model.
+    model: str
+    task: str
+
+
+@dataclass(frozen=True)
+class Agent(NewAgent):
+    created_at: datetime
+    state: AgentState
+    # The number of the newest turn and whether it is still going on.
+    turn: int
+    turn_open: bool
+    # The id of the request that began the newest turn.
+    turn_request: UUID | None
+    # How many turns in a row began and never ended.
+    lost_turns: int
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
+class StoredTask:
+    """A task for the next turn of an agent."""
+
+    id: UUID
+    run_id: UUID
+    agent_id: UUID
+    # A turn that it began has ended, or none is needed any more.
+    ended: bool
 
 
 @dataclass(frozen=True)

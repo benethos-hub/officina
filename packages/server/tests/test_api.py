@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from agent_xt_common.events import Event
+from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.web.app import create_app, describe
 
@@ -19,16 +21,16 @@ DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
 
 
 @pytest.fixture
-async def api(runs: Runs) -> AsyncIterator[AsyncClient]:
-    transport = ASGITransport(app=create_app(runs, Live(runs)))
+async def api(stored_runs: StoredRuns, live: Live) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=create_app(stored_runs, live))
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
 
 
 async def test_the_runs_are_listed_newest_first(api: AsyncClient, runs: Runs) -> None:
     assert (await api.get("/api/runs")).json() == []
-    first = await runs.open_run("first")
-    second = await runs.open_run("second")
+    first = await runs.start("first")
+    second = await runs.start("second")
     listed = (await api.get("/api/runs")).json()
     assert [(run["id"], run["task"], run["state"]) for run in listed] == [
         (str(second), "second", "opened"),
@@ -37,27 +39,32 @@ async def test_the_runs_are_listed_newest_first(api: AsyncClient, runs: Runs) ->
 
 
 async def test_one_run_is_read(api: AsyncClient, runs: Runs) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await runs.start("a task")
     answer = await api.get(f"/api/runs/{run_id}")
     assert answer.json()["task"] == "a task"
 
 
 async def test_the_events_carry_their_position(
-    api: AsyncClient, runs: Runs, make_event: Callable[..., Event]
+    api: AsyncClient,
+    working: Callable[..., Awaitable[UUID]],
+    events: Events,
+    stored_runs: StoredRuns,
+    make_event: Callable[..., Event],
 ) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await working()
     kinds = ["agent_started", "model_requested", "agent_finished"]
-    events = [make_event(run_id, seq, kind) for seq, kind in enumerate(kinds, 1)]
-    positions = [await runs.add_event(event) for event in events]
+    for seq, kind in enumerate(kinds, 1):
+        await events.take(make_event(run_id, seq, kind))
+    stored = await stored_runs.events(run_id, after=0, limit=10)
 
     url = f"/api/runs/{run_id}/events"
     every = (await api.get(url)).json()
-    assert [event["position"] for event in every] == positions
-    assert every[0] == {
-        **events[0].model_dump(mode="json"),
-        "position": positions[0],
-    }
-    one = await api.get(url, params={"after": positions[0], "limit": 1})
+    assert every == [
+        {**one.event.model_dump(mode="json"), "position": one.position}
+        for one in stored
+    ]
+    assert [event["kind"] for event in every] == kinds
+    one = await api.get(url, params={"after": every[0]["position"], "limit": 1})
     assert one.json() == every[1:2]
 
 
@@ -70,7 +77,7 @@ async def test_an_unknown_run_is_not_found(api: AsyncClient) -> None:
 async def test_a_query_out_of_range_is_refused(
     query: dict[str, int], api: AsyncClient, runs: Runs
 ) -> None:
-    run_id = await runs.open_run("a task")
+    run_id = await runs.start("a task")
     answer = await api.get(f"/api/runs/{run_id}/events", params=query)
     assert answer.status_code == 422
 

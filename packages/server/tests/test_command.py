@@ -8,9 +8,9 @@ import signal
 import socket
 import subprocess
 import sys
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -73,11 +73,11 @@ async def _state_of(api: httpx.AsyncClient, run_id: object, state: str) -> None:
             await asyncio.sleep(0.02)
 
 
-async def test_a_started_server_opens_a_run_and_stores_its_events(
+async def test_a_started_server_stores_the_events_of_a_run(
     variables: dict[str, str],
-    database: Database,
     nats_client: Client,  # Removes the stream at the end.
     worker: WorkerConnection,
+    working: Callable[..., Awaitable[UUID]],
     make_event: Callable[..., Event],
 ) -> None:
     stop = asyncio.Event()
@@ -85,11 +85,13 @@ async def test_a_started_server_opens_a_run_and_stores_its_events(
         tasks.create_task(serve(Settings(), stop))
         async with _api(variables["PORT"]) as api:
             assert (await api.get("/api/runs")).json() == []
-            run_id = await worker.open_run("a task")
+            run_id = await working()
             await worker.report(make_event(run_id, 1, "agent_started"))
-            await _state_of(api, run_id, "running")
+            await worker.report(make_event(run_id, 2, "agent_finished"))
+            await _state_of(api, run_id, "finished")
             events = (await api.get(f"/api/runs/{run_id}/events")).json()
-            assert [event["kind"] for event in events] == ["agent_started"]
+            kinds = [event["kind"] for event in events]
+            assert kinds == ["agent_started", "agent_finished"]
         stop.set()
 
 
