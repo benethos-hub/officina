@@ -1,0 +1,139 @@
+"""Every event survives the way to bytes and back, and nothing else does."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from pydantic import ValidationError
+
+from agent_xt_common.events import (
+    AgentFailed,
+    AgentFailedData,
+    AgentFinished,
+    AgentFinishedData,
+    AgentStarted,
+    AgentStartedData,
+    ContractError,
+    Event,
+    ModelRequested,
+    ModelRequestedData,
+    ModelResponded,
+    ModelRespondedData,
+    ToolCalled,
+    ToolCalledData,
+    ToolReturned,
+    ToolReturnedData,
+    event_from_bytes,
+    event_to_bytes,
+)
+from agent_xt_common.texts import MAX_NAME, MAX_NAMES, MAX_TEXT, cut_text
+
+
+def _frame() -> dict[str, Any]:
+    return {
+        "id": uuid4(),
+        "run_id": uuid4(),
+        "agent_id": uuid4(),
+        "seq": 1,
+        "time": datetime.now(UTC),
+    }
+
+
+def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Event]:
+    """One event of each kind."""
+    cut = cut_text(text)
+    return [
+        AgentStarted(
+            **_frame(), data=AgentStartedData(agent=name, model=name, task=cut)
+        ),
+        ModelRequested(**_frame(), data=ModelRequestedData(request=1)),
+        ModelResponded(
+            **_frame(),
+            data=ModelRespondedData(
+                text=cut,
+                tools=(name,) * names,
+                tools_cut=False,
+                input_tokens=2,
+                output_tokens=3,
+            ),
+        ),
+        ToolCalled(**_frame(), data=ToolCalledData(tool=name, arguments=cut)),
+        ToolReturned(
+            **_frame(), data=ToolReturnedData(tool=name, succeeded=True, result=cut)
+        ),
+        AgentFinished(
+            **_frame(),
+            data=AgentFinishedData(
+                result=cut, requests=1, input_tokens=2, output_tokens=3
+            ),
+        ),
+        AgentFailed(**_frame(), data=AgentFailedData(error=name, message=cut)),
+    ]
+
+
+def _changed(**fields: Any) -> bytes:
+    message = json.loads(event_to_bytes(_events()[1]))
+    return json.dumps(message | fields).encode()
+
+
+@pytest.mark.parametrize("event", _events(), ids=lambda event: event.kind)
+def test_an_event_survives_the_way_to_bytes_and_back(event: Event) -> None:
+    assert event_from_bytes(event_to_bytes(event)) == event
+
+
+def test_the_message_the_refusals_start_from_is_valid() -> None:
+    assert event_from_bytes(_changed()).kind == "model_requested"
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"kind": "agent_slept"},
+        {"mood": "good"},
+        {"data": {"request": 1, "mood": "good"}},
+        {"contract": 2},
+        {"seq": 0},
+        {"seq": 2**53},
+        {"time": "2026-01-02T03:04:05"},
+        {"time": "0001-01-01T00:00:00+14:00"},
+    ],
+    ids=str,
+)
+def test_a_message_that_breaks_the_contract_is_refused(fields: dict[str, Any]) -> None:
+    with pytest.raises(ContractError):
+        event_from_bytes(_changed(**fields))
+
+
+@pytest.mark.parametrize("message", [b"", b"{", b"\xff", b"[]"])
+def test_bytes_that_are_no_event_are_refused(message: bytes) -> None:
+    with pytest.raises(ContractError):
+        event_from_bytes(message)
+
+
+def test_a_refusal_holds_no_content() -> None:
+    with pytest.raises(ContractError) as refusal:
+        event_from_bytes(_changed(mood="private words"))
+    assert "private" not in str(refusal.value)
+
+
+def test_a_time_is_turned_into_utc() -> None:
+    zone = timezone(timedelta(hours=2))
+    frame = _frame() | {"time": datetime(2026, 1, 2, 3, 4, 5, tzinfo=zone)}
+    event = ModelRequested(**frame, data=ModelRequestedData(request=1))
+    assert event.time.isoformat() == "2026-01-02T01:04:05+00:00"
+
+
+def test_an_event_cannot_be_changed() -> None:
+    event = _events()[0]
+    with pytest.raises(ValidationError):
+        event.seq = 2
+
+
+@pytest.mark.parametrize("character", ["\x01", "\U0001f600", '"'])
+def test_the_largest_event_stays_far_below_the_limit_of_nats(character: str) -> None:
+    events = _events(character * MAX_TEXT, character * MAX_NAME, MAX_NAMES)
+    assert max(len(event_to_bytes(event)) for event in events) < 256 * 1024

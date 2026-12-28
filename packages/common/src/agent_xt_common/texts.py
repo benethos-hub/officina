@@ -1,0 +1,64 @@
+"""Texts of a bounded length, as the messages of agent-xt carry them.
+
+A text comes from a model, a tool or a person and can hold anything. Two
+things cannot travel. PostgreSQL stores no null character, and UTF-8 has
+no form for a lone surrogate. Both are replaced before a text is sent and
+refused when one arrives.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+MAX_TEXT = 16_000
+MAX_NAME = 200
+MAX_NAMES = 100
+
+_UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
+_REPLACEMENT = "\ufffd"
+_CUT_NAME_END = "\u2026"
+
+
+def _sendable(text: str) -> str:
+    if _UNSENDABLE.search(text):
+        raise ValueError("the text holds a character that cannot be stored")
+    return text
+
+
+BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
+Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
+Names = Annotated[tuple[Name, ...], Field(max_length=MAX_NAMES)]
+
+
+class Text(BaseModel):
+    """A text and the mark that says whether its end was cut off."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    text: BoundedText
+    cut: bool
+
+
+def cut_text(text: str) -> Text:
+    """Cut a text at ``MAX_TEXT`` characters and say whether it was cut."""
+    return Text(
+        text=_UNSENDABLE.sub(_REPLACEMENT, text[:MAX_TEXT]),
+        cut=len(text) > MAX_TEXT,
+    )
+
+
+def cut_name(name: str) -> str:
+    """Cut a name at ``MAX_NAME`` characters. A cut name ends with an ellipsis."""
+    if len(name) > MAX_NAME:
+        name = name[: MAX_NAME - 1] + _CUT_NAME_END
+    return _UNSENDABLE.sub(_REPLACEMENT, name)
+
+
+def cut_names(names: Iterable[str]) -> tuple[tuple[str, ...], bool]:
+    """Keep the first ``MAX_NAMES`` names and say whether any was left out."""
+    every = tuple(names)
+    return tuple(cut_name(name) for name in every[:MAX_NAMES]), len(every) > MAX_NAMES

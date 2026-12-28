@@ -8,7 +8,9 @@ version = "0.0.0"
 description = "What the other packages of agent-xt share. Not meant to be used on its own."
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_xt_common"]
