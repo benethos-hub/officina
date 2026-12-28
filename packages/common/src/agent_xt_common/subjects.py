@@ -1,0 +1,61 @@
+"""The subjects of NATS that a worker and the server use.
+
+A subject is a row of tokens with a dot between two of them. The first
+token is the prefix. It keeps the subjects of one system apart from those
+of another on the same server of NATS.
+"""
+
+from __future__ import annotations
+
+import re
+from uuid import UUID
+
+DEFAULT_PREFIX = "axt"
+
+_FORBIDDEN = re.compile(r"[.*>\s\x00]")
+
+
+class SubjectError(ValueError):
+    """A token or a subject does not have the form it needs."""
+
+
+def _token(text: str) -> str:
+    if not text:
+        raise SubjectError("a token of a subject is empty")
+    if _FORBIDDEN.search(text):
+        raise SubjectError(
+            "a token of a subject holds a dot, a wildcard, white space or a null"
+            " character"
+        )
+    return text
+
+
+def events_of_agent(run_id: UUID, agent_id: UUID, prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the events of one agent of one run."""
+    return f"{_token(prefix)}.events.{run_id}.{agent_id}"
+
+
+def all_events(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the pattern that the events of every agent match."""
+    return f"{_token(prefix)}.events.>"
+
+
+def open_run(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request to open a run."""
+    return f"{_token(prefix)}.server.runs.open"
+
+
+def run_and_agent(subject: str, prefix: str = DEFAULT_PREFIX) -> tuple[UUID, UUID]:
+    """Return the run and the agent that a subject of events names."""
+    match subject.split("."):
+        case [first, "events", run, agent] if first == _token(prefix):
+            try:
+                ids = UUID(run), UUID(agent)
+            except ValueError:
+                pass
+            else:
+                # UUID reads other spellings too. Only the one that is
+                # published counts.
+                if events_of_agent(*ids, prefix) == subject:
+                    return ids
+    raise SubjectError("the subject names no run and agent")

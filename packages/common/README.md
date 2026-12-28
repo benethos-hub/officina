@@ -9,5 +9,6 @@ agent-xt is a system of AI agents that work together on IT projects. The
 |---|---|
 | `texts` | texts and names of a bounded length |
 | `events` | the events an agent reports, and their form as a message |
+| `subjects` | the subjects of NATS that a worker and the server use |
 
 The name of the package is a placeholder.
