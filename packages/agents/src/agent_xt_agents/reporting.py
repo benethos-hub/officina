@@ -65,6 +65,8 @@ class _Reporter:
             "id": uuid4(),
             "run_id": self._run_id,
             "agent_id": self._agent_id,
+            # The command runs an agent from its start to its end.
+            "turn": 1,
             "seq": self._seq,
             "time": datetime.now(UTC),
             "data": data,

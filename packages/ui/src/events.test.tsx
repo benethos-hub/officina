@@ -13,10 +13,11 @@ function text(value: string, cut = false): Text {
 function frame(position: number) {
   return {
     position,
-    contract: 1 as const,
+    contract: 2 as const,
     id: `event-${String(position)}`,
     run_id: "run",
     agent_id: "agent",
+    turn: 1,
     seq: position,
     time: "2026-01-02T03:04:05Z",
   };
@@ -86,6 +87,12 @@ test("an id that is used again belongs to the oldest call without a result", () 
   ]);
 });
 
+test("a result does not belong to a call of an earlier turn", () => {
+  const events = [called(1, "a"), { ...called(2, "a"), turn: 2 }];
+  const pairs = pairResults([...events, { ...returned(3, "a"), turn: 2 }]);
+  expect([...pairs.keys()]).toEqual([2]);
+});
+
 beforeEach(() => {
   installFakeSocket();
   window.location.hash = "#/runs/run";
@@ -120,6 +127,20 @@ const each: [string, Event, string[]][] = [
       data: { agent: "reader", model: "small", task: text("Read it.") },
     },
     ["reader", "small", "Read it."],
+  ],
+  [
+    "agent_went_on",
+    { ...frame(1), kind: "agent_went_on", data: { reason: "worker_lost" } },
+    ["goes on", "Another worker"],
+  ],
+  [
+    "agent_waits",
+    {
+      ...frame(1),
+      kind: "agent_waits",
+      data: { calls: [{ call_id: "a", tool: "spawn_agent" }] },
+    },
+    ["waits", "spawn_agent"],
   ],
   ["model_requested", requested(1), ["Request 1", "Waiting for the answer."]],
   [

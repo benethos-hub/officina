@@ -42,6 +42,7 @@ events = Table(
     Column("id", Uuid, nullable=False),
     Column("run_id", Uuid, ForeignKey("runs.id", name="events_run"), nullable=False),
     Column("agent_id", Uuid, nullable=False),
+    Column("turn", BigInteger, nullable=False),
     Column("seq", BigInteger, nullable=False),
     Column("time", DateTime(timezone=True), nullable=False),
     Column("kind", Text, nullable=False),

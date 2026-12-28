@@ -17,6 +17,10 @@ from agent_xt_common.events import (
     AgentFinishedData,
     AgentStarted,
     AgentStartedData,
+    AgentWaits,
+    AgentWaitsData,
+    AgentWentOn,
+    AgentWentOnData,
     ContractError,
     Event,
     ModelRequested,
@@ -27,6 +31,7 @@ from agent_xt_common.events import (
     ToolCalledData,
     ToolReturned,
     ToolReturnedData,
+    WaitingCall,
     event_from_bytes,
     event_to_bytes,
 )
@@ -38,6 +43,7 @@ def _frame() -> dict[str, Any]:
         "id": uuid4(),
         "run_id": uuid4(),
         "agent_id": uuid4(),
+        "turn": 1,
         "seq": 1,
         "time": datetime.now(UTC),
     }
@@ -50,6 +56,7 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
         AgentStarted(
             **_frame(), data=AgentStartedData(agent=name, model=name, task=cut)
         ),
+        AgentWentOn(**_frame(), data=AgentWentOnData(reason="worker_lost")),
         ModelRequested(**_frame(), data=ModelRequestedData(request=1)),
         ModelResponded(
             **_frame(),
@@ -70,6 +77,10 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 call_id="call-1", tool=name, succeeded=True, result=cut
             ),
         ),
+        AgentWaits(
+            **_frame(),
+            data=AgentWaitsData(calls=(WaitingCall(call_id="call-1", tool=name),)),
+        ),
         AgentFinished(
             **_frame(),
             data=AgentFinishedData(
@@ -80,8 +91,13 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
     ]
 
 
+def _event(kind: str) -> Event:
+    (event,) = [event for event in _events() if event.kind == kind]
+    return event
+
+
 def _changed(**fields: Any) -> bytes:
-    message = json.loads(event_to_bytes(_events()[1]))
+    message = json.loads(event_to_bytes(_event("model_requested")))
     return json.dumps(message | fields).encode()
 
 
@@ -100,7 +116,9 @@ def test_the_message_the_refusals_start_from_is_valid() -> None:
         {"kind": "agent_slept"},
         {"mood": "good"},
         {"data": {"request": 1, "mood": "good"}},
-        {"contract": 2},
+        {"contract": 1},
+        {"turn": 0},
+        {"turn": None},
         {"seq": 0},
         {"seq": 2**53},
         {"time": "2026-01-02T03:04:05"},
@@ -113,9 +131,9 @@ def test_a_message_that_breaks_the_contract_is_refused(fields: dict[str, Any]) -
         event_from_bytes(_changed(**fields))
 
 
-@pytest.mark.parametrize("event", _events()[3:5], ids=lambda event: event.kind)
-def test_a_tool_event_needs_the_id_of_the_call(event: Event) -> None:
-    message = json.loads(event_to_bytes(event))
+@pytest.mark.parametrize("kind", ["tool_called", "tool_returned"])
+def test_a_tool_event_needs_the_id_of_the_call(kind: str) -> None:
+    message = json.loads(event_to_bytes(_event(kind)))
     assert message["data"]["call_id"] == "call-1"
     for call_id in ("", "a" * 201, " a", "a\n", None):
         message["data"]["call_id"] = call_id

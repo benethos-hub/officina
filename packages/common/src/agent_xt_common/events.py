@@ -20,9 +20,9 @@ from pydantic import (
     ValidationError,
 )
 
-from agent_xt_common.texts import GivenId, Name, Names, Text
+from agent_xt_common.texts import MAX_NAMES, GivenId, Name, Names, Text
 
-CONTRACT: Final = 1
+CONTRACT: Final = 2
 # The header that carries the id of an event. JetStream reads it to store a
 # message once. The message of an event has no other header.
 ID_HEADER = "Nats-Msg-Id"
@@ -59,6 +59,23 @@ class AgentStartedData(_Part):
     agent: Name
     model: Name
     task: Text
+
+
+class AgentWentOnData(_Part):
+    """Why a later turn began: a worker was lost, or results arrived."""
+
+    reason: Literal["worker_lost", "results"]
+
+
+class WaitingCall(_Part):
+    """A call of a tool whose result comes from outside the turn."""
+
+    call_id: GivenId
+    tool: Name
+
+
+class AgentWaitsData(_Part):
+    calls: Annotated[tuple[WaitingCall, ...], Field(min_length=1, max_length=MAX_NAMES)]
 
 
 class ModelRequestedData(_Part):
@@ -101,10 +118,12 @@ class AgentFailedData(_Part):
 class EventFrame(_Part):
     """The fields that every event has."""
 
-    contract: Literal[1] = CONTRACT
+    contract: Literal[2] = CONTRACT
     id: UUID
     run_id: UUID
     agent_id: UUID
+    # The turn of the agent in which it happened.
+    turn: Number
     seq: Number
     time: UtcTime
 
@@ -112,6 +131,11 @@ class EventFrame(_Part):
 class AgentStarted(EventFrame):
     kind: Literal["agent_started"] = "agent_started"
     data: AgentStartedData
+
+
+class AgentWentOn(EventFrame):
+    kind: Literal["agent_went_on"] = "agent_went_on"
+    data: AgentWentOnData
 
 
 class ModelRequested(EventFrame):
@@ -134,6 +158,11 @@ class ToolReturned(EventFrame):
     data: ToolReturnedData
 
 
+class AgentWaits(EventFrame):
+    kind: Literal["agent_waits"] = "agent_waits"
+    data: AgentWaitsData
+
+
 class AgentFinished(EventFrame):
     kind: Literal["agent_finished"] = "agent_finished"
     data: AgentFinishedData
@@ -146,10 +175,12 @@ class AgentFailed(EventFrame):
 
 Event = Annotated[
     AgentStarted
+    | AgentWentOn
     | ModelRequested
     | ModelResponded
     | ToolCalled
     | ToolReturned
+    | AgentWaits
     | AgentFinished
     | AgentFailed,
     Field(discriminator="kind"),

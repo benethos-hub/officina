@@ -11,6 +11,7 @@ import re
 from uuid import UUID
 
 DEFAULT_PREFIX = "axt"
+DEFAULT_POOL = "default"
 
 _FORBIDDEN = re.compile(r"[.*>\s\x00]")
 
@@ -43,6 +44,31 @@ def all_events(prefix: str = DEFAULT_PREFIX) -> str:
 def open_run(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request to open a run."""
     return f"{_token(prefix)}.server.runs.open"
+
+
+def tasks_of_pool(pool: str = DEFAULT_POOL, prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the tasks for the workers of one pool."""
+    return f"{_token(prefix)}.tasks.{_token(pool)}"
+
+
+def all_tasks(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the pattern that the tasks of every pool match."""
+    return f"{_token(prefix)}.tasks.>"
+
+
+def begin_turn(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request to begin a turn."""
+    return f"{_token(prefix)}.server.turns.begin"
+
+
+def add_step(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request to store a step."""
+    return f"{_token(prefix)}.server.steps.add"
+
+
+def read_steps(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request for a page of steps."""
+    return f"{_token(prefix)}.server.steps.read"
 
 
 def run_and_agent(subject: str, prefix: str = DEFAULT_PREFIX) -> tuple[UUID, UUID]:

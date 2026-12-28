@@ -14,8 +14,8 @@ from agent_xt_server.data.address import StorageError, with_driver
 _MIGRATIONS = Path(__file__).parent / "migrations"
 
 
-def upgrade(database_url: str) -> None:
-    """Run every revision that the database does not have yet."""
+def upgrade(database_url: str, revision: str = "head") -> None:
+    """Run every revision up to one that the database does not have yet."""
     config = Config()
     # The configuration reads a % as the start of a reference.
     config.set_main_option("script_location", str(_MIGRATIONS).replace("%", "%%"))
@@ -25,6 +25,6 @@ def upgrade(database_url: str) -> None:
     try:
         with engine.begin() as connection:
             config.attributes["connection"] = connection
-            command.upgrade(config, "head")
+            command.upgrade(config, revision)
     except OperationalError:
         raise StorageError("The database cannot be reached.") from None

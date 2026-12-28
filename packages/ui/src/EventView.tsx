@@ -12,6 +12,11 @@ interface Props {
   last: boolean;
 }
 
+const WENT_ON = {
+  worker_lost: "Another worker takes over after the last stored step.",
+  results: "The results it waited for have arrived.",
+};
+
 /** Shows one event of a run. */
 export function EventView({ event, result, last }: Props) {
   const { title, body } = describe(event, result, last);
@@ -35,6 +40,11 @@ function describe(
       return {
         title: `Agent ${event.data.agent} started with the model ${event.data.model}`,
         body: <Block text={event.data.task} />,
+      };
+    case "agent_went_on":
+      return {
+        title: "The agent goes on",
+        body: <p>{WENT_ON[event.data.reason]}</p>,
       };
     case "model_requested":
       return {
@@ -74,6 +84,15 @@ function describe(
       return {
         title: `Result of the tool ${event.data.tool}`,
         body: <Result event={event} />,
+      };
+    case "agent_waits":
+      return {
+        title: "The agent waits",
+        body: (
+          <p>
+            For the results of {event.data.calls.map((call) => call.tool).join(", ")}
+          </p>
+        ),
       };
     case "agent_finished":
       return {

@@ -48,3 +48,22 @@ def test_a_second_upgrade_changes_nothing(
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT count(*) FROM runs")) == 1
         assert connection.scalar(text("SELECT version_num FROM alembic_version"))
+
+
+def test_the_runs_of_the_first_contract_are_removed(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0001")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state) VALUES"
+                " (gen_random_uuid(), 'a task', 'opened') RETURNING id)"
+                " INSERT INTO events (id, run_id, agent_id, seq, time, kind, data)"
+                " SELECT id, id, id, 1, now(), 'agent_started', '{}' FROM run"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        assert connection.scalar(text("SELECT count(*) FROM events")) == 0
+        assert connection.scalar(text("SELECT count(*) FROM runs")) == 0

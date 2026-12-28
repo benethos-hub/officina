@@ -65,10 +65,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 1
+             * @default 2
              * @constant
              */
-            contract: 1;
+            contract: 2;
             /**
              * Id
              * Format: uuid
@@ -84,6 +84,8 @@ export interface components {
              * Format: uuid
              */
             agent_id: string;
+            /** Turn */
+            turn: number;
             /** Seq */
             seq: number;
             /**
@@ -110,10 +112,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 1
+             * @default 2
              * @constant
              */
-            contract: 1;
+            contract: 2;
             /**
              * Id
              * Format: uuid
@@ -129,6 +131,8 @@ export interface components {
              * Format: uuid
              */
             agent_id: string;
+            /** Turn */
+            turn: number;
             /** Seq */
             seq: number;
             /**
@@ -159,10 +163,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 1
+             * @default 2
              * @constant
              */
-            contract: 1;
+            contract: 2;
             /**
              * Id
              * Format: uuid
@@ -178,6 +182,8 @@ export interface components {
              * Format: uuid
              */
             agent_id: string;
+            /** Turn */
+            turn: number;
             /** Seq */
             seq: number;
             /**
@@ -200,26 +206,16 @@ export interface components {
             model: string;
             task: components["schemas"]["Text"];
         };
-        /**
-         * Event
-         * @description An event of the contract and its position on the server.
-         */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /** ModelRequested */
-        ModelRequested: {
+        /** AgentWaits */
+        AgentWaits: {
             /** Position */
             position: number;
             /**
              * Contract
-             * @default 1
+             * @default 2
              * @constant
              */
-            contract: 1;
+            contract: 2;
             /**
              * Id
              * Format: uuid
@@ -235,6 +231,116 @@ export interface components {
              * Format: uuid
              */
             agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent_waits";
+            data: components["schemas"]["AgentWaitsData"];
+        };
+        /** AgentWaitsData */
+        AgentWaitsData: {
+            /** Calls */
+            calls: components["schemas"]["WaitingCall"][];
+        };
+        /** AgentWentOn */
+        AgentWentOn: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 2
+             * @constant
+             */
+            contract: 2;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent_went_on";
+            data: components["schemas"]["AgentWentOnData"];
+        };
+        /**
+         * AgentWentOnData
+         * @description Why a later turn began: a worker was lost, or results arrived.
+         */
+        AgentWentOnData: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "worker_lost" | "results";
+        };
+        /**
+         * Event
+         * @description An event of the contract and its position on the server.
+         */
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ModelRequested */
+        ModelRequested: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 2
+             * @constant
+             */
+            contract: 2;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
             /** Seq */
             seq: number;
             /**
@@ -260,10 +366,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 1
+             * @default 2
              * @constant
              */
-            contract: 1;
+            contract: 2;
             /**
              * Id
              * Format: uuid
@@ -279,6 +385,8 @@ export interface components {
              * Format: uuid
              */
             agent_id: string;
+            /** Turn */
+            turn: number;
             /** Seq */
             seq: number;
             /**
@@ -342,10 +450,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 1
+             * @default 2
              * @constant
              */
-            contract: 1;
+            contract: 2;
             /**
              * Id
              * Format: uuid
@@ -361,6 +469,8 @@ export interface components {
              * Format: uuid
              */
             agent_id: string;
+            /** Turn */
+            turn: number;
             /** Seq */
             seq: number;
             /**
@@ -389,10 +499,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 1
+             * @default 2
              * @constant
              */
-            contract: 1;
+            contract: 2;
             /**
              * Id
              * Format: uuid
@@ -408,6 +518,8 @@ export interface components {
              * Format: uuid
              */
             agent_id: string;
+            /** Turn */
+            turn: number;
             /** Seq */
             seq: number;
             /**
@@ -444,6 +556,16 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * WaitingCall
+         * @description A call of a tool whose result comes from outside the turn.
+         */
+        WaitingCall: {
+            /** Call Id */
+            call_id: string;
+            /** Tool */
+            tool: string;
         };
     };
     responses: never;

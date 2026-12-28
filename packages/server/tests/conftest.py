@@ -97,6 +97,7 @@ def make_event() -> MakeEvent:
             "id": uuid4(),
             "run_id": run_id,
             "agent_id": agent_id,
+            "turn": 1,
             "seq": seq,
             "time": datetime.now(UTC),
         }

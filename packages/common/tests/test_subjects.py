@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import UUID
 
 import pytest
 
+from agent_xt_common import subjects
 from agent_xt_common.subjects import (
     SubjectError,
     all_events,
@@ -28,6 +30,29 @@ def test_the_subjects_begin_with_the_given_prefix() -> None:
     assert events_of_agent(RUN, AGENT, "t1") == f"t1.events.{RUN}.{AGENT}"
     assert all_events("t1") == "t1.events.>"
     assert open_run("t1") == "t1.server.runs.open"
+
+
+@pytest.mark.parametrize(
+    ("build", "end"),
+    [
+        (subjects.all_tasks, "tasks.>"),
+        (subjects.begin_turn, "server.turns.begin"),
+        (subjects.add_step, "server.steps.add"),
+        (subjects.read_steps, "server.steps.read"),
+    ],
+)
+def test_the_subjects_of_a_turn(build: Callable[..., str], end: str) -> None:
+    assert build() == f"axt.{end}"
+    assert build("t1") == f"t1.{end}"
+    with pytest.raises(SubjectError):
+        build("t.1")
+
+
+def test_the_subject_of_the_tasks_names_the_pool() -> None:
+    assert subjects.tasks_of_pool() == "axt.tasks.default"
+    assert subjects.tasks_of_pool("large", "t1") == "t1.tasks.large"
+    with pytest.raises(SubjectError):
+        subjects.tasks_of_pool("a.b")
 
 
 def test_run_and_agent_are_read_back() -> None:

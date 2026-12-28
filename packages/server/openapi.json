@@ -152,9 +152,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 1,
+            "const": 2,
             "title": "Contract",
-            "default": 1
+            "default": 2
           },
           "id": {
             "type": "string",
@@ -170,6 +170,12 @@
             "type": "string",
             "format": "uuid",
             "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
           },
           "seq": {
             "type": "integer",
@@ -200,6 +206,7 @@
           "id",
           "run_id",
           "agent_id",
+          "turn",
           "seq",
           "time",
           "kind",
@@ -234,9 +241,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 1,
+            "const": 2,
             "title": "Contract",
-            "default": 1
+            "default": 2
           },
           "id": {
             "type": "string",
@@ -252,6 +259,12 @@
             "type": "string",
             "format": "uuid",
             "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
           },
           "seq": {
             "type": "integer",
@@ -282,6 +295,7 @@
           "id",
           "run_id",
           "agent_id",
+          "turn",
           "seq",
           "time",
           "kind",
@@ -331,9 +345,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 1,
+            "const": 2,
             "title": "Contract",
-            "default": 1
+            "default": 2
           },
           "id": {
             "type": "string",
@@ -349,6 +363,12 @@
             "type": "string",
             "format": "uuid",
             "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
           },
           "seq": {
             "type": "integer",
@@ -379,6 +399,7 @@
           "id",
           "run_id",
           "agent_id",
+          "turn",
           "seq",
           "time",
           "kind",
@@ -411,10 +432,191 @@
         ],
         "title": "AgentStartedData"
       },
+      "AgentWaits": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 2,
+            "title": "Contract",
+            "default": 2
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "agent_waits",
+            "title": "Kind",
+            "default": "agent_waits"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AgentWaitsData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "AgentWaits"
+      },
+      "AgentWaitsData": {
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingCall"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Calls"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "calls"
+        ],
+        "title": "AgentWaitsData"
+      },
+      "AgentWentOn": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 2,
+            "title": "Contract",
+            "default": 2
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "agent_went_on",
+            "title": "Kind",
+            "default": "agent_went_on"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AgentWentOnData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "AgentWentOn"
+      },
+      "AgentWentOnData": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "worker_lost",
+              "results"
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AgentWentOnData",
+        "description": "Why a later turn began: a worker was lost, or results arrived."
+      },
       "Event": {
         "oneOf": [
           {
             "$ref": "#/components/schemas/AgentStarted"
+          },
+          {
+            "$ref": "#/components/schemas/AgentWentOn"
           },
           {
             "$ref": "#/components/schemas/ModelRequested"
@@ -427,6 +629,9 @@
           },
           {
             "$ref": "#/components/schemas/ToolReturned"
+          },
+          {
+            "$ref": "#/components/schemas/AgentWaits"
           },
           {
             "$ref": "#/components/schemas/AgentFinished"
@@ -443,6 +648,8 @@
             "agent_failed": "#/components/schemas/AgentFailed",
             "agent_finished": "#/components/schemas/AgentFinished",
             "agent_started": "#/components/schemas/AgentStarted",
+            "agent_waits": "#/components/schemas/AgentWaits",
+            "agent_went_on": "#/components/schemas/AgentWentOn",
             "model_requested": "#/components/schemas/ModelRequested",
             "model_responded": "#/components/schemas/ModelResponded",
             "tool_called": "#/components/schemas/ToolCalled",
@@ -471,9 +678,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 1,
+            "const": 2,
             "title": "Contract",
-            "default": 1
+            "default": 2
           },
           "id": {
             "type": "string",
@@ -489,6 +696,12 @@
             "type": "string",
             "format": "uuid",
             "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
           },
           "seq": {
             "type": "integer",
@@ -519,6 +732,7 @@
           "id",
           "run_id",
           "agent_id",
+          "turn",
           "seq",
           "time",
           "kind",
@@ -550,9 +764,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 1,
+            "const": 2,
             "title": "Contract",
-            "default": 1
+            "default": 2
           },
           "id": {
             "type": "string",
@@ -568,6 +782,12 @@
             "type": "string",
             "format": "uuid",
             "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
           },
           "seq": {
             "type": "integer",
@@ -598,6 +818,7 @@
           "id",
           "run_id",
           "agent_id",
+          "turn",
           "seq",
           "time",
           "kind",
@@ -715,9 +936,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 1,
+            "const": 2,
             "title": "Contract",
-            "default": 1
+            "default": 2
           },
           "id": {
             "type": "string",
@@ -733,6 +954,12 @@
             "type": "string",
             "format": "uuid",
             "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
           },
           "seq": {
             "type": "integer",
@@ -763,6 +990,7 @@
           "id",
           "run_id",
           "agent_id",
+          "turn",
           "seq",
           "time",
           "kind",
@@ -804,9 +1032,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 1,
+            "const": 2,
             "title": "Contract",
-            "default": 1
+            "default": 2
           },
           "id": {
             "type": "string",
@@ -822,6 +1050,12 @@
             "type": "string",
             "format": "uuid",
             "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
           },
           "seq": {
             "type": "integer",
@@ -852,6 +1086,7 @@
           "id",
           "run_id",
           "agent_id",
+          "turn",
           "seq",
           "time",
           "kind",
@@ -929,6 +1164,29 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WaitingCall": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Call Id"
+          },
+          "tool": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Tool"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "call_id",
+          "tool"
+        ],
+        "title": "WaitingCall",
+        "description": "A call of a tool whose result comes from outside the turn."
       }
     }
   }

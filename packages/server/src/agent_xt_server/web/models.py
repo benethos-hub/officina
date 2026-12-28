@@ -36,6 +36,10 @@ class AgentStarted(events.AgentStarted, _Stored):
     pass
 
 
+class AgentWentOn(events.AgentWentOn, _Stored):
+    pass
+
+
 class ModelRequested(events.ModelRequested, _Stored):
     pass
 
@@ -52,6 +56,10 @@ class ToolReturned(events.ToolReturned, _Stored):
     pass
 
 
+class AgentWaits(events.AgentWaits, _Stored):
+    pass
+
+
 class AgentFinished(events.AgentFinished, _Stored):
     pass
 
@@ -64,10 +72,12 @@ class Event(
     RootModel[
         Annotated[
             AgentStarted
+            | AgentWentOn
             | ModelRequested
             | ModelResponded
             | ToolCalled
             | ToolReturned
+            | AgentWaits
             | AgentFinished
             | AgentFailed,
             Field(discriminator="kind"),

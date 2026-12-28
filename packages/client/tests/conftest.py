@@ -56,6 +56,7 @@ def event() -> Event:
         id=uuid4(),
         run_id=uuid4(),
         agent_id=uuid4(),
+        turn=1,
         seq=1,
         time=datetime.now(UTC),
         data=ModelRequestedData(request=1),

@@ -23,15 +23,16 @@ export function mergeEvents(known: Event[], incoming: Event[]): Event[] {
 /**
  * Find the result of each tool call, by the position of the call.
  *
- * A model may use the id of a call again in a later answer. A result then
- * belongs to the oldest call with its id that has none.
+ * A result belongs to a call of the same turn. A model may use the id of a
+ * call again in a later answer. The result then belongs to the oldest call
+ * with its id that has none.
  */
 export function pairResults(events: Event[]): Map<number, ToolReturned> {
   const waiting = new Map<string, number[]>();
   const results = new Map<number, ToolReturned>();
   for (const event of events) {
     if (event.kind !== "tool_called" && event.kind !== "tool_returned") continue;
-    const key = JSON.stringify([event.agent_id, event.data.call_id]);
+    const key = JSON.stringify([event.agent_id, event.turn, event.data.call_id]);
     if (event.kind === "tool_called") {
       waiting.set(key, [...(waiting.get(key) ?? []), event.position]);
       continue;
