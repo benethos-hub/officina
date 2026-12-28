@@ -1,0 +1,26 @@
+"""Bring a database to the newest revision of the tables."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import NullPool, create_engine
+
+from agent_xt_server.storage.address import with_driver
+
+_MIGRATIONS = Path(__file__).parent / "migrations"
+
+
+def upgrade(database_url: str) -> None:
+    """Run every revision that the database does not have yet."""
+    config = Config()
+    # The configuration reads a % as the start of a reference.
+    config.set_main_option("script_location", str(_MIGRATIONS).replace("%", "%%"))
+    engine = create_engine(
+        with_driver(database_url), poolclass=NullPool, hide_parameters=True
+    )
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")

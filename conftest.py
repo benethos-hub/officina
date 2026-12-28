@@ -7,7 +7,10 @@ is not set. The folders under ``containers/`` say how to set one up.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+import sys
+from asyncio import AbstractEventLoop, SelectorEventLoop, new_event_loop
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
@@ -19,6 +22,17 @@ from psycopg import sql
 ROOT = Path(__file__).resolve().parent
 
 
+def pytest_asyncio_loop_factories() -> dict[str, Callable[[], AbstractEventLoop]]:
+    """Name the event loop of the tests.
+
+    The asynchronous side of psycopg does not work with the default loop of
+    Windows.
+    """
+    if sys.platform == "win32":
+        return {"selector": SelectorEventLoop}
+    return {"default": new_event_loop}
+
+
 def _connection_file(variable: str) -> dict[str, str]:
     """Read the file a variable names, or skip the test when it is not set."""
     named = os.environ.get(variable)
@@ -28,9 +42,9 @@ def _connection_file(variable: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in lines if line)
 
 
-@pytest.fixture(scope="session")
-def postgres_url() -> Iterator[str]:
-    """The address of a new database that is dropped after the test run."""
+@contextmanager
+def _new_database() -> Iterator[str]:
+    """Create a database with a random name and drop it at the end."""
     values = _connection_file("AGENT_XT_POSTGRES_TESTS")
     user = quote(values["POSTGRES_USER"], safe="")
     password = quote(values["POSTGRES_PASSWORD"], safe="")
@@ -48,6 +62,20 @@ def postgres_url() -> Iterator[str]:
             connection.execute(
                 sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name))
             )
+
+
+@pytest.fixture(scope="session")
+def postgres_url() -> Iterator[str]:
+    """The address of the database that the tests of one run share."""
+    with _new_database() as url:
+        yield url
+
+
+@pytest.fixture
+def empty_postgres_url() -> Iterator[str]:
+    """The address of an empty database for one test."""
+    with _new_database() as url:
+        yield url
 
 
 @pytest.fixture(scope="session")

@@ -6,4 +6,9 @@ report, keeps it in PostgreSQL and offers it through an API.
 agent-xt is a system of AI agents that work together on IT projects. The
 [README of the repository](../../README.md) describes it.
 
-This package holds no code yet. Its name is a placeholder.
+| Part | What it holds |
+|---|---|
+| `settings` | the settings, read from environment variables |
+| `storage` | the runs and their events in PostgreSQL |
+
+The name of the package is a placeholder.

@@ -1,0 +1,36 @@
+"""The settings of the server, read from environment variables.
+
+The name of each variable is ``AGENT_XT_SERVER_`` and the name of the field
+in capital letters.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from pydantic import AfterValidator, Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from agent_xt_common.subjects import DEFAULT_PREFIX, all_events
+
+
+def _is_token(prefix: str) -> str:
+    all_events(prefix)  # Refuses a prefix that is no token of a subject.
+    return prefix
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="AGENT_XT_SERVER_",
+        frozen=True,
+        # The text of an error would hold the values of other settings.
+        hide_input_in_errors=True,
+    )
+
+    database_url: SecretStr
+    nats_address: str
+    nats_user: str
+    nats_password: SecretStr
+    subject_prefix: Annotated[str, AfterValidator(_is_token)] = DEFAULT_PREFIX
+    host: str = "127.0.0.1"
+    port: Annotated[int, Field(ge=1, le=65535)] = 8400

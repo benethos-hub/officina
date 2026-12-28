@@ -8,7 +8,13 @@ version = "0.0.0"
 description = "The command and control server of agent-xt. It receives what the agents report and shows it."
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "agent-xt-common",
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.3.11",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_xt_server"]
