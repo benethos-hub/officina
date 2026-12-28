@@ -129,10 +129,14 @@ The slice has two users in NATS, entered by hand:
 | User | May publish | May subscribe |
 |---|---|---|
 | worker | the two subjects above | its own replies |
-| server | what it needs to manage the stream, and its replies | the requests under `axt.server` |
+| server | what it needs to manage the stream, and its replies | the requests under `axt.server`, and its own replies under a prefix of its own |
 
 The worker may not manage JetStream. A test shows that the worker
 cannot read the events of the stream.
+
+The server reads the stream through replies. They arrive under a
+prefix that no worker may read. Under the prefix that the workers
+use for their replies, a worker could read every event along.
 
 ## 6. The contract: events and requests
 
@@ -271,7 +275,7 @@ containers/
 ## 11. Known limits
 
 - **One user for all workers.** Every worker could publish into the run
-  of another. Rights per worker need credentials that the server issues
+  of another and read the replies to another. Rights per worker need credentials that the server issues
   for each connection. NATS offers this as auth callout.
 - **Events can carry secrets.** An event holds what the model wrote and
   what a tool returned. The slice does not mask it.
