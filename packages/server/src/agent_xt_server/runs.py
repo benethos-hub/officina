@@ -72,3 +72,8 @@ _STATE_AFTER = {
 def state_after(state: RunState, kind: str) -> RunState:
     """Return the state of a run after an event of a kind."""
     return _STATE_AFTER.get(kind, state)
+
+
+def changes_state(kind: str) -> bool:
+    """Say whether an event of a kind sets the state of its run."""
+    return kind in _STATE_AFTER

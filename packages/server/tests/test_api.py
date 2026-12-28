@@ -12,6 +12,7 @@ from httpx import ASGITransport, AsyncClient
 
 from agent_xt_common.events import Event
 from agent_xt_server.api.app import create_app, describe
+from agent_xt_server.live import Live
 from agent_xt_server.storage.database import Database
 
 DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
@@ -19,7 +20,7 @@ DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
 
 @pytest.fixture
 async def api(database: Database) -> AsyncIterator[AsyncClient]:
-    transport = ASGITransport(app=create_app(database))
+    transport = ASGITransport(app=create_app(database, Live(database)))
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
 

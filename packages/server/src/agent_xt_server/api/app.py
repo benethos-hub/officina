@@ -8,17 +8,17 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from agent_xt_common.events import MAX_NUMBER
+from agent_xt_server.api.live import After, add_live_routes
 from agent_xt_server.api.models import Event, Run
+from agent_xt_server.live import Live
 from agent_xt_server.runs import RunReader, UnknownRunError
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
-After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
 Limit = Annotated[int, Query(ge=1, le=1000)]
 
 
-def create_app(reader: RunReader, *, host: str = "127.0.0.1") -> FastAPI:
+def create_app(reader: RunReader, live: Live, *, host: str = "127.0.0.1") -> FastAPI:
     """Build the application. ``host`` is the name it is reached under."""
     app = FastAPI(
         title="agent-xt server",
@@ -53,9 +53,11 @@ def create_app(reader: RunReader, *, host: str = "127.0.0.1") -> FastAPI:
         stored = await reader.events(run_id, after, limit)
         return [Event.of(one) for one in stored]
 
+    add_live_routes(app, reader, live)
     return app
 
 
 def describe() -> dict[str, Any]:
     """Return the OpenAPI description. It needs no database."""
-    return create_app(cast(RunReader, None)).openapi()
+    reader = cast(RunReader, None)
+    return create_app(reader, Live(reader)).openapi()
