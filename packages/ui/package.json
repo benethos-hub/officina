@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The web interface of the agent-xt server.",
   "engines": {
-    "node": ">=22.12"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "vite",

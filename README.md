@@ -33,7 +33,7 @@ development tools and their configuration for all of them.
 ## Set-up
 
 uv is required. It installs Python 3.13 or newer by itself. The web
-interface needs Node 22.12 or newer.
+interface needs Node 26, or at least 24.15 or 22.22.2 of the older lines.
 
 ```
 git config core.hooksPath .githooks

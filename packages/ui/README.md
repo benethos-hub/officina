@@ -6,8 +6,8 @@ shows results, messages and the history of the agents in real time.
 agent-xt is a system of AI agents that work together on IT projects. The
 [README of the repository](../../README.md) describes it.
 
-The interface is built with Vite, a build tool for web pages. Node 22.12 or
-newer is required.
+The interface is built with Vite, a build tool for web pages. Node 26 is
+required, or at least 24.15 or 22.22.2 of the older lines.
 
 ```
 npm ci
