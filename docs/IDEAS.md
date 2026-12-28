@@ -317,8 +317,9 @@ documentation calls each of them a filter, not a security boundary.
   editor extension use the same API.
 - **Idea.** The HTTP API of the server has several kinds of callers:
   the web interface, a later editor extension and possibly others. It
-  tells roles apart, and each role has rights of its own. The first
-  slice has no roles.
+  tells roles apart, and each role has rights of its own. A caller
+  proves who it is, for example with a bearer token or through OAuth.
+  The first slice has neither roles nor a login.
 - **Idea.** Until an editor extension exists, the states of the code
   are viewed through the branches of the workers in Git.
 - **Idea.** Results that are not code are uploaded to the server:
@@ -604,5 +605,5 @@ Read on 2026-12-28.
 12. The final cut of the packages and their names (section 15).
 13. The order of building after the first slice. No order is set. The
     parts can be built in parallel.
-14. Which roles the API of the server knows and what each may do
-    (section 10).
+14. Which roles the API of the server knows, what each may do and how
+    a caller proves who it is (section 10).
