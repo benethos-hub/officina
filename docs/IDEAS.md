@@ -427,6 +427,10 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   replaceable, and the system must also work without one.
 - **Decided.** The gateway follows the long-term support line of
   LiteLLM, not its newest release.
+- **Decided 2026-12-29.** The model gateway refuses requests once a
+  spending limit is reached. The limit is about 30 euros.
+- **Decided 2026-12-29.** Runs against a real provider use the
+  cheapest Claude model.
 - **Decided.** Embedding models are used where they help.
 - **Idea.** Agents and the registry name models by logical names only.
   A mapping in the configuration says which model stands behind a name

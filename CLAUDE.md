@@ -13,7 +13,9 @@ its steps, the server stores them, and the web interface shows them.
 The decisions listed below are settled. Everything else is open. The
 ideas collected so far, with the state of each, are in
 [docs/IDEAS.md](docs/IDEAS.md). The design of the slice is in
-[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md).
+[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md). The second slice is
+designed in [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md) and not
+built yet.
 
 ## Golden rules
 
@@ -195,6 +197,9 @@ Decided 2026-12-28, unless a section names another date.
 - The worker's side of the connection over NATS moves from the
   client package into the agents package. The move is part of the
   work on handing out tasks.
+- The model gateway refuses requests once a spending limit is
+  reached. The limit is about 30 euros.
+- Runs against a real provider use the cheapest Claude model.
 
 ## Not decided
 
@@ -204,4 +209,5 @@ without a container is secured, which roles the agents have, and what
 a workflow file looks like. Ask before building on any of it.
 
 The design in docs/FIRST_SLICE.md beyond its first section holds for
-the first slice. It is not a decision for the project.
+the first slice. It is not a decision for the project. The same holds
+for docs/SECOND_SLICE.md and the second slice.
