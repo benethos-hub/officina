@@ -1,0 +1,68 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Node, for the web interface
+node_modules/
+*.tsbuildinfo
+npm-debug.log*
+
+# Caching and coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local settings of the coding assistant
+.claude/settings.local.json
+
+# Local configuration and secrets. Only templates are versioned.
+.env
+*.env
+.env.*
+!.env.example
+!*.env.example
+.envrc
+.netrc
+.pgpass
+client_secret*.json
+*.token.json
+id_rsa
+id_ed25519
+*.pem
+*.key
+*.p12
+*.jks
+# A folder named secrets holds keys and passwords of a deployment.
+**/secrets/
+
+# Data of a running system: databases, dumps and backups
+*.db
+*.db-*
+*.db.*
+*.sqlite*
+*.dump
+**/backups/**
+!**/backups/**/
+
+# .gitkeep holds an empty folder and is kept wherever it is. This works
+# below folders ignored file by file, not below an ignored folder.
+!.gitkeep

@@ -1,0 +1,581 @@
+# Ideas
+
+Collected 2026-12-28. This file holds the ideas for agent-xt in one
+place. It is a collection, not a design.
+[CLAUDE.md](../CLAUDE.md) lists what is decided and how to work in the
+repository.
+
+Each point carries its state:
+
+- **Decided.** Settled on the date of this file. Also listed in
+  CLAUDE.md.
+- **Idea.** Collected, not decided.
+- **Open.** A question without an answer yet.
+
+What this file says about Pydantic AI, LiteLLM and NATS comes from their
+documentation as read on 2026-12-28. The pages are listed in
+[section 17](#17-sources). A point marked **(to verify)** was seen in an
+index or a summary only, or was not checked against a source.
+
+**Contents**
+
+- [1. Goal](#1-goal)
+- [2. Building blocks](#2-building-blocks)
+- [3. Agent types and roles](#3-agent-types-and-roles)
+- [4. Workflows](#4-workflows)
+- [5. What rises up the tree](#5-what-rises-up-the-tree)
+- [6. Consultation](#6-consultation)
+- [7. Intervening in a running agent](#7-intervening-in-a-running-agent)
+- [8. The memory of the agents](#8-the-memory-of-the-agents)
+- [9. Security](#9-security)
+- [10. The server](#10-the-server)
+- [11. Messaging and task handling](#11-messaging-and-task-handling)
+- [12. Models and the gateway](#12-models-and-the-gateway)
+- [13. Monitoring and costs](#13-monitoring-and-costs)
+- [14. Deployment](#14-deployment)
+- [15. Repository and quality rules](#15-repository-and-quality-rules)
+- [16. Functions known from other coding agents](#16-functions-known-from-other-coding-agents)
+- [17. Sources](#17-sources)
+- [18. Open questions](#18-open-questions)
+
+## 1. Goal
+
+- **Decided.** agent-xt is a general-purpose agent system with coding
+  abilities, for running IT projects.
+- **Decided.** The agents are built on Pydantic AI.
+- **Decided.** Agents run on one machine or spread over several.
+- **Decided.** A run survives a restart.
+- **Open.** How far the system goes beyond code: taking in
+  requirements, estimating, tracking progress, documentation, test
+  plans, acceptance and delivery.
+
+Pydantic AI comes with a package of ready parts, the harness. It covers
+file and shell tools, workspaces and sandboxes, sub-agents, an advisor
+model, a memory, permissions, a judge for tool calls and the saving of
+steps. Three parts have no ready counterpart and are the work of this
+project: the format and handling of workflows, the server with its
+handling of tasks, and the memory of a whole tree of agents.
+
+## 2. Building blocks
+
+What an installation is put together from.
+
+| Block | What it is | State |
+|---|---|---|
+| Agent types | a prompt, a model, tools and rules under one name | Idea, see section 3 |
+| Models | reached through a gateway or directly | Decided |
+| MCP servers | tools from outside | Decided |
+| Skills | instructions an agent loads when it needs them | Decided |
+| Built-in tools | files, shell, web search, browser | Idea |
+| Workspaces | where an agent works: a folder, a container, a sandbox | Idea |
+| Workflows | which agents work together in which order | Decided, see section 4 |
+| Rules and approvals | what an agent may do and when a person is asked | Idea, see section 9 |
+| Hooks | fixed checks the system runs itself, such as tests before an agent reports it is done | Idea |
+| Triggers | what starts a run: a person, a schedule, a ticket, a webhook | Idea |
+| Memory | what agents know across runs | Decided in part, see section 8 |
+| Credentials | tokens for Git, MCP servers and models, limited per agent | Open |
+| Bundles | agent types, skills, workflows and hooks handed on as one package | Idea |
+
+## 3. Agent types and roles
+
+- **Idea.** Agents are generic. An agent type is a description with a
+  name, a prompt, a model, tools, MCP servers, skills and rules. A
+  registry in the server holds the types. An agent sees the catalogue
+  and asks the server to spawn a type when it needs one.
+- **Idea.** A role such as architect is an entry of the registry, not
+  code of its own. Further roles for work beyond code are further
+  entries.
+- **Idea.** A setting has a default at the agent type. A workflow can
+  override it for one instance, within the limits of the project.
+
+Pydantic AI can load an agent from a description file with its model,
+instructions, tools and MCP servers. That file has no field for
+sub-agents. LiteLLM has a registry for agents as well. It lists agents
+that already run, by their address, with access rights, a search and
+logging. It holds no descriptions that new instances are made from
+**(to verify)**.
+
+Roles collected so far:
+
+| Role | Its question | Its result |
+|---|---|---|
+| Product owner | What is needed, and how is it known to be done? | requirements, acceptance criteria, scope |
+| Architect | What is built, and within which restrictions? | the parts of the solution, interfaces, restrictions that can be checked |
+| Engineer | How is it built? | the detailed design, work packages, their order |
+| Worker | builds one work package | the change, with its tests |
+| Integration agent | merges the results of the workers | one integrated state |
+| Reviewer | judges and rates the result | findings, each with its place and evidence |
+| Dispatcher | picks the workflow for a problem | a started run |
+| Knowledge keeper | keeps the knowledge of the project current | the memory of the project, notices of what is new |
+
+- **Decided.** An integration agent merges the results of the workers.
+- **Idea.** The architect says what is built and within which
+  restrictions. The engineer says how. The engineer takes the place of
+  a pure planner, because it can cut the packages with technical
+  judgement and answer the questions of the workers.
+- **Idea.** A product owner stands above the architect. It accepts the
+  result against the acceptance criteria. A workflow for a small fix
+  leaves this level out.
+- **Idea.** The product owner and the dispatcher could be one role at
+  the start.
+- **Idea.** New use cases enter from outside, through the product
+  owner. An agent that notices a case nobody thought of reports it
+  upwards and does not build it. **Open:** whether agents report such
+  cases at all.
+- **Idea.** A knowledge keeper is a role of its own, since its work
+  spans runs and belongs to no single task.
+- **Open.** The full list of roles, their names and the model of each.
+
+## 4. Workflows
+
+- **Decided.** There is no fixed workflow. Workflows are stored as
+  description files, one per kind of problem. A dispatching agent picks
+  one and spawns the agents in stages.
+- **Idea.** The catalogue of workflows lives in the server. A workflow
+  names agent types, their order, what runs in parallel, where a review
+  loops back and where a person approves.
+- **Open.** What a workflow file looks like.
+
+One flow as an example, not as the rule: the architect designs, the
+engineer cuts work packages, three workers build them in parallel, an
+integration agent merges, a reviewer rates the result, and the findings
+go back to workers until the review passes.
+
+- **Idea.** Whether rework goes to the same worker, which knows the
+  place, or to a fresh one is a setting of the workflow.
+- **Idea.** A new workflow or a changed prompt starts with approvals
+  switched on and loses them after it was evaluated.
+- **Idea.** A prompt has a version.
+
+Pydantic AI offers three ways to steer several agents: code that calls
+one agent after the other, sub-agents the model delegates to, and a
+graph. For workflows that the server hands out as tasks, the server
+steers, and the built-in sub-agents stay for small delegations inside
+one process.
+
+## 5. What rises up the tree
+
+Four things move from an agent to the level above: a question, a point
+for the memory, an observation and a decision.
+
+- **Decided.** A small coding model that has a question asks a larger
+  model first. A further question goes to the agent that spawned it,
+  which holds more context.
+- **Decided.** A level that cannot solve a problem hands it to the
+  level above, together with the context or a part of it.
+- **Idea.** All four are one mechanism: a matter with a kind. Each
+  level can close it, take advice on it or pass it on. The last level
+  is a person.
+- **Idea.** Who may close which kind of matter is a setting, per kind,
+  per level, per project and per workflow.
+- **Idea.** An escalation names the problem, what was tried and what
+  the advisers said. It carries a summary and references to steps,
+  commits and memory entries. The level above loads more from the
+  server when it needs it.
+- **Idea.** Only the branch that waits for an answer stops. The rest of
+  the tree works on.
+- **Idea.** An agent that escalates often is a signal: its packages are
+  cut badly or its model is too weak for the role. The server shows it.
+- **Idea.** Every decision is stored with who decided, on what basis
+  and with which opinions.
+- **Idea.** A decision that changes the scope waits for the next run in
+  the first version. A person can call up a waiting matter at any time
+  and decide it at once.
+
+The harness has a tool for a question to the parent. It holds a waiting
+question in the memory of the running process, and its documentation
+says that durable tasks cannot use it. So questions that survive a
+restart are stored by the server.
+
+## 6. Consultation
+
+- **Idea.** Consultation is a concept of its own. An agent puts a
+  matter to several models. Each gives an opinion. The agent decides
+  and stays responsible. It is advice, not a vote.
+- **Idea.** An opinion has a fixed form: a recommendation, the reasons,
+  the risks, how sure the adviser is and what information is missing.
+- **Idea.** The advisers answer apart from each other and have no
+  tools. They come from different model families, since models of one
+  family tend to err alike.
+- **Idea.** The matter is put as an abstract problem, without the code
+  and the details of the project. This is to be tried. It keeps project
+  data away from several providers, costs less and leaves no foreign
+  text that could carry an instruction. The risk is that the detail
+  that matters gets lost.
+- **Idea.** Strong disagreement among the advisers is a reason to hand
+  the matter up.
+- **Idea.** Consultation is possible on every level and graded by
+  level: more advisers and a duty to consult at the top, one adviser at
+  the discretion of the agent at the bottom. A run has a budget for
+  consultations.
+- **Idea.** The settings stand at the agent type and can be overridden
+  for an instance.
+- **Open.** Which levels and occasions get a consultation, and with how
+  many advisers.
+
+Several things collected elsewhere are one consultation each: a small
+model that asks a large one, a model that judges a tool call, a review
+by several reviewers, and a product owner who weighs a new use case.
+The harness has an advisor part for one advising model. Asking several
+models is a small part of its own.
+
+## 7. Intervening in a running agent
+
+- **Decided.** A person can send a message to a running agent, pause
+  it and take it over.
+- **Idea.** Each running agent has an inbox that it reads between two
+  steps. A message enters its context before the next model request.
+- **Idea.** A paused agent stops at the next step. Its state is saved,
+  and it goes on at a command. A whole subtree can be paused.
+- **Idea.** Taking over means that a person continues the run, in the
+  interface or in the working folder of the agent, and hands it back.
+
+## 8. The memory of the agents
+
+- **Decided.** The agents of one tree share a memory. This memory must
+  be secure.
+- **Decided.** At the end of a run an agent hands its important points
+  to the instance above. That instance takes them in or drops them.
+  This repeats up to the level of the project.
+- **Idea.** The memory has levels like the tree: global, project, tree
+  of one run, subtree, agent. An agent reads its own level and all
+  above it. It writes on its own level only.
+- **Idea.** The first version has three fixed levels: project, tree and
+  agent. Each entry stores its path in the tree all the same, so the
+  subtree level can come later.
+- **Idea.** The memory is stored in PostgreSQL: one table, each entry
+  with its path, its author, its run and its state. A column holds an
+  embedding for search by meaning. The history of a run and its events
+  are tables of their own and not part of the memory.
+- **Idea.** An important point is a record with a kind, a text, a
+  reason and its evidence. It is part of the result of an agent. The
+  instance above takes it in, drops it or passes it on. A dropped point
+  stays in the log.
+- **Idea.** Decisions and interfaces are stored as typed records, so
+  free text, which can hide an instruction, stays the exception.
+- **Idea.** A point from below is data, not an instruction. It is
+  scanned before the instance above reads it.
+- **Idea.** Workers on other machines reach the memory through the
+  server.
+- **Idea.** No secret is stored in the memory.
+- **Idea.** The server shows every entry with its origin. A person can
+  delete or block it. What enters the memory of the project needs the
+  approval of a person at the start.
+
+The harness has a memory part with a store on PostgreSQL. It knows two
+levels, a namespace and the name of the agent. Its documentation says
+that this separation is no authorization system, that the search is
+plain text and that its scanner works by patterns and misses reworded
+attacks.
+
+## 9. Security
+
+- **Decided.** A model checks whether an agent may make a request or
+  use a tool, and whether that is safe.
+- **Decided.** A worker can also run without a container.
+- **Idea.** The checks are layered: fixed rules first, then a small
+  judging model for shell and write access, then an approval by a
+  person for what stays unclear, and a sandbox around the worker.
+- **Idea.** A model that reads foreign text, such as a web page or a
+  file from outside, has no tools. It returns a value in a fixed form,
+  and code acts on it.
+- **Idea.** A worker without a container is held by three layers: its
+  working folder as the border for file tools, rules and modes for
+  approvals, and the sandbox of the operating system for shell
+  commands. Other coding agents work this way **(to verify)**. The
+  third layer is weakest on Windows **(to verify)**.
+- **Idea.** The rule that an agent changes only the repositories and
+  folders released for its task is a demand on the infrastructure, not
+  on the agent: what is mounted, and which branch its token may push
+  to.
+- **Open.** How a worker without a container is secured.
+- **Open.** Who gets which token and for how long. MCP servers, Git and
+  the gateway all need one.
+
+The harness has parts for rules with modes, for a judging model before
+a tool call and for a model that approves harmless calls. Its
+documentation calls each of them a filter, not a security boundary.
+
+## 10. The server
+
+- **Decided.** A command and control server receives what the agents
+  report. It is written in Python and keeps its data in PostgreSQL.
+- **Decided.** A worker on another machine gets no direct access to the
+  database.
+- **Decided.** The web interface is written in TypeScript with React,
+  on top of the API of the server. It shows results, messages and the
+  history in real time.
+- **Decided.** An extension for VS Code is a separate project.
+- **Idea.** The server holds the tree of a run. An agent asks the
+  server to spawn a child, and the server gives the task to a free
+  worker on any machine.
+- **Idea.** The server has three layers: one for HTTP and WebSocket,
+  one that decides and one that reads and writes. Imports point down
+  only.
+- **Idea.** Its API is a contract: a generated description is checked
+  in and held to the code by a test. The web interface and a later
+  editor extension use the same API.
+- **Idea.** Until an editor extension exists, the states of the code
+  are viewed through the branches of the workers in Git.
+- **Idea.** Results that are not code are uploaded to the server:
+  documents, reports, logs. Their description is stored in PostgreSQL,
+  the files in the file system of the server, behind an interface. The
+  object store of NATS is another place for them **(to verify)**.
+
+What the interface could show:
+
+- the tree of a run as it grows, with state, model and costs per node
+- one agent in detail: the text of the model as it arrives, its tool
+  calls with their results, the changes to files
+- an inbox for questions, waiting approvals and refused actions
+- the history of finished runs, step by step
+- the memory with its levels, origins and decisions
+- the results: ratings of the review, the integrated state, the costs
+
+The web interface that Pydantic AI ships is a chat with one agent, meant
+for local development. Its streams to a user interface carry one run
+each. An overview of many runs is the work of this project.
+
+## 11. Messaging and task handling
+
+- **Decided.** NATS is part of the plan.
+- **Open.** How NATS and the server share the work: who talks to whom,
+  and where budgets and security checks take hold.
+- **Idea.** Events go up, commands go down, and both are addressed by
+  the path in the tree of agents.
+- **Idea.** The transport sits behind an interface of this project.
+- **Idea.** The text of a model as it arrives is not stored piece by
+  piece. The finished step is stored, and the live stream runs beside
+  it.
+- **Open.** How tasks are handed to workers, how a dead worker is
+  noticed and how a run is taken up again.
+
+Two ready solutions that need no access to the database from a worker:
+
+| | NATS JetStream with a store for steps | Temporal |
+|---|---|---|
+| Hand out, confirm and redeliver tasks | in JetStream **(to verify)** | ready |
+| Take up a run after a crash | the harness saves steps, the store is connected to the server | ready, it replays the run |
+| Wait for a person without holding a worker | to be built | ready |
+| A tree over several workers | to be built | child workflows |
+| Operation | light, NATS is in the plan | a system of its own with its own database |
+| Limits | more to build | 2 MB per payload, strict rules for workflow code, fixed names of agents |
+
+The harness has a ready part for Temporal. The two overlap with each
+other and with the open question above, so they are explored together.
+
+Other brokers were looked at. RabbitMQ is the mature choice for task
+queues and heavier to run. MQTT is a protocol for devices and lacks
+task distribution. Kafka is built for very large streams and does not
+fit addressing by tree or a question with its answer. NATS fits best
+through its subjects in a hierarchy, its request and reply and its
+rights per subject **(to verify)**. It became a graduated project of
+the CNCF in November 2026 and is licensed under Apache 2.0.
+
+## 12. Models and the gateway
+
+- **Decided.** The first model gateway is LiteLLM. The gateway stays
+  replaceable, and the system must also work without one.
+- **Decided.** Embedding models are used where they help.
+- **Idea.** Agents and the registry name models by logical names only.
+  A mapping in the configuration says which model stands behind a name
+  and how it is reached: through the gateway, directly at a provider,
+  or at a local endpoint. One module turns a name into a model.
+- **Idea.** Another gateway is a changed line of that mapping. No
+  gateway means that every entry points to a provider directly.
+
+What a gateway does, and who does it without one:
+
+| Task | Without a gateway |
+|---|---|
+| one access to many providers | Pydantic AI does it |
+| a fallback to another model | Pydantic AI has a part for it **(to verify)** |
+| counting costs | the server |
+| embeddings | Pydantic AI does it |
+| keeping the keys of the providers in one place | every worker needs the keys itself |
+| enforcing budgets and allowed models | only the worker process can check them |
+
+- **Idea.** For workers on other machines and workers without a
+  container, one central place keeps the keys of the providers: a
+  gateway or the server.
+- **Open.** Which code may go to which model provider. A project with
+  sensitive code would allow local models only.
+
+Where embeddings could help: picking a workflow by similar earlier
+tasks, the memory of earlier runs and findings, search in the server,
+and search in large repositories. In a small repository a text search
+is enough.
+
+## 13. Monitoring and costs
+
+- **Decided.** The server shows the domain: runs, agents and costs.
+  Grafana shows the technical side, the server included.
+- **Idea.** The line between the two is one question: does a value need
+  the word run or agent to be understood?
+- **Idea.** The server and the agents emit OpenTelemetry as well,
+  switched off until a target is set. It does not replace the events of
+  the server, since it reports a step only when it has ended.
+- **Idea.** Both sides carry the same identifier of a run, so a slow
+  step in the interface leads to its technical view.
+- **Idea.** Costs are kept on two levels. The gateway counts per key
+  and model and enforces budgets. The server keeps costs per run, tree
+  and role, from what Pydantic AI reports per run.
+- **Idea.** A time series database is not needed at the start.
+
+## 14. Deployment
+
+- **Decided.** Containers run with Docker Compose first. Kubernetes
+  comes later.
+- **Decided.** The repository is local for now. It gets no CI and no
+  release to PyPI before it moves to GitHub.
+- **Idea.** A worker is one image that needs the address of its
+  upstream and its token. It opens outgoing connections only, so a
+  machine of workers opens no port.
+- **Idea.** Creating a sandbox sits behind an interface, with Docker as
+  the first implementation.
+- **Idea.** Kubernetes would add what Compose lacks: scaling workers by
+  load, a sandbox per task as a pod, network rules per sandbox and
+  central secrets.
+- **Idea.** Podman is left out for now. Its strength is running without
+  a root daemon, which matters where a worker starts containers itself.
+- **Idea.** The packages are laid out so that they can be published,
+  and publishing itself waits.
+
+## 15. Repository and quality rules
+
+- **Decided.** The repository holds several packages, with folders of
+  their own for containers and documentation, and with quality rules
+  and a set-up for all of them. The package names are not final.
+- **Idea.** Five packages: what all share, the server, a Python client
+  of the server, the agents, and the web interface. The agents do not
+  depend on the server package. They reach the server through the
+  client alone, so they run on another machine without a change.
+- **Idea.** Each third-party library is imported in one module, or in
+  one package for a framework. Pydantic AI is a framework of the agents
+  package.
+- **Idea.** A rule on the layout has a test, or it is not a rule yet:
+  the layers, the direction of imports, the homes of the libraries, the
+  size of modules.
+- **Idea.** Tools: ruff, mypy and pytest, with a floor for coverage and
+  limits for the size of a function, a class and a module.
+- **Idea.** No test leaves the machine. Models are replaced by
+  stand-ins. Checks against a real gateway are scripts run by hand.
+- **Idea.** Folders at the root: one per package under packages, docs,
+  config, data and containers. Under containers, one folder per image
+  and one per place it runs. A test database in a container serves the
+  suite, since the queue, the notifications and the vector search of
+  PostgreSQL cannot be imitated.
+- **Idea.** Containers run as a user that is not root, with a read-only
+  file system, without capabilities, with ports on the loopback address
+  and with memory limits.
+- **Open.** The cut of the packages and their names.
+
+## 16. Functions known from other coding agents
+
+Accepted as a direction, not decided in detail.
+
+- **Verification.** Tests, lint and build are a duty before a worker
+  reports it is done.
+- **Budgets and stopping.** A limit for costs and time per run and per
+  tree, detection of loops, and a stop that reaches the whole tree.
+- **Context.** Compacting the history, cutting large tool results,
+  caching prompts, and loading tool descriptions only when needed.
+- **Plan mode.** Plan first, get the approval, then change.
+- **Undo.** Rewind files to an earlier step, and branch a run off from
+  a step.
+- **Instructions of the target repository.** Read files such as
+  `AGENTS.md` there.
+- **Environment per repository.** Install dependencies, run a set-up
+  script, keep environments.
+- **Triggers.** Start a run from a ticket, a webhook, a schedule or a
+  chat message.
+- **Git platform.** Open pull requests, and feed review comments and CI
+  results back to the agents.
+- **Notifications.** Tell a person when a question waits or a run ends.
+- **Structured questions.** A question with given answers, so it is
+  answered with one click.
+- **A visible task list.** The agent keeps its steps as a list, and the
+  tree shows the progress.
+- **Waiting without cost.** An agent waits for a CI run without using
+  tokens.
+- **Without an interface.** The same agent as a command in a pipeline.
+- **Evaluation.** Test tasks with a known result, to compare versions
+  of prompts and models.
+
+Learning from runs follows five principles:
+
+1. The strongest model reviews, a cheaper one builds.
+2. A finding enters the list only after it was read in the code. The
+   builder checks it against the current code before it builds.
+3. A finding is written for someone who was not there: its place, its
+   evidence, its change and its test.
+4. The decisions of a person are asked in one round at the start. Then
+   the work runs through.
+5. Two lists live across runs: what is fixed already, and what was
+   decided and is not reported again. They are stored in the memory of
+   the project.
+
+## 17. Sources
+
+Read on 2026-12-28.
+
+- Pydantic AI, index of the documentation:
+  <https://pydantic.dev/docs/ai/llms.txt>
+- Pydantic AI, multi-agent applications:
+  <https://pydantic.dev/docs/ai/guides/multi-agent-applications/>
+- Pydantic AI, compatible APIs with LiteLLM:
+  <https://pydantic.dev/docs/ai/models/compatible-apis/>
+- Pydantic AI, agent spec:
+  <https://pydantic.dev/docs/ai/core-concepts/agent-spec/>
+- Pydantic AI, embeddings:
+  <https://pydantic.dev/docs/ai/guides/embeddings/>
+- Pydantic AI, event stream:
+  <https://pydantic.dev/docs/ai/capabilities/process-event-stream/>
+- Pydantic AI, user interfaces:
+  <https://pydantic.dev/docs/ai/integrations/ui/overview/> and
+  <https://pydantic.dev/docs/ai/guides/web/>
+- Harness, overview: <https://pydantic.dev/docs/ai/harness/>
+- Harness, sub-agents: <https://pydantic.dev/docs/ai/harness/subagents/>
+- Harness, advisor: <https://pydantic.dev/docs/ai/harness/advisor/>
+- Harness, dynamic workflow:
+  <https://pydantic.dev/docs/ai/harness/dynamic-workflow/>
+- Harness, peers: <https://pydantic.dev/docs/ai/harness/peers/>
+- Harness, memory: <https://pydantic.dev/docs/ai/harness/memory/>
+- Harness, artifact scanning:
+  <https://pydantic.dev/docs/ai/harness/artifact-scanning/>
+- Harness, work log: <https://pydantic.dev/docs/ai/harness/work-log/>
+- Harness, step persistence:
+  <https://pydantic.dev/docs/ai/harness/step-persistence/>
+- Harness, pgtask: <https://pydantic.dev/docs/ai/harness/pgtask/>
+- Harness, Temporal: <https://pydantic.dev/docs/ai/harness/temporal/>
+- Harness, permissions:
+  <https://pydantic.dev/docs/ai/harness/permissions/>
+- Harness, tool call judge:
+  <https://pydantic.dev/docs/ai/harness/tool-call-judge/>
+- Harness, approval reviewer:
+  <https://pydantic.dev/docs/ai/harness/approval-reviewer/>
+- Harness, guardrails: <https://pydantic.dev/docs/ai/harness/guardrails/>
+- Harness, ACP: <https://pydantic.dev/docs/ai/harness/acp/>
+- LiteLLM, agent gateway, from a search summary:
+  <https://docs.litellm.ai/docs/a2a>
+- NATS at the CNCF: <https://www.cncf.io/projects/nats/>
+
+## 18. Open questions
+
+1. How far the system goes beyond code (section 1).
+2. How NATS and the server share the work (section 11).
+3. How tasks are handed to workers and taken up again: JetStream with a
+   store for steps, or Temporal (section 11).
+4. What a workflow file looks like (section 4).
+5. The registry of agent types: its fields, the roles and the model of
+   each (section 3).
+6. Whether agents report use cases nobody thought of (section 3).
+7. Which levels and occasions get a consultation (section 6).
+8. How a worker without a container is secured (section 9).
+9. Who gets which token and for how long (section 9).
+10. Which code may go to which model provider (section 12).
+11. Where results that are not code are stored (section 10).
+12. Which role keeps the knowledge of the project current (section 3).
+13. The cut of the packages and their names (section 15).
+14. The smallest version that works from start to end, and the order of
+    building. No order is set. The parts can be built in parallel.

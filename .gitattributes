@@ -1,0 +1,14 @@
+# Text is stored with LF and checked out with LF, on every system. A
+# shell script with CRLF does not run.
+* text=auto eol=lf
+
+# Binary files are never normalized and never compared as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

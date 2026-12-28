@@ -1,0 +1,137 @@
+# Working guidelines for Claude
+
+How to work in this repository. Read this before making changes.
+
+## State of the project
+
+agent-xt is planned as a general-purpose agent system with coding
+abilities, for running IT projects. Several agents work together in
+stages. A server collects what they report and shows it.
+
+The project is in its planning stage. There is no code yet. The
+decisions listed below are settled. Everything else is open. The ideas
+collected so far, with the state of each, are in
+[docs/IDEAS.md](docs/IDEAS.md).
+
+## Golden rules
+
+1. **English in the repo.** Code, comments, docstrings, documentation
+   and commit messages are English. Conversation with the user may be
+   German.
+2. **A proposal is not a decision.** Only what the user confirmed is
+   settled. Do not build on a proposal as if it were decided. Do not
+   word a proposal as a fixed rule, with "always" or "never", before the
+   user decided it. Do not read a priority or a decision into an
+   ambiguous remark. Ask when it is unclear whether something is
+   settled.
+3. **Secrets never travel.** No password, token or key in a versioned
+   file, a log line or a response. This holds from the first commit,
+   also while the repository is local.
+4. **The repo stands on its own.** No references to the author's other
+   repositories, local filesystem paths or email addresses in versioned
+   files.
+
+## Writing
+
+These rules hold for every text someone reads in the repository:
+documentation, code comments, docstrings, commit messages, and the texts
+of the user interface and the command line.
+
+- Short, simple sentences. One statement each, few nested clauses.
+- No semicolons in running text. Write two sentences instead.
+- Few dashes as sentence breaks. Use a full stop or a plain clause.
+- Professional tone. No filler and no stock phrases.
+- Factually correct. State only what the code or a checked source says.
+  Mark anything unverified as such.
+- Names are plain English words that say what a thing is. No `Manager`,
+  `Helper`, `Utils` or `Base` unless it is one. A module is named for
+  its subject, not for a pattern it uses.
+- A text for someone outside the project explains every name of this
+  project it uses, or leaves the name out.
+
+## Recording decisions
+
+- A decision from a conversation stands in a versioned file in words of
+  its own, in English, with its date.
+- Never the user's wording, in no language, and never who proposed what.
+- Record as decided only what the user decided. Give no reason the user
+  did not give.
+
+## Git
+
+- The pre-commit hook in `.githooks/` refuses staged settings, keys and
+  state files, and staged lines that look like a credential. It also
+  refuses an address on a domain other than those reserved for examples
+  and tests (RFC 2606, RFC 6761), a path of a machine and a character
+  nobody sees. Examples use `example.org` and `.example`.
+- The hook is enabled once per clone with
+  `git config core.hooksPath .githooks`.
+- A line that must show such a form ends with
+  `pragma: allowlist secret`.
+- The hook is committed as an executable file, with
+  `git add --chmod=+x .githooks/pre-commit`. Windows does not keep that
+  bit by itself.
+- `.gitattributes` stores every text file with LF line endings.
+
+## Decisions so far
+
+Decided 2026-12-28.
+
+### The agents
+
+- The agents are built on Pydantic AI.
+- Agents can use models, MCP servers and skills.
+- The first model gateway is LiteLLM. The gateway stays replaceable,
+  and the system must also work without one.
+- Embedding models are used where they help.
+- There is no fixed workflow. Workflows are stored as description
+  files, one per kind of problem. A dispatching agent picks one and
+  spawns the agents in stages.
+- An integration agent merges the results of the workers.
+- A small coding model that has a question asks a larger model first.
+  A further question goes to the agent that spawned it, which holds
+  more context.
+- A level that cannot solve a problem hands it to the level above,
+  together with the context or a part of it.
+- A model checks whether an agent may make a request or use a tool, and
+  whether that is safe.
+- The agents of one tree share a memory. This memory must be secure.
+- At the end of a run an agent hands its important points to the
+  instance above. That instance takes them in or drops them. This
+  repeats up to the level of the project.
+- A person can send a message to a running agent, pause it and take it
+  over.
+- A run survives a restart.
+- Agents run on one machine or spread over several.
+
+### The server and what it runs on
+
+- A command and control server receives what the agents report. It is
+  written in Python and keeps its data in PostgreSQL.
+- A worker on another machine gets no direct access to the database.
+- NATS is part of the plan.
+- The web interface is written in TypeScript with React, on top of the
+  API of the server. It shows results, messages and the history in real
+  time.
+- The server shows the domain: runs, agents and costs. Grafana shows
+  the technical side, the server included.
+- Containers run with Docker Compose first. Kubernetes comes later.
+- A worker can also run without a container.
+
+### The repository
+
+- The repository holds several packages, with folders of their own for
+  containers and documentation, and with quality rules and a set-up for
+  all of them. The package names are not final.
+- The repository is local for now. It gets no CI and no release to PyPI
+  before it moves to GitHub. Its history is replaced by a fresh initial
+  commit at that point.
+- An extension for VS Code is a separate project and is not built here.
+
+## Not decided
+
+Everything that is not listed above is open. Among it: how NATS and the
+server share the work, how tasks are handed to workers and taken up
+again, how a worker without a container is secured, which roles the
+agents have, and what a workflow file looks like. Ask before building on
+any of it.
