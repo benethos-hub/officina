@@ -1,0 +1,122 @@
+import type { ReactNode } from "react";
+
+import type { Event, Text } from "./api/types";
+import type { ToolReturned } from "./events";
+import { Time } from "./Time";
+
+interface Props {
+  event: Event;
+  /** The result of a tool call, when it is there. */
+  result?: ToolReturned | undefined;
+  /** Nothing has followed yet, so what this event began is still going on. */
+  last: boolean;
+}
+
+/** Shows one event of a run. */
+export function EventView({ event, result, last }: Props) {
+  const { title, body } = describe(event, result, last);
+  return (
+    <li className={`event ${event.kind}`}>
+      <header>
+        <strong>{title}</strong> <Time value={event.time} />
+      </header>
+      {body}
+    </li>
+  );
+}
+
+function describe(
+  event: Event,
+  result: ToolReturned | undefined,
+  last: boolean,
+): { title: string; body: ReactNode } {
+  switch (event.kind) {
+    case "agent_started":
+      return {
+        title: `Agent ${event.data.agent} started with the model ${event.data.model}`,
+        body: <Block text={event.data.task} />,
+      };
+    case "model_requested":
+      return {
+        title: `Request ${String(event.data.request)} to the model`,
+        body: last && <p className="waiting">Waiting for the answer.</p>,
+      };
+    case "model_responded":
+      return {
+        title: "The model answered",
+        body: (
+          <>
+            {event.data.text.text !== "" && <Block text={event.data.text} />}
+            {event.data.tools.length > 0 && (
+              <p>
+                Calls {event.data.tools.join(", ")}
+                {event.data.tools_cut && " and more"}
+              </p>
+            )}
+            <Tokens data={event.data} />
+          </>
+        ),
+      };
+    case "tool_called":
+      return {
+        title: `Tool ${event.data.tool}`,
+        body: (
+          <>
+            <Block text={event.data.arguments} />
+            {result !== undefined && <Result event={result} />}
+            {result === undefined && last && (
+              <p className="waiting">Waiting for the result.</p>
+            )}
+          </>
+        ),
+      };
+    case "tool_returned":
+      return {
+        title: `Result of the tool ${event.data.tool}`,
+        body: <Result event={event} />,
+      };
+    case "agent_finished":
+      return {
+        title: "The agent finished",
+        body: (
+          <>
+            <Block text={event.data.result} />
+            <p>Requests to the model: {event.data.requests}</p>
+            <Tokens data={event.data} />
+          </>
+        ),
+      };
+    case "agent_failed":
+      return {
+        title: `The agent failed with ${event.data.error}`,
+        body: <Block text={event.data.message} />,
+      };
+  }
+}
+
+function Result({ event }: { event: ToolReturned }) {
+  return (
+    <div className="result">
+      <p>{event.data.succeeded ? "Result" : "The call failed"}</p>
+      <Block text={event.data.result} />
+    </div>
+  );
+}
+
+function Tokens({ data }: { data: { input_tokens: number; output_tokens: number } }) {
+  return (
+    <p className="tokens">
+      Tokens: {data.input_tokens} in, {data.output_tokens} out
+    </p>
+  );
+}
+
+/** Shows a text as it is and says when its end is missing. */
+function Block({ text }: { text: Text }) {
+  return (
+    <>
+      <pre>{text.text}</pre>
+      {text.cut && <p className="cut">The end of this text was cut off.</p>}
+    </>
+  );
+}

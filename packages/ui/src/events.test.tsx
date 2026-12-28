@@ -1,0 +1,206 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import type { Event, Text } from "./api/types";
+import { App } from "./App";
+import { mergeEvents, pairResults } from "./events";
+import { FakeSocket, installFakeSocket } from "./fakeSocket";
+
+function text(value: string, cut = false): Text {
+  return { text: value, cut };
+}
+
+function frame(position: number) {
+  return {
+    position,
+    contract: 1 as const,
+    id: `event-${String(position)}`,
+    run_id: "run",
+    agent_id: "agent",
+    seq: position,
+    time: "2026-01-02T03:04:05Z",
+  };
+}
+
+function requested(position: number): Event {
+  return { ...frame(position), kind: "model_requested", data: { request: position } };
+}
+
+function called(position: number, callId: string): Event {
+  return {
+    ...frame(position),
+    kind: "tool_called",
+    data: { call_id: callId, tool: "read_file", arguments: text('{"path":"a.txt"}') },
+  };
+}
+
+function returned(position: number, callId: string, result = "words"): Event {
+  return {
+    ...frame(position),
+    kind: "tool_returned",
+    data: {
+      call_id: callId,
+      tool: "read_file",
+      succeeded: true,
+      result: text(result),
+    },
+  };
+}
+
+function positions(events: Event[]): number[] {
+  return events.map((event) => event.position);
+}
+
+test("a known position is ignored", () => {
+  const known = [requested(1), requested(2)];
+  expect(mergeEvents(known, [requested(2)])).toBe(known);
+});
+
+test("events out of order end up in order", () => {
+  const merged = mergeEvents([requested(2)], [requested(9), requested(1), requested(4)]);
+  expect(positions(merged)).toEqual([1, 2, 4, 9]);
+});
+
+test("a join after a gap adds only the new events", () => {
+  const known = [requested(1), requested(2)];
+  const merged = mergeEvents(known, [2, 3, 4].map(requested));
+  expect(positions(merged)).toEqual([1, 2, 3, 4]);
+  expect(merged[1]).toBe(known[1]);
+});
+
+test("a result is paired with its call by the id", () => {
+  const events = [called(1, "a"), called(2, "b"), returned(3, "b"), returned(4, "a")];
+  const pairs = [...pairResults(events)].map(([call, result]) => [call, result.position]);
+  expect(pairs).toEqual([
+    [2, 3],
+    [1, 4],
+  ]);
+});
+
+test("an id that is used again belongs to the oldest call without a result", () => {
+  const events = [called(1, "a"), returned(2, "a"), called(3, "a"), returned(4, "a")];
+  const pairs = [...pairResults(events)].map(([call, result]) => [call, result.position]);
+  expect(pairs).toEqual([
+    [1, 2],
+    [3, 4],
+  ]);
+});
+
+beforeEach(() => {
+  installFakeSocket();
+  window.location.hash = "#/runs/run";
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+function show(...events: Event[]) {
+  render(<App />);
+  act(() => {
+    FakeSocket.last.onopen?.();
+    for (const event of events) FakeSocket.last.send(event);
+  });
+}
+
+function shown(): string[] {
+  return screen.queryAllByRole("listitem").map((item) => item.textContent);
+}
+
+const tokens = { input_tokens: 12, output_tokens: 34 };
+
+const each: [string, Event, string[]][] = [
+  [
+    "agent_started",
+    {
+      ...frame(1),
+      kind: "agent_started",
+      data: { agent: "reader", model: "small", task: text("Read it.") },
+    },
+    ["reader", "small", "Read it."],
+  ],
+  ["model_requested", requested(1), ["Request 1", "Waiting for the answer."]],
+  [
+    "model_responded",
+    {
+      ...frame(1),
+      kind: "model_responded",
+      data: {
+        text: text("I look."),
+        tools: ["read_file"],
+        tools_cut: true,
+        ...tokens,
+      },
+    },
+    ["I look.", "Calls read_file and more", "Tokens: 12 in, 34 out"],
+  ],
+  [
+    "tool_called",
+    called(1, "a"),
+    ["Tool read_file", '{"path":"a.txt"}', "Waiting for the result."],
+  ],
+  ["tool_returned", returned(1, "a"), ["Result of the tool read_file", "words"]],
+  [
+    "agent_finished",
+    {
+      ...frame(1),
+      kind: "agent_finished",
+      data: { result: text("Done.", true), requests: 2, ...tokens },
+    },
+    ["finished", "Done.", "was cut off", "Tokens: 12 in, 34 out"],
+  ],
+  [
+    "agent_failed",
+    {
+      ...frame(1),
+      kind: "agent_failed",
+      data: { error: "RuntimeError", message: text("no answer") },
+    },
+    ["failed with RuntimeError", "no answer"],
+  ],
+];
+
+test.each(each)("the timeline shows an event of the kind %s", (_, event, parts) => {
+  show(event);
+  const [item] = shown();
+  for (const part of parts) expect(item).toContain(part);
+});
+
+test("a result is shown with its call and nothing waits any more", () => {
+  show(requested(1), called(2, "a"), returned(3, "a", "three words"));
+  expect(shown()).toHaveLength(2);
+  expect(shown()[1]).toContain("three words");
+  expect(document.body.textContent).not.toContain("Waiting");
+});
+
+test("a lost connection is joined again after the last position", () => {
+  vi.useFakeTimers();
+  try {
+    show(requested(4), requested(5));
+    expect(FakeSocket.last.url).toBe("ws://localhost:3000/api/live/runs/run?after=0");
+    act(() => {
+      FakeSocket.last.end(1006);
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByRole("status").textContent).toContain("is lost");
+    expect(FakeSocket.last.url).toBe("ws://localhost:3000/api/live/runs/run?after=5");
+    act(() => {
+      FakeSocket.last.onopen?.();
+      FakeSocket.last.send(requested(6));
+    });
+    expect(shown()).toHaveLength(3);
+    expect(screen.queryByRole("status")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a run that the server does not know is said to be unknown", () => {
+  show();
+  act(() => {
+    FakeSocket.last.end(4404);
+  });
+  expect(screen.getByRole("alert").textContent).toContain("knows no run");
+});

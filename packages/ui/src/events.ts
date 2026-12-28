@@ -1,0 +1,80 @@
+// The events of one run, in the order in which the server stored them.
+
+import { useEffect, useRef, useState } from "react";
+
+import type { Event } from "./api/types";
+import { connect } from "./live";
+
+export type ToolReturned = Extract<Event, { kind: "tool_returned" }>;
+
+/** Add events by their position. A known position is ignored. */
+export function mergeEvents(known: Event[], incoming: Event[]): Event[] {
+  const positions = new Set(known.map((event) => event.position));
+  const merged = [...known];
+  for (const event of incoming) {
+    if (positions.has(event.position)) continue;
+    positions.add(event.position);
+    merged.push(event);
+  }
+  if (merged.length === known.length) return known;
+  return merged.sort((one, other) => one.position - other.position);
+}
+
+/**
+ * Find the result of each tool call, by the position of the call.
+ *
+ * A model may use the id of a call again in a later answer. A result then
+ * belongs to the oldest call with its id that has none.
+ */
+export function pairResults(events: Event[]): Map<number, ToolReturned> {
+  const waiting = new Map<string, number[]>();
+  const results = new Map<number, ToolReturned>();
+  for (const event of events) {
+    if (event.kind !== "tool_called" && event.kind !== "tool_returned") continue;
+    const key = JSON.stringify([event.agent_id, event.data.call_id]);
+    if (event.kind === "tool_called") {
+      waiting.set(key, [...(waiting.get(key) ?? []), event.position]);
+      continue;
+    }
+    const call = waiting.get(key)?.shift();
+    if (call !== undefined) results.set(call, event);
+  }
+  return results;
+}
+
+export interface Timeline {
+  events: Event[];
+  connected: boolean;
+  /** The server knows no such run. */
+  unknown: boolean;
+}
+
+/** Follow one run. The component that uses it stays with that run. */
+export function useTimeline(runId: string): Timeline {
+  const [events, setEvents] = useState<Event[]>([]);
+  const [connected, setConnected] = useState(false);
+  const [unknown, setUnknown] = useState(false);
+  const last = useRef(0);
+
+  useEffect(() => {
+    const run = encodeURIComponent(runId);
+    return connect(() => `/api/live/runs/${run}?after=${String(last.current)}`, {
+      opened() {
+        setConnected(true);
+      },
+      message(data) {
+        const event = data as Event;
+        last.current = Math.max(last.current, event.position);
+        setEvents((known) => mergeEvents(known, [event]));
+      },
+      lost() {
+        setConnected(false);
+      },
+      refused() {
+        setUnknown(true);
+      },
+    });
+  }, [runId]);
+
+  return { events, connected, unknown };
+}

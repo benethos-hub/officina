@@ -41,3 +41,42 @@ td.task {
 .connection {
   color: light-dark(#b00020, #ff8a80);
 }
+
+.timeline {
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--line);
+}
+
+.event.agent_failed {
+  border-color: light-dark(#b00020, #ff8a80);
+}
+
+.event p {
+  margin: 0.25rem 0;
+}
+
+.event time,
+.tokens,
+.waiting,
+.cut {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.result {
+  margin-left: 1rem;
+}
+
+pre {
+  max-height: 24rem;
+  margin: 0.25rem 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
