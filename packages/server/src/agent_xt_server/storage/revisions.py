@@ -7,8 +7,9 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import NullPool, create_engine
+from sqlalchemy.exc import OperationalError
 
-from agent_xt_server.storage.address import with_driver
+from agent_xt_server.storage.address import StorageError, with_driver
 
 _MIGRATIONS = Path(__file__).parent / "migrations"
 
@@ -21,6 +22,9 @@ def upgrade(database_url: str) -> None:
     engine = create_engine(
         with_driver(database_url), poolclass=NullPool, hide_parameters=True
     )
-    with engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
+    try:
+        with engine.begin() as connection:
+            config.attributes["connection"] = connection
+            command.upgrade(config, "head")
+    except OperationalError:
+        raise StorageError("The database cannot be reached.") from None

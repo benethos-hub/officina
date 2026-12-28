@@ -112,3 +112,5 @@ files = [
     "tests",
 ]
 strict = true
+# Knows that settings are read from the environment.
+plugins = ["pydantic.mypy"]

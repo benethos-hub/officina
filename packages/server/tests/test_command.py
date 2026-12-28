@@ -1,0 +1,175 @@
+"""The command brings up the whole server and says plainly what is missing."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import signal
+import socket
+import subprocess
+import sys
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+import httpx
+import pytest
+from nats.aio.client import Client
+
+from agent_xt_client.connection import WorkerConnection
+from agent_xt_common.events import Event
+from agent_xt_server.command import main
+from agent_xt_server.service import serve
+from agent_xt_server.settings import Settings
+from agent_xt_server.storage.database import Database
+
+PREFIX = "AGENT_XT_SERVER_"
+
+
+@pytest.fixture
+def variables(
+    tables: str,
+    nats_address: str,
+    nats_server: tuple[str, str],
+    subject_prefix: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> dict[str, str]:
+    """Set every variable of the server for the servers of the tests."""
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    user, password = nats_server
+    variables = {
+        "DATABASE_URL": tables,
+        "NATS_ADDRESS": nats_address,
+        "NATS_USER": user,
+        "NATS_PASSWORD": password,
+        "SUBJECT_PREFIX": subject_prefix,
+        "STREAM_MAX_BYTES": str(1024 * 1024),
+        "PORT": str(port),
+    }
+    for name, value in variables.items():
+        monkeypatch.setenv(PREFIX + name, value)
+    return variables
+
+
+@asynccontextmanager
+async def _api(port: str) -> AsyncIterator[httpx.AsyncClient]:
+    """Wait until the server answers."""
+    async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as api:
+        async with asyncio.timeout(15):
+            while True:
+                try:
+                    await api.get("/api/runs")
+                    break
+                except httpx.TransportError:
+                    await asyncio.sleep(0.05)
+        yield api
+
+
+async def _state_of(api: httpx.AsyncClient, run_id: object, state: str) -> None:
+    async with asyncio.timeout(5):
+        while (await api.get(f"/api/runs/{run_id}")).json()["state"] != state:
+            await asyncio.sleep(0.02)
+
+
+async def test_a_started_server_opens_a_run_and_stores_its_events(
+    variables: dict[str, str],
+    database: Database,
+    nats_client: Client,  # Removes the stream at the end.
+    worker: WorkerConnection,
+    make_event: Callable[..., Event],
+) -> None:
+    stop = asyncio.Event()
+    async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(variables["PORT"]) as api:
+            assert (await api.get("/api/runs")).json() == []
+            run_id = await worker.open_run("a task")
+            await worker.report(make_event(run_id, 1, "agent_started"))
+            await _state_of(api, run_id, "running")
+            events = (await api.get(f"/api/runs/{run_id}/events")).json()
+            assert [event["kind"] for event in events] == ["agent_started"]
+        stop.set()
+
+
+async def test_the_command_stops_cleanly_on_a_signal(
+    variables: dict[str, str], database: Database, nats_client: Client
+) -> None:
+    windows = sys.platform == "win32"
+    # A process group of its own, so the signal reaches this process only.
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0
+    process = subprocess.Popen(
+        [sys.executable, "-c", "from agent_xt_server.command import main; main()"]
+        + ["serve"],
+        stderr=subprocess.PIPE,
+        text=True,
+        env=os.environ,
+        creationflags=flags,
+    )
+    try:
+        async with _api(variables["PORT"]):
+            pass
+        process.send_signal(signal.CTRL_BREAK_EVENT if windows else signal.SIGTERM)
+        _, log = await asyncio.to_thread(process.communicate, timeout=10)
+    finally:
+        process.kill()
+        process.communicate()
+    assert process.returncode == 0, log
+    assert "Traceback" not in log
+    assert variables["NATS_PASSWORD"] not in log
+
+
+def test_migrate_builds_the_tables(
+    variables: dict[str, str],
+    empty_postgres_url: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(f"{PREFIX}DATABASE_URL", empty_postgres_url)
+    assert main(["migrate"]) == 0
+
+
+@pytest.mark.parametrize("command", ["serve", "migrate"])
+def test_a_missing_variable_is_named(
+    command: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in list(os.environ):
+        if name.startswith(PREFIX):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv(f"{PREFIX}DATABASE_URL", "postgresql://db.example/x")
+    monkeypatch.setenv(f"{PREFIX}NATS_ADDRESS", "nats://nats.example")
+    monkeypatch.setenv(f"{PREFIX}NATS_USER", "server")
+    assert main([command]) != 0
+    text = capsys.readouterr().err
+    assert text == f"The variable {PREFIX}NATS_PASSWORD is not set.\n"
+
+
+@pytest.mark.parametrize(
+    ("command", "name", "value", "sentence"),
+    [
+        ("serve", "PORT", "many", f"The variable {PREFIX}PORT is not valid."),
+        ("serve", "NATS_PASSWORD", uuid4().hex, "cannot connect to NATS"),
+        ("migrate", "DATABASE_URL", "nonsense", "address of the database is not"),
+        (
+            "migrate",
+            "DATABASE_URL",
+            "postgresql://127.0.0.1:1/x",
+            "database cannot be reached",
+        ),
+    ],
+)
+def test_a_wrong_variable_gives_one_plain_sentence(
+    command: str,
+    name: str,
+    value: str,
+    sentence: str,
+    variables: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv(PREFIX + name, value)
+    assert main([command]) != 0
+    text = capsys.readouterr().err
+    assert sentence in text
+    assert len(text.splitlines()) == 1
+    assert variables["NATS_PASSWORD"] not in text

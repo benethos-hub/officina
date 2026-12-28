@@ -3,8 +3,16 @@
 from __future__ import annotations
 
 from sqlalchemy import URL, make_url
+from sqlalchemy.exc import ArgumentError
+
+
+class StorageError(Exception):
+    """The database cannot be used. The text never holds its address."""
 
 
 def with_driver(url: str) -> URL:
     """Return an address of PostgreSQL with the driver of this package."""
-    return make_url(url).set(drivername="postgresql+psycopg")
+    try:
+        return make_url(url).set(drivername="postgresql+psycopg")
+    except (ArgumentError, ValueError):
+        raise StorageError("The address of the database is not valid.") from None

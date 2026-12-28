@@ -21,5 +21,8 @@ dependencies = [
     "websockets>=17.4",
 ]
 
+[project.scripts]
+agent-xt-server = "agent_xt_server.command:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_xt_server"]
