@@ -159,6 +159,12 @@ top layer.
   next step.
 - A tool call that was under way when the worker died is made again.
   The tools of this slice only read, so this does no harm.
+- A call that waits can be made again too, with the same id. So a
+  request to spawn, to ask or to answer is safe to repeat. The
+  server knows it by the agent, the step of the answer of the model
+  and the id of the call, and gives the first answer again.
+- A new turn can find a finished answer as the last step. The worker
+  then reports the end and asks no model.
 
 ### A server or NATS that restarts
 
@@ -176,11 +182,16 @@ top layer.
   look inside a step. A step is a row of bytes with a size limit.
 - A worker adds a step with a request and waits for the answer. It
   reads the steps in pages.
+- One message of the conversation is one step. The worker numbers
+  its steps itself. It stores a request before it asks the model,
+  and the results that a turn collected before it waits.
+- A trial with stand-in models pins what the design relies on: a
+  run that goes on from stored messages, and a tool call that waits
+  for a result from outside. Its tests are part of the agents
+  package.
 - Pydantic AI has a part that keeps a conversation as a log of
-  messages. Whether the worker's side of the store is built on it is
-  found out first, in a trial with stand-in models. The trial also
-  pins what the design relies on: a run that goes on from stored
-  messages, and a tool call that waits for a result from outside.
+  messages. The store is not built on it. That part saves only when
+  it is called and misses the request that comes next.
 - The steps hold what the model saw and said in full. Events stay cut
   for display.
 
@@ -357,7 +368,8 @@ and are open for the project.
 5. A wait ends the turn and frees the worker. Spawning, a question
    and a result from outside all use this one way.
 6. Three lost turns in a row fail an agent.
-7. The server does not look inside a step.
+7. The server does not look inside a step. The store is a small one
+   of this project, not the conversation store of Pydantic AI.
 8. Agent types and workflows are text files with a head of fields.
    They lie in a folder of the server, not in the database.
 9. A workflow has a lead. The dispatcher picks the workflow and spawns
