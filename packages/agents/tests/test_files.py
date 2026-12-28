@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -67,6 +68,25 @@ def test_a_link_that_points_outside_is_refused(directory: Path) -> None:
         pytest.skip("this system lets the user create no links")
     with pytest.raises(FileRefusedError, match="outside the working directory"):
         read_text(directory, "link.txt")
+
+
+def _link_folder(link: Path, target: Path) -> None:
+    """Make a link to a folder. Windows allows a junction to every user."""
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def test_a_file_behind_a_linked_folder_outside_is_refused(directory: Path) -> None:
+    _link_folder(directory / "out", directory.parent)
+    assert (directory / "out" / "outside.txt").read_text() == "private words"
+    with pytest.raises(FileRefusedError, match="outside the working directory"):
+        read_text(directory, "out/outside.txt")
+    _link_folder(directory / "in", directory / "folder")
+    assert read_text(directory, "in/notes.txt") == "Grüße\n"
 
 
 def test_a_file_that_is_no_text_is_refused(directory: Path) -> None:
