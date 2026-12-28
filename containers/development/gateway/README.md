@@ -36,6 +36,41 @@ what stands behind the name `default`:
 {"default": {"way": "gateway", "name": "sonnet"}}
 ```
 
+## The version
+
+The image follows the line of LiteLLM with long-term support, which is 1.108
+now. The [page on supported versions](https://docs.litellm.ai/docs/enterprise/version_support)
+names about 2027-02-10 as the end of its support. The next such line is 1.120,
+planned for about 2027-01-26. This was read on 2026-12-28.
+
+`compose.yaml` pins the image by its tag and its digest. A patch of the line
+changes these two and no more.
+
+## What LiteLLM fetches by itself
+
+LiteLLM fetches newer lists from the network unless it is told not to. This
+version has no single switch for that. `compose.yaml` sets five variables,
+and LiteLLM then uses the lists inside the image:
+
+| Variable | List |
+|---|---|
+| `LITELLM_LOCAL_MODEL_COST_MAP` | models and their prices |
+| `LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS` | headers for the Claude API |
+| `LITELLM_LOCAL_BLOG_POSTS` | posts of the LiteLLM blog |
+| `LITELLM_LOCAL_AUTOROUTER_PRESETS` | presets for choosing a model |
+| `LITELLM_LOCAL_POLICY_TEMPLATES` | templates for policies |
+
+Two contacts have no switch among these:
+
+- The check for a newer release. It happens only when a client with the key
+  asks the gateway for it, not at the start.
+- The check of passwords against known leaks. It concerns users with
+  passwords, which this gateway does not have. When it happens was not
+  traced further.
+
+This was read in the source of version 1.108.35. The traffic of the container
+was not measured.
+
 ## Notes
 
 - The key of the clients is the master key of LiteLLM. It may also change

@@ -5,12 +5,19 @@ name: agent-xt-development-gateway
 
 services:
   gateway:
-    image: ghcr.io/berriai/litellm:v1.115.1
+    image: ghcr.io/berriai/litellm:1.108.35-lts@sha256:131a01b2ca3ae85d279c5d99b5e97de4aceaee3167d15de8fd344baef80d3556
+    # The image itself would run as root.
+    user: "65532:65532"
     entrypoint: ["sh", "/etc/litellm/start.sh"]
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     environment:
-      # Fetch no lists and no news of LiteLLM. Requests to a model still go out.
-      LITELLM_OFFLINE_MODE: "true"
+      # Use the lists inside the image instead of fetching newer ones. This
+      # version has no single switch for all of them.
+      LITELLM_LOCAL_MODEL_COST_MAP: "true"
+      LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS: "true"
+      LITELLM_LOCAL_BLOG_POSTS: "true"
+      LITELLM_LOCAL_AUTOROUTER_PRESETS: "true"
+      LITELLM_LOCAL_POLICY_TEMPLATES: "true"
       # No login through the web pages of LiteLLM.
       DISABLE_ADMIN_UI: "True"
     secrets:

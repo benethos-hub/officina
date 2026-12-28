@@ -8,4 +8,4 @@ ANTHROPIC_API_KEY=$(tr -d '[:space:]' < /run/secrets/anthropic_api_key)
 LITELLM_MASTER_KEY=$(tr -d '[:space:]' < /run/secrets/client_key)
 export ANTHROPIC_API_KEY LITELLM_MASTER_KEY
 
-exec /app/docker-entrypoint.sh "$@"
+exec /app/docker/prod_entrypoint.sh "$@"

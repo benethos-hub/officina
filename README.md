@@ -93,7 +93,7 @@ The server has no login. It listens on the loopback address only.
 
 A running system is to reach only what its settings name: the model
 gateway or the provider of a model. Two parts would reach more by
-themselves, and the repository turns that off.
+themselves, and the repository turns that off as far as said here.
 
 - **Pydantic AI**, the framework of the agents, shows a banner at the
   first run in a terminal. From the next run on it asks an address of
@@ -103,12 +103,15 @@ themselves, and the repository turns that off.
   was read in version 2.85.0. The command `agent-xt-agents` sets
   `PYDANTIC_AI_NO_VERSION_CHECK` and `PYDANTIC_AI_NO_BANNER` at its
   start, so neither happens.
-- **LiteLLM**, the model gateway, fetches lists and other data of its
-  own from the network, among them a list of models with their prices
-  and the check for a newer release. This was read in the source of
-  version 1.115.1. The traffic of the container was not measured. Its
-  container for development runs with `LITELLM_OFFLINE_MODE`, which
-  turns that off.
+- **LiteLLM**, the model gateway, fetches lists of its own from the
+  network, among them a list of models with their prices. Its container
+  for development sets five variables that turn this off. Two contacts
+  stay open: the check for a newer release, which happens only when a
+  client with the key asks for it, and the check of passwords against
+  known leaks. The gateway has no users with passwords. This was read
+  in the source of version 1.108.35. The traffic of the container was
+  not measured. The [README of the
+  gateway](containers/development/gateway/README.md) names the variables.
 
 The switch for Pydantic AI holds for that command alone. Another
 program on the same machine that uses Pydantic AI still makes the
