@@ -195,6 +195,16 @@ or failed.
   than the event itself. A dropped event is counted in a log line that
   holds its id and no content. An event that cannot be stored is not
   confirmed, so it comes again.
+- **Messages of NATS itself.** NATS answers a request for the next
+  message also with messages of its own, such as the notice that
+  none is waiting. The server tells them from a message of the stream
+  by the reply subject, which only a message of the stream carries.
+  It does not go by the headers, since a worker sets the headers of
+  its events. The Python client of NATS goes by a header named
+  `Status`. One event with that header stopped the intake in a trial,
+  so the server reads the stream without that part of the client. An
+  event with a header that the contract does not name is dropped for
+  good.
 - **Requests.** The server answers a request only when the answer
   goes to the prefix that workers use for their replies. A request
   cannot direct an answer to the events or to the replies of the
@@ -203,12 +213,18 @@ or failed.
   position.
 - **WebSocket.** One connection for changes to the list of runs. One
   connection per run that first sends the stored events after a
-  position and then each new one, each exactly once.
+  position and then each new one, each exactly once. A connection is
+  told that something is new and reads it from the database after
+  its last position. So nothing piles up in memory for a slow
+  browser.
 - **Contract.** The description of the HTTP API is generated, checked
   in and held to the code by a test. The messages of the WebSocket use
   the same types.
 - **Access.** The server listens on the loopback address. It has no
-  login in the slice.
+  login in the slice. Two checks stand in for it. A WebSocket opened
+  by the page of another site is refused. The server answers only
+  under the names of the local machine and its own host. Without
+  them any page open in the browser could read every event.
 
 Libraries: FastAPI for HTTP and WebSocket, SQLAlchemy and Alembic with
 psycopg for PostgreSQL, nats-py for NATS. Each of them is imported in
@@ -296,10 +312,6 @@ containers/
 - **One event at a time.** An event that cannot be stored holds back
   the later events of every run. A storage that fails for good stops
   the intake.
-- **A message the server never confirms.** The Python client of NATS
-  skips a message that carries a header named `Status`. A worker that
-  sets it on an event could hold up the intake **(to verify)**. This
-  was read in the source of the client and not tried.
 
 ## 12. Sources
 
