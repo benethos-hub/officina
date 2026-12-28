@@ -309,6 +309,10 @@ containers/
   not from the time.
 - **Large results.** A result that does not fit into a message has no
   way yet.
+- **A run that is broken off.** When the worker is stopped or cannot
+  report an event, no last event arrives. The run then stays running
+  in the list. Noticing a dead worker belongs to taking up runs again,
+  which the slice leaves out.
 - **One event at a time.** An event that cannot be stored holds back
   the later events of every run. A storage that fails for good stops
   the intake.
