@@ -42,7 +42,7 @@ class Setting:
             add_event,
             self._keep,
             retry_after=0.05,
-            fetch_timeout=0.1,
+            request_wait=0.1,
         )
         stop = asyncio.Event()
         async with asyncio.timeout(10), asyncio.TaskGroup() as tasks:
@@ -200,7 +200,41 @@ async def test_a_listener_that_fails_does_not_stop_the_intake(
     await worker.report(make_event(run_id, 2))
     async with asyncio.timeout(5):
         intake = Intake(
-            nats_client, subject_prefix, database.add_event, fail, fetch_timeout=0.1
+            nats_client, subject_prefix, database.add_event, fail, request_wait=0.1
         )
         await intake.run(stream, stop)
     assert await _seqs(database, run_id) == [1, 2]
+
+
+@pytest.mark.parametrize("status", ["408", "404", "100", "abc"])
+async def test_a_header_of_a_worker_does_not_stop_the_intake(
+    status: str,
+    setting: Setting,
+    worker: WorkerConnection,
+    nats_address: str,
+    nats_worker: tuple[str, str],
+    subject_prefix: str,
+    database: Database,
+    make_event: Callable[..., Event],
+) -> None:
+    run_id = await database.open_run("a task")
+    event = make_event(run_id, 1)
+    user, password = nats_worker
+    bare = await nats.connect(nats_address, user=user, password=password)
+    try:
+        await bare.jetstream().publish(
+            events_of_agent(run_id, event.agent_id, subject_prefix),
+            event_to_bytes(event),
+            headers={"Status": status},
+        )
+    finally:
+        await bare.close()
+    await worker.report(make_event(run_id, 2))
+    async with setting.running(database.add_event):
+        await _until_stored(database, run_id, 2)
+
+
+async def _until_stored(database: Database, run_id: UUID, seq: int) -> None:
+    async with asyncio.timeout(5):
+        while seq not in await _seqs(database, run_id):
+            await asyncio.sleep(0.02)

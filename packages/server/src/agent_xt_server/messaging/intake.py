@@ -5,23 +5,19 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from contextlib import suppress
 from uuid import UUID
 
 from nats.aio.client import Client
 from nats.aio.msg import Msg
 from nats.errors import Error as NatsError
-from nats.js import JetStreamContext
-from nats.js.api import AckPolicy, ConsumerConfig, Header
-from nats.js.errors import FetchDisconnectedError
+from nats.js.api import Header
 
 from agent_xt_common.events import ContractError, Event, event_from_bytes
 from agent_xt_common.subjects import SubjectError, run_and_agent
+from agent_xt_server.messaging.consumer import Consumer, NoMessagesError
 from agent_xt_server.runs import EventRefusedError, StoredEvent
 
 _CONSUMER = "server"
-# After this time in seconds an event that was not confirmed comes again.
-_CONFIRM_WITHIN = 10.0
 
 _log = logging.getLogger(__name__)
 
@@ -35,7 +31,7 @@ class Intake:
     ``add_event`` stores an event and returns its position, or ``None`` when
     it is known. ``on_stored`` is called after each event that is new.
 
-    One request for a message waits ``fetch_timeout`` seconds. The loop looks
+    One request for a message waits ``request_wait`` seconds. The loop looks
     at the signal to stop between two requests.
     """
 
@@ -47,53 +43,36 @@ class Intake:
         on_stored: OnStored,
         *,
         retry_after: float = 1.0,
-        fetch_timeout: float = 1.0,
+        request_wait: float = 1.0,
     ) -> None:
         self._client = client
         self._prefix = prefix
         self._add_event = add_event
         self._on_stored = on_stored
         self._retry_after = retry_after
-        self._fetch_timeout = fetch_timeout
+        self._request_wait = request_wait
 
     async def run(self, stream: str, stop: asyncio.Event) -> None:
         """Take events until ``stop`` is set."""
-        subscription = await self._client.jetstream().pull_subscribe(
-            "",
-            durable=_CONSUMER,
-            stream=stream,
-            # One message at a time. An event that has to wait holds back
-            # the later ones, so the order stays.
-            config=ConsumerConfig(
-                ack_policy=AckPolicy.EXPLICIT,
-                ack_wait=_CONFIRM_WITHIN,
-                max_ack_pending=1,
-            ),
-        )
+        consumer = Consumer(self._client, stream, _CONSUMER)
+        await consumer.open()
         try:
-            await self._take_until(stop, subscription)
+            while not stop.is_set():
+                await self._take_next(consumer)
         finally:
-            # The last request may still be open at NATS. An event that goes
-            # there would be missing until the time to confirm it is over.
-            with suppress(NatsError):
-                await subscription.unsubscribe()
-                await self._client.flush()
+            await consumer.close()
 
-    async def _take_until(
-        self, stop: asyncio.Event, subscription: JetStreamContext.PullSubscription
-    ) -> None:
-        while not stop.is_set():
-            try:
-                (message,) = await subscription.fetch(1, timeout=self._fetch_timeout)
+    async def _take_next(self, consumer: Consumer) -> None:
+        try:
+            message = await consumer.next(self._request_wait)
+            if message is not None:
                 await self._take(message)
-            except FetchDisconnectedError:
-                await asyncio.sleep(self._retry_after)
-            except TimeoutError:
-                continue  # The stream holds nothing new.
-            except NatsError as error:
-                # A message that was not confirmed comes again.
-                _log.warning("The intake lost NATS: %s", type(error).__name__)
-                await asyncio.sleep(self._retry_after)
+        except (NatsError, NoMessagesError) as error:
+            # A message that was not confirmed comes again.
+            _log.warning(
+                "The intake got no message: %s, %s", type(error).__name__, error
+            )
+            await asyncio.sleep(self._retry_after)
 
     async def _take(self, message: Msg) -> None:
         try:
