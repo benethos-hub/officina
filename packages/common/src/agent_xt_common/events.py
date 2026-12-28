@@ -23,6 +23,9 @@ from pydantic import (
 from agent_xt_common.texts import GivenId, Name, Names, Text
 
 CONTRACT: Final = 1
+# The header that carries the id of an event. JetStream reads it to store a
+# message once. The message of an event has no other header.
+ID_HEADER = "Nats-Msg-Id"
 # The largest whole number that a browser holds exactly.
 MAX_NUMBER = 2**53 - 1
 

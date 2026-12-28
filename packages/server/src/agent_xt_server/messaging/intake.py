@@ -10,9 +10,8 @@ from uuid import UUID
 from nats.aio.client import Client
 from nats.aio.msg import Msg
 from nats.errors import Error as NatsError
-from nats.js.api import Header
 
-from agent_xt_common.events import ContractError, Event, event_from_bytes
+from agent_xt_common.events import ID_HEADER, ContractError, Event, event_from_bytes
 from agent_xt_common.subjects import SubjectError, run_and_agent
 from agent_xt_server.messaging.consumer import Consumer, NoMessagesError
 from agent_xt_server.runs import EventRefusedError, StoredEvent
@@ -96,6 +95,8 @@ class Intake:
         await message.ack()
 
     def _event_of(self, message: Msg) -> Event:
+        if set(message.headers or {}) - {ID_HEADER}:
+            raise ContractError("the message has a header that is not allowed")
         event = event_from_bytes(message.data)
         try:
             named = run_and_agent(message.subject, self._prefix)
@@ -116,6 +117,6 @@ class Intake:
 def _id_of(message: Msg) -> str:
     """Return the id of a message. A worker can write any text there."""
     try:
-        return str(UUID((message.headers or {}).get(Header.MSG_ID, "")))
+        return str(UUID((message.headers or {}).get(ID_HEADER, "")))
     except ValueError:
         return "unknown"

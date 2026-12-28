@@ -16,11 +16,10 @@ from uuid import UUID
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
 from nats.errors import NoRespondersError
-from nats.js.api import Header
 from nats.js.errors import APIError, NoStreamResponseError
 
 from agent_xt_common import subjects
-from agent_xt_common.events import ContractError, Event, event_to_bytes
+from agent_xt_common.events import ID_HEADER, ContractError, Event, event_to_bytes
 from agent_xt_common.requests import (
     OpenRun,
     RunOpened,
@@ -81,7 +80,7 @@ class WorkerConnection:
                 subjects.events_of_agent(event.run_id, event.agent_id, self._prefix),
                 event_to_bytes(event),
                 timeout=self._timeout,
-                headers={Header.MSG_ID: str(event.id)},
+                headers={ID_HEADER: str(event.id)},
             )
         except NoStreamResponseError:
             raise ServerConnectionError("No stream stores the event.") from None

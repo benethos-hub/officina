@@ -206,9 +206,14 @@ async def test_a_listener_that_fails_does_not_stop_the_intake(
     assert await _seqs(database, run_id) == [1, 2]
 
 
-@pytest.mark.parametrize("status", ["408", "404", "100", "abc"])
-async def test_a_header_of_a_worker_does_not_stop_the_intake(
-    status: str,
+@pytest.mark.parametrize(
+    "header",
+    [("Status", "408"), ("Status", "404"), ("Status", "100"), ("Status", "abc")]
+    + [("Description", "text"), ("nats-msg-id", "text")],
+    ids=":".join,
+)
+async def test_an_event_with_another_header_is_dropped(
+    header: tuple[str, str],
     setting: Setting,
     worker: WorkerConnection,
     nats_address: str,
@@ -225,16 +230,11 @@ async def test_a_header_of_a_worker_does_not_stop_the_intake(
         await bare.jetstream().publish(
             events_of_agent(run_id, event.agent_id, subject_prefix),
             event_to_bytes(event),
-            headers={"Status": status},
+            headers=dict([header]),
         )
     finally:
         await bare.close()
     await worker.report(make_event(run_id, 2))
     async with setting.running(database.add_event):
-        await _until_stored(database, run_id, 2)
-
-
-async def _until_stored(database: Database, run_id: UUID, seq: int) -> None:
-    async with asyncio.timeout(5):
-        while seq not in await _seqs(database, run_id):
-            await asyncio.sleep(0.02)
+        await setting.wait_for(1)
+    assert await _seqs(database, run_id) == [2]
