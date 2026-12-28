@@ -32,17 +32,20 @@ development tools and their configuration for all of them.
 
 ## Set-up
 
-uv is required. It installs Python 3.13 or newer by itself.
+uv is required. It installs Python 3.13 or newer by itself. The web
+interface needs Node 22.12 or newer.
 
 ```
 git config core.hooksPath .githooks
 uv sync
+npm ci --prefix packages/ui
 ```
 
 The first line enables the pre-commit hook of the repository. It refuses
 a commit that carries a secret, a private address or a path of a
 machine. The second line creates the environment with the packages and
-the development tools.
+the development tools. The third line installs the packages of the web
+interface.
 
 ## Checks
 
@@ -53,7 +56,20 @@ uv run mypy
 uv run pytest --cov
 ```
 
-They hold these limits:
+The web interface has checks of its own. They run in `packages/ui`:
+
+```
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+npm run types:check
+```
+
+The last one fails when the generated types differ from the description of
+the API in `packages/server/openapi.json`.
+
+The checks of the Python packages hold these limits:
 
 - A line has at most 88 characters.
 - A function has a complexity of at most 10, at most 12 branches and at
