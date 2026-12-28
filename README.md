@@ -103,9 +103,12 @@ themselves, and the repository turns that off.
   was read in version 2.85.0. The command `agent-xt-agents` sets
   `PYDANTIC_AI_NO_VERSION_CHECK` and `PYDANTIC_AI_NO_BANNER` at its
   start, so neither happens.
-- **LiteLLM**, the model gateway, fetches lists of its own from the
-  network. Its container for development runs with
-  `LITELLM_OFFLINE_MODE`.
+- **LiteLLM**, the model gateway, fetches lists and other data of its
+  own from the network, among them a list of models with their prices
+  and the check for a newer release. This was read in the source of
+  version 1.115.1. The traffic of the container was not measured. Its
+  container for development runs with `LITELLM_OFFLINE_MODE`, which
+  turns that off.
 
 The switch for Pydantic AI holds for that command alone. Another
 program on the same machine that uses Pydantic AI still makes the
