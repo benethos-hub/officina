@@ -29,9 +29,11 @@ person. The work comes back as a branch. One run of it against a
 real model was made on 2026-12-29.
 
 The fourth slice is designed in
-[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md). It gives the server
-projects and lines of runs that build on each other. It was ordered
-to be built on 2026-12-29 and is not built yet.
+[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md) and built. The server
+has projects. A thread is a line of runs that build on each other.
+A person writes to an agent that works. The web interface has a
+frame with pages for projects, threads, runs and what waits for a
+person. One run of it against a real model was made on 2026-12-29.
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
 [docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) proposes the next step, the
@@ -136,9 +138,9 @@ of the user interface and the command line.
   `intake` at the top, `domain` in the middle, `data` at the bottom.
   `packages/server/tests/test_layers.py` holds the direction of the
   imports. A new module belongs to one of the folders. `data` has the
-  folders `storage` and `messaging`, `domain` the folders `runs`,
-  `tree` and `turns`. The folder `shared` is no layer. Every layer may
-  import it, and it imports none.
+  folders `storage` and `messaging`, `domain` the folders `projects`,
+  `runs`, `tree` and `turns`. The folder `shared` is no layer. Every
+  layer may import it, and it imports none.
 - The agents package has the folders `tools`, `turns`, `connection`,
   `copies`, `commands` and `shared`. `packages/agents/tests/test_folders.py` holds which
   folder may import which. A new tool is a module in `tools`, a line

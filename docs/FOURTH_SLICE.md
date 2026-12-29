@@ -1,8 +1,10 @@
 # The fourth slice
 
 Written 2026-12-29. This file is the design of the fourth slice of
-agent-xt. The slice was ordered to be built on 2026-12-29. It is not
-built yet. The third slice is described in
+agent-xt. The slice was built on 2026-12-29.
+[Section 15](#15-what-the-build-and-a-real-run-showed) says where
+the build differs from the text before it. The third slice is
+described in
 [THIRD_SLICE.md](THIRD_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -31,6 +33,7 @@ picture that this slice is the base of.
 - [12. Open points](#12-open-points)
 - [13. The picture beyond this slice](#13-the-picture-beyond-this-slice)
 - [14. What the trial found](#14-what-the-trial-found)
+- [15. What the build and a real run showed](#15-what-the-build-and-a-real-run-showed)
 
 ## 1. What is decided
 
@@ -424,3 +427,79 @@ findings and what the design took from them.
    copy for reading is a folder of files without history for this.
 8. Not tried: whether a small model follows a message that stands
    behind the result of a tool.
+
+## 15. What the build and a real run showed
+
+The slice was built on 2026-12-29. Where this section and a section
+before it differ, this section says what is built.
+
+### What was settled while building
+
+1. A worker asks the server before it makes a copy for a run. The
+   first worker that asks begins the run.
+2. A held line is strict. A run that is entered into it waits. The
+   request that enters a run can let the line go on in the same
+   step.
+3. A waiting run that is taken out is stored as stopped. It does not
+   hold the line.
+4. A closed thread still gives its waiting runs their turn. A closed
+   thread cannot be opened again.
+5. Only an agent that finished moves the branch of a thread or sets
+   where the next run starts. The work of an agent that was stopped
+   or failed stays in the branch of its own. The record names up to
+   ten such branches.
+6. The record leaves out a run that never began. The first run of a
+   thread gets no record. Every line of the record is marked, so
+   that a line of a model does not pass for the task.
+7. The name of a project and a short form are small letters and
+   digits in words joined by a hyphen, at most 60 characters. The
+   name of a repository may also hold capitals, a dot and an
+   underscore, at most 100 characters.
+8. The name and the repository of a project cannot be changed after
+   it was entered. A name of a repository that the worker would not
+   find is refused then.
+9. A message of a person has at most 8,000 characters. An agent that
+   has not begun takes one as well. An agent in the API shows the
+   messages that are on their way to it.
+10. No fetch in a repository follows a submodule. Otherwise Git could
+    contact another machine.
+11. The list of runs can be asked for one project and for the runs
+    without a project.
+
+### Further known limits
+
+- A project without a repository gives its types no tool for files
+  and no command. The sixth slice changes that.
+- A later run cannot take up the work of an agent that did not
+  finish. Its copy holds the start of the run alone. A person can
+  use the branch that the record names.
+- When Git cannot make the branch of a thread at all, no event says
+  so. The next run starts at the branch of the last run.
+- A child that opens its files for reading just after its run ended
+  can leave a folder behind.
+- When a worker is lost between a stored step and its report, no
+  event says that a message was taken. The message itself is not
+  lost.
+- The web interface shows an answer of a model as plain text, with
+  the marks of its formatting.
+- A person cannot pick the type of the first agent for a task in
+  the web interface. The API does not list the types.
+- A verdict on a command takes no reason.
+
+### The run against a real model
+
+One thread with two tasks ran on 2026-12-29 against the trial
+repository, with the cheapest Claude model for every agent and for
+the judge.
+
+- Both runs finished. Each had three agents.
+- The second run started at the commit that the first one left. The
+  branch of the thread moved twice.
+- A person wrote to the engineer of the second run while it worked
+  and asked for a certain name of a test. The model took the message
+  after the results of its first tools and followed it.
+- The agents made 21 requests to the model, and 5 commands went to
+  the judge. The server counted 87,624 tokens in and 8,806 out. The
+  gateway counted about 0.013 dollars for it.
+- No command needed a person. So the page of what waits for a person
+  was not used in a real run.

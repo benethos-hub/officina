@@ -11,14 +11,20 @@ step of every agent as it happens. A person can stop a run, answer a
 question of an agent and allow or refuse a command there. Agents can run on
 several machines, and a run survives the loss of one.
 
+A task can stand alone or belong to a project. In a project, tasks that
+build on each other form a thread. Its runs work one after another, and
+each one knows what the ones before it did. A person can write to an agent
+while it works.
+
 The project is at an early stage. What agents are and how they work
 together is set in description files, not in code. The aim is a system that
 runs whole IT projects, not only changes to code.
 
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
-[docs/SECOND_SLICE.md](docs/SECOND_SLICE.md) and
-[docs/THIRD_SLICE.md](docs/THIRD_SLICE.md) are the designs of the parts built
-so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
+[docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),
+[docs/THIRD_SLICE.md](docs/THIRD_SLICE.md) and
+[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md) are the designs of the parts
+built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
 which of them are decided.
 
 ## How it works
