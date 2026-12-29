@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from agent_xt_common.events import AgentFailed, AgentFailedData
 from agent_xt_common.messages import Refused, TurnOver
+from agent_xt_common.states import AgentState
 from agent_xt_common.texts import cut_text
 from agent_xt_common.tree import CallResult, CallResults
 from agent_xt_common.turns import (
@@ -21,7 +22,7 @@ from agent_xt_common.turns import (
     StepStored,
 )
 from agent_xt_server.data.database import Database, Transaction
-from agent_xt_server.data.records import Agent, AgentState, Run, StoredCall
+from agent_xt_server.data.records import Agent, Run, StoredCall
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.events import Effect, set_state_of_run, store_event
 from agent_xt_server.domain.live import Live

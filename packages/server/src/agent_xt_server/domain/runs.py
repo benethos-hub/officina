@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from uuid import UUID, uuid4
 
+from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.database import Database
-from agent_xt_server.data.records import AgentState, NewAgent, RunState
+from agent_xt_server.data.records import NewAgent
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.events import set_state_of_run
 from agent_xt_server.domain.live import Live

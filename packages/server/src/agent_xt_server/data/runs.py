@@ -12,7 +12,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.events import Event, event_from_bytes
-from agent_xt_server.data.records import Run, RunState, StoredEvent
+from agent_xt_common.states import RunState
+from agent_xt_server.data.records import Run, StoredEvent
 from agent_xt_server.data.tables import events, runs
 
 

@@ -1,0 +1,32 @@
+"""Turn what is stored into what the API sends."""
+
+from __future__ import annotations
+
+from agent_xt_common import api
+from agent_xt_server.domain import reading
+
+
+def run_sent(run: reading.Run) -> api.Run:
+    return api.Run(id=run.id, task=run.task, state=run.state, opened_at=run.opened_at)
+
+
+def agent_sent(agent: reading.Agent) -> api.Agent:
+    return api.Agent(
+        id=agent.id,
+        parent_id=agent.parent_id,
+        type=agent.type.name,
+        model=agent.type.model,
+        task=agent.task,
+        state=agent.state,
+        turn=agent.turn,
+        input_tokens=agent.input_tokens,
+        output_tokens=agent.output_tokens,
+        question=agent.question,
+        created_at=agent.created_at,
+    )
+
+
+def event_sent(stored: reading.StoredEvent) -> api.Event:
+    return api.Event.model_validate(
+        {**stored.event.model_dump(), "position": stored.position}
+    )

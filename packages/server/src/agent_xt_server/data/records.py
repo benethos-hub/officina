@@ -4,30 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
 from uuid import UUID
 
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import Event
+from agent_xt_common.states import AgentState, RunState
 from agent_xt_common.workflows import Workflow
-
-
-class RunState(StrEnum):
-    OPENED = "opened"
-    RUNNING = "running"
-    FINISHED = "finished"
-    FAILED = "failed"
-    STOPPED = "stopped"
-
-
-class AgentState(StrEnum):
-    # A task for its next turn lies ready for a worker.
-    READY = "ready"
-    WORKING = "working"
-    WAITING = "waiting"
-    FINISHED = "finished"
-    FAILED = "failed"
-    STOPPED = "stopped"
 
 
 @dataclass(frozen=True)

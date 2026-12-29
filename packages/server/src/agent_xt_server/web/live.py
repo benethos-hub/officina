@@ -16,11 +16,12 @@ from uuid import UUID
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
+from agent_xt_common.api import AgentChanged
 from agent_xt_common.events import MAX_NUMBER
 from agent_xt_server.domain import reading
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import Reader, UnknownRunError
-from agent_xt_server.web.models import Agent, AgentChanged, Event, Run
+from agent_xt_server.web.answers import agent_sent, event_sent, run_sent
 from agent_xt_server.web.origin import is_own_page
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
@@ -35,7 +36,7 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
         async def send() -> None:
             while True:
                 run = await changed.next()
-                await websocket.send_text(Run.of(run).model_dump_json())
+                await websocket.send_text(run_sent(run).model_dump_json())
 
         if not is_own_page(websocket):
             await websocket.close()
@@ -52,9 +53,9 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
             async with aclosing(live.follow(run_id, after)) as news:
                 async for one in news:
                     message = (
-                        AgentChanged(agent=Agent.of(one))
+                        AgentChanged(agent=agent_sent(one))
                         if isinstance(one, reading.Agent)
-                        else Event.of(one)
+                        else event_sent(one)
                     )
                     await websocket.send_text(message.model_dump_json())
 

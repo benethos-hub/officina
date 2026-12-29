@@ -127,7 +127,7 @@ def catalog() -> Catalog:
         [
             Workflow(
                 name="read-twice",
-                description="For hard messages.",
+                description="For hard questions.",
                 lead="reader",
                 instructions="Read everything twice.",
             )

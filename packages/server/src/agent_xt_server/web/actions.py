@@ -6,6 +6,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
+from agent_xt_common.api import Answer, NewRun, Run
 from agent_xt_common.tree import Answer as AnswerToAgent
 from agent_xt_server.domain.messages import (
     MessageRefusedError,
@@ -14,7 +15,7 @@ from agent_xt_server.domain.messages import (
 )
 from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs import Runs, UnknownTypeError
-from agent_xt_server.web.models import Answer, NewRun, Run
+from agent_xt_server.web.answers import run_sent
 from agent_xt_server.web.origin import refuse_other_sites
 
 
@@ -29,7 +30,7 @@ def add_action_routes(
             run_id = await runs.start(new.task, new.type)
         except UnknownTypeError:
             raise HTTPException(422, "There is no such agent type.") from None
-        return Run.of(await reader.run(run_id))
+        return run_sent(await reader.run(run_id))
 
     @app.post(
         "/api/runs/{run_id}/stop",
@@ -42,7 +43,7 @@ def add_action_routes(
             await runs.stop(run_id)
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
-        return Run.of(await reader.run(run_id))
+        return run_sent(await reader.run(run_id))
 
     @app.post(
         "/api/agents/{agent_id}/answer",

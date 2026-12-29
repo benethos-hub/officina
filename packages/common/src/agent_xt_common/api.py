@@ -1,4 +1,8 @@
-"""What the API sends. The web interface generates its types from these."""
+"""What the HTTP API of the server takes and sends.
+
+The server and its Python client use these. The web interface generates its
+types from the description that the server makes of them.
+"""
 
 from __future__ import annotations
 
@@ -9,8 +13,8 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 
 from agent_xt_common import events
+from agent_xt_common.states import AgentState, RunState
 from agent_xt_common.texts import BoundedText, GivenId
-from agent_xt_server.domain import reading
 
 # A field with a default is always there in what the server sends.
 _SENT = ConfigDict(json_schema_serialization_defaults_required=True)
@@ -28,12 +32,8 @@ GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blan
 class Run(BaseModel):
     id: UUID
     task: str
-    state: reading.RunState
+    state: RunState
     opened_at: datetime
-
-    @classmethod
-    def of(cls, run: reading.Run) -> Run:
-        return cls(id=run.id, task=run.task, state=run.state, opened_at=run.opened_at)
 
 
 class NewRun(BaseModel):
@@ -62,7 +62,7 @@ class Agent(BaseModel):
     # The logical name of its model.
     model: str
     task: str
-    state: reading.AgentState
+    state: AgentState
     # The number of its newest turn. It is 0 before the first one.
     turn: int
     input_tokens: int
@@ -71,22 +71,6 @@ class Agent(BaseModel):
     # a root waits for a person.
     question: str | None
     created_at: datetime
-
-    @classmethod
-    def of(cls, agent: reading.Agent) -> Agent:
-        return cls(
-            id=agent.id,
-            parent_id=agent.parent_id,
-            type=agent.type.name,
-            model=agent.type.model,
-            task=agent.task,
-            state=agent.state,
-            turn=agent.turn,
-            input_tokens=agent.input_tokens,
-            output_tokens=agent.output_tokens,
-            question=agent.question,
-            created_at=agent.created_at,
-        )
 
 
 class AgentChanged(BaseModel):
@@ -138,26 +122,18 @@ class AgentFailed(events.AgentFailed, _Stored):
     pass
 
 
-class Event(
-    RootModel[
-        Annotated[
-            AgentStarted
-            | AgentWentOn
-            | ModelRequested
-            | ModelResponded
-            | ToolCalled
-            | ToolReturned
-            | AgentWaits
-            | AgentFinished
-            | AgentFailed,
-            Field(discriminator="kind"),
-        ]
-    ]
-):
-    """An event of the contract and its position on the server."""
+StoredEvent = (
+    AgentStarted
+    | AgentWentOn
+    | ModelRequested
+    | ModelResponded
+    | ToolCalled
+    | ToolReturned
+    | AgentWaits
+    | AgentFinished
+    | AgentFailed
+)
 
-    @classmethod
-    def of(cls, stored: reading.StoredEvent) -> Event:
-        return cls.model_validate(
-            {**stored.event.model_dump(), "position": stored.position}
-        )
+
+class Event(RootModel[Annotated[StoredEvent, Field(discriminator="kind")]]):
+    """An event of the contract and its position on the server."""

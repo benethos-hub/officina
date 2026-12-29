@@ -11,7 +11,8 @@ from agent_xt_common.events import (
     Event,
     ModelResponded,
 )
-from agent_xt_server.data.records import Agent, AgentState, RunState
+from agent_xt_common.states import AgentState, RunState
+from agent_xt_server.data.records import Agent
 
 # After so many turns in a row that began and never ended an agent fails.
 MAX_LOST_TURNS = 3

@@ -8,13 +8,14 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from agent_xt_common.api import Agent, Event, Run
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.messages import Messages
 from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.web.actions import add_action_routes
+from agent_xt_server.web.answers import agent_sent, event_sent, run_sent
 from agent_xt_server.web.live import After, add_live_routes
-from agent_xt_server.web.models import Agent, Event, Run
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
@@ -46,19 +47,19 @@ def create_app(
 
     @app.get("/api/runs")
     async def list_runs() -> list[Run]:
-        return [Run.of(run) for run in await reader.runs()]
+        return [run_sent(run) for run in await reader.runs()]
 
     @app.get("/api/runs/{run_id}", responses=_UNKNOWN_RUN)
     async def read_run(run_id: UUID) -> Run:
         try:
-            return Run.of(await reader.run(run_id))
+            return run_sent(await reader.run(run_id))
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
 
     @app.get("/api/runs/{run_id}/agents", responses=_UNKNOWN_RUN)
     async def list_agents(run_id: UUID) -> list[Agent]:
         await read_run(run_id)
-        return [Agent.of(agent) for agent in await reader.agents(run_id)]
+        return [agent_sent(agent) for agent in await reader.agents(run_id)]
 
     @app.get("/api/runs/{run_id}/events", responses=_UNKNOWN_RUN)
     async def list_events(
@@ -66,7 +67,7 @@ def create_app(
     ) -> list[Event]:
         await read_run(run_id)
         stored = await reader.events(run_id, after, limit)
-        return [Event.of(one) for one in stored]
+        return [event_sent(one) for one in stored]
 
     add_action_routes(app, reader, runs, messages)
     add_live_routes(app, reader, live)

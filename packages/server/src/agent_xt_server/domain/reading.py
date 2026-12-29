@@ -5,14 +5,9 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
+from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.database import Database
-from agent_xt_server.data.records import (
-    Agent,
-    AgentState,
-    Run,
-    RunState,
-    StoredEvent,
-)
+from agent_xt_server.data.records import Agent, Run, StoredEvent
 
 # The layers above take these from here and not from the data.
 __all__ = [
