@@ -2,7 +2,8 @@
 
 Written 2026-12-29. This file is the design of the sixth slice of
 agent-xt: the files of a project and context from outside. It is a
-proposal. Nothing of it is built. It follows the fourth slice in
+proposal. Of it only the provisional search of the web in
+[section 10](#10-a-provisional-search-of-the-web) is built. It follows the fourth slice in
 [FOURTH_SLICE.md](FOURTH_SLICE.md) and the fifth in
 [FIFTH_SLICE.md](FIFTH_SLICE.md). [PROJECT_LEVEL.md](PROJECT_LEVEL.md)
 draws the picture that they belong to. [IDEAS.md](IDEAS.md) holds the
@@ -401,6 +402,28 @@ Claude model.
   text from outside.
 - The root README says under what reaches other machines who is
   asked in a search.
+
+### What is built and what a run showed
+
+The provisional search is built on 2026-12-29. The rest of this
+file is not. One run against a real model was made the same day,
+with the cheapest Claude model for the agent and for the search.
+The agent searched once and read one page. The run took 12
+seconds. The gateway counted about 1.3 US cents for it, of that
+about 1.2 cents for the search. These figures are reported by the
+session that built it.
+
+Known limits of the search:
+
+- Only the search of one provider, Anthropic, is built. The way
+  directly to that provider was not tried against it.
+- An address of a page counts only in ASCII.
+- A page that a script builds, or a PDF, gives no text.
+- The guarded download is a private part of the framework. When a
+  release takes it away, no page is read.
+- A worker with older code does not know the search. The number of
+  the contract does not tell such a worker from a new one, because
+  no existing event changed.
 
 ## 11. Requests, the API and the web interface
 
