@@ -106,6 +106,8 @@ class Server:
             went_on="results" if number > 1 else None,
             type=LEAD,
             task="Lead.",
+            instructions=None,
+            record=None,
             last_step=len(self.steps),
             last_seq=len(self.events),
             confirm_within=30,
@@ -115,6 +117,7 @@ class Server:
             workflow=None,
             check=None,
             results=results,
+            messages=(),
         )
         before = len(self.events)
         await work_turn(

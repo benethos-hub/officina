@@ -23,7 +23,7 @@ from pydantic import (
 from agent_xt_common.messages import ContractError
 from agent_xt_common.texts import MAX_NAMES, GivenId, Name, Names, Text
 
-CONTRACT: Final = 3
+CONTRACT: Final = 4
 # The header that carries the id of an event. JetStream reads it to store a
 # message once. The message of an event has no other header.
 ID_HEADER = "Nats-Msg-Id"
@@ -41,6 +41,7 @@ def _in_utc(time: datetime) -> datetime:
 UtcTime = Annotated[AwareDatetime, AfterValidator(_in_utc)]
 Count = Annotated[int, Field(ge=0, le=MAX_NUMBER)]
 Number = Annotated[int, Field(ge=1, le=MAX_NUMBER)]
+Commit = Annotated[str, Field(pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")]
 
 
 class _Part(BaseModel):
@@ -53,6 +54,8 @@ class AgentStartedData(_Part):
     agent: Name
     model: Name
     task: Text
+    # What it was told about the earlier runs of its thread.
+    record: Text | None
 
 
 # Why a later turn began. A worker that was stopped gave its turn back, and one
@@ -117,14 +120,25 @@ class CommandCheckedData(_Part):
     output_tokens: Count
 
 
+class ThreadBranchData(_Part):
+    """What became of the branch of a thread when an agent left its work."""
+
+    branch: Name
+    # It points to the work now, or it stays where it was. Then it holds something
+    # that the work does not, or it is checked out in the repository.
+    outcome: Literal["moved", "beside", "in_use"]
+
+
 class BranchStoredData(_Part):
     """Where the work of an agent in its working copy went."""
 
     branch: Name
-    commit: Annotated[str, Field(pattern="^([0-9a-f]{40}|[0-9a-f]{64})$")]
+    commit: Commit
     # The owner of the working copy that took the branch. Without one it went
-    # into the repository that the worker was started on.
+    # into the repository of the run.
     origin: UUID | None
+    # Missing when the thread has no branch with a lasting name.
+    thread: ThreadBranchData | None
 
 
 class CopyKeptData(_Part):
@@ -133,6 +147,13 @@ class CopyKeptData(_Part):
     # Its name below the folder for working copies. Where that is stands in the
     # log of the worker.
     folder: Name
+
+
+class PersonMessageData(_Part):
+    """What a person wrote to an agent while its run went on."""
+
+    id: UUID
+    text: Text
 
 
 class AgentFinishedData(_Part):
@@ -150,7 +171,7 @@ class AgentFailedData(_Part):
 class EventFrame(_Part):
     """The fields that every event has."""
 
-    contract: Literal[3] = CONTRACT
+    contract: Literal[4] = CONTRACT
     id: UUID
     run_id: UUID
     agent_id: UUID
@@ -205,6 +226,20 @@ class CopyKept(EventFrame):
     data: CopyKeptData
 
 
+class MessageTaken(EventFrame):
+    """The next request of the agent to its model holds the message."""
+
+    kind: Literal["message_taken"] = "message_taken"
+    data: PersonMessageData
+
+
+class MessageNotTaken(EventFrame):
+    """The agent came to its end before it took the message."""
+
+    kind: Literal["message_not_taken"] = "message_not_taken"
+    data: PersonMessageData
+
+
 class AgentWaits(EventFrame):
     kind: Literal["agent_waits"] = "agent_waits"
     data: AgentWaitsData
@@ -230,6 +265,8 @@ Event = Annotated[
     | CommandChecked
     | BranchStored
     | CopyKept
+    | MessageTaken
+    | MessageNotTaken
     | AgentWaits
     | AgentFinished
     | AgentFailed,

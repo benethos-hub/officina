@@ -44,15 +44,17 @@ async def test_a_stopped_run_gets_no_turn_and_no_step(
 ) -> None:
     works, asks, grandchild = await _grow(family)
     step = Step(number=1, message=b"[]")
-    add = AddStep(agent_id=works, turn=1, step=step)
-    assert await turns.add_step(add) == StepStored()
+    add = AddStep(agent_id=works, turn=1, step=step, takes=())
+    assert await turns.add_step(add) == StepStored(messages=())
 
     await runs.stop(family.run_id)
     assert (await stored_runs.run(family.run_id)).state == RunState.STOPPED
     agents = await family.agents()
     assert [agent.state for agent in agents] == [STOPPED] * 4
     assert [agent.question for agent in agents] == [None] * 4
-    second = AddStep(agent_id=works, turn=1, step=Step(number=2, message=b"[]"))
+    second = AddStep(
+        agent_id=works, turn=1, step=Step(number=2, message=b"[]"), takes=()
+    )
     assert await turns.add_step(second) == TurnOver()
     assert await family.spawn("d", by=works) == TurnOver()
     with pytest.raises(TurnOverError):

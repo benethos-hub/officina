@@ -37,7 +37,10 @@ def _begin(task: Task) -> BeginTurn:
 
 def _add(agent_id: UUID, turn: int, number: int, message: bytes = b"text") -> AddStep:
     return AddStep(
-        agent_id=agent_id, turn=turn, step=Step(number=number, message=message)
+        agent_id=agent_id,
+        turn=turn,
+        step=Step(number=number, message=message),
+        takes=(),
     )
 
 
@@ -50,6 +53,8 @@ async def test_the_first_turn_brings_a_briefing(
         went_on=None,
         type=catalog.root,
         task="Read a file.",
+        instructions=None,
+        record=None,
         last_step=0,
         last_seq=0,
         confirm_within=30,
@@ -59,6 +64,7 @@ async def test_the_first_turn_brings_a_briefing(
         workflow=None,
         check=None,
         results=None,
+        messages=(),
     )
     (agent,) = await stored_runs.agents(task.run_id)
     assert (agent.state, agent.turn, agent.turn_open) == (AgentState.WORKING, 1, True)
@@ -217,8 +223,8 @@ async def test_a_step_is_stored_once_and_in_order(start: Start, turns: Turns) ->
     assert await turns.add_step(_add(task.agent_id, 1, 1)) == TurnOver()
     await turns.begin(_begin(task))
     first = _add(task.agent_id, 1, 1, b"\x00first")
-    assert await turns.add_step(first) == StepStored()
-    assert await turns.add_step(first) == StepStored()
+    assert await turns.add_step(first) == StepStored(messages=())
+    assert await turns.add_step(first) == StepStored(messages=())
     for wrong in (
         _add(task.agent_id, 1, 1, b"other"),
         _add(task.agent_id, 1, 3),
@@ -239,7 +245,7 @@ async def test_a_worker_that_was_cut_off_stores_no_step(
     assert await turns.add_step(_add(task.agent_id, 1, 2)) == TurnOver()
     # The number and the content are those of a stored step, the turn is not.
     assert isinstance(await turns.add_step(_add(task.agent_id, 2, 1)), Refused)
-    assert await turns.add_step(_add(task.agent_id, 2, 2)) == StepStored()
+    assert await turns.add_step(_add(task.agent_id, 2, 2)) == StepStored(messages=())
 
 
 async def test_steps_are_read_in_pages_that_a_message_can_hold(

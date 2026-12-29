@@ -16,7 +16,7 @@ from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.turns.closing import Closing
 
 pytestmark = pytest.mark.parametrize("family", ["engineer"], indirect=True)
-BRANCH = BranchStoredData(branch="work", commit="0a" * 20, origin=None)
+BRANCH = BranchStoredData(branch="work", commit="0a" * 20, origin=None, thread=None)
 
 
 async def _new(tasks: Tasks, to_close: list[CloseCopy]) -> list[UUID]:

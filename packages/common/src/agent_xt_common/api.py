@@ -14,8 +14,15 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 
 from agent_xt_common.messaging import events
 from agent_xt_common.messaging.events import Number
-from agent_xt_common.states import AgentState, RunState
-from agent_xt_common.texts import BoundedText, GivenId
+from agent_xt_common.messaging.turns import MAX_MESSAGE, Instructions
+from agent_xt_common.states import AgentState, RunState, ThreadState
+from agent_xt_common.texts import (
+    BoundedText,
+    BranchName,
+    GivenId,
+    Name,
+    PlainName,
+)
 
 # A field with a default is always there in what the server sends.
 _SENT = ConfigDict(json_schema_serialization_defaults_required=True)
@@ -28,6 +35,80 @@ def _not_blank(text: str) -> str:
 
 
 GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
+
+
+class Project(BaseModel):
+    """Threads that belong together, and what holds for all of them."""
+
+    id: UUID
+    name: str
+    description: str
+    # Every agent of the project gets them, behind the instructions of its type.
+    instructions: str
+    # The name of the repository that its agents work on.
+    repository: str | None
+    # The branch that its threads start from. Without one that is what is checked
+    # out.
+    start_branch: str | None
+    # Whether each of its threads gets a branch with a lasting name.
+    lasting_branches: bool
+    created_at: datetime
+
+
+class NewProject(BaseModel):
+    """What a person gives to enter a project."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: PlainName
+    description: BoundedText = ""
+    instructions: Instructions = ""
+    repository: PlainName | None = None
+    start_branch: BranchName | None = None
+    lasting_branches: bool = False
+
+
+class ProjectChange(BaseModel):
+    """What a person changes in a project. A field that is left out stays."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    description: BoundedText = ""
+    instructions: Instructions = ""
+    start_branch: BranchName | None = None
+    lasting_branches: bool = False
+
+
+class Thread(BaseModel):
+    """Runs towards one aim, one after another."""
+
+    id: UUID
+    project_id: UUID
+    title: str
+    # It is part of the name of its branch.
+    short: str
+    state: ThreadState
+    # Its branch with a lasting name, once a run has left work there.
+    branch: str | None
+    opened_at: datetime
+
+
+class NewThread(BaseModel):
+    """What a person gives to open a thread in a project."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Annotated[Name, Field(min_length=1), AfterValidator(_not_blank)]
+    # Without one the server makes it from the title.
+    short: PlainName | None = None
+
+
+class NewMessage(BaseModel):
+    """What a person writes to an agent while its run goes on."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[GivenText, Field(max_length=MAX_MESSAGE)]
 
 
 class Run(BaseModel):
@@ -151,6 +232,14 @@ class CopyKept(events.CopyKept, _Stored):
     pass
 
 
+class MessageTaken(events.MessageTaken, _Stored):
+    pass
+
+
+class MessageNotTaken(events.MessageNotTaken, _Stored):
+    pass
+
+
 class AgentWaits(events.AgentWaits, _Stored):
     pass
 
@@ -173,6 +262,8 @@ StoredEvent = (
     | CommandChecked
     | BranchStored
     | CopyKept
+    | MessageTaken
+    | MessageNotTaken
     | AgentWaits
     | AgentFinished
     | AgentFailed

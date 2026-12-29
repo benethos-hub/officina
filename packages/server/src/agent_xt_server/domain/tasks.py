@@ -72,10 +72,13 @@ class Tasks:
 def _for_worker(stored: StoredTask) -> AnyTask:
     copy = stored.working_copy
     if stored.kind == "close_copy" and copy is not None:
-        return CloseCopy(id=stored.id, run_id=stored.run_id, working_copy=copy)
+        return CloseCopy(
+            id=stored.id, run_id=stored.run_id, source=None, working_copy=copy
+        )
     return Task(
         id=stored.id,
         run_id=stored.run_id,
         agent_id=stored.agent_id,
+        source=None,
         working_copy=copy,
     )

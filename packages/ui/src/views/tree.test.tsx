@@ -28,7 +28,7 @@ function agent(id: string, parent: string | null, changes: Partial<Agent> = {}):
 function requested(position: number, agentId: string): Event {
   return {
     position,
-    contract: 3,
+    contract: 4,
     id: `event-${String(position)}`,
     run_id: "run",
     agent_id: agentId,

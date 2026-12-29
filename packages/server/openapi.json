@@ -493,9 +493,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -582,9 +582,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -686,9 +686,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -762,6 +762,16 @@
           },
           "task": {
             "$ref": "#/components/schemas/Text"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -769,7 +779,8 @@
         "required": [
           "agent",
           "model",
-          "task"
+          "task",
+          "record"
         ],
         "title": "AgentStartedData"
       },
@@ -793,9 +804,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -882,9 +893,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -989,9 +1000,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -1074,6 +1085,16 @@
               }
             ],
             "title": "Origin"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadBranchData"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1081,7 +1102,8 @@
         "required": [
           "branch",
           "commit",
-          "origin"
+          "origin",
+          "thread"
         ],
         "title": "BranchStoredData",
         "description": "Where the work of an agent in its working copy went."
@@ -1094,9 +1116,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -1219,9 +1241,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -1327,6 +1349,12 @@
             "$ref": "#/components/schemas/CopyKept"
           },
           {
+            "$ref": "#/components/schemas/MessageTaken"
+          },
+          {
+            "$ref": "#/components/schemas/MessageNotTaken"
+          },
+          {
             "$ref": "#/components/schemas/AgentWaits"
           },
           {
@@ -1349,6 +1377,8 @@
             "branch_stored": "#/components/schemas/BranchStored",
             "command_checked": "#/components/schemas/CommandChecked",
             "copy_kept": "#/components/schemas/CopyKept",
+            "message_not_taken": "#/components/schemas/MessageNotTaken",
+            "message_taken": "#/components/schemas/MessageTaken",
             "model_requested": "#/components/schemas/ModelRequested",
             "model_responded": "#/components/schemas/ModelResponded",
             "tool_called": "#/components/schemas/ToolCalled",
@@ -1369,6 +1399,146 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "MessageNotTaken": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 4,
+            "title": "Contract",
+            "default": 4
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "message_not_taken",
+            "title": "Kind",
+            "default": "message_not_taken"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PersonMessageData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "MessageNotTaken"
+      },
+      "MessageTaken": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 4,
+            "title": "Contract",
+            "default": 4
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "message_taken",
+            "title": "Kind",
+            "default": "message_taken"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PersonMessageData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "MessageTaken"
+      },
       "ModelRequested": {
         "properties": {
           "position": {
@@ -1377,9 +1547,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -1463,9 +1633,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -1597,6 +1767,26 @@
         "title": "NewRun",
         "description": "What a person gives to start a run."
       },
+      "PersonMessageData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "text": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "PersonMessageData",
+        "description": "What a person wrote to an agent while its run went on."
+      },
       "Run": {
         "properties": {
           "id": {
@@ -1629,6 +1819,7 @@
       "RunState": {
         "type": "string",
         "enum": [
+          "waiting",
           "opened",
           "running",
           "finished",
@@ -1658,6 +1849,32 @@
         "title": "Text",
         "description": "A text and the mark that says whether its end was cut off."
       },
+      "ThreadBranchData": {
+        "properties": {
+          "branch": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Branch"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "moved",
+              "beside",
+              "in_use"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "branch",
+          "outcome"
+        ],
+        "title": "ThreadBranchData",
+        "description": "What became of the branch of a thread when an agent left its work."
+      },
       "ToolCalled": {
         "properties": {
           "position": {
@@ -1666,9 +1883,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",
@@ -1762,9 +1979,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 3,
+            "const": 4,
             "title": "Contract",
-            "default": 3
+            "default": 4
           },
           "id": {
             "type": "string",

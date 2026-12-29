@@ -133,7 +133,9 @@ class Copies:
                 raise CopyError("The work in the copy could not be stored.") from None
         if commit is None:
             return None
-        return BranchStoredData(branch=branch, commit=commit, origin=copy.origin)
+        return BranchStoredData(
+            branch=branch, commit=commit, origin=copy.origin, thread=None
+        )
 
     def _stored_before(self, copy: WorkingCopy, branch: str) -> str | None:
         """Return the commit of a copy that is gone, or that was never made.

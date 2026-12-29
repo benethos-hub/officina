@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from agent_xt_common.texts import (
     MAX_NAME,
     MAX_NAMES,
     MAX_TEXT,
+    BranchName,
+    PlainName,
     Text,
     cut_name,
     cut_names,
@@ -52,3 +54,47 @@ def test_a_long_name_is_cut_and_ends_with_an_ellipsis() -> None:
 def test_a_long_list_of_names_is_cut_and_marked() -> None:
     assert cut_names(["a"] * MAX_NAMES) == (("a",) * MAX_NAMES, False)
     assert cut_names(["a"] * (MAX_NAMES + 1)) == (("a",) * MAX_NAMES, True)
+
+
+@pytest.mark.parametrize("name", ["a", "parking-fees", "2nd-try", "a" * 60])
+def test_a_plain_name_is_taken(name: str) -> None:
+    assert TypeAdapter(PlainName).validate_python(name) == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        "A",
+        "a b",
+        "a_b",
+        "..",
+        ".",
+        "a/b",
+        "a\\b",
+        "-a",
+        "a-",
+        "a--b",
+        "a\n",
+        "a" * 61,
+    ],
+)
+def test_a_name_that_could_be_a_path_or_an_option_is_refused(name: str) -> None:
+    with pytest.raises(ValidationError):
+        TypeAdapter(PlainName).validate_python(name)
+
+
+@pytest.mark.parametrize(
+    "name", ["main", "release/1.2", "agent-xt/parking-fees/a", "A_b"]
+)
+def test_the_name_of_a_branch_is_taken(name: str) -> None:
+    assert TypeAdapter(BranchName).validate_python(name) == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["", "-x", "a..b", "a//b", "/a", "a/", "a.", "a.lock", "a/.b", "a b", "a:b", "a\n"],
+)
+def test_a_name_that_git_does_not_take_for_a_branch_is_refused(name: str) -> None:
+    with pytest.raises(ValidationError):
+        TypeAdapter(BranchName).validate_python(name)

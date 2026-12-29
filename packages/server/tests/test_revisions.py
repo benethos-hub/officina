@@ -11,7 +11,11 @@ from alembic.migration import MigrationContext
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
 from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.events import AgentWaitsData
+from agent_xt_common.messaging.events import (
+    AgentStartedData,
+    AgentWaitsData,
+    BranchStoredData,
+)
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.data.storage.tables import metadata
@@ -198,3 +202,37 @@ def test_a_waiting_call_from_before_waits_for_a_result(
         ("b", "result"),
         ("a", "result"),
     ]
+
+
+def test_an_event_from_before_threads_is_still_valid(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0014")
+    text_of = {"text": "a task", "cut": False}
+    started = {"agent": "reader", "model": "small", "task": text_of}
+    stored = {"branch": "work", "commit": "0a" * 20, "origin": None}
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state) VALUES"
+                " (gen_random_uuid(), 'a task', 'running') RETURNING id),"
+                " agent AS (INSERT INTO agents (id, run_id, type, task, state, turn,"
+                " turn_open, lost_turns, input_tokens, output_tokens)"
+                " SELECT id, id, '{}', 'a task', 'working', 1, true, 0, 0, 0 FROM run"
+                " RETURNING id)"
+                " INSERT INTO events (id, run_id, agent_id, turn, seq, time, kind,"
+                " data)"
+                " SELECT gen_random_uuid(), id, id, 1, new.seq, now(), new.kind,"
+                " new.data FROM agent, (VALUES"
+                " (1, 'agent_started', CAST(:started AS jsonb)),"
+                " (2, 'branch_stored', CAST(:stored AS jsonb)))"
+                " AS new (seq, kind, data)"
+            ),
+            {"started": json.dumps(started), "stored": json.dumps(stored)},
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        rows = connection.scalars(text("SELECT data FROM events ORDER BY seq"))
+        first, second = (json.dumps(row) for row in rows)
+    assert AgentStartedData.model_validate_json(first).record is None
+    assert BranchStoredData.model_validate_json(second).thread is None

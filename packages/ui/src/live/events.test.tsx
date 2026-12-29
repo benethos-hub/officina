@@ -13,7 +13,7 @@ function text(value: string, cut = false): Text {
 function frame(position: number) {
   return {
     position,
-    contract: 3 as const,
+    contract: 4 as const,
     id: `event-${String(position)}`,
     run_id: "run",
     agent_id: "agent",
@@ -181,9 +181,14 @@ const each: [string, Event, string[]][] = [
     {
       ...frame(1),
       kind: "agent_started",
-      data: { agent: "reader", model: "small", task: text("Read it.") },
+      data: {
+        agent: "reader",
+        model: "small",
+        task: text("Read it."),
+        record: text("Run 1 found a.txt."),
+      },
     },
-    ["reader", "small", "Read it."],
+    ["reader", "small", "Read it.", "earlier runs", "Run 1 found a.txt."],
   ],
   [
     "agent_went_on",
@@ -229,14 +234,37 @@ const each: [string, Event, string[]][] = [
     {
       ...frame(1),
       kind: "branch_stored",
-      data: { branch: "work-1", commit: "0a".repeat(20), origin: null },
+      data: {
+        branch: "work-1",
+        commit: "0a".repeat(20),
+        origin: null,
+        thread: { branch: "lasting", outcome: "beside" },
+      },
     },
-    ["work-1", "0a".repeat(20)],
+    ["work-1", "0a".repeat(20), "lasting was not moved"],
   ],
   [
     "copy_kept",
     { ...frame(1), kind: "copy_kept", data: { folder: "one.closing" } },
     ["could not be closed", "one.closing"],
+  ],
+  [
+    "message_taken",
+    {
+      ...frame(1),
+      kind: "message_taken",
+      data: { id: "m", text: text("Look at b.txt.") },
+    },
+    ["A person wrote to the agent", "Look at b.txt."],
+  ],
+  [
+    "message_not_taken",
+    {
+      ...frame(1),
+      kind: "message_not_taken",
+      data: { id: "m", text: text("Look at b.txt.") },
+    },
+    ["came too late", "Look at b.txt."],
   ],
   ["model_requested", requested(1), ["Request 1", "Waiting for the answer."]],
   [

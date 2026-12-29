@@ -143,11 +143,11 @@ class Turns:
                 return TurnOver()
             known = await data.steps.one(agent.id, step.number)
             if known == (request.turn, step):
-                return StepStored()
+                return StepStored(messages=())
             if step.number != await data.steps.last_number(agent.id) + 1:
                 return Refused(reason="The step does not follow the last stored one.")
             await data.steps.add(agent.id, agent.turn, step)
-        return StepStored()
+        return StepStored(messages=())
 
     async def read_steps(self, request: ReadSteps) -> StepsPage:
         """Return the steps after a number, as many as one message holds."""
@@ -164,6 +164,8 @@ class Turns:
                 "went_on": agent.went_on,
                 "type": agent.type,
                 "task": agent.task,
+                "instructions": None,
+                "record": None,
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
@@ -173,6 +175,7 @@ class Turns:
                 "workflow": agent.workflow,
                 "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
+                "messages": (),
             }
         )
 

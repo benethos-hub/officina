@@ -176,10 +176,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -223,10 +223,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -274,10 +274,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -316,6 +316,7 @@ export interface components {
             /** Model */
             model: string;
             task: components["schemas"]["Text"];
+            record: components["schemas"]["Text"] | null;
         };
         /**
          * AgentState
@@ -328,10 +329,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -374,10 +375,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -434,10 +435,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -480,6 +481,7 @@ export interface components {
             commit: string;
             /** Origin */
             origin: string | null;
+            thread: components["schemas"]["ThreadBranchData"] | null;
         };
         /** CommandChecked */
         CommandChecked: {
@@ -487,10 +489,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -551,10 +553,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -598,11 +600,93 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["BranchStored"] | components["schemas"]["CopyKept"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["BranchStored"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** MessageNotTaken */
+        MessageNotTaken: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 4
+             * @constant
+             */
+            contract: 4;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "message_not_taken";
+            data: components["schemas"]["PersonMessageData"];
+        };
+        /** MessageTaken */
+        MessageTaken: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 4
+             * @constant
+             */
+            contract: 4;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "message_taken";
+            data: components["schemas"]["PersonMessageData"];
         };
         /** ModelRequested */
         ModelRequested: {
@@ -610,10 +694,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -656,10 +740,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -713,6 +797,18 @@ export interface components {
             /** Type */
             type?: string | null;
         };
+        /**
+         * PersonMessageData
+         * @description What a person wrote to an agent while its run went on.
+         */
+        PersonMessageData: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            text: components["schemas"]["Text"];
+        };
         /** Run */
         Run: {
             /**
@@ -733,7 +829,7 @@ export interface components {
          * RunState
          * @enum {string}
          */
-        RunState: "opened" | "running" | "finished" | "failed" | "stopped";
+        RunState: "waiting" | "opened" | "running" | "finished" | "failed" | "stopped";
         /**
          * Text
          * @description A text and the mark that says whether its end was cut off.
@@ -744,16 +840,29 @@ export interface components {
             /** Cut */
             cut: boolean;
         };
+        /**
+         * ThreadBranchData
+         * @description What became of the branch of a thread when an agent left its work.
+         */
+        ThreadBranchData: {
+            /** Branch */
+            branch: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "moved" | "beside" | "in_use";
+        };
         /** ToolCalled */
         ToolCalled: {
             /** Position */
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid
@@ -799,10 +908,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 3
+             * @default 4
              * @constant
              */
-            contract: 3;
+            contract: 4;
             /**
              * Id
              * Format: uuid

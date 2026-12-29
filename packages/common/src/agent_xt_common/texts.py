@@ -17,6 +17,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 MAX_TEXT = 16_000
 MAX_NAME = 200
 MAX_NAMES = 100
+MAX_PLAIN_NAME = 60
 
 _UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
 _REPLACEMENT = "\ufffd"
@@ -35,11 +36,33 @@ def _without_outer_space(text: str) -> str:
     return text
 
 
+def _as_branch(name: str) -> str:
+    parts = name.split("/")
+    if ".." in name or any(
+        not part or part.startswith(".") or part.endswith((".", ".lock"))
+        for part in parts
+    ):
+        raise ValueError("Git takes no branch with this name")
+    return name
+
+
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
 GivenId = Annotated[Name, Field(min_length=1), AfterValidator(_without_outer_space)]
 Names = Annotated[tuple[Name, ...], Field(max_length=MAX_NAMES)]
+# A name that is part of a branch or of a path: small letters and digits, in words
+# joined by a hyphen. It leads out of no folder.
+PlainName = Annotated[
+    str, Field(max_length=MAX_PLAIN_NAME, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+]
+# A branch as a person names it. Git takes more, but none of these reads like an
+# option or leads elsewhere.
+BranchName = Annotated[
+    str,
+    Field(max_length=MAX_NAME, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"),
+    AfterValidator(_as_branch),
+]
 
 
 class Text(BaseModel):

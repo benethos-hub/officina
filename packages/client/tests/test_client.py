@@ -94,7 +94,7 @@ class Server:
         task = next(one for one in self._published if one.run_id == run_id)
         await self._turns.begin(BeginTurn(id=uuid4(), task=task))
         started = AgentStartedData(
-            agent="dispatcher", model="default", task=cut_text("a task")
+            agent="dispatcher", model="default", task=cut_text("a task"), record=None
         )
         await self._events.take(
             Reported(

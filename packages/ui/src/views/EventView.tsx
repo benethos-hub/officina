@@ -17,6 +17,12 @@ interface Props {
   last: boolean;
 }
 
+const THREAD_BRANCH = {
+  moved: "points to it now.",
+  beside: "was not moved. It holds something that this work does not.",
+  in_use: "was not moved. It is checked out in the repository.",
+} as const;
+
 const WENT_ON = {
   worker_lost: "Another worker takes over after the last stored step.",
   worker_stopped:
@@ -60,7 +66,17 @@ function describe(
     case "agent_started":
       return {
         title: `Agent ${event.data.agent} started with the model ${event.data.model}`,
-        body: <Block text={event.data.task} />,
+        body: (
+          <>
+            <Block text={event.data.task} />
+            {event.data.record !== null && (
+              <>
+                <p>What it was told about earlier runs</p>
+                <Block text={event.data.record} />
+              </>
+            )}
+          </>
+        ),
       };
     case "agent_went_on":
       return {
@@ -128,7 +144,26 @@ function describe(
     case "branch_stored":
       return {
         title: `The work is stored in the branch ${event.data.branch}`,
-        body: <p>Commit {event.data.commit}</p>,
+        body: (
+          <>
+            <p>Commit {event.data.commit}</p>
+            {event.data.thread !== null && (
+              <p>
+                {`${event.data.thread.branch} ${THREAD_BRANCH[event.data.thread.outcome]}`}
+              </p>
+            )}
+          </>
+        ),
+      };
+    case "message_taken":
+      return {
+        title: "A person wrote to the agent",
+        body: <Block text={event.data.text} />,
+      };
+    case "message_not_taken":
+      return {
+        title: "A message of a person came too late",
+        body: <Block text={event.data.text} />,
       };
     case "agent_waits":
       return {

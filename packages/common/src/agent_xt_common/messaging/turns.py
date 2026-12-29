@@ -20,17 +20,45 @@ from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.messaging.events import (
     BranchStoredData,
+    Commit,
     CopyKeptData,
     Count,
     Number,
+    UtcTime,
     WentOn,
 )
 from agent_xt_common.messaging.tree import CallResults
-from agent_xt_common.texts import BoundedText, GivenId
+from agent_xt_common.texts import (
+    MAX_NAMES,
+    BoundedText,
+    BranchName,
+    GivenId,
+    Name,
+    PlainName,
+)
 
 # NATS carries messages of up to 1 MiB. A step travels as base64, which is a
 # third longer.
 MAX_STEP: Final = 700_000
+# In characters. The instructions of a project go to an agent with every turn.
+MAX_INSTRUCTIONS: Final = 4_000
+MAX_RECORD: Final = 6_000
+MAX_MESSAGE: Final = 8_000
+
+Instructions = Annotated[BoundedText, Field(max_length=MAX_INSTRUCTIONS)]
+
+
+class Source(Message):
+    """The repository of a run in a project, and where in it the run starts."""
+
+    # A folder below the folder of repositories of the worker.
+    repository: PlainName
+    # Without one the run starts from what is checked out.
+    branch: BranchName | None
+    # Missing until a worker has looked it up. All agents of a run start from it.
+    commit: Commit | None
+    # The branch of the thread, when it gets one with a lasting name.
+    thread_branch: BranchName | None
 
 
 class WorkingCopy(Message):
@@ -41,7 +69,7 @@ class WorkingCopy(Message):
 
     owner: UUID
     # The owner of the copy that it was made from. Without one it was made from
-    # the repository that the worker was started on.
+    # the repository of the run.
     origin: UUID | None
 
 
@@ -52,7 +80,10 @@ class Task(Message):
     id: UUID
     run_id: UUID
     agent_id: UUID
-    # Where the agent works. Without one it reads the working directory.
+    # Without one the run works on the directory that the worker was started on.
+    source: Source | None
+    # Where the agent works. Without one it only reads: the files at the start of
+    # the run when there is a source, and otherwise the directory of the worker.
     working_copy: WorkingCopy | None
 
 
@@ -65,7 +96,30 @@ class CloseCopy(Message):
     kind: Literal["close_copy"] = "close_copy"
     id: UUID
     run_id: UUID
+    source: Source | None
     working_copy: WorkingCopy
+
+
+class RemoveReadingCopy(Message):
+    """The server asks a worker to remove the files that a run was given to read.
+
+    The run has ended. The task is no turn and asks no model.
+    """
+
+    kind: Literal["remove_reading_copy"] = "remove_reading_copy"
+    id: UUID
+    run_id: UUID
+
+
+class PersonMessage(Message):
+    """What a person writes to an agent while its run goes on."""
+
+    id: UUID
+    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_MESSAGE)]
+    time: UtcTime
+
+
+PersonMessages = Annotated[tuple[PersonMessage, ...], Field(max_length=MAX_NAMES)]
 
 
 class Step(Message):
@@ -106,6 +160,11 @@ class Briefing(Message):
     went_on: WentOn | None
     type: AgentType
     task: Annotated[BoundedText, Field(min_length=1)]
+    # What holds for every agent of the project.
+    instructions: Instructions | None
+    # What the earlier runs of the thread were asked and answered. The first agent
+    # of a run gets it.
+    record: Annotated[BoundedText, Field(max_length=MAX_RECORD)] | None
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count
@@ -124,6 +183,8 @@ class Briefing(Message):
     check: Check | None
     # The results of the calls that waited last, once all are there.
     results: CallResults | None
+    # What waits to be put before the next request to the model.
+    messages: PersonMessages
 
 
 class NothingToDo(Message):
@@ -142,6 +203,23 @@ class GiveTurnBack(Message):
     # The id of the request that began the turn. The worker can be stopped
     # before it knows the number.
     begun_by: UUID
+
+
+class StartFound(Message):
+    """A worker has looked up where a run starts, before it makes a copy."""
+
+    agent_id: UUID
+    turn: Number
+    # Missing when no branch was named and none is checked out.
+    branch: Name | None
+    commit: Commit
+
+
+class StartKept(Message):
+    """The run starts here. The first worker that found a start has set it."""
+
+    outcome: Literal["kept"] = "kept"
+    commit: Commit
 
 
 class CopyClosed(Message):
@@ -166,10 +244,15 @@ class AddStep(Message):
     agent_id: UUID
     turn: Number
     step: Step
+    # The ids of the messages of a person that the step holds. They are handed out
+    # until a step names them.
+    takes: Annotated[tuple[UUID, ...], Field(max_length=MAX_NAMES)]
 
 
 class StepStored(Message):
     outcome: Literal["stored"] = "stored"
+    # What waits to be put before the next request to the model.
+    messages: PersonMessages
 
 
 class ReadSteps(Message):
@@ -186,13 +269,14 @@ class StepsPage(Message):
     steps: tuple[Step, ...]
 
 
-AnyTask = Annotated[Task | CloseCopy, Field(discriminator="kind")]
+AnyTask = Annotated[Task | CloseCopy | RemoveReadingCopy, Field(discriminator="kind")]
 # What reads a message of the queue.
 ANY_TASK: TypeAdapter[AnyTask] = TypeAdapter(AnyTask)
 
 _BY_OUTCOME = Field(discriminator="outcome")
 BeginTurnAnswer = Annotated[Briefing | NothingToDo | Refused, _BY_OUTCOME]
 GiveTurnBackAnswer = Annotated[TurnOver | Refused, _BY_OUTCOME]
+StartFoundAnswer = Annotated[StartKept | TurnOver | Refused, _BY_OUTCOME]
 CopyClosedAnswer = Annotated[Noted | Refused, _BY_OUTCOME]
 AddStepAnswer = Annotated[StepStored | TurnOver | Refused, _BY_OUTCOME]
 ReadStepsAnswer = Annotated[StepsPage | Refused, _BY_OUTCOME]
@@ -200,6 +284,7 @@ ReadStepsAnswer = Annotated[StepsPage | Refused, _BY_OUTCOME]
 # What reads the answers to each request.
 BEGIN_TURN_ANSWER: TypeAdapter[BeginTurnAnswer] = TypeAdapter(BeginTurnAnswer)
 GIVE_TURN_BACK_ANSWER: TypeAdapter[GiveTurnBackAnswer] = TypeAdapter(GiveTurnBackAnswer)
+START_FOUND_ANSWER: TypeAdapter[StartFoundAnswer] = TypeAdapter(StartFoundAnswer)
 COPY_CLOSED_ANSWER: TypeAdapter[CopyClosedAnswer] = TypeAdapter(CopyClosedAnswer)
 ADD_STEP_ANSWER: TypeAdapter[AddStepAnswer] = TypeAdapter(AddStepAnswer)
 READ_STEPS_ANSWER: TypeAdapter[ReadStepsAnswer] = TypeAdapter(ReadStepsAnswer)

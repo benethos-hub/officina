@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -20,7 +21,11 @@ from agent_xt_common.messages import (
     from_bytes,
     to_bytes,
 )
-from agent_xt_common.messaging.events import BranchStoredData, CopyKeptData
+from agent_xt_common.messaging.events import (
+    BranchStoredData,
+    CopyKeptData,
+    ThreadBranchData,
+)
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
@@ -38,8 +43,12 @@ from agent_xt_common.messaging.turns import (
     ANY_TASK,
     BEGIN_TURN_ANSWER,
     COPY_CLOSED_ANSWER,
+    MAX_INSTRUCTIONS,
+    MAX_MESSAGE,
+    MAX_RECORD,
     MAX_STEP,
     READ_STEPS_ANSWER,
+    START_FOUND_ANSWER,
     AddStep,
     BeginTurn,
     Briefing,
@@ -48,7 +57,12 @@ from agent_xt_common.messaging.turns import (
     GiveTurnBack,
     Noted,
     NothingToDo,
+    PersonMessage,
     ReadSteps,
+    RemoveReadingCopy,
+    Source,
+    StartFound,
+    StartKept,
     Step,
     StepsPage,
     StepStored,
@@ -59,7 +73,17 @@ from agent_xt_common.messaging.turns import (
 )
 
 COPY = WorkingCopy(owner=uuid4(), origin=uuid4())
-TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=COPY)
+COMMIT = "0a" * 20
+SOURCE = Source(
+    repository="parking-fees",
+    branch="main",
+    commit=COMMIT,
+    thread_branch="agent-xt/parking-fees/receipt",
+)
+MESSAGE = PersonMessage(id=uuid4(), text="Look at b.txt.", time=datetime.now(UTC))
+TASK = Task(
+    id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=SOURCE, working_copy=COPY
+)
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
 READER = AgentType(
@@ -78,6 +102,8 @@ BRIEFING = Briefing(
     went_on="worker_lost",
     type=READER,
     task="Read a file.",
+    instructions="Write English.",
+    record="Run 1 read a.txt.",
     last_step=3,
     last_seq=9,
     confirm_within=30,
@@ -102,6 +128,7 @@ BRIEFING = Briefing(
             CallResult(call_id="a", outcome="finished", agent_id=uuid4(), text="done"),
         ),
     ),
+    messages=(MESSAGE,),
 )
 SPAWN = SpawnAgent(
     agent_id=uuid4(),
@@ -120,8 +147,12 @@ REFUSED = Refused(reason="Not at the moment.")
     "message",
     [
         TASK,
-        Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=None),
+        Task(
+            id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, working_copy=None
+        ),
         BeginTurn(id=uuid4(), task=TASK),
+        StartFound(agent_id=uuid4(), turn=1, branch="main", commit=COMMIT),
+        StartFound(agent_id=uuid4(), turn=1, branch=None, commit=COMMIT),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
         CopyClosed(
             task=uuid4(),
@@ -132,10 +163,15 @@ REFUSED = Refused(reason="Not at the moment.")
         CopyClosed(
             task=uuid4(),
             owner=uuid4(),
-            branch=BranchStoredData(branch="work", commit="0a" * 20, origin=None),
+            branch=BranchStoredData(
+                branch="work",
+                commit="0a" * 20,
+                origin=None,
+                thread=ThreadBranchData(branch="lasting", outcome="moved"),
+            ),
             kept=None,
         ),
-        AddStep(agent_id=uuid4(), turn=1, step=STEP),
+        AddStep(agent_id=uuid4(), turn=1, step=STEP, takes=()),
         ReadSteps(agent_id=uuid4(), after=0),
         SPAWN,
         SendMessage(**CALL, message=Question(text="Why?", tried="All.")),
@@ -156,16 +192,23 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (BEGIN_TURN_ANSWER, BRIEFING),
         (BEGIN_TURN_ANSWER, NothingToDo()),
         (BEGIN_TURN_ANSWER, REFUSED),
-        (ADD_STEP_ANSWER, StepStored()),
+        (ADD_STEP_ANSWER, StepStored(messages=())),
         (ADD_STEP_ANSWER, TurnOver()),
         (ADD_STEP_ANSWER, REFUSED),
+        (ADD_STEP_ANSWER, StepStored(messages=(MESSAGE,))),
+        (START_FOUND_ANSWER, StartKept(commit=COMMIT)),
+        (START_FOUND_ANSWER, TurnOver()),
         (READ_STEPS_ANSWER, StepsPage(steps=(STEP,))),
         (READ_STEPS_ANSWER, StepsPage(steps=())),
         (READ_STEPS_ANSWER, REFUSED),
         (COPY_CLOSED_ANSWER, Noted()),
         # A message of the queue is read in the same way.
         (ANY_TASK, TASK),
-        (ANY_TASK, CloseCopy(id=uuid4(), run_id=uuid4(), working_copy=COPY)),
+        (
+            ANY_TASK,
+            CloseCopy(id=uuid4(), run_id=uuid4(), source=None, working_copy=COPY),
+        ),
+        (ANY_TASK, RemoveReadingCopy(id=uuid4(), run_id=uuid4())),
         (TREE_ANSWER, Accepted()),
         (TREE_ANSWER, NotAllowed(reason="Too many.")),
         (TREE_ANSWER, TurnOver()),
@@ -181,7 +224,7 @@ def test_an_answer_survives_the_way_to_bytes_and_back(
     ("form", "message"),
     [
         (ADD_STEP_ANSWER, to_bytes(NothingToDo())),
-        (BEGIN_TURN_ANSWER, to_bytes(StepStored())),
+        (BEGIN_TURN_ANSWER, to_bytes(StepStored(messages=()))),
         (READ_STEPS_ANSWER, b'{"outcome": "page"}'),
         (READ_STEPS_ANSWER, b""),
     ],
@@ -209,10 +252,52 @@ def test_a_step_is_neither_empty_nor_too_large(message: bytes) -> None:
 def test_the_largest_step_fits_into_a_message_of_nats() -> None:
     step = Step(number=2**53 - 1, message=b"\xff" * MAX_STEP)
     for message in (
-        AddStep(agent_id=uuid4(), turn=2**53 - 1, step=step),
+        AddStep(agent_id=uuid4(), turn=2**53 - 1, step=step, takes=()),
         StepsPage(steps=(step,)),
     ):
         assert len(to_bytes(message)) < 1024 * 1024
+
+
+@pytest.mark.parametrize(
+    ("fields", "too_much"),
+    [
+        ({"instructions": "a" * MAX_INSTRUCTIONS}, {"instructions": "a" * 4_001}),
+        ({"record": "a" * MAX_RECORD}, {"record": "a" * 6_001}),
+        ({"messages": (MESSAGE,)}, {"messages": (MESSAGE,) * 101}),
+    ],
+    ids=["instructions", "record", "messages"],
+)
+def test_what_a_project_and_a_thread_add_has_a_limit(
+    fields: dict[str, Any], too_much: dict[str, Any]
+) -> None:
+    known = dict(BRIEFING)
+    assert Briefing(**known | fields) == BRIEFING.model_copy(update=fields)
+    with pytest.raises(ValidationError):
+        Briefing(**known | too_much)
+
+
+@pytest.mark.parametrize("text", ["", "a" * (MAX_MESSAGE + 1), "a\x00"])
+def test_a_message_that_cannot_travel_is_refused(text: str) -> None:
+    with pytest.raises(ValidationError):
+        PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"repository": "../other"},
+        {"repository": "/srv/other"},
+        {"repository": ""},
+        {"branch": "--upload-pack=x"},
+        {"commit": "HEAD"},
+        {"commit": "0a" * 19},
+        {"thread_branch": "a..b"},
+    ],
+    ids=str,
+)
+def test_a_source_leads_nowhere_else(fields: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        Source(**dict(SOURCE) | fields)
 
 
 def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:

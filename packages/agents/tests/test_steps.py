@@ -85,6 +85,8 @@ class Server:
             went_on="worker_lost" if number > 1 else None,
             type=READER,
             task="Read a.txt.",
+            instructions=None,
+            record=None,
             last_step=len(self.steps),
             last_seq=len(self.events),
             confirm_within=30,
@@ -94,6 +96,7 @@ class Server:
             workflow=None,
             check=None,
             results=None,
+            messages=(),
         )
         before = len(self.events)
         await work_turn(

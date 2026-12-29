@@ -116,6 +116,7 @@ async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
         agent=briefing.type.name,
         model=briefing.type.model,
         task=cut_text(briefing.task),
+        record=None if briefing.record is None else cut_text(briefing.record),
     )
     await reporter.add(AgentStarted, started)
 

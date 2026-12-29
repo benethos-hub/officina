@@ -94,6 +94,8 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         went_on=None,
         type=READER,
         task="a task",
+        instructions=None,
+        record=None,
         last_step=0,
         last_seq=0,
         confirm_within=30,
@@ -103,6 +105,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         workflow=None,
         check=None,
         results=None,
+        messages=(),
     )
     await work_turn(
         lambda briefing: build_agent(briefing, model),
@@ -155,6 +158,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "agent": "reader",
             "model": "small",
             "task": {"text": "a task", "cut": False},
+            "record": None,
         },
         {"request": 1},
         {

@@ -49,7 +49,9 @@ async def workers(
 
 
 def _task() -> Task:
-    return Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=None)
+    return Task(
+        id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, working_copy=None
+    )
 
 
 async def test_each_task_goes_to_one_worker(

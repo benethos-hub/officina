@@ -27,9 +27,11 @@ from agent_xt_common.messaging.turns import (
 
 BEGIN = BeginTurn(
     id=uuid4(),
-    task=Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=None),
+    task=Task(
+        id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, working_copy=None
+    ),
 )
-ADD = AddStep(agent_id=uuid4(), turn=1, step=Step(number=1, message=b"\x00"))
+ADD = AddStep(agent_id=uuid4(), turn=1, step=Step(number=1, message=b"\x00"), takes=())
 
 
 async def _answer(
@@ -58,7 +60,9 @@ async def test_the_answers_of_the_server_come_back(
 ) -> None:
     page = StepsPage(steps=(ADD.step,))
     asked = await _answer(server, subjects.begin_turn(subject_prefix), NothingToDo())
-    await _answer(server, subjects.add_step(subject_prefix), StepStored(), TurnOver())
+    await _answer(
+        server, subjects.add_step(subject_prefix), StepStored(messages=()), TurnOver()
+    )
     await _answer(server, subjects.read_steps(subject_prefix), page)
     assert await worker.begin_turn(BEGIN) == NothingToDo()
     assert from_bytes(BeginTurn, asked[0]) == BEGIN

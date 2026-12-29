@@ -31,6 +31,7 @@ from agent_xt_common.messaging.turns import (
     GiveTurnBack,
     NothingToDo,
     ReadSteps,
+    RemoveReadingCopy,
     Step,
     Task,
 )
@@ -87,6 +88,10 @@ class Worker:
         if isinstance(taken.task, CloseCopy):
             # This is short, and half of it is of no use.
             await self._close(taken, taken.task)
+            return
+        if isinstance(taken.task, RemoveReadingCopy):
+            # No run gets such a copy yet.
+            await taken.confirm()
             return
         begin = BeginTurn(id=uuid4(), task=taken.task)
         working = asyncio.create_task(self._work(taken, begin))
@@ -162,7 +167,7 @@ class Worker:
     async def _work_turn(self, task: Task, briefing: Briefing) -> None:
         async def store(step: Step) -> None:
             await self._connection.add_step(
-                AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step)
+                AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step, takes=())
             )
 
         reporter = Reporter(

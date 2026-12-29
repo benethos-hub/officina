@@ -284,7 +284,7 @@ def make_event(published: list[Task]) -> MakeEvent:
         match kind:
             case "agent_started":
                 started = AgentStartedData(
-                    agent="reader", model="small", task=cut_text("a task")
+                    agent="reader", model="small", task=cut_text("a task"), record=None
                 )
                 return AgentStarted(**frame, data=started)
             case "agent_finished":

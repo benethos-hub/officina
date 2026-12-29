@@ -265,7 +265,7 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     trial_repository: Path, copies: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     copy = WorkingCopy(owner=uuid4(), origin=None)
-    task = CloseCopy(id=uuid4(), run_id=uuid4(), working_copy=copy)
+    task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, working_copy=copy)
     held = Copies(trial_repository, copies)
     (held.open(task.run_id, copy, new=True) / "new.txt").write_text("words")
     remove_folder(trial_repository / ".git")

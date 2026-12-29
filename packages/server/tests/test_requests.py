@@ -72,9 +72,11 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     assert isinstance(briefing, Briefing)
 
     step = Step(number=1, message=b"\x00bytes")
-    request = to_bytes(AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step))
+    request = to_bytes(
+        AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step, takes=())
+    )
     message = await bare.request(subjects.add_step(subject_prefix), request)
-    assert answer_from_bytes(ADD_STEP_ANSWER, message.data) == StepStored()
+    assert answer_from_bytes(ADD_STEP_ANSWER, message.data) == StepStored(messages=())
 
     request = to_bytes(ReadSteps(agent_id=task.agent_id, after=0))
     message = await bare.request(subjects.read_steps(subject_prefix), request)

@@ -27,10 +27,14 @@ from agent_xt_common.messaging.events import (
     CommandChecked,
     CommandCheckedData,
     Event,
+    MessageNotTaken,
+    MessageTaken,
     ModelRequested,
     ModelRequestedData,
     ModelResponded,
     ModelRespondedData,
+    PersonMessageData,
+    ThreadBranchData,
     ToolCalled,
     ToolCalledData,
     ToolReturned,
@@ -58,7 +62,8 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
     cut = cut_text(text)
     return [
         AgentStarted(
-            **_frame(), data=AgentStartedData(agent=name, model=name, task=cut)
+            **_frame(),
+            data=AgentStartedData(agent=name, model=name, task=cut, record=cut),
         ),
         AgentWentOn(**_frame(), data=AgentWentOnData(reason="worker_lost")),
         ModelRequested(**_frame(), data=ModelRequestedData(request=1)),
@@ -94,8 +99,15 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
         ),
         BranchStored(
             **_frame(),
-            data=BranchStoredData(branch=name, commit="0a" * 20, origin=uuid4()),
+            data=BranchStoredData(
+                branch=name,
+                commit="0a" * 20,
+                origin=uuid4(),
+                thread=ThreadBranchData(branch=name, outcome="beside"),
+            ),
         ),
+        MessageTaken(**_frame(), data=PersonMessageData(id=uuid4(), text=cut)),
+        MessageNotTaken(**_frame(), data=PersonMessageData(id=uuid4(), text=cut)),
         AgentWaits(
             **_frame(),
             data=AgentWaitsData(
@@ -137,7 +149,7 @@ def test_the_message_the_refusals_start_from_is_valid() -> None:
         {"kind": "agent_slept"},
         {"mood": "good"},
         {"data": {"request": 1, "mood": "good"}},
-        {"contract": 2},
+        {"contract": 3},
         {"turn": 0},
         {"turn": None},
         {"seq": 0},
@@ -168,7 +180,7 @@ def test_a_tool_event_needs_the_id_of_the_call(kind: str) -> None:
 @pytest.mark.parametrize("commit", ["", "HEAD", "0a" * 19, "0A" * 20, "0a" * 20 + "\n"])
 def test_a_commit_is_named_by_its_whole_number(commit: str) -> None:
     with pytest.raises(ValidationError):
-        BranchStoredData(branch="work", commit=commit, origin=None)
+        BranchStoredData(branch="work", commit=commit, origin=None, thread=None)
 
 
 @pytest.mark.parametrize("message", [b"", b"{", b"\xff", b"[]"])
