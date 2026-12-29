@@ -33,7 +33,24 @@ export async function postBytes(path: string, body: Blob): Promise<Response> {
 async function reasonOf(answer: Response): Promise<string> {
   const said = (await answer.json().catch(() => null)) as { detail?: unknown } | null;
   if (typeof said?.detail === "string") return said.detail;
-  if (answer.status === 422) return "The server does not take one of the fields.";
+  if (answer.status === 422) return wrongField(said?.detail);
   if (answer.status === 413) return "The server takes no file of this size.";
   return `The server answered ${String(answer.status)}.`;
+}
+
+/** Name the first field that the server refused, with what it says about it. */
+function wrongField(detail: unknown): string {
+  const [first] = Array.isArray(detail) ? (detail as unknown[]) : [];
+  const { loc, msg } = (first ?? {}) as { loc?: unknown; msg?: unknown };
+  if (typeof msg !== "string" || msg === "") {
+    return "The server does not take one of the fields.";
+  }
+  // The place leads through the body and, in a list, ends with a number.
+  const names = Array.isArray(loc) ? (loc as unknown[]) : [];
+  const field = names.findLast((one) => typeof one === "string" && one !== "body");
+  // A rule of this system says its reason behind these words.
+  const reason = msg.replace(/^Value error, /, "");
+  return typeof field === "string"
+    ? `The server does not take the field ${field}: ${reason}`
+    : `The server does not take one of the fields: ${reason}`;
 }
