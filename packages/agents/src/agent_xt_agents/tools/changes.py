@@ -7,27 +7,36 @@ from pathlib import Path
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.shared.parts import Place
 from agent_xt_agents.tools.files import FileRefusedError, directory_of, inside
 from agent_xt_agents.tools.surroundings import Context
 
 
-async def write_file(context: Context, path: str, text: str) -> str:
+async def write_file(
+    context: Context, path: str, text: str, place: Place | None = None
+) -> str:
     """Write a text file. A file that is there already is replaced as a whole.
 
     Folders that are missing are made.
 
     Args:
-        path: The path of the file, relative to the working directory.
+        path: The path of the file, relative to the working directory or to the place.
         text: The whole text of the file.
+        place: The part of your workplace in which the path begins. Without it that is
+            the working directory.
     """
     _refuse_without_workplace(context)
     try:
-        return await asyncio.to_thread(write_text, directory_of(context), path, text)
+        return await asyncio.to_thread(
+            write_text, directory_of(context, place), path, text
+        )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
 
-async def change_file(context: Context, path: str, passage: str, new: str) -> str:
+async def change_file(
+    context: Context, path: str, passage: str, new: str, place: Place | None = None
+) -> str:
     """Replace one passage of a text file with another text.
 
     The passage has to stand in the file exactly once. Give it as it stands there,
@@ -35,14 +44,16 @@ async def change_file(context: Context, path: str, passage: str, new: str) -> st
     more of the text around it.
 
     Args:
-        path: The path of the file, relative to the working directory.
+        path: The path of the file, relative to the working directory or to the place.
         passage: The text to replace.
         new: The text that takes its place. An empty one removes the passage.
+        place: The part of your workplace in which the path begins. Without it that is
+            the working directory.
     """
     _refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
-            change_text, directory_of(context), path, passage, new
+            change_text, directory_of(context, place), path, passage, new
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None

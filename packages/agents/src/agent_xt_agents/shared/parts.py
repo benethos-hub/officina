@@ -9,7 +9,10 @@ from __future__ import annotations
 
 from contextlib import suppress
 from pathlib import Path
-from typing import Final
+from typing import Final, Literal
+
+# What an agent can name as the place of a path.
+Place = Literal["working-copy", "temp"]
 
 # The copy of the repository. What lies here becomes the branch.
 WORKING_COPY: Final = "working-copy"
@@ -34,13 +37,14 @@ class Parts:
         # The part in which an agent works when it names no other one.
         self.first = WORKING_COPY if has_copy else TEMP
 
-    @property
-    def directory(self) -> Path:
-        """The working directory of the agent."""
-        return self.temp if self.first == TEMP else self.working_copy
+    def of(self, place: Place | None) -> Path:
+        """Return the folder of a place. Without one it is the working directory."""
+        return self.temp if (place or self.first) == TEMP else self.working_copy
 
     @property
     def working_copy(self) -> Path:
+        if self.first != WORKING_COPY:
+            raise PartGoneError("This workplace has no working copy.")
         return self._looked_at(WORKING_COPY)
 
     @property

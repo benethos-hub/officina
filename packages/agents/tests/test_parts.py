@@ -89,12 +89,12 @@ def test_a_workplace_without_a_copy_leaves_nothing(
         workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
         parts = copies.open(RUN, workplace, new=True)
         assert {one.name for one in parts.folder.iterdir()} == NAMES - {"working-copy"}
-        assert parts.directory == parts.temp
-        with pytest.raises(PartGoneError, match="working-copy"):
-            _ = parts.working_copy
+        assert parts.of(None) == parts.temp
+        with pytest.raises(PartGoneError, match="has no working copy"):
+            parts.of("working-copy")
         (parts.temp / "notes.txt").write_text("words")
         again = copies.open(RUN, workplace, new=False)
-        assert (again.directory / "notes.txt").exists()
+        assert (again.of("temp") / "notes.txt").exists()
         for _ in range(2):
             assert copies.store(RUN, workplace) is None
             copies.remove(workplace)

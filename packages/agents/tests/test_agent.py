@@ -107,7 +107,7 @@ async def test_the_tool_of_a_type_answers_the_model(
     assert await _call(tool, {"path": path}, tmp_path) == said
 
 
-@pytest.mark.parametrize(
+changes_something = pytest.mark.parametrize(
     ("tool", "arguments", "said"),
     [
         ("write_file", {"path": "a.txt", "text": "a"}, "a.txt was made."),
@@ -118,6 +118,39 @@ async def test_the_tool_of_a_type_answers_the_model(
         ),
     ],
 )
+
+
+@changes_something
+async def test_a_path_begins_in_the_place_that_is_named(
+    tool: str, arguments: dict[str, str], said: str, tmp_path: Path
+) -> None:
+    copy, temp = tmp_path / "working-copy", tmp_path / "temp"
+    for folder in (copy, temp):
+        folder.mkdir()
+        (folder / "notes.txt").write_text("three words here")
+
+    async def call(place: str, path: str = arguments["path"]) -> str:
+        changed = arguments | {"place": place, "path": path}
+        return await _call(tool, changed, copy, may_change=True)
+
+    assert await call("temp") == f"success: {said}"
+    # A place is no way into another part or out of the workplace.
+    for path in ("../working-copy/notes.txt", "../x", "../../x"):
+        assert "is outside the working directory" in await call("temp", path)
+    assert [one.name for one in copy.iterdir()] == ["notes.txt"]
+    assert (copy / "notes.txt").read_text() == "three words here"
+    in_temp = {one.name: one.read_text() for one in temp.iterdir()}
+    assert await call("working-copy") == f"success: {said}"
+    assert {one.name: one.read_text() for one in copy.iterdir()} == in_temp
+    # An agent that only reads has no parts, and it can write nothing anyway.
+    refused = await _call(tool, arguments | {"place": "temp"}, copy)
+    assert refused == "failed: You have no workplace, so you can change nothing."
+    for reads in ("read_file", "list_folder"):
+        shown = await _call(reads, {"path": ".", "place": "temp"}, copy)
+        assert shown == "failed: You have no workplace. Leave the place out."
+
+
+@changes_something
 async def test_a_tool_changes_files_in_a_working_copy_alone(
     tool: str, arguments: dict[str, str], said: str, tmp_path: Path
 ) -> None:
@@ -401,6 +434,11 @@ async def test_an_agent_hears_that_its_project_has_no_repository(
     instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)
     assert ("This project has no repository." in instructions) == lacks
     works = lacks and place != "none"
+    has_parts = not lacks and place != "none"
+    assert ("The part temp is for work in between" in instructions) == has_parts
+    assert ("with the agent above you" in instructions) == (
+        not lacks and place == "parent"
+    )
     assert ("Your working directory is an empty folder" in instructions) == works
     assert ("You have no files." in instructions) == (lacks and not works)
 

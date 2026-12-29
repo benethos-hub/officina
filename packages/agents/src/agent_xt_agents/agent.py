@@ -173,6 +173,24 @@ _WHO_ANSWERS = {
 }
 
 
+def _about_workplace(*, shared: bool) -> str:
+    """Tell an agent of the parts of its workplace."""
+    text = (
+        "You have a workplace with two parts. The part working-copy holds the copy of"
+        " the repository. It is your working directory, and it alone becomes the"
+        " branch. The part temp is for work in between, such as preparations and what a"
+        " program wrote. Nothing in it reaches the branch. Both parts are removed at"
+        " the end. The tools for files take the name of a part as the place of a"
+        " path. In a command the part temp is the folder ../temp."
+    )
+    if shared:
+        text += (
+            " You share both parts with the agent above you. When your result is long,"
+            " write it into a file in the part temp and name the file in your answer."
+        )
+    return text
+
+
 def _without_repository(has_workplace: bool) -> str:
     """Say what an agent can do in a project without a repository."""
     if has_workplace:
@@ -219,6 +237,8 @@ def _instructions(briefing: Briefing) -> str:
             " origin/... in your copy are as old as the start of the run or as your"
             " last git fetch. git pull is refused. Fetch and merge instead."
         )
+    if briefing.type.workplace != "none" and not briefing.lacks_repository:
+        parts.append(_about_workplace(shared=briefing.type.workplace == "parent"))
     if briefing.lacks_repository and briefing.console is None:
         parts.append(_without_repository(briefing.type.workplace != "none"))
     if briefing.workflow is not None:

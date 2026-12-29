@@ -111,6 +111,10 @@ The option `--copies` names the folder in which the workplaces lie:
 agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 ```
 
+- The tools for files take a place beside a path: `working-copy` or `temp`. Without a
+  place a path begins in the copy, or in `temp` when there is none. No path leads from
+  one part into another. In a command the part is the folder `../temp`. Every agent with
+  a workplace is told of both parts.
 - A workplace lasts as long as its agent and is removed after the work is stored. An
   agent that works in the copy of the agent above shares the whole workplace.
 - A command can put a link in the place of a part. The worker looks at a part before

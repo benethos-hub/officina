@@ -149,6 +149,44 @@ async def test_agents_share_a_copy_or_have_one_of_their_own(
     assert list(copies.iterdir()) == []
 
 
+async def test_agents_share_the_part_for_work_in_between(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    copies: Path,
+) -> None:
+    def write(name: str) -> tuple[str, dict[str, str]]:
+        return "write_file", {"path": name, "text": name, "place": "temp"}
+
+    def read(name: str) -> tuple[str, dict[str, str]]:
+        return "read_file", {"path": name, "place": "temp"}
+
+    in_copy = ("write_file", {"path": "new.txt", "text": "words"})
+    model = Played(
+        {
+            "root": [
+                [write("notes.txt"), in_copy],
+                [_spawn("change-reviewer", "check"), _spawn("engineer", "own")],
+                [read("findings.txt")],
+            ],
+            "check": [[read("notes.txt")], [write("findings.txt")]],
+            # One with a workplace of its own sees nothing of it.
+            "own": [[read("notes.txt")]],
+        }
+    )
+    async with run_worker(model, trial_repository, copies):
+        _, events = await _run(api, "engineer")
+        await _closed(copies)
+    assert model.said["check"][0] == "1\tnotes.txt"
+    assert model.said["root"][-1] == "1\tfindings.txt"
+    assert model.said["own"] == ["There is no file notes.txt."]
+    (branch,) = [
+        one["data"]["branch"] for one in events if one["kind"] == "branch_stored"
+    ]
+    changed = _git(trial_repository, "diff", "--name-only", f"HEAD..{branch}")
+    assert changed == "new.txt"
+
+
 async def _closed(copies: Path) -> None:
     """Wait until no copy is left."""
     async with asyncio.timeout(20):

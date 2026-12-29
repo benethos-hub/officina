@@ -10,7 +10,7 @@ from typing import TextIO
 
 from pydantic_ai.exceptions import ToolFailed
 
-from agent_xt_agents.shared.parts import PartGoneError
+from agent_xt_agents.shared.parts import PartGoneError, Place
 from agent_xt_agents.tools.parts import numbered_part
 from agent_xt_agents.tools.surroundings import Context
 from agent_xt_common.messaging.console import Papers
@@ -33,23 +33,29 @@ class FileRefusedError(Exception):
 
 
 async def read_file(
-    context: Context, path: str, first_line: int = 1, most_lines: int | None = None
+    context: Context,
+    path: str,
+    first_line: int = 1,
+    most_lines: int | None = None,
+    place: Place | None = None,
 ) -> str:
-    """Read a text file of the working directory, whole or in parts.
+    """Read a text file, whole or in parts.
 
     Each line begins with its number and a tab. One answer holds a limited number
     of characters. When the file goes on, the end of the answer says at which line.
 
     Args:
-        path: The path of the file, relative to the working directory.
+        path: The path of the file, relative to the working directory or to the place.
         first_line: The first line to read. The file begins with line 1.
         most_lines: The most lines to read. Without it as many as one answer holds.
+        place: The part of your workplace in which the path begins. Without it that is
+            the working directory.
     """
     try:
         # A large file takes a while. The worker does other things meanwhile.
         return await asyncio.to_thread(
             read_text,
-            directory_of(context),
+            directory_of(context, place),
             path,
             first_line,
             most_lines,
@@ -59,25 +65,29 @@ async def read_file(
         raise ToolFailed(str(error)) from None
 
 
-async def list_folder(context: Context, path: str = ".") -> str:
-    """List the files and folders in a folder of the working directory.
+async def list_folder(
+    context: Context, path: str = ".", place: Place | None = None
+) -> str:
+    """List the files and folders in a folder.
 
     The name of a folder ends with a slash. After the name of a file stands its
     size in bytes, in parentheses.
 
     Args:
-        path: The path of the folder, relative to the working directory.
+        path: The path of the folder, relative to the working directory or to the place.
+        place: The part of your workplace in which the path begins. Without it that is
+            the working directory.
     """
     try:
-        return names_in(directory_of(context), path, context.deps.papers)
+        return names_in(directory_of(context, place), path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
 
-def directory_of(context: Context) -> Path:
-    """Return the working directory, or raise ``FileRefusedError``."""
+def directory_of(context: Context, place: Place | None) -> Path:
+    """Return the folder in which a path begins, or raise ``FileRefusedError``."""
     try:
-        return context.deps.directory()
+        return context.deps.directory(place)
     except PartGoneError as error:
         raise FileRefusedError(str(error)) from None
 
