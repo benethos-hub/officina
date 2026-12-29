@@ -192,6 +192,8 @@ async def test_the_server_cannot_report_an_event(
 ) -> None:
     subject = events_of_agent(event.run_id, event.agent_id, subject_prefix)
     await server.publish(subject, event_to_bytes(event))
+    # The client can send the first round trip before the event.
+    await server.flush()
     await server.flush()
     info = await server.jetstream().stream_info(stream)
     assert info.state.messages == 0

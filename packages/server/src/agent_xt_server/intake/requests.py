@@ -36,7 +36,9 @@ async def answer_requests(
     await _answer_each(
         client, subjects.answer_agent(prefix), AnswerAgent, questions.answer
     )
-    # Only then the subscriptions are known to NATS.
+    # The subscriptions are known to NATS after the second round trip. The
+    # client can send the first one before them.
+    await client.flush()
     await client.flush()
 
 

@@ -94,4 +94,6 @@ class Consumer:
         if self._answers is not None:
             with suppress(NatsError):
                 await self._answers.unsubscribe()
+                # The client can send the first round trip before that.
+                await self._client.flush()
                 await self._client.flush()
