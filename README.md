@@ -139,9 +139,9 @@ The second file holds the way to NATS and its password. It comes last, so
 its values replace the examples in `.env`. The worker takes tasks from the
 server until it is stopped with Ctrl+C.
 
-A run starts in the web interface, on the page "Runs without a project".
-Enter a task such as "Read IDEAS.md and say what this project is about." The
-page of the run shows its agents as a tree, their events, and the agent that
+A run starts in the web interface. The entry "Runs" in the bar at the side
+leads to the page "Runs without a project". Enter a task there, such as "Read
+IDEAS.md and say what this project is about." The page of the run shows its agents as a tree, their events, and the agent that
 is picked. A field below the events sends a message to that agent. The button
 "Stop the run" stops every agent of the run. A request to a model that is
 under way still ends and is paid for.
@@ -212,12 +212,13 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 
 `--workdir` still names the folder for runs without a project.
 
-1. Enter a project on the first page of the web interface. Give it a name, and
-   `parking` as its repository. With "Each thread gets a branch with a lasting name"
+1. Enter a project with the button "New project" on the overview, the first page
+   of the web interface. Give it a name, and `parking` as its repository. With "Each thread gets a branch with a lasting name"
    one branch grows with every run of a thread. Without it each run leaves a branch
    of its own.
-2. Open a thread on the page of the project. The instructions on that page go to
-   every agent of the project.
+2. Open a thread with the button "New thread" on the page "Threads" of the
+   project. The instructions on its page "Settings" go to every agent of the
+   project.
 3. Enter the tasks on the page of the thread. More than one can wait in line. A task
    can say "Add the function receipt that the README describes", and the next one
    "Describe it in the README with one example".
@@ -226,14 +227,15 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
   the run. The agent reads it before its next request to the model.
 - A run that failed or was stopped holds the line. The page of the thread says so and
   lets it go on.
-- A project can ask for a repository of its own in place of naming one. The API takes
-  the field `makes_repository` for that, and the web interface has no field for it yet.
-  A worker makes the repository when the first run begins.
+- A project can ask for a repository of its own in place of naming one. The form for a
+  new project has the field "The system makes the repository" for that, and the API
+  the field `makes_repository`. A worker makes the repository when the first run
+  begins.
 - A project can have no repository. An agent that works on files then has an empty
   folder, which is removed when the agent ends. Only its answer lasts.
 - A project can also name a remote, with the address of its repository at a Git server.
-  A run then starts at what the remote has. The page of the project takes the
-  credential for it. The engineer of the example pushes a branch when the task says so.
+  A run then starts at what the remote has. The page "Settings" of the project
+  takes the credential for it. The engineer of the example pushes a branch when the task says so.
 - A run starts at what is committed. The branch lies in the repository of the
   project. The worker does not push it.
 
@@ -241,7 +243,8 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 
 Every project has a console. A person gives a goal there instead of single tasks. An
 agent that is called the coordinator splits the goal, opens threads and hands out the
-tasks. The button "Open the console" on the page of the project leads to it.
+tasks. The console is the first page of a project. The entry "Console" in the bar
+leads to it.
 
 1. Write a goal, such as "We need a receipt for each stay, and a table of the fees for
    one week". The coordinator answers with what it began.

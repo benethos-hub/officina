@@ -25,29 +25,63 @@ that file `npm run types` writes it anew.
 | Folder in `src` | What it holds |
 |---|---|
 | `api` | the types of the API, and the requests that change something |
+| `blocks` | the building blocks that the pages are made of: buttons, cards, rows, fields, the bar and the head of a page |
 | `live` | what the pages show, kept up to date over WebSockets |
 | `views` | the pages and their parts |
 
-`views` uses `live` and `api`, and `live` uses `api`. `main.tsx` starts the
-interface, and `App.tsx` picks the page.
+`views` uses `blocks`, `live` and `api`, and `live` uses `api`. `blocks` uses none
+of the three, and `src/folders.test.ts` holds that. A block has a CSS file of its
+own beside it. `style.css` holds the colours, the sizes and the frame.
+`main.tsx` starts the interface, and `App.tsx` picks the page.
+
+## The pages
+
+A bar at the side leads to every page. Its first part is for all projects, its
+second for the project that is picked, its third for runs without a project.
+The bar is narrow in a small window, and a person can change its width.
 
 | Page | Address | What it is for |
 |---|---|---|
+| overview | `#/overview` | what waits for a person, the projects with their state, and the newest runs without a project. The first page. |
+| a new project | `#/overview/new` | the overview with the form for a project |
 | waiting for you | `#/waiting` | decide on commands and answer questions of all runs |
-| projects | `#/projects` | list the projects and enter one. The first page. |
-| a project | `#/projects/<id>` | its threads, its instructions, its settings and its repository |
-| the console of a project | `#/consoles/<id of the project>` | talk to the coordinator, see what it did, decide on what waits in the project, its threads and the notes of the coordinator |
+| working now | `#/working` | the runs of all projects that work now or begin next |
+| the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
+| the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
+| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository and its archive |
 | a thread | `#/threads/<id>` | its runs in their order, the next task, a message to the agent at work |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked |
+
+Each page has an address behind the `#`. The module `views/address.ts` holds
+them all. A reload and a link lead to the same page, and
+the server knows none of these addresses. The older addresses `#/projects` and
+`#/consoles/<id of the project>` lead to the overview and to the console.
 
 The card of the repository takes the credential for the remote of a project. A person
 can set it, replace it and remove it. No request returns it, so the page only says
 whether there is one.
 
-Each page has an address behind the `#`. The module `views/address.ts` holds
-them all. A reload and a link lead to the same page, and
-the server knows none of these addresses.
+The card of the archive puts a project away. An archived project takes no task and
+is left out of the lists, unless the filter of the overview asks for the archive.
+The same card takes it back, under a new name when another project has its name by
+then.
+
+## Lists and the search
+
+The server filters and counts. The overview asks it for the projects of one state
+and for a part of a name or description. The page of the threads asks for one page
+of threads at a time, by state, by who opened them and by a part of the title. A
+button below the list loads the older ones.
+
+The search over all projects and threads opens from the bar and with Ctrl and K.
+It finds names, titles and descriptions. It does not read tasks or what an agent
+wrote. The arrow keys go through the hits, and Enter opens the first one.
+
+These lists ask the server again at every key. An answer that arrives after the
+text changed is dropped, so an older answer never stands in place of a newer one.
+
+## What the pages keep up to date
 
 One connection tells the open page what changed in the lists. `live/loaded.ts`
 then loads what the change concerns. The page of a run has a connection of its own
@@ -61,8 +95,13 @@ for every agent. `live/signs.ts` counts the seconds on between two signs and dro
 that is older than 30 seconds.
 
 The console shows the newest 20 runs until a person asks for older ones. It loads the
-events of each run that it shows, to say what the coordinator did there. The page
-stays at its end while it grows, until a person scrolls up.
+events of each run that it shows, to say what the coordinator did there. The console
+and the page of a thread stay at their end while they grow, until a person scrolls up.
+What waits for a person there stands above the field for the next text. In that
+field the Enter key sends, and Shift with Enter makes a new line.
+
+The page of a run folds the arguments and the result of a tool that are longer
+than 6 lines or 400 characters. A call that failed is shown open.
 
 The answers on the pages of a console and of a thread are shown as Markdown, with the
 library `react-markdown` and its extension `remark-gfm` for tables. HTML in an answer
@@ -71,8 +110,8 @@ that a model chose. Its address is shown in its place. Only an address that begi
 `http` or `https` becomes a link. It opens in a new tab. All other texts of agents are
 shown as they are.
 
-The colours follow the system until a person picks light or dark. The browser keeps
-that choice.
+The colours follow the system until a person picks light or dark in the menu at the
+foot of the bar. The browser keeps that choice.
 
 The name of the folder is a placeholder. It is not a Python package and not
 a member of the Python workspace.
