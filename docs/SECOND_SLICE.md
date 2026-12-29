@@ -252,6 +252,10 @@ its call.
 - A person can stop a run. Every agent of it that is not at an end
   becomes stopped. The server then begins no turn for it and refuses
   its steps, so a worker ends its turn at the next step.
+- An agent that finishes or fails leaves no child behind. Every agent
+  below it that is not at an end becomes stopped, by the same rule. A
+  child whose question was never answered ends this way, and so does
+  a child whose parent failed.
 
 ## 8. Agent types and workflows
 
