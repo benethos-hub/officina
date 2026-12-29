@@ -171,8 +171,11 @@ The type of an agent says where its agent works. The field is
   capabilities and with limits for memory and processes.
 - It has no network. A type with `network: true` gets a second
   container for the same copy that has one. A command of an agent of
-  that type runs there. Such a container is in a network of its own,
-  apart from other containers of the machine.
+  that type runs there. Each such container is in a network of its
+  own. It reaches no other container, also none of another copy.
+- A container sees one working copy. It sees neither the source nor
+  the copy of another agent. Work passes from one copy to another
+  only as a packed file, through the worker.
 - The model never reaches the container runtime. The worker alone
   calls it, with fixed arguments. The command of the model is handed
   on as one argument and is not put together into a line of a shell
