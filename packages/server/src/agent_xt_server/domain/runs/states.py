@@ -125,12 +125,22 @@ async def _remove_files(data: Transaction, root: Agent) -> bool:
 
 
 async def keep_branch(data: Transaction, run: Run, stored: BranchStoredData) -> bool:
-    """Keep the first branch that a run left in the repository of its project.
+    """Keep what a run left in the repository of its project.
 
-    Return whether it is that. A branch that went into the copy of another agent
-    does not count.
+    That is the first branch of the run, and the branch of the thread once it
+    moved. A branch that went into the copy of another agent does not count.
+    Return whether one of them is new. The run and its thread are locked.
     """
-    if stored.origin is not None or run.branch is not None:
+    if stored.origin is not None:
         return False
+    thread = stored.thread
+    moved = False
+    if run.thread_id is not None and thread is not None and thread.outcome == "moved":
+        known = await data.threads.one(run.thread_id)
+        moved = known is not None and known.branch != thread.branch
+        if moved:
+            await data.threads.set_branch(run.thread_id, thread.branch)
+    if run.branch is not None:
+        return moved
     await data.runs.set_branch(run.id, stored.branch, stored.commit)
     return True

@@ -15,6 +15,7 @@ from agent_xt_agents.copies.branches import (
     clone,
     commit_the_rest,
     give_branch,
+    move_branch,
     stored_commit,
     unpack,
 )
@@ -24,7 +25,7 @@ from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Reposit
 from agent_xt_agents.copies.reading import files_of, remove_files_of
 from agent_xt_agents.copies.repositories import Repositories, Start
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
-from agent_xt_common.messaging.events import BranchStoredData
+from agent_xt_common.messaging.events import BranchStoredData, ThreadBranchData
 from agent_xt_common.messaging.turns import Source, WorkingCopy
 
 
@@ -154,7 +155,8 @@ class Copies:
         What is not committed is committed first. Return ``None`` when nothing was
         changed. From then on the copy cannot be opened any more. Raise
         ``CopyError`` when the work stays where it is. To store it twice does no
-        harm.
+        harm. The branch of the thread moves to work that came into the
+        repository of the run.
         """
         branch, folder = branch_of(run_id, copy.owner), self._withdrawn(copy.owner)
         if folder is None:
@@ -177,9 +179,20 @@ class Copies:
                 raise CopyError("The work in the copy could not be stored.") from None
         if commit is None:
             return None
+        thread = None if copy.origin is not None else self._move_thread(copy, branch)
         return BranchStoredData(
-            branch=branch, commit=commit, origin=copy.origin, thread=None
+            branch=branch, commit=commit, origin=copy.origin, thread=thread
         )
+
+    def _move_thread(self, copy: WorkingCopy, work: str) -> ThreadBranchData | None:
+        """Move the branch of the thread to stored work, when the thread gets one."""
+        if self._source is None or self._source.thread_branch is None:
+            return None
+        try:
+            return move_branch(self._origin(copy), self._source.thread_branch, work)
+        except (CopyError, GitError):
+            # The work itself is stored.
+            return None
 
     def _stored_before(self, copy: WorkingCopy, branch: str) -> str | None:
         """Return the commit of a copy that is gone, or that was never made.

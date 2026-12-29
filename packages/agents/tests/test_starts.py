@@ -200,3 +200,93 @@ async def test_files_that_could_not_be_removed_are_removed_later(
             assert len(list(copies.iterdir())) == 1
             while list(copies.iterdir()):
                 await asyncio.sleep(0.05)
+
+
+async def _thread_branches(line: Any, place: int) -> list[tuple[str, str]]:
+    """Return what became of the branch of the thread for each stored branch."""
+    stored = [one for one in await line.events(place) if one["kind"] == "branch_stored"]
+    threads = [one["data"]["thread"] for one in stored]
+    return [(one["branch"], one["outcome"]) for one in threads]
+
+
+async def test_the_branch_of_a_thread_moves_with_every_run(
+    open_line: OpenLine,
+    commit_file: CommitFile,
+    run_worker: RunWorker,
+    source: Path,
+    copies: Path,
+) -> None:
+    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    lasting = "agent-xt/parking/count"
+    async with run_worker(_plays, copies, copies, repositories=source.parent):
+        for name in ("one.txt", "two.txt"):
+            await line.enter(f"write {name} words", "engineer")
+            assert set(await line.ended()) == {"finished"}
+            assert (
+                _git(source, "rev-parse", lasting) == (await line.runs())[-1]["commit"]
+            )
+        # A person goes on with the branch between two runs.
+        _git(source, "switch", "--quiet", lasting)
+        commit = commit_file(source, "person.txt", "of a person")
+        _git(source, "switch", "--quiet", "main")
+        await line.enter("read person.txt", "reader")
+        assert set(await line.ended()) == {"finished"}
+    assert await _thread_branches(line, 0) == [(lasting, "moved")]
+    assert await _thread_branches(line, 1) == [(lasting, "moved")]
+    first, second, third = await line.runs()
+    assert first["start_branch"] == "main"
+    assert (second["start_branch"], second["start_commit"]) == (
+        lasting,
+        first["commit"],
+    )
+    assert (third["start_branch"], third["start_commit"]) == (lasting, commit)
+    assert "of a person" in await _result(line)
+
+
+async def test_the_second_agent_of_a_run_leaves_its_work_beside_the_branch(
+    open_line: OpenLine, run_worker: RunWorker, source: Path, copies: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if "hand on" not in _task(messages):
+            return _plays(messages, info)
+        if len(messages) > 1:
+            return ModelResponse([TextPart("Both are done.")])
+        tasks = ("write a.txt words", "write b.txt words")
+        return ModelResponse(
+            [
+                ToolCallPart("spawn_agent", {"type": "engineer", "task": task})
+                for task in tasks
+            ]
+        )
+
+    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    lasting = "agent-xt/parking/count"
+    await line.enter("hand on", "lead")
+    async with run_worker(answer, copies, copies, repositories=source.parent):
+        assert await line.ended() == ["finished"]
+    assert await _thread_branches(line, 0) == [(lasting, "moved"), (lasting, "beside")]
+    stored = [one for one in await line.events() if one["kind"] == "branch_stored"]
+    commits = [one["data"]["commit"] for one in stored]
+    # The work of both is in the repository.
+    assert [_git(source, "rev-parse", one["data"]["branch"]) for one in stored] == (
+        commits
+    )
+    assert _git(source, "rev-parse", lasting) == commits[0]
+
+
+async def test_a_branch_of_a_thread_that_a_person_works_on_stays(
+    open_line: OpenLine, run_worker: RunWorker, source: Path, copies: Path
+) -> None:
+    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    lasting = "agent-xt/parking/count"
+    async with run_worker(_plays, copies, copies, repositories=source.parent):
+        await line.enter("write one.txt words", "engineer")
+        assert await line.ended() == ["finished"]
+        _git(source, "switch", "--quiet", lasting)
+        await line.enter("write two.txt words", "engineer")
+        assert set(await line.ended()) == {"finished"}
+    assert await _thread_branches(line, 1) == [(lasting, "in_use")]
+    first, second = await line.runs()
+    assert _git(source, "rev-parse", lasting) == first["commit"]
+    assert _git(source, "rev-parse", second["branch"]) == second["commit"]
+    assert _git(source, "status", "--porcelain") == ""

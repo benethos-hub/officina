@@ -31,11 +31,14 @@ _ALWAYS = (
     *("-c", "gc.auto=0"),
     *("-c", "maintenance.auto=false"),
 )
-_TAKE = (
-    # Every object is looked at before it is taken in.
-    *("-c", "transfer.fsckObjects=true"),
+# Bring commits in and change nothing but the branches that the call names. A
+# repository inside of this one would be fetched from another machine.
+FETCH = (
     *("fetch", "--quiet", "--no-tags", "--no-write-fetch-head"),
+    "--no-recurse-submodules",
 )
+# Every object is looked at before it is taken in.
+_TAKE = ("-c", "transfer.fsckObjects=true", *FETCH)
 # Where a packed file lies in a container while it is read.
 _PACKED = "/tmp/agent-xt.bundle"
 

@@ -12,8 +12,11 @@ from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.events import (
     BranchStored,
     BranchStoredData,
+    ThreadBranchData,
 )
 from agent_xt_common.messaging.turns import (
+    CloseCopy,
+    CopyClosed,
     RemoveReadingCopy,
     Source,
     StartFound,
@@ -27,6 +30,7 @@ from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 
@@ -51,10 +55,14 @@ def left(events: Events) -> Callable[..., Awaitable[None]]:
     """Report a branch that the first agent of a run left."""
 
     async def left(
-        family: Any, branch: str, commit: str, origin: UUID | None = None
+        family: Any,
+        branch: str,
+        commit: str,
+        origin: UUID | None = None,
+        thread: ThreadBranchData | None = None,
     ) -> None:
         data = BranchStoredData(
-            branch=branch, commit=commit, origin=origin, thread=None
+            branch=branch, commit=commit, origin=origin, thread=thread
         )
         frame = family._frame(family.root)
         await events.take(BranchStored(**frame, data=data))
@@ -154,3 +162,83 @@ async def test_the_files_of_a_run_are_removed_once_it_has_ended(
     family = await work(await threads.enter(other.id, "a"))
     await family.finish(family.root)
     assert await removed() == []
+
+
+async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
+    projects: Projects,
+    threads: Threads,
+    work: Work,
+    left: Callable[..., Awaitable[None]],
+    database: Database,
+) -> None:
+    project = await projects.enter("parking", "Parking", lasting_branches=True)
+    thread = (await threads.open(project.id, "Count cars", None)).id
+    lasting = "agent-xt/parking/count-cars"
+
+    async def start_of(run_id: UUID) -> str | None:
+        async with database.transaction() as data:
+            source = await source_of(data, run_id)
+        assert source is not None
+        assert source.thread_branch == lasting
+        return source.branch
+
+    first, second, third = [await threads.enter(thread, one) for one in "abc"]
+    assert await start_of(first) is None
+    family = await work(first)
+    in_use = ThreadBranchData(branch=lasting, outcome="in_use")
+    await left(family, "one", ONE, thread=in_use)
+    await family.finish(family.root)
+    # Until the branch of the thread moved, the one of the run counts.
+    assert (await threads.one(thread)).branch is None
+    assert await start_of(second) == "one"
+    family = await work(second)
+    beside, moved = [
+        ThreadBranchData(branch=lasting, outcome=outcome)
+        for outcome in ("beside", "moved")
+    ]
+    await left(family, "two", TWO, thread=beside)
+    await left(family, "three", ONE, thread=moved)
+    await family.finish(family.root)
+    assert (await threads.one(thread)).branch == lasting
+    assert await start_of(third) == lasting
+    # Without the setting the thread goes on from the branches of its runs.
+    await projects.change(project.id, lasting_branches=False)
+    async with database.transaction() as data:
+        assert await source_of(data, third) == _source("two")
+
+
+async def test_a_task_to_close_a_copy_moves_the_branch_only_for_new_work(
+    projects: Projects,
+    threads: Threads,
+    work: Work,
+    left: Callable[..., Awaitable[None]],
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    closing: Closing,
+) -> None:
+    project = await projects.enter("parking", "Parking", lasting_branches=True)
+    thread = (await threads.open(project.id, "Count", None)).id
+    lasting = "agent-xt/parking/count"
+    in_use = ThreadBranchData(branch=lasting, outcome="in_use")
+    first, second = [await threads.enter(thread, one, "engineer") for one in "ab"]
+    family = await work(first)
+    await left(family, "one", ONE, thread=in_use)
+    await family.finish(family.root)
+    family = await work(second)
+    await family.fail(family.root)
+    await tasks.publish()
+    reported, new = to_close
+    assert reported.source is not None
+    assert reported.source.thread_branch is None
+    # The agent that failed has not brought its work yet.
+    assert new.source is not None
+    assert new.source.thread_branch == lasting
+    moved = BranchStoredData(
+        branch="two",
+        commit=TWO,
+        origin=None,
+        thread=ThreadBranchData(branch=lasting, outcome="moved"),
+    )
+    closed = CopyClosed(task=new.id, owner=family.root, branch=moved, kept=None)
+    await closing.closed(closed)
+    assert (await threads.one(thread)).branch == lasting

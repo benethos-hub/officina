@@ -7,7 +7,23 @@ from uuid import UUID
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.turns import Source, WorkingCopy
 from agent_xt_server.data.storage.database import Transaction
-from agent_xt_server.shared.records import Agent, Project, Run
+from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
+
+
+async def source_for(data: Transaction, task: StoredTask) -> Source | None:
+    """Return what the worker of a task gets of the repository of the run.
+
+    An agent that has reported its branch has moved the branch of the thread, or
+    said why not. The task to close its copy comes after that and must not move
+    it again, since the next run can have begun.
+    """
+    source = await source_of(data, task.run_id)
+    if source is None or task.kind != "close_copy":
+        return source
+    agents = await data.agents.of_run(task.run_id)
+    if any(one.id == task.agent_id and one.branch is not None for one in agents):
+        return source.model_copy(update={"thread_branch": None})
+    return source
 
 
 async def source_of(data: Transaction, run_id: UUID) -> Source | None:
@@ -24,8 +40,18 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
         repository=project.repository,
         branch=None if known else await _start_of(data, project, run),
         commit=run.start_commit,
-        thread_branch=None,
+        thread_branch=await _branch_of_thread(data, project, run),
     )
+
+
+async def _branch_of_thread(
+    data: Transaction, project: Project, run: Run
+) -> str | None:
+    """Return the lasting name of the branch of a thread, when it gets one."""
+    if not project.lasting_branches or run.thread_id is None:
+        return None
+    thread = await data.threads.one(run.thread_id)
+    return None if thread is None else f"agent-xt/{project.name}/{thread.short}"
 
 
 async def _start_of(data: Transaction, project: Project, run: Run) -> str | None:

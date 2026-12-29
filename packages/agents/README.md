@@ -32,8 +32,9 @@ agent-xt-agents work --workdir path/to/folder --repositories path/to/repositorie
   folder is no Git repository with a commit.
 - A run starts at one commit. The first worker of the run looks it up and tells the
   server, and every agent of the run starts there. The server names the branch: the
-  one that the last run of the thread left, or the one that the project names.
-  Without either it is what is checked out in the repository.
+  lasting one of the thread, the one that the last run of the thread left, or the
+  one that the project names. Without any it is what is checked out in the
+  repository.
 - An agent without a working copy reads the files of that commit. They lie in a
   folder of their own below `--copies`, without the history. What a person did not
   commit is not in it. A worker removes the folder once the run has ended.
@@ -63,6 +64,11 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   the repository that the copy came from. What it did not commit is committed
   first. The name of the branch begins with `agent-xt/`. Nothing is pushed, and
   the branch that a person works on stays as it is. Then the copy is removed.
+- A project can give each of its threads a branch with a lasting name:
+  `agent-xt/`, the name of the project and the short form of the thread. The worker
+  moves it to the work of a run, forward only. It stays where it is when it holds a
+  commit that the work does not, and when it is checked out somewhere. The work then
+  lies in its own branch, and an event says so.
 - An agent that changed nothing leaves no branch.
 - Work that cannot be stored stays in its folder, whose name then ends with
   `.closing`. The log of the worker says so.

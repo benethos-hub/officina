@@ -47,6 +47,9 @@ class ThreadTable:
     async def hold(self, thread_id: UUID, *, held: bool) -> None:
         await self._change(thread_id, held=held)
 
+    async def set_branch(self, thread_id: UUID, branch: str) -> None:
+        await self._change(thread_id, branch=branch)
+
     async def _change(self, thread_id: UUID, **fields: object) -> None:
         await self._connection.execute(
             update(threads).where(threads.c.id == thread_id).values(fields)

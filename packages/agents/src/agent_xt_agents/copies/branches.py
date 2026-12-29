@@ -7,7 +7,8 @@ from pathlib import Path
 from uuid import UUID
 
 from agent_xt_agents.copies.folders import remove_folder
-from agent_xt_agents.copies.git import GitError, OnMachine, Repository
+from agent_xt_agents.copies.git import FETCH, GitError, OnMachine, Repository
+from agent_xt_common.messaging.events import ThreadBranchData
 
 
 def branch_of(run_id: UUID, owner: UUID) -> str:
@@ -150,6 +151,39 @@ def give_branch(
         # Something changed the copy in between.
         raise GitError("fetch")
     return name
+
+
+def move_branch(origin: Repository, branch: str, work: str) -> ThreadBranchData | None:
+    """Move the branch of a thread to the branch ``work``, forward only.
+
+    Return what became of it, or ``None`` when there is none and Git makes none.
+    """
+    while True:
+        known = stored_commit(origin, branch)
+        if known is not None:
+            if _holds(origin, branch, work):
+                return ThreadBranchData(branch=branch, outcome="moved")
+            if not _holds(origin, work, branch):
+                return ThreadBranchData(branch=branch, outcome="beside")
+        try:
+            # Git itself refuses to move a branch that is checked out somewhere, or
+            # one that would lose a commit.
+            origin.git(*FETCH, ".", f"refs/heads/{work}:refs/heads/{branch}")
+        except GitError:
+            # Another worker or a person can have been faster.
+            if stored_commit(origin, branch) != known:
+                continue
+            if known is None:
+                return None
+            return ThreadBranchData(branch=branch, outcome="in_use")
+
+
+def _holds(repository: Repository, branch: str, other: str) -> bool:
+    """Say whether a branch has every commit of another one."""
+    missing = repository.git(
+        "rev-list", "--count", f"refs/heads/{other}", f"^refs/heads/{branch}"
+    )
+    return missing == "0"
 
 
 def stored_commit(repository: Repository, branch: str) -> str | None:

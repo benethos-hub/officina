@@ -19,7 +19,7 @@ from agent_xt_common.messaging.turns import (
     Task,
 )
 from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.copies import source_of
+from agent_xt_server.domain.copies import source_for
 from agent_xt_server.shared.records import StoredTask
 
 _PAGE = 100
@@ -52,7 +52,7 @@ class Tasks:
         while True:
             async with self._database.transaction() as data:
                 stored = await data.tasks.unpublished(_PAGE)
-                sources = {one.id: await source_of(data, one.run_id) for one in stored}
+                sources = {one.id: await source_for(data, one) for one in stored}
             for one in stored:
                 await self._queue.publish(_for_worker(one, sources[one.id]))
                 async with self._database.transaction() as data:
