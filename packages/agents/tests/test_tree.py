@@ -125,7 +125,7 @@ async def test_two_children_work_side_by_side(
     ]
     ids = {one["task"]: one["id"] for one in children}
     assert final == {
-        "read": ("success", "words"),
+        "read": ("success", "1\twords"),
         "call-one": ("success", f"The agent {ids['one']} has finished:\none is done"),
         "call-two": ("success", f"The agent {ids['two']} has finished:\ntwo is done"),
     }

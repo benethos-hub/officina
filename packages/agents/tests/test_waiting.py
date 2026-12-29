@@ -164,7 +164,7 @@ async def test_the_model_sees_every_result_once(stored: int, folder: Path) -> No
     assert events[-1].kind == "agent_finished"
     assert len(server.steps) == 5
     assert [(part.tool_call_id, part.content) for part in server.returned] == [
-        ("read", "words"),
+        ("read", "1\twords"),
         ("spawn", f"The agent {CHILD} has failed.\nbroken"),
     ]
 

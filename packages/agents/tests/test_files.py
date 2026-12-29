@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -28,15 +29,77 @@ def directory(tmp_path: Path) -> Path:
 
 @pytest.mark.parametrize("path", ["folder/notes.txt", "folder/../folder/notes.txt"])
 def test_a_file_is_read(path: str, directory: Path) -> None:
-    assert read_text(directory, path) == "Grüße\n"
+    assert read_text(directory, path) == "1\tGrüße"
 
 
-def test_a_long_file_is_cut_and_says_so(directory: Path) -> None:
-    (directory / "long.txt").write_text("a" * (MAX_TEXT + 1))
-    text = read_text(directory, "long.txt")
-    assert text.startswith("a" * MAX_TEXT + "\n[The file goes on.")
-    (directory / "fits.txt").write_text("a" * MAX_TEXT)
-    assert read_text(directory, "fits.txt") == "a" * MAX_TEXT
+def test_a_small_file_comes_whole_with_the_numbers_of_its_lines(
+    directory: Path,
+) -> None:
+    (directory / "small.txt").write_bytes(b"one\r\n\n  three")
+    assert read_text(directory, "small.txt") == "1\tone\n2\t\n3\t  three"
+    (directory / "empty.txt").touch()
+    assert read_text(directory, "empty.txt") == "The file is empty."
+
+
+def test_a_large_file_is_read_in_calls_that_follow_each_other(directory: Path) -> None:
+    lines = [f"line {number} " + "a" * (number % 90) for number in range(1, 501)]
+    (directory / "large.txt").write_text("\n".join(lines) + "\n")
+    found: list[str] = []
+    calls = 0
+    first_line: int | None = 1
+    while first_line is not None:
+        answer = read_text(directory, "large.txt", first_line)
+        assert len(answer) <= MAX_TEXT
+        calls += 1
+        *shown, last = answer.split("\n")
+        goes_on = re.fullmatch(
+            r"\[The file goes on at line (\d+)\. It has 500 lines\.\]", last
+        )
+        first_line = int(goes_on[1]) if goes_on else None
+        found += shown if goes_on else [*shown, last]
+    assert calls == 2
+    assert found == [f"{number}\t{line}" for number, line in enumerate(lines, 1)]
+
+
+def test_a_range_of_lines_is_read(directory: Path) -> None:
+    (directory / "four.txt").write_text("a\nb\nc\nd\n")
+    assert read_text(directory, "four.txt", 2, 2) == (
+        "2\tb\n3\tc\n[The file goes on at line 4. It has 4 lines.]"
+    )
+    assert read_text(directory, "four.txt", 3, 2) == "3\tc\n4\td"
+    assert read_text(directory, "four.txt", 4) == "4\td"
+
+
+@pytest.mark.parametrize(
+    ("first_line", "most_lines", "reason"),
+    [
+        (3, None, "There is no line 3. The last line of two.txt is 2."),
+        (0, None, "counted from 1"),
+        (1, 0, "at least one line"),
+    ],
+)
+def test_lines_that_are_not_there_are_refused(
+    first_line: int, most_lines: int | None, reason: str, directory: Path
+) -> None:
+    (directory / "two.txt").write_text("a\nb\n")
+    with pytest.raises(FileRefusedError, match=reason):
+        read_text(directory, "two.txt", first_line, most_lines)
+
+
+def test_a_line_over_the_limit_is_cut_and_says_so(directory: Path) -> None:
+    (directory / "long.txt").write_text("a\n" + "b" * (3 * MAX_TEXT) + "\nc\n")
+    # The cut falls on the end of a line as long as there is one.
+    assert read_text(directory, "long.txt") == (
+        "1\ta\n[The file goes on at line 2. It has 3 lines.]"
+    )
+    answer = read_text(directory, "long.txt", 2)
+    assert len(answer) <= MAX_TEXT
+    assert answer.startswith("2\t" + "b" * (MAX_TEXT - 300))
+    assert answer.endswith(
+        "b\n[Line 2 is too long. Its end is missing.]"
+        "\n[The file goes on at line 3. It has 3 lines.]"
+    )
+    assert read_text(directory, "long.txt", 3) == "3\tc"
 
 
 @pytest.mark.parametrize(
@@ -91,7 +154,7 @@ def test_a_file_behind_a_linked_folder_outside_is_refused(directory: Path) -> No
     with pytest.raises(FileRefusedError, match="outside the working directory"):
         read_text(directory, "out/outside.txt")
     _link_folder(directory / "in", directory / "folder")
-    assert read_text(directory, "in/notes.txt") == "Grüße\n"
+    assert read_text(directory, "in/notes.txt") == "1\tGrüße"
 
 
 def test_a_file_that_is_no_text_is_refused(directory: Path) -> None:

@@ -171,7 +171,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "call_id": "call-1",
             "tool": "read_file",
             "succeeded": True,
-            "result": {"text": "three words here", "cut": False},
+            "result": {"text": "1\tthree words here", "cut": False},
         },
         {"request": 2},
         {
@@ -202,7 +202,7 @@ async def test_a_call_is_reported_before_the_tool_starts(tmp_path: Path) -> None
         _model(_calls(_read("notes.txt")), _says("Done.")), tmp_path, watch
     )
     (returned,) = [event for event in events if isinstance(event, ToolReturned)]
-    assert returned.data.result.text == "after"
+    assert returned.data.result.text == "1\tafter"
 
 
 async def test_two_calls_in_one_answer_are_paired_by_their_ids(tmp_path: Path) -> None:
@@ -214,7 +214,7 @@ async def test_two_calls_in_one_answer_are_paired_by_their_ids(tmp_path: Path) -
     returned = [event.data for event in events if isinstance(event, ToolReturned)]
     assert [call.call_id for call in called] == ["one", "two"]
     results = {answer.call_id: answer.result.text for answer in returned}
-    assert results == {"one": "a", "two": "b"}
+    assert results == {"one": "1\ta", "two": "1\tb"}
 
 
 @pytest.mark.parametrize(

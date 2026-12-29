@@ -314,6 +314,11 @@ review sends work back.
   description.
 - The names of the tools are part of the shared contract. The server
   refuses a type that names an unknown tool.
+- The tool `read_file` returns the lines of a file, each with its
+  number. The model can name the first line and the most lines. One
+  answer has at most 16,000 characters and ends at the end of a line.
+  When the file goes on, the answer says at which line and how many
+  lines the file has. A line that is longer than one answer is cut.
 - The repository ships a small set as an example: a dispatcher, a
   researcher that splits a question about a folder, a reader that
   answers one part, and a reviewer that checks the joined answer. One

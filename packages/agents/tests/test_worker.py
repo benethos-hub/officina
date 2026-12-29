@@ -119,7 +119,7 @@ async def test_another_worker_goes_on_when_one_is_killed(
         (2, "agent_finished"),
     ]
     assert events[6]["data"]["reason"] == "worker_lost"
-    assert events[-1]["data"]["result"]["text"] == "It says: three words here"
+    assert events[-1]["data"]["result"]["text"] == "It says: 1\tthree words here"
     assert events[-1]["data"]["requests"] == 2
     assert [event["seq"] for event in events] == list(range(1, 11))
 

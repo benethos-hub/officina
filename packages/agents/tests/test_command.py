@@ -69,7 +69,7 @@ async def test_a_run_arrives_at_the_api_with_all_its_events(
         "model_responded",
         "agent_finished",
     ]
-    assert events[-1]["data"]["result"]["text"] == "It says: three words here"
+    assert events[-1]["data"]["result"]["text"] == "It says: 1\tthree words here"
     (run,) = (await api.get("/api/runs")).json()
     assert (run["id"], run["task"]) == (run_id, "Read notes.txt.")
 
