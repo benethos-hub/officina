@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from pydantic_ai.models import Model
 
@@ -15,6 +15,7 @@ from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.tasks import TakenTask
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
+from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
@@ -32,6 +33,7 @@ from agent_xt_common.messaging.turns import (
     NothingToDo,
     ReadSteps,
     RemoveReadingCopy,
+    StartFound,
     Step,
     Task,
 )
@@ -44,6 +46,8 @@ _SHORT_INTERVAL = 0.3
 _AFTER_FAILURE = 1.0
 # How long a worker that is stopped waits for the server to end its turn.
 _GIVE_BACK_WITHIN = 3.0
+# After so many attempts the files that a run was given to read stay.
+_ATTEMPTS = 3
 
 _log = logging.getLogger(__name__)
 
@@ -87,8 +91,7 @@ class Worker:
             await self._close(taken, taken.task)
             return
         if isinstance(taken.task, RemoveReadingCopy):
-            # No run gets such a copy yet.
-            await taken.confirm()
+            await self._remove_files(taken, taken.task.run_id)
             return
         begin = BeginTurn(id=uuid4(), task=taken.task)
         working = asyncio.create_task(self._work(taken, begin))
@@ -162,6 +165,18 @@ class Worker:
             name = type(error).__name__
             _log.error("The copy of agent %s is not closed yet: %s", owner, name)
 
+    async def _remove_files(self, taken: TakenTask, run_id: UUID) -> None:
+        """Remove what a run was given to read. It holds no work of an agent."""
+        try:
+            async with _in_progress(taken, _SHORT_INTERVAL):
+                await asyncio.to_thread(self._copies.remove_for_reading, run_id)
+        except OSError as error:
+            _log.warning("Files of run %s stay. %s", run_id, type(error).__name__)
+            if taken.attempt < _ATTEMPTS:
+                return  # The task comes again, here or at another worker.
+        with suppress(ServerConnectionError):
+            await taken.confirm()
+
     async def _work_turn(self, task: Task, briefing: Briefing) -> None:
         async def store(step: Step) -> None:
             await self._connection.add_step(
@@ -181,8 +196,6 @@ class Worker:
         copy = None
         if task.working_copy is not None:
             copy = CopyOfAgent(
-                copies,
-                task.run_id,
                 task.working_copy,
                 own=task.working_copy.owner == task.agent_id,
                 new=briefing.last_step == 0,
@@ -190,7 +203,18 @@ class Worker:
         commands = commands_for(
             briefing, copies, task.working_copy, self._model_for, reporter
         )
-        workplace = Workplace(copies.directory, tree, copy, commands)
+
+        async def keep_start(start: Start) -> str:
+            return await self._connection.start_found(
+                StartFound(
+                    agent_id=task.agent_id,
+                    turn=briefing.turn,
+                    branch=start.branch,
+                    commit=start.commit,
+                )
+            )
+
+        workplace = Workplace(copies, task.run_id, tree, copy, commands, keep_start)
         await work_turn(self._build, briefing, conversation, workplace, reporter)
 
     def _build(self, briefing: Briefing) -> RunnableAgent:

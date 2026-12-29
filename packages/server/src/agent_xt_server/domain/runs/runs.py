@@ -80,9 +80,8 @@ class Runs:
             root, *_ = await data.agents.of_run(run_id)
             effect = await set_state_of_run(data, run, root)
             task_added = await close_copies(data, run_id)
-        await pass_on(
-            replace(effect, task_added=task_added), run_id, self._tasks, self._live
-        )
+        effect = replace(effect, task_added=effect.task_added or task_added)
+        await pass_on(effect, run_id, self._tasks, self._live)
 
 
 def first_agent(

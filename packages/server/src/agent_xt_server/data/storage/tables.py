@@ -79,6 +79,12 @@ runs = Table(
     # A run that belongs to no thread has neither.
     Column("thread_id", Uuid, ForeignKey("threads.id", name="runs_thread")),
     Column("place", BigInteger),
+    # Where it started in the repository of its project.
+    Column("start_branch", Text),
+    Column("start_commit", Text),
+    # The first branch with work that it left there.
+    Column("branch", Text),
+    Column("commit", Text),
     Column(
         "opened_at",
         DateTime(timezone=True),
@@ -150,9 +156,11 @@ tasks = Table(
     Column(
         "agent_id", Uuid, ForeignKey("agents.id", name="tasks_agent"), nullable=False
     ),
-    # Whether it asks for a turn of the agent or to close its working copy.
+    # Whether it asks for a turn of the agent, to close its working copy or to
+    # remove what its run was given to read.
     Column("kind", Text, nullable=False),
     # A task ends when a turn that it began has ended, or its copy is closed.
+    # Nobody waits for the end of the third kind.
     Column("ended", Boolean, nullable=False),
     Column(
         "created_at",

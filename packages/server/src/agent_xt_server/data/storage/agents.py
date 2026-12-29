@@ -14,14 +14,7 @@ from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.turns import Step, WorkingCopy
 from agent_xt_common.states import AgentState
-from agent_xt_server.data.storage.tables import (
-    agents,
-    projects,
-    runs,
-    steps,
-    tasks,
-    threads,
-)
+from agent_xt_server.data.storage.tables import agents, steps, tasks
 from agent_xt_server.shared.records import Agent, NewAgent, StoredTask, TaskKind
 
 
@@ -213,14 +206,8 @@ _TASKS = select(
     tasks.c.agent_id,
     agents.c.copy_owner,
     agents.c.copy_origin,
-    projects.c.repository,
     tasks.c.ended,
-).select_from(
-    tasks.join(agents, tasks.c.agent_id == agents.c.id)
-    .join(runs, agents.c.run_id == runs.c.id)
-    .outerjoin(threads, runs.c.thread_id == threads.c.id)
-    .outerjoin(projects, threads.c.project_id == projects.c.id)
-)
+).join_from(tasks, agents, tasks.c.agent_id == agents.c.id)
 
 
 def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
@@ -266,7 +253,6 @@ def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
         run_id=row.run_id,
         agent_id=row.agent_id,
         working_copy=_copy(row),
-        repository=row.repository,
         ended=row.ended,
     )
 

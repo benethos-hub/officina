@@ -5,8 +5,43 @@ from __future__ import annotations
 from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.turns import WorkingCopy
-from agent_xt_server.shared.records import Agent, Project
+from agent_xt_common.messaging.turns import Source, WorkingCopy
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.shared.records import Agent, Project, Run
+
+
+async def source_of(data: Transaction, run_id: UUID) -> Source | None:
+    """Return the repository of a run and where in it the run starts.
+
+    Return ``None`` when it has no project, or one without a repository.
+    """
+    project, run = await data.projects.of_run(run_id), await data.runs.one(run_id)
+    if project is None or project.repository is None or run is None:
+        return None
+    # Once a worker has looked up the commit, no branch counts any more.
+    known = run.start_commit is not None
+    return Source(
+        repository=project.repository,
+        branch=None if known else await _start_of(data, project, run),
+        commit=run.start_commit,
+        thread_branch=None,
+    )
+
+
+async def _start_of(data: Transaction, project: Project, run: Run) -> str | None:
+    """Return the branch at which a run of a thread starts.
+
+    That is the branch of the thread. Without one it is the branch that the last
+    run before it left, and then the one that the project names.
+    """
+    if run.thread_id is None or run.place is None:
+        return project.start_branch
+    thread = await data.threads.one(run.thread_id)
+    if project.lasting_branches and thread is not None and thread.branch is not None:
+        return thread.branch
+    before = (await data.runs.of_thread(run.thread_id))[: run.place - 1]
+    left = [one.branch for one in before if one.branch is not None]
+    return left[-1] if left else project.start_branch
 
 
 class NoCopyAboveError(Exception):

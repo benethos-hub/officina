@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-import subprocess
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -22,41 +21,12 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
-
-
-def _commit(repository: Path, name: str, text: str) -> None:
-    """Commit a file as a person would."""
-    (repository / name).write_text(text)
-    author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
-    for arguments in (("add", name), (*author, "commit", "--quiet", "-m", "Add")):
-        subprocess.run(["git", *arguments], cwd=repository, check=True)
-
-
-async def _entered(api: httpx.AsyncClient, path: str, body: dict[str, Any]) -> str:
-    answer = await api.post(path, json=body)
-    assert answer.status_code == 201, answer.text
-    return str(answer.json()["id"])
-
-
-async def _thread(api: httpx.AsyncClient, **project: Any) -> str:
-    """Enter a project and open a thread in it."""
-    project_id = await _entered(api, "/api/projects", project)
-    path = f"/api/projects/{project_id}/threads"
-    return await _entered(api, path, {"title": "Count"})
-
-
-async def _all_ended(api: httpx.AsyncClient, thread: str) -> list[str]:
-    async with asyncio.timeout(20):
-        while True:
-            runs = (await api.get(f"/api/threads/{thread}/runs")).json()
-            states = [str(one["state"]) for one in runs]
-            if not {"waiting", "opened", "running"} & set(states):
-                return states
-            await asyncio.sleep(0.02)
+OpenLine = Callable[..., Awaitable[Any]]
+CommitFile = Callable[[Path, str, str], str]
 
 
 async def test_a_run_knows_what_the_runs_before_it_did(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
 ) -> None:
     prompts: list[str] = []
     instructions: list[str] = []
@@ -73,12 +43,13 @@ async def test_a_run_knows_what_the_runs_before_it_did(
         call = {"type": "helper", "task": "part"}
         return ModelResponse([ToolCallPart("spawn_agent", call)])
 
-    thread = await _thread(api, name="parking", instructions="Write English.")
+    line = await open_line(name="parking", instructions="Write English.")
     for task in ("How many cars?", "And bicycles?"):
-        await _entered(api, f"/api/threads/{thread}/runs", {"task": task})
+        await line.enter(task)
     async with run_worker(answer, tmp_path):
-        assert await _all_ended(api, thread) == ["finished", "finished"]
-        alone = await _entered(api, "/api/runs", {"task": "Alone, part"})
+        assert await line.ended() == ["finished", "finished"]
+        started = await api.post("/api/runs", json={"task": "Alone, part"})
+        alone = started.json()["id"]
         async with asyncio.timeout(20):
             while len(prompts) < 5:
                 await asyncio.sleep(0.02)
@@ -96,31 +67,25 @@ async def test_a_run_knows_what_the_runs_before_it_did(
     assert ["Write English." in one for one in instructions] == [True] * 4 + [False]
     assert last == "Alone, part"
 
-    run = (await api.get(f"/api/threads/{thread}/runs")).json()[1]
-    started = (await api.get(f"/api/runs/{run['id']}/events")).json()[0]
-    assert "How many cars?" in started["data"]["record"]["text"]
-    assert started["data"]["task"]["text"] == "And bicycles?"
-    started = (await api.get(f"/api/runs/{alone}/events")).json()[0]
-    assert started["data"]["record"] is None
-
-
-async def _answer_of(api: httpx.AsyncClient, thread: str) -> dict[str, Any]:
-    """Return what the last event of the last run of a thread says."""
-    run = (await api.get(f"/api/threads/{thread}/runs")).json()[-1]
-    last = (await api.get(f"/api/runs/{run['id']}/events")).json()[-1]
-    return dict(last["data"])
+    begun = (await line.events())[0]["data"]
+    assert "How many cars?" in begun["record"]["text"]
+    assert begun["task"]["text"] == "And bicycles?"
+    begun = (await api.get(f"/api/runs/{alone}/events")).json()[0]["data"]
+    assert begun["record"] is None
 
 
 async def test_each_project_works_on_its_own_repository(
-    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    commit_file: CommitFile,
     run_worker: RunWorker,
     trial_repository: Path,
     tmp_path: Path,
 ) -> None:
-    folder = tmp_path / "repositories"
+    folder, copies = tmp_path / "repositories", tmp_path / "copies"
+    copies.mkdir()
     for name in ("parking", "library"):
         shutil.copytree(trial_repository, folder / name)
-        _commit(folder / name, "name.txt", f"This is {name}.")
+        commit_file(folder / name, "name.txt", f"This is {name}.")
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         last = messages[-1].parts[-1]
@@ -129,14 +94,13 @@ async def test_each_project_works_on_its_own_repository(
         return ModelResponse([ToolCallPart("read_file", {"path": "name.txt"})])
 
     names = ("parking", "library", "missing")
-    threads = [await _thread(api, name=one, repository=one) for one in names]
-    for thread in threads:
-        body = {"task": "Read name.txt.", "type": "reader"}
-        await _entered(api, f"/api/threads/{thread}/runs", body)
-    async with run_worker(answer, tmp_path, repositories=folder):
-        states = [await _all_ended(api, one) for one in threads]
+    lines = [await open_line(name=one, repository=one) for one in names]
+    for line in lines:
+        await line.enter("Read name.txt.", "reader")
+    async with run_worker(answer, tmp_path, copies, repositories=folder):
+        states = [await line.ended() for line in lines]
     assert states == [["finished"], ["finished"], ["failed"]]
-    parking, library, missing = [await _answer_of(api, one) for one in threads]
+    parking, library, missing = [(await line.events())[-1]["data"] for line in lines]
     assert "This is parking." in parking["result"]["text"]
     assert "This is library." in library["result"]["text"]
     assert missing["message"]["text"] == (
@@ -145,7 +109,7 @@ async def test_each_project_works_on_its_own_repository(
 
 
 async def test_a_project_without_a_repository_works_on_text_alone(
-    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+    open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
 ) -> None:
     tools: list[set[str]] = []
 
@@ -157,10 +121,9 @@ async def test_a_project_without_a_repository_works_on_text_alone(
         call = {"type": "change-reviewer", "task": "Check it."}
         return ModelResponse([ToolCallPart("spawn_agent", call)])
 
-    thread = await _thread(api, name="reading")
-    body = {"task": "Think.", "type": "engineer"}
-    await _entered(api, f"/api/threads/{thread}/runs", body)
+    line = await open_line(name="reading")
+    await line.enter("Think.", "engineer")
     async with run_worker(answer, tmp_path):
-        assert await _all_ended(api, thread) == ["finished"]
+        assert await line.ended() == ["finished"]
     above = {"ask_above", "spawn_agent", "answer_agent"}
     assert tools == [above, {"ask_above"}, above]

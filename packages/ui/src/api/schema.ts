@@ -1066,6 +1066,14 @@ export interface components {
             thread_id: string | null;
             /** Place */
             place: number | null;
+            /** Start Branch */
+            start_branch: string | null;
+            /** Start Commit */
+            start_commit: string | null;
+            /** Branch */
+            branch: string | null;
+            /** Commit */
+            commit: string | null;
             /**
              * Opened At
              * Format: date-time

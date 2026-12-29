@@ -122,6 +122,12 @@ class Run(BaseModel):
     # The thread that it belongs to and its place there, counted from 1.
     thread_id: UUID | None
     place: int | None
+    # The branch and the commit at which it started in the repository of its project.
+    start_branch: str | None
+    start_commit: str | None
+    # The first branch with work that it left there.
+    branch: str | None
+    commit: str | None
     opened_at: datetime
 
 

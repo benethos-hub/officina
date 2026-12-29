@@ -50,6 +50,18 @@ class RunTable:
             update(runs).where(runs.c.id == run_id).values(state=state)
         )
 
+    async def set_start(self, run_id: UUID, branch: str | None, commit: str) -> None:
+        await self._connection.execute(
+            update(runs)
+            .where(runs.c.id == run_id)
+            .values(start_branch=branch, start_commit=commit)
+        )
+
+    async def set_branch(self, run_id: UUID, branch: str, commit: str) -> None:
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(branch=branch, commit=commit)
+        )
+
     async def every(self) -> list[Run]:
         """Return every run, the newest first."""
         rows = await self._connection.execute(

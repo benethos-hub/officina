@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from pathlib import Path
 from uuid import UUID
 
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
+from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Commands, Surroundings
 from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.turns import WorkingCopy
+
+# Says where a run starts and returns the commit that is kept.
+KeepStart = Callable[[Start], Awaitable[str]]
 
 _log = logging.getLogger(__name__)
 
@@ -23,8 +26,6 @@ _log = logging.getLogger(__name__)
 class CopyOfAgent:
     """The working copy in which an agent works."""
 
-    copies: Copies
-    run_id: UUID
     copy: WorkingCopy
     # Whether it was made for this agent, and not for one above it.
     own: bool
@@ -35,29 +36,38 @@ class CopyOfAgent:
 class Workplace:
     """What an agent only reads, or its working copy.
 
-    ``directory`` returns the folder for an agent without a copy.
+    ``keep_start`` tells the server where the run starts and returns the commit
+    that holds for all its agents.
     """
 
     def __init__(
         self,
-        directory: Callable[[], Path],
+        copies: Copies,
+        run_id: UUID,
         tree: Tree,
         copy: CopyOfAgent | None = None,
         commands: Commands | None = None,
+        keep_start: KeepStart | None = None,
     ) -> None:
-        self._directory = directory
+        self._copies = copies
+        self._run_id = run_id
+        self._keep_start = keep_start
         self._tree = tree
         self._copy = copy
         self._commands = commands
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
+        start = await asyncio.to_thread(self._copies.start)
+        if start is not None and self._keep_start is not None:
+            self._copies = self._copies.started_at(await self._keep_start(start))
         one = self._copy
-        if one is None:
-            return Surroundings(await asyncio.to_thread(self._directory), self._tree)
         # A clone of a large repository takes a while.
+        if one is None:
+            folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
+            return Surroundings(folder, self._tree)
         folder = await asyncio.to_thread(
-            one.copies.open, one.run_id, one.copy, new=one.own and one.new
+            self._copies.open, self._run_id, one.copy, new=one.own and one.new
         )
         return Surroundings(
             folder, self._tree, may_change=True, commands=self._commands
@@ -73,7 +83,7 @@ class Workplace:
         if one is None or not one.own:
             return None
         try:
-            return await asyncio.to_thread(one.copies.store, one.run_id, one.copy)
+            return await asyncio.to_thread(self._copies.store, self._run_id, one.copy)
         except CopyError as error:
             _log.warning("The copy of agent %s stays. %s", one.copy.owner, error)
             self._copy = None
@@ -85,7 +95,7 @@ class Workplace:
         if one is None or not one.own:
             return
         try:
-            await asyncio.to_thread(one.copies.remove, one.copy)
+            await asyncio.to_thread(self._copies.remove, one.copy)
         except (CopyError, OSError) as error:
             name = type(error).__name__
             _log.warning("The copy of agent %s stays. %s", one.copy.owner, name)

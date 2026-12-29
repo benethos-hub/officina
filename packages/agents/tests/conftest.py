@@ -6,7 +6,8 @@ import asyncio
 import json
 import os
 import socket
-from collections.abc import AsyncIterator, Callable, Iterator
+import subprocess
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -184,6 +185,7 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
         ("dispatcher", "[helper, reader, adviser]"),
         ("reader", "[helper, reader]"),
         ("helper", "[]"),
+        ("lead", "[reader, engineer]"),
     ):
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
@@ -253,6 +255,77 @@ async def whole_server(
 @pytest.fixture
 def api(whole_server: WholeServer) -> httpx.AsyncClient:
     return whole_server.api
+
+
+class Line:
+    """A thread in a project of its own, used through the API."""
+
+    def __init__(self, api: httpx.AsyncClient, thread_id: str) -> None:
+        self._api = api
+        self.url = f"/api/threads/{thread_id}"
+
+    async def enter(self, task: str, kind: str = "dispatcher") -> str:
+        return await entered(self._api, f"{self.url}/runs", task=task, type=kind)
+
+    async def runs(self) -> list[dict[str, Any]]:
+        return list((await self._api.get(f"{self.url}/runs")).json())
+
+    async def ended(self) -> list[str]:
+        """Wait until every run has ended and return their states."""
+        async with asyncio.timeout(20):
+            while True:
+                states = [str(one["state"]) for one in await self.runs()]
+                if not {"waiting", "opened", "running"} & set(states):
+                    return states
+                await asyncio.sleep(0.02)
+
+    async def events(self, place: int = -1) -> list[dict[str, Any]]:
+        """Return the events of a run, counted as in a list."""
+        run = (await self.runs())[place]
+        return list((await self._api.get(f"/api/runs/{run['id']}/events")).json())
+
+
+async def entered(api: httpx.AsyncClient, path: str, **body: Any) -> str:
+    """Enter something through the API and return its id."""
+    answer = await api.post(path, json=body)
+    assert answer.status_code == 201, answer.text
+    return str(answer.json()["id"])
+
+
+@pytest.fixture
+def open_line(api: httpx.AsyncClient) -> Callable[..., Awaitable[Line]]:
+    """Enter a project with the given fields and open a thread in it."""
+
+    async def open_line(**project: Any) -> Line:
+        project_id = await entered(api, "/api/projects", **project)
+        path = f"/api/projects/{project_id}/threads"
+        return Line(api, await entered(api, path, title="Count"))
+
+    return open_line
+
+
+@pytest.fixture
+def commit_file() -> Callable[[Path, str, str], str]:
+    """Commit a file as a person would, and return the commit."""
+
+    def commit(repository: Path, name: str, text: str) -> str:
+        def git(*arguments: str) -> str:
+            done = subprocess.run(
+                ["git", *arguments],
+                cwd=repository,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            return done.stdout.strip()
+
+        (repository / name).write_text(text)
+        git("add", name)
+        author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
+        git(*author, "commit", "--quiet", "--message", f"Write {name}")
+        return git("rev-parse", "HEAD")
+
+    return commit
 
 
 @pytest.fixture

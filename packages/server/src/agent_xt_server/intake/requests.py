@@ -18,6 +18,7 @@ from agent_xt_common.messaging.turns import (
     CopyClosed,
     GiveTurnBack,
     ReadSteps,
+    StartFound,
 )
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
@@ -46,6 +47,9 @@ async def answer_requests(
         client, subjects.give_turn_back(prefix), GiveTurnBack, turns.give_back
     )
     await _answer_each(client, subjects.copy_closed(prefix), CopyClosed, closing.closed)
+    await _answer_each(
+        client, subjects.start_found(prefix), StartFound, turns.start_found
+    )
     await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
     await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
     await _answer_each(client, subjects.spawn_agent(prefix), SpawnAgent, tree.spawn)

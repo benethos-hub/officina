@@ -2554,6 +2554,50 @@
             ],
             "title": "Place"
           },
+          "start_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Branch"
+          },
+          "start_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Commit"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
           "opened_at": {
             "type": "string",
             "format": "date-time",
@@ -2567,6 +2611,10 @@
           "state",
           "thread_id",
           "place",
+          "start_branch",
+          "start_commit",
+          "branch",
+          "commit",
           "opened_at"
         ],
         "title": "Run"

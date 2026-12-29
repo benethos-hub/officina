@@ -37,6 +37,7 @@ from agent_xt_common.messaging.turns import (
     COPY_CLOSED_ANSWER,
     GIVE_TURN_BACK_ANSWER,
     READ_STEPS_ANSWER,
+    START_FOUND_ANSWER,
     AddStep,
     BeginTurn,
     Briefing,
@@ -44,6 +45,7 @@ from agent_xt_common.messaging.turns import (
     GiveTurnBack,
     NothingToDo,
     ReadSteps,
+    StartFound,
     StepsPage,
 )
 
@@ -87,6 +89,17 @@ class Requests:
         answer = _accepted(await self._ask(subject, request, ADD_STEP_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError
+
+    async def start_found(self, request: StartFound) -> str:
+        """Say where a run starts and return the commit that the server keeps.
+
+        Raise ``TurnOverError``.
+        """
+        subject = subjects.start_found(self._prefix)
+        answer = _accepted(await self._ask(subject, request, START_FOUND_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer.commit
 
     async def read_steps(self, request: ReadSteps) -> StepsPage:
         subject = subjects.read_steps(self._prefix)

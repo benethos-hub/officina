@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
+from agent_xt_agents.copies.branches import stored_commit
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.git import GitError, OnMachine
 from agent_xt_common.messaging.turns import Source
+
+
+@dataclass(frozen=True)
+class Start:
+    """The branch and the commit at which a run starts."""
+
+    branch: str | None
+    commit: str
 
 
 class Repositories:
@@ -41,6 +51,25 @@ class Repositories:
                 f"The folder {name} of this worker is no Git repository with a commit."
             )
         return folder
+
+    def start_of(self, source: Source) -> Start:
+        """Look up where a run starts, or raise ``CopyError``."""
+        repository = OnMachine(self.of(source))
+        if source.branch is not None:
+            commit = stored_commit(repository, source.branch)
+            if commit is None:
+                raise CopyError(
+                    f"The run starts at the branch {source.branch}. The repository"
+                    f" {source.repository} has no such branch."
+                )
+            return Start(source.branch, commit)
+        try:
+            branch = repository.git("rev-parse", "--abbrev-ref", "HEAD")
+            commit = repository.git("rev-parse", "HEAD")
+        except GitError:
+            raise CopyError("The start of the run could not be looked up.") from None
+        # Without a branch the commit itself is checked out.
+        return Start(None if branch == "HEAD" else branch, commit)
 
 
 def _is_repository(folder: Path) -> bool:

@@ -4,13 +4,18 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from agent_xt_common.messaging.events import Event
+from agent_xt_common.messaging.events import BranchStored, Event
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.data.storage.runs import NumberTakenError
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.states import agent_after, is_at_end, set_state_of_run
+from agent_xt_server.domain.runs.states import (
+    agent_after,
+    is_at_end,
+    keep_branch,
+    set_state_of_run,
+)
 from agent_xt_server.domain.runs.stopping import stop_below
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import after_turn
@@ -79,5 +84,10 @@ async def store_event(
             await stop_below(data, after)
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)
+    left = isinstance(event, BranchStored) and await keep_branch(data, run, event.data)
     effect = await set_state_of_run(data, run, after)
-    return replace(effect, task_added=task_added)
+    return replace(
+        effect,
+        run_changed=effect.run_changed or left,
+        task_added=effect.task_added or task_added,
+    )

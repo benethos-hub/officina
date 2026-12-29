@@ -13,6 +13,10 @@ function run(id: string, state: RunState = "opened"): Run {
     state,
     thread_id: null,
     place: null,
+    start_branch: null,
+    start_commit: null,
+    branch: null,
+    commit: null,
     opened_at: "2026-01-02T03:04:05Z",
   };
 }

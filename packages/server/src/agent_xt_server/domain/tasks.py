@@ -11,8 +11,15 @@ import logging
 from contextlib import suppress
 from typing import Protocol
 
-from agent_xt_common.messaging.turns import AnyTask, CloseCopy, Source, Task
+from agent_xt_common.messaging.turns import (
+    AnyTask,
+    CloseCopy,
+    RemoveReadingCopy,
+    Source,
+    Task,
+)
 from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.copies import source_of
 from agent_xt_server.shared.records import StoredTask
 
 _PAGE = 100
@@ -45,8 +52,9 @@ class Tasks:
         while True:
             async with self._database.transaction() as data:
                 stored = await data.tasks.unpublished(_PAGE)
+                sources = {one.id: await source_of(data, one.run_id) for one in stored}
             for one in stored:
-                await self._queue.publish(_for_worker(one))
+                await self._queue.publish(_for_worker(one, sources[one.id]))
                 async with self._database.transaction() as data:
                     await data.tasks.mark_published(one.id)
             if len(stored) < _PAGE:
@@ -69,13 +77,10 @@ class Tasks:
                     await self._new.wait()
 
 
-def _for_worker(stored: StoredTask) -> AnyTask:
+def _for_worker(stored: StoredTask, source: Source | None) -> AnyTask:
     copy = stored.working_copy
-    source = None
-    if stored.repository is not None:
-        source = Source(
-            repository=stored.repository, branch=None, commit=None, thread_branch=None
-        )
+    if stored.kind == "remove_reading_copy":
+        return RemoveReadingCopy(id=stored.id, run_id=stored.run_id)
     if stored.kind == "close_copy" and copy is not None:
         return CloseCopy(
             id=stored.id, run_id=stored.run_id, source=source, working_copy=copy

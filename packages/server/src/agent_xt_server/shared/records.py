@@ -73,6 +73,12 @@ class NewRun:
 
 @dataclass(frozen=True, kw_only=True)
 class Run(NewRun):
+    # Where it started in the repository of its project.
+    start_branch: str | None
+    start_commit: str | None
+    # The first branch with work that it left there.
+    branch: str | None
+    commit: str | None
     opened_at: datetime
 
 
@@ -127,20 +133,22 @@ class Agent(NewAgent):
     commands: tuple[StoredCall, ...] = ()
 
 
-TaskKind = Literal["turn", "close_copy"]
+TaskKind = Literal["turn", "close_copy", "remove_reading_copy"]
 
 
 @dataclass(frozen=True)
 class StoredTask:
-    """A task for the next turn of an agent, or to close its working copy."""
+    """A task for a worker, which always names an agent.
+
+    It asks for the next turn of the agent, to close its working copy, or to remove
+    what its run was given to read.
+    """
 
     id: UUID
     kind: TaskKind
     run_id: UUID
     agent_id: UUID
     working_copy: WorkingCopy | None
-    # The repository of its project.
-    repository: str | None
     # A turn that it began has ended, or none is needed any more.
     ended: bool
 

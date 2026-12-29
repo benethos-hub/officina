@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from uuid import uuid4
 
 from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFinished,
     AgentWaits,
     BranchStored,
+    BranchStoredData,
     CommandChecked,
     Event,
     ModelResponded,
@@ -105,5 +107,30 @@ async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> Effect:
     if state == run.state:
         return Effect()
     await data.runs.set_state(run.id, state)
-    next_run = await after_end(data, run, state) if state in ENDS else None
-    return Effect(run_changed=True, next_run=next_run)
+    if state not in ENDS:
+        return Effect(run_changed=True)
+    # A run that never began was given nothing to read.
+    task_added = agent.turn > 0 and await _remove_files(data, agent)
+    next_run = await after_end(data, run, state)
+    return Effect(run_changed=True, task_added=task_added, next_run=next_run)
+
+
+async def _remove_files(data: Transaction, root: Agent) -> bool:
+    """Store a task to remove what a run was given to read, when it was."""
+    project = await data.projects.of_run(root.run_id)
+    if project is None or project.repository is None:
+        return False
+    await data.tasks.add(uuid4(), root.id, "remove_reading_copy")
+    return True
+
+
+async def keep_branch(data: Transaction, run: Run, stored: BranchStoredData) -> bool:
+    """Keep the first branch that a run left in the repository of its project.
+
+    Return whether it is that. A branch that went into the copy of another agent
+    does not count.
+    """
+    if stored.origin is not None or run.branch is not None:
+        return False
+    await data.runs.set_branch(run.id, stored.branch, stored.commit)
+    return True

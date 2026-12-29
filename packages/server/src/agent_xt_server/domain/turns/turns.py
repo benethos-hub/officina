@@ -17,6 +17,8 @@ from agent_xt_common.messaging.turns import (
     GiveTurnBack,
     NothingToDo,
     ReadSteps,
+    StartFound,
+    StartKept,
     StepsPage,
     StepStored,
 )
@@ -129,6 +131,22 @@ class Turns:
             await data.agents.change(given_back(agent))
         await self._live.tell(run_id, run_changed=False)
         return TurnOver()
+
+    async def start_found(self, request: StartFound) -> StartKept | TurnOver:
+        """Keep where a run starts. The first worker that says so sets it."""
+        async with self._database.transaction() as data:
+            run_id = await data.agents.run_of(request.agent_id)
+            run = None if run_id is None else await data.runs.lock(run_id)
+            agent = await data.agents.lock(request.agent_id)
+            if run is None or agent is None:
+                return TurnOver()
+            if request.turn != agent.turn or not agent.turn_open:
+                return TurnOver()
+            if run.start_commit is not None:
+                return StartKept(commit=run.start_commit)
+            await data.runs.set_start(run.id, request.branch, request.commit)
+        await self._live.tell(run.id, run_changed=True)
+        return StartKept(commit=request.commit)
 
     async def add_step(self, request: AddStep) -> StepStored | TurnOver | Refused:
         """Store the next step of the newest turn of an agent.

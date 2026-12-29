@@ -17,6 +17,8 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_xt_agents.agent import build_agent
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Reporter
@@ -120,11 +122,16 @@ class Server:
             messages=(),
         )
         before = len(self.events)
+        copies = Copies(Repositories(folder), None)
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store),
-            Workplace(lambda: folder, Tree(self, self.agent_id, number)),
+            Workplace(
+                copies,
+                uuid4(),
+                Tree(self, self.agent_id, number),
+            ),
             Reporter(uuid4(), self.agent_id, number, before, self._report),
         )
         return self.events[before:]

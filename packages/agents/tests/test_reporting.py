@@ -20,6 +20,8 @@ from pydantic_ai.usage import RequestUsage
 
 from agent_xt_agents.agent import build_agent
 from agent_xt_agents.commands.check import Verdict
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.conversation import Conversation
@@ -107,11 +109,12 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         results=None,
         messages=(),
     )
+    copies = Copies(Repositories(directory), None)
     await work_turn(
         lambda briefing: build_agent(briefing, model),
         briefing,
         Conversation([], store),
-        Workplace(lambda: directory, Tree(NO_TREE, AGENT, 1)),
+        Workplace(copies, uuid4(), Tree(NO_TREE, AGENT, 1)),
         Reporter(RUN, AGENT, 1, 0, report),
     )
 

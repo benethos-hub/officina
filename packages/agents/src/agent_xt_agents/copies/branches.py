@@ -6,6 +6,7 @@ from itertools import count
 from pathlib import Path
 from uuid import UUID
 
+from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, OnMachine, Repository
 
 
@@ -14,12 +15,53 @@ def branch_of(run_id: UUID, owner: UUID) -> str:
     return f"agent-xt/{run_id.hex[:8]}/{owner.hex[:8]}"
 
 
-def clone(origin: Path, folder: Path, branch: str, owner: UUID) -> str:
-    """Clone a repository, begin a branch and return its first commit."""
+class CommitGoneError(GitError):
+    """The commit at which a run started is in no branch any more."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The commit at which the run started is in no branch of the repository"
+            " any more."
+        )
+
+
+def clone(
+    origin: Path, folder: Path, branch: str, owner: UUID, commit: str | None = None
+) -> str:
+    """Clone a repository, begin a branch and return its first commit.
+
+    The branch begins at ``commit``, or at what is checked out in the repository.
+    """
+    copy = _clone(origin, folder)
+    if commit is not None:
+        _look_for(copy, commit)
+    return _begin(copy, branch, commit or "HEAD", owner)
+
+
+def clone_files(origin: Path, folder: Path, commit: str) -> None:
+    """Write the files of a commit into a new folder, without their history.
+
+    A clone has none of the settings of its origin. So no filter runs that they
+    name.
+    """
+    copy = _clone(origin, folder)
+    _look_for(copy, commit)
+    copy.git("switch", "--quiet", "--detach", commit)
+    remove_folder(folder / ".git")
+
+
+def _look_for(copy: Repository, commit: str) -> None:
+    try:
+        copy.git("cat-file", "-e", f"{commit}^{{commit}}")
+    except GitError:
+        raise CommitGoneError from None
+
+
+def _clone(origin: Path, folder: Path) -> Repository:
     OnMachine(folder.parent).git(
         # The log of a clone would name the folder that it was made from.
         *("-c", "core.logAllRefUpdates=false"),
-        *("clone", "--quiet"),
+        *("clone", "--quiet", "--no-checkout"),
         # Otherwise a clone on the same disk shares files with its origin.
         "--no-local",
         # No hooks from the settings of the machine.
@@ -28,7 +70,7 @@ def clone(origin: Path, folder: Path, branch: str, owner: UUID) -> str:
     )
     copy = OnMachine(folder)
     copy.git("remote", "remove", "origin")
-    return _begin(copy, branch, "HEAD", owner)
+    return copy
 
 
 def unpack(origin: Repository, folder: Path, branch: str, owner: UUID) -> str:
@@ -112,7 +154,7 @@ def give_branch(
 
 def stored_commit(repository: Repository, branch: str) -> str | None:
     """Return the last commit of a branch, or ``None`` when there is none."""
-    line = repository.git(
-        "for-each-ref", "--format=%(objectname)", f"refs/heads/{branch}"
-    )
-    return line or None
+    name = f"refs/heads/{branch}"
+    # The branches of a folder with this name are listed too.
+    lines = repository.git("for-each-ref", "--format=%(refname) %(objectname)", name)
+    return dict(line.split(" ") for line in lines.splitlines()).get(name)

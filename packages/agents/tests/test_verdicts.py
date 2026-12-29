@@ -18,6 +18,8 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_xt_agents.agent import build_agent
 from agent_xt_agents.commands.check import Verdict
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
@@ -61,7 +63,9 @@ class Place(Workplace):
     within = 300.0
 
     def __init__(self, folder: Path, *, asks_person: bool = True) -> None:
-        super().__init__(folder, Tree(self, uuid4(), 1))
+        copies = Copies(Repositories(folder), None)
+        super().__init__(copies, uuid4(), Tree(self, uuid4(), 1))
+        self._folder = folder
         self.asks_person = asks_person
         self.checked: list[str] = []
         self.ran: list[str] = []
@@ -69,7 +73,7 @@ class Place(Workplace):
         self.answer: Accepted | NotAllowed = Accepted()
 
     async def open(self) -> Surroundings:
-        return Surroundings(self._directory, self._tree, True, self)
+        return Surroundings(self._folder, self._tree, True, self)
 
     async def check(self, call_id: str, command: str) -> Verdict:
         self.checked.append(command)

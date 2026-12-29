@@ -19,6 +19,7 @@ from agent_xt_common.messaging.turns import CopyClosed, Noted
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.states import keep_branch
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import Agent
 
@@ -37,11 +38,13 @@ class Closing:
             run_id = await data.agents.run_of(request.owner)
             if run_id is None:
                 return Noted()
-            await data.runs.lock(run_id)
+            run = await data.runs.lock(run_id)
+            run_changed = False
             agent = await data.agents.lock(request.owner)
             task = await data.tasks.one(request.task)
             if (
-                agent is None
+                run is None
+                or agent is None
                 or task is None
                 or (task.agent_id, task.kind) != (agent.id, "close_copy")
                 or task.ended
@@ -51,13 +54,14 @@ class Closing:
                 # The last turn of the agent did not bring it.
                 await _add_event(data, agent, BranchStored, request.branch)
                 await data.agents.change(replace(agent, branch=request.branch.branch))
+                run_changed = await keep_branch(data, run, request.branch)
             if request.kept is not None:
                 await _add_event(data, agent, CopyKept, request.kept)
             await data.tasks.end_one(task.id)
             task_added = await close_copies(data, run_id)
         if task_added:
             self._tasks.wake()
-        await self._live.tell(run_id, run_changed=False)
+        await self._live.tell(run_id, run_changed=run_changed)
         return Noted()
 
 

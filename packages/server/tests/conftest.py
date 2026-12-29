@@ -49,6 +49,7 @@ from agent_xt_common.messaging.turns import (
     Briefing,
     CloseCopy,
     NothingToDo,
+    RemoveReadingCopy,
     Task,
 )
 from agent_xt_common.texts import cut_text
@@ -118,15 +119,27 @@ def to_close() -> list[CloseCopy]:
 
 
 @pytest.fixture
+def to_remove() -> list[RemoveReadingCopy]:
+    """The tasks to remove what a run was given to read that reached the queue."""
+    return []
+
+
+@pytest.fixture
 def tasks(
-    database: Database, published: list[Task], to_close: list[CloseCopy]
+    database: Database,
+    published: list[Task],
+    to_close: list[CloseCopy],
+    to_remove: list[RemoveReadingCopy],
 ) -> Tasks:
     class Queue:
         async def publish(self, task: AnyTask) -> None:
-            if isinstance(task, CloseCopy):
-                to_close.append(task)
-            else:
-                published.append(task)
+            match task:
+                case CloseCopy():
+                    to_close.append(task)
+                case RemoveReadingCopy():
+                    to_remove.append(task)
+                case _:
+                    published.append(task)
 
     return Tasks(database, Queue())
 

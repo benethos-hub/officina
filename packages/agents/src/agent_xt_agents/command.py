@@ -65,9 +65,13 @@ def main(
     work.add_argument(
         "--copies",
         type=_folder,
-        help="the folder for the working copies of agents that change files",
+        help="the folder for the copies that agents of a project read and that"
+        " agents change files in",
     )
     chosen = parser.parse_args(arguments)
+    if chosen.repositories is not None and chosen.copies is None:
+        # The agents of a project read a copy too.
+        parser.error("--repositories needs --copies")
     for option in ("workdir", "repositories"):
         folder = getattr(chosen, option)
         if None not in (folder, chosen.copies) and _overlap(folder, chosen.copies):

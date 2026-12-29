@@ -23,13 +23,20 @@ A project can name a repository. The option `--repositories` names a folder, and
 the folder of that name directly below it is the repository of the project:
 
 ```
-agent-xt-agents work --workdir path/to/folder --repositories path/to/repositories
+agent-xt-agents work --workdir path/to/folder --repositories path/to/repositories --copies path/to/copies
 ```
 
 - A name holds letters, digits, dots, underscores and hyphens. It begins with a
   letter or a digit and holds no two dots in a row, so it leads to no other place.
 - An agent fails and says why when the worker has no such folder, or when the
   folder is no Git repository with a commit.
+- A run starts at one commit. The first worker of the run looks it up and tells the
+  server, and every agent of the run starts there. The server names the branch: the
+  one that the last run of the thread left, or the one that the project names.
+  Without either it is what is checked out in the repository.
+- An agent without a working copy reads the files of that commit. They lie in a
+  folder of their own below `--copies`, without the history. What a person did not
+  commit is not in it. A worker removes the folder once the run has ended.
 - The agents of a project without a repository work on text alone. The server
   gives them no tool for files, no command and no working copy, whatever their
   type says.
@@ -131,7 +138,8 @@ The modules lie in six folders.
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `copies/copies` | makes the working copies, stores the work in them and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
-| `copies/repositories` | finds the repository of a run |
+| `copies/repositories` | finds the repository of a run and the commit at which the run starts |
+| `copies/reading` | writes the files that agents without a working copy read, and removes them |
 | `copies/errors` | the error for what cannot be done with a copy |
 | `copies/folders` | removes a folder with everything in it |
 | `copies/git` | runs Git, on the machine of the worker or in a container |

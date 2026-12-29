@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel
 
 from agent_xt_agents.copies.branches import (
+    CommitGoneError,
     branch_of,
     clone,
     commit_the_rest,
@@ -20,7 +21,8 @@ from agent_xt_agents.copies.branches import (
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Repository
-from agent_xt_agents.copies.repositories import Repositories
+from agent_xt_agents.copies.reading import files_of, remove_files_of
+from agent_xt_agents.copies.repositories import Repositories, Start
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
 from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.turns import Source, WorkingCopy
@@ -66,9 +68,40 @@ class Copies:
         """Return the same copies for a run that works on ``source``."""
         return Copies(self._repositories, self._folder, self._containers, source)
 
-    def directory(self) -> Path:
-        """Return what an agent without a copy reads, or raise ``CopyError``."""
-        return self._repositories.of(self._source)
+    def start(self) -> Start | None:
+        """Look up where the run starts, unless that is known already.
+
+        Return ``None`` for a run without a project. Raise ``CopyError``.
+        """
+        source = self._source
+        if source is None or source.commit is not None:
+            return None
+        return self._repositories.start_of(source)
+
+    def started_at(self, commit: str) -> Copies:
+        """Return the same copies for a run that starts at a commit."""
+        if self._source is None:
+            return self
+        return self.made_from(self._source.model_copy(update={"commit": commit}))
+
+    def for_reading(self, run_id: UUID) -> Path:
+        """Return what an agent without a copy reads, or raise ``CopyError``.
+
+        A run in a project gets the files at its start. Without a project it is
+        the folder of the worker, as a person left it.
+        """
+        folder = self._repositories.of(self._source)
+        if self._source is None or self._source.commit is None:
+            return folder
+        return files_of(run_id, self._below(), folder, self._source.commit)
+
+    def remove_for_reading(self, run_id: UUID) -> None:
+        """Remove the files that a run was given to read.
+
+        Raise ``OSError`` when something is left over.
+        """
+        if self._folder is not None:
+            remove_files_of(run_id, self._folder)
 
     def open(self, run_id: UUID, copy: WorkingCopy, *, new: bool) -> Path:
         """Return the folder of a copy, or raise ``CopyError``.
@@ -209,9 +242,12 @@ class Copies:
         self._note_file(copy.owner).unlink(missing_ok=True)
 
     def _of(self, owner: UUID) -> Path:
+        return self._below() / str(owner)
+
+    def _below(self) -> Path:
         if self._folder is None:
             raise CopyError("This worker has no folder for working copies.")
-        return self._folder / str(owner)
+        return self._folder
 
     def _note_file(self, owner: UUID) -> Path:
         return self._of(owner).with_suffix(".json")
@@ -263,11 +299,14 @@ class Copies:
             branch = branch_of(run_id, copy.owner)
             if copy.origin is None:
                 source = self._repositories.of(self._source)
-                start = clone(source, unfinished, branch, copy.owner)
+                commit = None if self._source is None else self._source.commit
+                start = clone(source, unfinished, branch, copy.owner, commit)
             else:
                 start = unpack(origin, unfinished, branch, copy.owner)
             self._write_note(copy.owner, _Note(origin=copy.origin, start=start))
             unfinished.rename(folder)
+        except CommitGoneError as error:
+            raise CopyError(str(error)) from None
         except GitError:
             raise CopyError(
                 "No working copy could be made. The folder of the worker has to be"
