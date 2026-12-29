@@ -239,7 +239,7 @@ def test_the_files_of_the_repository_can_be_read() -> None:
     workflows = catalog.workflows_led_by(catalog.root.spawns)
     leads = [catalog.type(one.lead) for one in workflows]
     assert {(lead.name, lead.spawns) for lead in leads if lead} == {
-        ("researcher", ("reader", "reviewer")),
+        ("researcher", ("reader", "reviewer", "web-researcher")),
         ("engineer", ("change-reviewer",)),
     }
 

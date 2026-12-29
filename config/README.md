@@ -19,7 +19,7 @@ The text holds the instructions of the agent.
 | `name` | the name of the type |
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -72,6 +72,16 @@ A command runs in a container that sees the working copy alone. A worker without
 an image for commands refuses every command. The README of the package `agents`
 says how a worker gets one.
 
+### A search of the web
+
+The type `web-researcher` searches the web with the tool `search_web`. It has no tool
+for files, so no text of a file reaches a question by that way. A question leaves the
+system. It goes to the provider of the model that searches.
+
+A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a
+model. Without it every search fails, and the agent that asked gets the reason. The
+README of the package `agents` says more.
+
 ## Checks
 
 A check says which commands of an agent run. The text holds the instructions of
@@ -120,7 +130,7 @@ follows it.
 The files here are an example. The dispatcher picks the workflow
 `question-about-files` and spawns a researcher. The researcher splits the
 question, lets a reader work on each part and has a reviewer check the joined
-answer.
+answer. A question that needs the web goes to a `web-researcher`.
 
 For a change in a repository the dispatcher picks the workflow
 `change-in-a-repository` and spawns an engineer. The engineer works in a working

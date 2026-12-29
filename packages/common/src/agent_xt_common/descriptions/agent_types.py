@@ -11,7 +11,14 @@ from agent_xt_common.texts import BoundedText, GivenId
 
 # The tools that a type can name. An agent gets the tools to spawn and to
 # answer when its type may spawn others. Every agent can ask above.
-Tool = Literal["read_file", "list_folder", "write_file", "change_file", "run_command"]
+Tool = Literal[
+    "read_file",
+    "list_folder",
+    "write_file",
+    "change_file",
+    "run_command",
+    "search_web",
+]
 # Those that change something. They need a working copy.
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
     {"write_file", "change_file", "run_command"}

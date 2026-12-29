@@ -16,6 +16,7 @@ from typing import Any
 
 from pydantic_ai.exceptions import UserError
 from pydantic_ai.models import Model, infer_model
+from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers import Provider
 from pydantic_ai.providers.anthropic import AnthropicProvider
@@ -44,12 +45,7 @@ class ModelNameError(Exception):
 
 def model_for(name: str, settings: Settings) -> Model:
     """Return the model behind a logical name. It sends no request."""
-    entry = settings.models.get(name)
-    if entry is None:
-        known = ", ".join(sorted(settings.models)) or "none"
-        raise ModelNameError(
-            f"There is no model with the name {name}. Known names: {known}."
-        )
+    entry = _entry(name, settings)
     try:
         if entry.way == "gateway":
             return _through_gateway(entry, settings)
@@ -58,7 +54,48 @@ def model_for(name: str, settings: Settings) -> Model:
         raise ModelNameError(f"The model {name} cannot be used. {error}") from None
 
 
+def searcher_for(settings: Settings) -> Model | None:
+    """Return the model whose provider searches the web, when the settings name one.
+
+    The search belongs to the protocol of Anthropic. The gateway speaks it too.
+    """
+    name = settings.search_model
+    if not name:
+        return None
+    entry = _entry(name, settings)
+    try:
+        if entry.way == "direct":
+            model = _direct(entry)
+        else:
+            address, key = _gateway(entry, settings)
+            provider = _provider("anthropic", address.removesuffix("/v1"), key)
+            model = AnthropicModel(entry.name, provider=provider)
+    except (UserError, ModelNameError) as error:
+        raise ModelNameError(f"The model {name} cannot be used. {error}") from None
+    if not isinstance(model, AnthropicModel):
+        raise ModelNameError(f"The model {name} cannot search. Only Anthropic can.")
+    return model
+
+
+def _entry(name: str, settings: Settings) -> ModelEntry:
+    entry = settings.models.get(name)
+    if entry is None:
+        known = ", ".join(sorted(settings.models)) or "none"
+        raise ModelNameError(
+            f"There is no model with the name {name}. Known names: {known}."
+        )
+    return entry
+
+
 def _through_gateway(entry: ModelEntry, settings: Settings) -> Model:
+    address, key = _gateway(entry, settings)
+    provider = LiteLLMProvider(api_base=address, api_key=key)
+    _forget_surroundings(provider)
+    return OpenAIChatModel(entry.name, provider=provider)
+
+
+def _gateway(entry: ModelEntry, settings: Settings) -> tuple[str, str]:
+    """Return the address and the key of the gateway."""
     if entry.key is not None or entry.address is not None or not entry.needs_key:
         raise ModelNameError(
             "Its way is the gateway, which has an address and a key of its own."
@@ -69,12 +106,8 @@ def _through_gateway(entry: ModelEntry, settings: Settings) -> Model:
             "A model behind the gateway needs the variables"
             " AGENT_XT_WORKER_GATEWAY_ADDRESS and AGENT_XT_WORKER_GATEWAY_KEY."
         )
-    provider = LiteLLMProvider(
-        api_base=settings.gateway_address,
-        api_key=settings.gateway_key.get_secret_value(),
-    )
-    _forget_surroundings(provider)
-    return OpenAIChatModel(entry.name, provider=provider)
+    address = settings.gateway_address.rstrip("/")
+    return address, settings.gateway_key.get_secret_value()
 
 
 def _direct(entry: ModelEntry) -> Model:

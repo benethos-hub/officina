@@ -13,8 +13,9 @@ from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIChatModel
 
-from agent_xt_agents.models import ModelNameError, model_for
+from agent_xt_agents.models import ModelNameError, model_for, searcher_for
 from agent_xt_agents.shared.settings import Settings
+from agent_xt_agents.web.search import search
 
 PREFIX = "AGENT_XT_WORKER_"
 MODELS = {
@@ -128,6 +129,23 @@ async def test_nothing_of_the_surroundings_shows_in_a_request(
     sent = json.dumps([asked, headers, body])
     assert "marked" not in sent
     assert not {"openai-organization", "openai-project"} & headers.keys()
+
+
+@pytest.mark.usefixtures("secret", "surroundings")
+async def test_nothing_of_the_surroundings_shows_in_a_search(
+    provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = uuid4().hex
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_ADDRESS", f"{provider.address}/v1")
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_KEY", key)
+    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "small")
+    searcher = searcher_for(Settings())
+    assert searcher is not None
+    with override_allow_model_requests(True):
+        await search(searcher, "Which one?")
+    [request] = provider.requests
+    assert request[1]["authorization"] == f"Bearer {key}"
+    assert "marked" not in json.dumps(request)
 
 
 @pytest.mark.usefixtures("secret", "surroundings")

@@ -11,6 +11,7 @@ from pydantic_ai import RunContext
 from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.web.search import Searched
 
 
 class Commands(Protocol):
@@ -30,6 +31,14 @@ class Commands(Protocol):
         ...
 
 
+class Web(Protocol):
+    """Searches the web for an agent."""
+
+    async def search(self, call_id: str, question: str) -> Searched:
+        """Search once. Raise ``ToolFailed`` when nothing was found."""
+        ...
+
+
 @dataclass(frozen=True)
 class Surroundings:
     directory: Path
@@ -38,6 +47,8 @@ class Surroundings:
     may_change: bool = False
     # Missing when the worker can run no command for the agent.
     commands: Commands | None = None
+    # Missing when the worker does not search.
+    web: Web | None = None
 
 
 Context = RunContext[Surroundings]

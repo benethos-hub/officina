@@ -55,5 +55,8 @@ class Settings(BaseSettings):
     # The container image in which the commands of agents run. Without it the
     # worker runs none.
     command_image: Annotated[str, Field(pattern="^[A-Za-z0-9]")] | None = None
+    # The logical name of the model whose provider searches the web. Without it no
+    # agent searches.
+    search_model: str = ""
     # The logical name of each model, as JSON.
     models: dict[str, ModelEntry]

@@ -1,0 +1,228 @@
+"""An agent searches the web through the provider of a model."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+from pydantic_ai import Agent
+from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart, ToolReturnPart
+from pydantic_ai.models import override_allow_model_requests
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.function import FunctionModel
+
+from agent_xt_agents.command import look_for_searcher
+from agent_xt_agents.models import ModelNameError, searcher_for
+from agent_xt_agents.shared.settings import Settings
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_agents.tools.web import MAX_QUESTION, search_web
+from agent_xt_agents.turns.web import MAX_SEARCHES, WebOfAgent
+
+PREFIX = "AGENT_XT_WORKER_"
+PAGE = "https://pages.example/one"
+OTHER = "https://pages.example/two"
+
+
+def _result(address: str, title: str) -> dict[str, Any]:
+    return {
+        "type": "web_search_result",
+        "title": title,
+        "url": address,
+        "encrypted_content": "unreadable",
+        "page_age": None,
+    }
+
+
+def _text(text: str, *cited: str) -> dict[str, Any]:
+    citations = [
+        {
+            "type": "web_search_result_location",
+            "url": address,
+            "title": "A title",
+            "cited_text": "a passage",
+            "encrypted_index": "unreadable",
+        }
+        for address in cited
+    ]
+    return {"type": "text", "text": text, "citations": citations or None}
+
+
+def _answer(results: Any, *texts: dict[str, Any]) -> dict[str, Any]:
+    """An answer in the form of the protocol of Anthropic."""
+    call = {
+        "type": "server_tool_use",
+        "id": "srvtoolu_1",
+        "name": "web_search",
+        "input": {"query": "newest release"},
+    }
+    returned = {
+        "type": "web_search_tool_result",
+        "tool_use_id": "srvtoolu_1",
+        "content": results,
+    }
+    return {
+        "id": "1",
+        "type": "message",
+        "role": "assistant",
+        "model": "stand-in",
+        "content": [call, returned, *texts],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 14_000, "output_tokens": 300},
+    }
+
+
+RESULTS = [_result(PAGE, "Page one"), _result(OTHER, "Page\ntwo"), _result(PAGE, "x")]
+
+
+@pytest.fixture
+def settings(
+    provider: Any, variables: None, monkeypatch: pytest.MonkeyPatch
+) -> Settings:
+    """The settings of a worker that searches through the stand-in."""
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_ADDRESS", provider.address)
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_KEY", uuid4().hex)
+    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "default")
+    provider.answers["/v1/messages"] = _answer(
+        RESULTS, _text("The newest is 3.\n", PAGE, OTHER), _text("No more.")
+    )
+    return Settings()
+
+
+async def _ask(settings: Settings, *questions: str) -> list[ToolReturnPart]:
+    """Let an agent ask each question with a call of its own."""
+
+    def answer(messages: Any, info: Any) -> ModelResponse:
+        if len(messages) > 1:
+            return ModelResponse(parts=[TextPart("Done.")])
+        calls = [ToolCallPart("search_web", {"question": one}) for one in questions]
+        return ModelResponse(parts=calls)
+
+    searcher = searcher_for(settings)
+    web = None if searcher is None else WebOfAgent(searcher)
+    agent = Agent(FunctionModel(answer), deps_type=Surroundings, tools=[search_web])
+    with override_allow_model_requests(True):
+        run = await agent.run("Go.", deps=Surroundings(Mock(), Mock(), web=web))
+    return [
+        part
+        for message in run.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+
+
+async def test_an_agent_gets_the_lines_and_the_pages_marked(
+    settings: Settings, provider: Any
+) -> None:
+    [returned] = await _ask(settings, " Which release is the newest? ")
+    assert returned.outcome == "success"
+    notice, marked = returned.model_response_str().split("\n\n")
+    assert "come from outside" in notice
+    assert marked.splitlines() == [
+        "> The newest is 3. [1] [2]",
+        "> No more.",
+        ">",
+        "> Pages:",
+        f"> [1] Page one {PAGE}",
+        f"> [2] Page two {OTHER}",
+    ]
+    [(path, _, body)] = provider.requests
+    assert path.partition("?")[0] == "/v1/messages"
+    assert body["model"] == "small-model"
+    [tool] = body["tools"]
+    assert (tool["name"], tool["max_uses"]) == ("web_search", 1)
+    assert "Which release is the newest?" in json.dumps(body["messages"])
+
+
+@pytest.mark.parametrize(
+    ("question", "reason"),
+    [("  ", "is empty"), ("a" * (MAX_QUESTION + 1), "more than 400 characters")],
+)
+async def test_a_question_that_does_not_fit_is_not_sent(
+    question: str, reason: str, settings: Settings, provider: Any
+) -> None:
+    [returned] = await _ask(settings, question)
+    assert returned.outcome == "failed"
+    assert reason in returned.model_response_str()
+    assert provider.requests == []
+
+
+async def test_a_turn_has_a_limit_of_searches(
+    settings: Settings, provider: Any
+) -> None:
+    returned = await _ask(settings, *["Which one?"] * (MAX_SEARCHES + 2))
+    outcomes = [one.outcome for one in returned]
+    assert sorted(outcomes) == ["failed"] * 2 + ["success"] * MAX_SEARCHES
+    assert len(provider.requests) == MAX_SEARCHES
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        (_answer([], _text("Nothing.")), "returned no page"),
+        (
+            _answer(
+                {"type": "web_search_tool_result_error", "error_code": "unavailable"}
+            ),
+            "returned no page",
+        ),
+        ({"type": "nonsense"}, "The search gave nothing. It failed"),
+    ],
+)
+async def test_a_search_without_a_page_fails_with_a_reason(
+    answer: dict[str, Any], reason: str, settings: Settings, provider: Any
+) -> None:
+    provider.answers["/v1/messages"] = answer
+    [returned] = await _ask(settings, "Which one?")
+    assert returned.outcome == "failed"
+    assert reason in returned.model_response_str()
+
+
+async def test_without_the_setting_no_agent_searches(
+    settings: Settings, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(f"{PREFIX}SEARCH_MODEL")
+    [returned] = await _ask(Settings(), "Which one?")
+    assert "cannot search the web" in returned.model_response_str()
+    assert provider.requests == []
+
+
+@pytest.mark.usefixtures("settings")
+@pytest.mark.parametrize(
+    ("name", "reason"),
+    [
+        ("other", "no model with the name other"),
+        ("chat", "Only Anthropic can"),
+        ("bare", "has no key"),
+    ],
+)
+def test_a_model_that_cannot_search_is_refused_with_a_reason(
+    name: str,
+    reason: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    models = {
+        "chat": {"way": "direct", "name": "openai-chat:m", "key": "k"},
+        "bare": {"way": "direct", "name": "anthropic:m"},
+    }
+    monkeypatch.setenv(f"{PREFIX}MODELS", json.dumps(models))
+    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", name)
+    with pytest.raises(ModelNameError, match=reason):
+        searcher_for(Settings())
+    # The worker works all the same.
+    assert look_for_searcher(Settings()) is None
+    assert reason in caplog.text
+
+
+def test_a_provider_can_be_asked_directly(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry = {"way": "direct", "name": "anthropic:m", "key": "k"}
+    monkeypatch.setenv(f"{PREFIX}MODELS", json.dumps({"default": entry}))
+    searcher = searcher_for(Settings())
+    assert isinstance(searcher, AnthropicModel)
+    assert searcher.base_url.rstrip("/") == "https://api.anthropic.com"

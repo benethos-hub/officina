@@ -19,7 +19,7 @@ from pydantic_settings import SettingsError
 from agent_xt_agents.connection.opening import connect
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
-from agent_xt_agents.models import model_for
+from agent_xt_agents.models import ModelNameError, model_for, searcher_for
 from agent_xt_agents.shared.containers import ContainerError, Containers
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.shared.settings import Settings
@@ -109,6 +109,20 @@ def containers_for(settings: Settings) -> Containers | None:
     return containers
 
 
+def look_for_searcher(settings: Settings) -> Model | None:
+    """Return the model that searches the web, or ``None``. The log says which."""
+    try:
+        searcher = searcher_for(settings)
+    except ModelNameError as error:
+        _log.warning("The worker does not search the web. %s", error)
+        return None
+    if searcher is None:
+        _log.info("The worker does not search the web. No model is set for it.")
+    else:
+        _log.info("The model %s searches the web.", settings.search_model)
+    return searcher
+
+
 async def _work(
     settings: Settings,
     repositories: Repositories,
@@ -126,8 +140,10 @@ async def _work(
         settings.subject_prefix,
     ) as connection:
         places = Copies(repositories, copies, containers_for(settings))
+        searcher = look_for_searcher(settings)
         _log.info("The worker waits for tasks.")
-        await Worker(connection, model, places).run(_stop_on_a_signal())
+        worker = Worker(connection, model, places, searcher)
+        await worker.run(_stop_on_a_signal())
         _log.info("The worker has stopped.")
 
 

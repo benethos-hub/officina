@@ -23,6 +23,7 @@ from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
+from agent_xt_agents.turns.web import WebOfAgent
 from agent_xt_agents.turns.workplace import CopyOfAgent, Workplace
 from agent_xt_common.messaging.turns import (
     AddStep,
@@ -55,7 +56,8 @@ _log = logging.getLogger(__name__)
 class Worker:
     """Works on one task at a time.
 
-    ``model_for`` returns the model behind a logical name. One request for a task
+    ``model_for`` returns the model behind a logical name. ``searcher`` is the model
+    that searches the web. Without one no agent searches. One request for a task
     waits ``task_wait`` seconds. The worker looks at the signal to stop between
     two requests.
     """
@@ -65,12 +67,14 @@ class Worker:
         connection: WorkerConnection,
         model_for: Callable[[str], Model],
         copies: Copies,
+        searcher: Model | None = None,
         *,
         task_wait: float = 2.0,
     ) -> None:
         self._connection = connection
         self._model_for = model_for
         self._copies = copies
+        self._searcher = searcher
         self._task_wait = task_wait
 
     async def run(self, stop: asyncio.Event) -> None:
@@ -221,7 +225,10 @@ class Worker:
                 )
             )
 
-        workplace = Workplace(copies, task.run_id, tree, copy, commands, keep_start)
+        web = None if self._searcher is None else WebOfAgent(self._searcher)
+        workplace = Workplace(
+            copies, task.run_id, tree, copy, commands, keep_start, web
+        )
         await work_turn(self._build, briefing, conversation, workplace, reporter)
 
     def _build(self, briefing: Briefing) -> RunnableAgent:

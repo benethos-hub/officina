@@ -144,6 +144,25 @@ as a table in JSON. An entry has one of two ways:
   knew every provider of the framework.
 - The variables for a proxy, such as `HTTPS_PROXY`, still apply.
 
+## The web
+
+An agent whose type names the tool `search_web` can ask the web one question at a
+time. The variable `AGENT_XT_WORKER_SEARCH_MODEL` switches this on. It holds the
+logical name of a model that stands in `AGENT_XT_WORKER_MODELS`. Without it every
+search fails with a reason. The log says at the start whether the worker searches.
+
+- A search is a request of its own to that model. The search runs at the provider of
+  the model, so the worker contacts no search service.
+- Only the search of Anthropic is supported, directly or through the gateway. The
+  gateway then has to speak the protocol of Anthropic, as LiteLLM does.
+- The question leaves the system. The agent is told to put nothing private into it.
+  Nothing checks that. A question has 400 characters at most.
+- The agent gets a few lines that the model wrote about the results, with the pages
+  they come from, and the list of the pages. Each line is marked, and the agent is
+  told that they come from outside.
+- A turn of an agent has three searches. On 2026-12-29 one cost about 1.2 US cents
+  with `haiku`, by the count of the gateway.
+
 ## Messages of a person
 
 A person can write to an agent through the API of the server while the agent is not
@@ -159,15 +178,16 @@ at its end.
 
 ## The code
 
-The modules lie in six folders.
+The modules lie in seven folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
-| `tools` | what an agent can do, with one module for each group of tools | `commands`, `shared` |
+| `tools` | what an agent can do, with one module for each group of tools | `commands`, `web`, `shared` |
+| `web` | the search of the web and what it returns | `shared` |
 | `commands` | the check of a shell command before it runs | `shared` |
 | `copies` | the working copies and the calls of Git | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other five, and `agent` |
+| `turns` | the work on a turn, from the task to the last event | the other six, and `agent` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test
@@ -182,6 +202,7 @@ The modules lie in six folders.
 | `tools/files` | the tools for the files and folders of the working directory |
 | `tools/changes` | the tools that write and change files in a working copy |
 | `tools/commands` | the tool that runs a shell command |
+| `tools/web` | the tool that searches the web |
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/calls` | sends what the tools of `tree` ask of the server |
 | `tools/surroundings` | what the tools of an agent work on |
@@ -201,6 +222,8 @@ The modules lie in six folders.
 | `turns/turn` | works through one turn of an agent |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
+| `turns/web` | searches the web for an agent in one turn |
+| `web/search` | makes the request for a search and reads its results |
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
