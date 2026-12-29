@@ -2,7 +2,8 @@
 
 Written 2026-12-29. This file is the design of the third slice of
 agent-xt. The design was confirmed for this slice on 2026-12-29.
-The slice is not built. The second slice is described in
+The slice is built. A run of it against a real model has not been
+made yet. The second slice is described in
 [SECOND_SLICE.md](SECOND_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -395,7 +396,11 @@ The dispatcher may spawn the engineer.
 - A command can leave a process behind that runs on after the
   command ended. It lives until the container is removed.
 - A command whose agent was stopped runs on in the container until
-  its time limit or until the copy is closed.
+  its time limit or until the copy is closed. With one worker alone
+  nobody closes the copy before the command ends.
+- The web interface writes out hidden characters in the arguments of
+  a call and in the reason of the judge. The result of a tool is
+  shown as it came.
 - A repository that reaches the network only through a proxy gets no
   network in a container.
 - A container with a network probably reaches the local network of

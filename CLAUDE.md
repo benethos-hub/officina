@@ -21,6 +21,13 @@ others, ask the level above and can be stopped. Their types and the
 workflows are files in the folder `config`. The client package holds
 the Python client of the HTTP API.
 
+The third slice is designed in
+[docs/THIRD_SLICE.md](docs/THIRD_SLICE.md) and built. An agent
+changes files in a working copy of a repository and runs commands in
+a container. A command passes fixed rules, a judging model and a
+person. The work comes back as a branch. A run of it against a real
+model has not been made yet.
+
 ## Golden rules
 
 1. **English in the repo.** Code, comments, docstrings, documentation
@@ -99,6 +106,8 @@ of the user interface and the command line.
   runtime on the machine that runs them.
 - The folder `trial-repository` holds a script that makes a small
   repository. Tests and runs of agents that change files use it.
+- The folder `config` holds the agent types, the workflows and the
+  checks for commands, each as a file.
 - The web interface has checks of its own, run in `packages/ui`:
   `npm run lint`, `npm run typecheck`, `npm run test`,
   `npm run build` and `npm run types:check`.
@@ -266,5 +275,4 @@ The design in docs/FIRST_SLICE.md beyond its first section holds for
 the first slice. It is not a decision for the project. The same holds
 for docs/SECOND_SLICE.md and the second slice.
 docs/THIRD_SLICE.md beyond its first section is the design of the
-third slice. It is not built, and it is not a decision for the
-project either.
+third slice. It is not a decision for the project either.
