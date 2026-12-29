@@ -1284,7 +1284,9 @@
       "CopyKeptData": {
         "properties": {
           "folder": {
-            "$ref": "#/components/schemas/Text"
+            "type": "string",
+            "maxLength": 200,
+            "title": "Folder"
           }
         },
         "additionalProperties": false,

@@ -262,7 +262,7 @@ async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
 
 
 def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
-    trial_repository: Path, copies: Path
+    trial_repository: Path, copies: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     copy = WorkingCopy(owner=uuid4(), origin=None)
     task = CloseCopy(id=uuid4(), run_id=uuid4(), working_copy=copy)
@@ -276,7 +276,9 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     (kept,) = copies.iterdir()
     assert closed.branch is None
     assert closed.kept is not None
-    assert closed.kept.folder.text == str(kept)
+    assert closed.kept.folder == kept.name
+    # The whole path stands in the log alone.
+    assert str(kept) in caplog.text
     assert (kept / "new.txt").read_text() == "words"
 
 

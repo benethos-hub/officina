@@ -152,7 +152,7 @@ class CopyClosed(Message):
     owner: UUID
     # Missing when nothing was changed or the work could not be stored.
     branch: BranchStoredData | None
-    # The folder of a copy that could not be closed. It stays where it is.
+    # What stays of a copy that could not be closed.
     kept: CopyKeptData | None
 
 

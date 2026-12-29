@@ -43,7 +43,8 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   out a task to close its copy. A worker stores the work as a branch in the same
   way and removes the copy. A copy is closed after the copies made from it.
 - A worker tries three times to close a copy. After that the work stays in its
-  folder. An event of the agent names the folder.
+  folder. An event of the agent names the folder, and
+  the log of the worker gives its whole path.
 
 ## Commands
 

@@ -10,7 +10,6 @@ import pytest
 from agent_xt_common.messaging.events import BranchStoredData, CopyKeptData
 from agent_xt_common.messaging.tree import Accepted
 from agent_xt_common.messaging.turns import CloseCopy, CopyClosed, Task, WorkingCopy
-from agent_xt_common.texts import cut_text
 from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -96,7 +95,7 @@ async def test_a_copy_that_stays_in_its_folder_shows_in_the_events(
 ) -> None:
     await runs.stop(family.run_id)
     await _new(tasks, to_close)
-    kept = CopyKeptData(folder=cut_text("copies/one"))
+    kept = CopyKeptData(folder="one.closing")
     closed = CopyClosed(task=to_close[0].id, owner=family.root, branch=None, kept=kept)
     for _ in range(2):
         await closing.closed(closed)

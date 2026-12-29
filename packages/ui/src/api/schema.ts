@@ -591,7 +591,8 @@ export interface components {
          * @description Where the working copy of an agent stays that could not be closed.
          */
         CopyKeptData: {
-            folder: components["schemas"]["Text"];
+            /** Folder */
+            folder: string;
         };
         /**
          * Event

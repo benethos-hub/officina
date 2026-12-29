@@ -116,8 +116,11 @@ function describe(
         title: "The working copy could not be closed",
         body: (
           <>
-            <p>The work stays in this folder on the machine of the worker:</p>
-            <Block text={event.data.folder} />
+            <p>
+              The work stays on the machine of the worker, in the folder for working
+              copies, under this name:
+            </p>
+            <pre>{event.data.folder}</pre>
           </>
         ),
       };

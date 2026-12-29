@@ -233,8 +233,8 @@ const each: [string, Event, string[]][] = [
   ],
   [
     "copy_kept",
-    { ...frame(1), kind: "copy_kept", data: { folder: text("copies/one") } },
-    ["could not be closed", "copies/one"],
+    { ...frame(1), kind: "copy_kept", data: { folder: "one.closing" } },
+    ["could not be closed", "one.closing"],
   ],
   ["model_requested", requested(1), ["Request 1", "Waiting for the answer."]],
   [
