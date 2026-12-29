@@ -555,6 +555,11 @@ documentation calls each of them a filter, not a security boundary.
   built that way already. The thread then only knows the branches
   of its tasks. **Open:** at which of them the next task starts,
   and whether the lasting branch of a thread stays as one choice.
+  Open as well is what a thread does once its branch was merged or
+  removed. Today the system does not learn of a merge. A thread
+  goes on at its branch, and when the branch is gone its next run
+  fails and holds the line. A person then closes the thread and
+  opens a new one.
 - **Direction, 2026-12-29.** An agent can talk to a Git remote. Not
   every agent does. Which types do is open. The type that changes
   code is the first that comes to mind. It then has to be more
