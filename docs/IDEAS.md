@@ -340,6 +340,16 @@ attacks.
 - **Idea.** A worker on a machine without a container runtime runs
   commands through the sandbox of the operating system. This is a
   passing idea and part of no plan.
+- **Idea.** The container for commands gets one image for each kind
+  of project, with the tools of that kind and its packages already
+  inside. Which kinds there are and who builds the images is still
+  to be explored.
+- **Idea.** A container that has to load packages may reach
+  outside. How far it may reach is open.
+- **Idea.** The worker gives a container a store of packages that
+  were loaded before, so that a new container does not load them
+  all again. The design of the third slice gives a container one
+  folder from outside. Such a store would be a second one.
 - **Open.** How a worker without a container is secured beyond that.
 - **Open.** Who gets which token and for how long. MCP servers, Git and
   the gateway all need one.
@@ -717,3 +727,7 @@ Read on 2026-12-28.
 12. The strategy for compacting the session of an agent in detail: at
     which share of the context it starts, what is kept and what goes
     into the memory before (section 16).
+13. How the tools and the packages of a project get into the
+    container for commands: an image for each kind of project,
+    access to the network, a store of loaded packages, or several
+    of these (section 9).
