@@ -178,6 +178,48 @@ avoids both.
 - Whether the gate is a part of the worker or a container of its
   own is for the trial at the start of the build.
 
+### What a trial showed
+
+A trial of 2026-12-29 ran a gate of about 200 lines against the Git
+server of the tests, once as a part of a program on the machine and
+once as a container. No code of the product was changed.
+
+- A clone and a push work through the gate, which adds the
+  credential. The container of the agent holds none.
+- The branches of a push stand at its front, before the content.
+  The gate can refuse before it has passed anything on. Refused in
+  the trial: the branch that a project starts from, a branch that
+  is not allowed, a tag, and a push of two branches of which one is
+  not allowed.
+- The plain way to refuse is to read the push to its end and to
+  answer in the protocol of Git. Git then prints that the remote
+  rejected the branch, with the reason. A refusal as an HTTP error
+  prints a misleading line. A refusal before the push is read
+  fails for a large push.
+- A push of 64 MB passed in 3.9 seconds. The gate held 25 MB of
+  memory.
+- The gate reads from the answer of the remote which branches were
+  taken.
+- A container on a network without a way out still reaches the
+  machine at the address of that network. With the gate as a part
+  of the worker this address has to exist. Every program of the
+  machine that listens on all addresses is then open to the
+  commands of an agent.
+- With the gate as a container the network can be made without an
+  address of the machine. The container of the agent then reached
+  the gate and nothing else.
+- The price of a gate as a container is one more container for
+  each agent with a remote, an image for it and half a second at
+  its start. The worker hands it the credential through its
+  standard input.
+- The text that a remote prints after a push holds the address of
+  the remote. That text reaches the agent.
+
+Not tried: a forced push, the removal of a branch, an address with
+TLS, a fetch of a large repository and a signed push. A forced push
+looks like any other push in what the gate reads. The gate cannot
+tell the two apart without a question to the remote.
+
 ## 7. What a type of agent gets
 
 - A type says whether it works with the remote, in a field of its
@@ -314,7 +356,7 @@ differently.
 ## 13. Open points
 
 1. Whether the gate is a part of the worker or a container of its
-   own.
+   own. The trial in section 6 speaks for a container of its own.
 2. Whether a type that only fetches gets a credential of its own
    that cannot write.
 3. How a project says which names its branches get, and whether
