@@ -46,6 +46,8 @@ Decided on 2026-12-29:
   a person. Not every agent gets a copy or a branch of its own.
   Agents can share one, and some have none.
 - For now agents get no token for Git and push nothing.
+- Where results that are not code are stored is a setting. The
+  first two places are a disk and the server.
 - For now the image for commands does not get the tools of many
   languages.
 
@@ -65,18 +67,22 @@ several runs. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
   it, with changes that are not committed.
 - A working copy starts at what is checked out in that folder. Its
   branch is named after the run and the agent.
+- A run leaves two things: the answer of its first agent and, when
+  an agent changed files, a branch. Nothing stores a file that
+  belongs to no repository, such as a document or a table.
 
 ## 3. What the slice does
 
 The server gets two levels above a run. Runs that belong together
 build on each other.
 
-1. A person enters a project at the server. A project names a
-   repository.
+1. A person enters a project at the server. A project can name a
+   repository. It does not have to.
 2. A person opens a thread in a project. A thread is a line of runs
-   towards one aim. It has a branch of its own in the repository.
-3. A person gives a thread a task. The task becomes a run. Its
-   agents read and change the state that the run before it left.
+   towards one aim. It is not bound to Git.
+3. A person gives a thread a task. The task becomes a run. It
+   builds on what the run before it left. Where the project has a
+   repository, its agents read and change the files of that state.
 4. The run gets what the runs before it were asked and what they
    answered.
 5. A person can give a thread several tasks at once. They run one
@@ -104,8 +110,11 @@ larger goal into tasks and hands them over together.
 
 ## 5. Projects
 
-- A project has a name, a description and the name of a repository.
-  The name of the project is unique at the server.
+- A project has a name and a description. The name is unique at
+  the server.
+- A project can name one repository. A project without one is
+  possible. Its threads pass on text alone, and its agents get no
+  tool for files.
 - The name of a repository is one word. It is no path. The server
   never learns where a repository lies.
 - A worker is started with a folder of repositories. A folder below
@@ -125,6 +134,9 @@ larger goal into tasks and hands them over together.
 
 - A thread belongs to one project. It has a title and a state, open
   or closed.
+- What holds a thread together is its record: what its runs were
+  asked and what they answered. A branch comes on top where a run
+  changes files of a repository.
 - A thread holds runs in a fixed order. A run of a thread is entered
   with its task and the type of its first agent, as a run is today.
 - A closed thread takes no new run. Its runs and its branch stay.
@@ -143,16 +155,20 @@ larger goal into tasks and hands them over together.
 
 ### The branch of a thread
 
-- A thread has one branch in the repository of its project. Its name
-  holds the name of the project and a short form of the thread.
-- The branch is made when the first run of the thread has left work.
-  It starts at the branch that the project names.
+- A thread gets a branch only when its project has a repository and
+  a run of the thread changed files there. A thread whose runs
+  only read or answer has none.
+- The name of the branch holds the name of the project and a short
+  form of the thread. The branch starts at the branch that the
+  project names.
 - After a run the branch points to the work of that run. So a person
   finds the state of a thread under one name.
 - A person can commit on the branch between two runs. The next run
   starts from there.
 
 ## 7. What a run of a thread works on
+
+This section holds for a project with a repository.
 
 ### Where it starts
 
@@ -254,6 +270,8 @@ larger goal into tasks and hands them over together.
   since every worker takes every task.
 - A person who rewrites the branch of a thread keeps the next run
   from moving it forward. The work of that run then lies beside it.
+- A thread passes on text and a branch. A file that belongs to no
+  repository is not passed on, since nothing stores one yet.
 - A thread cannot be removed, and a project cannot either.
 
 ## 11. Choices of this design
@@ -263,8 +281,9 @@ differently.
 
 1. The level between project and run is called a thread. The word
    session is left to the context of one agent.
-2. The state of a thread is its branch in the repository. No working
-   copy lives longer than its agent. The other way is one copy that
+2. A thread is held together by its record. Where files of a
+   repository change, its state is a branch there. No working copy
+   lives longer than its agent. The other way is one copy that
    lives as long as the thread.
 3. A thread has one branch with a lasting name, beside the branches
    of the runs.
@@ -277,8 +296,8 @@ differently.
 7. A run that failed holds the line until a person decides.
 8. The record of a thread is built without a model and cut by
    length.
-9. A project names its repository by one word, and a worker finds it
-   below one folder.
+9. A project names at most one repository, by one word, and a
+   worker finds it below one folder.
 10. A run without a project stays possible.
 11. A thread and a project cannot be removed in this slice.
 
@@ -293,3 +312,6 @@ These are settled before the slice is built.
 3. Whether a thread gets a branch with a lasting name.
 4. Whether a run without a project stays possible.
 5. How long the record of a thread may be.
+6. Whether results that are files outside a repository belong to
+   this slice: where a thread keeps them, how an agent makes one
+   and how the next run gets them.
