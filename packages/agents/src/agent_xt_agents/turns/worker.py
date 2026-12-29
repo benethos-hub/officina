@@ -35,8 +35,10 @@ from agent_xt_common.messaging.turns import (
     Task,
 )
 
-# How often a task is reported as in progress before the briefing is there.
-_FIRST_INTERVAL = 3.0
+# How often a task is reported as in progress when no briefing says how long it
+# may be silent. The server allows one second at the least. A task that is given to
+# a second worker is worked on twice at the same time.
+_SHORT_INTERVAL = 0.3
 # How long to wait after a failure before the next task is asked for.
 _AFTER_FAILURE = 1.0
 # How long a worker that is stopped waits for the server to end its turn.
@@ -122,7 +124,7 @@ class Worker:
     async def _work(self, taken: TakenTask, begin: BeginTurn) -> None:
         agent_id = begin.task.agent_id
         try:
-            async with _in_progress(taken, _FIRST_INTERVAL):
+            async with _in_progress(taken, _SHORT_INTERVAL):
                 briefing = await self._connection.begin_turn(begin)
             if isinstance(briefing, NothingToDo):
                 _log.info("Agent %s needs no turn any more.", agent_id)
@@ -145,7 +147,7 @@ class Worker:
     async def _close(self, taken: TakenTask, task: CloseCopy) -> None:
         owner = task.working_copy.owner
         try:
-            async with _in_progress(taken, _FIRST_INTERVAL):
+            async with _in_progress(taken, _SHORT_INTERVAL):
                 closed = await close_copy(self._copies, task, taken.attempt)
                 await self._connection.copy_closed(closed)
             await taken.confirm()
