@@ -213,8 +213,16 @@ Decided 2026-12-28, unless a section names another date.
   client package into the agents package. The move is part of the
   work on handing out tasks.
 - The model gateway refuses requests once a spending limit is
-  reached. The limit is about 30 euros.
+  reached. The limit is about 30 euros. It is there so that a
+  test caught in an endless loop does not spend the balance of
+  the account.
 - Runs against a real provider use the cheapest Claude model.
+- The modules of a package are grouped into folders by subject.
+  A package gets a folder named `shared` for what at least two of
+  its folders use: settings, errors, forms of data and helper
+  functions. What one folder uses stays in that folder. A package
+  of one module stays as it is. The package that all share gets
+  no such folder.
 
 ## Not decided
 

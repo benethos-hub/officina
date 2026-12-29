@@ -238,6 +238,12 @@ models is a small part of its own.
   it and take it over.
 - **Idea.** Each running agent has an inbox that it reads between two
   steps. A message enters its context before the next model request.
+- **Idea.** A message to an agent can ask for a notice. The sender
+  then gets one notice when the receiver is next idle. It does not
+  have to ask again.
+- **Idea.** An agent hands a longer request to a background task
+  and works on. The result reaches it when the task ends. In the
+  second slice a wait ends the turn instead.
 - **Idea.** A paused agent stops at the next step. Its state is saved,
   and it goes on at a command. A whole subtree can be paused.
 - **Idea.** Taking over means that a person continues the run, in the
@@ -432,7 +438,9 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
 - **Decided.** The gateway follows the long-term support line of
   LiteLLM, not its newest release.
 - **Decided 2026-12-29.** The model gateway refuses requests once a
-  spending limit is reached. The limit is about 30 euros.
+  spending limit is reached. The limit is about 30 euros. It is
+  there so that a test caught in an endless loop does not spend
+  the balance of the account.
 - **Decided 2026-12-29.** Runs against a real provider use the
   cheapest Claude model.
 - **Decided.** Embedding models are used where they help.
@@ -517,6 +525,12 @@ is enough.
 - **Decided 2026-12-29.** The client package is the Python client of
   the HTTP API of the server. It holds nothing else. The worker's
   side of the connection over NATS is part of the agents package.
+- **Decided 2026-12-29.** The modules of a package are grouped into
+  folders by subject. A package gets a folder named `shared` for
+  what at least two of its folders use: settings, errors, forms of
+  data and helper functions. What one folder uses stays in that
+  folder. A package of one module stays as it is. The package that
+  all share gets no such folder.
 - **Idea.** The agents do not depend on the server package. They reach
   the server through one folder of their own package alone, so they
   run on another machine without a change.
