@@ -3,9 +3,10 @@ import { useState } from "react";
 import type { NewProject } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
-import { Area, Check, Form, Input } from "../blocks/Form";
+import { Area, Check, Form, Input, Select } from "../blocks/Form";
 import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { projectAddress } from "./address";
+import { ON_PLACES, PLACES } from "./filePlace";
 import { startsAt } from "./startsAt";
 import { useSending } from "./sending";
 
@@ -18,9 +19,11 @@ const EMPTY = {
   start_branch: "",
   remote: "",
   lasting_branches: false,
+  files_at: "server",
 };
 
 type Fields = typeof EMPTY;
+type Ticked = "lasting_branches" | "makes_repository";
 
 /** Leave out what the form does not ask for. The server fills in the rest. */
 function projectOf(fields: Fields): NewProject {
@@ -40,6 +43,8 @@ function projectOf(fields: Fields): NewProject {
     if (fields.start_branch !== "") project.start_branch = fields.start_branch;
     if (fields.remote !== "") project.remote = fields.remote.trim();
   }
+  // The server keeps the files itself unless it is told otherwise.
+  if (fields.files_at === "disk") project.files_at = "disk";
   return project;
 }
 
@@ -55,7 +60,7 @@ export function EnterProject() {
     });
   }
 
-  function text(name: Exclude<keyof Fields, "lasting_branches" | "makes_repository">) {
+  function text(name: Exclude<keyof Fields, Ticked>) {
     return {
       value: fields[name],
       change(value: string) {
@@ -130,6 +135,12 @@ export function EnterProject() {
           change={(lasting) => {
             setFields({ ...fields, lasting_branches: lasting });
           }}
+        />
+        <Select
+          label="The files of the project lie"
+          {...text("files_at")}
+          choices={PLACES}
+          hint={`${ON_PLACES} The place can change while the project has no files.`}
         />
         <Buttons>
           <Button look="main" type="submit" disabled={sending || fields.name === ""}>

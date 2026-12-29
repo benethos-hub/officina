@@ -8,6 +8,7 @@ import { Page, Section, Sheet } from "../blocks/Page";
 import { changeProject, MAX_INSTRUCTIONS, useProject } from "../live/projects";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
+import { FilesCard } from "./FilesCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
@@ -27,7 +28,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <Instructions key={project.instructions} project={project} />
           <CoordinatorCard project={project} />
           <RepositoryCard project={project} />
-          {/* The cards for the files of the project come here. */}
+          <FilesCard project={project} />
           <ArchiveCard project={project} />
         </Section>
       </Sheet>

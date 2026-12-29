@@ -283,6 +283,30 @@ test("a thread is opened and its page opens", async () => {
   expect(window.location.hash).toBe("#/threads/count-cars");
 });
 
+test("a new project can keep its files on a disk of the workers", async () => {
+  await open("#/overview/new");
+  fill("Name", "parking");
+  const place = page().getByLabelText<HTMLSelectElement>("The files of the project lie");
+  expect(place.value).toBe("server");
+  expect(page().getByText(/can change while the project has no files/)).toBeTruthy();
+  fill("The files of the project lie", "disk");
+  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
+  await press("Enter the project");
+  expect(server.sent).toEqual([
+    {
+      method: "POST",
+      path: "/api/projects",
+      body: {
+        name: "parking",
+        description: "",
+        instructions: "",
+        lasting_branches: false,
+        files_at: "disk",
+      },
+    },
+  ]);
+});
+
 test("the form for a thread can be put away, and an archived project has none", async () => {
   giveProject();
   await open("#/projects/parking/threads");
