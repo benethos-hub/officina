@@ -49,7 +49,7 @@ The bar is narrow in a small window, and a person can change its width.
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
-| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders that its agents read, the place of its files and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the next task, a message to the agent at work |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked |
@@ -71,6 +71,15 @@ then.
 The card of the folders names the folders at the workers that the agents of a project
 read. The server knows the names alone. `views/folderNames.ts` holds the rule for a
 name as the server has it, and the card checks the names before it sends them.
+
+The card of the links names pages that the agents of a project may read, each under a
+name. An agent is told the names and never the addresses. A mark at a link lets its
+address lead inside the network of the worker. `views/linkRule.ts` holds the rule for
+a link as the server has it. The card shows an address as text and makes no link of
+it.
+
+When the server refuses a field, the form names the field and gives the reason of the
+server.
 
 ## The files of a project
 
