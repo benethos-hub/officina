@@ -579,6 +579,12 @@ documentation calls each of them a filter, not a security boundary.
   and no credential, and all agents of a run see the same commit.
   Today the copy for reading holds the files without their
   history. An agent that reads with Git would need the history.
+- **Open, found 2026-12-29.** A worker that lacks the repository of
+  a project takes a task of that project and fails it. The task is
+  not left for a worker that has the repository. With workers on
+  several machines that is the wrong answer. A Git server beside
+  the server, from which every worker fetches, would take the
+  question away.
 - **Idea, 2026-12-29.** A reviewer spawns further agents, one for
   each package of points or each angle, such as bugs, security
   and the structure of the code. It could follow a skill for
