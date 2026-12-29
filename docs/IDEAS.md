@@ -993,6 +993,16 @@ Accepted as a direction, not decided in detail.
   of output or of time for one request. None is set.
   - The page also shows for each agent the size of the context
     window of its model and how much of it is used.
+  - **Built 2026-12-29.** A worker reads an answer while it
+    arrives and sends a sign: the phase, the seconds since the
+    request and an estimate of the tokens so far. A sign holds no
+    text of the answer or of the thinking. It is not stored. The
+    pages show it, and for each agent the tokens of its last
+    request against the window of its model. The judge of
+    commands and the model of the search send no signs. In one
+    real run with the small model the signs came every three
+    seconds and the phases changed. One request thought for 175
+    seconds and 39,680 tokens. Nothing limits that.
   - **Found in a look on 2026-12-29**, with the stored steps of
     that run, the code of the framework and small requests to the
     small model. Nothing was changed.
