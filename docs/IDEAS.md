@@ -980,6 +980,10 @@ Accepted as a direction, not decided in detail.
   thinking among them. The agents do not use that yet. What
   another provider reports is not looked at. Open too is a limit
   of output or of time for one request. None is set.
+  - The page also shows for each agent the size of the context
+    window of its model and how much of it is used. Where the
+    size comes from for a model behind the gateway is not looked
+    at.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until
