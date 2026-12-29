@@ -129,6 +129,7 @@ BRIEFING = Briefing(
     project_id=uuid4(),
     instructions="Write English.",
     record="Run 1 read a.txt.",
+    thread_branch="agent-xt/parking/count-cars",
     last_step=3,
     last_seq=9,
     confirm_within=30,

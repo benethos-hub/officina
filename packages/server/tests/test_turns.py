@@ -66,6 +66,7 @@ async def test_the_first_turn_brings_a_briefing(
         project_id=None,
         instructions=None,
         record=None,
+        thread_branch=None,
         last_step=0,
         last_seq=0,
         confirm_within=30,

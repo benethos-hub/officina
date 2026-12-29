@@ -119,6 +119,13 @@ def _instructions(briefing: Briefing) -> str:
         parts.append(f"This holds in the whole project:\n\n{briefing.instructions}")
     if briefing.console is not None:
         parts += _for_console(briefing.console)
+    if briefing.thread_branch is not None:
+        parts.append(
+            f"The branch of this thread is {briefing.thread_branch}. The system puts"
+            " finished work there by itself. Nobody has to create a branch or switch to"
+            " one for that. Name this branch, and no other one, when you say where the"
+            " work of the thread is, also in a task for another agent."
+        )
     if briefing.workflow is not None:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
     if briefing.spawns:

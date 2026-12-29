@@ -70,7 +70,8 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   `agent-xt/`, the name of the project and the short form of the thread. The worker
   moves it to the work of a run, forward only. It stays where it is when it holds a
   commit that the work does not, and when it is checked out somewhere. The work then
-  lies in its own branch, and an event says so.
+  lies in its own branch, and an event says so. Every agent of the run is told the
+  name of this branch, so that it makes none of its own.
 - An agent that changed nothing leaves no branch.
 - Work that cannot be stored stays in its folder, whose name then ends with
   `.closing`. The log of the worker says so.

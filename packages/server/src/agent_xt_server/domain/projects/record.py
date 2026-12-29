@@ -26,24 +26,29 @@ async def record_for(data: Transaction, run: Run) -> str | None:
     earlier = await data.runs.earlier(run.thread_id, run.place)
     if thread is None or not earlier:
         return None
-    return write_record(thread.title, earlier)
+    return write_record(thread.title, earlier, thread.branch)
 
 
-def write_record(title: str, earlier: list[EarlierRun]) -> str:
+def write_record(
+    title: str, earlier: list[EarlierRun], branch: str | None = None
+) -> str:
     """Write the record. The oldest runs are left out when it is too long.
 
     ``earlier`` holds at least one run, in their order. The newest one fits.
+    ``branch`` holds the work of the runs before, when it has a lasting name.
     """
     parts = [_part(one) for one in earlier]
     left_out = 0
-    while len(record := _joined(title, left_out, parts)) > MAX_RECORD:
+    about = f"The thread has the title: {title}"
+    if branch is not None:
+        about += f"\nThe work of its runs lies in the branch {branch}."
+    while len(record := _joined(about, left_out, parts)) > MAX_RECORD:
         del parts[0]
         left_out += 1
     return record
 
 
-def _joined(title: str, left_out: int, parts: list[str]) -> str:
-    about = f"The thread has the title: {title}"
+def _joined(about: str, left_out: int, parts: list[str]) -> str:
     if left_out:
         runs = "run is" if left_out == 1 else f"{left_out} runs are"
         about += f"\nThe record was too long. The oldest {runs} left out."

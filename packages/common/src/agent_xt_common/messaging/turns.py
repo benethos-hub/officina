@@ -169,6 +169,9 @@ class Briefing(Message):
     # What the earlier runs of the thread were asked and answered. The first agent
     # of a run gets it.
     record: Annotated[BoundedText, Field(max_length=MAX_RECORD)] | None
+    # The branch with a lasting name that gets the work of the run, when its thread
+    # has one.
+    thread_branch: BranchName | None
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count

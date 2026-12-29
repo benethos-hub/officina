@@ -47,6 +47,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         "project_id": None,
         "instructions": None,
         "record": None,
+        "thread_branch": None,
         "messages": (),
         "last_step": 0,
         "last_seq": 0,
@@ -358,6 +359,18 @@ async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
     agent = build_agent(_briefing("read_file", console=told), FunctionModel(answer))
     around = replace(_around(tmp_path), papers=("plan.md",))
     assert (await agent.run("Go.", deps=around)).output == "success failed"
+
+
+@pytest.mark.parametrize("branch", ["agent-xt/parking/count-cars", None])
+async def test_an_agent_hears_where_the_work_of_its_thread_goes(
+    branch: str | None, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse([TextPart(str(info.instructions))])
+
+    agent = build_agent(_briefing(thread_branch=branch), FunctionModel(answer))
+    instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)
+    assert (f"The branch of this thread is {branch}." in instructions) == bool(branch)
 
 
 @pytest.mark.parametrize(

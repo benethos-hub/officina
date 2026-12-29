@@ -82,6 +82,7 @@ async def _call(commands: Commands | None, *lines: str) -> list[str]:
     briefing = Briefing.model_construct(
         type=kind,
         instructions=None,
+        thread_branch=None,
         spawns=(),
         workflows=(),
         workflow=None,

@@ -15,6 +15,7 @@ from agent_xt_common.messaging.events import (
     ThreadBranchData,
 )
 from agent_xt_common.messaging.turns import (
+    Briefing,
     CloseCopy,
     CopyClosed,
     RemoveReadingCopy,
@@ -192,6 +193,14 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
     assert (await threads.one(thread)).branch is None
     assert await start_of(second) == "one"
     family = await work(second)
+    # Every agent of the run learns where the work goes.
+    await family.spawn("a")
+    (child,) = await family.children()
+    for agent in (family.root, child):
+        briefing = await family.begin(agent)
+        assert isinstance(briefing, Briefing)
+        assert briefing.thread_branch == lasting
+        assert lasting not in (briefing.record or "")
     beside, moved = [
         ThreadBranchData(branch=lasting, outcome=outcome)
         for outcome in ("beside", "moved")
@@ -201,6 +210,11 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
     await family.finish(family.root)
     assert (await threads.one(thread)).branch == lasting
     assert await start_of(third) == lasting
+    family = await work(third)
+    briefing = await family.begin(family.root)
+    assert isinstance(briefing, Briefing)
+    assert briefing.record is not None
+    assert f"The work of its runs lies in the branch {lasting}.\n" in briefing.record
     # Without the setting the thread goes on from the branches of its runs.
     await projects.change(project.id, lasting_branches=False)
     async with database.transaction() as data:

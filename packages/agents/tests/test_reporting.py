@@ -99,6 +99,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         project_id=None,
         instructions=None,
         record=None,
+        thread_branch=None,
         last_step=0,
         last_seq=0,
         confirm_within=30,

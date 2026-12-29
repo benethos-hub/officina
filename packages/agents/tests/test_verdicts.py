@@ -141,6 +141,7 @@ class Turns:
             project_id=None,
             instructions=None,
             record=None,
+            thread_branch=None,
             messages=(),
             max_requests=50,
             spawns=(),

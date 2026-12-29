@@ -31,6 +31,7 @@ from agent_xt_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.briefing import console_briefing
+from agent_xt_server.domain.copies import source_of
 from agent_xt_server.domain.projects.record import record_for
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
@@ -195,6 +196,7 @@ class Turns:
     async def _briefing(self, data: Transaction, run: Run, agent: Agent) -> Briefing:
         project = await data.projects.of_run(run.id)
         is_first = agent.parent_id is None
+        source = await source_of(data, run.id)
         return Briefing.model_validate(
             {
                 "turn": agent.turn,
@@ -204,6 +206,7 @@ class Turns:
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
                 "record": await record_for(data, run) if is_first else None,
+                "thread_branch": source and source.thread_branch,
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,

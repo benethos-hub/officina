@@ -91,6 +91,7 @@ class Server:
             project_id=None,
             instructions=None,
             record=None,
+            thread_branch=None,
             last_step=len(self.steps),
             last_seq=len(self.events),
             confirm_within=30,
