@@ -110,9 +110,6 @@ async def _run(
     surroundings: Surroundings,
     reporter: Reporter,
 ) -> Output:
-    if conversation.waits and briefing.results is None:
-        # A worker was lost before it could say that the agent waits.
-        return DeferredToolRequests(calls=conversation.open_calls)
     before = list(conversation.messages)
     surroundings.tree.step = conversation.last_response
     results = await _results_for(conversation, briefing.results, reporter)

@@ -79,15 +79,6 @@ class Conversation:
         return [one for one in calls if one.tool_call_id not in returned]
 
     @property
-    def waits(self) -> bool:
-        """Whether every call that is still open waits for another agent.
-
-        The other results of an answer are stored together, before the agent
-        waits. So a call that is open after them is one that waits.
-        """
-        return bool(self._requests_at_the_end() and self.open_calls)
-
-    @property
     def result(self) -> str | None:
         """The text of the last answer, when the agent has finished with it."""
         last = self.messages[-1] if self.messages else None
