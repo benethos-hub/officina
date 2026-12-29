@@ -730,6 +730,51 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /** AgentReminded */
+        AgentReminded: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent_reminded";
+            data: components["schemas"]["AgentRemindedData"];
+        };
+        /** AgentRemindedData */
+        AgentRemindedData: {
+            text: components["schemas"]["Text"];
+        };
         /** AgentStarted */
         AgentStarted: {
             /** Position */
@@ -1121,7 +1166,7 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
          * Failure
          * @description Why the first agent of a run failed.

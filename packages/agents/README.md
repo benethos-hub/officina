@@ -66,6 +66,9 @@ An agent reads and saves the files of its project with tools. The README of the 
   nothing from the folder `.git`. A file that holds the credential for the remote as it
   is, is refused. One that hides it, such as a packed file, is not recognized.
 - A worker that does not reach the files of a project says so to the agent.
+- An agent that would leave a file behind is reminded once before it ends. An event of
+  the run holds what it was told. When a worker is lost between the stored step and its
+  report, this event is missing, as that of a message of a person is.
 
 ## The files of a project on a disk
 

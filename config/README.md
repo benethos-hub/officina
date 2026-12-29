@@ -220,7 +220,7 @@ with them when its type names these tools:
 - An agent with a workplace of its own and the tool `save_result` can leave files behind.
   It is reminded once before it ends: of the files in `temp` when it saved nothing, and
   of files that are too large for a commit. Whether it then saves one is its choice. The
-  reminder costs one more request to the model.
+  reminder costs one more request to the model, and the timeline shows it.
 
 ### The folders of a project
 

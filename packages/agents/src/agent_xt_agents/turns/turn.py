@@ -44,13 +44,15 @@ from agent_xt_agents.turns.reporting import (
     waits,
     written,
 )
-from agent_xt_agents.turns.results import reminder
+from agent_xt_agents.turns.results import reminder, reminder_in, was_reminded
 from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,
     AgentFinishedData,
+    AgentReminded,
+    AgentRemindedData,
     AgentStarted,
     AgentStartedData,
     AgentWaits,
@@ -260,7 +262,10 @@ async def _next_request(
     request: ModelRequest, conversation: Conversation, reporter: Reporter
 ) -> ModelRequest:
     """Store the next request with what persons wrote, and return it."""
+    text = None if was_reminded(conversation.messages) else reminder_in(request)
     request, taken = await conversation.add_next_request(request)
+    if text is not None:
+        await reporter.add(AgentReminded, AgentRemindedData(text=cut_text(text)))
     for message in taken:
         await reporter.add(MessageTaken, written(message))
     return request

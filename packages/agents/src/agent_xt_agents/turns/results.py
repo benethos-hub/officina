@@ -44,7 +44,7 @@ def reminder(
     kind = briefing.type
     if kind.workplace != "own" or "save_result" not in kind.tools:
         return None
-    if not isinstance(works_in, Parts) or _was_told(messages):
+    if not isinstance(works_in, Parts) or was_reminded(messages):
         return None
     answers = sum(isinstance(one, ModelResponse) for one in messages)
     if answers + _ROOM_FOR_REQUESTS > briefing.max_requests:
@@ -74,13 +74,18 @@ def reminder(
     return "\n".join([_BEGIN, *lines, _END])
 
 
-def _was_told(messages: list[ModelMessage]) -> bool:
-    return any(
-        isinstance(part, UserPromptPart) and str(part.content).startswith(_BEGIN)
-        for message in messages
-        if isinstance(message, ModelRequest)
-        for part in message.parts
-    )
+def reminder_in(message: ModelMessage) -> str | None:
+    """Return the reminder that a request holds, or ``None``."""
+    if not isinstance(message, ModelRequest):
+        return None
+    for part in message.parts:
+        if isinstance(part, UserPromptPart) and str(part.content).startswith(_BEGIN):
+            return str(part.content)
+    return None
+
+
+def was_reminded(messages: list[ModelMessage]) -> bool:
+    return any(reminder_in(one) is not None for one in messages)
 
 
 def _calls(

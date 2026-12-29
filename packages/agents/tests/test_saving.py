@@ -108,6 +108,15 @@ async def test_a_saved_file_reaches_the_next_run(
     assert [len(prompts) for prompts in agent.prompts] == [1, 1, 2]
     assert "- temp: notes.md" in agent.prompts[2][1]
     assert third["answer"] == "Answer 2"
+    # The timeline says why the model is asked once more.
+    for place_of_run, reminded in ((0, 0), (1, 0), (2, 1)):
+        kinds = [one["kind"] for one in await line.events(place_of_run)]
+        assert kinds.count("agent_reminded") == reminded
+    events = await line.events(2)
+    (at,) = [i for i, one in enumerate(events) if one["kind"] == "agent_reminded"]
+    assert events[at]["data"]["text"] == {"text": agent.prompts[2][1], "cut": False}
+    kinds = [one["kind"] for one in events[at - 1 : at + 2]]
+    assert kinds == ["model_responded", "agent_reminded", "model_requested"]
     on_disk = [one.name for one in (tmp_path / "files").rglob("*.csv")]
     assert on_disk == (["fees.csv"] if place == "disk" else [])
     project = (await api.get("/api/projects")).json()[0]["id"]

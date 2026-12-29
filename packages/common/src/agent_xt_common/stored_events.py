@@ -70,6 +70,10 @@ class MessageNotTaken(events.MessageNotTaken, _Stored):
     pass
 
 
+class AgentReminded(events.AgentReminded, _Stored):
+    pass
+
+
 class AgentWaits(events.AgentWaits, _Stored):
     pass
 
@@ -96,6 +100,7 @@ StoredEvent = (
     | CopyKept
     | MessageTaken
     | MessageNotTaken
+    | AgentReminded
     | AgentWaits
     | AgentFinished
     | AgentFailed
