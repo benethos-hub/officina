@@ -82,7 +82,9 @@ The slice has four parts. They are built in this order.
   agent need the decisions on security first.
 - MCP servers and skills in an agent type.
 - A memory that the agents of a tree share, and compacting.
-- Consultation of several models. One larger model can be asked.
+- Consultation as a part of its own, with opinions in a fixed form.
+  An adviser is an agent type, and several can be spawned side by
+  side.
 - Roles and a login at the API. Rights per worker in NATS.
 - A command line tool for people.
 - A message to a running agent other than the answer to its question.
@@ -231,9 +233,10 @@ its call.
 
 ### Questions
 
-- An agent with a question first asks a larger model with the tool
-  `ask_model`, when its type names one. The larger model has no tools
-  and sees only the question.
+- An agent with a question first asks a larger model. The larger
+  model is an agent type of its own, an adviser, with no tools. It
+  is spawned like any other child and sees only the question. So
+  its tokens and its answer stand in the tree.
 - A further question goes up with the tool `ask_above`. The agent
   waits. Its parent gets the question as the result of its call.
 - The parent answers with the tool `answer_agent`. The child gets a
@@ -271,7 +274,6 @@ An agent type:
 | `model` | the logical name of its model |
 | `tools` | the names of its tools |
 | `spawns` | the types it may spawn, or none |
-| `adviser` | the logical name of the larger model it may ask, or none |
 
 The body holds the instructions of the agent.
 
@@ -311,8 +313,7 @@ Subjects, each behind the prefix of the system:
 | `server.steps.add` | worker | one step |
 | `server.steps.read` | worker | the request for a page of steps |
 | `server.agents.spawn` | worker | the request to spawn a child |
-| `server.agents.ask` | worker | a question for the level above |
-| `server.agents.answer` | worker | the answer to a child |
+| `server.agents.message` | worker | a message to another agent: a question for the level above or the answer to a child |
 
 - There is one pool with the name `default`.
 - The request to open a run is gone. A run starts at the HTTP API.
@@ -389,3 +390,7 @@ and are open for the project.
 11. Limits for agents per run, depth and requests per turn.
 12. The events of the first slice are removed, not converted.
 13. The example set of types and its workflow.
+14. An adviser is an agent type, not a tool of its own.
+15. The tools to ask and to answer stay apart for the model. Below
+    them is one way for a message between two agents, with its
+    kind. The answer of a person takes the same way.
