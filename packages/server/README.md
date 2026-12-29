@@ -30,7 +30,8 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/projects` | enter a project, read the projects and change one, open a thread in it, enter runs in the line of a thread, and write the record of a thread | `runs` |
+| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it | `projects`, `runs`, `tree` |
+| `domain/projects` | enter a project, read the projects and change one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, and the news for open connections | none |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `projects`, `runs`, `tree` |

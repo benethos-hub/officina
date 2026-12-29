@@ -19,7 +19,7 @@ The text holds the instructions of the agent.
 | `name` | the name of the type |
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, and those for the threads of a project. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -48,6 +48,29 @@ It waits until all of them have ended, and goes on with their results. The
 settings of the server limit how many agents a run has, how deep its tree
 becomes and how many requests to a model one turn makes. When an agent ends,
 every agent below it that still works or waits is stopped.
+
+### The coordinator of a project
+
+Every project has a console, a thread in which one agent works that is called the
+coordinator. It has the type `coordinator`, unless the project names another one. The
+project can also name the logical name of its model. The agent works alone, whatever
+its type says: it spawns no agent, has no working copy and runs no command.
+
+These tools are for the coordinator. The server answers each of them at once.
+
+| Tool | What it does |
+|---|---|
+| `list_threads` | lists the threads of the project with their state |
+| `open_thread` | opens a thread and gives it its first task |
+| `add_task` | enters a task at the end of the line of a thread |
+| `read_thread` | returns the state of a thread, the record of its runs and its last answer |
+| `message_thread` | writes to the agent that is at work in a thread |
+| `answer_thread` | answers the question with which a thread waits |
+| `release_thread` | lets the line of a held thread go on |
+| `close_thread` | closes a thread |
+
+An agent that does not work in the console gets a refusal from the server when it uses
+one of them. A coordinator reaches the threads of its own project alone.
 
 ### An adviser with a larger model
 
