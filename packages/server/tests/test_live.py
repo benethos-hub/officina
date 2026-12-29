@@ -97,7 +97,9 @@ async def system(
 async def _receive(connection: ClientConnection, count: int) -> list[Any]:
     """Return the next messages, but for those about an agent."""
     messages: list[Any] = []
-    async with asyncio.timeout(5):
+    # One test stores 150 events, one after another, while it waits here. That takes
+    # over three seconds alone, and longer when other tests run at the same time.
+    async with asyncio.timeout(20):
         while len(messages) < count:
             message = json.loads(await connection.recv())
             if message.get("kind") != "agent_changed":
