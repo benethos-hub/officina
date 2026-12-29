@@ -328,6 +328,9 @@ attacks.
   configuration switches the stage of the person on and off.
 - **Decided 2026-12-29.** For now agents get no token for Git and push
   nothing.
+- **Idea.** A worker on a machine without a container runtime runs
+  commands through the sandbox of the operating system. This is a
+  passing idea and part of no plan.
 - **Open.** How a worker without a container is secured beyond that.
 - **Open.** Who gets which token and for how long. MCP servers, Git and
   the gateway all need one.
