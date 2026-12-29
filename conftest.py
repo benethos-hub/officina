@@ -7,19 +7,25 @@ how to set one up.
 
 from __future__ import annotations
 
+import base64
 import os
 import subprocess
 import sys
+import time
 from asyncio import AbstractEventLoop, SelectorEventLoop, new_event_loop
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 from uuid import uuid4
 
+import httpx
 import psycopg
 import pytest
 from psycopg import sql
+from pydantic import SecretStr
 
 ROOT = Path(__file__).resolve().parent
 
@@ -126,3 +132,130 @@ def image_for_commands() -> str:
     if not name:
         pytest.skip("AGENT_XT_CONTAINER_TESTS is not set, see containers/README.md")
     return name
+
+
+@dataclass(frozen=True)
+class GitServer:
+    """The Git server of the tests, as one user of it.
+
+    A password and a token are kept as ``SecretStr``, so that no message of a failed
+    test shows them.
+    """
+
+    address: str
+    user: str
+    password: SecretStr
+    # The repository that the set-up made, and the token that is limited to it.
+    repository: str
+    token: SecretStr
+
+    def ask(
+        self,
+        method: str,
+        path: str,
+        body: dict[str, Any] | None = None,
+        *,
+        token: SecretStr | None = None,
+    ) -> httpx.Response:
+        """Ask the API with a token, or with the password when none is given."""
+        # The settings of the machine for a proxy do not apply.
+        with httpx.Client(trust_env=False, timeout=30) as client:
+            return client.request(
+                method,
+                f"{self.address}/api/v1{path}",
+                json=body,
+                headers={"Authorization": self._credential(token or self.password)},
+            )
+
+    def get(self, method: str, path: str, *rest: Any, **more: Any) -> Any:
+        """Ask the API and return the content of an answer that is no refusal."""
+        answer = self.ask(method, path, *rest, **more)
+        if answer.is_error:
+            # The headers of the request hold a credential.
+            pytest.fail(f"{method} {path} gave {answer.status_code}.", pytrace=False)
+        return answer.json()
+
+    def new_repository(self) -> str:
+        """Make a private repository with a random name and return the name."""
+        name = f"t{uuid4().hex}"
+        self.get("POST", "/user/repos", {"name": name, "private": True})
+        return name
+
+    def new_token(self, repository: str) -> SecretStr:
+        """Make a token that reads and changes one repository alone."""
+        wanted = {
+            "name": f"t{uuid4().hex}",
+            "scopes": ["write:repository"],
+            "repositories": [{"owner": self.user, "name": repository}],
+        }
+        made = self.get("POST", f"/users/{self.user}/tokens", wanted)
+        return SecretStr(made["sha1"])
+
+    def remote(self, repository: str) -> str:
+        """The address of a repository for Git. It holds no credential."""
+        return f"{self.address}/{self.user}/{repository}.git"
+
+    def git(
+        self, folder: Path, *arguments: str, token: SecretStr
+    ) -> subprocess.CompletedProcess[str]:
+        """Run Git with a token and with no settings of this machine."""
+        environment = {
+            name: value
+            for name, value in os.environ.items()
+            if not name.startswith("GIT_")
+        }
+        # Git reads the token from its environment. A command line would show it.
+        environment |= {
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "http.extraHeader",
+            "GIT_CONFIG_VALUE_0": f"Authorization: {self._credential(token)}",
+        }
+        return subprocess.run(
+            ["git", *arguments],
+            cwd=folder,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+
+    def wait_for_branch(
+        self, repository: str, branch: str, *, seconds: float = 5
+    ) -> None:
+        """Wait until the API knows a branch that was pushed.
+
+        Git is done earlier. A request to merge the branch is refused until then.
+        """
+        path = f"/repos/{self.user}/{repository}/branches/{branch}"
+        end = time.monotonic() + seconds
+        while (status := self.ask("GET", path).status_code) != 200:
+            if status != 404:
+                pytest.fail(f"GET {path} gave {status}.", pytrace=False)
+            if time.monotonic() > end:
+                pytest.fail(
+                    f"The API did not know the branch {branch} of {repository} "
+                    f"after {seconds} seconds.",
+                    pytrace=False,
+                )
+            time.sleep(0.1)
+
+    def _credential(self, secret: SecretStr) -> str:
+        pair = f"{self.user}:{secret.get_secret_value()}"
+        return "Basic " + base64.b64encode(pair.encode()).decode()
+
+
+@pytest.fixture(scope="session")
+def git_server() -> GitServer:
+    """The Git server that a test can push to."""
+    values = _connection_file("AGENT_XT_GIT_SERVER_TESTS")
+    return GitServer(
+        address=values["GIT_SERVER_ADDRESS"],
+        user=values["GIT_SERVER_USER"],
+        password=SecretStr(values["GIT_SERVER_PASSWORD"]),
+        repository=values["GIT_SERVER_REPOSITORY"],
+        token=SecretStr(values["GIT_SERVER_TOKEN"]),
+    )

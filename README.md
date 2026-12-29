@@ -299,6 +299,9 @@ as said here.
   not measured. The [README of the
   gateway](containers/development/gateway/README.md) names the variables.
 
+The Git server for the tests is told to load nothing from other machines and not to
+look for a newer release. Its traffic was not measured.
+
 The switch for Pydantic AI holds for that command alone. Another
 program on the same machine that uses Pydantic AI still makes the
 request. Set `PYDANTIC_AI_NO_VERSION_CHECK=1` for the user account to
@@ -322,7 +325,9 @@ pages. This happens only when `AGENT_XT_WORKER_SEARCH_MODEL` is set.
 The [README of the agents](packages/agents/README.md) names the limits.
 
 A command of an agent reaches no network, unless its type has the field
-`network` with the value `true`. No type of the example has it.
+`network` with the value `true`. Of the types of the example `engineer` has it, so
+that it can add the packages of a project. Such a command can send the content of the
+working copy out.
 
 Installing with uv and npm reaches the registries of their packages. Building the
 image for commands reaches the registries of its base images and the package
@@ -344,10 +349,11 @@ turns each group on:
 |---|---|---|
 | `AGENT_XT_POSTGRES_TESTS` | PostgreSQL | [containers/test-database](containers/test-database/README.md) |
 | `AGENT_XT_NATS_TESTS` | NATS | [containers/test-nats-server](containers/test-nats-server/README.md) |
+| `AGENT_XT_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
 | `AGENT_XT_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
 
 The tests of a whole change in a repository and of a thread with several tasks need
-all three. The test of a coordinator that leads two threads needs the first two.
+PostgreSQL, NATS and the image. The test of a coordinator that leads two threads needs the first two.
 
 The web interface has checks of its own. They run in `packages/ui`:
 

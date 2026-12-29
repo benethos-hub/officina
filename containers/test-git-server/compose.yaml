@@ -1,0 +1,31 @@
+# Forgejo, a Git server with an API, for the tests. setup.sh starts it, down.sh
+# removes it.
+
+name: agent-xt-test-git-server
+
+services:
+  git-server:
+    image: codeberg.org/forgejo/forgejo:15.0.15-rootless@sha256:976f532ed1953db0464b45f7efacaf5a28da77b57cd2ce56fb5c00a4bc2d8507
+    environment:
+      # Without this the first page asks a person for the settings.
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__server__ROOT_URL: http://127.0.0.1:44300/
+      FORGEJO__server__DISABLE_SSH: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      # It loads nothing from other machines and asks nobody for a newer release.
+      # 0X2E stands for the dot in the name of the section.
+      FORGEJO__server__OFFLINE_MODE: "true"
+      FORGEJO__cron_0X2E_update_checker__ENABLED: "false"
+    ports:
+      - "127.0.0.1:44300:3000"
+    volumes:
+      - data:/var/lib/gitea
+    healthcheck:
+      test: ["CMD", "curl", "--silent", "--fail", "--output", "/dev/null", "http://127.0.0.1:3000/api/healthz"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  data:

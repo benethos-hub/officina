@@ -96,6 +96,16 @@ def test_both_nats_servers_give_the_same_rights() -> None:
     assert development == rights("test-nats-server")
 
 
+def test_the_git_server_is_pinned_and_asks_no_other_machine() -> None:
+    file = CONTAINERS / "test-git-server" / "compose.yaml"
+    server = _services(file)["git-server"]
+    assert "@sha256:" in server["image"]
+    environment = server["environment"]
+    assert environment["FORGEJO__service__DISABLE_REGISTRATION"] == "true"
+    assert environment["FORGEJO__server__OFFLINE_MODE"] == "true"
+    assert environment["FORGEJO__cron_0X2E_update_checker__ENABLED"] == "false"
+
+
 def test_the_gateway_limits_what_is_spent() -> None:
     folder = CONTAINERS / "development" / "gateway"
     config = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))

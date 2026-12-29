@@ -10,10 +10,11 @@ definition of an image, in folders laid out by purpose.
 | `commands` | the image in which the shell commands of an agent run |
 | `test-database` | PostgreSQL for the tests |
 | `test-nats-server` | NATS with JetStream for the tests |
+| `test-git-server` | Forgejo, a Git server, as the remote for trials and tests |
 
 - Every port is published on the loopback address only.
 - No password and no key stands in a versioned file. A script named
-  `setup.sh` creates the passwords in a folder named `secrets` beside it.
+  `setup.sh` creates the passwords and tokens in a folder named `secrets` beside it.
   Git ignores that folder. A key of a provider is entered there by hand.
 
 Containers run with Docker Compose first. Kubernetes comes later.
