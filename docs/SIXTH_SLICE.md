@@ -53,6 +53,8 @@ Decided on 2026-12-29:
   tables and charts.
 - An agent can search the web. A provisional tool for it is built
   first. How the search works in the end is open.
+- Text and small files of a project belong in a repository. Large
+  files that are no text belong in the files of the project.
 
 No decision names the files of a project or folders and links as
 context. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
@@ -145,6 +147,24 @@ The place is a setting of the project. There are two places.
   not their content. So the web interface shows the list and cannot
   hand a file out or take one in. A person works with the folder
   itself.
+
+### A repository and the files side by side
+
+- The two places have different uses. A repository holds the work
+  that goes on: text and small files, under version control, handed
+  from agent to agent and from run to run as commits. The files of
+  a project hold large files that are no text, results that a
+  person takes out, and papers that a person puts in.
+- A project that names no repository can ask for one that the
+  system makes. A worker makes it in its folder of repositories
+  when the first run of the project begins, with one empty commit.
+  From then on it is a repository as every other.
+- A project can still have no repository at all. Its agents then
+  have a workplace without a working copy.
+- In a repository that the system made, a file above 10 megabytes
+  is not committed. The agent is told so and saves it to the
+  files of the project. A repository that a person brought has no
+  such limit unless the project sets one.
 
 ## 6. The workplace of an agent
 
@@ -475,6 +495,9 @@ differently.
 14. An agent that works at the place of its parent shares the part
     for work in between.
 15. A path without a place lies in the repository.
+16. A repository that the system makes is an option of a project
+    and not the rule.
+17. The limit of 10 megabytes for a file in such a repository.
 
 ## 14. Open points
 
@@ -490,14 +513,6 @@ differently.
 6. Whether an agent that works at the place of its parent gets
    parts of its own for work in between and for memory.
 7. Whether work in between is to reach the next run of a thread.
-8. Whether a project without a repository gets a local repository
-   that the system makes. Its results would be files under version
-   control, and a run would hand them on as commits. That could
-   take the place of the disk as a place for files. The server
-   holds no repository, so it could not hand such a file out.
-   Large files that are no text speak against it as the only
-   place. Git keeps every version of such a file whole, and two
-   threads that change the same one cannot be joined. In this
-   system every copy of an agent holds the whole history, and work
-   that travels into a container lies in its folder for temporary
-   files, which holds 256 megabytes.
+8. Whether the web interface is to show the files of a repository.
+   The server holds no repository, so today it shows a branch and a
+   commit and no content.

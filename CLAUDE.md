@@ -291,6 +291,8 @@ Decided 2026-12-28, unless a section names another date.
 - An agent can search the web. A provisional tool for it is built
   first. How the search works in the end is open.
 - Skills follow the format of Agent Skills.
+- Text and small files of a project belong in a repository. Large
+  files that are no text belong in the files of the project.
 
 ## Not decided
 

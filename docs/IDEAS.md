@@ -505,6 +505,9 @@ documentation calls each of them a filter, not a security boundary.
   version control from the start, and what one agent or one run
   leaves reaches the next as a commit. This overlaps with the files
   of a project in the sixth slice.
+- **Decided 2026-12-29.** Text and small files of a project belong
+  in a repository. Large files that are no text belong in the files
+  of the project.
 - **Idea.** A project has a console of a coordinator. Everything in
   the project is started there. The coordinator opens threads and
   gives them their tasks.
