@@ -308,6 +308,8 @@ Decided 2026-12-28, unless a section names another date.
 - A Git server in a container is the remote for trials and tests.
   It does not settle which product stands beside the server
   later.
+- What a console carries from its earlier runs is summarized and
+  not cut. What matters goes into the memory before.
 
 ## Not decided
 

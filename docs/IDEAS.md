@@ -962,6 +962,15 @@ Accepted as a direction, not decided in detail.
   first, then the session is compacted. A skill could define what
   goes into the memory. Compacting starts by itself when the
   session reaches a set share of the context.
+  - **Decided 2026-12-29** for the console of a coordinator. What
+    it carries from its earlier runs is summarized and not cut.
+    What matters goes into the memory before. Section 15 of
+    [FIFTH_SLICE.md](FIFTH_SLICE.md) proposes how. Also listed in
+    CLAUDE.md.
+  - Compacting is not bound to one provider. It is a request to a
+    model for a summary that then stands in place of the older
+    messages. The installed version of the framework has a hook
+    for it. Read in its code on 2026-12-29, not tried.
 - **Plan mode.** Plan first, get the approval, then change.
 - **Undo.** Rewind files to an earlier step, and branch a run off from
   a step.

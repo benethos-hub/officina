@@ -14,6 +14,8 @@ it is a proposal for this slice. It is not a decision for the project.
 [Section 11](#11-choices-of-this-design) lists the choices that this
 design made on its own. [Section 13](#13-open-points) lists what is
 open.
+[Section 15](#15-the-conversation-of-a-console) proposes how a
+console carries its conversation from run to run. It is not built.
 
 **Contents**
 
@@ -31,6 +33,7 @@ open.
 - [12. What the trial found](#12-what-the-trial-found)
 - [13. Open points](#13-open-points)
 - [14. What the build and a real run showed](#14-what-the-build-and-a-real-run-showed)
+- [15. The conversation of a console](#15-the-conversation-of-a-console)
 
 ## 1. What is decided
 
@@ -291,6 +294,10 @@ circle. So the console has a limit of its own:
   thread gets the record of its thread. It has the same limit, and
   the oldest runs are left out first.
 - The record alone forgets. A console lives as long as its project.
+- The record cuts a long answer at its end. That lost a question of
+  the coordinator in the development system.
+  [Section 15](#15-the-conversation-of-a-console) proposes what
+  takes the place of the record.
 
 ### The files of the coordinator
 
@@ -468,3 +475,105 @@ the strong model and every other agent the cheapest one.
   branch of the thread was right. A second commit with the same
   content lay on another branch, and the answer named that one. A
   step after the slice tells an agent the branch of its thread.
+
+## 15. The conversation of a console
+
+Written 2026-12-29, after the slice was built. This section is a
+proposal and is not built. Once built, it takes the place of the
+record of the console in section 9.
+
+### What went wrong
+
+- The record of a console cuts each answer to 1,500 characters at
+  its end. It holds 6,000 characters in all, which is about three
+  earlier exchanges.
+- A coordinator puts its question to a person at the end of its
+  answer. In the development system an answer of 1,666 characters
+  lost its closing question that way. The next text of the person
+  was a short yes. The coordinator took it for an older offer from
+  one of its notes and opened a thread that nobody asked for.
+
+### Decided 2026-12-29
+
+- What a console carries from its earlier runs is summarized and
+  not cut. What matters goes into the memory before.
+
+### Settled for this design on 2026-12-29, for now
+
+- A run does not get the whole record of an earlier run. A summary
+  of it is enough.
+
+### The summary of a run
+
+- At its end a run of the console leaves a summary of itself beside
+  its answer. It says what was asked, what the coordinator did, what
+  it decided and what is open.
+- A question or an offer that the answer puts to a person stands in
+  the summary in its own words.
+- The coordinator writes the summary, because it knows what
+  mattered. That costs no request of its own.
+- A summary has a limit of 1,000 characters. The server cuts no
+  text. It refuses a longer summary, and the coordinator shortens
+  it.
+- When a run ends without a summary, its answer stands in for it,
+  whole.
+- Every run stays stored whole. A summary names its run. A tool
+  reads an earlier run of the console whole, for the case that a
+  summary is not enough.
+
+### What a run gets
+
+A run of the console gets these parts, in this order:
+
+1. The summary of the conversation. It holds the older runs, folded
+   into one text.
+2. The summaries of the newest runs, one for each run.
+3. The newest answer of the coordinator, whole. A person answers to
+   the words on the page, such as to the second point of a list. A
+   summary can drop exactly that.
+4. The list of its notes and the state of the threads, as today.
+
+### Folding
+
+- When the summaries of the runs pass 6,000 characters together, the
+  oldest are folded into the summary of the conversation.
+- The server enters a run of the console for it, when no text of a
+  person and no notice waits. The coordinator gets the summary of
+  the conversation and the summaries that leave.
+- It first writes what matters into its notes. Then it writes the
+  new summary of the conversation, with a limit of 4,000 characters.
+- Until that run ended, the next run gets every summary. Nothing is
+  left out in between.
+- The notes are the memory for now. With the seventh slice the
+  memory of the coordinator at the server takes their place.
+
+### The page
+
+- The page of the console shows the summary of each run, to open. A
+  person sees what the coordinator carries on.
+- A fold shows as one line, with the new summary of the
+  conversation to open.
+
+### Choices of this section
+
+1. The coordinator writes the summary of a run itself. No second
+   model does.
+2. The newest answer comes whole, beside the summaries.
+3. A fold is a run of its own that the server enters. The type of
+   the coordinator does it.
+4. The numbers: 1,000 characters for a run, 6,000 for the runs
+   together, 4,000 for the conversation.
+5. The server refuses a text that is too long and cuts none.
+
+### Open points of this section
+
+1. Whether a small model folds in place of the coordinator. A fold
+   by the strong model costs about as much as a run of the console.
+2. Whether a person can correct a summary.
+3. Whether the record of a work thread goes the same way. It is cut
+   in the same manner today.
+4. How this meets the shortening of the context inside one long
+   run. The installed version of the framework has a part that asks
+   for it at a share of the context window, and a hook that does it
+   with the way of a provider or with a model that summarizes.
+   Nothing of it was tried.
