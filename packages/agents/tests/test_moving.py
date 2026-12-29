@@ -5,14 +5,16 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
-from agent_xt_agents.copies.branches import move_branch
+from agent_xt_agents.copies.branches import move_branch, stored_commit
 from agent_xt_agents.copies.git import GitError, OnMachine
+from agent_xt_common.messaging.events import ThreadBranchData
 
 CommitFile = Callable[[Path, str, str], str]
-LASTING = "agent-xt/parking/count"
+LASTING = "agent-xt/parking_1/count_2"
 
 
 def _git(folder: Path, *arguments: str) -> str:
@@ -55,6 +57,15 @@ def test_a_branch_moves_forward_and_never_back(work: Path) -> None:
         assert _is_at(work) == _git(work, "rev-parse", "two")
 
 
+def test_the_longest_name_of_a_branch_is_given(work: Path) -> None:
+    longest = f"agent-xt/{'p' * 60}_{uuid4()}/{'c' * 60}_{uuid4()}"
+    repository = OnMachine(work)
+    for name in ("one", "two"):
+        moved = move_branch(repository, longest, name)
+        assert moved == ThreadBranchData(branch=longest, outcome="moved")
+        assert stored_commit(repository, longest) == _git(work, "rev-parse", name)
+
+
 def test_a_branch_that_holds_something_else_stays(
     work: Path, commit_file: CommitFile
 ) -> None:
@@ -76,7 +87,7 @@ def test_a_branch_that_is_checked_out_in_a_second_work_tree_stays(
 
 def test_a_name_that_git_cannot_give_leaves_no_branch(work: Path) -> None:
     # A branch cannot lie below another branch.
-    _git(work, "branch", "agent-xt/parking")
+    _git(work, "branch", LASTING.rpartition("/")[0])
     assert _moved(work, "one") is None
 
 

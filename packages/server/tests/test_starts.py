@@ -290,7 +290,7 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
 ) -> None:
     project = await projects.enter("parking", "Parking", lasting_branches=True)
     thread = (await threads.open(project.id, "Count cars", None)).id
-    lasting = "agent-xt/parking/count-cars"
+    lasting = f"agent-xt/parking_{project.id}/count-cars_{thread}"
 
     async def start_of(run_id: UUID) -> str | None:
         async with database.transaction() as data:
@@ -355,7 +355,8 @@ async def test_a_task_to_close_a_copy_moves_the_branch_only_for_new_work(
     to_close: list[CloseCopy],
     closing: Closing,
 ) -> None:
-    name = "agent-xt/parking/count"
+    project_id = (await threads.one(lasting)).project_id
+    name = f"agent-xt/parking_{project_id}/count_{lasting}"
     family = await work(await threads.enter(lasting, "a", "engineer"))
     if reported:
         in_use = ThreadBranchData(branch=name, outcome="in_use")

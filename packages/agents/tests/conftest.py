@@ -534,9 +534,11 @@ def api(whole_server: WholeServer) -> httpx.AsyncClient:
 class Line:
     """A thread in a project of its own, used through the API."""
 
-    def __init__(self, api: httpx.AsyncClient, thread_id: str) -> None:
+    def __init__(self, api: httpx.AsyncClient, project: str, thread_id: str) -> None:
         self._api = api
         self.url = f"/api/threads/{thread_id}"
+        # The one with a lasting name, when the project gives its threads one.
+        self.branch = f"agent-xt/{project}/count_{thread_id}"
 
     async def enter(self, task: str, kind: str = "dispatcher") -> str:
         return await entered(self._api, f"{self.url}/runs", task=task, type=kind)
@@ -577,7 +579,8 @@ def open_line(api: httpx.AsyncClient) -> Callable[..., Awaitable[Line]]:
         fields = {"notices": False} | project
         project_id = await entered(api, "/api/projects", **fields)
         path = f"/api/projects/{project_id}/threads"
-        return Line(api, await entered(api, path, title="Count"))
+        thread_id = await entered(api, path, title="Count")
+        return Line(api, f"{fields['name']}_{project_id}", thread_id)
 
     return open_line
 

@@ -32,10 +32,10 @@ from agent_xt_common.messaging.tree import CallResults
 from agent_xt_common.texts import (
     MAX_MESSAGE,
     MAX_NAMES,
+    AnyBranch,
     BoundedText,
     BranchName,
     GivenId,
-    Name,
     PageAddress,
     RemoteAddress,
     RepositoryName,
@@ -63,7 +63,7 @@ class Remote(Message):
 class RemoteState(Message):
     """What a branch of the remote pointed to when a worker fetched it."""
 
-    branch: Name
+    branch: AnyBranch
     commit: Commit
 
 
@@ -253,7 +253,7 @@ class StartFound(Message):
     agent_id: UUID
     turn: Number
     # Missing when no branch was named and none is checked out.
-    branch: Name | None
+    branch: AnyBranch | None
     commit: Commit
     # What it fetched before. Missing for a project without a remote.
     remote: RemoteState | None

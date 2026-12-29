@@ -2362,7 +2362,7 @@
           },
           "branch": {
             "type": "string",
-            "maxLength": 200,
+            "maxLength": 250,
             "title": "Branch"
           },
           "commit": {
@@ -2455,7 +2455,7 @@
         "properties": {
           "branch": {
             "type": "string",
-            "maxLength": 200,
+            "maxLength": 250,
             "title": "Branch"
           },
           "commit": {
@@ -3336,7 +3336,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 200,
+                "maxLength": 250,
                 "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"
               },
               {
@@ -3801,7 +3801,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 200,
+                "maxLength": 250,
                 "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"
               },
               {
@@ -4496,7 +4496,7 @@
         "properties": {
           "branch": {
             "type": "string",
-            "maxLength": 200,
+            "maxLength": 250,
             "title": "Branch"
           },
           "outcome": {

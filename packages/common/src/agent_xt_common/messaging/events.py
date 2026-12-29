@@ -23,6 +23,7 @@ from pydantic import (
 from agent_xt_common.messages import ContractError
 from agent_xt_common.texts import (
     MAX_NAMES,
+    AnyBranch,
     GivenId,
     Name,
     Names,
@@ -163,7 +164,7 @@ class WebSearchedData(_Part):
 class ThreadBranchData(_Part):
     """What became of the branch of a thread when an agent left its work."""
 
-    branch: Name
+    branch: AnyBranch
     # It points to the work now, or it stays where it was. Then it holds something
     # that the work does not, or it is checked out in the repository.
     outcome: Literal["moved", "beside", "in_use"]
@@ -172,7 +173,7 @@ class ThreadBranchData(_Part):
 class BranchStoredData(_Part):
     """Where the work of an agent in its working copy went."""
 
-    branch: Name
+    branch: AnyBranch
     commit: Commit
     # The owner of the working copy that took the branch. Without one it went
     # into the repository of the run.
@@ -185,7 +186,7 @@ class BranchPushedData(_Part):
     """A branch that a command of an agent pushed to the remote of the project."""
 
     call_id: GivenId
-    branch: Name
+    branch: AnyBranch
     commit: Commit
 
 
