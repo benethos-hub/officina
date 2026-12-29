@@ -11,6 +11,8 @@ it is a proposal for this slice. It is not a decision for the project.
 [Section 11](#11-choices-of-this-design) lists the choices that this
 design made on its own. [Section 12](#12-open-points) lists what has
 to be settled before the slice is built.
+[Section 13](#13-the-picture-beyond-this-slice) shows the larger
+picture that this slice is the base of.
 
 **Contents**
 
@@ -26,6 +28,7 @@ to be settled before the slice is built.
 - [10. Known limits](#10-known-limits)
 - [11. Choices of this design](#11-choices-of-this-design)
 - [12. Open points](#12-open-points)
+- [13. The picture beyond this slice](#13-the-picture-beyond-this-slice)
 
 ## 1. What is decided
 
@@ -87,7 +90,9 @@ build on each other.
    answered.
 5. A person can give a thread several tasks at once. They run one
    after another, without a person in between.
-6. The web interface shows the projects, the threads of a project
+6. A person sends a message to an agent that works. The agent
+   takes it up in the same run.
+7. The web interface shows the projects, the threads of a project
    and the runs of a thread in their order.
 
 This serves two uses. In the first a person gives one task after
@@ -120,6 +125,9 @@ larger goal into tasks and hands them over together.
 - A worker is started with a folder of repositories. A folder below
   it with the name that a project gives is the repository of that
   project.
+- A project can hold instructions. Every agent of a run in the
+  project gets them, behind the instructions of its type. Their
+  length has a limit.
 - A project can name a branch that its threads start from. Without
   one they start from what is checked out in the repository when the
   first run of a thread begins.
@@ -152,6 +160,20 @@ larger goal into tasks and hands them over together.
   person lets the line go on or takes the waiting runs out.
 - Several threads of one project run side by side. Each has a branch
   of its own.
+
+### A message to an agent that works
+
+- A person sends a message to an agent of a run that is not at
+  its end. The server stores it.
+- An agent that works gets the message before its next request to
+  the model. A request and a command that are under way are not
+  broken off.
+- An agent that waits begins a new turn for the message.
+- On the page of a thread the message goes to the first agent of
+  the run that works. On the page of a run a person picks the
+  agent.
+- An agent at its end takes no message. The task then belongs at
+  the end of the line.
 
 ### The branch of a thread
 
@@ -239,6 +261,7 @@ This section holds for a project with a repository.
   one out, let the line go on after a run that failed or was
   stopped.
 - The list of runs can be asked for one project.
+- Agents: send a message to one that is not at its end.
 
 ### The web interface
 
@@ -315,3 +338,53 @@ These are settled before the slice is built.
 6. Whether results that are files outside a repository belong to
    this slice: where a thread keeps them, how an agent makes one
    and how the next run gets them.
+7. Whether the instructions of a project and the message to an
+   agent that works belong to this slice.
+8. Whether the order in section 13 holds, and whether the console
+   of the coordinator comes before the place for files.
+
+## 13. The picture beyond this slice
+
+This slice is the base of a larger picture. The picture is a set of
+ideas from [IDEAS.md](IDEAS.md), section 10. Nothing of it is
+decided.
+
+### What a project holds in the end
+
+- Instructions for its agents, a memory and the skills its agents
+  may use.
+- A place for files: results and papers that belong to no
+  repository.
+- Context from outside: repositories, folders and links.
+- A console of a coordinator. Everything in the project can be
+  started there. The coordinator opens threads, gives them tasks and
+  gathers what they leave.
+- Threads. A thread works off its tasks. Each task is a run, and a
+  run is a tree of agents as today.
+
+### A possible order
+
+1. This slice: projects with instructions and a repository that is
+   optional, threads with a record and a line of runs, and a message
+   to an agent that works.
+2. The console of the coordinator: an agent with tools for threads,
+   and the notice that wakes it when a thread has ended.
+3. The place for files, and folders and links as context.
+4. The memory and the skills of a project.
+
+### Where the parts overlap
+
+These pairs do similar things. Each needs a border before it is
+built.
+
+1. The coordinator of a project and the dispatcher of a run both
+   pick work and hand it out.
+2. The record of a thread, the memory of a project and the points
+   that rise at the end of a run all carry knowledge forward.
+3. The instructions of a project, the instructions of an agent type
+   and a skill all tell an agent how to work.
+4. A place for files, a working copy and a repository all hold
+   files.
+5. The console is a conversation with an agent, and so is a thread.
+6. A question to the level above, a message to an agent that works
+   and the console are all ways in which a person and agents talk.
