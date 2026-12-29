@@ -49,6 +49,7 @@ the rest and says which of them are decided.
 | `containers` | the definitions of the images and the files for Docker Compose |
 | `docs` | the documentation |
 | `tests` | the tests that hold the layout of the repository |
+| `trial-repository` | a small repository, made by a script, for agents that change files |
 
 The cut of the packages is provisional and their names are placeholders.
 

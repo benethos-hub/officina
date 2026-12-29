@@ -1,12 +1,14 @@
-"""The servers that the tests of every package share.
+"""What the tests of every package share.
 
-A test that asks for a server is skipped when the variable that names it
-is not set. The folders under ``containers/`` say how to set one up.
+A test that asks for a server or for the image for commands is skipped when
+the variable that names it is not set. The folders under ``containers/`` say
+how to set one up.
 """
 
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from asyncio import AbstractEventLoop, SelectorEventLoop, new_event_loop
 from collections.abc import Callable, Iterator
@@ -105,3 +107,22 @@ def nats_server(nats_values: dict[str, str]) -> tuple[str, str]:
 def subject_prefix() -> str:
     """The first token of the subjects of one test."""
     return f"t{uuid4().hex}"
+
+
+@pytest.fixture
+def trial_repository(tmp_path: Path) -> Path:
+    """A small repository of its own, with one gap that a task can name."""
+    path = tmp_path / "trial-repository"
+    make = ROOT / "trial-repository" / "make.py"
+    author = ("--name", "Trial", "--address", "trial@example.org")
+    subprocess.run([sys.executable, make, path, *author], check=True)
+    return path
+
+
+@pytest.fixture(scope="session")
+def image_for_commands() -> str:
+    """The name of the image in which the commands of an agent run."""
+    name = os.environ.get("AGENT_XT_CONTAINER_TESTS")
+    if not name:
+        pytest.skip("AGENT_XT_CONTAINER_TESTS is not set, see containers/README.md")
+    return name
