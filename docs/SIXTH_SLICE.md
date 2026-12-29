@@ -194,6 +194,10 @@ work is done belongs to the agent and not to a repository.
   repository.
 - The folder for temporary files of the container stays as it is.
   It is for what a program puts there by itself.
+- A command can replace a part by a link that leads out of the
+  workplace, since the parts lie inside the mount. So the worker
+  looks at each part before its own tools use it and refuses a
+  link.
 - The copy of a repository lies one level deeper than today. The
   mount of the container and the folder in which commands begin
   change with it. What a branch holds does not change.
@@ -203,6 +207,12 @@ work is done belongs to the agent and not to a repository.
 - Today the type of an agent says where its agent works: in no
   working copy, in one of its own or in that of its parent. The
   setting keeps its three values and now speaks of the workplace.
+  Its name in the file of a type changes with it, from
+  `working_copy` to `workplace`. A file with the old name is
+  refused.
+- In a project without a repository a type with a workplace keeps
+  its tools for files and its commands. Whether a command there
+  has a network follows the type, as everywhere.
 - A workplace of its own holds `working-copy` when the project has
   a repository. In a project without one that part is missing.
 - An agent that works at the place of its parent shares the
@@ -304,6 +314,10 @@ work is done belongs to the agent and not to a repository.
   has no network.
 - A fetch has a limit of time and of size. A page is turned into
   plain text. A way on to another host is not followed.
+- An address inside the network of the worker is fetched only for
+  a link that a person marked as inside. The mark is off unless
+  set. Without it a public name that later points inside is
+  refused too.
 - What a link returns counts as information and is marked as text
   from outside.
 - The root README says under what reaches other machines that a
@@ -435,6 +449,13 @@ Known limits of the search:
 
 - Requests hand a file to the server, get one from it and list the
   files of a project. A file larger than one message goes in parts.
+- A trial of 2026-12-29 measured the ways. Parts of 500 kilobytes,
+  one request and reply after another in the form of every other
+  request, took about a quarter of a second for 20 megabytes each
+  way. The store for objects of the messaging was not faster on
+  the way down, and a worker would need wider rights for it. So
+  the parts go by request and reply and lie as rows in the
+  database.
 - In a project whose place is a disk the worker reports each file it
   saved, with name, size and origin.
 - A task names the place for files of its project and the folders
@@ -474,9 +495,12 @@ Known limits of the search:
   for that. A person can remove the file.
 - A link returns text from outside. An instruction in it can reach
   the agent. The mark as text from outside is a filter and no border.
-- A link to an address inside the network of the worker is fetched
-  as every other. A person entered it, so it is that person's
-  choice. An agent cannot enter one.
+- A link that a person marked as inside reaches an address inside
+  the network of the worker. That is the choice of that person. An
+  agent cannot enter a link and cannot set the mark.
+- A command that replaces a part of the workplace by a link at the
+  very moment a tool uses it is not caught. The same holds today
+  for a folder inside the copy.
 - A folder is read as a person left it, in the middle of a change as
   well.
 - In a project whose place is a disk, every worker needs the same
