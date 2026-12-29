@@ -175,11 +175,24 @@ class GitServer:
             pytest.fail(f"{method} {path} gave {answer.status_code}.", pytrace=False)
         return answer.json()
 
-    def new_repository(self) -> str:
-        """Make a private repository with a random name and return the name."""
+    @contextmanager
+    def new_repository(self) -> Iterator[str]:
+        """Make a private repository with a random name and remove it at the end.
+
+        It is removed by the name that was given to it here. Nothing looks for
+        repositories by a list or a pattern, so no other one can be hit.
+        """
         name = f"t{uuid4().hex}"
         self.get("POST", "/user/repos", {"name": name, "private": True})
-        return name
+        try:
+            yield name
+        finally:
+            gone = self.ask("DELETE", f"/repos/{self.user}/{name}")
+            if gone.is_error:
+                pytest.fail(
+                    f"The repository {name} was not removed: {gone.status_code}.",
+                    pytrace=False,
+                )
 
     def new_token(self, repository: str) -> SecretStr:
         """Make a token that reads and changes one repository alone."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,10 +31,14 @@ class Remote:
 
 
 @pytest.fixture
-def remote(git_server: Any, trial_repository: Path) -> Remote:
-    name, other = git_server.new_repository(), git_server.new_repository()
-    made = Remote(git_server, name, other, git_server.new_token(name), trial_repository)
-    (trial_repository / "notes.txt").write_text("A note.\n", encoding="utf-8")
+def remote(git_server: Any, trial_repository: Path) -> Iterator[Remote]:
+    with git_server.new_repository() as name, git_server.new_repository() as other:
+        token = git_server.new_token(name)
+        yield _with_a_branch(Remote(git_server, name, other, token, trial_repository))
+
+
+def _with_a_branch(made: Remote) -> Remote:
+    (made.folder / "notes.txt").write_text("A note.\n", encoding="utf-8")
     author = ("-c", "user.name=Trial", "-c", "user.email=trial@example.org")
     for step in (
         ("switch", "--create", "add-a-note"),
@@ -114,3 +119,21 @@ def test_no_message_about_the_server_shows_a_secret(git_server: Any) -> None:
     shown = f"{git_server!r} {failed.value!r}"
     secrets = (git_server.password, git_server.token)
     assert not any(one.get_secret_value() in shown for one in secrets)
+
+
+def test_a_repository_is_gone_when_its_test_has_ended(git_server: Any) -> None:
+    def status(name: str) -> int:
+        answer = git_server.ask("GET", f"/repos/{git_server.user}/{name}")
+        return int(answer.status_code)
+
+    def fails() -> None:
+        raise RuntimeError("A test fails.")
+
+    with git_server.new_repository() as stays:
+        with (
+            pytest.raises(RuntimeError, match=r"A test fails\."),
+            git_server.new_repository() as name,
+        ):
+            assert status(name) == 200
+            fails()
+        assert (status(name), status(stays)) == (404, 200)

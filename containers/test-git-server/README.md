@@ -33,7 +33,8 @@ uv run pytest --cov
 ```
 
 A test that needs the server is skipped when the variable is not set. Each test makes
-private repositories with random names. They stay until the set-up runs again.
+private repositories with random names and removes them at its end. The tokens that it
+makes stay until the set-up runs again. Each of them is limited to one repository.
 
 ## What a token can do
 
