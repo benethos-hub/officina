@@ -9,8 +9,9 @@ ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is the design for this slice. It is not a decision for the project.
 [Section 11](#11-choices-of-this-design) lists the choices that this
-design made on its own. [Section 12](#12-open-points) lists what has
-to be settled before the slice is built.
+design made on its own. [Section 12](#12-open-points) lists what is
+open. [Section 14](#14-what-the-trial-found) says what a trial
+found and what the design took from it.
 [Section 13](#13-the-picture-beyond-this-slice) shows the larger
 picture that this slice is the base of.
 
@@ -29,6 +30,7 @@ picture that this slice is the base of.
 - [11. Choices of this design](#11-choices-of-this-design)
 - [12. Open points](#12-open-points)
 - [13. The picture beyond this slice](#13-the-picture-beyond-this-slice)
+- [14. What the trial found](#14-what-the-trial-found)
 
 ## 1. What is decided
 
@@ -180,10 +182,21 @@ larger goal into tasks and hands them over together.
 - An agent that works gets the message before its next request to
   the model. A request and a command that are under way are not
   broken off.
-- An agent that waits begins a new turn for the message.
-- On the page of a thread the message goes to the first agent of
-  the run that works. On the page of a run a person picks the
-  agent.
+- An agent that waits for its children takes no text before their
+  results are there. A message for it waits and goes in together
+  with the results.
+- An agent that waits for an answer or a verdict of a person gets
+  the message together with that answer or verdict.
+- On the page of a thread the message goes to the agent that is at
+  work. That is the first agent, or the one found from it down
+  along the calls that wait. With several at work the person picks
+  one. On the page of a run a person picks the agent, and the page
+  says when that agent waits.
+- A message is handed over once. A stored step names the messages
+  in it, and the server marks them as taken in the same step.
+- A message that arrives when the agent has given its last answer
+  is not taken. An event says so, and the page offers it as the
+  next task of the thread.
 - An agent at its end takes no message. The task then belongs at
   the end of the line.
 
@@ -215,13 +228,18 @@ This section holds for a project with a repository.
 
 - A run of a thread starts at the branch of the thread. Before that
   branch exists, it starts at the branch that the project names.
+- In a project whose threads get no lasting branch, a run starts at
+  the branch that the last run of the thread stored.
+- A branch that is gone fails the run with a reason that a person
+  can read.
 - The worker reports the commit at which a run started. The server
   stores it with the run.
 
 ### Agents that only read
 
-- A run of a thread gets one copy for reading. It is a clone at the
-  start of the run. No agent changes it.
+- A run of a thread gets one copy for reading. It holds the files
+  at the start of the run, without their history. No agent changes
+  it.
 - An agent without a working copy reads this copy. It does not see
   the folder of a person and no change that is not committed there.
 - The copy for reading is removed when the run has ended. It gets no
@@ -238,7 +256,8 @@ This section holds for a project with a repository.
   work holds everything that the branch held before. Otherwise it
   stays where it is, and an event says that the work lies beside it.
 - A branch that is checked out in the repository of a person is not
-  moved. An event says so.
+  moved, also when it is checked out in a second work tree. An
+  event says so.
 - Two agents of one run that each leave a branch are such a case.
   The first one moves the branch of the thread. The second lies
   beside it. A person decides what happens with it.
@@ -250,8 +269,8 @@ This section holds for a project with a repository.
   each earlier run with its task, its state and the answer of its
   first agent.
 - The record has a limit of characters. When it is too long, the
-  oldest runs are left out first and long answers are cut. The record
-  says what was left out.
+  oldest runs are left out first, and long tasks and answers are
+  cut. The record says what was left out.
 - The record is marked as information. The agent types of the
   example get a sentence that the record is no instruction to
   them.
@@ -312,6 +331,11 @@ This section holds for a project with a repository.
   since every worker takes every task.
 - A person who rewrites the branch of a thread keeps the next run
   from moving it forward. The work of that run then lies beside it.
+- A message to an agent that waits for its children reaches it
+  only with their results.
+- A work tree of a person whose folder was deleted still holds its
+  branch. The branch of a thread is not moved then, until the
+  person tidies up.
 - A thread passes on text and a branch. A file that belongs to no
   repository is not passed on, since nothing stores one yet.
 - A thread cannot be removed, and a project cannot either.
@@ -344,7 +368,7 @@ differently.
 
 ## 12. Open points
 
-These are settled before the slice is built.
+These are open. The slice is built without them where it can be.
 
 1. Whether work can also go straight onto the branch that a project
    names, for a repository whose guidelines know no branches.
@@ -366,3 +390,31 @@ This slice is the base of a larger picture of a project.
 [PROJECT_LEVEL.md](PROJECT_LEVEL.md) draws that picture, proposes an
 order of four steps and says where the parts overlap. It is a
 proposal as well.
+
+## 14. What the trial found
+
+A trial without product code ran on 2026-12-29. These are its
+findings and what the design took from them.
+
+1. A message can be added to the next request of an agent that
+   works. It is stored as a step of its own, and a worker that is
+   lost after it loses nothing.
+2. An agent that waits for its children cannot take a text. The
+   framework refuses a text while calls have no result. Section 6
+   was changed for this: such a message waits for the results, and
+   the page of a thread sends to the agent that is at work.
+3. A clone can start at a branch and at a commit. A commit that no
+   branch holds any more is not in a clone.
+4. One step of Git in the source makes the branch of a thread, moves
+   it forward only and refuses a branch that is in use. Nothing has
+   changed after a refusal. Another step of Git moved a checked out
+   branch under the person and is not used.
+5. With the settings of the worker no hook and no program of the
+   source ran, neither at a clone nor at a move.
+6. A whole clone of the trial repository took 7 milliseconds. One of
+   a repository with 5,000 files took half a second.
+7. A clone that shares the objects of its source broke when the
+   source dropped a commit, and it holds the path of the source. The
+   copy for reading is a folder of files without history for this.
+8. Not tried: whether a small model follows a message that stands
+   behind the result of a tool.
