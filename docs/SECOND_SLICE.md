@@ -165,6 +165,10 @@ top layer.
   and the id of the call, and gives the first answer again.
 - A new turn can find a finished answer as the last step. The worker
   then reports the end and asks no model.
+- A worker that is stopped by a signal gives its task back at once.
+- A request of a worker that fails inside the server gets no answer.
+  The worker asks again for a limited time and then lets the task
+  go. An answer that refuses is for a request that is wrong.
 
 ### A server or NATS that restarts
 
@@ -328,7 +332,8 @@ New in the HTTP API:
 | `POST /api/runs/{id}/stop` | stops a run |
 | `POST /api/agents/{id}/answer` | answers the question of a root that waits |
 
-- The live connection of a run also tells that an agent changed.
+- The live connection of a run sends its agents once when it opens
+  and again after each change.
 - The web interface gets a field to start a run, the tree of a run,
   the events of one agent, the question of a waiting root with a field
   for the answer, and a button to stop.
@@ -353,6 +358,8 @@ New in the HTTP API:
 - The server does not check that a lead follows its workflow.
 - A child gives its parent a result that is cut to the limit of a text
   of an event.
+- A turn that a stopped worker gave back counts as lost. Three stops
+  in a row during the turns of one agent fail it.
 
 ## 12. Choices of this design
 
