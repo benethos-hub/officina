@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from uuid import UUID
 
-from agent_xt_server.data.database import Transaction
 from agent_xt_server.data.records import Agent
-from agent_xt_server.domain.states import is_at_end, stopped
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.runs.states import is_at_end, stopped
 
 
 async def stop_below(data: Transaction, agent: Agent) -> None:

@@ -14,7 +14,7 @@ from nats.js.client import JetStreamContext
 from agent_xt_common.messages import from_bytes
 from agent_xt_common.subjects import TASK_CONSUMER, tasks_stream
 from agent_xt_common.turns import Task
-from agent_xt_server.data.queue import TaskQueue
+from agent_xt_server.data.messaging.queue import TaskQueue
 
 Pull = JetStreamContext.PullSubscription
 

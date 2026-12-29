@@ -10,15 +10,15 @@ import pytest
 
 from agent_xt_common.events import Event
 from agent_xt_common.turns import BeginTurn, Task
-from agent_xt_server.domain.events import (
+from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
+from agent_xt_server.domain.turns.events import (
     EventRefusedError,
     Events,
     SeqTakenError,
     TurnOverError,
     UnknownAgentError,
 )
-from agent_xt_server.domain.reading import AgentState, RunState, StoredRuns
-from agent_xt_server.domain.turns import Turns
+from agent_xt_server.domain.turns.turns import Turns
 
 MakeEvent = Callable[..., Event]
 Start = Callable[..., Awaitable[Task]]

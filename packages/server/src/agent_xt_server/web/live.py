@@ -18,9 +18,9 @@ from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
 from agent_xt_common.api import AgentChanged
 from agent_xt_common.events import MAX_NUMBER
-from agent_xt_server.domain import reading
-from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.reading import Reader, UnknownRunError
+from agent_xt_server.domain.runs import reading
+from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
 from agent_xt_server.web.answers import agent_sent, event_sent, run_sent
 from agent_xt_server.web.origin import is_own_page
 

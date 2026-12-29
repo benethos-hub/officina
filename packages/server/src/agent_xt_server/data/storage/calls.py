@@ -9,7 +9,7 @@ from sqlalchemy import Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_server.data.records import StoredCall
-from agent_xt_server.data.tables import calls
+from agent_xt_server.data.storage.tables import calls
 
 
 class CallTable:

@@ -14,9 +14,9 @@ from agent_xt_common.events import ContractError
 from agent_xt_common.messages import Refused, from_bytes, to_bytes
 from agent_xt_common.tree import SendMessage, SpawnAgent
 from agent_xt_common.turns import AddStep, BeginTurn, ReadSteps
-from agent_xt_server.domain.messages import Messages
-from agent_xt_server.domain.tree import Tree
-from agent_xt_server.domain.turns import Turns
+from agent_xt_server.domain.tree.messages import Messages
+from agent_xt_server.domain.tree.tree import Tree
+from agent_xt_server.domain.turns.turns import Turns
 
 # Servers with the same group share the requests. One of them answers each.
 _GROUP = "server"

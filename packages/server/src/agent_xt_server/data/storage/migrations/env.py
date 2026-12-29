@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from alembic import context
 
-from agent_xt_server.data.tables import metadata
+from agent_xt_server.data.storage.tables import metadata
 
 context.configure(
     connection=context.config.attributes["connection"], target_metadata=metadata

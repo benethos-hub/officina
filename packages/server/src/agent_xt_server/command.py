@@ -10,10 +10,10 @@ from collections.abc import Sequence
 
 from pydantic import ValidationError
 
-from agent_xt_server.data.address import StorageError
-from agent_xt_server.data.connection import MessagingError
 from agent_xt_server.data.description_files import DescriptionError
-from agent_xt_server.data.revisions import upgrade
+from agent_xt_server.data.messaging.connection import MessagingError
+from agent_xt_server.data.storage.address import StorageError
+from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.service import serve
 from agent_xt_server.settings import Settings
 

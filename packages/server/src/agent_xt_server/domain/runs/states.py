@@ -1,4 +1,4 @@
-"""The rules for the state of an agent and of its run."""
+"""The state of an agent and of its run."""
 
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ from agent_xt_common.events import (
     ModelResponded,
 )
 from agent_xt_common.states import AgentState, RunState
-from agent_xt_server.data.records import Agent
+from agent_xt_server.data.records import Agent, Run
+from agent_xt_server.data.storage.database import Transaction
 
 # After so many turns in a row that began and never ended an agent fails.
 MAX_LOST_TURNS = 3
@@ -74,3 +75,14 @@ def state_of_run(root: Agent) -> RunState:
             return RunState.OPENED
         case _:
             return RunState.RUNNING
+
+
+async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> bool:
+    """Let a run follow its root agent. Return whether its state changed."""
+    if agent.parent_id is not None:
+        return False
+    state = state_of_run(agent)
+    if state == run.state:
+        return False
+    await data.runs.set_state(run.id, state)
+    return True

@@ -8,12 +8,12 @@ from uuid import UUID, uuid4
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.states import AgentState
 from agent_xt_common.tree import Accepted, NotAllowed, SpawnAgent
-from agent_xt_server.data.database import Database, Transaction
 from agent_xt_server.data.records import Agent, NewAgent, StoredCall
+from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.waiting import agent_at_work, is_known
+from agent_xt_server.domain.tree.waiting import agent_at_work, is_known
 
 
 @dataclass(frozen=True)

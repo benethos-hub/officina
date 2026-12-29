@@ -12,7 +12,7 @@ from contextlib import suppress
 from typing import Protocol
 
 from agent_xt_common.turns import Task
-from agent_xt_server.data.database import Database
+from agent_xt_server.data.storage.database import Database
 
 _PAGE = 100
 

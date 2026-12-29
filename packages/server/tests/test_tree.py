@@ -17,9 +17,9 @@ from agent_xt_common.tree import (
     SpawnAgent,
 )
 from agent_xt_common.turns import Briefing, NothingToDo
-from agent_xt_server.domain.messages import MessageRefusedError, Messages
-from agent_xt_server.domain.reading import AgentState, RunState, StoredRuns
-from agent_xt_server.domain.tree import Tree
+from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
+from agent_xt_server.domain.tree.messages import MessageRefusedError, Messages
+from agent_xt_server.domain.tree.tree import Tree
 
 
 def _texts(briefing: Briefing | NothingToDo) -> dict[str, tuple[str, str]]:

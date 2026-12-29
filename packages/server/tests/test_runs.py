@@ -6,11 +6,11 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_server.data.database import Database
 from agent_xt_server.data.records import NewAgent, RunState
+from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.reading import AgentState, StoredRuns, UnknownRunError
-from agent_xt_server.domain.runs import Runs
+from agent_xt_server.domain.runs.reading import AgentState, StoredRuns, UnknownRunError
+from agent_xt_server.domain.runs.runs import Runs
 
 
 async def test_a_started_run_has_one_agent_that_is_ready(

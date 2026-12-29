@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from agent_xt_common import api
-from agent_xt_server.domain import reading
+from agent_xt_server.domain.runs import reading
 
 
 def run_sent(run: reading.Run) -> api.Run:

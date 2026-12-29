@@ -22,7 +22,7 @@ from agent_xt_common.messages import from_bytes
 from agent_xt_common.subjects import TASK_CONSUMER, tasks_stream
 from agent_xt_common.turns import Task
 from agent_xt_server.command import main
-from agent_xt_server.data.database import Database
+from agent_xt_server.data.storage.database import Database
 from agent_xt_server.service import serve
 from agent_xt_server.settings import Settings
 

@@ -15,14 +15,14 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from agent_xt_common.events import Event
 from agent_xt_common.turns import BeginTurn, Task
-from agent_xt_server.data.database import Database
-from agent_xt_server.domain.events import Events
-from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.messages import Messages
-from agent_xt_server.domain.reading import Run, StoredEvent, StoredRuns
-from agent_xt_server.domain.runs import Runs
+from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.reading import Run, StoredEvent, StoredRuns
+from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.turns import Turns
+from agent_xt_server.domain.tree.messages import Messages
+from agent_xt_server.domain.turns.events import Events
+from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.web.app import create_app
 
 Working = Callable[..., Awaitable[UUID]]

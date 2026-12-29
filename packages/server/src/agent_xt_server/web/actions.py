@@ -8,13 +8,13 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from agent_xt_common.api import Answer, NewRun, Run
 from agent_xt_common.tree import Answer as AnswerToAgent
-from agent_xt_server.domain.messages import (
+from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
+from agent_xt_server.domain.runs.runs import Runs, UnknownTypeError
+from agent_xt_server.domain.tree.messages import (
     MessageRefusedError,
     Messages,
     UnknownReceiverError,
 )
-from agent_xt_server.domain.reading import Reader, UnknownRunError
-from agent_xt_server.domain.runs import Runs, UnknownTypeError
 from agent_xt_server.web.answers import run_sent
 from agent_xt_server.web.origin import refuse_other_sites
 

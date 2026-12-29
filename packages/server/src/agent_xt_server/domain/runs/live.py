@@ -13,7 +13,7 @@ from collections.abc import AsyncGenerator, Iterator
 from contextlib import contextmanager
 from uuid import UUID
 
-from agent_xt_server.domain.reading import Agent, Reader, Run, StoredEvent
+from agent_xt_server.domain.runs.reading import Agent, Reader, Run, StoredEvent
 
 # How many events a listener reads at a time.
 _PAGE = 100

@@ -20,7 +20,7 @@ from agent_xt_common.subjects import (
     tasks_stream,
 )
 from agent_xt_common.turns import Task
-from agent_xt_server.data.stream import DUPLICATE_WINDOW, create_when_missing
+from agent_xt_server.data.messaging.stream import DUPLICATE_WINDOW, create_when_missing
 
 
 class TaskQueue:

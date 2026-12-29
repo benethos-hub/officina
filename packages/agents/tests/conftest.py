@@ -33,7 +33,7 @@ from agent_xt_common.subjects import (
     tasks_stream,
 )
 from agent_xt_common.turns import Briefing
-from agent_xt_server.data.revisions import upgrade
+from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.service import serve
 from agent_xt_server.settings import Settings as ServerSettings
 

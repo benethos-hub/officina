@@ -7,8 +7,8 @@ from uuid import uuid4
 import pytest
 from nats.aio.client import Client
 
-from agent_xt_server.data.connection import MessagingError, connect
-from agent_xt_server.data.stream import create_stream, stream_name
+from agent_xt_server.data.messaging.connection import MessagingError, connect
+from agent_xt_server.data.messaging.stream import create_stream, stream_name
 
 
 def test_the_stream_is_named_after_a_prefix_of_its_own() -> None:

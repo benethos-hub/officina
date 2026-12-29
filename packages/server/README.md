@@ -21,9 +21,24 @@ it faces.
 
 - `web` and `intake` call `domain`, and `domain` calls `data`. Nothing
   calls upwards.
-- `intake` uses the parts of `data` that speak NATS directly.
+- `intake` uses the folder `data/messaging` directly and no other part of
+  `data`.
 - A decision that needs several writes opens one transaction of `data` and
   calls its reads and writes inside.
+
+Two layers have folders of their own. `web` and `intake` are flat.
+
+| Folder | What it holds | Which neighbours it may import |
+|---|---|---|
+| `domain/runs` | start and stop a run, read the runs, the rules of the states, and the news for open connections | none |
+| `domain/tree` | spawn an agent, pass on a question or an answer, and what an agent waits for | `runs` |
+| `domain/turns` | begin a turn, store its steps and take its events in | `runs`, `tree` |
+| `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
+| `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
+
+The modules beside these folders are for all of them: in `domain` the
+`catalog` of the types and workflows and the `tasks` for the workers, in `data`
+the `records` and the reading of the `description_files`.
 
 The test `tests/test_layers.py` holds these rules.
 

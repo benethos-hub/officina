@@ -9,15 +9,15 @@ import pytest
 
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.turns import AddStep, NothingToDo, Step, StepStored
-from agent_xt_server.domain.events import TurnOverError
-from agent_xt_server.domain.reading import (
+from agent_xt_server.domain.runs.reading import (
     AgentState,
     RunState,
     StoredRuns,
     UnknownRunError,
 )
-from agent_xt_server.domain.runs import Runs
-from agent_xt_server.domain.turns import Turns
+from agent_xt_server.domain.runs.runs import Runs
+from agent_xt_server.domain.turns.events import TurnOverError
+from agent_xt_server.domain.turns.turns import Turns
 
 STOPPED = AgentState.STOPPED
 
