@@ -80,9 +80,15 @@ Proposed border:
 
 - The coordinator says what is done and in which thread. The
   dispatcher says how one task is done.
-- The coordinator does no work on files and spawns no agent. Its
-  tools are for threads: open one, give it a task, read its state
-  and its record, send a message into it, close it.
+- The coordinator reads the papers that hold the concepts of the
+  project, and it keeps context files of its own. Every other
+  work it hands on in a general form. This is an idea and no
+  fixed rule.
+- The coordinator spawns no agent. Its tools are for threads: open
+  one, give it a task, read its state and its record, send a
+  message into it, close it.
+- The coordinator checks what a thread left and confirms it, or
+  has a person confirm it. This is an idea as well.
 - The dispatcher gets no tool for threads. A run does not reach
   into another run.
 - A person can do by hand everything that the coordinator does. The
@@ -108,9 +114,9 @@ Proposed border:
   to the other.
 - No agent writes into a record. The record follows from the runs.
 - A working agent does not write into the memory. An entry gets
-  there through the step that takes points in or drops them. Who
-  does that step is open: the coordinator, a role of its own or a
-  person.
+  there through the step that takes points in or drops them. The
+  idea so far: the coordinator or a role of its own does that
+  step, and a person takes part in it.
 - The next run of a thread reads the record of its thread. Every run
   of the project reads the memory.
 - The way up has three stretches. Inside a run the answer of a child
@@ -180,8 +186,10 @@ Proposed border:
 - The console is built as a thread of a special kind, with the
   coordinator as its first agent. It uses the record, the line and
   the message of a thread. So one part serves both uses.
-- The record of a console grows for as long as the project lives. A
-  way to shorten it is needed there first.
+- The record of a console grows for as long as the project lives.
+  The idea so far: it is shortened by the strategy for compacting
+  that holds for every agent. The coordinator may get a memory of
+  its own for what concerns the coordination.
 
 ## 9. The ways a person and agents talk
 
@@ -245,8 +253,11 @@ Proposed border:
 
 ## 13. What stays open
 
-1. Who takes points into the memory of a project or drops them.
+1. How a person takes part when points are taken into the memory
+   of a project.
 2. What a workplace is in a project without a repository.
-3. How the record of a console is shortened.
+3. What the strategy for compacting is. It is an open question of
+   the project as a whole.
 4. Which settings a project may narrow.
-5. Whether the order in section 2 holds.
+5. Which files the coordinator may read and which it may write.
+6. Whether the order in section 2 holds.

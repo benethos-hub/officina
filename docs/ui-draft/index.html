@@ -96,7 +96,8 @@ section.on { display: block; }
   border-top: 1px solid var(--line); }
 .rows > :first-child { border-top: 0; }
 .rows > a:hover { background: var(--hover); }
-.threads > * { grid-template-columns: minmax(0, 1fr) 130px 210px 110px; }
+.threads > * { grid-template-columns: minmax(0, 1fr) 110px 220px 84px; }
+.rows .chip, .rows .branch { justify-self: start; }
 .title { font-weight: 600; } .title + div { color: var(--faint); font-size: 12.5px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .tile:hover { border-color: var(--accent); }
@@ -143,6 +144,20 @@ details summary { cursor: pointer; color: var(--faint); font-size: 12.5px; }
 .ask { border-color: var(--wait); }
 .ask .bar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .ask input { flex: 1; min-width: 160px; }
+/* The console of a coordinator */
+.me { margin-left: auto; border-radius: 11px 11px 3px 11px; }
+.said { max-width: 86%; margin-bottom: 8px; }
+.said p { margin: 0 0 8px; }
+.act { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--soft);
+  padding: 5px 0; border-top: 1px dashed var(--line); }
+.act a { color: var(--accent); font-weight: 600; }
+.tag { font-size: 11px; border: 1px solid var(--line); border-radius: 5px; padding: 0 6px;
+  color: var(--faint); margin-left: 6px; white-space: nowrap; }
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 13px; }
+.list li { display: flex; gap: 8px; align-items: center; }
+.sendbar { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.sendbar input { flex: 1; }
+.hint { color: var(--faint); font-size: 12.5px; margin: 6px 2px 0; }
 @media (max-width: 980px) {
   body { grid-template-columns: 1fr; } .side { display: none; }
   .two, .three { grid-template-columns: 1fr; }
@@ -158,7 +173,8 @@ details summary { cursor: pointer; color: var(--faint); font-size: 12.5px; }
   <nav class="nav">
     <a href="#inbox" data-go="inbox">Waiting for you <span class="count">2</span></a>
     <a href="#projects" data-go="projects">Projects</a>
-    <a href="#thread" data-go="project" class="sub">parking-fees</a>
+    <a href="#project" data-go="project" class="sub">parking-fees</a>
+    <a href="#console" data-go="console" class="sub">&nbsp;&nbsp;Console</a>
     <a href="#projects" data-go="projects" class="sub">invoice-export</a>
     <a href="#loose" data-go="loose">Runs without a project</a>
     <h3>Working now</h3>
@@ -226,8 +242,9 @@ details summary { cursor: pointer; color: var(--faint); font-size: 12.5px; }
   <div class="head"><div class="grow"><h1>parking-fees</h1>
     <p class="lead">Fees and receipts of a car park. Repository <code class="branch">parking-fees</code>,
       threads start at <code class="branch">main</code>.</p></div>
+    <a class="btn" href="#console" data-go="console">Open console</a>
     <button class="btn main" type="button">New thread</button></div>
-  <div class="card rows threads">
+  <div class="grid two"><div class="card rows threads">
     <a href="#thread" data-go="thread"><div><div class="title">Receipt for a parking ticket</div>
       <div>2 runs, last one 12 minutes ago</div></div><span class="chip ok">up to date</span>
       <code class="branch">agent-xt/parking-fees/receipt</code><span class="meta">48k tokens</span></a>
@@ -237,6 +254,83 @@ details summary { cursor: pointer; color: var(--faint); font-size: 12.5px; }
     <a href="#thread" data-go="thread"><div><div class="title">Rounding of minutes</div>
       <div>Run 2 failed, 1 run held behind it</div></div><span class="chip bad">held</span>
       <code class="branch">agent-xt/parking-fees/rounding</code><span class="meta">21k tokens</span></a>
+  </div>
+  <div class="grid">
+    <div class="card pad"><h2 style="margin-bottom:8px">Instructions</h2>
+      <p class="answer" style="margin-top:0">Fees are in euros and cents. Do not change the
+        format of a receipt without asking. Tests run with unittest.</p>
+      <button class="btn" type="button">Edit</button>
+      <p class="hint">Every agent of this project gets them.</p></div>
+    <div class="card pad"><h2 style="margin-bottom:10px">Context</h2><ul class="list">
+      <li><span class="chip idle">repository</span> <code class="branch">parking-fees</code></li>
+      <li><span class="chip idle">folder</span> terms-of-the-car-park
+        <span class="tag">later step</span></li>
+      <li><span class="chip idle">link</span> price list of the city
+        <span class="tag">later step</span></li></ul></div>
+    <div class="card pad"><h2 style="margin-bottom:10px">Files
+      <span class="tag">later step</span></h2><ul class="list">
+      <li>takings-2026-11.xlsx <span class="meta">from Monthly report</span></li>
+      <li>project-plan.docx <span class="meta">from the console</span></li></ul></div>
+    <div class="card pad"><h2 style="margin-bottom:10px">Memory
+      <span class="tag">later step</span></h2>
+      <p class="meta">4 entries, 1 waits for you in the console.</p></div>
+  </div></div>
+</section>
+
+<!-- The console of a project -->
+<section id="console">
+  <div class="crumbs"><a href="#projects" data-go="projects">Projects</a> /
+    <a href="#project" data-go="project">parking-fees</a> / Console</div>
+  <div class="head"><div class="grow"><h1>Console</h1>
+    <p class="lead">Talk to the coordinator of parking-fees. It opens threads and hands out
+      the work.</p></div><span class="chip run">2 threads working</span></div>
+  <div class="grid two">
+    <div>
+      <div class="task me"><small>You, 09:58</small>We need weekend rates and a monthly
+        report of the takings. The report goes to the accountant as a table.</div>
+      <div class="card pad said">
+        <p>These are two aims that do not depend on each other. I split them into two
+          threads and let them work side by side.</p>
+        <div class="act"><span class="chip run">opened</span>
+          <a href="#run" data-go="run">Weekend rates</a> with 3 tasks in line</div>
+        <div class="act"><span class="chip run">opened</span>
+          <a href="#thread" data-go="thread">Monthly report</a> with 1 task</div>
+      </div>
+      <div class="task me"><small>You, 10:01</small>The flat rate is 6 euros, not 5.</div>
+      <div class="card pad said">
+        <p>The first run of Weekend rates is still working. I passed this on to it.</p>
+        <div class="act"><span class="chip idle">message</span> to the engineer of
+          <a href="#run" data-go="run">Weekend rates, run 1</a></div>
+      </div>
+      <div class="card pad said ask">
+        <p><b>Please confirm.</b> The thread Receipt for a parking ticket has ended. I checked
+          its result against the README: the function exists, the example matches the tests,
+          all 6 tests pass.</p>
+        <div class="bar"><button class="btn main" type="button">Confirm the result</button>
+          <button class="btn" type="button">Look at the thread</button>
+          <button class="btn danger" type="button">Send back</button></div>
+      </div>
+      <div class="card pad compose">
+        <textarea placeholder="Tell the coordinator what the project needs next."></textarea>
+        <div class="bar"><span class="meta">The coordinator hands work to threads. It changes
+          no file itself.</span><span style="flex:1"></span>
+          <button class="btn main" type="button">Send</button></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card pad"><h2 style="margin-bottom:10px">Threads of this project</h2>
+        <ul class="list">
+          <li><span class="chip run">running</span> Weekend rates</li>
+          <li><span class="chip run">running</span> Monthly report</li>
+          <li><span class="chip wait">confirm</span> Receipt for a parking ticket</li>
+          <li><span class="chip bad">held</span> Rounding of minutes</li></ul></div>
+      <div class="card pad ask"><h2 style="margin-bottom:8px">For the memory of the project
+        <span class="tag">later step</span></h2>
+        <p class="answer" style="margin-top:0">Fees are rounded up to full cents, as the
+          thread Rounding of minutes found in the terms of the car park.</p>
+        <div class="bar"><button class="btn main" type="button">Take in</button>
+          <button class="btn" type="button">Drop</button></div></div>
+    </div>
   </div>
 </section>
 
@@ -336,7 +430,11 @@ FAILED (failures=1)   exit code 1</pre></div></div>
           <div>The test for Sunday at midnight fails. I look at how the day is taken from the time.</div></div>
         <div class="event"><time>10:02:33</time><span class="who">engineer</span>
           <div><span class="chip run">asks the model</span> request 5</div></div>
+        <div class="sendbar"><input type="text" placeholder="Message to the engineer">
+          <button class="btn main" type="button">Send</button></div>
       </div>
+      <p class="hint">The agent takes a message up before its next request to the model.
+        A task for later belongs at the end of the line of the thread.</p>
     </div>
     <div class="grid">
       <div class="card pad"><h2 style="margin-bottom:10px">engineer</h2><dl>
