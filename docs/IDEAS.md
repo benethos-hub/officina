@@ -133,6 +133,7 @@ Roles collected so far:
   **Open:** which of the two.
 - **Idea.** An admin agent is a role that starts and ends containers
   and sets the conditions under which they run.
+  It gets tools of its own for that.
 - **Open.** The full list of roles, their names and the model of each.
 
 ## 4. Workflows
