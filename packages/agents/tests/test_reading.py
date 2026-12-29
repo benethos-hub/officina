@@ -43,6 +43,7 @@ def copies(trial_repository: Path, folder: Path) -> Copies:
             branch=None,
             commit=None,
             thread_branch=None,
+            remote=None,
         )
     )
 
@@ -140,6 +141,7 @@ def test_a_worker_without_a_folder_for_copies_says_so(
         branch=None,
         commit=_git(trial_repository, "rev-parse", "HEAD"),
         thread_branch=None,
+        remote=None,
     )
     repositories = Repositories(tmp_path, trial_repository.parent)
     with pytest.raises(CopyError, match="no folder for working copies"):

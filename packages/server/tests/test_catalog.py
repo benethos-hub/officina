@@ -179,11 +179,19 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
     (folder / "checks").mkdir()
     rules = ["allow: ['git status( .*)?']", "refuse: ['sudo .*']"]
     _write(folder, "careful.md", *CHECK, *rules, kind="checks")
-    _write(folder, "engineer.md", *ENGINEER, "network: true", "effort: high")
+    _write(
+        folder,
+        "engineer.md",
+        *ENGINEER,
+        "network: true",
+        "remote: true",
+        "effort: high",
+    )
     catalog = read_catalog(folder)
     engineer = catalog.type("engineer")
     assert engineer is not None
     assert (engineer.working_copy, engineer.network) == ("own", True)
+    assert (engineer.remote, catalog.root.remote) == (True, False)
     assert (engineer.effort, catalog.root.effort) == ("high", None)
     assert catalog.check_of(engineer) == Check(
         name="careful",
@@ -207,6 +215,8 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
         ([*HEAD, "checks: careful"], "names the unknown check careful"),
         ([*HEAD, "working_copy: shared"], "The field working_copy of"),
         ([*HEAD, "effort: off"], "The field effort of"),
+        ([*HEAD, "remote: true"], "the remote and no tool run_command"),
+        ([*ENGINEER, "remote: true"], "the remote and no network"),
     ],
 )
 def test_a_tool_without_what_guards_it_is_refused(

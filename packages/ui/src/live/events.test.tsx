@@ -14,7 +14,7 @@ function text(value: string, cut = false): Text {
 function frame(position: number) {
   return {
     position,
-    contract: 5 as const,
+    contract: 6 as const,
     id: `event-${String(position)}`,
     run_id: "run",
     agent_id: "agent",

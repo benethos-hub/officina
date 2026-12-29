@@ -48,6 +48,7 @@ class _TypeHead(BaseModel):
     spawns: tuple[str, ...] = ()
     working_copy: Place = "none"
     network: bool = False
+    remote: bool = False
     checks: str | None = None
 
 
@@ -172,6 +173,12 @@ def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) 
         raise DescriptionError(
             f"The file {file} names the tool {changing[0]} and no working copy."
         )
+    if kind.remote and "run_command" not in changing:
+        raise DescriptionError(
+            f"The file {file} names the remote and no tool run_command."
+        )
+    if kind.remote and not kind.network:
+        raise DescriptionError(f"The file {file} names the remote and no network.")
     if "run_command" in changing and kind.checks is None:
         raise DescriptionError(
             f"The file {file} names the tool run_command and no check."

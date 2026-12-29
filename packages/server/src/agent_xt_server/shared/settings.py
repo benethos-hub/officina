@@ -9,10 +9,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import AfterValidator, Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AfterValidator, BeforeValidator, Field, SecretStr
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
+
+
+def _in_parts(text: object) -> object:
+    if isinstance(text, str):
+        return tuple(part.strip() for part in text.split(",") if part.strip())
+    return text
 
 
 def _is_token(prefix: str) -> str:
@@ -51,5 +57,10 @@ class Settings(BaseSettings):
     # the summary of the conversation. It has a limit of its own.
     summaries_of_runs: Annotated[int, Field(ge=200, le=20_000)] = 6_000
     summary_of_conversation: Annotated[int, Field(ge=200, le=10_000)] = 4_000
+    # The hosts whose remotes are reached over plain HTTP, each with its port and with a
+    # comma between two. It is for a Git server on this machine.
+    remotes_without_tls: Annotated[
+        tuple[str, ...], NoDecode, BeforeValidator(_in_parts)
+    ] = ()
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400

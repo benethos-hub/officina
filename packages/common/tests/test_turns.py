@@ -85,6 +85,8 @@ from agent_xt_common.messaging.turns import (
     NothingToDo,
     PersonMessage,
     ReadSteps,
+    Remote,
+    RemoteState,
     RemoveReadingCopy,
     Source,
     StartFound,
@@ -106,6 +108,7 @@ SOURCE = Source(
     branch="main",
     commit=COMMIT,
     thread_branch="agent-xt/parking-fees/receipt",
+    remote=Remote(address="https://git.example/team/parking.git", branch="main"),
 )
 MESSAGE = PersonMessage(id=uuid4(), text="Look at b.txt.", time=datetime.now(UTC))
 TASK = Task(
@@ -122,6 +125,7 @@ READER = AgentType(
     spawns=(),
     working_copy="own",
     network=True,
+    remote=True,
     checks="careful",
     instructions="Read what the task needs.",
 )
@@ -211,8 +215,14 @@ REFUSED = Refused(reason="Not at the moment.")
             id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, working_copy=None
         ),
         BeginTurn(id=uuid4(), task=TASK),
-        StartFound(agent_id=uuid4(), turn=1, branch="main", commit=COMMIT),
-        StartFound(agent_id=uuid4(), turn=1, branch=None, commit=COMMIT),
+        StartFound(
+            agent_id=uuid4(),
+            turn=1,
+            branch="main",
+            commit=COMMIT,
+            remote=RemoteState(branch="main", commit=COMMIT),
+        ),
+        StartFound(agent_id=uuid4(), turn=1, branch=None, commit=COMMIT, remote=None),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
         CopyClosed(
             task=uuid4(),
@@ -365,11 +375,51 @@ def test_a_source_leads_nowhere_else(fields: dict[str, Any]) -> None:
         Source(**dict(SOURCE) | fields)
 
 
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://git.example/team/parking.git",
+        "http://127.0.0.1:44300/team/parking",
+        "https://git.example:8443/a/b/c_d/~e/f%20g",
+    ],
+)
+def test_the_address_of_a_remote_is_taken(address: str) -> None:
+    assert Remote(address=address, branch=None).address == address
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "",
+        "https://git.example",
+        "https://git.example/",
+        # What stands before the host is a credential.
+        "https://user@git.example/team/parking",
+        "https://user:word@git.example/team/parking",  # pragma: allowlist secret
+        "https://git.example/team/parking?key=word",
+        "https://git.example/team/parking#part",
+        "https://git.example/../parking",
+        "https://git.example/team parking",
+        "https://git.example/team/parking\n",
+        "ssh://git.example/team/parking",
+        "file:///srv/parking",
+        "ext::sh -c true",
+        "--upload-pack=x",
+        "https://git.example/" + "a" * 500,
+    ],
+)
+def test_an_address_that_is_no_remote_is_refused(address: str) -> None:
+    with pytest.raises(ValidationError):
+        Remote(address=address, branch=None)
+
+
 def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:
-    fields = READER.model_dump(exclude={"effort", "working_copy", "network", "checks"})
+    fields = READER.model_dump(
+        exclude={"effort", "working_copy", "network", "remote", "checks"}
+    )
     kind = AgentType(**fields)
     assert (kind.working_copy, kind.network, kind.checks) == ("none", False, None)
-    assert kind.effort is None
+    assert (kind.effort, kind.remote) == (None, False)
 
 
 @pytest.mark.parametrize(

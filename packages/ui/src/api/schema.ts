@@ -431,10 +431,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -478,10 +478,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -529,10 +529,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -584,10 +584,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -630,10 +630,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -690,16 +690,69 @@ export interface components {
          * @enum {string}
          */
         Author: "person" | "coordinator" | "server";
+        /** BranchPushed */
+        BranchPushed: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "branch_pushed";
+            data: components["schemas"]["BranchPushedData"];
+        };
+        /**
+         * BranchPushedData
+         * @description A branch that a command of an agent pushed to the remote of the project.
+         */
+        BranchPushedData: {
+            /** Call Id */
+            call_id: string;
+            /** Branch */
+            branch: string;
+            /** Commit */
+            commit: string;
+        };
         /** BranchStored */
         BranchStored: {
             /** Position */
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -750,10 +803,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -814,10 +867,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -861,7 +914,7 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
          * Failure
          * @description Why the first agent of a run failed.
@@ -899,10 +952,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -940,10 +993,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -987,10 +1040,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -1033,10 +1086,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -1117,6 +1170,8 @@ export interface components {
             repository?: string | null;
             /** Start Branch */
             start_branch?: string | null;
+            /** Remote */
+            remote?: string | null;
             /**
              * Lasting Branches
              * @default false
@@ -1270,6 +1325,8 @@ export interface components {
             repository: string | null;
             /** Start Branch */
             start_branch: string | null;
+            /** Remote */
+            remote: string | null;
             /** Lasting Branches */
             lasting_branches: boolean;
             /** Coordinator */
@@ -1307,6 +1364,8 @@ export interface components {
             instructions: string;
             /** Start Branch */
             start_branch?: string | null;
+            /** Remote */
+            remote?: string | null;
             /**
              * Lasting Branches
              * @default false
@@ -1361,6 +1420,10 @@ export interface components {
             start_branch: string | null;
             /** Start Commit */
             start_commit: string | null;
+            /** Remote Branch */
+            remote_branch: string | null;
+            /** Remote Commit */
+            remote_commit: string | null;
             /** Branch */
             branch: string | null;
             /** Commit */
@@ -1399,6 +1462,10 @@ export interface components {
             start_branch: string | null;
             /** Start Commit */
             start_commit: string | null;
+            /** Remote Branch */
+            remote_branch: string | null;
+            /** Remote Commit */
+            remote_commit: string | null;
             /** Branch */
             branch: string | null;
             /** Commit */
@@ -1499,10 +1566,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -1548,10 +1615,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid
@@ -1714,10 +1781,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 5
+             * @default 6
              * @constant
              */
-            contract: 5;
+            contract: 6;
             /**
              * Id
              * Format: uuid

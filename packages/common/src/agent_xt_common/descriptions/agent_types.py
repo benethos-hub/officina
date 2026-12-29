@@ -84,6 +84,8 @@ class AgentType(Message):
     working_copy: Place = "none"
     # Whether its commands have a network.
     network: bool = False
+    # Whether it works with the remote of the project.
+    remote: bool = False
     # The name of the check for its commands.
     checks: GivenId | None = None
     instructions: Annotated[BoundedText, Field(min_length=1)]

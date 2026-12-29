@@ -120,7 +120,7 @@ test("the page of a run says how far the answer is", async () => {
   act(() => {
     FakeSocket.to(`/api/live/runs/${RUN}?after=0`).send({
       position: 1,
-      contract: 5,
+      contract: 6,
       id: "event",
       run_id: RUN,
       agent_id: "a",

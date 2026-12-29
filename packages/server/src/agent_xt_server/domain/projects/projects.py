@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
@@ -21,6 +22,7 @@ __all__ = [
     "Project",
     "ProjectFields",
     "Projects",
+    "RemoteRefusedError",
     "UnknownProjectError",
 ]
 
@@ -33,12 +35,17 @@ class NameTakenError(Exception):
     """Another project has this name."""
 
 
+class RemoteRefusedError(Exception):
+    """A project cannot have this remote. The text says why to a person."""
+
+
 class ProjectFields(TypedDict, total=False):
     """What changes in a project. A field that is missing stays."""
 
     description: str
     instructions: str
     start_branch: str | None
+    remote: str | None
     lasting_branches: bool
     coordinator: str | None
     coordinator_model: str | None
@@ -50,23 +57,33 @@ class ProjectFields(TypedDict, total=False):
 
 
 class Projects:
-    """What a person does with the projects."""
+    """What a person does with the projects.
+
+    ``without_tls`` names the hosts whose remotes can be reached over plain HTTP, each
+    with its port.
+    """
 
     def __init__(
-        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+        self,
+        database: Database,
+        live: Live,
+        tasks: Tasks,
+        catalog: Catalog,
+        without_tls: Collection[str] = (),
     ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
+        self._without_tls = frozenset(without_tls)
 
     async def enter(
         self, name: str, repository: str | None = None, **fields: Unpack[ProjectFields]
     ) -> Project:
         """Store a project with its console.
 
-        Raise ``NameTakenError`` when its name is not free, and ``UnknownTypeError``
-        when it names an unknown type for its coordinator.
+        Raise ``NameTakenError`` when its name is not free, ``UnknownTypeError`` when it
+        names an unknown type for its coordinator, and ``RemoteRefusedError``.
         """
         new = NewProject(id=uuid4(), name=name, repository=repository, **fields)
         async with self._database.transaction() as data:
@@ -92,7 +109,8 @@ class Projects:
     ) -> Project:
         """Change a project. Raise ``UnknownProjectError`` when there is none.
 
-        Raise ``UnknownTypeError`` when it names an unknown type for its coordinator.
+        Raise ``UnknownTypeError`` when it names an unknown type for its coordinator,
+        and ``RemoteRefusedError``.
         What was handed to an agent before stays as it was.
         """
         async with self._database.transaction() as data:
@@ -107,11 +125,23 @@ class Projects:
         return project
 
     def _usable(self, project: Project | None, project_id: UUID) -> Project:
-        """Return a project whose coordinator can work. A wrong one is not stored."""
+        """Return a project that can be worked with. A wrong one is not stored."""
         found = _known(project, project_id)
         if found.coordinator is not None:
             coordinator_of(self._catalog, found)
+        if found.remote is not None:
+            self._refuse_remote(found.remote, found.repository)
         return found
+
+    def _refuse_remote(self, address: str, repository: str | None) -> None:
+        if repository is None:
+            raise RemoteRefusedError("Only a project with a repository has a remote.")
+        scheme, _, rest = address.partition("://")
+        if scheme != "https" and rest.partition("/")[0] not in self._without_tls:
+            raise RemoteRefusedError(
+                "The address of a remote begins with https://. The server names no"
+                " other host that is reached without it."
+            )
 
 
 def _known(project: Project | None, project_id: UUID) -> Project:

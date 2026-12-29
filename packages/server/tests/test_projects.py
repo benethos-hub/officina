@@ -27,6 +27,7 @@ async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
         "instructions": "Write English.",
         "repository": "Parking_lot.2",
         "start_branch": "team/main",
+        "remote": "https://git.example/team/parking.git",
         "lasting_branches": True,
         "coordinator": "helper",
         "coordinator_model": "strong",
@@ -44,6 +45,7 @@ async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
 async def test_a_project_needs_no_more_than_a_name(api: AsyncClient) -> None:
     entered = await _enter(api, name="reading")
     assert (entered["repository"], entered["start_branch"]) == (None, None)
+    assert entered["remote"] is None
     assert (entered["description"], entered["instructions"]) == ("", "")
     assert entered["lasting_branches"] is False
     assert (entered["coordinator"], entered["coordinator_model"]) == (None, None)
@@ -80,6 +82,9 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         {"name": "a", "papers": ["../other"]},
         {"name": "a", "papers": ["/etc"]},
         {"name": "a", "results": "never"},
+        # Only a project with a repository has a remote.
+        {"name": "a", "remote": "https://git.example/one"},
+        {"name": "a", "repository": "a", "remote": "ssh://git.example/one"},
         # The name of a repository leads into no other folder.
         {"name": "a", "repository": ""},
         {"name": "a", "repository": ".."},
@@ -134,6 +139,30 @@ async def test_a_change_to_an_unknown_coordinator_is_refused(api: AsyncClient) -
         {"detail": "There is no such agent type."},
     )
     assert (await api.get(url)).json() == before
+
+
+async def test_a_remote_is_set_changed_and_removed(api: AsyncClient) -> None:
+    before = await _enter(api, name="parking", repository="parking")
+    url = f"{URL}/{before['id']}"
+    for address in ("https://git.example/one", "https://git.example/two", None):
+        after = await api.patch(url, json={"remote": address})
+        assert after.json() == before | {"remote": address}
+
+
+async def test_plain_http_is_for_the_hosts_that_the_server_names(
+    api: AsyncClient,
+) -> None:
+    entered = await _enter(api, name="parking", repository="parking")
+    url = f"{URL}/{entered['id']}"
+    # The fixture of the projects names this host with its port.
+    address = "http://git.test:3000/team/parking"
+    answer = await api.patch(url, json={"remote": address})
+    assert answer.json()["remote"] == address
+    for other in ("http://git.test/parking", "http://git.example:3000/parking"):
+        answer = await api.patch(url, json={"remote": other})
+        assert answer.status_code == 422
+        assert answer.json()["detail"].startswith("The address of a remote begins")
+    assert (await api.get(url)).json()["remote"] == address
 
 
 async def test_name_and_repository_of_a_project_stay(api: AsyncClient) -> None:

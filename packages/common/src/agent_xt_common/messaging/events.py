@@ -30,7 +30,7 @@ from agent_xt_common.texts import (
     Text,
 )
 
-CONTRACT: Final = 5
+CONTRACT: Final = 6
 # The header that carries the id of an event. JetStream reads it to store a
 # message once. The message of an event has no other header.
 ID_HEADER = "Nats-Msg-Id"
@@ -181,6 +181,14 @@ class BranchStoredData(_Part):
     thread: ThreadBranchData | None
 
 
+class BranchPushedData(_Part):
+    """A branch that a command of an agent pushed to the remote of the project."""
+
+    call_id: GivenId
+    branch: Name
+    commit: Commit
+
+
 class CopyKeptData(_Part):
     """Where the working copy of an agent stays that could not be closed."""
 
@@ -211,7 +219,7 @@ class AgentFailedData(_Part):
 class EventFrame(_Part):
     """The fields that every event has."""
 
-    contract: Literal[5] = CONTRACT
+    contract: Literal[6] = CONTRACT
     id: UUID
     run_id: UUID
     agent_id: UUID
@@ -266,6 +274,11 @@ class BranchStored(EventFrame):
     data: BranchStoredData
 
 
+class BranchPushed(EventFrame):
+    kind: Literal["branch_pushed"] = "branch_pushed"
+    data: BranchPushedData
+
+
 class CopyKept(EventFrame):
     kind: Literal["copy_kept"] = "copy_kept"
     data: CopyKeptData
@@ -310,6 +323,7 @@ Event = Annotated[
     | CommandChecked
     | WebSearched
     | BranchStored
+    | BranchPushed
     | CopyKept
     | MessageTaken
     | MessageNotTaken

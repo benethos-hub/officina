@@ -47,6 +47,8 @@ def test_the_example_is_valid_and_shows_the_defaults(
             continue
         monkeypatch.setenv(name, value.strip("'"))
         if line.startswith("# "):
-            field = settings.model_fields[name.removeprefix(prefix).lower()]
-            assert value == str(field.default), name
+            default = settings.model_fields[name.removeprefix(prefix).lower()].default
+            if isinstance(default, tuple):
+                default = ",".join(default)
+            assert value == str(default), name
     settings()

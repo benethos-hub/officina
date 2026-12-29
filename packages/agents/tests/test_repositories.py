@@ -15,7 +15,9 @@ from agent_xt_common.messaging.turns import Source
 
 
 def _source(name: str) -> Source:
-    return Source(repository=name, branch=None, commit=None, thread_branch=None)
+    return Source(
+        repository=name, branch=None, commit=None, thread_branch=None, remote=None
+    )
 
 
 @pytest.fixture

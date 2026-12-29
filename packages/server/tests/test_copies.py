@@ -9,6 +9,8 @@ import pytest
 
 from agent_xt_common.messaging.tree import Accepted, NotAllowed
 from agent_xt_common.messaging.turns import Task, WorkingCopy
+from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.threads import Threads
 
 an_engineer = pytest.mark.parametrize("family", ["engineer"], indirect=True)
 
@@ -30,6 +32,21 @@ async def test_an_agent_with_a_copy_of_its_own_gets_a_new_one(family: Any) -> No
     # The first one is made from the repository, the second one from the first.
     assert root.working_copy == WorkingCopy(owner=family.root, origin=None)
     assert stored.working_copy == WorkingCopy(owner=child, origin=family.root)
+
+
+async def test_an_agent_has_the_remote_when_type_and_project_name_one(
+    projects: Projects, threads: Threads, work: Any
+) -> None:
+    project = await projects.enter("parking", "Parking")
+    for remote in (None, "https://git.example/parking"):
+        await projects.change(project.id, remote=remote)
+        thread = await threads.open(project.id, "Count", None)
+        family = await work(await threads.enter(thread.id, "a", "engineer"))
+        await _spawned(family, "engineer", family.root)
+        await _spawned(family, "reader", family.root)
+        kinds = [one.type for one in await family.agents()]
+        named = remote is not None
+        assert [kind.remote for kind in kinds] == [named, named, False]
 
 
 @an_engineer

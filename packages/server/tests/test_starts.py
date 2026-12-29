@@ -18,6 +18,8 @@ from agent_xt_common.messaging.turns import (
     Briefing,
     CloseCopy,
     CopyClosed,
+    Remote,
+    RemoteState,
     RemoveReadingCopy,
     Source,
     StartFound,
@@ -45,9 +47,15 @@ async def thread(projects: Projects, threads: Threads) -> UUID:
     return (await threads.open(project.id, "Count cars", None)).id
 
 
-def _source(branch: str | None, commit: str | None = None) -> Source:
+def _source(
+    branch: str | None, commit: str | None = None, remote: Remote | None = None
+) -> Source:
     return Source(
-        repository="Parking", branch=branch, commit=commit, thread_branch=None
+        repository="Parking",
+        branch=branch,
+        commit=commit,
+        thread_branch=None,
+        remote=remote,
     )
 
 
@@ -82,11 +90,14 @@ async def test_the_first_worker_sets_the_start_of_a_run(
     run_id = await threads.enter(thread, "a")
     family = await work(run_id)
     assert published[-1].source == _source("team/next")
-    found = StartFound(agent_id=family.root, turn=1, branch="team/next", commit=ONE)
+    found = StartFound(
+        agent_id=family.root, turn=1, branch="team/next", commit=ONE, remote=None
+    )
     for one in (found, found.model_copy(update={"branch": None, "commit": TWO})):
         assert await turns.start_found(one) == StartKept(commit=ONE)
     run = await stored_runs.run(run_id)
     assert (run.start_branch, run.start_commit) == ("team/next", ONE)
+    assert (run.remote_branch, run.remote_commit) == (None, None)
     # A child that begins later starts at the same commit.
     await family.spawn("one")
     await family.new_tasks()
@@ -97,6 +108,46 @@ async def test_the_first_worker_sets_the_start_of_a_run(
         found.model_copy(update={"agent_id": uuid4()}),
     ):
         assert await turns.start_found(stale) == TurnOver()
+
+
+async def test_a_run_starts_at_the_remote_of_its_project(
+    thread: UUID,
+    threads: Threads,
+    projects: Projects,
+    work: Work,
+    left: Callable[..., Awaitable[None]],
+    turns: Turns,
+    published: list[Task],
+    stored_runs: StoredRuns,
+) -> None:
+    address = "https://git.example/team/parking"
+    await projects.change((await threads.one(thread)).project_id, remote=address)
+    remote = Remote(address=address, branch="team/next")
+    run_id = await threads.enter(thread, "a")
+    family = await work(run_id)
+    # No branch of the folder of the worker is named.
+    assert published[-1].source == _source(None, remote=remote)
+    state = RemoteState(branch="team/next", commit=TWO)
+    await turns.start_found(
+        StartFound(
+            agent_id=family.root,
+            turn=1,
+            branch="team/next",
+            commit=TWO,
+            remote=state,
+        )
+    )
+    run = await stored_runs.run(run_id)
+    assert (run.start_commit, run.remote_branch, run.remote_commit) == (
+        TWO,
+        "team/next",
+        TWO,
+    )
+    # The next run goes on with what this one left, and knows the remote too.
+    await left(family, "agent-xt/one", ONE)
+    await family.finish(family.root)
+    await work(await threads.enter(thread, "b"))
+    assert published[-1].source == _source("agent-xt/one", remote=remote)
 
 
 async def test_a_run_starts_at_the_last_branch_that_a_run_left(

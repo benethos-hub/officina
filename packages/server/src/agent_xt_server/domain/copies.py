@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import REPOSITORY_TOOLS, AgentType
-from agent_xt_common.messaging.turns import Source, WorkingCopy
+from agent_xt_common.messaging.turns import Remote, Source, WorkingCopy
 from agent_xt_common.states import AgentState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
@@ -39,13 +39,21 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
         return None
     if not project.papers and await _is_in_console(data, run):
         return None
+    remote = None
+    if project.remote is not None:
+        remote = Remote(address=project.remote, branch=project.start_branch)
+    branch = None
     # Once a worker has looked up the commit, no branch counts any more.
-    known = run.start_commit is not None
+    if run.start_commit is None:
+        branch = await _left_in_thread(data, project, run)
+        if branch is None and remote is None:
+            branch = project.start_branch
     return Source(
         repository=project.repository,
-        branch=None if known else await _start_of(data, project, run),
+        branch=branch,
         commit=run.start_commit,
         thread_branch=await _branch_of_thread(data, project, run),
+        remote=remote,
     )
 
 
@@ -66,20 +74,20 @@ async def _branch_of_thread(
     return f"agent-xt/{project.name}/{thread.short}"
 
 
-async def _start_of(data: Transaction, project: Project, run: Run) -> str | None:
-    """Return the branch at which a run of a thread starts.
+async def _left_in_thread(data: Transaction, project: Project, run: Run) -> str | None:
+    """Return the branch in which the thread of a run left its work, if any.
 
     That is the branch of the thread. Without one it is the branch that the last
-    run before it left, and then the one that the project names.
+    run before it left.
     """
     if run.thread_id is None or run.place is None:
-        return project.start_branch
+        return None
     thread = await data.threads.one(run.thread_id)
     if project.lasting_branches and thread is not None and thread.branch is not None:
         return thread.branch
     before = (await data.runs.of_thread(run.thread_id))[: run.place - 1]
     left = [one.branch for one in before if one.branch is not None]
-    return left[-1] if left else project.start_branch
+    return left[-1] if left else None
 
 
 class NoCopyAboveError(Exception):
@@ -89,10 +97,13 @@ class NoCopyAboveError(Exception):
 def fitted(kind: AgentType, project: Project | None) -> AgentType:
     """Return a type as an agent of a project gets it.
 
+    It works with a remote only when the project has one.
     Without a repository there is no file to read or to change. The tools that need
     one are left out then. An agent that would work in a copy spawns nobody, since those
     below it would help with that work.
     """
+    if project is None or project.remote is None:
+        kind = kind.model_copy(update={"remote": False})
     if project is None or project.repository is not None:
         return kind
     return kind.model_copy(

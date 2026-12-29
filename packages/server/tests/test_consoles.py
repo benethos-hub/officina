@@ -73,7 +73,11 @@ async def test_a_coordinator_reads_the_papers_that_the_project_names(
     assert briefing.console is not None
     assert briefing.console.papers == papers
     assert published[0].source == Source(
-        repository="Yard", branch="main", commit=None, thread_branch=None
+        repository="Yard",
+        branch="main",
+        commit=None,
+        thread_branch=None,
+        remote=None,
     )
 
 

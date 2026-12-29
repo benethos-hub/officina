@@ -33,6 +33,7 @@ from agent_xt_common.texts import (
     GivenId,
     Name,
     PlainName,
+    RemoteAddress,
     RepositoryName,
 )
 
@@ -64,6 +65,8 @@ class Project(BaseModel):
     # The branch that its threads start from. Without one that is what is checked
     # out.
     start_branch: str | None
+    # The address of the repository at a Git server.
+    remote: str | None
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool
     # The type of the agent in its console. Without one the server takes its own
@@ -94,6 +97,7 @@ class NewProject(BaseModel):
     instructions: Instructions = ""
     repository: RepositoryName | None = None
     start_branch: BranchName | None = None
+    remote: RemoteAddress | None = None
     lasting_branches: bool = False
     coordinator: GivenId | None = None
     coordinator_model: GivenId | None = None
@@ -112,6 +116,7 @@ class ProjectChange(BaseModel):
     description: BoundedText = ""
     instructions: Instructions = ""
     start_branch: BranchName | None = None
+    remote: RemoteAddress | None = None
     lasting_branches: bool = False
     coordinator: GivenId | None = None
     coordinator_model: GivenId | None = None
@@ -175,6 +180,10 @@ class Run(BaseModel):
     # The branch and the commit at which it started in the repository of its project.
     start_branch: str | None
     start_commit: str | None
+    # The branch of the remote and its commit when the run began. Missing for a project
+    # without a remote.
+    remote_branch: str | None
+    remote_commit: str | None
     # The first branch with work that an agent of it finished there.
     branch: str | None
     commit: str | None
@@ -433,6 +442,10 @@ class BranchStored(events.BranchStored, _Stored):
     pass
 
 
+class BranchPushed(events.BranchPushed, _Stored):
+    pass
+
+
 class CopyKept(events.CopyKept, _Stored):
     pass
 
@@ -467,6 +480,7 @@ StoredEvent = (
     | CommandChecked
     | WebSearched
     | BranchStored
+    | BranchPushed
     | CopyKept
     | MessageTaken
     | MessageNotTaken

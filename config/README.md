@@ -24,6 +24,7 @@ The text holds the instructions of the agent.
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
+| `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |
 
 The effort covers the whole answer of a model, its thinking and its calls of tools

@@ -29,6 +29,7 @@ MAX_NAMES = 100
 MAX_PLAIN_NAME = 60
 MAX_REPOSITORY_NAME = 100
 MAX_ADDRESS = 2_000
+MAX_REMOTE_ADDRESS = 500
 # What a person or a coordinator writes to an agent that works.
 MAX_MESSAGE = 8_000
 
@@ -63,6 +64,12 @@ def _as_branch(name: str) -> str:
     ):
         raise ValueError("Git takes no branch with this name")
     return name
+
+
+def _as_remote(address: str) -> str:
+    if any(part in {".", ".."} for part in address.split("/")):
+        raise ValueError("the address leads to another place than it says")
+    return address
 
 
 def _as_relative_path(path: str) -> str:
@@ -101,8 +108,17 @@ BranchName = Annotated[
     Field(max_length=MAX_NAME, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"),
     AfterValidator(_as_branch),
 ]
-
-
+# The address of a repository at a Git server. It holds no user and no password, so
+# that a text which shows it shows no credential.
+RemoteAddress = Annotated[
+    str,
+    Field(
+        max_length=MAX_REMOTE_ADDRESS,
+        pattern=r"^https?://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?"
+        r"(/[A-Za-z0-9._~%+-]+)+$",
+    ),
+    AfterValidator(_as_remote),
+]
 # A file or a folder of a repository, with "/" between the parts. It begins at the
 # top of the repository and leads to no place outside.
 PaperPath = Annotated[

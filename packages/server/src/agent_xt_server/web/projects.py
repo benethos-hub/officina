@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any, cast
 from uuid import UUID
 
@@ -12,6 +14,7 @@ from agent_xt_server.domain.projects.projects import (
     NameTakenError,
     ProjectFields,
     Projects,
+    RemoteRefusedError,
     UnknownProjectError,
 )
 from agent_xt_server.web.actions import refuse_unknown_type
@@ -38,7 +41,7 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     )
     async def enter_project(new: NewProject) -> Project:
         try:
-            with refuse_unknown_type():
+            with refuse_unknown_type(), _refuse_remote():
                 return project_sent(await projects.enter(**new.model_dump()))
         except NameTakenError:
             raise HTTPException(409, "Another project has this name.") from None
@@ -59,10 +62,18 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         """Change a project. A field that is left out stays as it is."""
         fields = cast(ProjectFields, change.model_dump(exclude_unset=True))
         try:
-            with refuse_unknown_type():
+            with refuse_unknown_type(), _refuse_remote():
                 return project_sent(await projects.change(project_id, **fields))
         except UnknownProjectError:
             raise unknown_project() from None
+
+
+@contextmanager
+def _refuse_remote() -> Iterator[None]:
+    try:
+        yield
+    except RemoteRefusedError as error:
+        raise HTTPException(422, str(error)) from None
 
 
 def unknown_project() -> HTTPException:

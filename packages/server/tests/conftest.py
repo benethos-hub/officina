@@ -180,7 +180,13 @@ def catalog() -> Catalog:
                 }
             ),
             kind("engineer", "engineer", "change-reviewer", "reader").model_copy(
-                update={"working_copy": "own", "checks": "careful"}
+                update={
+                    "tools": ("read_file", "run_command"),
+                    "working_copy": "own",
+                    "network": True,
+                    "remote": True,
+                    "checks": "careful",
+                }
             ),
             kind("change-reviewer", "engineer").model_copy(
                 update={"working_copy": "parent"}
@@ -212,7 +218,7 @@ def catalog() -> Catalog:
 def projects(
     database: Database, live: Live, tasks: Tasks, catalog: Catalog
 ) -> Projects:
-    return Projects(database, live, tasks, catalog)
+    return Projects(database, live, tasks, catalog, ["git.test:3000"])
 
 
 @pytest.fixture

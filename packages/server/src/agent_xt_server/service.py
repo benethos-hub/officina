@@ -113,7 +113,7 @@ async def _serve(
         intake = Intake(client, prefix, events.take)
         app = create_app(
             reader,
-            Projects(database, live, tasks, catalog),
+            Projects(database, live, tasks, catalog, settings.remotes_without_tls),
             Threads(database, live, tasks, catalog),
             runs,
             messages,

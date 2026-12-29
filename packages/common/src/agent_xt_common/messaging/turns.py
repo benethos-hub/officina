@@ -37,6 +37,7 @@ from agent_xt_common.texts import (
     GivenId,
     Name,
     PageAddress,
+    RemoteAddress,
     RepositoryName,
 )
 
@@ -50,17 +51,35 @@ MAX_RECORD: Final = 6_000
 Instructions = Annotated[BoundedText, Field(max_length=MAX_INSTRUCTIONS)]
 
 
+class Remote(Message):
+    """The repository at a Git server that a project works with."""
+
+    address: RemoteAddress
+    # The branch that the project starts from. Without one it is the one that the
+    # remote names itself.
+    branch: BranchName | None
+
+
+class RemoteState(Message):
+    """What a branch of the remote pointed to when a worker fetched it."""
+
+    branch: Name
+    commit: Commit
+
+
 class Source(Message):
     """The repository of a run in a project, and where in it the run starts."""
 
     # A folder below the folder of repositories of the worker.
     repository: RepositoryName
-    # Without one the run starts from what is checked out.
+    # A branch of that folder. Without one the run starts at the remote, and when there
+    # is none at what is checked out.
     branch: BranchName | None
     # Missing until a worker has looked it up. All agents of a run start from it.
     commit: Commit | None
     # The branch of the thread, when it gets one with a lasting name.
     thread_branch: BranchName | None
+    remote: Remote | None
 
 
 class WorkingCopy(Message):
@@ -228,6 +247,8 @@ class StartFound(Message):
     # Missing when no branch was named and none is checked out.
     branch: Name | None
     commit: Commit
+    # What it fetched before. Missing for a project without a remote.
+    remote: RemoteState | None
 
 
 class StartKept(Message):

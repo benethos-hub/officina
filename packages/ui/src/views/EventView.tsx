@@ -184,6 +184,11 @@ function describe(
           </>
         ),
       };
+    case "branch_pushed":
+      return {
+        title: `The branch ${event.data.branch} was pushed to the remote`,
+        body: <p>Commit {event.data.commit}</p>,
+      };
     case "message_taken":
       return {
         title: "A person wrote to the agent",

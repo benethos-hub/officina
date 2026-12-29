@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.events import Event, event_from_bytes
+from agent_xt_common.messaging.turns import RemoteState
 from agent_xt_common.states import AgentState, Author, RunState
 from agent_xt_server.data.storage.tables import agents, events, projects, runs, threads
 from agent_xt_server.data.storage.threads import ThreadTable
@@ -77,11 +78,23 @@ class RunTable:
             update(runs).where(runs.c.id == run_id).values(place=place)
         )
 
-    async def set_start(self, run_id: UUID, branch: str | None, commit: str) -> None:
+    async def set_start(
+        self,
+        run_id: UUID,
+        branch: str | None,
+        commit: str,
+        remote: RemoteState | None,
+    ) -> None:
+        """Store where a run starts and what its remote pointed to then."""
         await self._connection.execute(
             update(runs)
             .where(runs.c.id == run_id)
-            .values(start_branch=branch, start_commit=commit)
+            .values(
+                start_branch=branch,
+                start_commit=commit,
+                remote_branch=remote and remote.branch,
+                remote_commit=remote and remote.commit,
+            )
         )
 
     async def set_branch(self, run_id: UUID, branch: str, commit: str) -> None:

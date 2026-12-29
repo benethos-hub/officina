@@ -38,6 +38,8 @@ class NewProject:
     # The branch that its threads start from. Without one that is what is checked
     # out.
     start_branch: str | None = None
+    # The address of the repository at a Git server.
+    remote: str | None = None
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool = False
     # The type of the agent in its console, and the logical name of its model.
@@ -111,6 +113,9 @@ class Run(NewRun):
     # Where it started in the repository of its project.
     start_branch: str | None
     start_commit: str | None
+    # What the remote of its project pointed to then.
+    remote_branch: str | None
+    remote_commit: str | None
     # The first branch with work that an agent of it finished there.
     branch: str | None
     commit: str | None

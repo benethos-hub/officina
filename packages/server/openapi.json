@@ -1378,9 +1378,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -1467,9 +1467,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -1571,9 +1571,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -1689,9 +1689,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -1778,9 +1778,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -1887,6 +1887,105 @@
         "title": "Author",
         "description": "Who opened a thread or entered a run."
       },
+      "BranchPushed": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "branch_pushed",
+            "title": "Kind",
+            "default": "branch_pushed"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BranchPushedData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "BranchPushed"
+      },
+      "BranchPushedData": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Call Id"
+          },
+          "branch": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Branch"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+            "title": "Commit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "call_id",
+          "branch",
+          "commit"
+        ],
+        "title": "BranchPushedData",
+        "description": "A branch that a command of an agent pushed to the remote of the project."
+      },
       "BranchStored": {
         "properties": {
           "position": {
@@ -1895,9 +1994,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -2011,9 +2110,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -2136,9 +2235,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -2244,6 +2343,9 @@
             "$ref": "#/components/schemas/BranchStored"
           },
           {
+            "$ref": "#/components/schemas/BranchPushed"
+          },
+          {
             "$ref": "#/components/schemas/CopyKept"
           },
           {
@@ -2272,6 +2374,7 @@
             "agent_started": "#/components/schemas/AgentStarted",
             "agent_waits": "#/components/schemas/AgentWaits",
             "agent_went_on": "#/components/schemas/AgentWentOn",
+            "branch_pushed": "#/components/schemas/BranchPushed",
             "branch_stored": "#/components/schemas/BranchStored",
             "command_checked": "#/components/schemas/CommandChecked",
             "copy_kept": "#/components/schemas/CopyKept",
@@ -2357,9 +2460,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -2427,9 +2530,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -2507,9 +2610,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -2593,9 +2696,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -2814,6 +2917,19 @@
               }
             ],
             "title": "Start Branch"
+          },
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^https?://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._~%+-]+)+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
           },
           "lasting_branches": {
             "type": "boolean",
@@ -3144,6 +3260,17 @@
             ],
             "title": "Start Branch"
           },
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
+          },
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches"
@@ -3205,6 +3332,7 @@
           "instructions",
           "repository",
           "start_branch",
+          "remote",
           "lasting_branches",
           "coordinator",
           "coordinator_model",
@@ -3244,6 +3372,19 @@
               }
             ],
             "title": "Start Branch"
+          },
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^https?://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._~%+-]+)+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
           },
           "lasting_branches": {
             "type": "boolean",
@@ -3409,6 +3550,28 @@
             ],
             "title": "Start Commit"
           },
+          "remote_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Branch"
+          },
+          "remote_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Commit"
+          },
           "branch": {
             "anyOf": [
               {
@@ -3450,6 +3613,8 @@
           "project",
           "start_branch",
           "start_commit",
+          "remote_branch",
+          "remote_commit",
           "branch",
           "commit",
           "opened_at"
@@ -3551,6 +3716,28 @@
               }
             ],
             "title": "Start Commit"
+          },
+          "remote_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Branch"
+          },
+          "remote_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Commit"
           },
           "branch": {
             "anyOf": [
@@ -3661,6 +3848,8 @@
           "project",
           "start_branch",
           "start_commit",
+          "remote_branch",
+          "remote_commit",
           "branch",
           "commit",
           "opened_at",
@@ -3843,9 +4032,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -3939,9 +4128,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",
@@ -4322,9 +4511,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 5,
+            "const": 6,
             "title": "Contract",
-            "default": 5
+            "default": 6
           },
           "id": {
             "type": "string",

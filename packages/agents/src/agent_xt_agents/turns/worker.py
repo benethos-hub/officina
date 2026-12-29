@@ -241,6 +241,7 @@ class Worker:
                     turn=briefing.turn,
                     branch=start.branch,
                     commit=start.commit,
+                    remote=None,
                 )
             )
 

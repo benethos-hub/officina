@@ -31,6 +31,14 @@ def test_the_defaults_stay_on_the_machine(secret: str) -> None:
     assert settings.nats_password.get_secret_value() == secret
 
 
+def test_several_hosts_stand_in_one_setting(
+    secret: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert Settings().remotes_without_tls == ()
+    monkeypatch.setenv(f"{PREFIX}REMOTES_WITHOUT_TLS", "git.test:3000, 127.0.0.1:80,")
+    assert Settings().remotes_without_tls == ("git.test:3000", "127.0.0.1:80")
+
+
 def test_the_text_of_the_settings_holds_no_secret(secret: str) -> None:
     settings = Settings()
     for text in (str(settings), repr(settings), settings.model_dump_json()):

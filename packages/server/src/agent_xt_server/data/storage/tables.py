@@ -32,6 +32,8 @@ projects = Table(
     # The name of a folder that every worker knows, and no path.
     Column("repository", Text),
     Column("start_branch", Text),
+    # The address of the repository at a Git server.
+    Column("remote", Text),
     # Whether each of its threads gets a branch with a lasting name.
     Column("lasting_branches", Boolean, nullable=False),
     # The type of the agent in its console and its model. Without them the server
@@ -109,6 +111,9 @@ runs = Table(
     # Where it started in the repository of its project.
     Column("start_branch", Text),
     Column("start_commit", Text),
+    # What the remote of its project pointed to then.
+    Column("remote_branch", Text),
+    Column("remote_commit", Text),
     # The first branch with work that an agent of it finished there.
     Column("branch", Text),
     Column("commit", Text),

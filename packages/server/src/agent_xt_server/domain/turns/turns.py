@@ -154,7 +154,9 @@ class Turns:
                 return TurnOver()
             if run.start_commit is not None:
                 return StartKept(commit=run.start_commit)
-            await data.runs.set_start(run.id, request.branch, request.commit)
+            await data.runs.set_start(
+                run.id, request.branch, request.commit, request.remote
+            )
         await self._live.tell(run.id, run_changed=True)
         return StartKept(commit=request.commit)
 
