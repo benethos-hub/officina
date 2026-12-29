@@ -1,0 +1,173 @@
+/* A page fills what the bar leaves. Its head stays and the rest scrolls. */
+.page {
+  /* The width of a history and of what stands below it. */
+  --col: 780px;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The filters of a list stand in a band below the head. */
+.tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px max(28px, calc((100% - 1040px) / 2));
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.tools.slim {
+  padding-inline: max(28px, calc((100% - var(--col)) / 2));
+}
+
+/* The part of a page of lists that scrolls */
+.sheet {
+  flex: 1;
+  min-height: 0;
+  padding: 20px 28px 28px;
+  overflow: auto;
+}
+
+.sheet > section,
+.sheet > .alone {
+  max-width: 1040px;
+  margin: 0 auto 26px;
+}
+
+.sheet.slim > section,
+.sheet.slim > .alone {
+  max-width: var(--col);
+}
+
+.sechead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.sechead h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 0 0;
+  font-size: 14px;
+}
+
+/* A history with a column beside it */
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  min-height: 0;
+}
+
+.beside {
+  min-height: 0;
+  padding: 18px 20px 18px 0;
+  overflow: auto;
+  font-size: 13px;
+}
+
+.beside.left {
+  padding: 18px 0 18px 20px;
+}
+
+.beside h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.beside h2:not(:first-child) {
+  margin-top: 22px;
+}
+
+.beside h3 {
+  margin: 12px 0 4px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A run has three parts: its agents, its timeline and the agent that is picked. */
+.columns.three {
+  --col: 860px;
+
+  grid-template-columns: 230px minmax(0, 1fr) 300px;
+}
+
+.columns.three > .talk {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.sides {
+  display: contents;
+}
+
+.sides > .left {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.sides > :not(.left) {
+  grid-row: 1;
+  grid-column: 3;
+}
+
+@media (width < 1400px) {
+  /* The two columns stand in one. It scrolls as a whole. */
+  .columns.three {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+
+  .columns.three > .talk {
+    grid-column: 1;
+  }
+
+  .sides {
+    display: block;
+    grid-row: 1;
+    grid-column: 2;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .sides > .beside {
+    padding: 18px 20px 0 0;
+    overflow: visible;
+  }
+
+  .sides > .beside:last-child {
+    padding-bottom: 18px;
+  }
+}
+
+@media (width < 1000px) {
+  /* The columns stand below the history and the page scrolls as a whole. */
+  .columns,
+  .columns.three {
+    display: block;
+    overflow: auto;
+  }
+
+  .sides {
+    display: block;
+    overflow: visible;
+  }
+
+  .beside,
+  .beside.left,
+  .sides > .beside {
+    padding: 0 28px 18px;
+    overflow: visible;
+  }
+}
