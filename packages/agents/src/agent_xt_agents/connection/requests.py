@@ -33,11 +33,13 @@ from agent_xt_common.messaging.tree import (
 from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
+    COPY_CLOSED_ANSWER,
     GIVE_TURN_BACK_ANSWER,
     READ_STEPS_ANSWER,
     AddStep,
     BeginTurn,
     Briefing,
+    CopyClosed,
     GiveTurnBack,
     NothingToDo,
     ReadSteps,
@@ -72,6 +74,11 @@ class Requests:
         """End a turn before its end. It is over then in any case."""
         subject = subjects.give_turn_back(self._prefix)
         _accepted(await self._ask(subject, request, GIVE_TURN_BACK_ANSWER))
+
+    async def copy_closed(self, request: CopyClosed) -> None:
+        """Say what became of a copy that the server asked to close."""
+        subject = subjects.copy_closed(self._prefix)
+        _accepted(await self._ask(subject, request, COPY_CLOSED_ANSWER))
 
     async def add_step(self, request: AddStep) -> None:
         """Store a step, or raise ``TurnOverError``."""

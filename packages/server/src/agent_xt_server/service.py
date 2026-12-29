@@ -21,6 +21,7 @@ from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Limits, Tree
+from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.intake.events import Intake
@@ -89,6 +90,7 @@ async def _serve(
             confirm_within=settings.task_confirm_within,
             max_requests=settings.requests_per_turn,
         )
+        closing = Closing(database, live, tasks)
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
         tree = Tree(database, live, tasks, catalog, limits)
         messages = Messages(database, live, tasks)
@@ -118,6 +120,6 @@ async def _serve(
             group.create_task(take_events())
             group.create_task(tasks.run(stop))
             group.create_task(stop_web())
-            await answer_requests(client, prefix, turns, tree, messages)
+            await answer_requests(client, prefix, turns, closing, tree, messages)
             await web.serve()
             stop.set()

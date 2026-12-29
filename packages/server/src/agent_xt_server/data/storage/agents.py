@@ -15,7 +15,7 @@ from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.turns import Step, WorkingCopy
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.tables import agents, steps, tasks
-from agent_xt_server.shared.records import Agent, NewAgent, StoredTask
+from agent_xt_server.shared.records import Agent, NewAgent, StoredTask, TaskKind
 
 
 class AgentTable:
@@ -151,9 +151,9 @@ class TaskTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, task_id: UUID, agent_id: UUID) -> None:
+    async def add(self, task_id: UUID, agent_id: UUID, kind: TaskKind) -> None:
         await self._connection.execute(
-            insert(tasks).values(id=task_id, agent_id=agent_id, ended=False)
+            insert(tasks).values(id=task_id, agent_id=agent_id, kind=kind, ended=False)
         )
 
     async def one(self, task_id: UUID) -> StoredTask | None:
@@ -162,10 +162,27 @@ class TaskTable:
         return None if row is None else _task(row)
 
     async def end(self, agent_id: UUID) -> None:
-        """Mark the tasks of an agent as ended."""
+        """Mark the tasks for the turns of an agent as ended."""
         await self._connection.execute(
-            update(tasks).where(tasks.c.agent_id == agent_id).values(ended=True)
+            update(tasks)
+            .where(tasks.c.agent_id == agent_id, tasks.c.kind == "turn")
+            .values(ended=True)
         )
+
+    async def end_one(self, task_id: UUID) -> None:
+        await self._connection.execute(
+            update(tasks).where(tasks.c.id == task_id).values(ended=True)
+        )
+
+    async def to_close(self, run_id: UUID) -> dict[UUID, bool]:
+        """Return the agents of a run whose copy a task closes.
+
+        The value says whether that task has ended.
+        """
+        rows = await self._connection.execute(
+            _TASKS.where(agents.c.run_id == run_id, tasks.c.kind == "close_copy")
+        )
+        return {row.agent_id: row.ended for row in rows}
 
     async def unpublished(self, limit: int) -> list[StoredTask]:
         """Return tasks that were never published, the oldest first."""
@@ -184,6 +201,7 @@ class TaskTable:
 
 _TASKS = select(
     tasks.c.id,
+    tasks.c.kind,
     agents.c.run_id,
     tasks.c.agent_id,
     agents.c.copy_owner,
@@ -231,6 +249,7 @@ def _step(row: Row[*tuple[Any, ...]]) -> Step:
 def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
     return StoredTask(
         id=row.id,
+        kind=row.kind,
         run_id=row.run_id,
         agent_id=row.agent_id,
         working_copy=_copy(row),

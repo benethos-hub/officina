@@ -39,7 +39,11 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 - An agent that changed nothing leaves no branch.
 - Work that cannot be stored stays in its folder, whose name then ends with
   `.closing`. The log of the worker says so.
-- The copy of an agent that failed or was stopped stays in the folder for now.
+- An agent can fail or be stopped while no worker has it. The server then hands
+  out a task to close its copy. A worker stores the work as a branch in the same
+  way and removes the copy. A copy is closed after the copies made from it.
+- A worker tries three times to close a copy. After that the work stays in its
+  folder, and the log of the worker says so.
 
 ## The code
 

@@ -33,6 +33,7 @@ from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
+from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.intake.requests import answer_requests
 
@@ -53,11 +54,12 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     bare: Client,
     subject_prefix: str,
     turns: Turns,
+    closing: Closing,
     tree: Tree,
     messages: Messages,
     start: Callable[..., Awaitable[Task]],
 ) -> None:
-    await answer_requests(nats_client, subject_prefix, turns, tree, messages)
+    await answer_requests(nats_client, subject_prefix, turns, closing, tree, messages)
     task = await start()
 
     request = to_bytes(BeginTurn(id=uuid4(), task=task))
@@ -82,6 +84,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     [
         subjects.begin_turn,
         subjects.give_turn_back,
+        subjects.copy_closed,
         subjects.add_step,
         subjects.read_steps,
         subjects.spawn_agent,
@@ -94,10 +97,11 @@ async def test_a_broken_request_is_refused_without_its_content(
     bare: Client,
     subject_prefix: str,
     turns: Turns,
+    closing: Closing,
     tree: Tree,
     messages: Messages,
 ) -> None:
-    await answer_requests(nats_client, subject_prefix, turns, tree, messages)
+    await answer_requests(nats_client, subject_prefix, turns, closing, tree, messages)
     message = await bare.request(subject(subject_prefix), b'{"private": 1}')
     answer = answer_from_bytes(ADD_STEP_ANSWER, message.data)
     assert isinstance(answer, Refused)
@@ -111,6 +115,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     live: Live,
     tasks: Tasks,
     catalog: Catalog,
+    closing: Closing,
     tree: Tree,
     messages: Messages,
     database: Database,
@@ -123,7 +128,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     turns = BrokenTurns(
         database, live, tasks, catalog, confirm_within=30, max_requests=50
     )
-    await answer_requests(nats_client, subject_prefix, turns, tree, messages)
+    await answer_requests(nats_client, subject_prefix, turns, closing, tree, messages)
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
         await bare.request(subjects.read_steps(subject_prefix), request, timeout=0.3)
@@ -139,12 +144,13 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     stream: str,
     subject_prefix: str,
     turns: Turns,
+    closing: Closing,
     tree: Tree,
     messages: Messages,
     start: Callable[..., Awaitable[Task]],
     stored_runs: StoredRuns,
 ) -> None:
-    await answer_requests(nats_client, subject_prefix, turns, tree, messages)
+    await answer_requests(nats_client, subject_prefix, turns, closing, tree, messages)
     first, second = await start(), await start()
     subject = subjects.begin_turn(subject_prefix)
     await bare.publish(

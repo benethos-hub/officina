@@ -42,7 +42,14 @@ from agent_xt_common.messaging.tree import (
     SendMessage,
     SpawnAgent,
 )
-from agent_xt_common.messaging.turns import BeginTurn, Briefing, NothingToDo, Task
+from agent_xt_common.messaging.turns import (
+    AnyTask,
+    BeginTurn,
+    Briefing,
+    CloseCopy,
+    NothingToDo,
+    Task,
+)
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.messaging.connection import connect
 from agent_xt_server.data.messaging.stream import create_stream, stream_name
@@ -55,6 +62,7 @@ from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Limits, Tree
+from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 
@@ -92,15 +100,26 @@ def live(stored_runs: StoredRuns) -> Live:
 
 @pytest.fixture
 def published() -> list[Task]:
-    """The tasks that reached the queue."""
+    """The tasks for a turn that reached the queue."""
     return []
 
 
 @pytest.fixture
-def tasks(database: Database, published: list[Task]) -> Tasks:
+def to_close() -> list[CloseCopy]:
+    """The tasks to close a copy that reached the queue."""
+    return []
+
+
+@pytest.fixture
+def tasks(
+    database: Database, published: list[Task], to_close: list[CloseCopy]
+) -> Tasks:
     class Queue:
-        async def publish(self, task: Task) -> None:
-            published.append(task)
+        async def publish(self, task: AnyTask) -> None:
+            if isinstance(task, CloseCopy):
+                to_close.append(task)
+            else:
+                published.append(task)
 
     return Tasks(database, Queue())
 
@@ -171,6 +190,11 @@ def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree
 @pytest.fixture
 def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
     return Messages(database, live, tasks)
+
+
+@pytest.fixture
+def closing(database: Database, live: Live, tasks: Tasks) -> Closing:
+    return Closing(database, live, tasks)
 
 
 @pytest.fixture

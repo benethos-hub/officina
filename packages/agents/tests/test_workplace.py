@@ -8,6 +8,7 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -20,6 +21,12 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo
+
+from agent_xt_agents.connection.opening import WorkerConnection
+from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.folders import remove_folder
+from agent_xt_agents.turns.closing import close_copy
+from agent_xt_common.messaging.turns import CloseCopy, Task, WorkingCopy
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Script = dict[str, list[list[tuple[str, dict[str, str]]]]]
@@ -137,6 +144,136 @@ async def test_agents_share_a_copy_or_have_one_of_their_own(
     # The working state of the person is as it was, and the copies are gone.
     assert _git(trial_repository, "status", "--short") == ""
     assert list(copies.iterdir()) == []
+
+
+async def _closed(copies: Path) -> None:
+    """Wait until no copy is left."""
+    async with asyncio.timeout(20):
+        while list(copies.iterdir()):
+            await asyncio.sleep(0.02)
+
+
+async def _branches(api: httpx.AsyncClient, run_id: str) -> dict[str, Any]:
+    events = (await api.get(f"/api/runs/{run_id}/events")).json()
+    stored = [event for event in events if event["kind"] == "branch_stored"]
+    return {event["agent_id"]: event["data"] for event in stored}
+
+
+async def test_the_work_of_agents_that_wait_is_kept_when_the_run_is_stopped(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    copies: Path,
+) -> None:
+    """The copy of the child goes into the one of its parent, and that is next."""
+    ask = ("ask_above", {"question": "Why?", "tried": "Nothing."})
+    model = Played(
+        {
+            "root": [
+                [("write_file", {"path": "root.txt", "text": "1"})],
+                [_spawn("engineer", "own")],
+                [ask],
+            ],
+            "own": [[("write_file", {"path": "own.txt", "text": "2"})], [ask]],
+        }
+    )
+    started = await api.post("/api/runs", json={"task": "root", "type": "engineer"})
+    run_id = started.json()["id"]
+    async with run_worker(model, trial_repository, copies):
+        async with asyncio.timeout(20):
+            while not (await api.get(f"/api/runs/{run_id}/agents")).json()[0][
+                "question"
+            ]:
+                await asyncio.sleep(0.02)
+        assert len([one for one in copies.iterdir() if one.is_dir()]) == 2
+        await api.post(f"/api/runs/{run_id}/stop")
+        await _closed(copies)
+        async with asyncio.timeout(5):
+            while len(await _branches(api, run_id)) < 2:
+                await asyncio.sleep(0.02)
+    root, own = (await api.get(f"/api/runs/{run_id}/agents")).json()
+    assert (root["state"], own["state"]) == ("stopped", "stopped")
+    branches = await _branches(api, run_id)
+    assert branches[own["id"]]["origin"] == root["id"]
+    name = branches[root["id"]]["branch"]
+    assert _git(trial_repository, "show", f"{name}:root.txt") == "1"
+    assert _git(trial_repository, "status", "--short") == ""
+
+
+async def test_the_work_of_an_agent_that_failed_is_kept(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    copies: Path,
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) > 1:
+            raise RuntimeError
+        call = ToolCallPart("write_file", {"path": "new.txt", "text": "words"})
+        return ModelResponse([call])
+
+    async with run_worker(answer, trial_repository, copies):
+        (agent,), _ = await _run(api, "engineer")
+        await _closed(copies)
+    assert agent["state"] == "failed"
+    name = _git(
+        trial_repository, "branch", "--list", "agent-xt/*", "--format=%(refname:short)"
+    )
+    assert _git(trial_repository, "show", f"{name}:new.txt") == "words"
+
+
+async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
+    api: httpx.AsyncClient,
+    worker: WorkerConnection,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    copies: Path,
+) -> None:
+    ask = ("ask_above", {"question": "Why?", "tried": "Nothing."})
+    write = ("write_file", {"path": "new.txt", "text": "words"})
+    model = Played({"root": [[write], [ask]]})
+    started = await api.post("/api/runs", json={"task": "root", "type": "engineer"})
+    run_id = started.json()["id"]
+    async with run_worker(model, trial_repository, copies):
+        async with asyncio.timeout(20):
+            while not (await api.get(f"/api/runs/{run_id}/agents")).json()[0][
+                "question"
+            ]:
+                await asyncio.sleep(0.02)
+    await api.post(f"/api/runs/{run_id}/stop")
+    taken = await worker.next_task(5)
+    if taken is not None and isinstance(taken.task, Task):
+        # The first worker stopped before it could confirm the turn.
+        await taken.confirm()
+        taken = await worker.next_task(5)
+    assert taken is not None
+    assert isinstance(taken.task, CloseCopy)
+    # It stores the branch and removes the copy, and then it is gone.
+    lost = Copies(trial_repository, copies)
+    stored = await close_copy(lost, taken.task, taken.attempt)
+    assert stored is not None
+    assert list(copies.iterdir()) == []
+    async with run_worker(model, trial_repository, copies), asyncio.timeout(10):
+        while not (branches := await _branches(api, run_id)):
+            await asyncio.sleep(0.02)
+    (data,) = branches.values()
+    assert (data["branch"], data["commit"]) == (stored.branch, stored.commit)
+
+
+def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
+    trial_repository: Path, copies: Path
+) -> None:
+    copy = WorkingCopy(owner=uuid4(), origin=None)
+    task = CloseCopy(id=uuid4(), run_id=uuid4(), working_copy=copy)
+    held = Copies(trial_repository, copies)
+    (held.open(task.run_id, copy, new=True) / "new.txt").write_text("words")
+    remove_folder(trial_repository / ".git")
+    for attempt in (1, 2):
+        with pytest.raises(CopyError):
+            asyncio.run(close_copy(held, task, attempt))
+    assert asyncio.run(close_copy(held, task, 3)) is None
+    (kept,) = copies.iterdir()
+    assert (kept / "new.txt").read_text() == "words"
 
 
 async def test_an_agent_fails_with_a_reason_when_there_is_no_copy(

@@ -68,6 +68,11 @@ def give_turn_back(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.turns.give_back"
 
 
+def copy_closed(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request that says a working copy is closed."""
+    return f"{_token(prefix)}.server.copies.closed"
+
+
 def add_step(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request to store a step."""
     return f"{_token(prefix)}.server.steps.add"

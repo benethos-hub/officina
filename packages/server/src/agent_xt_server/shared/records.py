@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import AgentType
@@ -60,11 +61,15 @@ class Agent(NewAgent):
     branch: str | None
 
 
+TaskKind = Literal["turn", "close_copy"]
+
+
 @dataclass(frozen=True)
 class StoredTask:
-    """A task for the next turn of an agent."""
+    """A task for the next turn of an agent, or to close its working copy."""
 
     id: UUID
+    kind: TaskKind
     run_id: UUID
     agent_id: UUID
     working_copy: WorkingCopy | None

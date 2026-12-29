@@ -18,7 +18,12 @@ from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
-from agent_xt_common.messaging.events import Count, Number, WentOn
+from agent_xt_common.messaging.events import (
+    BranchStoredData,
+    Count,
+    Number,
+    WentOn,
+)
 from agent_xt_common.messaging.tree import CallResults
 from agent_xt_common.texts import BoundedText, GivenId
 
@@ -42,11 +47,24 @@ class WorkingCopy(Message):
 class Task(Message):
     """The server asks for the next turn of an agent."""
 
+    kind: Literal["turn"] = "turn"
     id: UUID
     run_id: UUID
     agent_id: UUID
     # Where the agent works. Without one it reads the working directory.
     working_copy: WorkingCopy | None
+
+
+class CloseCopy(Message):
+    """The server asks a worker to store the work in a copy and to remove it.
+
+    The agent of the copy is at its end. The task is no turn and asks no model.
+    """
+
+    kind: Literal["close_copy"] = "close_copy"
+    id: UUID
+    run_id: UUID
+    working_copy: WorkingCopy
 
 
 class Step(Message):
@@ -125,6 +143,20 @@ class GiveTurnBack(Message):
     begun_by: UUID
 
 
+class CopyClosed(Message):
+    """A worker has closed a copy, or has given up to close it."""
+
+    # The id of the task that asked for it.
+    task: UUID
+    owner: UUID
+    # Missing when nothing was changed or the work could not be stored.
+    branch: BranchStoredData | None
+
+
+class Noted(Message):
+    outcome: Literal["noted"] = "noted"
+
+
 class AddStep(Message):
     """A worker asks to store the next step of its turn."""
 
@@ -151,14 +183,20 @@ class StepsPage(Message):
     steps: tuple[Step, ...]
 
 
+AnyTask = Annotated[Task | CloseCopy, Field(discriminator="kind")]
+# What reads a message of the queue.
+ANY_TASK: TypeAdapter[AnyTask] = TypeAdapter(AnyTask)
+
 _BY_OUTCOME = Field(discriminator="outcome")
 BeginTurnAnswer = Annotated[Briefing | NothingToDo | Refused, _BY_OUTCOME]
 GiveTurnBackAnswer = Annotated[TurnOver | Refused, _BY_OUTCOME]
+CopyClosedAnswer = Annotated[Noted | Refused, _BY_OUTCOME]
 AddStepAnswer = Annotated[StepStored | TurnOver | Refused, _BY_OUTCOME]
 ReadStepsAnswer = Annotated[StepsPage | Refused, _BY_OUTCOME]
 
 # What reads the answers to each request.
 BEGIN_TURN_ANSWER: TypeAdapter[BeginTurnAnswer] = TypeAdapter(BeginTurnAnswer)
 GIVE_TURN_BACK_ANSWER: TypeAdapter[GiveTurnBackAnswer] = TypeAdapter(GiveTurnBackAnswer)
+COPY_CLOSED_ANSWER: TypeAdapter[CopyClosedAnswer] = TypeAdapter(CopyClosedAnswer)
 ADD_STEP_ANSWER: TypeAdapter[AddStepAnswer] = TypeAdapter(AddStepAnswer)
 READ_STEPS_ANSWER: TypeAdapter[ReadStepsAnswer] = TypeAdapter(ReadStepsAnswer)

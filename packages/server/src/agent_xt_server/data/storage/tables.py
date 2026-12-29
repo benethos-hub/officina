@@ -98,7 +98,9 @@ tasks = Table(
     Column(
         "agent_id", Uuid, ForeignKey("agents.id", name="tasks_agent"), nullable=False
     ),
-    # A task ends when a turn that it began has ended.
+    # Whether it asks for a turn of the agent or to close its working copy.
+    Column("kind", Text, nullable=False),
+    # A task ends when a turn that it began has ended, or its copy is closed.
     Column("ended", Boolean, nullable=False),
     Column(
         "created_at",

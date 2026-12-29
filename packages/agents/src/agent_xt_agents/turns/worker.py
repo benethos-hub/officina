@@ -11,9 +11,10 @@ from uuid import uuid4
 
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.tasks import TakenTask
-from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.copies import Copies, CopyError
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.turns.closing import close_copy
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import BuildAgent, work_turn
@@ -22,6 +23,8 @@ from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    CloseCopy,
+    CopyClosed,
     GiveTurnBack,
     NothingToDo,
     ReadSteps,
@@ -76,6 +79,10 @@ class Worker:
                 await self._work_or_give_back(taken, stop)
 
     async def _work_or_give_back(self, taken: TakenTask, stop: asyncio.Event) -> None:
+        if isinstance(taken.task, CloseCopy):
+            # This is short, and half of it is of no use.
+            await self._close(taken, taken.task)
+            return
         begin = BeginTurn(id=uuid4(), task=taken.task)
         working = asyncio.create_task(self._work(taken, begin))
         stopping = asyncio.create_task(stop.wait())
@@ -97,7 +104,7 @@ class Worker:
 
         The other way round the next worker could begin before the turn is over.
         """
-        agent_id = taken.task.agent_id
+        agent_id = begin.task.agent_id
         try:
             async with asyncio.timeout(_GIVE_BACK_WITHIN):
                 await self._connection.give_turn_back(
@@ -110,7 +117,7 @@ class Worker:
         _log.info("Agent %s goes to another worker.", agent_id)
 
     async def _work(self, taken: TakenTask, begin: BeginTurn) -> None:
-        agent_id = taken.task.agent_id
+        agent_id = begin.task.agent_id
         try:
             async with _in_progress(taken, _FIRST_INTERVAL):
                 briefing = await self._connection.begin_turn(begin)
@@ -119,7 +126,7 @@ class Worker:
             else:
                 _log.info("Agent %s began turn %s.", agent_id, briefing.turn)
                 async with _in_progress(taken, briefing.confirm_within / 3):
-                    await self._work_turn(taken.task, briefing)
+                    await self._work_turn(begin.task, briefing)
                 _log.info("Agent %s ended turn %s.", agent_id, briefing.turn)
             await taken.confirm()
         except TurnOverError:
@@ -131,6 +138,23 @@ class Worker:
             _log.warning("Agent %s was let go. %s", agent_id, error)
         except Exception as error:
             _log.error("Agent %s was let go: %s", agent_id, type(error).__name__)
+
+    async def _close(self, taken: TakenTask, task: CloseCopy) -> None:
+        owner = task.working_copy.owner
+        try:
+            async with _in_progress(taken, _FIRST_INTERVAL):
+                branch = await close_copy(self._copies, task, taken.attempt)
+                await self._connection.copy_closed(
+                    CopyClosed(task=task.id, owner=owner, branch=branch)
+                )
+            await taken.confirm()
+            _log.info("The copy of agent %s is closed.", owner)
+        except (CopyError, ServerConnectionError) as error:
+            # The task comes again, here or at another worker.
+            _log.warning("The copy of agent %s is not closed yet. %s", owner, error)
+        except Exception as error:
+            name = type(error).__name__
+            _log.error("The copy of agent %s is not closed yet: %s", owner, name)
 
     async def _work_turn(self, task: Task, briefing: Briefing) -> None:
         async def store(step: Step) -> None:

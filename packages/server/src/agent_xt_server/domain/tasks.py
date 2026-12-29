@@ -11,8 +11,9 @@ import logging
 from contextlib import suppress
 from typing import Protocol
 
-from agent_xt_common.messaging.turns import Task
+from agent_xt_common.messaging.turns import AnyTask, CloseCopy, Task
 from agent_xt_server.data.storage.database import Database
+from agent_xt_server.shared.records import StoredTask
 
 _PAGE = 100
 
@@ -22,7 +23,7 @@ _log = logging.getLogger(__name__)
 class Queue(Protocol):
     """What keeps a task until a worker has confirmed it."""
 
-    async def publish(self, task: Task) -> None:
+    async def publish(self, task: AnyTask) -> None:
         """Hand over a task. The same task is kept once."""
         ...
 
@@ -45,14 +46,7 @@ class Tasks:
             async with self._database.transaction() as data:
                 stored = await data.tasks.unpublished(_PAGE)
             for one in stored:
-                await self._queue.publish(
-                    Task(
-                        id=one.id,
-                        run_id=one.run_id,
-                        agent_id=one.agent_id,
-                        working_copy=one.working_copy,
-                    )
-                )
+                await self._queue.publish(_for_worker(one))
                 async with self._database.transaction() as data:
                     await data.tasks.mark_published(one.id)
             if len(stored) < _PAGE:
@@ -73,3 +67,15 @@ class Tasks:
             with suppress(TimeoutError):
                 async with asyncio.timeout(interval):
                     await self._new.wait()
+
+
+def _for_worker(stored: StoredTask) -> AnyTask:
+    copy = stored.working_copy
+    if stored.kind == "close_copy" and copy is not None:
+        return CloseCopy(id=stored.id, run_id=stored.run_id, working_copy=copy)
+    return Task(
+        id=stored.id,
+        run_id=stored.run_id,
+        agent_id=stored.agent_id,
+        working_copy=copy,
+    )

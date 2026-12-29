@@ -87,7 +87,7 @@ async def _go_on_when_complete(data: Transaction, agent: Agent) -> bool:
     if any(call.outcome is None for call in await data.calls.newest(agent.id)):
         return False
     await data.agents.change(replace(agent, state=AgentState.READY))
-    await data.tasks.add(uuid4(), agent.id)
+    await data.tasks.add(uuid4(), agent.id, "turn")
     return True
 
 

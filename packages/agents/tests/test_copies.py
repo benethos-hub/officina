@@ -296,3 +296,27 @@ def test_a_worker_that_is_lost_while_it_removes_a_copy_leaves_no_trace(
     assert copies.store(RUN, copy) == stored
     copies.remove(copy)
     assert list(folder.iterdir()) == []
+
+
+def test_a_copy_that_is_let_go_holds_back_no_other_one(
+    copies: Copies, trial_repository: Path, folder: Path
+) -> None:
+    above = _copy()
+    copies.open(RUN, above, new=True)
+    below = _copy(origin=above.owner)
+    (copies.open(RUN, below, new=True) / "new.txt").write_text("words")
+    copies.let_go(below)
+    assert copies.store(RUN, above) is None
+    copies.remove(above)
+    (kept,) = folder.iterdir()
+    assert (kept / "new.txt").read_text() == "words"
+
+
+def test_a_copy_that_was_never_made_is_closed_without_a_word(
+    trial_repository: Path, folder: Path
+) -> None:
+    for source in (trial_repository, folder / "gone"):
+        copies = Copies(source, folder)
+        for origin in (None, uuid4()):
+            assert copies.store(RUN, _copy(origin)) is None
+            copies.remove(_copy(origin))

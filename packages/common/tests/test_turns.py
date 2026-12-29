@@ -20,6 +20,7 @@ from agent_xt_common.messages import (
     from_bytes,
     to_bytes,
 )
+from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
@@ -33,13 +34,18 @@ from agent_xt_common.messaging.tree import (
 )
 from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
+    ANY_TASK,
     BEGIN_TURN_ANSWER,
+    COPY_CLOSED_ANSWER,
     MAX_STEP,
     READ_STEPS_ANSWER,
     AddStep,
     BeginTurn,
     Briefing,
+    CloseCopy,
+    CopyClosed,
     GiveTurnBack,
+    Noted,
     NothingToDo,
     ReadSteps,
     Step,
@@ -51,12 +57,8 @@ from agent_xt_common.messaging.turns import (
     WorkingCopy,
 )
 
-TASK = Task(
-    id=uuid4(),
-    run_id=uuid4(),
-    agent_id=uuid4(),
-    working_copy=WorkingCopy(owner=uuid4(), origin=uuid4()),
-)
+COPY = WorkingCopy(owner=uuid4(), origin=uuid4())
+TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=COPY)
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
 READER = AgentType(
@@ -120,6 +122,12 @@ REFUSED = Refused(reason="Not at the moment.")
         Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=None),
         BeginTurn(id=uuid4(), task=TASK),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
+        CopyClosed(task=uuid4(), owner=uuid4(), branch=None),
+        CopyClosed(
+            task=uuid4(),
+            owner=uuid4(),
+            branch=BranchStoredData(branch="work", commit="0a" * 20, origin=None),
+        ),
         AddStep(agent_id=uuid4(), turn=1, step=STEP),
         ReadSteps(agent_id=uuid4(), after=0),
         SPAWN,
@@ -146,6 +154,10 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (READ_STEPS_ANSWER, StepsPage(steps=(STEP,))),
         (READ_STEPS_ANSWER, StepsPage(steps=())),
         (READ_STEPS_ANSWER, REFUSED),
+        (COPY_CLOSED_ANSWER, Noted()),
+        # A message of the queue is read in the same way.
+        (ANY_TASK, TASK),
+        (ANY_TASK, CloseCopy(id=uuid4(), run_id=uuid4(), working_copy=COPY)),
         (TREE_ANSWER, Accepted()),
         (TREE_ANSWER, NotAllowed(reason="Too many.")),
         (TREE_ANSWER, TurnOver()),

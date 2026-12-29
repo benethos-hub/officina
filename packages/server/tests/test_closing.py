@@ -1,0 +1,119 @@
+"""The server hands out a task to close each copy whose agent is at its end."""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+
+from agent_xt_common.messaging.events import BranchStoredData
+from agent_xt_common.messaging.tree import Accepted
+from agent_xt_common.messaging.turns import CloseCopy, CopyClosed, Task, WorkingCopy
+from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
+from agent_xt_server.domain.runs.runs import Runs
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.turns.closing import Closing
+
+pytestmark = pytest.mark.parametrize("family", ["engineer"], indirect=True)
+BRANCH = BranchStoredData(branch="work", commit="0a" * 20, origin=None)
+
+
+async def _new(tasks: Tasks, to_close: list[CloseCopy]) -> list[UUID]:
+    """Publish what is stored and return the owners of the copies to close."""
+    before = len(to_close)
+    await tasks.publish()
+    return [one.working_copy.owner for one in to_close[before:]]
+
+
+async def _child(family: Any, kind: str, by: UUID, *, begin: bool = True) -> UUID:
+    call_id = f"call-{len(await family.agents())}"
+    assert await family.spawn(call_id, kind, by=by) == Accepted()
+    child: UUID = (await family.children())[-1]
+    if begin:
+        await family.begin(child)
+    return child
+
+
+@pytest.mark.parametrize("end", ["finish", "fail", "stop"])
+async def test_the_end_of_an_agent_brings_a_task_to_close_its_copy(
+    end: str,
+    family: Any,
+    runs: Runs,
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    stored_runs: StoredRuns,
+) -> None:
+    assert await _new(tasks, to_close) == []
+    if end == "stop":
+        # It waits, so no worker has it.
+        await family.ask(family.root)
+        await family.wait("ask")
+        await runs.stop(family.run_id)
+        await runs.stop(family.run_id)
+    else:
+        await getattr(family, end)(family.root)
+    assert await _new(tasks, to_close) == [family.root]
+    (task,) = to_close
+    assert task.run_id == family.run_id
+    assert task.working_copy == WorkingCopy(owner=family.root, origin=None)
+    # The run does not wait for it.
+    state = (await stored_runs.run(family.run_id)).state
+    assert state in {RunState.FINISHED, RunState.FAILED, RunState.STOPPED}
+
+
+async def test_a_branch_that_comes_later_is_stored_with_its_agent(
+    family: Any,
+    runs: Runs,
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    closing: Closing,
+    stored_runs: StoredRuns,
+) -> None:
+    await runs.stop(family.run_id)
+    await _new(tasks, to_close)
+    closed = CopyClosed(task=to_close[0].id, owner=family.root, branch=BRANCH)
+    # The worker was lost before it could confirm the task, so it comes twice.
+    for _ in range(2):
+        await closing.closed(closed)
+    (agent,) = await family.agents()
+    assert (agent.state, agent.branch) == (AgentState.STOPPED, "work")
+    events = await stored_runs.events(family.run_id, 0, 100)
+    assert [(one.event.kind, one.event.seq) for one in events] == [("branch_stored", 1)]
+    assert await _new(tasks, to_close) == []
+
+
+async def test_a_copy_is_closed_after_those_that_were_made_from_it(
+    family: Any,
+    runs: Runs,
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    closing: Closing,
+) -> None:
+    first = await _child(family, "engineer", family.root)
+    second = await _child(family, "engineer", family.root)
+    # This one works in the copy of its parent, and the last one made none yet.
+    await _child(family, "change-reviewer", first)
+    await _child(family, "engineer", second, begin=False)
+    await runs.stop(family.run_id)
+    assert set(await _new(tasks, to_close)) == {first, second}
+    by_owner = {one.working_copy.owner: one.id for one in to_close}
+    await closing.closed(CopyClosed(task=by_owner[first], owner=first, branch=None))
+    assert await _new(tasks, to_close) == []
+    await closing.closed(CopyClosed(task=by_owner[second], owner=second, branch=None))
+    assert await _new(tasks, to_close) == [family.root]
+
+
+async def test_a_word_on_a_copy_that_nobody_asked_for_changes_nothing(
+    family: Any,
+    tasks: Tasks,
+    published: list[Task],
+    to_close: list[CloseCopy],
+    closing: Closing,
+) -> None:
+    before = await family.agents()
+    turn = published[-1].id
+    for task, owner in ((uuid4(), family.root), (turn, family.root), (turn, uuid4())):
+        await closing.closed(CopyClosed(task=task, owner=owner, branch=BRANCH))
+    assert await family.agents() == before
+    assert await _new(tasks, to_close) == []

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from agent_xt_common.messaging.events import Event
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.data.storage.runs import NumberTakenError
+from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import agent_after, is_at_end, set_state_of_run
 from agent_xt_server.domain.runs.stopping import stop_below
@@ -64,7 +65,7 @@ class Effect:
 
     # The run has another state.
     run_changed: bool
-    # A task for another turn is stored.
+    # A task is stored, for another turn or to close a copy.
     task_added: bool
 
 
@@ -87,6 +88,7 @@ async def store_event(
         await data.tasks.end(agent.id)
         if is_at_end(after):
             await stop_below(data, after)
-        task_added = await after_turn(data, after, event)
+            task_added = await close_copies(data, run.id)
+        task_added |= await after_turn(data, after, event)
     run_changed = await set_state_of_run(data, run, after)
     return Effect(run_changed, task_added)

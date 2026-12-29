@@ -19,7 +19,7 @@ from agent_xt_common.messaging.subjects import (
     tasks_of_pool,
     tasks_stream,
 )
-from agent_xt_common.messaging.turns import Task
+from agent_xt_common.messaging.turns import AnyTask
 from agent_xt_server.data.messaging.stream import DUPLICATE_WINDOW, create_when_missing
 
 
@@ -59,7 +59,7 @@ class TaskQueue:
             ),
         )
 
-    async def publish(self, task: Task) -> None:
+    async def publish(self, task: AnyTask) -> None:
         """Hand over a task and wait until it is stored.
 
         The same task is stored once when it comes again soon.

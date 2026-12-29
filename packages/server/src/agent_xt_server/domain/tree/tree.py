@@ -71,7 +71,7 @@ class Tree:
                 task=request.task,
             )
             await data.agents.add(child, AgentState.READY)
-            await data.tasks.add(uuid4(), child.id)
+            await data.tasks.add(uuid4(), child.id, "turn")
             await data.calls.add(
                 StoredCall(
                     agent_id=parent.id,

@@ -12,9 +12,16 @@ from pydantic import BaseModel
 from agent_xt_common.messages import ContractError, Refused, from_bytes, to_bytes
 from agent_xt_common.messaging import subjects
 from agent_xt_common.messaging.tree import SendMessage, SpawnAgent
-from agent_xt_common.messaging.turns import AddStep, BeginTurn, GiveTurnBack, ReadSteps
+from agent_xt_common.messaging.turns import (
+    AddStep,
+    BeginTurn,
+    CopyClosed,
+    GiveTurnBack,
+    ReadSteps,
+)
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
+from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.turns import Turns
 
 # Servers with the same group share the requests. One of them answers each.
@@ -24,13 +31,19 @@ _log = logging.getLogger(__name__)
 
 
 async def answer_requests(
-    client: Client, prefix: str, turns: Turns, tree: Tree, messages: Messages
+    client: Client,
+    prefix: str,
+    turns: Turns,
+    closing: Closing,
+    tree: Tree,
+    messages: Messages,
 ) -> None:
     """Answer each request of a worker until the connection closes."""
     await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
     await _answer_each(
         client, subjects.give_turn_back(prefix), GiveTurnBack, turns.give_back
     )
+    await _answer_each(client, subjects.copy_closed(prefix), CopyClosed, closing.closed)
     await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
     await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
     await _answer_each(client, subjects.spawn_agent(prefix), SpawnAgent, tree.spawn)

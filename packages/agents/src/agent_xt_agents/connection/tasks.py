@@ -10,9 +10,9 @@ from nats.errors import Error as NatsError
 from nats.js.client import JetStreamContext
 
 from agent_xt_agents.connection.errors import broken
-from agent_xt_common.messages import ContractError, from_bytes
+from agent_xt_common.messages import ContractError, answer_from_bytes
 from agent_xt_common.messaging import subjects
-from agent_xt_common.messaging.turns import Task
+from agent_xt_common.messaging.turns import ANY_TASK, AnyTask
 
 _log = logging.getLogger(__name__)
 
@@ -21,12 +21,17 @@ class TakenTask:
     """A task that this worker holds until it confirms it or gives it back."""
 
     def __init__(
-        self, task: Task, message: Msg, client: Client, timeout: float
+        self, task: AnyTask, message: Msg, client: Client, timeout: float
     ) -> None:
         self.task = task
         self._message = message
         self._client = client
         self._timeout = timeout
+
+    @property
+    def attempt(self) -> int:
+        """How often the task was handed to a worker, this time included."""
+        return self._message.metadata.num_delivered or 1
 
     async def in_progress(self) -> None:
         """Say that the worker still works on the task."""
@@ -73,7 +78,7 @@ class Tasks:
         except NatsError as error:
             raise broken(error) from None
         try:
-            task = from_bytes(Task, message.data)
+            task = answer_from_bytes(ANY_TASK, message.data)
         except ContractError:
             _log.warning("A task does not follow the contract and is dropped.")
             await message.term()

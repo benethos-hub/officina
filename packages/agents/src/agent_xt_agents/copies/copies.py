@@ -66,34 +66,46 @@ class Copies:
         ``CopyError`` when the work stays where it is. To store it twice does no
         harm.
         """
-        branch, origin = branch_of(run_id, copy.owner), self._origin(copy)
-        folder = self._withdrawn(copy.owner)
-        try:
-            if folder is None:
-                # It was removed before, and the branch may not be known yet.
-                commit = stored_commit(origin, branch)
-            else:
-                note = self._note(copy.owner)
-                commit = commit_the_rest(folder, note.start)
+        branch, folder = branch_of(run_id, copy.owner), self._withdrawn(copy.owner)
+        if folder is None:
+            commit = self._stored_before(copy, branch)
+        else:
+            origin = self._origin(copy)
+            try:
+                start = self._note(copy.owner).start
+                commit = commit_the_rest(folder, start)
                 if commit is not None:
-                    branch = give_branch(folder, origin, branch, commit, note.start)
-        except (GitError, OSError, ValueError):
-            raise CopyError("The work in the copy could not be stored.") from None
+                    branch = give_branch(folder, origin, branch, commit, start)
+            except (GitError, OSError, ValueError):
+                raise CopyError("The work in the copy could not be stored.") from None
         if commit is None:
             return None
         return BranchStoredData(branch=branch, commit=commit, origin=copy.origin)
 
+    def _stored_before(self, copy: WorkingCopy, branch: str) -> str | None:
+        """Return the commit of a copy that is gone, or that was never made.
+
+        A worker can be lost after it removed the copy and before it reported the
+        branch.
+        """
+        try:
+            return stored_commit(self._origin(copy), branch)
+        except (CopyError, GitError):
+            return None
+
     def remove(self, copy: WorkingCopy) -> None:
         """Remove a copy whose work is stored. One that is gone does no harm."""
-        removed = self._of(copy.owner).with_suffix(".removed")
-        if removed.exists():
-            # A worker was lost while it removed the copy.
-            remove_folder(removed)
         folder = self._withdrawn(copy.owner)
+        # A part of a copy must not look like a copy whose work is not stored.
+        removed = self._of(copy.owner).with_suffix(".removed")
         if folder is not None:
-            # A part of a copy must not look like a copy whose work is not stored.
             folder.rename(removed)
+        self.let_go(copy)
+        if removed.exists():
             remove_folder(removed)
+
+    def let_go(self, copy: WorkingCopy) -> None:
+        """Forget a copy. Its folder stays, and it holds back no other one."""
         self._note_file(copy.owner).unlink(missing_ok=True)
 
     def _of(self, owner: UUID) -> Path:

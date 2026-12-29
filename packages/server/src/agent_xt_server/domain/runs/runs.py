@@ -8,6 +8,7 @@ from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.copies import copy_for
+from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import set_state_of_run
@@ -55,7 +56,7 @@ class Runs:
         async with self._database.transaction() as data:
             await data.runs.add(run_id, task, RunState.OPENED)
             await data.agents.add(root, AgentState.READY)
-            await data.tasks.add(uuid4(), agent_id)
+            await data.tasks.add(uuid4(), agent_id, "turn")
         self._tasks.wake()
         await self._live.tell(run_id, run_changed=True)
         return run_id
@@ -73,4 +74,7 @@ class Runs:
             await stop_all(data, await data.agents.of_run(run_id))
             root, *_ = await data.agents.of_run(run_id)
             run_changed = await set_state_of_run(data, run, root)
+            task_added = await close_copies(data, run_id)
+        if task_added:
+            self._tasks.wake()
         await self._live.tell(run_id, run_changed=run_changed)
