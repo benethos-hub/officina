@@ -1,0 +1,155 @@
+"""What the HTTP API answers for a list with filters."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from agent_xt_common.api import Project, Thread
+from agent_xt_common.states import (
+    Author,
+    ProjectFilter,
+    RunState,
+    ThreadStanding,
+    ThreadState,
+)
+
+
+class ProjectInList(Project):
+    """A project with what a list of projects says about it."""
+
+    # The first filter that it fits. What needs a person comes first.
+    standing: ProjectFilter
+    # How many questions and commands wait for a person, and in how many threads.
+    questions_waiting: int
+    commands_waiting: int
+    threads_waiting: int
+    # How many runs are at work, and in how many threads. The console is one too.
+    runs_working: int
+    threads_working: int
+    # When a run was entered last. Missing when it has none.
+    last_run_at: datetime | None
+
+
+class ProjectsByState(BaseModel):
+    """How many projects each filter would show."""
+
+    # Those that are not in the archive.
+    every: int
+    needs_person: int
+    working: int
+    at_rest: int
+    archived: int
+
+
+class ProjectList(BaseModel):
+    """The projects that fit, in the order of their names."""
+
+    projects: list[ProjectInList]
+    # They count under the text that was given, and not under the state.
+    by_state: ProjectsByState
+
+
+class LastRun(BaseModel):
+    """The run at the end of the line of a thread."""
+
+    id: UUID
+    place: int
+    state: RunState
+    opened_at: datetime
+
+
+class ThreadInPage(Thread):
+    """A thread with what a list of threads says about it."""
+
+    standing: ThreadStanding
+    # How many runs it has, and how many of them wait in its line.
+    runs: int
+    in_line: int
+    # Whether one of them is at work.
+    working: bool
+    last_run: LastRun | None
+    # How many questions and commands wait for a person.
+    questions_waiting: int
+    commands_waiting: int
+    # Its branch with a lasting name, or the last one that a run of it left.
+    work_branch: str | None
+
+
+class ThreadsByState(BaseModel):
+    """How many threads each filter for the state would show."""
+
+    every: int
+    open: int
+    closed: int
+    working: int
+    waiting: int
+
+
+class ThreadsByOpener(BaseModel):
+    """How many threads each filter for who opened them would show."""
+
+    every: int
+    person: int
+    coordinator: int
+
+
+class ThreadPage(BaseModel):
+    """Some of the threads of a project, the one that was opened last first."""
+
+    threads: list[ThreadInPage]
+    # Whether older ones follow. The id of the last one here asks for them.
+    older: bool
+    # Each group counts under the other filters that were given, and not its own.
+    by_state: ThreadsByState
+    by_opener: ThreadsByOpener
+
+
+# The server opens no thread for work.
+Opener = Literal[Author.PERSON, Author.COORDINATOR]
+ThreadsInPage = Annotated[int, Field(ge=1, le=100)]
+
+
+class ProjectHit(BaseModel):
+    """A project that the search found."""
+
+    id: UUID
+    name: str
+    description: str
+    archived: bool
+
+
+class ProjectHits(BaseModel):
+    hits: list[ProjectHit]
+    # Whether there are others that the answer leaves out.
+    more: bool
+
+
+class ThreadHit(BaseModel):
+    """A thread that the search found, with its project."""
+
+    id: UUID
+    title: str
+    state: ThreadState
+    project_id: UUID
+    project: str
+    # Whether its project is in the archive.
+    archived: bool
+
+
+class ThreadHits(BaseModel):
+    hits: list[ThreadHit]
+    more: bool
+
+
+class Found(BaseModel):
+    """What the search found, one group for each kind of thing."""
+
+    projects: ProjectHits
+    threads: ThreadHits
+
+
+HitsInGroup = Annotated[int, Field(ge=1, le=50)]

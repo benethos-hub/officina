@@ -13,7 +13,12 @@ from agent_xt_common.messages import ContractError, Refused, from_bytes, to_byte
 from agent_xt_common.messaging import subjects
 from agent_xt_common.messaging.console import AskConsole
 from agent_xt_common.messaging.credentials import AskCredential
-from agent_xt_common.messaging.files import ListFiles, ReadPart, SavePart
+from agent_xt_common.messaging.files import (
+    ListFiles,
+    ReadPart,
+    ReportFile,
+    SavePart,
+)
 from agent_xt_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
 from agent_xt_common.messaging.turns import (
     AddStep,
@@ -73,6 +78,9 @@ async def answer_requests(
         client, subjects.ask_credential(prefix), AskCredential, credentials.ask
     )
     await _answer_each(client, subjects.save_file(prefix), SavePart, files.save_part)
+    await _answer_each(
+        client, subjects.report_file(prefix), ReportFile, files.report_file
+    )
     await _answer_each(client, subjects.list_files(prefix), ListFiles, files.list_files)
     await _answer_each(client, subjects.read_file(prefix), ReadPart, files.read_part)
     # The subscriptions are known to NATS after the second round trip. The

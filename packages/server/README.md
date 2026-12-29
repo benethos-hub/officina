@@ -93,6 +93,49 @@ The name of the package is a placeholder.
 - The settings, the files and the credential of an archived project can still be
   changed.
 
+## The list of projects with their state
+
+`GET /api/overview/projects` lists projects with how each one stands.
+
+- A project needs a person when a question or a command waits for one. It works when a run
+  is at work, and it is at rest when neither holds. One that needs a person can work too.
+  Its `standing` names the first of them.
+- `state` is `needs_person`, `working`, `at_rest` or `archived`. Without it the list holds
+  all projects that are not in the archive.
+- `text` is a part of the name or of the description.
+- Each project comes with the numbers behind its state. They count its console too.
+- `by_state` says how many projects each filter would show under the same text.
+
+`GET /api/projects` lists the projects without all this, as before.
+
+## Threads in pages
+
+`GET /api/projects/{id}/threads/page` lists the threads of a project without its console,
+the one that was opened last first.
+
+- `state` is `open`, `closed`, `working` or `waiting`. The last one leaves the threads in
+  which a question or a command waits for a person. A thread can fit more than one of them.
+- `opened_by` is `person` or `coordinator`, and `title` is a part of the title.
+- `most` says how many threads the answer holds at most, 20 without it. `after` is the id
+  of the last thread that the reader has. The older ones follow.
+- Each thread comes with how it stands, its last run and the numbers of its runs and of
+  what waits for a person.
+- `by_state` and `by_opener` say how many threads each filter would show under the other
+  filters of the request.
+
+`GET /api/projects/{id}/threads` lists all of them with the console, as before.
+
+## The search
+
+`GET /api/search?text=...` finds projects by name and description and threads by title. It
+does not look into tasks or into what agents wrote.
+
+- The answer has a group for each kind, `projects` and `threads`. A group holds its `hits`
+  and says with `more` whether there are others.
+- `most` says how many hits a group holds at most, 10 without it.
+- What belongs to the archive is found too. It comes last and says `archived`.
+- The console of a project is no hit.
+
 ## The files of a project
 
 A project has files beside its repository, such as a paper that a person gives or a
@@ -113,6 +156,10 @@ table that an agent made. The server keeps them in PostgreSQL.
   file whose last part is missing is seen by nobody. The next save in the project
   removes it after an hour.
 - The kind of a file follows from the ending of its name. Nobody looks inside.
+- The setting `files_at` of a project says where its files lie. With `disk` they lie in a
+  folder of the workers, and the server keeps the list of what agents saved there. Then it
+  takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on
+  the disk. The setting changes only while the project has no files.
 
 ## The credential for a Git remote
 

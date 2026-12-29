@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -16,9 +17,12 @@ from agent_xt_common.messaging.turns import PersonMessage, Workplace
 from agent_xt_common.states import (
     AgentState,
     Author,
+    FilePlace,
     HeldFor,
     NoticeReason,
+    ProjectFilter,
     RunState,
+    ThreadFilter,
     ThreadKind,
     ThreadState,
 )
@@ -57,6 +61,8 @@ class NewProject:
     # Who confirms the result of a thread, and who answers its question.
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+    # Where its files lie.
+    files_at: FilePlace = FilePlace.SERVER
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -66,6 +72,31 @@ class Project(NewProject):
     created_at: datetime
     # Missing unless it is archived.
     archived_at: datetime | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class ListedProject:
+    """A project with what is counted of it."""
+
+    project: Project
+    # How many of each wait for a person, and in how many threads.
+    questions_waiting: int
+    commands_waiting: int
+    threads_waiting: int
+    # How many runs are at work, and in how many threads.
+    runs_working: int
+    threads_working: int
+    # When a run was entered last.
+    last_run_at: datetime | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class WantedProjects:
+    """Which projects a list holds. Without a state it leaves out the archive."""
+
+    state: ProjectFilter | None = None
+    # A part of the name or of the description. Small and large letters are the same.
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -120,6 +151,66 @@ class Thread(NewThread):
     @property
     def held(self) -> bool:
         return self.held_by is not None
+
+
+@dataclass(frozen=True, kw_only=True)
+class LastRun:
+    """The run at the end of the line of a thread."""
+
+    id: UUID
+    place: int
+    state: RunState
+    opened_at: datetime
+
+
+@dataclass(frozen=True, kw_only=True)
+class ListedThread:
+    """A thread with what is counted of it."""
+
+    thread: Thread
+    runs: int
+    # How many of them wait in its line, and how many are at work.
+    in_line: int
+    at_work: int
+    # How many of each wait for a person.
+    questions_waiting: int
+    commands_waiting: int
+    last_run: LastRun | None
+    # The state of the last run that does not wait in the line.
+    last_state: RunState | None
+    # The last branch that a run of it left.
+    last_branch: str | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class WantedThreads:
+    """Which threads of a project a list holds. What is missing leaves none out."""
+
+    state: ThreadFilter | None = None
+    opened_by: Author | None = None
+    # A part of the title. Small and large letters are the same.
+    title: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
+class ThreadHit:
+    """A thread that a search found, with its project."""
+
+    id: UUID
+    title: str
+    state: ThreadState
+    project_id: UUID
+    project: str
+    # Whether its project is in the archive.
+    archived: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class ThreadCounts:
+    """How many threads each filter would show under the other ones."""
+
+    by_state: Mapping[str, int]
+    by_opener: Mapping[str, int]
 
 
 @dataclass(frozen=True, kw_only=True)

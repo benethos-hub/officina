@@ -52,6 +52,8 @@ projects = Table(
     # Who confirms a result, and who answers a question of a thread.
     Column("results", Text, nullable=False),
     Column("questions", Text, nullable=False),
+    # Where its files lie: at the server or on a disk.
+    Column("files_at", Text, nullable=False),
     Column(
         "created_at",
         DateTime(timezone=True),

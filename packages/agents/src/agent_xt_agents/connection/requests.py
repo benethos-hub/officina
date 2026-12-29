@@ -29,6 +29,7 @@ from agent_xt_common.messaging.credentials import (
     CredentialGiven,
 )
 from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
+from agent_xt_common.messaging.files import REPORT_ANSWER, FileSaved, ReportFile
 from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
@@ -134,6 +135,14 @@ class Requests:
         """Ask for the credential of a remote, or raise ``TurnOverError``."""
         subject = subjects.ask_credential(self._prefix)
         answer = _accepted(await self._ask(subject, request, CREDENTIAL_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
+
+    async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
+        """Say which file was saved on the disk, or raise ``TurnOverError``."""
+        subject = subjects.report_file(self._prefix)
+        answer = _accepted(await self._ask(subject, request, REPORT_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError
         return answer

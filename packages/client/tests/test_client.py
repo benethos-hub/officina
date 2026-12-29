@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from agent_xt_client import Client, RefusedError, ServerAwayError
-from agent_xt_common.api import NewProject, ProjectChange
+from agent_xt_common.api import NewProject, ProjectChange, Thread
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.messaging.events import AgentStarted as Reported
@@ -23,7 +23,7 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
-from agent_xt_common.states import AgentState, RunState, ThreadState
+from agent_xt_common.states import AgentState, ProjectFilter, RunState, ThreadState
 from agent_xt_common.stored_events import AgentStarted
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database
@@ -33,6 +33,7 @@ from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -98,6 +99,7 @@ class Server:
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Files(database, live),
                 Threads(database, live, self._tasks, catalog),
+                Lists(database),
                 runs,
                 self._messages,
                 self._verdicts,
@@ -200,6 +202,22 @@ async def _use_files(client: Client, project_id: UUID) -> None:
     assert await client.files(project_id) == []
 
 
+async def _use_lists(client: Client, thread: Thread) -> None:
+    """Read the lists while a thread has two runs."""
+    project_id = thread.project_id
+    found = await client.list_of_projects(ProjectFilter.WORKING, "LOTS")
+    assert [(one.id, one.runs_working) for one in found.projects] == [(project_id, 1)]
+    assert (await client.list_of_projects(text="cars")).projects == []
+    hits = await client.search("COUNT", most=1)
+    assert [one.id for one in hits.threads.hits] == [thread.id]
+    assert (hits.projects.hits, hits.threads.more) == ([], False)
+    page = await client.page_of_threads(project_id, state="working", title="count")
+    assert [(one.id, one.runs) for one in page.threads] == [(thread.id, 2)]
+    assert (page.by_state.open, page.older) == (1, False)
+    page = await client.page_of_threads(project_id, opened_by="person", after=thread.id)
+    assert page.threads == []
+
+
 async def _use_a_project(client: Client) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
@@ -235,6 +253,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     first, second = await client.runs_of_thread(thread.id)
     assert (first.id, first.answer, second.id) == (begun.id, None, waits.id)
     assert await client.runs(project.id) == [waits, begun]
+    await _use_lists(client, thread)
     assert (begun.thread, begun.project) == ("Count cars", "parking")
     assert (await client.take_run_out(waits.id)).state == RunState.STOPPED
     assert (await client.stop_run(begun.id)).state == RunState.STOPPED

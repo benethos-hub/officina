@@ -380,6 +380,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Standing Projects
+         * @description List projects with how each one stands, in the order of their names.
+         *
+         *     Without `state` the archive is left out. `text` is a part of the name or of
+         *     the description.
+         */
+        get: operations["list_standing_projects_api_overview_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Search projects by name and description, and threads by title.
+         *
+         *     `most` is how many hits a group holds at most. An empty text finds nothing.
+         */
+        get: operations["search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/threads/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Threads
+         * @description List threads of a project without its console, the newest first.
+         *
+         *     `title` is a part of the title. `after` is the id of the last thread that the
+         *     reader has. The threads that were opened before it follow.
+         */
+        get: operations["page_threads_api_projects__project_id__threads_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/notes": {
         parameters: {
             query?: never;
@@ -1065,6 +1133,20 @@ export interface components {
             message: string;
         };
         /**
+         * FilePlace
+         * @description Where the files of a project lie.
+         * @enum {string}
+         */
+        FilePlace: "server" | "disk";
+        /**
+         * Found
+         * @description What the search found, one group for each kind of thing.
+         */
+        Found: {
+            projects: components["schemas"]["ProjectHits"];
+            threads: components["schemas"]["ThreadHits"];
+        };
+        /**
          * FoundPage
          * @description A page that a search of the web returned.
          */
@@ -1085,6 +1167,25 @@ export interface components {
          * @enum {string}
          */
         HeldFor: "failure" | "notices";
+        /**
+         * LastRun
+         * @description The run at the end of the line of a thread.
+         */
+        LastRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Place */
+            place: number;
+            state: components["schemas"]["RunState"];
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+        };
         /** MessageNotTaken */
         MessageNotTaken: {
             /** Position */
@@ -1360,6 +1461,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             /** @default auto */
             questions: components["schemas"]["Mode"];
+            /** @default server */
+            files_at: components["schemas"]["FilePlace"];
         };
         /**
          * NewRun
@@ -1505,6 +1608,7 @@ export interface components {
             papers: string[];
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
+            files_at: components["schemas"]["FilePlace"];
             /**
              * Created At
              * Format: date-time
@@ -1560,6 +1664,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             /** @default auto */
             questions: components["schemas"]["Mode"];
+            /** @default server */
+            files_at: components["schemas"]["FilePlace"];
         };
         /**
          * ProjectFile
@@ -1587,12 +1693,129 @@ export interface components {
             thread: string | null;
         };
         /**
+         * ProjectFilter
+         * @description Which projects a list holds. One can need a person and work at once.
+         * @enum {string}
+         */
+        ProjectFilter: "needs_person" | "working" | "at_rest" | "archived";
+        /**
+         * ProjectHit
+         * @description A project that the search found.
+         */
+        ProjectHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Archived */
+            archived: boolean;
+        };
+        /** ProjectHits */
+        ProjectHits: {
+            /** Hits */
+            hits: components["schemas"]["ProjectHit"][];
+            /** More */
+            more: boolean;
+        };
+        /**
+         * ProjectInList
+         * @description A project with what a list of projects says about it.
+         */
+        ProjectInList: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Instructions */
+            instructions: string;
+            /** Repository */
+            repository: string | null;
+            /** Makes Repository */
+            makes_repository: boolean;
+            /** Start Branch */
+            start_branch: string | null;
+            /** Remote */
+            remote: string | null;
+            /** Has Credential */
+            has_credential: boolean;
+            /** Lasting Branches */
+            lasting_branches: boolean;
+            /** Coordinator */
+            coordinator: string | null;
+            /** Coordinator Model */
+            coordinator_model: string | null;
+            /** Notices */
+            notices: boolean;
+            /** Threads At Work */
+            threads_at_work: number;
+            /** Papers */
+            papers: string[];
+            results: components["schemas"]["Mode"];
+            questions: components["schemas"]["Mode"];
+            files_at: components["schemas"]["FilePlace"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Archived At */
+            archived_at: string | null;
+            standing: components["schemas"]["ProjectFilter"];
+            /** Questions Waiting */
+            questions_waiting: number;
+            /** Commands Waiting */
+            commands_waiting: number;
+            /** Threads Waiting */
+            threads_waiting: number;
+            /** Runs Working */
+            runs_working: number;
+            /** Threads Working */
+            threads_working: number;
+            /** Last Run At */
+            last_run_at: string | null;
+        };
+        /**
+         * ProjectList
+         * @description The projects that fit, in the order of their names.
+         */
+        ProjectList: {
+            /** Projects */
+            projects: components["schemas"]["ProjectInList"][];
+            by_state: components["schemas"]["ProjectsByState"];
+        };
+        /**
          * ProjectReturn
          * @description What a person gives to take a project out of the archive.
          */
         ProjectReturn: {
             /** Name */
             name?: string | null;
+        };
+        /**
+         * ProjectsByState
+         * @description How many projects each filter would show.
+         */
+        ProjectsByState: {
+            /** Every */
+            every: number;
+            /** Needs Person */
+            needs_person: number;
+            /** Working */
+            working: number;
+            /** At Rest */
+            at_rest: number;
+            /** Archived */
+            archived: number;
         };
         /** Run */
         Run: {
@@ -1750,15 +1973,144 @@ export interface components {
             outcome: "moved" | "beside" | "in_use";
         };
         /**
+         * ThreadFilter
+         * @description Which threads a list holds. A thread can fit more than one of them.
+         * @enum {string}
+         */
+        ThreadFilter: "open" | "closed" | "working" | "waiting";
+        /**
+         * ThreadHit
+         * @description A thread that the search found, with its project.
+         */
+        ThreadHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            state: components["schemas"]["ThreadState"];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project */
+            project: string;
+            /** Archived */
+            archived: boolean;
+        };
+        /** ThreadHits */
+        ThreadHits: {
+            /** Hits */
+            hits: components["schemas"]["ThreadHit"][];
+            /** More */
+            more: boolean;
+        };
+        /**
+         * ThreadInPage
+         * @description A thread with what a list of threads says about it.
+         */
+        ThreadInPage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Short */
+            short: string;
+            kind: components["schemas"]["ThreadKind"];
+            opened_by: components["schemas"]["Author"];
+            state: components["schemas"]["ThreadState"];
+            /** Held By */
+            held_by: string | null;
+            held_for: components["schemas"]["HeldFor"] | null;
+            /** Branch */
+            branch: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            standing: components["schemas"]["ThreadStanding"];
+            /** Runs */
+            runs: number;
+            /** In Line */
+            in_line: number;
+            /** Working */
+            working: boolean;
+            last_run: components["schemas"]["LastRun"] | null;
+            /** Questions Waiting */
+            questions_waiting: number;
+            /** Commands Waiting */
+            commands_waiting: number;
+            /** Work Branch */
+            work_branch: string | null;
+        };
+        /**
          * ThreadKind
          * @enum {string}
          */
         ThreadKind: "work" | "console";
         /**
+         * ThreadPage
+         * @description Some of the threads of a project, the one that was opened last first.
+         */
+        ThreadPage: {
+            /** Threads */
+            threads: components["schemas"]["ThreadInPage"][];
+            /** Older */
+            older: boolean;
+            by_state: components["schemas"]["ThreadsByState"];
+            by_opener: components["schemas"]["ThreadsByOpener"];
+        };
+        /**
+         * ThreadStanding
+         * @description How a thread stands. When several fit, the first of these holds.
+         * @enum {string}
+         */
+        ThreadStanding: "asks" | "held" | "working" | "closed" | "new" | "failed" | "stopped" | "finished";
+        /**
          * ThreadState
          * @enum {string}
          */
         ThreadState: "open" | "closed";
+        /**
+         * ThreadsByOpener
+         * @description How many threads each filter for who opened them would show.
+         */
+        ThreadsByOpener: {
+            /** Every */
+            every: number;
+            /** Person */
+            person: number;
+            /** Coordinator */
+            coordinator: number;
+        };
+        /**
+         * ThreadsByState
+         * @description How many threads each filter for the state would show.
+         */
+        ThreadsByState: {
+            /** Every */
+            every: number;
+            /** Open */
+            open: number;
+            /** Closed */
+            closed: number;
+            /** Working */
+            working: number;
+            /** Waiting */
+            waiting: number;
+        };
         /** ToolCalled */
         ToolCalled: {
             /** Position */
@@ -2390,6 +2742,13 @@ export interface operations {
             };
             /** @description Unknown project */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project has files already */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3078,6 +3437,114 @@ export interface operations {
             };
             /** @description The thread takes no such run */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_standing_projects_api_overview_projects_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ProjectFilter"] | null;
+                text?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_search_get: {
+        parameters: {
+            query: {
+                text: string;
+                most?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Found"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_threads_api_projects__project_id__threads_page_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ThreadFilter"] | null;
+                opened_by?: ("person" | "coordinator") | null;
+                title?: string;
+                after?: string | null;
+                most?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadPage"];
+                };
+            };
+            /** @description Unknown project or thread */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

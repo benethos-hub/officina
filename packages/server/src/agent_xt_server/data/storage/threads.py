@@ -34,7 +34,7 @@ class ThreadTable:
             .where(threads.c.project_id == project_id)
             .order_by(threads.c.opened_at.desc(), threads.c.id)
         )
-        return [_thread(row) for row in rows]
+        return [thread_of(row) for row in rows]
 
     async def one(self, thread_id: UUID) -> Thread | None:
         return await self._one(thread_id, lock=False)
@@ -82,12 +82,13 @@ class ThreadTable:
             query.with_for_update() if lock else query
         )
         row = rows.one_or_none()
-        return None if row is None else _thread(row)
+        return None if row is None else thread_of(row)
 
 
-def _thread(row: Row[*tuple[Any, ...]]) -> Thread:
+def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
+    """Make a thread of a row that holds its columns, and maybe others."""
     fields: dict[str, Any] = {
-        **row._mapping,
+        **{name: row._mapping[name] for name in threads.c.keys()},
         "kind": ThreadKind(row.kind),
         "opened_by": Author(row.opened_by),
         "state": ThreadState(row.state),

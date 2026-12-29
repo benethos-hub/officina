@@ -492,6 +492,9 @@
           "404": {
             "description": "Unknown project"
           },
+          "409": {
+            "description": "The project has files already"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1334,6 +1337,237 @@
           },
           "409": {
             "description": "The thread takes no such run"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/overview/projects": {
+      "get": {
+        "summary": "List Standing Projects",
+        "description": "List projects with how each one stands, in the order of their names.\n\nWithout `state` the archive is left out. `text` is a part of the name or of\nthe description.",
+        "operationId": "list_standing_projects_api_overview_projects_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ProjectFilter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Text"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "summary": "Search",
+        "description": "Search projects by name and description, and threads by title.\n\n`most` is how many hits a group holds at most. An empty text finds nothing.",
+        "operationId": "search_api_search_get",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Text"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/threads/page": {
+      "get": {
+        "summary": "Page Threads",
+        "description": "List threads of a project without its console, the newest first.\n\n`title` is a part of the title. `after` is the id of the last thread that the\nreader has. The threads that were opened before it follow.",
+        "operationId": "page_threads_api_projects__project_id__threads_page_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ThreadFilter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "opened_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "person",
+                    "coordinator"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Opened By"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Title"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project or thread"
           },
           "422": {
             "description": "Validation Error",
@@ -2936,6 +3170,32 @@
         "title": "Failure",
         "description": "Why the first agent of a run failed."
       },
+      "FilePlace": {
+        "type": "string",
+        "enum": [
+          "server",
+          "disk"
+        ],
+        "title": "FilePlace",
+        "description": "Where the files of a project lie."
+      },
+      "Found": {
+        "properties": {
+          "projects": {
+            "$ref": "#/components/schemas/ProjectHits"
+          },
+          "threads": {
+            "$ref": "#/components/schemas/ThreadHits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projects",
+          "threads"
+        ],
+        "title": "Found",
+        "description": "What the search found, one group for each kind of thing."
+      },
       "FoundPage": {
         "properties": {
           "title": {
@@ -2980,6 +3240,36 @@
         ],
         "title": "HeldFor",
         "description": "Why the runs of a line wait until somebody lets it go on."
+      },
+      "LastRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "place": {
+            "type": "integer",
+            "title": "Place"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RunState"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "place",
+          "state",
+          "opened_at"
+        ],
+        "title": "LastRun",
+        "description": "The run at the end of the line of a thread."
       },
       "MessageNotTaken": {
         "properties": {
@@ -3553,6 +3843,10 @@
           "questions": {
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
+          },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace",
+            "default": "server"
           }
         },
         "additionalProperties": false,
@@ -3887,6 +4181,9 @@
           "questions": {
             "$ref": "#/components/schemas/Mode"
           },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -3924,6 +4221,7 @@
           "papers",
           "results",
           "questions",
+          "files_at",
           "created_at",
           "archived_at"
         ],
@@ -4031,6 +4329,10 @@
           "questions": {
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
+          },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace",
+            "default": "server"
           }
         },
         "additionalProperties": false,
@@ -4111,6 +4413,285 @@
         "title": "ProjectFile",
         "description": "One version of a file of a project."
       },
+      "ProjectFilter": {
+        "type": "string",
+        "enum": [
+          "needs_person",
+          "working",
+          "at_rest",
+          "archived"
+        ],
+        "title": "ProjectFilter",
+        "description": "Which projects a list holds. One can need a person and work at once."
+      },
+      "ProjectHit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "archived"
+        ],
+        "title": "ProjectHit",
+        "description": "A project that the search found."
+      },
+      "ProjectHits": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits",
+          "more"
+        ],
+        "title": "ProjectHits"
+      },
+      "ProjectInList": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "repository": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository"
+          },
+          "makes_repository": {
+            "type": "boolean",
+            "title": "Makes Repository"
+          },
+          "start_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Branch"
+          },
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
+          },
+          "has_credential": {
+            "type": "boolean",
+            "title": "Has Credential"
+          },
+          "lasting_branches": {
+            "type": "boolean",
+            "title": "Lasting Branches"
+          },
+          "coordinator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator"
+          },
+          "coordinator_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator Model"
+          },
+          "notices": {
+            "type": "boolean",
+            "title": "Notices"
+          },
+          "threads_at_work": {
+            "type": "integer",
+            "title": "Threads At Work"
+          },
+          "papers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Papers"
+          },
+          "results": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "standing": {
+            "$ref": "#/components/schemas/ProjectFilter"
+          },
+          "questions_waiting": {
+            "type": "integer",
+            "title": "Questions Waiting"
+          },
+          "commands_waiting": {
+            "type": "integer",
+            "title": "Commands Waiting"
+          },
+          "threads_waiting": {
+            "type": "integer",
+            "title": "Threads Waiting"
+          },
+          "runs_working": {
+            "type": "integer",
+            "title": "Runs Working"
+          },
+          "threads_working": {
+            "type": "integer",
+            "title": "Threads Working"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "instructions",
+          "repository",
+          "makes_repository",
+          "start_branch",
+          "remote",
+          "has_credential",
+          "lasting_branches",
+          "coordinator",
+          "coordinator_model",
+          "notices",
+          "threads_at_work",
+          "papers",
+          "results",
+          "questions",
+          "files_at",
+          "created_at",
+          "archived_at",
+          "standing",
+          "questions_waiting",
+          "commands_waiting",
+          "threads_waiting",
+          "runs_working",
+          "threads_working",
+          "last_run_at"
+        ],
+        "title": "ProjectInList",
+        "description": "A project with what a list of projects says about it."
+      },
+      "ProjectList": {
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectInList"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "by_state": {
+            "$ref": "#/components/schemas/ProjectsByState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projects",
+          "by_state"
+        ],
+        "title": "ProjectList",
+        "description": "The projects that fit, in the order of their names."
+      },
       "ProjectReturn": {
         "properties": {
           "name": {
@@ -4131,6 +4712,40 @@
         "type": "object",
         "title": "ProjectReturn",
         "description": "What a person gives to take a project out of the archive."
+      },
+      "ProjectsByState": {
+        "properties": {
+          "every": {
+            "type": "integer",
+            "title": "Every"
+          },
+          "needs_person": {
+            "type": "integer",
+            "title": "Needs Person"
+          },
+          "working": {
+            "type": "integer",
+            "title": "Working"
+          },
+          "at_rest": {
+            "type": "integer",
+            "title": "At Rest"
+          },
+          "archived": {
+            "type": "integer",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "every",
+          "needs_person",
+          "working",
+          "at_rest",
+          "archived"
+        ],
+        "title": "ProjectsByState",
+        "description": "How many projects each filter would show."
       },
       "Run": {
         "properties": {
@@ -4686,6 +5301,215 @@
         "title": "ThreadBranchData",
         "description": "What became of the branch of a thread when an agent left its work."
       },
+      "ThreadFilter": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed",
+          "working",
+          "waiting"
+        ],
+        "title": "ThreadFilter",
+        "description": "Which threads a list holds. A thread can fit more than one of them."
+      },
+      "ThreadHit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ThreadState"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "state",
+          "project_id",
+          "project",
+          "archived"
+        ],
+        "title": "ThreadHit",
+        "description": "A thread that the search found, with its project."
+      },
+      "ThreadHits": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/ThreadHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits",
+          "more"
+        ],
+        "title": "ThreadHits"
+      },
+      "ThreadInPage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "short": {
+            "type": "string",
+            "title": "Short"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ThreadKind"
+          },
+          "opened_by": {
+            "$ref": "#/components/schemas/Author"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ThreadState"
+          },
+          "held_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held By"
+          },
+          "held_for": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeldFor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "standing": {
+            "$ref": "#/components/schemas/ThreadStanding"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "in_line": {
+            "type": "integer",
+            "title": "In Line"
+          },
+          "working": {
+            "type": "boolean",
+            "title": "Working"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "questions_waiting": {
+            "type": "integer",
+            "title": "Questions Waiting"
+          },
+          "commands_waiting": {
+            "type": "integer",
+            "title": "Commands Waiting"
+          },
+          "work_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Branch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "title",
+          "short",
+          "kind",
+          "opened_by",
+          "state",
+          "held_by",
+          "held_for",
+          "branch",
+          "opened_at",
+          "standing",
+          "runs",
+          "in_line",
+          "working",
+          "last_run",
+          "questions_waiting",
+          "commands_waiting",
+          "work_branch"
+        ],
+        "title": "ThreadInPage",
+        "description": "A thread with what a list of threads says about it."
+      },
       "ThreadKind": {
         "type": "string",
         "enum": [
@@ -4694,6 +5518,51 @@
         ],
         "title": "ThreadKind"
       },
+      "ThreadPage": {
+        "properties": {
+          "threads": {
+            "items": {
+              "$ref": "#/components/schemas/ThreadInPage"
+            },
+            "type": "array",
+            "title": "Threads"
+          },
+          "older": {
+            "type": "boolean",
+            "title": "Older"
+          },
+          "by_state": {
+            "$ref": "#/components/schemas/ThreadsByState"
+          },
+          "by_opener": {
+            "$ref": "#/components/schemas/ThreadsByOpener"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threads",
+          "older",
+          "by_state",
+          "by_opener"
+        ],
+        "title": "ThreadPage",
+        "description": "Some of the threads of a project, the one that was opened last first."
+      },
+      "ThreadStanding": {
+        "type": "string",
+        "enum": [
+          "asks",
+          "held",
+          "working",
+          "closed",
+          "new",
+          "failed",
+          "stopped",
+          "finished"
+        ],
+        "title": "ThreadStanding",
+        "description": "How a thread stands. When several fit, the first of these holds."
+      },
       "ThreadState": {
         "type": "string",
         "enum": [
@@ -4701,6 +5570,64 @@
           "closed"
         ],
         "title": "ThreadState"
+      },
+      "ThreadsByOpener": {
+        "properties": {
+          "every": {
+            "type": "integer",
+            "title": "Every"
+          },
+          "person": {
+            "type": "integer",
+            "title": "Person"
+          },
+          "coordinator": {
+            "type": "integer",
+            "title": "Coordinator"
+          }
+        },
+        "type": "object",
+        "required": [
+          "every",
+          "person",
+          "coordinator"
+        ],
+        "title": "ThreadsByOpener",
+        "description": "How many threads each filter for who opened them would show."
+      },
+      "ThreadsByState": {
+        "properties": {
+          "every": {
+            "type": "integer",
+            "title": "Every"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "working": {
+            "type": "integer",
+            "title": "Working"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "every",
+          "open",
+          "closed",
+          "working",
+          "waiting"
+        ],
+        "title": "ThreadsByState",
+        "description": "How many threads each filter for the state would show."
       },
       "ToolCalled": {
         "properties": {

@@ -27,7 +27,17 @@ IMPORTS = {
     "commands": {"shared"},
     "connection": {"shared"},
     "copies": {"shared"},
-    "turns": {"agent", "commands", "connection", "copies", "shared", "tools", "web"},
+    "files": {"shared"},
+    "turns": {
+        "agent",
+        "commands",
+        "connection",
+        "copies",
+        "files",
+        "shared",
+        "tools",
+        "web",
+    },
     "web": {"shared"},
     "shared": set[str](),
 }

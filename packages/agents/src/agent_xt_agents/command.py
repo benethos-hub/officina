@@ -19,6 +19,7 @@ from pydantic_settings import SettingsError
 from agent_xt_agents.connection.opening import connect
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
+from agent_xt_agents.files.disk import Disk
 from agent_xt_agents.models import ModelNameError, marked, model_for, searcher_for
 from agent_xt_agents.shared.containers import ContainerError, Containers
 from agent_xt_agents.shared.errors import ServerConnectionError
@@ -34,6 +35,16 @@ _TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
 _SIGNALS = [signal.SIGINT, signal.SIGTERM]
 if sys.platform == "win32":
     _SIGNALS.append(signal.SIGBREAK)
+
+# The agents of a run without a project read the first folder, and commands see what is
+# below the one for the copies.
+_APART = (
+    ("copies", "workdir"),
+    ("copies", "repositories"),
+    ("files", "workdir"),
+    ("files", "repositories"),
+    ("files", "copies"),
+)
 
 _log = logging.getLogger(__name__)
 
@@ -69,14 +80,20 @@ def main(
         help="the folder for the copies that agents of a project read and that"
         " agents change files in",
     )
+    work.add_argument(
+        "--files",
+        type=_folder,
+        help="the folder for the files of the projects whose files lie on a disk. Every"
+        " worker needs the same one",
+    )
     chosen = parser.parse_args(arguments)
     if chosen.repositories is not None and chosen.copies is None:
         # The agents of a project read a copy too.
         parser.error("--repositories needs --copies")
-    for option in ("workdir", "repositories"):
-        folder = getattr(chosen, option)
-        if None not in (folder, chosen.copies) and _overlap(folder, chosen.copies):
-            parser.error(f"--copies and --{option} must not lie in one another")
+    for one, other in _APART:
+        folders = (getattr(chosen, one), getattr(chosen, other))
+        if None not in folders and _overlap(*folders):
+            parser.error(f"--{one} and --{other} must not lie in one another")
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     # It writes a line for each request to a model, with the address.
@@ -84,7 +101,8 @@ def main(
     try:
         settings = Settings()
         repositories = Repositories(chosen.workdir, chosen.repositories)
-        asyncio.run(_work(settings, repositories, chosen.copies, build_model))
+        disk = None if chosen.files is None else Disk(chosen.files)
+        asyncio.run(_work(settings, repositories, chosen.copies, disk, build_model))
     except ValidationError as error:
         return _refuse(_about_settings(error), 2)
     except SettingsError:
@@ -128,6 +146,7 @@ async def _work(
     settings: Settings,
     repositories: Repositories,
     copies: Path | None,
+    disk: Disk | None,
     build_model: BuildModel,
 ) -> None:
     @cache
@@ -151,6 +170,7 @@ async def _work(
             marked_model,
             places,
             None if searcher is None else partial(marked, searcher),
+            disk=disk,
             sign_interval=settings.sign_interval,
         )
         await worker.run(_stop_on_a_signal())

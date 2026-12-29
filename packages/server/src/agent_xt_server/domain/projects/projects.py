@@ -7,7 +7,7 @@ from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
 from agent_xt_common.messaging.console import Mode
-from agent_xt_common.states import RunState
+from agent_xt_common.states import FilePlace, RunState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.console import new_console
@@ -19,6 +19,7 @@ from agent_xt_server.shared.records import NewProject, Project
 
 # The layers above take this from here and not from the data.
 __all__ = [
+    "FilesStayError",
     "NameTakenError",
     "Project",
     "ProjectAtWorkError",
@@ -45,6 +46,10 @@ class RemoteRefusedError(Exception):
     """A project cannot have this remote. The text says why to a person."""
 
 
+class FilesStayError(Exception):
+    """The files of a project cannot lie elsewhere from now on."""
+
+
 class ProjectFields(TypedDict, total=False):
     """What changes in a project. A field that is missing stays."""
 
@@ -60,6 +65,7 @@ class ProjectFields(TypedDict, total=False):
     papers: tuple[str, ...]
     results: Mode
     questions: Mode
+    files_at: FilePlace
 
 
 class Projects:
@@ -168,7 +174,8 @@ class Projects:
         """Change a project. Raise ``UnknownProjectError`` when there is none.
 
         Raise ``UnknownTypeError`` when it names an unknown type for its coordinator,
-        and ``RemoteRefusedError``.
+        ``RemoteRefusedError``, and ``FilesStayError`` when it has files and they are
+        to lie elsewhere.
         What was handed to an agent before stays as it was. A project whose remote
         changes loses the credential for it.
         """
@@ -177,6 +184,9 @@ class Projects:
             if before and fields.get("remote", before.remote) != before.remote:
                 # It was given for the other address and must not reach a new one.
                 await data.credentials.remove(project_id)
+            if before and fields.get("files_at", before.files_at) != before.files_at:
+                if await data.files.any(project_id):
+                    raise FilesStayError
             if fields:
                 await data.projects.change(project_id, dict(fields))
             project = self._usable(await data.projects.one(project_id), project_id)

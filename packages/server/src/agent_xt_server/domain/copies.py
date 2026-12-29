@@ -6,7 +6,7 @@ from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import FILE_TOOLS, AgentType
 from agent_xt_common.messaging.turns import Remote, Source, Workplace
-from agent_xt_common.states import AgentState, ThreadKind
+from agent_xt_common.states import AgentState, FilePlace, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
 
@@ -63,6 +63,17 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
         make=project.makes_repository and not await data.runs.any_started(project.id),
         largest_file=_LARGEST_FILE if project.makes_repository else None,
     )
+
+
+def files_folder_of(project: Project) -> str | None:
+    """Return the folder of the files of a project, when they lie on a disk.
+
+    The id keeps the folders of two projects apart that had the same name. A worker
+    finds the folder by it, also when the project has another name since.
+    """
+    if project.files_at == FilePlace.SERVER:
+        return None
+    return f"{project.name}_{project.id}"
 
 
 async def _is_in_console(data: Transaction, run: Run) -> bool:

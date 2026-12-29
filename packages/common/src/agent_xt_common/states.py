@@ -20,6 +20,57 @@ class ThreadState(StrEnum):
     CLOSED = "closed"
 
 
+class FilePlace(StrEnum):
+    """Where the files of a project lie."""
+
+    # The server keeps them and hands them out.
+    SERVER = "server"
+    # They lie in a folder that the workers were started with. The server has only the
+    # list of what agents saved there.
+    DISK = "disk"
+
+
+class ProjectFilter(StrEnum):
+    """Which projects a list holds. One can need a person and work at once."""
+
+    # A question or a command of one of its runs waits for a person.
+    NEEDS_PERSON = "needs_person"
+    # One of its runs is at work.
+    WORKING = "working"
+    # Neither of the two.
+    AT_REST = "at_rest"
+    # It is in the archive. The other filters leave such projects out.
+    ARCHIVED = "archived"
+
+
+class ThreadFilter(StrEnum):
+    """Which threads a list holds. A thread can fit more than one of them."""
+
+    OPEN = "open"
+    CLOSED = "closed"
+    # One of its runs is at work. A closed thread can still have one.
+    WORKING = "working"
+    # A question or a command of one of its runs waits for a person.
+    WAITING = "waiting"
+
+
+class ThreadStanding(StrEnum):
+    """How a thread stands. When several fit, the first of these holds."""
+
+    # A question or a command waits for a person.
+    ASKS = "asks"
+    # The runs in its line wait until somebody lets them go on.
+    HELD = "held"
+    WORKING = "working"
+    CLOSED = "closed"
+    # None of its runs has begun.
+    NEW = "new"
+    # The rest say how the last run that began came to its end.
+    FAILED = "failed"
+    STOPPED = "stopped"
+    FINISHED = "finished"
+
+
 class ThreadKind(StrEnum):
     WORK = "work"
     # The thread in which the coordinator of a project works. A project has one.

@@ -5,11 +5,11 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from typing import Literal
 
-from agent_xt_common import api
+from agent_xt_common import api, lists
 from agent_xt_common.messaging.files import kind_of
 from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.stored_events import Event
-from agent_xt_server.domain.projects import files, projects, threads
+from agent_xt_server.domain.projects import files, listing, projects, threads
 from agent_xt_server.domain.runs import reading
 from agent_xt_server.shared.records import StoredCall
 
@@ -54,6 +54,63 @@ def _notice(notice: threads.Notice) -> api.Notice:
 
 def thread_sent(thread: threads.Thread) -> api.Thread:
     return api.Thread(**asdict(thread))
+
+
+def project_list_sent(found: listing.ProjectList) -> lists.ProjectList:
+    return lists.ProjectList(
+        projects=[_listed_project(one) for one in found.projects],
+        by_state=lists.ProjectsByState(**found.by_state),
+    )
+
+
+def _listed_project(one: listing.ListedProject) -> lists.ProjectInList:
+    counted = asdict(one)
+    return lists.ProjectInList(
+        **counted.pop("project"),
+        **counted,
+        standing=listing.standing_of_project(one),
+    )
+
+
+def found_sent(found: listing.Found) -> lists.Found:
+    projects = [
+        lists.ProjectHit(
+            id=one.id,
+            name=one.name,
+            description=one.description,
+            archived=one.archived_at is not None,
+        )
+        for one in found.projects
+    ]
+    threads = [lists.ThreadHit(**asdict(one)) for one in found.threads]
+    return lists.Found(
+        projects=lists.ProjectHits(hits=projects, more=found.more_projects),
+        threads=lists.ThreadHits(hits=threads, more=found.more_threads),
+    )
+
+
+def thread_page_sent(page: listing.ThreadPage) -> lists.ThreadPage:
+    return lists.ThreadPage(
+        threads=[_listed(one) for one in page.threads],
+        older=page.older,
+        by_state=lists.ThreadsByState(**page.counts.by_state),
+        by_opener=lists.ThreadsByOpener(**page.counts.by_opener),
+    )
+
+
+def _listed(one: listing.ListedThread) -> lists.ThreadInPage:
+    last = one.last_run
+    return lists.ThreadInPage(
+        **asdict(one.thread),
+        standing=listing.standing_of(one),
+        runs=one.runs,
+        in_line=one.in_line,
+        working=one.at_work > 0,
+        last_run=None if last is None else lists.LastRun(**asdict(last)),
+        questions_waiting=one.questions_waiting,
+        commands_waiting=one.commands_waiting,
+        work_branch=one.thread.branch or one.last_branch,
+    )
 
 
 def agent_sent(agent: reading.Agent) -> api.Agent:

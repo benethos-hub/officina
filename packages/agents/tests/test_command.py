@@ -160,6 +160,14 @@ def test_the_copies_do_not_lie_in_the_folder_that_they_are_made_from(
                 main(["work", *more, "--copies", other])
             error = capsys.readouterr().err
             assert f"--copies and {more[-2]} must not lie in one another" in error
+        for more in (
+            ["--workdir", one],
+            ["--workdir", beside, "--copies", one],
+        ):
+            with pytest.raises(SystemExit):
+                main(["work", *more, "--files", other])
+            error = capsys.readouterr().err
+            assert f"--files and {more[-2]} must not lie in one another" in error
 
 
 def test_the_command_turns_off_the_check_for_updates(
