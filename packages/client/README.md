@@ -44,6 +44,17 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+A project with a thread and two tasks, of which the second one waits for the first:
+
+```python
+project = await client.enter_project(NewProject(name="parking", repository="parking"))
+thread = await client.open_thread(project.id, "Receipts")
+for task in ("Add the function receipt.", "Describe it in the README."):
+    await client.enter_run(thread.id, task)
+```
+
+`NewProject` comes from the module `agent_xt_common.api`.
+
 A method that fails raises `RefusedError`, with the reason that the server gave,
 or `ServerAwayError`. Both are a `ServerError`.
 

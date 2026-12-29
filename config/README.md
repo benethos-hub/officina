@@ -26,13 +26,17 @@ The text holds the instructions of the agent.
 | `checks` | the name of the check for its commands |
 
 The first agent of a run has the type `dispatcher`, unless the request that
-starts the run names another one.
+starts the run names another one. The web interface names none.
 
 A run can belong to a thread of a project. The first agent then gets a record of
 what the runs before it were asked and answered, in front of its task. Every
 agent of the run gets the instructions of the project, behind the text of its
 type. An agent that hands work on has to pass on what matters from the record,
 since the agents below it do not get it.
+
+In a project without a repository no agent gets a tool for files or commands,
+whatever its type says. A person can write to any agent that is not at its end. The
+text reaches the model with its next request, in the role of the user.
 
 Every agent can ask the level above a question. That is the agent that
 spawned it, or a person for the first agent of a run.
@@ -124,4 +128,5 @@ copy of its own, runs the tests, commits and has a change-reviewer look at the
 change in the same copy. The check `careful` stands before their commands. Its rules
 let commands pass that only read or run the tests of a Python project, and refuse
 some that lead out of the container. A person is asked where the judge is unsure.
-The work ends as a branch in the repository on which the worker was started.
+The work ends as a branch in the repository of the project, or in the one on which
+the worker was started when the run has no project.

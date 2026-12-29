@@ -125,11 +125,12 @@ The second file holds the way to NATS and its password. It comes last, so
 its values replace the examples in `.env`. The worker takes tasks from the
 server until it is stopped with Ctrl+C.
 
-A run starts in the web interface. Enter a task such as "Read IDEAS.md and
-say what this project is about." The page of the run shows its agents as a
-tree. A click on one of them shows its events alone. The button "Stop the
-run" stops every agent of the run. A request to a model that is under way
-still ends and is paid for.
+A run starts in the web interface, on the page "Runs without a project".
+Enter a task such as "Read IDEAS.md and say what this project is about." The
+page of the run shows its agents as a tree, their events, and the agent that
+is picked. A field below the events sends a message to that agent. The button
+"Stop the run" stops every agent of the run. A request to a model that is
+under way still ends and is paid for.
 
 A run of the example uses several agents, and each of them asks the model
 more than once. The settings of the server limit the agents of a run, the
@@ -173,16 +174,54 @@ agents](packages/agents/README.md) says what a command can reach.
   folder outside of it.
 - Every worker of a system takes every task. Do not run one that only reads
   beside one for changes.
-- A command that waits for a person stands in the page of the run, with the
-  buttons "Allow" and "Refuse".
+- A command that waits for a person stands on the page of its run and on the page
+  "Waiting for you", with the buttons "Allow" and "Refuse". The questions of the
+  agents of all runs stand there too.
 - A stop of the run does not end a command that is running, unless another worker
   is free to close the copy. The command ends after 300 seconds at the latest.
 
+### A worker for projects
+
+A project names a repository and holds threads. The runs of a thread follow each
+other, and each of them builds on what the one before it left. The worker gets one
+folder for the repositories of all projects. The name of a folder directly below it
+is the name that a project gives.
+
+The first two lines make that folder with a small repository in it. The third starts
+the worker, which needs the folder for the copies from above:
+
+```
+mkdir ~/repositories
+uv run python trial-repository/make.py ~/repositories --as parking --name "Trial" --address trial@example.org
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir ~/parking --repositories ~/repositories --copies ~/copies
+```
+
+`--workdir` still names the folder for runs without a project.
+
+1. Enter a project on the first page of the web interface. Give it a name, and
+   `parking` as its repository. With "Each thread gets a branch with a lasting name"
+   one branch grows with every run of a thread. Without it each run leaves a branch
+   of its own.
+2. Open a thread on the page of the project. The instructions on that page go to
+   every agent of the project.
+3. Enter the tasks on the page of the thread. More than one can wait in line. A task
+   can say "Add the function receipt that the README describes", and the next one
+   "Describe it in the README with one example".
+
+- A message goes to the agent that is at work, from the page of the thread or that of
+  the run. The agent reads it before its next request to the model.
+- A run that failed or was stopped holds the line. The page of the thread says so and
+  lets it go on.
+- A project can have no repository. Its agents then work on text alone.
+- A run starts at what is committed. The branch lies in the repository of the
+  project, and nothing is pushed.
+
 ### What an agent can see
 
-An agent can read every file below the folder after `--workdir`. What it
-reads goes to the model and to the server. Do not name a folder that holds
-passwords or keys. The root of this repository is one, once `.env` and the
+An agent can read every file below the folder after `--workdir`. In a project it
+reads what is committed in the repository, at the commit where the run starts.
+What it reads goes to the model and to the server. Do not name a folder or a
+repository that holds passwords or keys. The root of this repository is one, once `.env` and the
 folders named `secrets` are there.
 
 The server has no login. It listens on the loopback address only.
@@ -242,7 +281,8 @@ turns each group on:
 | `AGENT_XT_NATS_TESTS` | NATS | [containers/test-nats-server](containers/test-nats-server/README.md) |
 | `AGENT_XT_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
 
-The tests of a whole change in a repository need all three.
+The tests of a whole change in a repository and of a thread with several tasks need
+all three.
 
 The web interface has checks of its own. They run in `packages/ui`:
 

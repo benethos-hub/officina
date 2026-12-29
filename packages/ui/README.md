@@ -31,13 +31,25 @@ that file `npm run types` writes it anew.
 `views` uses `live` and `api`, and `live` uses `api`. `main.tsx` starts the
 interface, and `App.tsx` picks the page.
 
-Each page has an address behind the `#`, such as `#/runs`. The module
-`views/address.ts` holds them all. A reload and a link lead to the same page, and
+| Page | Address | What it is for |
+|---|---|---|
+| waiting for you | `#/waiting` | decide on commands and answer questions of all runs |
+| projects | `#/projects` | list the projects and enter one. The first page. |
+| a project | `#/projects/<id>` | its threads, its instructions and its repository |
+| a thread | `#/threads/<id>` | its runs in their order, the next task, a message to the agent at work |
+| runs without a project | `#/runs` | list them and start one |
+| a run | `#/runs/<id>` | its agents, its events and the agent that is picked |
+
+Each page has an address behind the `#`. The module `views/address.ts` holds
+them all. A reload and a link lead to the same page, and
 the server knows none of these addresses.
 
 One connection tells the open page what changed in the lists. `live/loaded.ts`
 then loads what the change concerns. The page of a run has a connection of its own
-for its events.
+for its events. So has the page of a thread while a run of it works.
+
+The colours follow the system until a person picks light or dark. The browser keeps
+that choice.
 
 The name of the folder is a placeholder. It is not a Python package and not
 a member of the Python workspace.
