@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import type { Event, Text } from "./api/types";
-import type { ToolReturned } from "./events";
+import type { Event, Text } from "../api/types";
+import type { ToolReturned } from "../live/events";
 import { Time } from "./Time";
 
 interface Props {

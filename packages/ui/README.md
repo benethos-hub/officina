@@ -22,5 +22,14 @@ machine.
 description of the API in `packages/server/openapi.json`. After a change of
 that file `npm run types` writes it anew.
 
+| Folder in `src` | What it holds |
+|---|---|
+| `api` | the types of the API, and the requests that change something |
+| `live` | the lists of runs, agents and events, kept up to date over WebSockets |
+| `views` | the parts of a page |
+
+`views` uses `live` and `api`, and `live` uses `api`. `main.tsx` starts the
+interface, and `App.tsx` picks the page.
+
 The name of the folder is a placeholder. It is not a Python package and not
 a member of the Python workspace.

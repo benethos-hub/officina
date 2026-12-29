@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Agent, Event, Text } from "./api/types";
-import { App } from "./App";
+import type { Agent, Event, Text } from "../api/types";
+import { App } from "../App";
 import { mergeAgent, mergeEvents, pairResults } from "./events";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 

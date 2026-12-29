@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 
-import { post } from "./api/post";
-import type { Agent } from "./api/types";
+import { post } from "../api/post";
+import type { Agent } from "../api/types";
 
 /** The question of the first agent of a run, with a field for the answer. */
 export function Question({ agent }: { agent: Agent }) {

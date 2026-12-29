@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Agent, Event } from "./api/types";
-import { App } from "./App";
-import { FakeSocket, installFakeSocket } from "./fakeSocket";
+import type { Agent, Event } from "../api/types";
+import { App } from "../App";
+import { FakeSocket, installFakeSocket } from "../live/fakeSocket";
 
 function agent(id: string, parent: string | null, changes: Partial<Agent> = {}): Agent {
   return {

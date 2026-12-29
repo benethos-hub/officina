@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 
-import { startRun } from "./runs";
+import { startRun } from "../live/runs";
 
 /** The field to start a run. The view of the new run opens. */
 export function StartRun() {

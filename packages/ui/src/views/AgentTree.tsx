@@ -1,4 +1,4 @@
-import type { Agent } from "./api/types";
+import type { Agent } from "../api/types";
 
 const MEANING: Record<Agent["state"], string> = {
   ready: "waits for a worker",

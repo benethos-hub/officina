@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { Agent, AgentChanged, Event } from "./api/types";
+import type { Agent, AgentChanged, Event } from "../api/types";
 import { connect } from "./live";
 
 export type ToolReturned = Extract<Event, { kind: "tool_returned" }>;

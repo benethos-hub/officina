@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-import { RunList } from "./RunList";
-import { RunView } from "./RunView";
+import { RunList } from "./views/RunList";
+import { RunView } from "./views/RunView";
 
 function onAddressChange(changed: () => void) {
   window.addEventListener("hashchange", changed);

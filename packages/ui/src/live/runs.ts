@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { post } from "./api/post";
-import type { Run } from "./api/types";
+import { post } from "../api/post";
+import type { Run } from "../api/types";
 import { connect } from "./live";
 
 /** Put a changed run into the list. A new run goes on top. */

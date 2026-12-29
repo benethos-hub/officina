@@ -1,5 +1,5 @@
 import { Connection } from "./Connection";
-import { useRuns } from "./runs";
+import { useRuns } from "../live/runs";
 import { StartRun } from "./StartRun";
 import { Time } from "./Time";
 

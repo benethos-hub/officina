@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { post } from "./api/post";
+import { post } from "../api/post";
 
 /** The button to stop a run. It goes away when the run is at its end. */
 export function StopRun({ runId }: { runId: string }) {
