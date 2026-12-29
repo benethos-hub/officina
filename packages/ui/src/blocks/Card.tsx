@@ -1,0 +1,40 @@
+import type { ReactNode } from "react";
+
+import "./card.css";
+
+interface Props {
+  title: string;
+  /** What stands in the line of the title: a small button, a state. */
+  tools?: ReactNode;
+  /** For something that is not there yet. */
+  dashed?: boolean;
+  children: ReactNode;
+}
+
+/** A card under a title of its own, as one part of the settings. */
+export function Card({ title, tools, dashed = false, children }: Props) {
+  return (
+    <section className={dashed ? "card pad dashed" : "card pad"} aria-label={title}>
+      <div className="cardhead">
+        <h2>{title}</h2>
+        {tools}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Names and what they stand for, in two columns. */
+export function Facts({ children }: { children: ReactNode }) {
+  return <dl className="facts">{children}</dl>;
+}
+
+/** One line of them. */
+export function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <>
+      <dt>{name}</dt>
+      <dd>{children}</dd>
+    </>
+  );
+}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import "./card.css";
 import "./rows.css";
 
 interface RowsProps {

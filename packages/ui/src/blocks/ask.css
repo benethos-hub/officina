@@ -1,5 +1,5 @@
 /* What waits for a person has the frame of that colour. */
-.ask {
+.card.ask {
   padding: 12px 16px;
   border-color: var(--wait);
 }

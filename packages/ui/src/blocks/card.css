@@ -1,0 +1,57 @@
+/* A card holds what belongs together. */
+.card {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.pad {
+  padding: 12px 16px;
+}
+
+/* A card for something that is not there yet */
+.card.dashed {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cardhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardhead h2 {
+  margin: 0 auto 0 0;
+  font-size: 14px;
+}
+
+.pad > p {
+  margin: 6px 0 0;
+}
+
+/* Names and what they stand for, in two columns */
+.facts {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  font-size: inherit;
+}
+
+.facts dt {
+  color: var(--faint);
+}
+
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts dd code + code {
+  margin-left: 4px;
+}

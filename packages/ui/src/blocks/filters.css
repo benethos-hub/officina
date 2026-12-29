@@ -40,19 +40,3 @@
   color: var(--accent);
   font-weight: 600;
 }
-
-/* A field for one line */
-.field {
-  min-width: 0;
-  padding: 6px 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--text);
-}
-
-.field.small {
-  width: 190px;
-  padding: 3px 9px;
-  font-size: 13px;
-}

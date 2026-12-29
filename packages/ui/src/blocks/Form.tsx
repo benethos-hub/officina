@@ -1,0 +1,155 @@
+import { useId } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SubmitEvent,
+  TextareaHTMLAttributes,
+} from "react";
+
+import "./field.css";
+import "./form.css";
+
+interface FormProps {
+  /** What the form is for, for a screen reader. */
+  label: string;
+  /** Called when a person sends the form and every field is valid. */
+  send: () => void;
+  children: ReactNode;
+}
+
+/** A form in a card. Each field stands under its name. */
+export function Form({ label, send, children }: FormProps) {
+  function submit(submitted: SubmitEvent) {
+    submitted.preventDefault();
+    send();
+  }
+
+  return (
+    <form className="fields" aria-label={label} onSubmit={submit}>
+      {children}
+    </form>
+  );
+}
+
+interface Named {
+  label: string;
+  /** A line below the field that says what it is for. */
+  hint?: ReactNode;
+  value: string;
+  change: (value: string) => void;
+}
+
+type Without<Props> = Omit<Props, "id" | "value" | "onChange" | "className">;
+
+interface InputProps extends Named, Without<InputHTMLAttributes<HTMLInputElement>> {
+  /** The field is for a few characters, as a name. */
+  short?: boolean;
+}
+
+/** A field for one line. */
+export function Input({ label, hint, value, change, short = false, ...rest }: InputProps) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className={short ? "field short" : "field"}
+        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+        value={value}
+        onChange={(changed) => {
+          change(changed.target.value);
+        }}
+        {...rest}
+      />
+      <Hint id={id} hint={hint} />
+    </>
+  );
+}
+
+type AreaProps = Named & Without<TextareaHTMLAttributes<HTMLTextAreaElement>>;
+
+/** A field for several lines. */
+export function Area({ label, hint, value, change, ...rest }: AreaProps) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <textarea
+        id={id}
+        className="field"
+        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+        value={value}
+        onChange={(changed) => {
+          change(changed.target.value);
+        }}
+        {...rest}
+      />
+      <Hint id={id} hint={hint} />
+    </>
+  );
+}
+
+interface SelectProps extends Named {
+  /** Each choice as its value and its words. */
+  choices: (readonly [value: string, words: string])[];
+}
+
+/** A choice of one among a few. */
+export function Select({ label, hint, value, change, choices }: SelectProps) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <select
+        id={id}
+        className="field"
+        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+        value={value}
+        onChange={(changed) => {
+          change(changed.target.value);
+        }}
+      >
+        {choices.map(([choice, words]) => (
+          <option key={choice} value={choice}>
+            {words}
+          </option>
+        ))}
+      </select>
+      <Hint id={id} hint={hint} />
+    </>
+  );
+}
+
+interface CheckProps {
+  label: string;
+  checked: boolean;
+  change: (checked: boolean) => void;
+  disabled?: boolean;
+}
+
+/** A box to tick, with its words beside it. */
+export function Check({ label, checked, change, disabled = false }: CheckProps) {
+  return (
+    <label className="checkrow">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(changed) => {
+          change(changed.target.checked);
+        }}
+      />
+      {label}
+    </label>
+  );
+}
+
+function Hint({ id, hint }: { id: string; hint: ReactNode }) {
+  if (hint === undefined) return null;
+  return (
+    <p id={`${id}-hint`} className="hint">
+      {hint}
+    </p>
+  );
+}

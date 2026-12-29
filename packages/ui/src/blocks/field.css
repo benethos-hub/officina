@@ -1,0 +1,19 @@
+/* A field that a person writes in or chooses from */
+.field {
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.field:disabled {
+  opacity: 0.55;
+}
+
+.field.small {
+  width: 190px;
+  padding: 3px 9px;
+  font-size: 13px;
+}

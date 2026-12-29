@@ -144,13 +144,6 @@ main {
   color: var(--soft);
 }
 
-.card {
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--panel);
-  box-shadow: var(--shadow);
-}
-
 button,
 .button {
   padding: 6px 13px;
@@ -183,10 +176,6 @@ textarea {
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--panel);
-}
-
-.pad {
-  padding: 14px 16px;
 }
 
 .pad > h2 {

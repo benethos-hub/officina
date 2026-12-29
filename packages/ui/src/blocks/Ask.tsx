@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import type { Step } from "./PageHead";
+import "./card.css";
 import "./ask.css";
 
 interface Props {

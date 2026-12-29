@@ -1,0 +1,47 @@
+/* A form in a card: each field under its name */
+.fields {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.fields label {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.fields .field {
+  width: 100%;
+}
+
+.fields .field.short {
+  width: min(100%, 280px);
+}
+
+.fields textarea.field {
+  min-height: 34px;
+  resize: vertical;
+}
+
+.fields .hint {
+  margin: 0 0 4px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.fields .checkrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text);
+  font-size: inherit;
+}
+
+.fields .checkrow input {
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+
+.fields [role="alert"] {
+  margin: 0;
+}

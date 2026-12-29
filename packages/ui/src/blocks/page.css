@@ -44,6 +44,10 @@
   max-width: var(--col);
 }
 
+.sheet section > .card + .card {
+  margin-top: 10px;
+}
+
 .sechead {
   display: flex;
   flex-wrap: wrap;
