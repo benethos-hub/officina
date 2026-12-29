@@ -349,6 +349,10 @@ attacks.
 - **Idea.** A step loads the packages of a project before the agent
   gives its first command. It runs with a network. The commands
   of the agent run without one after it.
+- **Idea.** The steps that load the packages come from the files
+  of the project. A fixed command belongs to each file that names
+  packages. The configuration adds steps for a project that needs
+  more.
 - **Idea.** A container that has to load packages may reach
   outside. How far it may reach is open.
 - **Idea.** The worker gives a container a store of packages that
@@ -406,6 +410,13 @@ documentation calls each of them a filter, not a security boundary.
   out. One decides and knows no HTTP, no SQL and no messaging. One
   reads and writes and decides nothing. Imports point down only. The
   first slice is built without the layers. They come after it.
+- **Idea.** The server gets a level of projects above the runs. A
+  project holds what its runs share, among it the repository and
+  the steps that load its packages. Today the server knows runs
+  alone. A run has one task, and no run knows of another.
+- **Idea.** Several tasks of a project that belong together form
+  one piece of work that is coordinated as a whole. What it is
+  called and what it holds is open.
 - **Idea.** Its API is a contract: a generated description is checked
   in and held to the code by a test. The web interface and a later
   editor extension use the same API.
@@ -774,3 +785,5 @@ Read on 2026-12-28.
     container for commands: an image for each kind of project,
     access to the network, a store of loaded packages, or several
     of these (section 9).
+14. What a project is at the server and what it holds. What joins
+    several tasks of a project into one piece of work (section 10).
