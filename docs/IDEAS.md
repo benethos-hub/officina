@@ -567,6 +567,15 @@ documentation calls each of them a filter, not a security boundary.
      exist.
   4. The repository lies in a folder of the worker. A person
      reaches the work there alone, and no page says where.
+
+  **Decided 2026-12-30** for the first and the third gap: fixed
+  code moves the start forward when a result is confirmed and it
+  goes without a conflict, with a conflict the start stays and
+  the page says so, and the coordinator is told the kind of
+  repository. Not built yet. **Open:** what holds for a repository
+  that a person named, since moving a branch there touches what
+  that person works on, and what holds at a remote, where the
+  start can be protected.
 - **Idea, 2026-12-29.** At a remote such as GitLab or GitHub the
   work does not end with a branch. A protected branch takes no
   push, so the work goes up as a branch with a request to merge
