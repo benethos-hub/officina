@@ -244,6 +244,9 @@ models is a small part of its own.
 - **Idea.** An agent hands a longer request to a background task
   and works on. The result reaches it when the task ends. In the
   second slice a wait ends the turn instead.
+- **Decided 2026-12-29.** A notice to the sender when the receiver of
+  a message is idle, and background tasks for longer requests of an
+  agent, are built after the tools that change something.
 - **Idea.** A paused agent stops at the next step. Its state is saved,
   and it goes on at a command. A whole subtree can be paused.
 - **Idea.** Taking over means that a person continues the run, in the
@@ -312,7 +315,20 @@ attacks.
   folders released for its task is a demand on the infrastructure, not
   on the agent: what is mounted, and which branch its token may push
   to.
-- **Open.** How a worker without a container is secured.
+- **Decided 2026-12-29.** A shell command of an agent runs in a
+  container.
+- **Decided 2026-12-29.** Agents work on a copy of a repository, not
+  on the working state of a person. Not every agent gets a copy or a
+  branch of its own. Agents can share one, and some have none.
+- **Decided 2026-12-29.** A shell command has no access to the
+  network, unless the type of its agent allows it.
+- **Decided 2026-12-29.** Before a command runs, it passes fixed
+  rules, then a judge, then a person when the judge is unsure. The
+  judge is a model or an agent that the configuration names. The
+  configuration switches the stage of the person on and off.
+- **Decided 2026-12-29.** For now agents get no token for Git and push
+  nothing.
+- **Open.** How a worker without a container is secured beyond that.
 - **Open.** Who gets which token and for how long. MCP servers, Git and
   the gateway all need one.
 

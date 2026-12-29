@@ -106,11 +106,20 @@ of the user interface and the command line.
   `packages/server/tests/test_layers.py` holds the direction of the
   imports. A new module belongs to one of the folders. `data` has the
   folders `storage` and `messaging`, `domain` the folders `runs`,
-  `tree` and `turns`.
-- The agents package has the folders `tools`, `turns` and
-  `connection`. `packages/agents/tests/test_folders.py` holds which
+  `tree` and `turns`. The folder `shared` is no layer. Every layer may
+  import it, and it imports none.
+- The agents package has the folders `tools`, `turns`, `connection`
+  and `shared`. `packages/agents/tests/test_folders.py` holds which
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
+- The common package has the folders `messaging` and `descriptions`.
+  The modules beside them are `api`, `states`, `messages` and `texts`.
+  `packages/common/tests/test_folders.py` holds which part may import
+  which.
+- A folder `shared` holds what at least two folders of its package
+  use. What one folder uses stays in that folder.
+- The web interface has the folders `api`, `live` and `views` under
+  `packages/ui/src`. No test holds their imports.
 
 ## Decisions so far
 
@@ -223,6 +232,20 @@ Decided 2026-12-28, unless a section names another date.
   functions. What one folder uses stays in that folder. A package
   of one module stays as it is. The package that all share gets
   no such folder.
+- A shell command of an agent runs in a container.
+- Agents work on a copy of a repository, not on the working state of
+  a person. Not every agent gets a copy or a branch of its own.
+  Agents can share one, and some have none.
+- A shell command has no access to the network, unless the type of
+  its agent allows it.
+- Before a command runs, it passes fixed rules, then a judge, then a
+  person when the judge is unsure. The judge is a model or an agent
+  that the configuration names. The configuration switches the
+  stage of the person on and off.
+- For now agents get no token for Git and push nothing.
+- A notice to the sender when the receiver of a message is idle, and
+  background tasks for longer requests of an agent, are built after
+  the tools that change something.
 
 ## Not decided
 
