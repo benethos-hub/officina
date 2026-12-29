@@ -775,6 +775,12 @@ documentation calls each of them a filter, not a security boundary.
   a sign-in with a second factor by a code that changes with the
   time (TOTP) and with passkeys, and OAuth. An entry from outside,
   such as an A2A address, waits for it. No order of building is set.
+- **Idea, 2026-12-29.** The server serves an interactive page of
+  its API, such as Swagger UI. Today it serves the description of
+  the API alone, under `/api/openapi.json`. The two pages that the
+  framework brings are switched off, because they load scripts
+  from another server. The page would get its scripts and styles
+  from the server itself. Not ordered.
 - **Idea.** Until an editor extension exists, the states of the code
   are viewed through the branches of the workers in Git.
 - **Decided 2026-12-29.** Where results that are not code are stored
