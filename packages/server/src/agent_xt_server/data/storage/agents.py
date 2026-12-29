@@ -9,10 +9,10 @@ from uuid import UUID
 from sqlalchemy import Row, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_common.agent_types import AgentType
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.workflows import Workflow
+from agent_xt_common.messaging.turns import Step
 from agent_xt_common.states import AgentState
-from agent_xt_common.turns import Step
-from agent_xt_common.workflows import Workflow
 from agent_xt_server.data.storage.tables import agents, steps, tasks
 from agent_xt_server.shared.records import Agent, NewAgent, StoredTask
 

@@ -8,8 +8,7 @@ from uuid import UUID
 from pydantic import ValidationError
 from pydantic_ai.exceptions import CallDeferred, ToolFailed
 
-from agent_xt_common.texts import cut_name
-from agent_xt_common.tree import (
+from agent_xt_common.messaging.tree import (
     Accepted,
     CallResult,
     NotAllowed,
@@ -17,6 +16,7 @@ from agent_xt_common.tree import (
     SpawnAgent,
     TreeCall,
 )
+from agent_xt_common.texts import cut_name
 
 
 class TreeServer(Protocol):

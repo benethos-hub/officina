@@ -11,9 +11,9 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from agent_xt_common.agent_types import AgentType, Tool
-from agent_xt_common.turns import TypeChoice, WorkflowChoice
-from agent_xt_common.workflows import Workflow
+from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.descriptions.workflows import Workflow
+from agent_xt_common.messaging.turns import TypeChoice, WorkflowChoice
 from agent_xt_server.data.description_files import (
     Description,
     DescriptionError,

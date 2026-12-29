@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from agent_xt_common.turns import Task
+from agent_xt_common.messaging.turns import Task
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.live import Live

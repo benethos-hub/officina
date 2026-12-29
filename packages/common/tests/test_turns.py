@@ -8,9 +8,10 @@ from uuid import uuid4
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import ContractError
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import (
+    ContractError,
     Message,
     Refused,
     TurnOver,
@@ -18,7 +19,7 @@ from agent_xt_common.messages import (
     from_bytes,
     to_bytes,
 )
-from agent_xt_common.tree import (
+from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
     Answer,
@@ -29,7 +30,7 @@ from agent_xt_common.tree import (
     SendMessage,
     SpawnAgent,
 )
-from agent_xt_common.turns import (
+from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
     MAX_STEP,
@@ -47,7 +48,6 @@ from agent_xt_common.turns import (
     TypeChoice,
     WorkflowChoice,
 )
-from agent_xt_common.workflows import Workflow
 
 TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4())
 # Every byte once, since a step is not looked into.

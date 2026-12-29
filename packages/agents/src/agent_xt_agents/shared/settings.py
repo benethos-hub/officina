@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from agent_xt_common.subjects import DEFAULT_PREFIX, all_events
+from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
 
 
 def _is_token(prefix: str) -> str:

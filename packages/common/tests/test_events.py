@@ -10,7 +10,8 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from agent_xt_common.events import (
+from agent_xt_common.messages import ContractError
+from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,
@@ -21,7 +22,6 @@ from agent_xt_common.events import (
     AgentWaitsData,
     AgentWentOn,
     AgentWentOnData,
-    ContractError,
     Event,
     ModelRequested,
     ModelRequestedData,

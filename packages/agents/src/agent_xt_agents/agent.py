@@ -7,7 +7,7 @@ from pydantic_ai.models import Model
 
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
-from agent_xt_common.turns import Briefing
+from agent_xt_common.messaging.turns import Briefing
 
 # An agent ends a turn with its result or with calls that wait.
 Output = str | DeferredToolRequests

@@ -13,15 +13,16 @@ from pydantic import BaseModel, TypeAdapter
 
 from agent_xt_agents.connection.errors import ServerAwayError, broken
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
-from agent_xt_common import subjects
-from agent_xt_common.events import ID_HEADER, ContractError, Event, event_to_bytes
 from agent_xt_common.messages import (
+    ContractError,
     Refused,
     TurnOver,
     answer_from_bytes,
     to_bytes,
 )
-from agent_xt_common.tree import (
+from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
+from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
     NotAllowed,
@@ -29,7 +30,7 @@ from agent_xt_common.tree import (
     SpawnAgent,
     TreeCall,
 )
-from agent_xt_common.turns import (
+from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
     GIVE_TURN_BACK_ANSWER,

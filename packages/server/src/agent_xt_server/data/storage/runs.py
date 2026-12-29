@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_common.events import Event, event_from_bytes
+from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.states import RunState
 from agent_xt_server.data.storage.tables import events, runs
 from agent_xt_server.shared.records import Run, StoredEvent

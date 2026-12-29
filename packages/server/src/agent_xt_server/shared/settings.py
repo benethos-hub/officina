@@ -12,7 +12,7 @@ from typing import Annotated
 from pydantic import AfterValidator, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from agent_xt_common.subjects import DEFAULT_PREFIX, all_events
+from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
 
 
 def _is_token(prefix: str) -> str:

@@ -10,8 +10,8 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from agent_xt_common.events import Event
-from agent_xt_common.tree import Question, SendMessage
+from agent_xt_common.messaging.events import Event
+from agent_xt_common.messaging.tree import Question, SendMessage
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs

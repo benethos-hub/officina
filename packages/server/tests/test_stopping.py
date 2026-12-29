@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from agent_xt_common.messages import TurnOver
-from agent_xt_common.turns import AddStep, NothingToDo, Step, StepStored
+from agent_xt_common.messaging.turns import AddStep, NothingToDo, Step, StepStored
 from agent_xt_server.domain.runs.reading import (
     AgentState,
     RunState,

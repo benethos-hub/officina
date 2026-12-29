@@ -6,7 +6,7 @@ from nats.aio.client import Client
 from nats.js.api import RetentionPolicy, StorageType, StreamConfig
 from nats.js.errors import NotFoundError
 
-from agent_xt_common.subjects import DEFAULT_PREFIX, all_events
+from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
 
 # How long the stream knows the id of a message, in seconds.
 DUPLICATE_WINDOW = 120

@@ -19,8 +19,8 @@ from nats.js.api import ConsumerConfig
 from nats.js.errors import NotFoundError
 
 from agent_xt_agents.connection.opening import WorkerConnection
-from agent_xt_common.events import Event, event_to_bytes
-from agent_xt_common.subjects import (
+from agent_xt_common.messaging.events import Event, event_to_bytes
+from agent_xt_common.messaging.subjects import (
     TASK_CONSUMER,
     all_events,
     begin_turn,

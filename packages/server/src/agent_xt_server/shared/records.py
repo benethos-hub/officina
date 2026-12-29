@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import Event, WentOn
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.workflows import Workflow
+from agent_xt_common.messaging.events import Event, WentOn
 from agent_xt_common.states import AgentState, RunState
-from agent_xt_common.workflows import Workflow
 
 
 @dataclass(frozen=True)

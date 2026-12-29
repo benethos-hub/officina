@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.workflows import Workflow
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_server.domain.catalog import DescriptionError, read_catalog
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"

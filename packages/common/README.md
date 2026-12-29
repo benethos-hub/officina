@@ -7,15 +7,20 @@ agent-xt is a system of AI agents that work together on IT projects. The
 
 | Module | What it holds |
 |---|---|
-| `texts` | texts and names of a bounded length |
-| `events` | the events an agent reports, and their form as a message |
-| `subjects` | the subjects of NATS that a worker and the server use |
-| `messages` | what the messages below have in common |
-| `agent_types` | what makes an agent of a type |
-| `turns` | the task for a worker, the requests of a turn and their answers |
-| `tree` | what an agent asks of the others in its tree, and what comes back |
-| `workflows` | what makes a workflow |
-| `states` | the states of a run and of an agent |
+| `messaging/events` | the events an agent reports, and their form as a message |
+| `messaging/turns` | the task for a worker, the requests of a turn and their answers |
+| `messaging/tree` | what an agent asks of the others in its tree, and what comes back |
+| `messaging/subjects` | the subjects of NATS that a worker and the server use |
+| `descriptions/agent_types` | what makes an agent of a type |
+| `descriptions/workflows` | what makes a workflow |
 | `api` | what the HTTP API of the server takes and sends |
+| `messages` | the form of a message, and the error for one that does not have it |
+| `states` | the states of a run and of an agent |
+| `texts` | texts and names of a bounded length |
+
+`messaging` holds what travels over NATS, and `descriptions` what a description
+file holds. A briefing carries the type of an agent, so `messaging` imports
+`descriptions` and not the other way round. Both use `messages` and `texts`.
+The test `tests/test_folders.py` holds these directions.
 
 The name of the package is a placeholder.

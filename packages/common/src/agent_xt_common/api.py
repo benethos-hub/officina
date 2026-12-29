@@ -12,7 +12,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 
-from agent_xt_common import events
+from agent_xt_common.messaging import events
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_common.texts import BoundedText, GivenId
 

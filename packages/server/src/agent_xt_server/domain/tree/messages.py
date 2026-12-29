@@ -10,7 +10,7 @@ from dataclasses import replace
 from uuid import UUID
 
 from agent_xt_common.messages import TurnOver
-from agent_xt_common.tree import (
+from agent_xt_common.messaging.tree import (
     Accepted,
     AgentMessage,
     Answer,

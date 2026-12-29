@@ -25,8 +25,8 @@ from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Report, Reporter
 from agent_xt_agents.turns.turn import work_turn
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import (
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFinished,
     Event,
@@ -36,8 +36,8 @@ from agent_xt_common.events import (
     event_from_bytes,
     event_to_bytes,
 )
+from agent_xt_common.messaging.turns import Briefing, Step
 from agent_xt_common.texts import MAX_TEXT
-from agent_xt_common.turns import Briefing, Step
 
 # No agent here has a tool that asks it.
 NO_TREE: Any = None

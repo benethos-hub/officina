@@ -11,8 +11,9 @@ from nats.aio.client import Client
 from nats.aio.msg import Msg
 from nats.errors import Error as NatsError
 
-from agent_xt_common.events import ID_HEADER, ContractError, Event, event_from_bytes
-from agent_xt_common.subjects import SubjectError, run_and_agent
+from agent_xt_common.messages import ContractError
+from agent_xt_common.messaging.events import ID_HEADER, Event, event_from_bytes
+from agent_xt_common.messaging.subjects import SubjectError, run_and_agent
 from agent_xt_server.data.messaging.consumer import Consumer, NoMessagesError
 from agent_xt_server.domain.turns.events import EventRefusedError
 

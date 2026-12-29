@@ -10,10 +10,9 @@ from nats.errors import Error as NatsError
 from nats.js.client import JetStreamContext
 
 from agent_xt_agents.connection.errors import broken
-from agent_xt_common import subjects
-from agent_xt_common.events import ContractError
-from agent_xt_common.messages import from_bytes
-from agent_xt_common.turns import Task
+from agent_xt_common.messages import ContractError, from_bytes
+from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.turns import Task
 
 _log = logging.getLogger(__name__)
 

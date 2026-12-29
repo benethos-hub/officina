@@ -14,12 +14,12 @@ from uuid import UUID
 
 from pydantic import Field, TypeAdapter
 
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import Count, Number, WentOn
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
+from agent_xt_common.messaging.events import Count, Number, WentOn
+from agent_xt_common.messaging.tree import CallResults
 from agent_xt_common.texts import BoundedText, GivenId
-from agent_xt_common.tree import CallResults
-from agent_xt_common.workflows import Workflow
 
 # NATS carries messages of up to 1 MiB. A step travels as base64, which is a
 # third longer.

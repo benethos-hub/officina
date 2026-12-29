@@ -11,9 +11,9 @@ import pytest
 from nats.aio.client import Client
 from nats.errors import TimeoutError as NatsTimeoutError
 
-from agent_xt_common import subjects
 from agent_xt_common.messages import Refused, answer_from_bytes, to_bytes
-from agent_xt_common.turns import (
+from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
     READ_STEPS_ANSWER,

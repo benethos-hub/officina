@@ -25,7 +25,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from agent_xt_agents.connection.opening import WorkerConnection
-from agent_xt_common.turns import BeginTurn, Briefing
+from agent_xt_common.messaging.turns import BeginTurn, Briefing
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 

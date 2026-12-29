@@ -27,7 +27,7 @@ from agent_xt_agents.turns.reporting import (
     returned_later,
     waits,
 )
-from agent_xt_common.events import (
+from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,
@@ -43,9 +43,9 @@ from agent_xt_common.events import (
     ToolCalled,
     ToolReturned,
 )
+from agent_xt_common.messaging.tree import CallResults
+from agent_xt_common.messaging.turns import Briefing
 from agent_xt_common.texts import cut_name, cut_text
-from agent_xt_common.tree import CallResults
-from agent_xt_common.turns import Briefing
 
 BuildAgent = Callable[[Briefing], RunnableAgent]
 

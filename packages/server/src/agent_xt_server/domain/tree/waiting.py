@@ -5,15 +5,15 @@ from __future__ import annotations
 from dataclasses import replace
 from uuid import uuid4
 
-from agent_xt_common.events import (
+from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFinished,
     AgentWaits,
     Event,
 )
+from agent_xt_common.messaging.tree import CallOutcome, TreeCall
 from agent_xt_common.states import AgentState
 from agent_xt_common.texts import MAX_TEXT
-from agent_xt_common.tree import CallOutcome, TreeCall
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Agent, StoredCall
 

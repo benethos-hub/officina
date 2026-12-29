@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from agent_xt_common.events import (
+from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFinished,
     AgentWaits,

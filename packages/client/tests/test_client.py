@@ -10,14 +10,14 @@ import httpx
 import pytest
 
 from agent_xt_client import Client, RefusedError, ServerAwayError
-from agent_xt_common.agent_types import AgentType
 from agent_xt_common.api import AgentStarted
-from agent_xt_common.events import AgentStarted as Reported
-from agent_xt_common.events import AgentStartedData
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.events import AgentStarted as Reported
+from agent_xt_common.messaging.events import AgentStartedData
+from agent_xt_common.messaging.tree import Question, SendMessage
+from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_common.texts import cut_text
-from agent_xt_common.tree import Question, SendMessage
-from agent_xt_common.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog

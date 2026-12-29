@@ -14,7 +14,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 
-from agent_xt_common.turns import MAX_STEP, Step
+from agent_xt_common.messaging.turns import MAX_STEP, Step
 
 StoreStep = Callable[[Step], Awaitable[None]]
 

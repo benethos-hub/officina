@@ -10,7 +10,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
-from agent_xt_common.agent_types import AgentType
+from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.data.storage.tables import metadata

@@ -15,8 +15,8 @@ from uuid import UUID
 
 from pydantic import Field, TypeAdapter
 
-from agent_xt_common.events import Number
 from agent_xt_common.messages import Message, Refused, TurnOver
+from agent_xt_common.messaging.events import Number
 from agent_xt_common.texts import BoundedText, GivenId
 
 

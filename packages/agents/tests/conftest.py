@@ -25,14 +25,14 @@ from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection.opening import WorkerConnection, connect
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
-from agent_xt_common.events import Event, ModelRequested, ModelRequestedData
-from agent_xt_common.subjects import (
+from agent_xt_common.messaging.events import Event, ModelRequested, ModelRequestedData
+from agent_xt_common.messaging.subjects import (
     TASK_CONSUMER,
     all_events,
     all_tasks,
     tasks_stream,
 )
-from agent_xt_common.turns import Briefing
+from agent_xt_common.messaging.turns import Briefing
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.service import serve
 from agent_xt_server.shared.settings import Settings as ServerSettings

@@ -17,10 +17,10 @@ import pytest
 from nats.aio.client import Client
 
 from agent_xt_agents.connection.opening import WorkerConnection
-from agent_xt_common.events import Event
 from agent_xt_common.messages import from_bytes
-from agent_xt_common.subjects import TASK_CONSUMER, tasks_stream
-from agent_xt_common.turns import Task
+from agent_xt_common.messaging.events import Event
+from agent_xt_common.messaging.subjects import TASK_CONSUMER, tasks_stream
+from agent_xt_common.messaging.turns import Task
 from agent_xt_server.command import main
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.service import serve

@@ -7,8 +7,8 @@ from uuid import UUID
 
 import pytest
 
-from agent_xt_common import subjects
-from agent_xt_common.subjects import (
+from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.subjects import (
     SubjectError,
     all_events,
     events_of_agent,

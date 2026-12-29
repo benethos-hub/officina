@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from agent_xt_common.messages import TurnOver
+from agent_xt_common.messaging.tree import Accepted, NotAllowed, SpawnAgent
 from agent_xt_common.states import AgentState
-from agent_xt_common.tree import Accepted, NotAllowed, SpawnAgent
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.live import Live

@@ -10,7 +10,7 @@ import pytest
 
 from agent_xt_agents.connection.opening import connect
 from agent_xt_agents.shared.errors import ServerConnectionError
-from agent_xt_common.subjects import SubjectError
+from agent_xt_common.messaging.subjects import SubjectError
 
 
 async def test_a_wrong_password_ends_in_an_error_that_does_not_name_it(

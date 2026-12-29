@@ -1,4 +1,4 @@
-"""What the tasks, the requests and the answers have in common."""
+"""The form of a message, and the error for one that does not have it."""
 
 from __future__ import annotations
 
@@ -6,8 +6,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from agent_xt_common.events import ContractError
 from agent_xt_common.texts import BoundedText
+
+
+class ContractError(ValueError):
+    """A message does not have the form that the contract describes.
+
+    The text of the error never holds content of the message.
+    """
 
 
 class Message(BaseModel):

@@ -48,7 +48,7 @@ The modules lie in four folders.
 | `shared/errors` | the errors of the connection that end a turn or the worker |
 
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its
-name also goes into the shared contract, in `agent_xt_common.agent_types`, so
+name also goes into the shared contract, in `agent_xt_common.descriptions.agent_types`, so
 that the server accepts a type that names it.
 
 The name of the package is a placeholder.

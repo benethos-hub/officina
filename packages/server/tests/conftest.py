@@ -15,8 +15,10 @@ from nats.js.errors import NotFoundError
 
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.opening import connect as connect_worker
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import (
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.workflows import Workflow
+from agent_xt_common.messages import TurnOver
+from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,
@@ -30,10 +32,8 @@ from agent_xt_common.events import (
     ModelRequestedData,
     WaitingCall,
 )
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.subjects import tasks_stream
-from agent_xt_common.texts import cut_text
-from agent_xt_common.tree import (
+from agent_xt_common.messaging.subjects import tasks_stream
+from agent_xt_common.messaging.tree import (
     Accepted,
     Answer,
     NotAllowed,
@@ -41,8 +41,8 @@ from agent_xt_common.tree import (
     SendMessage,
     SpawnAgent,
 )
-from agent_xt_common.turns import BeginTurn, Briefing, NothingToDo, Task
-from agent_xt_common.workflows import Workflow
+from agent_xt_common.messaging.turns import BeginTurn, Briefing, NothingToDo, Task
+from agent_xt_common.texts import cut_text
 from agent_xt_server.data.messaging.connection import connect
 from agent_xt_server.data.messaging.stream import create_stream, stream_name
 from agent_xt_server.data.storage.database import Database

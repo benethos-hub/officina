@@ -13,8 +13,8 @@ import uvicorn
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
-from agent_xt_common.events import Event
-from agent_xt_common.turns import BeginTurn, Task
+from agent_xt_common.messaging.events import Event
+from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Run, StoredEvent, StoredRuns

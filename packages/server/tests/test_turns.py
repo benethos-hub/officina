@@ -7,9 +7,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.events import AgentFailed, Event
 from agent_xt_common.messages import Refused, TurnOver
-from agent_xt_common.turns import (
+from agent_xt_common.messaging.events import AgentFailed, Event
+from agent_xt_common.messaging.turns import (
     MAX_STEP,
     AddStep,
     BeginTurn,

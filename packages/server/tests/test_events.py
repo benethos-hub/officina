@@ -8,8 +8,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.events import Event
-from agent_xt_common.turns import BeginTurn, Task
+from agent_xt_common.messaging.events import Event
+from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
 from agent_xt_server.domain.turns.events import (
     EventRefusedError,

@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
 
 from agent_xt_agents.tools.calls import given_id
-from agent_xt_common.events import (
+from agent_xt_common.messaging.events import (
     AgentWaitsData,
     Event,
     EventFrame,
@@ -24,8 +24,8 @@ from agent_xt_common.events import (
     ToolReturnedData,
     WaitingCall,
 )
+from agent_xt_common.messaging.tree import CallResult
 from agent_xt_common.texts import MAX_NAMES, cut_name, cut_names, cut_text
-from agent_xt_common.tree import CallResult
 
 Report = Callable[[Event], Awaitable[None]]
 

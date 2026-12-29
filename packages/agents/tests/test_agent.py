@@ -20,9 +20,9 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from agent_xt_agents.agent import build_agent
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
-from agent_xt_common.agent_types import AgentType, Tool
-from agent_xt_common.turns import Briefing, TypeChoice, WorkflowChoice
-from agent_xt_common.workflows import Workflow
+from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.descriptions.workflows import Workflow
+from agent_xt_common.messaging.turns import Briefing, TypeChoice, WorkflowChoice
 
 HELPER = (TypeChoice(name="helper", description="Helps."),)
 

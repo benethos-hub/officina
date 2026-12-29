@@ -14,8 +14,8 @@ import pytest
 
 import agent_xt_agents
 from agent_xt_agents.tools.table import tools_for
-from agent_xt_common.agent_types import AgentType, Tool
-from agent_xt_common.turns import Briefing
+from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.messaging.turns import Briefing
 
 PACKAGE = "agent_xt_agents"
 SOURCE = Path(agent_xt_agents.__file__).parent

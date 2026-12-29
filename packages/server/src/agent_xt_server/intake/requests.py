@@ -9,11 +9,10 @@ from nats.aio.client import Client
 from nats.aio.msg import Msg
 from pydantic import BaseModel
 
-from agent_xt_common import subjects
-from agent_xt_common.events import ContractError
-from agent_xt_common.messages import Refused, from_bytes, to_bytes
-from agent_xt_common.tree import SendMessage, SpawnAgent
-from agent_xt_common.turns import AddStep, BeginTurn, GiveTurnBack, ReadSteps
+from agent_xt_common.messages import ContractError, Refused, from_bytes, to_bytes
+from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.tree import SendMessage, SpawnAgent
+from agent_xt_common.messaging.turns import AddStep, BeginTurn, GiveTurnBack, ReadSteps
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
 from agent_xt_server.domain.turns.turns import Turns

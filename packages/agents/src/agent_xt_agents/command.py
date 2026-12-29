@@ -23,7 +23,7 @@ from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.turn import BuildAgent
 from agent_xt_agents.turns.worker import Worker
-from agent_xt_common.turns import Briefing
+from agent_xt_common.messaging.turns import Briefing
 
 BuildModel = Callable[[str, Settings], Model]
 

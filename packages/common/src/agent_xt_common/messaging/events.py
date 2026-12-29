@@ -20,6 +20,7 @@ from pydantic import (
     ValidationError,
 )
 
+from agent_xt_common.messages import ContractError
 from agent_xt_common.texts import MAX_NAMES, GivenId, Name, Names, Text
 
 CONTRACT: Final = 2
@@ -28,13 +29,6 @@ CONTRACT: Final = 2
 ID_HEADER = "Nats-Msg-Id"
 # The largest whole number that a browser holds exactly.
 MAX_NUMBER = 2**53 - 1
-
-
-class ContractError(ValueError):
-    """A message does not have the form that the contract describes.
-
-    The text of the error never holds content of the message.
-    """
 
 
 def _in_utc(time: datetime) -> datetime:

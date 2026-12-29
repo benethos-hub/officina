@@ -22,16 +22,16 @@ from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import AgentWaits, Event, ToolReturned
-from agent_xt_common.tree import (
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.events import AgentWaits, Event, ToolReturned
+from agent_xt_common.messaging.tree import (
     Accepted,
     CallResult,
     CallResults,
     SendMessage,
     SpawnAgent,
 )
-from agent_xt_common.turns import Briefing, Step, TypeChoice
+from agent_xt_common.messaging.turns import Briefing, Step, TypeChoice
 
 LEAD = AgentType(
     name="lead",

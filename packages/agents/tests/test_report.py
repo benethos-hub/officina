@@ -8,8 +8,8 @@ from nats.js.api import StreamConfig
 
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.shared.errors import ServerConnectionError
-from agent_xt_common.events import ID_HEADER, Event, event_to_bytes
-from agent_xt_common.subjects import events_of_agent
+from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
+from agent_xt_common.messaging.subjects import events_of_agent
 
 
 async def test_a_reported_event_is_in_the_stream(

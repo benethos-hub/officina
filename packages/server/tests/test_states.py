@@ -9,8 +9,8 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import (
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,

@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
 from agent_xt_common.api import AgentChanged
-from agent_xt_common.events import MAX_NUMBER
+from agent_xt_common.messaging.events import MAX_NUMBER
 from agent_xt_server.domain.runs import reading
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError

@@ -13,8 +13,8 @@ import pytest
 from nats.aio.client import Client
 
 from agent_xt_agents.connection.opening import WorkerConnection
-from agent_xt_common.events import Event, event_to_bytes
-from agent_xt_common.subjects import events_of_agent
+from agent_xt_common.messaging.events import Event, event_to_bytes
+from agent_xt_common.messaging.subjects import events_of_agent
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.intake.events import Intake, TakeEvent
