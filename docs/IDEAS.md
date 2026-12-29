@@ -919,8 +919,30 @@ is enough.
   of a second provider, four for chat and one for embeddings. They
   speak the protocol of OpenAI. No type of agent names one of them
   yet. Their prices are in euros and count as US dollars at the
-  gateway. A trial of agents and of a console with such a model is
-  ordered.
+  gateway.
+- **Tried 2026-12-29**, one run each, in a system of its own beside
+  the development system. It shows that it works, not how often.
+  - An engineer finished the same small task with a commit on the
+    small Claude model and on two of the other models, in 6 or 7
+    requests and 15 to 25 seconds. The judge of commands stayed on
+    the Claude model.
+  - A dispatcher on one of the other models named no workflow, so
+    nobody reviewed the change.
+  - On the protocol of OpenAI the parts of an answer arrive through
+    the gateway. The phases change, and thinking is seen and
+    counted. The number for the context matches the input of the
+    last request.
+  - A console with the largest of the other models as coordinator
+    wrote valid summaries, in up to three of the four tries, and
+    folded its conversation. The next run worked from the folded
+    summary.
+  - That model thought for minutes over small things: 229 seconds
+    before the first call of one run, and 41,462 output tokens in
+    377 seconds for one request. Nothing limits that. The setting
+    for the effort of a type does not reach the protocol of OpenAI,
+    and no largest output for one answer exists.
+  - The gateway uses the price for cached tokens when the provider
+    reports them. One of the models reported none.
 
 ## 13. Monitoring and costs
 
