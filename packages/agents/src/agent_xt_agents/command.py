@@ -59,7 +59,7 @@ def main(
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     # It writes a line for each request to a model, with the address.
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         settings = Settings()
         asyncio.run(_work(settings, chosen.workdir, build_model))
