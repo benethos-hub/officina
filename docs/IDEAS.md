@@ -577,8 +577,11 @@ documentation calls each of them a filter, not a security boundary.
   The coordinator is told the kind of repository. Not built yet.
   **Proposed, not decided:** the agent is the engineer of the
   thread, in a further run of that thread, since it knows the
-  work. An integration agent of its own could follow when several
-  threads are to be brought together at once.
+  work. The level above confirms the result first. The run that
+  brings it together starts by itself after that, and when it
+  ends well the start moves without a second confirmation. An
+  integration agent of its own could follow when several threads
+  are to be brought together at once.
   **Open:** what holds for a repository
   that a person named, since moving a branch there touches what
   that person works on, and what holds at a remote, where the
