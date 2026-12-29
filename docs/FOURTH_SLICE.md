@@ -57,6 +57,14 @@ Decided on 2026-12-29:
 No decision names a project at the server or work that spans
 several runs. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
 
+Settled for this design on 2026-12-29, each for now:
+
+- The level between project and run is called a thread.
+- A run without a project stays possible.
+- A thread does not get a branch with a lasting name in every
+  repository. Whether it does depends on the repository and its
+  guidelines.
+
 ## 2. Where the system stands
 
 - The server knows runs. A run has a task, a state and the time it
@@ -121,7 +129,7 @@ larger goal into tasks and hands them over together.
   possible. Its threads pass on text alone, and its agents get no
   tool for files.
 - The name of a repository is one word. It is no path. The server
-  never learns where a repository lies.
+  does not learn where a repository lies.
 - A worker is started with a folder of repositories. A folder below
   it with the name that a project gives is the repository of that
   project.
@@ -131,8 +139,12 @@ larger goal into tasks and hands them over together.
 - A project can name a branch that its threads start from. Without
   one they start from what is checked out in the repository when the
   first run of a thread begins.
-- A run without a project stays possible. It works as today, on the
-  folder that the worker was started on.
+- A project with a repository says how work reaches it. Section 6
+  names the ways.
+- A run without a project stays possible. It is one task and
+  belongs to no thread. It works as today, on the folder that the
+  worker was started on. A task that is to be followed by another
+  one needs a thread, and a thread needs a project.
 - A task for a repository that the worker does not find fails the
   agent with a reason that a person can read.
 
@@ -177,9 +189,16 @@ larger goal into tasks and hands them over together.
 
 ### The branch of a thread
 
-- A thread gets a branch only when its project has a repository and
-  a run of the thread changed files there. A thread whose runs
-  only read or answer has none.
+- How the work of a thread reaches a repository is a setting of
+  the project. It follows from the guidelines of the repository.
+  This design knows two ways. In the first a thread has a branch
+  with a lasting name. In the second the branches of the runs
+  stay alone, and the server remembers where the next run
+  starts.
+- The rest of this part describes the first way.
+- A thread gets a branch only when a run of the thread changed
+  files of the repository. A thread whose runs only read or
+  answer has none.
 - The name of the branch holds the name of the project and a short
   form of the thread. The branch starts at the branch that the
   project names.
@@ -276,7 +295,7 @@ This section holds for a project with a repository.
 
 ## 10. Known limits
 
-- The runs of a thread never work side by side. A goal whose parts
+- The runs of a thread do not work side by side. A goal whose parts
   could be done at the same time takes longer than it has to.
 - A run that leaves two branches moves the thread to the first one.
   Nothing merges the second.
@@ -302,14 +321,14 @@ This section holds for a project with a repository.
 This design made these choices on its own. Each can be made
 differently.
 
-1. The level between project and run is called a thread. The word
-   session is left to the context of one agent.
+1. The word session is left to the context of one agent.
 2. A thread is held together by its record. Where files of a
    repository change, its state is a branch there. No working copy
    lives longer than its agent. The other way is one copy that
    lives as long as the thread.
-3. A thread has one branch with a lasting name, beside the branches
-   of the runs.
+3. A project picks between two ways in which work reaches its
+   repository. A third way is not in this design: work that goes
+   straight onto the branch that the project names.
 4. The runs of a thread run one after another.
 5. An agent that only reads gets a copy for reading in a run of a
    thread. The other way is that it keeps reading the folder of a
@@ -321,70 +340,29 @@ differently.
    length.
 9. A project names at most one repository, by one word, and a
    worker finds it below one folder.
-10. A run without a project stays possible.
-11. A thread and a project cannot be removed in this slice.
+10. A thread and a project cannot be removed in this slice.
 
 ## 12. Open points
 
 These are settled before the slice is built.
 
-1. Whether the level is called a thread.
+1. Whether work can also go straight onto the branch that a project
+   names, for a repository whose guidelines know no branches.
 2. Whether a first form with runs one after another is enough for a
    larger goal, or whether an agent that splits a goal into tasks
    belongs to this slice.
-3. Whether a thread gets a branch with a lasting name.
-4. Whether a run without a project stays possible.
-5. How long the record of a thread may be.
-6. Whether results that are files outside a repository belong to
+3. How long the record of a thread may be.
+4. Whether results that are files outside a repository belong to
    this slice: where a thread keeps them, how an agent makes one
    and how the next run gets them.
-7. Whether the instructions of a project and the message to an
+5. Whether the instructions of a project and the message to an
    agent that works belong to this slice.
-8. Whether the order in section 13 holds, and whether the console
-   of the coordinator comes before the place for files.
+6. Whether the order of the steps in
+   [PROJECT_LEVEL.md](PROJECT_LEVEL.md) holds.
 
 ## 13. The picture beyond this slice
 
-This slice is the base of a larger picture. The picture is a set of
-ideas from [IDEAS.md](IDEAS.md), section 10. Nothing of it is
-decided.
-
-### What a project holds in the end
-
-- Instructions for its agents, a memory and the skills its agents
-  may use.
-- A place for files: results and papers that belong to no
-  repository.
-- Context from outside: repositories, folders and links.
-- A console of a coordinator. Everything in the project can be
-  started there. The coordinator opens threads, gives them tasks and
-  gathers what they leave.
-- Threads. A thread works off its tasks. Each task is a run, and a
-  run is a tree of agents as today.
-
-### A possible order
-
-1. This slice: projects with instructions and a repository that is
-   optional, threads with a record and a line of runs, and a message
-   to an agent that works.
-2. The console of the coordinator: an agent with tools for threads,
-   and the notice that wakes it when a thread has ended.
-3. The place for files, and folders and links as context.
-4. The memory and the skills of a project.
-
-### Where the parts overlap
-
-These pairs do similar things. Each needs a border before it is
-built.
-
-1. The coordinator of a project and the dispatcher of a run both
-   pick work and hand it out.
-2. The record of a thread, the memory of a project and the points
-   that rise at the end of a run all carry knowledge forward.
-3. The instructions of a project, the instructions of an agent type
-   and a skill all tell an agent how to work.
-4. A place for files, a working copy and a repository all hold
-   files.
-5. The console is a conversation with an agent, and so is a thread.
-6. A question to the level above, a message to an agent that works
-   and the console are all ways in which a person and agents talk.
+This slice is the base of a larger picture of a project.
+[PROJECT_LEVEL.md](PROJECT_LEVEL.md) draws that picture, proposes an
+order of four steps and says where the parts overlap. It is a
+proposal as well.

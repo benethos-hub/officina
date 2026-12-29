@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-xt, draft of the web interface</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --line: #e3e6eb; --text: #1b1f27; --soft: #5c6675;
+  --faint: #8b94a3; --accent: #3b5bdb; --accent-soft: #e7ecfd; --hover: #f0f2f6;
+  --ok: #1f8a4c; --ok-soft: #e2f4ea; --bad: #c9302c; --bad-soft: #fbe6e5;
+  --wait: #b26a00; --wait-soft: #fdf0d9; --run: #2563c9; --run-soft: #e3eefc;
+  --code: #f1f3f6; --shadow: 0 1px 2px rgba(20, 28, 45, .06), 0 4px 14px rgba(20, 28, 45, .05);
+}
+[data-theme="dark"] {
+  --bg: #12151b; --panel: #1a1e26; --line: #2a303b; --text: #e7eaf0; --soft: #a3acba;
+  --faint: #737d8c; --accent: #8aa2ff; --accent-soft: #232c4d; --hover: #212631;
+  --ok: #57c886; --ok-soft: #173326; --bad: #f0807a; --bad-soft: #3a1c1b;
+  --wait: #f0b458; --wait-soft: #3a2c12; --run: #7fb0ff; --run-soft: #172a45;
+  --code: #222733; --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  display: grid; grid-template-columns: 256px 1fr; grid-template-rows: auto 1fr;
+}
+code, .mono { font: 12.5px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+h1 { font-size: 20px; margin: 0; } h2 { font-size: 15px; margin: 0; }
+.draft {
+  grid-column: 1 / -1; background: var(--wait-soft); color: var(--wait);
+  padding: 6px 16px; font-size: 12.5px; text-align: center;
+}
+
+/* The bar at the side */
+.side { background: var(--panel); border-right: 1px solid var(--line); display: flex;
+  flex-direction: column; min-height: 0; }
+.brand { padding: 16px 18px 10px; font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+.brand small { display: block; color: var(--faint); font-weight: 400; font-size: 12px; }
+.nav { padding: 6px 10px; overflow: auto; flex: 1; }
+.nav h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint);
+  margin: 16px 8px 6px; font-weight: 600; }
+.nav a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 7px;
+  color: var(--soft); }
+.nav a:hover { background: var(--hover); color: var(--text); }
+.nav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav .count { margin-left: auto; background: var(--wait); color: #fff; border-radius: 10px;
+  font-size: 11px; padding: 0 7px; font-weight: 600; }
+.nav .sub { padding-left: 26px; font-size: 13px; }
+.foot { border-top: 1px solid var(--line); padding: 10px 14px; display: flex; gap: 8px;
+  align-items: center; color: var(--soft); font-size: 12.5px; }
+.foot button { margin-left: auto; border: 1px solid var(--line); background: transparent;
+  color: var(--soft); border-radius: 6px; padding: 3px 9px; }
+
+/* The main part */
+main { overflow: auto; min-height: 0; }
+section { display: none; padding: 22px 28px 40px; max-width: 1180px; margin: 0 auto; }
+section.on { display: block; }
+.crumbs { color: var(--faint); font-size: 12.5px; margin-bottom: 6px; }
+.crumbs a:hover { color: var(--accent); }
+.head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.head .grow { flex: 1; }
+.lead { color: var(--soft); margin: 2px 0 0; }
+.btn { border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  border-radius: 8px; padding: 7px 13px; }
+.btn:hover { background: var(--hover); }
+.btn.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+[data-theme="dark"] .btn.main { color: #10131a; }
+.btn.danger { color: var(--bad); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 11px;
+  box-shadow: var(--shadow); }
+.pad { padding: 14px 16px; }
+.grid { display: grid; gap: 14px; }
+.two { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+.three { grid-template-columns: 280px minmax(0, 1fr) 290px; align-items: start; }
+
+/* Marks of a state */
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 20px;
+  padding: 1px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ok { color: var(--ok); background: var(--ok-soft); }
+.bad { color: var(--bad); background: var(--bad-soft); }
+.wait { color: var(--wait); background: var(--wait-soft); }
+.run { color: var(--run); background: var(--run-soft); }
+.run::before { animation: pulse 1.2s ease-in-out infinite; }
+.idle { color: var(--soft); background: var(--hover); }
+@keyframes pulse { 50% { opacity: .25; } }
+.branch { background: var(--code); border-radius: 5px; padding: 1px 6px; color: var(--soft); }
+.meta { color: var(--faint); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* Lists */
+.rows > a, .rows > div { display: grid; gap: 12px; align-items: center; padding: 12px 16px;
+  border-top: 1px solid var(--line); }
+.rows > :first-child { border-top: 0; }
+.rows > a:hover { background: var(--hover); }
+.threads > * { grid-template-columns: minmax(0, 1fr) 130px 210px 110px; }
+.title { font-weight: 600; } .title + div { color: var(--faint); font-size: 12.5px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.tile:hover { border-color: var(--accent); }
+.stat { display: flex; gap: 18px; margin-top: 12px; color: var(--soft); font-size: 12.5px; }
+.stat b { display: block; color: var(--text); font-size: 16px; }
+
+/* The line of a thread */
+.turn { margin-bottom: 14px; }
+.task { background: var(--accent-soft); border-radius: 11px 11px 11px 3px; padding: 10px 14px;
+  max-width: 78%; margin-bottom: 8px; }
+.task small { display: block; color: var(--faint); margin-bottom: 2px; }
+.answer { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; color: var(--soft);
+  margin: 10px 0; }
+.runhead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.runhead a { font-weight: 600; } .runhead a:hover { color: var(--accent); }
+.compose textarea { width: 100%; border: 0; outline: 0; resize: vertical; min-height: 64px;
+  background: transparent; color: var(--text); font: inherit; }
+.compose .bar { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--line);
+  padding-top: 10px; }
+select, input[type="text"] { font: inherit; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; }
+dl { margin: 0; display: grid; grid-template-columns: 96px 1fr; gap: 7px 10px; font-size: 13px; }
+dt { color: var(--faint); } dd { margin: 0; overflow-wrap: anywhere; }
+.note { background: var(--wait-soft); color: var(--wait); border-radius: 9px; padding: 10px 12px;
+  font-size: 13px; }
+
+/* A run */
+.tree a { display: flex; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 7px; }
+.tree a:hover, .tree a.on { background: var(--hover); }
+.tree .in1 { margin-left: 18px; } .tree .in2 { margin-left: 36px; }
+.tree small { color: var(--faint); margin-left: auto; }
+.filters { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.filters button { border: 1px solid var(--line); background: var(--panel); color: var(--soft);
+  border-radius: 20px; padding: 3px 11px; font-size: 12.5px; }
+.filters button.on { background: var(--text); color: var(--panel); border-color: var(--text); }
+.event { display: grid; grid-template-columns: 62px 104px minmax(0, 1fr); gap: 10px;
+  padding: 9px 14px; border-top: 1px solid var(--line); align-items: start; }
+.event:first-child { border-top: 0; }
+.event time { color: var(--faint); font-size: 12px; padding-top: 2px; }
+.who { font-size: 12px; font-weight: 600; color: var(--soft); padding-top: 2px; }
+pre { margin: 6px 0 0; background: var(--code); border-radius: 7px; padding: 8px 10px;
+  overflow: auto; font: 12.5px/1.5 ui-monospace, Consolas, monospace; }
+details summary { cursor: pointer; color: var(--faint); font-size: 12.5px; }
+.ask { border-color: var(--wait); }
+.ask .bar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.ask input { flex: 1; min-width: 160px; }
+@media (max-width: 980px) {
+  body { grid-template-columns: 1fr; } .side { display: none; }
+  .two, .three { grid-template-columns: 1fr; }
+  .threads > * { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="draft">Draft with made-up data. Nothing on this page is connected to a server.</div>
+
+<aside class="side">
+  <div class="brand">agent-xt<small>command and control</small></div>
+  <nav class="nav">
+    <a href="#inbox" data-go="inbox">Waiting for you <span class="count">2</span></a>
+    <a href="#projects" data-go="projects">Projects</a>
+    <a href="#thread" data-go="project" class="sub">parking-fees</a>
+    <a href="#projects" data-go="projects" class="sub">invoice-export</a>
+    <a href="#loose" data-go="loose">Runs without a project</a>
+    <h3>Working now</h3>
+    <a href="#run" data-go="run"><span class="chip run">running</span> Weekend rates</a>
+    <a href="#inbox" data-go="inbox"><span class="chip wait">asks</span> Export as CSV</a>
+  </nav>
+  <div class="foot"><span class="chip ok">connected</span>
+    <button id="theme" type="button">Dark</button></div>
+</aside>
+
+<main>
+
+<!-- What waits for a person -->
+<section id="inbox">
+  <div class="head"><div class="grow"><h1>Waiting for you</h1>
+    <p class="lead">Every command and every question that needs a person, from all runs.</p></div></div>
+  <div class="grid">
+    <div class="card pad ask">
+      <div class="runhead"><span class="chip wait">command</span>
+        <a href="#run" data-go="run">invoice-export / Export as CSV / run 3</a>
+        <span class="meta"><span>engineer</span><span>2 minutes ago</span></span></div>
+      <pre>python make_samples.py &gt; samples/invoices.csv</pre>
+      <p class="answer">The judge is unsure: the command writes a file through a redirect.
+        The script is part of the repository and was changed in this run.</p>
+      <div class="bar"><input type="text" placeholder="Reason, shown to the agent (optional)">
+        <button class="btn main" type="button">Allow</button>
+        <button class="btn danger" type="button">Refuse</button></div>
+    </div>
+    <div class="card pad ask">
+      <div class="runhead"><span class="chip wait">question</span>
+        <a href="#run" data-go="run">invoice-export / Export as CSV / run 3</a>
+        <span class="meta"><span>dispatcher</span><span>5 minutes ago</span></span></div>
+      <p class="answer">Should the export hold the net amount, the gross amount or both?
+        The README names neither.</p>
+      <div class="bar"><input type="text" placeholder="Your answer">
+        <button class="btn main" type="button">Answer</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- All projects -->
+<section id="projects">
+  <div class="head"><div class="grow"><h1>Projects</h1>
+    <p class="lead">A project names a repository. Its threads hold the work.</p></div>
+    <button class="btn main" type="button">New project</button></div>
+  <div class="tiles">
+    <a class="card pad tile" href="#project" data-go="project">
+      <div class="runhead"><h2>parking-fees</h2><span class="chip run">1 running</span></div>
+      <p class="lead">Fees and receipts of a car park.</p>
+      <div class="stat"><span><b>3</b>threads</span><span><b>7</b>runs</span>
+        <span><b>0.03 $</b>this week</span></div>
+    </a>
+    <a class="card pad tile" href="#project" data-go="project">
+      <div class="runhead"><h2>invoice-export</h2><span class="chip wait">2 waiting for you</span></div>
+      <p class="lead">Exports of invoices for the tax advisor.</p>
+      <div class="stat"><span><b>1</b>thread</span><span><b>3</b>runs</span>
+        <span><b>0.01 $</b>this week</span></div>
+    </a>
+  </div>
+</section>
+
+<!-- One project -->
+<section id="project">
+  <div class="crumbs"><a href="#projects" data-go="projects">Projects</a> / parking-fees</div>
+  <div class="head"><div class="grow"><h1>parking-fees</h1>
+    <p class="lead">Fees and receipts of a car park. Repository <code class="branch">parking-fees</code>,
+      threads start at <code class="branch">main</code>.</p></div>
+    <button class="btn main" type="button">New thread</button></div>
+  <div class="card rows threads">
+    <a href="#thread" data-go="thread"><div><div class="title">Receipt for a parking ticket</div>
+      <div>2 runs, last one 12 minutes ago</div></div><span class="chip ok">up to date</span>
+      <code class="branch">agent-xt/parking-fees/receipt</code><span class="meta">48k tokens</span></a>
+    <a href="#run" data-go="run"><div><div class="title">Weekend rates</div>
+      <div>1 run working, 2 waiting in line</div></div><span class="chip run">running</span>
+      <code class="branch">agent-xt/parking-fees/weekend</code><span class="meta">9k tokens</span></a>
+    <a href="#thread" data-go="thread"><div><div class="title">Rounding of minutes</div>
+      <div>Run 2 failed, 1 run held behind it</div></div><span class="chip bad">held</span>
+      <code class="branch">agent-xt/parking-fees/rounding</code><span class="meta">21k tokens</span></a>
+  </div>
+</section>
+
+<!-- One thread -->
+<section id="thread">
+  <div class="crumbs"><a href="#projects" data-go="projects">Projects</a> /
+    <a href="#project" data-go="project">parking-fees</a> / Receipt for a parking ticket</div>
+  <div class="head"><div class="grow"><h1>Receipt for a parking ticket</h1></div>
+    <span class="chip ok">up to date</span><button class="btn" type="button">Close thread</button></div>
+  <div class="grid two">
+    <div>
+      <div class="turn">
+        <div class="task"><small>Task 1, 09:09</small>Add the function receipt that the README
+          describes. The tests of the repository must pass.</div>
+        <div class="card pad">
+          <div class="runhead"><span class="chip ok">finished</span>
+            <a href="#run" data-go="run">Run 1</a>
+            <span class="meta"><span>3 agents</span><span>36 s</span><span>43,117 in, 5,000 out</span>
+              <span>5 commands</span></span></div>
+          <p class="answer">Added <code>receipt</code> to parking.py. It formats the time and the
+            fee in one line. All 6 tests pass. The reviewer found nothing to change.</p>
+          <div class="meta"><span>Branch moved to <code class="branch">a9c74ee</code></span>
+            <span>1 file, 8 lines added</span></div>
+        </div>
+      </div>
+      <div class="turn">
+        <div class="task"><small>Task 2, 09:31</small>Now describe the function in the README,
+          with one example.</div>
+        <div class="card pad">
+          <div class="runhead"><span class="chip ok">finished</span>
+            <a href="#run" data-go="run">Run 2</a>
+            <span class="meta"><span>2 agents</span><span>21 s</span><span>18,204 in, 1,930 out</span>
+              <span>2 commands</span></span></div>
+          <p class="answer">The README has a section on receipts with one example. The example
+            is the one that the tests use.</p>
+          <div class="meta"><span>Branch moved to <code class="branch">4d1f0b2</code></span>
+            <span>1 file, 14 lines added</span></div>
+        </div>
+      </div>
+      <div class="card pad compose">
+        <textarea placeholder="The next task of this thread. It builds on what the runs above left."></textarea>
+        <div class="bar"><select><option>dispatcher</option><option>engineer</option>
+          <option>researcher</option></select>
+          <span class="meta grow">Runs after the ones in line.</span>
+          <span style="flex:1"></span><button class="btn main" type="button">Add task</button></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card pad"><h2 style="margin-bottom:10px">Thread</h2><dl>
+        <dt>Branch</dt><dd><code class="branch">agent-xt/parking-fees/receipt</code></dd>
+        <dt>Points to</dt><dd><code class="branch">4d1f0b2</code> README: describe receipt</dd>
+        <dt>Started at</dt><dd><code class="branch">main</code> <code class="branch">71c02aa</code></dd>
+        <dt>Changes</dt><dd>2 files, 22 lines added</dd>
+        <dt>Used</dt><dd>61,321 tokens in, 6,930 out</dd></dl></div>
+      <div class="note">Nothing is pushed. Fetch the branch from the repository to look at
+        the work.</div>
+    </div>
+  </div>
+</section>
+
+<!-- One run -->
+<section id="run">
+  <div class="crumbs"><a href="#projects" data-go="projects">Projects</a> /
+    <a href="#project" data-go="project">parking-fees</a> /
+    <a href="#thread" data-go="thread">Weekend rates</a> / Run 1</div>
+  <div class="head"><div class="grow"><h1>Run 1</h1>
+    <p class="lead">Charge a flat rate on Saturday and Sunday. Keep the tests green.</p></div>
+    <span class="chip run">running</span><button class="btn danger" type="button">Stop run</button></div>
+  <div class="grid three">
+    <div class="card pad tree"><h2 style="margin-bottom:8px">Agents</h2>
+      <a href="#run"><span class="chip idle">waits</span> dispatcher <small>2 req</small></a>
+      <a href="#run" class="in1 on"><span class="chip run">works</span> engineer <small>4 req</small></a>
+      <a href="#run" class="in2"><span class="chip idle">not yet</span> change-reviewer</a>
+    </div>
+    <div>
+      <div class="filters"><button class="on" type="button">All</button>
+        <button type="button">Messages</button><button type="button">Tools</button>
+        <button type="button">Commands</button><button type="button">Only engineer</button></div>
+      <div class="card">
+        <div class="event"><time>10:02:11</time><span class="who">dispatcher</span>
+          <div>Picked the workflow <code>change-in-a-repository</code> and spawned an engineer.</div></div>
+        <div class="event"><time>10:02:14</time><span class="who">engineer</span>
+          <div>Read <code>README.md</code> and <code>parking.py</code>
+            <details><summary>2 tool calls</summary><pre>read_file README.md  (41 lines)
+read_file parking.py (58 lines)</pre></details></div></div>
+        <div class="event"><time>10:02:19</time><span class="who">engineer</span>
+          <div>Changed <code>parking.py</code>: one passage replaced.
+            <details><summary>Show the change</summary><pre>- return hours * RATE
++ if day in WEEKEND:
++     return FLAT_RATE
++ return hours * RATE</pre></details></div></div>
+        <div class="event"><time>10:02:24</time><span class="who">engineer</span>
+          <div><span class="chip ok">allowed by rules</span> <code>python -m unittest 2&gt;&amp;1 | tail -20</code>
+            <pre>Ran 8 tests in 0.002s
+FAILED (failures=1)   exit code 1</pre></div></div>
+        <div class="event"><time>10:02:31</time><span class="who">engineer</span>
+          <div>The test for Sunday at midnight fails. I look at how the day is taken from the time.</div></div>
+        <div class="event"><time>10:02:33</time><span class="who">engineer</span>
+          <div><span class="chip run">asks the model</span> request 5</div></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card pad"><h2 style="margin-bottom:10px">engineer</h2><dl>
+        <dt>Model</dt><dd>haiku</dd><dt>Turn</dt><dd>1</dd>
+        <dt>Tokens</dt><dd>11,802 in, 1,214 out</dd>
+        <dt>Works in</dt><dd>a copy of its own</dd>
+        <dt>Check</dt><dd>careful</dd></dl></div>
+      <div class="card pad"><h2 style="margin-bottom:10px">Commands</h2>
+        <div class="meta" style="display:grid;gap:8px">
+          <span><span class="chip ok">rules</span> python -m unittest 2&gt;&amp;1 | tail -20</span>
+          <span><span class="chip ok">rules</span> git status --short</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Runs that belong to no project -->
+<section id="loose">
+  <div class="head"><div class="grow"><h1>Runs without a project</h1>
+    <p class="lead">Single runs on the folder that the worker was started on.</p></div>
+    <button class="btn main" type="button">New run</button></div>
+  <div class="card rows">
+    <a href="#run" data-go="run" style="grid-template-columns:minmax(0,1fr) 110px 130px">
+      <div class="title">Which files of this folder hold tests?</div>
+      <span class="chip ok">finished</span><span class="meta">yesterday, 17:40</span></a>
+    <a href="#run" data-go="run" style="grid-template-columns:minmax(0,1fr) 110px 130px">
+      <div class="title">Explain the game of life in this folder.</div>
+      <span class="chip ok">finished</span><span class="meta">yesterday, 16:12</span></a>
+  </div>
+</section>
+
+</main>
+<script>
+const sections = [...document.querySelectorAll("section")];
+function show(name) {
+  const known = sections.some((part) => part.id === name) ? name : "projects";
+  sections.forEach((part) => part.classList.toggle("on", part.id === known));
+  document.querySelectorAll(".nav a").forEach((link) =>
+    link.classList.toggle("on", link.dataset.go === known && !link.classList.contains("sub")));
+  document.querySelector("main").scrollTop = 0;
+}
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-go]");
+  if (link) { event.preventDefault(); location.hash = link.dataset.go; }
+});
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+document.getElementById("theme").addEventListener("click", (event) => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  event.target.textContent = dark ? "Light" : "Dark";
+});
+document.querySelectorAll(".filters button").forEach((button) =>
+  button.addEventListener("click", () => {
+    button.parentElement.querySelectorAll("button").forEach((b) => b.classList.remove("on"));
+    button.classList.add("on");
+  }));
+show(location.hash.slice(1) || "thread");
+</script>
+</body>
+</html>
