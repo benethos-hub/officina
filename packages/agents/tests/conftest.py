@@ -18,11 +18,12 @@ import nats
 import pytest
 from nats.aio.client import Client
 from nats.js.api import ConsumerConfig, RetentionPolicy
-from pydantic_ai.models import override_allow_model_requests
+from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.function import FunctionModel
 
-from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection.opening import WorkerConnection, connect
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
 from agent_xt_common.messaging.events import Event, ModelRequested, ModelRequestedData
@@ -32,7 +33,6 @@ from agent_xt_common.messaging.subjects import (
     all_tasks,
     tasks_stream,
 )
-from agent_xt_common.messaging.turns import Briefing
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.service import serve
 from agent_xt_server.shared.settings import Settings as ServerSettings
@@ -194,9 +194,15 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
     ):
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
-            f"tools: [read_file, write_file, change_file]\nspawns: {spawns}\n"
-            f"working_copy: {place}\n---\nYou are the {name}."
+            "tools: [read_file, write_file, change_file, run_command]\n"
+            f"spawns: {spawns}\nworking_copy: {place}\nchecks: careful\n"
+            f"---\nYou are the {name}."
         )
+    (folder / "checks").mkdir()
+    (folder / "checks" / "careful.md").write_text(
+        "---\nname: careful\ndescription: For tests.\nallow: ['(cat|ls|sleep) .*']\n"
+        "refuse: ['git push.*']\njudge: default\nperson: false\n---\nBe careful."
+    )
     (folder / "workflows" / "read-twice.md").write_text(
         "---\nname: read-twice\ndescription: For hard questions.\nlead: reader\n"
         "---\nRead everything twice."
@@ -257,10 +263,13 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
 
     @asynccontextmanager
     async def run(
-        answer: Any, directory: Path, copies: Path | None = None
+        answer: Any,
+        directory: Path,
+        copies: Path | None = None,
+        containers: Containers | None = None,
     ) -> AsyncIterator[asyncio.Event]:
-        def build(briefing: Briefing) -> RunnableAgent:
-            return build_agent(briefing, FunctionModel(answer))
+        def model_for(name: str) -> Model:
+            return FunctionModel(answer)
 
         settings = Settings()
         stop = asyncio.Event()
@@ -273,7 +282,8 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
             ) as connection,
             asyncio.TaskGroup() as group,
         ):
-            worker = Worker(connection, build, directory, copies, task_wait=0.2)
+            places = Copies(directory, copies, containers)
+            worker = Worker(connection, model_for, directory, places, task_wait=0.2)
             group.create_task(worker.run(stop))
             yield stop
             stop.set()

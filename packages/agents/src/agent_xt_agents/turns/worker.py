@@ -4,20 +4,24 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from uuid import uuid4
 
+from pydantic_ai.models import Model
+
+from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.tasks import TakenTask
 from agent_xt_agents.copies.copies import Copies, CopyError
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
+from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Reporter
-from agent_xt_agents.turns.turn import BuildAgent, work_turn
+from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import CopyOfAgent, Workplace
 from agent_xt_common.messaging.turns import (
     AddStep,
@@ -45,25 +49,25 @@ _log = logging.getLogger(__name__)
 class Worker:
     """Works on one task at a time.
 
-    ``build`` makes the agent that a briefing asks for. An agent without a
-    working copy reads ``directory``. The copies are made from it and lie below
-    ``copies_folder``. One request for a task waits ``task_wait`` seconds. The
-    worker looks at the signal to stop between two requests.
+    ``model_for`` returns the model behind a logical name. An agent without a
+    working copy reads ``directory``. One request for a task waits
+    ``task_wait`` seconds. The worker looks at the signal to stop between two
+    requests.
     """
 
     def __init__(
         self,
         connection: WorkerConnection,
-        build: BuildAgent,
+        model_for: Callable[[str], Model],
         directory: Path,
-        copies_folder: Path | None = None,
+        copies: Copies,
         *,
         task_wait: float = 2.0,
     ) -> None:
         self._connection = connection
-        self._build = build
+        self._model_for = model_for
         self._directory = directory
-        self._copies = Copies(directory, copies_folder)
+        self._copies = copies
         self._task_wait = task_wait
 
     async def run(self, stop: asyncio.Event) -> None:
@@ -180,8 +184,14 @@ class Worker:
                 own=task.working_copy.owner == task.agent_id,
                 new=briefing.last_step == 0,
             )
-        workplace = Workplace(self._directory, tree, copy)
+        commands = commands_for(
+            briefing, self._copies, task.working_copy, self._model_for, reporter
+        )
+        workplace = Workplace(self._directory, tree, copy, commands)
         await work_turn(self._build, briefing, conversation, workplace, reporter)
+
+    def _build(self, briefing: Briefing) -> RunnableAgent:
+        return build_agent(briefing, self._model_for(briefing.type.model))
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
         steps: list[Step] = []

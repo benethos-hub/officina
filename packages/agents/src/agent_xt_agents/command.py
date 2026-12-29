@@ -16,14 +16,13 @@ from pydantic import ValidationError
 from pydantic_ai.models import Model
 from pydantic_settings import SettingsError
 
-from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection.opening import connect
+from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.models import model_for
+from agent_xt_agents.shared.containers import ContainerError, Containers
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.shared.settings import Settings
-from agent_xt_agents.turns.turn import BuildAgent
 from agent_xt_agents.turns.worker import Worker
-from agent_xt_common.messaging.turns import Briefing
 
 BuildModel = Callable[[str, Settings], Model]
 
@@ -82,31 +81,37 @@ def main(
     return 0
 
 
-def agent_builder(settings: Settings, build_model: BuildModel) -> BuildAgent:
-    """Return what builds an agent with the models that its type names."""
-
-    @cache
-    def model(name: str) -> Model:
-        return build_model(name, settings)
-
-    def build(briefing: Briefing) -> RunnableAgent:
-        return build_agent(briefing, model(briefing.type.model))
-
-    return build
+def containers_for(settings: Settings) -> Containers | None:
+    """Return what runs commands, or ``None``. The log says which of them it is."""
+    if settings.command_image is None:
+        _log.info("The worker runs no commands. It has no image for them.")
+        return None
+    containers = Containers(settings.command_image)
+    try:
+        containers.look()
+    except ContainerError as error:
+        _log.warning("The worker runs no commands. %s", error)
+        return None
+    _log.info("Commands run in containers of %s.", settings.command_image)
+    return containers
 
 
 async def _work(
     settings: Settings, directory: Path, copies: Path | None, build_model: BuildModel
 ) -> None:
+    @cache
+    def model(name: str) -> Model:
+        return build_model(name, settings)
+
     async with connect(
         settings.nats_address,
         settings.nats_user,
         settings.nats_password.get_secret_value(),
         settings.subject_prefix,
     ) as connection:
+        places = Copies(directory, copies, containers_for(settings))
         _log.info("The worker waits for tasks.")
-        build = agent_builder(settings, build_model)
-        await Worker(connection, build, directory, copies).run(_stop_on_a_signal())
+        await Worker(connection, model, directory, places).run(_stop_on_a_signal())
         _log.info("The worker has stopped.")
 
 

@@ -25,6 +25,7 @@ from pydantic_ai.models.function import AgentInfo
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.copies.copies import Copies, CopyError
 from agent_xt_agents.copies.folders import remove_folder
+from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.turns.closing import close_copy
 from agent_xt_common.messaging.turns import CloseCopy, Task, WorkingCopy
 
@@ -274,6 +275,72 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     assert asyncio.run(close_copy(held, task, 3)) is None
     (kept,) = copies.iterdir()
     assert (kept / "new.txt").read_text() == "words"
+
+
+async def test_commands_pass_the_check_and_run_in_the_copy(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    copies: Path,
+    image_for_commands: str,
+) -> None:
+    lines = ("cat README.md", "git push", "echo words > new.txt", "make harm")
+    model = Played({"root": [[("run_command", {"command": one})] for one in lines]})
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if not info.output_tools:
+            return model(messages, info)
+        # The same function stands in for the judge.
+        harm = "harm" in str(messages[0].parts[0])
+        verdict = {"reason": "I say so.", "verdict": "refuse" if harm else "allow"}
+        return ModelResponse([ToolCallPart(info.output_tools[0].name, verdict)])
+
+    containers = Containers(image_for_commands)
+    async with run_worker(answer, trial_repository, copies, containers):
+        (agent,), events = await _run(api, "engineer")
+    checked = [one["data"] for one in events if one["kind"] == "command_checked"]
+    assert [(one["stage"], one["verdict"]) for one in checked] == [
+        ("rules", "allow"),
+        ("rules", "refuse"),
+        ("judge", "allow"),
+        ("judge", "refuse"),
+    ]
+    first, pushed, written, harm = model.said["root"]
+    assert first.startswith("The command ended with exit code 0.")
+    assert "did not run" in pushed
+    assert written == "The command ended with exit code 0. It wrote nothing."
+    assert "I say so." in harm
+    (name,) = [
+        one["data"]["branch"] for one in events if one["kind"] == "branch_stored"
+    ]
+    assert _git(trial_repository, "show", f"{name}:new.txt") == "words"
+    # The judge is part of what the agent used.
+    used = sum(one["input_tokens"] for one in checked)
+    asked = [one["data"] for one in events if one["kind"] == "model_responded"]
+    assert used > 0
+    assert agent["input_tokens"] == used + sum(one["input_tokens"] for one in asked)
+    container = f"name=agent-xt-{agent['id'].replace('-', '')}"
+    left = subprocess.run(
+        ["docker", "ps", "--all", "--quiet", "--filter", container],
+        capture_output=True,
+        check=True,
+    )
+    assert left.stdout == b""
+    assert list(copies.iterdir()) == []
+
+
+async def test_a_worker_without_containers_refuses_a_command(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    copies: Path,
+) -> None:
+    model = Played({"root": [[("run_command", {"command": "ls ."})]]})
+    async with run_worker(model, trial_repository, copies):
+        (agent,), _ = await _run(api, "engineer")
+    assert agent["state"] == "finished"
+    (said,) = model.said["root"]
+    assert "This worker cannot run commands." in said
 
 
 async def test_an_agent_fails_with_a_reason_when_there_is_no_copy(

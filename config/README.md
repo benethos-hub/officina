@@ -56,8 +56,11 @@ A tool that changes something needs a working copy. That is a clone of a
 repository, made for the agents. With `own` an agent gets a new one, with
 `parent` it works in the one of the agent that spawned it. A type that names
 `write_file`, `change_file` or `run_command` without a working copy is refused,
-and so is one that names `run_command` without a check. The workers do not offer
-`run_command` yet.
+and so is one that names `run_command` without a check.
+
+A command runs in a container that sees the working copy alone. A worker without
+an image for commands refuses every command. The README of the package `agents`
+says how a worker gets one.
 
 ## Checks
 

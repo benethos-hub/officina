@@ -23,7 +23,7 @@ SOURCE = Path(agent_xt_agents.__file__).parent
 # What the modules of a folder may import from this package, beside those of
 # their own folder.
 IMPORTS = {
-    "tools": {"shared"},
+    "tools": {"commands", "shared"},
     "commands": {"shared"},
     "connection": {"shared"},
     "copies": {"shared"},
@@ -97,14 +97,15 @@ def test_an_import_against_the_folders_is_found(
 
 
 def test_the_table_has_every_tool_of_the_contract() -> None:
-    # The tool for commands is not built yet.
-    names = tuple(name for name in get_args(Tool) if name != "run_command")
+    names = get_args(Tool)
     kind = AgentType(
         name="reader",
         description="Reads.",
         model="default",
         tools=names,
         spawns=(),
+        working_copy="own",
+        checks="careful",
         instructions="Read.",
     )
     briefing = Briefing.model_construct(type=kind, spawns=())

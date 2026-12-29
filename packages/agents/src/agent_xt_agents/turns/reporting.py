@@ -6,6 +6,7 @@ it is given.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -46,8 +47,14 @@ class Reporter:
         self._turn = turn
         self._seq = last_seq
         self._report = report
+        self._one_by_one = asyncio.Lock()
 
     async def add(self, kind: type[EventFrame], data: BaseModel) -> None:
+        """Report an event. A tool can do so while the turn reports another one."""
+        async with self._one_by_one:
+            await self._add(kind, data)
+
+    async def _add(self, kind: type[EventFrame], data: BaseModel) -> None:
         self._seq += 1
         fields: dict[str, Any] = {
             "id": uuid4(),

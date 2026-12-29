@@ -10,7 +10,7 @@ from uuid import UUID
 
 from agent_xt_agents.copies.copies import Copies, CopyError
 from agent_xt_agents.tools.calls import Tree
-from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_agents.tools.surroundings import Commands, Surroundings
 from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.turns import WorkingCopy
 
@@ -34,11 +34,16 @@ class Workplace:
     """The working directory of the worker, or the working copy of an agent."""
 
     def __init__(
-        self, directory: Path, tree: Tree, copy: CopyOfAgent | None = None
+        self,
+        directory: Path,
+        tree: Tree,
+        copy: CopyOfAgent | None = None,
+        commands: Commands | None = None,
     ) -> None:
         self._directory = directory
         self._tree = tree
         self._copy = copy
+        self._commands = commands
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
@@ -49,7 +54,9 @@ class Workplace:
         folder = await asyncio.to_thread(
             one.copies.open, one.run_id, one.copy, new=one.own and one.new
         )
-        return Surroundings(folder, self._tree, may_change=True)
+        return Surroundings(
+            folder, self._tree, may_change=True, commands=self._commands
+        )
 
     async def store_work(self) -> BranchStoredData | None:
         """Store what an agent did in a copy of its own, once it has finished.

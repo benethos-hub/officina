@@ -45,13 +45,41 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 - A worker tries three times to close a copy. After that the work stays in its
   folder, and the log of the worker says so.
 
+## Commands
+
+An agent whose type names the tool `run_command` runs shell commands. Each of them
+runs in a container of [Docker](https://docs.docker.com/engine/). The variable
+`AGENT_XT_WORKER_COMMAND_IMAGE` names the image. The folder
+[containers/commands](../../containers/commands/README.md) holds a first one.
+
+- A worker runs commands only on Linux, and not as root. The command `docker` has
+  to work for its user, and the image has to be there. The worker never fetches an
+  image. Its log says at the start whether it runs commands.
+- A worker that runs none refuses each command and says so to the model.
+- A command passes the check of the agent type first. The
+  [README of the folder config](../../config/README.md) describes checks. A command
+  of which the judge is unsure is refused for now.
+- A working copy has one container. It sees the copy as its only folder and has no
+  network. Its file system is read-only apart from the copy and `/tmp`. It gets no
+  variable and no file of the worker.
+- For a type with `network: true` the copy gets a second container with a network
+  of its own. It can reach the internet, but no other container of an agent.
+  Whether it reaches the local network of the machine was not tried.
+- A command ends after 300 seconds. What it left running in the background runs on
+  until the container is removed.
+- The model gets the exit code and the output. The middle of a long output is left
+  out. After 10 million bytes the worker stops reading.
+- Once a container was started for a copy, Git runs in the container for it. A
+  command can leave a hook or a setting behind that names a program.
+- The containers go with the copy.
+
 ## The code
 
 The modules lie in six folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
-| `tools` | what an agent can do, with one module for each group of tools | `shared` |
+| `tools` | what an agent can do, with one module for each group of tools | `commands`, `shared` |
 | `commands` | the check of a shell command before it runs | `shared` |
 | `copies` | the working copies and the calls of Git | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
@@ -69,6 +97,7 @@ The modules lie in six folders.
 | `tools/table` | which tools an agent gets |
 | `tools/files` | the tools for the files and folders of the working directory |
 | `tools/changes` | the tools that write and change files in a working copy |
+| `tools/commands` | the tool that runs a shell command |
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/calls` | sends what the tools of `tree` ask of the server |
 | `tools/surroundings` | what the tools of an agent work on |
@@ -76,7 +105,7 @@ The modules lie in six folders.
 | `copies/copies` | makes the working copies, stores the work in them and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/folders` | removes a folder with everything in it |
-| `copies/git` | runs Git on the machine of the worker |
+| `copies/git` | runs Git, on the machine of the worker or in a container |
 | `connection/opening` | opens the connection and closes it |
 | `connection/tasks` | takes tasks from the queue of the server |
 | `connection/requests` | asks the server and reports the events |
@@ -84,8 +113,10 @@ The modules lie in six folders.
 | `turns/worker` | takes the tasks and reports them as in progress |
 | `turns/turn` | works through one turn of an agent |
 | `turns/workplace` | gives an agent the working directory or its copy |
+| `turns/commands` | checks and runs the commands of an agent in one turn |
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
+| `shared/containers` | runs commands in containers. The only module that calls Docker. |
 | `shared/settings` | the settings of a worker, read from environment variables |
 | `shared/errors` | the errors of the connection that end a turn or the worker |
 

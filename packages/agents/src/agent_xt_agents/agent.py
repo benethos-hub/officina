@@ -7,6 +7,7 @@ from pydantic_ai.models import Model
 
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
+from agent_xt_common.descriptions.agent_types import CHANGING_TOOLS
 from agent_xt_common.messaging.turns import Briefing
 
 # An agent ends a turn with its result or with calls that wait.
@@ -25,7 +26,8 @@ def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
         instructions=_instructions(briefing),
     )
     for tool in tools_for(briefing):
-        agent.tool(tool)
+        # Two calls of one answer must not change a file at the same time.
+        agent.tool(sequential=tool.__name__ in CHANGING_TOOLS)(tool)
     return agent
 
 

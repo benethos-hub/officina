@@ -23,17 +23,15 @@ async def close_copy(
     Raise ``CopyError`` when the task is to come again. After the last attempt the
     copy stays where it is and holds back no other one.
     """
-    copy = task.working_copy
+    copy, branch = task.working_copy, None
     try:
         branch = await asyncio.to_thread(copies.store, task.run_id, copy)
+        await asyncio.to_thread(copies.remove, copy)
     except CopyError as error:
         if attempt < _ATTEMPTS:
             raise
         _log.error("The copy of agent %s stays in its folder. %s", copy.owner, error)
-        await asyncio.to_thread(copies.let_go, copy)
-        return None
-    try:
-        await asyncio.to_thread(copies.remove, copy)
+        await asyncio.to_thread(copies.give_up, copy)
     except OSError as error:
         name = type(error).__name__
         _log.warning("A folder of agent %s is left over. %s", copy.owner, name)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, SecretStr
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
@@ -47,5 +47,8 @@ class Settings(BaseSettings):
     # Needed for the models that are reached through the gateway.
     gateway_address: str | None = None
     gateway_key: SecretStr | None = None
+    # The container image in which the commands of agents run. Without it the
+    # worker runs none.
+    command_image: Annotated[str, Field(pattern="^[A-Za-z0-9]")] | None = None
     # The logical name of each model, as JSON.
     models: dict[str, ModelEntry]

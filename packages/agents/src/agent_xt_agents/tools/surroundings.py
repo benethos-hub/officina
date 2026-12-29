@@ -4,10 +4,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 from pydantic_ai import RunContext
 
+from agent_xt_agents.commands.check import Verdict
+from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.tools.calls import Tree
+
+
+class Commands(Protocol):
+    """Checks and runs the shell commands of an agent."""
+
+    # How long a command may take, in seconds.
+    within: float
+
+    async def check(self, call_id: str, command: str) -> Verdict:
+        """Return the verdict on a command. It is reported already."""
+        ...
+
+    async def run(self, command: str) -> Ended:
+        """Run a command. Raise ``ToolFailed`` when that is not possible."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -16,6 +34,8 @@ class Surroundings:
     tree: Tree
     # Whether the directory is a working copy. Otherwise it is only read.
     may_change: bool = False
+    # Missing when the worker can run no command for the agent.
+    commands: Commands | None = None
 
 
 Context = RunContext[Surroundings]

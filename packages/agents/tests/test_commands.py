@@ -1,0 +1,137 @@
+"""A command passes the check and runs in the container of the working copy."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent_xt_agents.agent import build_agent
+from agent_xt_agents.commands.check import Verdict
+from agent_xt_agents.shared.containers import Ended
+from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.commands import MAX_COMMAND, in_words, run_command
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.turns import Briefing
+
+
+class Commands:
+    """Stands in for the check and the container."""
+
+    within = 300.0
+
+    def __init__(self, decision: Any = "allow") -> None:
+        self._decision = decision
+        self.checked: list[str] = []
+        self.ran: list[str] = []
+        self._running = 0
+
+    async def check(self, call_id: str, command: str) -> Verdict:
+        self.checked.append(command)
+        return Verdict("judge", self._decision, "Because.")
+
+    async def run(self, command: str) -> Ended:
+        assert not self._running, "two commands run at the same time"
+        self._running += 1
+        await asyncio.sleep(0.01)
+        self._running -= 1
+        self.ran.append(command)
+        return Ended(0, "words\n")
+
+
+async def _call(commands: Commands | None, *lines: str) -> list[str]:
+    """Let an agent run commands in one answer and return what it was told."""
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        last = messages[-1].parts
+        if any(isinstance(part, ToolReturnPart) for part in last):
+            told.extend(
+                str(part.content) for part in last if isinstance(part, ToolReturnPart)
+            )
+            return ModelResponse([TextPart("Done.")])
+        return ModelResponse(
+            [ToolCallPart("run_command", {"command": line}) for line in lines]
+        )
+
+    told: list[str] = []
+    kind = AgentType(
+        name="engineer",
+        description="Changes files.",
+        model="default",
+        tools=("run_command",),
+        spawns=(),
+        working_copy="own",
+        checks="careful",
+        instructions="Work.",
+    )
+    briefing = Briefing.model_construct(
+        type=kind, spawns=(), workflows=(), workflow=None
+    )
+    no_server: Any = None
+    around = Surroundings(
+        Path(), Tree(no_server, uuid4(), 1), may_change=True, commands=commands
+    )
+    await build_agent(briefing, FunctionModel(answer)).run("Look.", deps=around)
+    return told
+
+
+async def test_a_command_that_is_allowed_runs() -> None:
+    commands = Commands()
+    (told,) = await _call(commands, "make test")
+    assert told == "The command ended with exit code 0.\nwords"
+    assert commands.checked == commands.ran == ["make test"]
+
+
+@pytest.mark.parametrize("decision", ["refuse", "unsure"])
+async def test_a_command_that_is_not_allowed_does_not_run(decision: str) -> None:
+    commands = Commands(decision)
+    (told,) = await _call(commands, "make test")
+    assert "did not run. Because." in told
+    assert commands.ran == []
+
+
+@pytest.mark.parametrize("command", [" ", "a" * (MAX_COMMAND + 1), "ls \x00", "\ud800"])
+async def test_a_command_that_cannot_be_checked_is_refused(command: str) -> None:
+    commands = Commands()
+    context: Any = SimpleNamespace(deps=SimpleNamespace(commands=commands))
+    with pytest.raises(ToolFailed):
+        await run_command(context, command)
+    assert commands.checked == []
+
+
+async def test_a_worker_without_containers_says_so() -> None:
+    (told,) = await _call(None, "make test")
+    assert "This worker cannot run commands." in told
+
+
+async def test_the_commands_of_one_answer_run_one_after_another() -> None:
+    commands = Commands()
+    assert len(await _call(commands, "one", "two", "three")) == 3
+    assert commands.ran == ["one", "two", "three"]
+
+
+@pytest.mark.parametrize(
+    ("ended", "words"),
+    [
+        (Ended(2, ""), "exit code 2. It wrote nothing."),
+        (Ended(124, "a", too_long=True), "ended after 300 seconds.\na"),
+        (Ended(-9, "a", too_much=True), "was not read to the end.\na"),
+        (Ended(0, "a\x00b"), "0.\na\ufffdb"),
+    ],
+)
+def test_the_model_is_told_how_a_command_ended(ended: Ended, words: str) -> None:
+    assert in_words(ended, 300.0).endswith(words)
