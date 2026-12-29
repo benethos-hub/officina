@@ -523,6 +523,30 @@ documentation calls each of them a filter, not a security boundary.
   The other path keeps that decision: a worker hands its branches
   to the server through NATS, packed as a bundle, and the server
   alone talks to the Git server, as it alone writes to PostgreSQL.
+- **Idea, 2026-12-29.** Bringing branches together is an ordinary
+  run with an agent of a type for it, on three levels: the branches
+  of the children of one agent, the branch of a thread and a newer
+  state of its start, and the branches of several threads of a
+  project. Fixed code checks first whether it goes without a
+  conflict and then only moves a branch forward. An agent works
+  when there is a conflict, runs the tests and leaves a branch.
+  The result is confirmed as any other. Not built. The slices
+  built so far leave out the agent that merges.
+- **Idea, 2026-12-29.** At a remote such as GitLab or GitHub the
+  work does not end with a branch. A protected branch takes no
+  push, so the work goes up as a branch with a request to merge
+  it. Then things happen there that someone has to answer: a
+  pipeline fails, a scan of the code raises an alert, a reviewer
+  comments, the target moves on and a conflict appears, a ticket
+  is tied to the request. One way to take this in: a thread with
+  a remote has one such request, stays open until it is merged or
+  closed, and what happens at the request reaches the thread as a
+  notice that becomes its next task. A ticket can open a thread,
+  and the result goes back to it as a comment. **Open:** how the
+  events come in, by asking the remote or by a call from it. Who
+  holds the credential for it. How an agent reads the log of a
+  failed pipeline. How often a thread may try before it stops and
+  asks a person. Who merges in the end.
 - **Idea, 2026-12-29.** A project says how its agents work with the
   repository: a branch for each run, a lasting branch for each
   thread, or commits straight onto the branch that threads start
