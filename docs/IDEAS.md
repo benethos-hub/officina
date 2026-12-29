@@ -569,10 +569,17 @@ documentation calls each of them a filter, not a security boundary.
      reaches the work there alone, and no page says where.
 
   **Decided 2026-12-30** for the first and the third gap: fixed
-  code moves the start forward when a result is confirmed and it
-  goes without a conflict, with a conflict the start stays and
-  the page says so, and the coordinator is told the kind of
-  repository. Not built yet. **Open:** what holds for a repository
+  code moves the start forward when a confirmed result follows
+  from it in a straight line. Otherwise the start stays, the page
+  says so, and an agent brings the work together with the start,
+  solves the conflicts and checks the result. Fixed code merges
+  nothing, so the start never holds a state that nobody tried.
+  The coordinator is told the kind of repository. Not built yet.
+  **Proposed, not decided:** the agent is the engineer of the
+  thread, in a further run of that thread, since it knows the
+  work. An integration agent of its own could follow when several
+  threads are to be brought together at once.
+  **Open:** what holds for a repository
   that a person named, since moving a branch there touches what
   that person works on, and what holds at a remote, where the
   start can be protected.

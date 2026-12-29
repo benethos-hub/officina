@@ -369,11 +369,13 @@ Decided 2026-12-28, unless a section names another date.
 
 - When the result of a thread is confirmed, fixed code moves the
   branch that the threads of the project start at forward to that
-  result, when this goes without a conflict. No agent is needed
-  for it.
-- With a conflict that branch stays as it is, and the web
-  interface says so. An agent that solves the conflict comes
-  later.
+  result, when the result follows from that branch in a straight
+  line. No agent is needed for it.
+- Otherwise that branch stays as it is, and the web interface
+  says so. Fixed code merges nothing. An agent brings the work of
+  the thread together with that branch, solves the conflicts and
+  checks the result. After that the branch moves forward as
+  above. This agent is built together with the move, not later.
 - The coordinator of a project is told what kind of repository
   the project has.
 
