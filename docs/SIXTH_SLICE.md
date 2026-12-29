@@ -490,3 +490,8 @@ differently.
 6. Whether an agent that works at the place of its parent gets
    parts of its own for work in between and for memory.
 7. Whether work in between is to reach the next run of a thread.
+8. Whether a project without a repository gets a local repository
+   that the system makes. Its results would be files under version
+   control, and a run would hand them on as commits. That could
+   take the place of the disk as a place for files. The server
+   holds no repository, so it could not hand such a file out.

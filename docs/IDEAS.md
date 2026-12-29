@@ -483,6 +483,28 @@ documentation calls each of them a filter, not a security boundary.
   for files.
 - **Idea.** A project takes in context from outside, such as a
   folder or a link. A repository is one kind of such context.
+- **Idea, 2026-12-29.** A project is a name with parts that a person
+  adds to it one by one: a repository, files, links and folders as
+  context, instructions, later a memory and skills. Each part is
+  optional.
+- **Idea, 2026-12-29.** The repository of a project is one of three
+  kinds: none, a local one, or a remote one with an address. A
+  repository then is an entry of its own with a name and a place,
+  and no longer the name of a folder. **Open:** a remote repository
+  needs a credential. Where it lies and who uses it is not settled.
+  For now agents get no token for Git and push nothing. One way is
+  that the worker holds the credential under a name, fetches the
+  repository itself and hands agents a copy, so that no credential
+  reaches an agent or a container.
+- **Idea, 2026-12-29.** A project says how its agents work with the
+  repository: a branch for each run, a lasting branch for each
+  thread, or commits straight onto the branch that threads start
+  at. The first two are built.
+- **Idea, 2026-12-29.** A project without a repository gets a local
+  one that the system makes. The state of its work is then under
+  version control from the start, and what one agent or one run
+  leaves reaches the next as a commit. This overlaps with the files
+  of a project in the sixth slice.
 - **Idea.** A project has a console of a coordinator. Everything in
   the project is started there. The coordinator opens threads and
   gives them their tasks.
