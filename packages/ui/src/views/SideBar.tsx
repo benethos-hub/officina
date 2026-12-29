@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 
 import type { Run } from "../api/types";
 import { useChanges } from "../live/changes";
-import { useProjects, useWaiting } from "../live/lists";
+import { useProjects } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
+import { useWaiting } from "../live/waiting";
 import { PROJECTS, RUNS, WAITING, projectAddress, runAddress } from "./address";
 import { Chip, RunChip } from "./Chip";
 import { Colours } from "./Colours";

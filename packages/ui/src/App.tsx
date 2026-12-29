@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
 
 import { ChangesProvider } from "./live/changes";
-import { RUNS, pageOf } from "./views/address";
+import { PROJECTS, pageOf } from "./views/address";
 import type { Page } from "./views/address";
+import { ProjectList } from "./views/ProjectList";
+import { ProjectView } from "./views/ProjectView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { SideBar } from "./views/SideBar";
@@ -17,7 +19,7 @@ function onAddressChange(changed: () => void) {
 /** The frame of every page: the bar at the side and the page itself. */
 export function App() {
   const hash = useSyncExternalStore(onAddressChange, () => window.location.hash);
-  const address = hash === "" || hash === "#/" ? RUNS : hash;
+  const address = hash === "" || hash === "#/" ? PROJECTS : hash;
   return (
     <ChangesProvider>
       <div className="frame">
@@ -31,6 +33,10 @@ export function App() {
 
 function show(page: Page) {
   switch (page.name) {
+    case "projects":
+      return <ProjectList />;
+    case "project":
+      return <ProjectView id={page.id} />;
     case "runs":
       return <RunList />;
     case "run":

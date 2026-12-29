@@ -1,0 +1,54 @@
+// The projects and their threads.
+
+import { post } from "../api/post";
+import type { Change, NewProject, Project, Run, Thread } from "../api/types";
+import { useLoaded } from "./loaded";
+import type { Loaded } from "./loaded";
+
+function pathOf(id: string): string {
+  return `/api/projects/${encodeURIComponent(id)}`;
+}
+
+/** Every project in the order of their names, or null before the first load. */
+export function useProjects(): Project[] | null {
+  return useLoaded<Project[]>("/api/projects", (change) => change.what === "project")
+    .data;
+}
+
+export function useProject(id: string): Loaded<Project> {
+  return useLoaded<Project>(
+    pathOf(id),
+    (change) => change.what === "project" && change.project_id === id,
+  );
+}
+
+/** The threads of a project, the newest first. */
+export function useThreads(projectId: string): Thread[] | null {
+  // The end of a run can hold the line of a thread or give it a branch.
+  return useLoaded<Thread[]>(
+    `${pathOf(projectId)}/threads`,
+    (change) => change.what !== "project" && change.project_id === projectId,
+  ).data;
+}
+
+/** The runs of all threads of a project, the newest first. */
+export function useRunsOfProject(projectId: string): Run[] | null {
+  return useLoaded<Run[]>(
+    `/api/runs?project=${encodeURIComponent(projectId)}`,
+    (change: Change) => change.what === "run" && change.project_id === projectId,
+  ).data;
+}
+
+export async function enterProject(project: NewProject): Promise<Project> {
+  const answer = await post("/api/projects", project);
+  return (await answer.json()) as Project;
+}
+
+export async function changeInstructions(id: string, instructions: string) {
+  await post(pathOf(id), { instructions }, "PATCH");
+}
+
+export async function openThread(projectId: string, title: string): Promise<Thread> {
+  const answer = await post(`${pathOf(projectId)}/threads`, { title });
+  return (await answer.json()) as Thread;
+}

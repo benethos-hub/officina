@@ -255,6 +255,92 @@ textarea {
   background: var(--panel);
 }
 
+.pad {
+  padding: 14px 16px;
+}
+
+.pad > h2 {
+  margin-bottom: 8px;
+}
+
+.stack {
+  display: grid;
+  gap: 14px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 14px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.tile:hover {
+  border-color: var(--accent);
+}
+
+.tile .meta {
+  margin: 10px 0 0;
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.quoted {
+  margin: 0 0 10px;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+  color: var(--soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.hint {
+  margin: 6px 0 0;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.wide {
+  width: 100%;
+}
+
+.branch {
+  justify-self: start;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--code);
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 7px 10px;
+  margin: 0;
+  font-size: 13px;
+}
+
+dt {
+  color: var(--faint);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -345,6 +431,14 @@ textarea {
 
 .runs a {
   grid-template-columns: minmax(0, 1fr) 100px 170px;
+}
+
+.threads a {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.threads .branch {
+  grid-column: 1 / -1;
 }
 
 .title {
@@ -467,6 +561,7 @@ pre {
     padding: 16px;
   }
 
+  .two,
   .runs a {
     grid-template-columns: minmax(0, 1fr);
   }

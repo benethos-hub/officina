@@ -51,7 +51,8 @@ test("each address leads to one page", () => {
   for (const wrong of ["#/other", "#/runs/a/b", "#/waiting/a", "#/runs/<a>", "#/threads"]) {
     expect(pageOf(wrong)).toEqual({ name: "unknown" });
   }
-  expect(pageOf("")).toEqual(pageOf("#/"));
+  expect(pageOf("")).toEqual({ name: "projects" });
+  expect(pageOf("#/")).toEqual({ name: "projects" });
 });
 
 test("the bar shows the projects, what works and the count of what waits", async () => {

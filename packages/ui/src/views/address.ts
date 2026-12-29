@@ -19,7 +19,7 @@ const SINGLE = new Map([
 /** Return the page that an address names. The empty one names the first page. */
 export function pageOf(hash: string): Page {
   const [, folder = "", id] = /^#?\/?([a-z]*)(?:\/([\w-]+))?$/.exec(hash) ?? [];
-  if (folder === "" && id === undefined) return { name: hash.length > 2 ? "unknown" : "runs" };
+  if (folder === "" && id === undefined) return { name: hash.length > 2 ? "unknown" : "projects" };
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
   const name = SINGLE.get(folder as "projects" | "threads" | "runs");
   return name === undefined ? { name: "unknown" } : { name, id };

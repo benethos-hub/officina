@@ -1,12 +1,27 @@
-/** Ask the server to change something. Throws when it does not. */
-export async function post(path: string, body?: unknown): Promise<Response> {
+/** The server did not do what it was asked. The message says why. */
+export class RefusedError extends Error {}
+
+/** Ask the server to change something. Throws `RefusedError` when it does not. */
+export async function post(
+  path: string,
+  body?: unknown,
+  method: "POST" | "PATCH" = "POST",
+): Promise<Response> {
   const answer = await fetch(path, {
-    method: "POST",
+    method,
     ...(body !== undefined && {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
   });
-  if (!answer.ok) throw new Error(`The server answered ${String(answer.status)}.`);
+  if (!answer.ok) throw new RefusedError(await reasonOf(answer));
   return answer;
+}
+
+/** The server gives a sentence, or a list when a field is wrong. */
+async function reasonOf(answer: Response): Promise<string> {
+  const said = (await answer.json().catch(() => null)) as { detail?: unknown } | null;
+  if (typeof said?.detail === "string") return said.detail;
+  if (answer.status === 422) return "The server does not take one of the fields.";
+  return `The server answered ${String(answer.status)}.`;
 }

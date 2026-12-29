@@ -3,7 +3,7 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-import type { Change, Project, Run, WaitingForPerson } from "../api/types";
+import type { Change, Project, Run, Thread, WaitingForPerson } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
 interface Sent {
@@ -128,4 +128,34 @@ export function aQuestion(
     project: null,
     ...changes,
   };
+}
+
+export function aThread(id: string, changes: Partial<Thread> = {}): Thread {
+  return {
+    id,
+    project_id: "parking",
+    title: `thread ${id}`,
+    short: id,
+    state: "open",
+    held: false,
+    branch: null,
+    opened_at: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
+/** A run of a thread of the project parking. */
+export function aRunOf(
+  thread: string,
+  place: number,
+  changes: Partial<Run> = {},
+): Run {
+  return aRun(`${thread}-${String(place)}`, {
+    thread_id: thread,
+    place,
+    thread: `thread ${thread}`,
+    project_id: "parking",
+    project: "parking",
+    ...changes,
+  });
 }

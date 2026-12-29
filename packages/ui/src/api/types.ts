@@ -5,12 +5,14 @@ import type { components } from "./schema";
 
 type Schemas = components["schemas"];
 
+export type NewProject = Schemas["NewProject"];
 export type Project = Schemas["Project"];
 export type Run = Schemas["Run"];
 export type RunState = Schemas["RunState"];
 export type Agent = Schemas["Agent"];
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
+export type Thread = Schemas["Thread"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
