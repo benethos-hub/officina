@@ -16,7 +16,9 @@ export type Mode = Schemas["Mode"];
 export type Note = Schemas["Note"];
 export type Notice = Schemas["Notice"];
 export type Run = Schemas["Run"];
-export type RunOfThread = Schemas["RunOfThread"];
+/** The page can be newer than the server. What a server left out counts as null. */
+export type RunOfThread = Omit<Schemas["RunOfThread"], "summary"> &
+  Partial<Pick<Schemas["RunOfThread"], "summary">>;
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 export type Agent = Schemas["Agent"];

@@ -22,6 +22,8 @@ from pydantic import (
 )
 
 MAX_TEXT = 16_000
+# What a coordinator carries from its earlier runs, all together.
+MAX_LONG_TEXT = 100_000
 MAX_NAME = 200
 MAX_NAMES = 100
 MAX_PLAIN_NAME = 60
@@ -70,6 +72,7 @@ def _as_relative_path(path: str) -> str:
 
 
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
+LongText = Annotated[str, Field(max_length=MAX_LONG_TEXT), AfterValidator(_sendable)]
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
 GivenId = Annotated[Name, Field(min_length=1), AfterValidator(_without_outer_space)]

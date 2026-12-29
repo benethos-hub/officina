@@ -3521,6 +3521,17 @@
               }
             ]
           },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
           "messages_not_taken": {
             "items": {
               "type": "string"
@@ -3554,6 +3565,7 @@
           "opened_at",
           "answer",
           "failure",
+          "summary",
           "messages_not_taken",
           "notices"
         ],

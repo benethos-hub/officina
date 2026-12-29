@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from agent_xt_common.messaging.turns import MAX_RECORD
-from agent_xt_common.states import Author
+from agent_xt_common.states import Author, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.texts import shortened, without_middle
 from agent_xt_server.shared.records import EarlierRun, Run
@@ -41,13 +41,16 @@ RECORD_OF_A_RUN = (
 async def record_for(data: Transaction, run: Run) -> str | None:
     """Return the record of the runs before one, or ``None`` when there is none.
 
-    A run that never began left nothing and is not part of it.
+    A run that never began left nothing and is not part of it. A run of a console
+    gets no record. Its coordinator wrote a summary of each run instead.
     """
     if run.thread_id is None or run.place is None:
         return None
     thread = await data.threads.one(run.thread_id)
+    if thread is None or thread.kind == ThreadKind.CONSOLE:
+        return None
     earlier = await data.runs.earlier(run.thread_id, run.place)
-    if thread is None or not earlier:
+    if not earlier:
         return None
     return write_record(thread.title, earlier, thread.branch, sizes=RECORD_OF_A_RUN)
 

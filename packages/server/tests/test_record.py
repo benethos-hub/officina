@@ -87,17 +87,15 @@ async def test_a_project_without_instructions_gives_none(
     assert briefing.instructions is None
 
 
-@pytest.mark.parametrize("kind", ["console", "work"])
 async def test_the_next_run_gets_the_end_of_a_long_answer(
-    kind: str, thread: UUID, console: UUID, threads: Threads, work: Work
+    thread: UUID, threads: Threads, work: Work
 ) -> None:
-    place = console if kind == "console" else thread
     asked = "Look at the code. " + "x" * 1_500 + " Then tell me."
     answer = "Four files. " + "y" * 1_700 + " Shall I open a thread for the whole code?"
-    family = await work(await threads.enter(place, asked))
+    family = await work(await threads.enter(thread, asked))
     await family.begin(family.root)
     await family.finish(family.root, answer)
-    record = (await _briefing(await work(await threads.enter(place, "Yes.")))).record
+    record = (await _briefing(await work(await threads.enter(thread, "Yes.")))).record
     assert record is not None
     assert f"Its task: {asked}\nIts answer: {answer}" in record
 

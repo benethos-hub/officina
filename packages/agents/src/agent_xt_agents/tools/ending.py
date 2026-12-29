@@ -1,0 +1,37 @@
+"""How the coordinator of a project ends its run.
+
+It gives its answer and a summary of the run in one call. The server keeps the summary
+for the later runs of the console.
+"""
+
+from __future__ import annotations
+
+from pydantic_ai import ModelRetry
+from pydantic_ai.exceptions import ToolFailed
+
+from agent_xt_agents.tools.surroundings import Context
+from agent_xt_agents.tools.texts import refuse_unfit
+
+# How often a coordinator can try again when a text is refused.
+MAX_TRIES = 4
+
+
+async def end_run(context: Context, answer: str, summary: str) -> str:
+    """End your run with your answer and a summary of the run.
+
+    Args:
+        answer: What the person reads.
+        summary: What your later runs have to know of this one. They do not get the
+            run itself.
+    """
+    try:
+        refuse_unfit("answer", answer)
+        refuse_unfit("summary", summary)
+        await context.deps.tree.ask_console(
+            str(context.tool_call_id), "summarize_run", text=summary
+        )
+    except ToolFailed as refused:
+        # The answer counts more. It stands in for the summary then.
+        if not context.last_attempt:
+            raise ModelRetry(str(refused)) from None
+    return answer

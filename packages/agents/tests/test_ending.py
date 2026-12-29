@@ -1,0 +1,161 @@
+"""The coordinator of a project ends its run with an answer and a summary."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent_xt_agents.agent import build_agent
+from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.console import (
+    AskConsole,
+    ConsoleBriefing,
+    Done,
+    Mode,
+    SummarizeRun,
+    WriteNote,
+)
+from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_common.messaging.turns import Briefing
+
+ANSWER = "I counted nine. Shall I count the bicycles?"
+CONSOLE = ConsoleBriefing(
+    conversation=None,
+    summary_size=20,
+    notices=None,
+    overview="No thread is open.",
+    papers=(),
+    results=Mode.AUTO,
+    questions=Mode.AUTO,
+)
+
+
+class Server:
+    """Keeps what it is asked and refuses a summary over 20 characters."""
+
+    def __init__(self) -> None:
+        self.asked: list[AskConsole] = []
+
+    async def ask_console(self, request: AskConsole) -> Done | NotAllowed:
+        self.asked.append(request)
+        asked = request.request
+        if isinstance(asked, SummarizeRun) and len(asked.text) > 20:
+            return NotAllowed(reason="The summary has too many characters.")
+        return Done(text="Done.")
+
+
+def _briefing(**fields: Any) -> Briefing:
+    known: dict[str, Any] = {
+        "type": AgentType(
+            name="coordinator",
+            description="Leads.",
+            model="strong",
+            tools=("write_note",),
+            spawns=(),
+            instructions="Lead the project.",
+        ),
+        "instructions": None,
+        "thread_branch": None,
+        "spawns": (),
+        "workflows": (),
+        "workflow": None,
+        "console": CONSOLE,
+    }
+    return Briefing.model_construct(**known | fields)
+
+
+def _end(summary: str, call_id: str = "end") -> ToolCallPart:
+    given = {"answer": ANSWER, "summary": summary}
+    return ToolCallPart("end_run", given, tool_call_id=call_id)
+
+
+async def _run(
+    server: Any, briefing: Briefing, *answers: list[Any]
+) -> tuple[str, list[ModelMessage]]:
+    """Let a model give its answers one after another. Return what came of it."""
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        done = sum(isinstance(one, ModelResponse) for one in messages)
+        return ModelResponse(answers[done])
+
+    tree = Tree(server, uuid4(), 1)
+    tree.step = 2
+    agent = build_agent(briefing, FunctionModel(answer))
+    ended = await agent.run("Count.", deps=Surroundings(Path(), tree))
+    return str(ended.output), ended.all_messages()
+
+
+async def test_a_run_ends_with_an_answer_and_a_summary_in_one_request() -> None:
+    server = Server()
+    note = ToolCallPart("write_note", {"name": "goals", "text": "Cars."}, "note")
+    ended, messages = await _run(server, _briefing(), [note, _end("Nine cars.")])
+    assert ended == ANSWER
+    assert sum(isinstance(one, ModelResponse) for one in messages) == 1
+    # The note beside it is written, and before the summary.
+    assert [one.request for one in server.asked] == [
+        WriteNote(name="goals", text="Cars."),
+        SummarizeRun(text="Nine cars."),
+    ]
+    assert (server.asked[1].step, server.asked[1].call_id) == (2, "end")
+
+
+@pytest.mark.parametrize(
+    ("refused", "why"),
+    [("a" * 21, "too many characters"), (" ", "The summary is empty.")],
+)
+async def test_a_summary_that_is_refused_is_written_anew(
+    refused: str, why: str
+) -> None:
+    ended, messages = await _run(
+        Server(), _briefing(), [_end(refused)], [_end("Nine cars.", "again")]
+    )
+    assert ended == ANSWER
+    told = messages[2]
+    assert isinstance(told, ModelRequest)
+    assert why in str(told.parts[0].content)
+
+
+async def test_an_answer_is_not_lost_when_no_summary_fits() -> None:
+    server = Server()
+    calls = [[_end("a" * 21, str(number))] for number in range(9)]
+    ended, _ = await _run(server, _briefing(), *calls)
+    assert ended == ANSWER
+    assert len(server.asked) == 5
+
+
+async def test_a_plain_answer_ends_a_run_too() -> None:
+    server = Server()
+    assert (await _run(server, _briefing(), [TextPart(ANSWER)]))[0] == ANSWER
+    assert server.asked == []
+
+
+async def test_only_a_coordinator_ends_this_way() -> None:
+    seen: list[tuple[list[str], str]] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        names = [one.name for one in info.output_tools]
+        seen.append((names, str(info.instructions)))
+        return ModelResponse([TextPart("So.")])
+
+    for console in (CONSOLE, None):
+        agent = build_agent(_briefing(console=console), FunctionModel(answer))
+        no_server: Any = None
+        around = Surroundings(Path(), Tree(no_server, uuid4(), 1))
+        await agent.run("Count.", deps=around)
+    (first, said), (second, not_said) = seen
+    assert (first, second) == (["end_run"], [])
+    assert "a summary of the run with at most 20 characters" in said
+    assert "end_run" not in not_said

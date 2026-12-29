@@ -45,5 +45,7 @@ class Settings(BaseSettings):
     tree_depth: Annotated[int, Field(ge=1)] = 4
     # The most requests to a model in one turn of an agent.
     requests_per_turn: Annotated[int, Field(ge=1)] = 50
+    # The most characters of the summary that a run of a console leaves of itself.
+    summary_of_run: Annotated[int, Field(ge=200, le=4_000)] = 1_000
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400

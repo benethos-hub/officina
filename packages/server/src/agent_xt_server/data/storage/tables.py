@@ -112,6 +112,8 @@ runs = Table(
     # The first branch with work that an agent of it finished there.
     Column("branch", Text),
     Column("commit", Text),
+    # What a run of a console leaves of itself for the later ones.
+    Column("summary", Text),
     Column(
         "opened_at",
         DateTime(timezone=True),

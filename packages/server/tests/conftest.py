@@ -58,6 +58,7 @@ from agent_xt_server.data.messaging.stream import create_stream, stream_name
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.projects import Projects
@@ -230,8 +231,27 @@ def runs(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Runs
 
 
 @pytest.fixture
-def turns(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Turns:
-    return Turns(database, live, tasks, catalog, confirm_within=30, max_requests=50)
+def summaries() -> SummarySizes:
+    return SummarySizes()
+
+
+@pytest.fixture
+def turns(
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
+    summaries: SummarySizes,
+) -> Turns:
+    return Turns(
+        database,
+        live,
+        tasks,
+        catalog,
+        confirm_within=30,
+        max_requests=50,
+        summaries=summaries,
+    )
 
 
 @pytest.fixture
@@ -256,9 +276,13 @@ def notes(database: Database, live: Live) -> Notes:
 
 @pytest.fixture
 def console_requests(
-    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
+    summaries: SummarySizes,
 ) -> Console:
-    return Console(database, live, tasks, catalog)
+    return Console(database, live, tasks, catalog, summaries)
 
 
 @pytest.fixture

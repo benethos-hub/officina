@@ -1399,6 +1399,8 @@ export interface components {
             /** Answer */
             answer: string | null;
             failure: components["schemas"]["Failure"] | null;
+            /** Summary */
+            summary: string | null;
             /** Messages Not Taken */
             messages_not_taken: string[];
             /** Notices */

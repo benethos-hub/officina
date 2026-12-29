@@ -160,6 +160,21 @@ test("the talk shows who said something and what the coordinator answered", asyn
   expect(fees?.querySelector("details")).toBeNull();
 });
 
+test("the summary of a run can be opened, and a missing one changes nothing", async () => {
+  const summary = "The person wants to know the cars.";
+  give([
+    aRunOf("talk", 1, { state: "finished", answer: "I look.", summary }),
+    aRunOf("talk", 2, { state: "finished", answer: "Nine.", summary: null }),
+    // A server that is older than the page does not know the field.
+    aRunOf("talk", 3, { state: "finished", answer: "Ten." }),
+  ]);
+  await open();
+  expect(turn(1).getByText(summary).closest("details")).toBeTruthy();
+  for (const place of [2, 3]) {
+    expect(turn(place).queryByText(/later runs know/)).toBeNull();
+  }
+});
+
 test("the page stays at its end until a person scrolls up", async () => {
   await open();
   const main = screen.getByRole("main");

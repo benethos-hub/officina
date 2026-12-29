@@ -31,6 +31,7 @@ from agent_xt_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.briefing import console_briefing
+from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.copies import source_of
 from agent_xt_server.domain.projects.record import record_for
 from agent_xt_server.domain.runs.line import Effect, pass_on
@@ -58,7 +59,8 @@ class Turns:
 
     ``confirm_within`` is the time in seconds after which a task that is not
     reported as in progress goes to another worker. ``max_requests`` is the
-    most requests to a model in one turn.
+    most requests to a model in one turn. ``summaries`` is how long the texts can be
+    that a coordinator leaves for its later runs.
     """
 
     def __init__(
@@ -70,6 +72,7 @@ class Turns:
         *,
         confirm_within: float,
         max_requests: int,
+        summaries: SummarySizes,
     ) -> None:
         self._database = database
         self._live = live
@@ -77,6 +80,7 @@ class Turns:
         self._catalog = catalog
         self._confirm_within = confirm_within
         self._max_requests = max_requests
+        self._summaries = summaries
 
     async def begin(self, request: BeginTurn) -> Briefing | NothingToDo:
         """Begin the next turn of an agent, when its task still needs one.
@@ -216,7 +220,7 @@ class Turns:
                 "workflow": agent.workflow,
                 "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
-                "console": await console_briefing(data, run),
+                "console": await console_briefing(data, run, self._summaries),
                 "messages": await _waiting(data, agent),
             }
         )

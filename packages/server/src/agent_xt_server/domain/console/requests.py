@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.console import AskConsole, ConsoleAnswer, Done
+from agent_xt_common.messaging.console import (
+    AskConsole,
+    ConsoleAnswer,
+    Done,
+    SummarizeRun,
+)
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.states import ThreadKind
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.conversation import SummarySizes, summarize
 from agent_xt_server.domain.console.notes import do_with_notes
 from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
 from agent_xt_server.domain.console.threads import ThreadRequest, do_with_threads
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work
-from agent_xt_server.shared.records import Agent, Project
+from agent_xt_server.shared.records import Agent, Project, Run
 
 
 class Console:
@@ -25,12 +31,18 @@ class Console:
     """
 
     def __init__(
-        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+        self,
+        database: Database,
+        live: Live,
+        tasks: Tasks,
+        catalog: Catalog,
+        summaries: SummarySizes,
     ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
+        self._summaries = summaries
 
     async def ask(self, call: AskConsole) -> ConsoleAnswer:
         """Do what the coordinator asks and say what became of it."""
@@ -52,22 +64,25 @@ class Console:
     async def _answer(
         self, data: Transaction, agent: Agent, call: AskConsole
     ) -> tuple[ConsoleAnswer, Outcome]:
-        project = await _project_of(data, agent, call)
-        if project is None:
+        run = await data.runs.one(agent.run_id)
+        project = await _project_of(data, agent, run, call)
+        if run is None or project is None:
             reason = "Only the coordinator in the console of a project can do this."
             return NotAllowed(reason=reason), Outcome("")
         try:
-            outcome = await self._do(data, project, call)
+            outcome = await self._do(data, project, run, call)
         except NotDoneError as error:
             return NotAllowed(reason=str(error)), Outcome("")
         return Done(text=outcome.text), outcome
 
     async def _do(
-        self, data: Transaction, project: Project, call: AskConsole
+        self, data: Transaction, project: Project, run: Run, call: AskConsole
     ) -> Outcome:
         """Do what is asked. ``NotDoneError`` means that nothing was changed."""
         if isinstance(call.request, ThreadRequest):
             return await do_with_threads(data, self._catalog, project, call.request)
+        if isinstance(call.request, SummarizeRun):
+            return await summarize(data, run, call.request, self._summaries)
         return await do_with_notes(data, project, call.request)
 
     async def _tell(self, outcome: Outcome) -> None:
@@ -85,16 +100,17 @@ class Console:
 
 
 async def _project_of(
-    data: Transaction, agent: Agent, call: AskConsole
+    data: Transaction, agent: Agent, run: Run | None, call: AskConsole
 ) -> Project | None:
     """Return the project whose coordinator an agent is, if it is one.
 
-    Its type names the tool, and its run stands in the console.
+    Its run stands in the console, and its type names the tool. Every coordinator can
+    leave a summary.
     """
-    run = await data.runs.one(agent.run_id)
     if run is None or run.thread_id is None:
         return None
-    if call.request.kind not in agent.type.tools:
+    summarizes = isinstance(call.request, SummarizeRun)
+    if not summarizes and call.request.kind not in agent.type.tools:
         return None
     thread = await data.threads.one(run.thread_id)
     if thread is None or thread.kind != ThreadKind.CONSOLE:

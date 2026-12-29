@@ -15,6 +15,7 @@ from agent_xt_server.data.messaging.queue import TaskQueue
 from agent_xt_server.data.messaging.stream import create_stream
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog, read_catalog
+from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.projects import Projects
@@ -87,6 +88,7 @@ async def _serve(
         await queue.open(settings.task_confirm_within)
         tasks = Tasks(database, queue)
         runs = Runs(database, live, tasks, catalog)
+        summaries = SummarySizes(run=settings.summary_of_run)
         turns = Turns(
             database,
             live,
@@ -94,6 +96,7 @@ async def _serve(
             catalog,
             confirm_within=settings.task_confirm_within,
             max_requests=settings.requests_per_turn,
+            summaries=summaries,
         )
         closing = Closing(database, live, tasks)
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
@@ -145,7 +148,7 @@ async def _serve(
                 tree,
                 messages,
                 verdicts,
-                Console(database, live, tasks, catalog),
+                Console(database, live, tasks, catalog, summaries),
             )
             await web.serve()
             stop.set()

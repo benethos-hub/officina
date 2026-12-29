@@ -227,6 +227,8 @@ class RunOfThread(Run):
     answer: str | None
     # Only a run that failed has one.
     failure: Failure | None
+    # What a run of the console left of itself for the later ones.
+    summary: str | None
     # What persons wrote to its agents too late. No model has read it.
     messages_not_taken: list[str]
     # What the server told a run of the console. Other runs have none.

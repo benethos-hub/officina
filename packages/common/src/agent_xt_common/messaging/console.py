@@ -19,7 +19,9 @@ from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.messaging.tree import NotAllowed, TreeCall
 from agent_xt_common.texts import (
     MAX_MESSAGE,
+    MAX_TEXT,
     BoundedText,
+    LongText,
     Name,
     PaperPath,
     PlainName,
@@ -55,6 +57,11 @@ Papers = Annotated[tuple[PaperPath, ...], Field(max_length=MAX_PAPERS)]
 class ConsoleBriefing(Message):
     """What an agent of the console gets beside what every agent gets."""
 
+    # What it carries from the earlier runs of the console: their summaries and the
+    # newest answer. No text in it is cut. The first run has none.
+    conversation: LongText | None
+    # The most characters of the summary that it writes at the end of its run.
+    summary_size: Annotated[int, Field(ge=1, le=MAX_TEXT)]
     # What the server tells of the threads that came to rest or ask something, in
     # the order in which it happened. A run that a person began has none.
     notices: Annotated[BoundedText, Field(max_length=MAX_NOTICES)] | None
@@ -147,6 +154,16 @@ class RemoveNote(Message):
     name: PlainName
 
 
+class SummarizeRun(Message):
+    """Leaves a summary of the run for the later ones. A second one replaces it.
+
+    The agent does this with its answer. No type names a tool for it.
+    """
+
+    kind: Literal["summarize_run"] = "summarize_run"
+    text: _GivenText
+
+
 ConsoleRequest = Annotated[
     ListThreads
     | OpenThread
@@ -159,7 +176,8 @@ ConsoleRequest = Annotated[
     | ListNotes
     | ReadNote
     | WriteNote
-    | RemoveNote,
+    | RemoveNote
+    | SummarizeRun,
     Field(discriminator="kind"),
 ]
 

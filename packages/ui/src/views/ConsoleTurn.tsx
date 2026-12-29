@@ -42,6 +42,12 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
           {run.state === "waiting" && <TakeOut runId={run.id} />}
         </div>
         {run.answer !== null && <p className="answer asked">{run.answer}</p>}
+        {run.summary != null && (
+          <details>
+            <summary>What later runs know of this one</summary>
+            <p className="quoted">{run.summary}</p>
+          </details>
+        )}
         <Acts run={run} threads={threads} />
         {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.messages_not_taken.map((message, index) => (

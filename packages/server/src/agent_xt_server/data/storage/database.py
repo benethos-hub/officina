@@ -15,6 +15,7 @@ from agent_xt_server.data.storage.console import (
     NoteTable,
     NoticeTable,
 )
+from agent_xt_server.data.storage.conversations import ConversationTable
 from agent_xt_server.data.storage.messages import PersonMessageTable
 from agent_xt_server.data.storage.projects import ProjectTable
 from agent_xt_server.data.storage.runs import EventTable, RunTable
@@ -39,6 +40,7 @@ class Transaction:
         self.notices = NoticeTable(connection)
         self.notes = NoteTable(connection)
         self.answered = AnsweredTable(connection)
+        self.conversations = ConversationTable(connection)
 
 
 class Database:

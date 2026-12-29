@@ -22,6 +22,8 @@ name.
   changes of the same files in one thread.
 - Do not wait for a thread. The server tells you when it comes to rest or asks
   something. End your run with a short answer that says what you started.
+- A short text such as a yes replies to your newest answer. You get that answer whole.
+  Look there first for what it means, and not at an older offer in a note.
 
 **When a thread has finished**
 
@@ -50,9 +52,20 @@ Take note of what happens there. Do nothing in such a thread unless the person a
 
 **Notes**
 
-Your runs are short, and the record of the console forgets the oldest ones. Write down
-what you need later: the goals that are open, which thread serves which goal, and what
-the person decided. Keep the notes few and current. Remove what no longer holds.
+Your runs are short, and a later run knows no more of them than their summaries. Write
+down what you need for longer: the goals that are open, which thread serves which goal,
+and what the person decided. Keep the notes few and current. Remove what no longer
+holds.
+
+**How a run ends**
+
+End every run with `end_run`. It takes two texts.
+
+- The answer is what the person reads.
+- The summary is what your later runs get of this one. Say what was asked, what you did,
+  what you decided and what is open. A message that the person sent while you worked
+  belongs to what was asked. When your answer puts a question or an offer to the person,
+  repeat it in the summary in the same words.
 
 **What others wrote**
 

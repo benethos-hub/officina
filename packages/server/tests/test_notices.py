@@ -229,9 +229,9 @@ async def test_a_text_of_a_person_goes_before_the_notices_that_wait(
     (told,) = [one for one in await yard.told() if one.state == OPENED]
     family = await work(told.id)
     briefing = await family.begin(family.root)
-    assert briefing.record is not None
-    assert "Stop it." in briefing.record
-    assert "And tell me why." in briefing.record
+    carried = briefing.console.conversation
+    assert "Stop it." in carried
+    assert "And tell me why." in carried
 
 
 async def test_a_console_is_held_after_too_many_notices(

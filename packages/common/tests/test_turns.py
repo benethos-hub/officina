@@ -42,6 +42,7 @@ from agent_xt_common.messaging.console import (
     ReadThread,
     ReleaseThread,
     RemoveNote,
+    SummarizeRun,
     WriteNote,
 )
 from agent_xt_common.messaging.events import (
@@ -155,6 +156,8 @@ BRIEFING = Briefing(
         ),
     ),
     console=ConsoleBriefing(
+        conversation="Run 1, finished. Its summary:\nCars were counted.",
+        summary_size=1_000,
         notices="The thread cars has finished.",
         overview="No thread is open.",
         papers=("docs/plan", "README.md"),
@@ -186,6 +189,7 @@ ASKED: tuple[ConsoleRequest, ...] = (
     ReadNote(name="goals"),
     WriteNote(name="goals", text="Know how many cars there are."),
     RemoveNote(name="goals"),
+    SummarizeRun(text="Cars were counted."),
 )
 REFUSED = Refused(reason="Not at the moment.")
 

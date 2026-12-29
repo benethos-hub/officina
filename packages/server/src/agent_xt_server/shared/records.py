@@ -112,6 +112,8 @@ class Run(NewRun):
     # The first branch with work that an agent of it finished there.
     branch: str | None
     commit: str | None
+    # What a run of a console leaves of itself for the later ones.
+    summary: str | None
     opened_at: datetime
     # The title of its thread, and the project with its name.
     thread: str | None
@@ -153,6 +155,22 @@ class EarlierRun:
     # The branches of agents that did not finish. No later run starts at them.
     unfinished: tuple[str, ...] = ()
     entered_by: Author = Author.PERSON
+
+
+@dataclass(frozen=True)
+class RunOfConsole:
+    """What a later run of a console can carry of a run."""
+
+    place: int
+    task: str
+    state: RunState
+    entered_by: Author
+    # One that failed or was stopped can have none, and so can one whose agent wrote
+    # its answer alone.
+    summary: str | None
+    # The result of its agent, or why it failed. At most one of them is there.
+    answer: str | None
+    failure: Failure | None
 
 
 @dataclass(frozen=True)

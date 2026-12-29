@@ -15,7 +15,13 @@ from pydantic_ai import (
     ToolApproved,
     ToolDenied,
 )
-from pydantic_ai.messages import ModelRequest, ToolCallEvent, ToolResultEvent
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    OutputToolResultEvent,
+    ToolCallEvent,
+    ToolResultEvent,
+)
 from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
 
@@ -114,11 +120,14 @@ async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
     if briefing.went_on is not None:
         await reporter.add(AgentWentOn, AgentWentOnData(reason=briefing.went_on))
         return
+    record = briefing.record
+    if briefing.console is not None:
+        record = briefing.console.conversation
     started = AgentStartedData(
         agent=briefing.type.name,
         model=briefing.type.model,
         task=cut_text(briefing.task),
-        record=None if briefing.record is None else cut_text(briefing.record),
+        record=None if record is None else cut_text(record),
     )
     await reporter.add(AgentStarted, started)
 
@@ -149,6 +158,9 @@ async def _run(
         node = run.next_node
         while not isinstance(node, End):
             if Agent.is_model_request_node(node):
+                # What a call that would have ended the run returned stands in a
+                # request of its own when a person wrote something.
+                await _store_last_request(run.all_messages(), conversation)
                 node.request = await _next_request(node.request, conversation, reporter)
                 number = len(conversation.responses) + 1
                 await reporter.add(ModelRequested, ModelRequestedData(request=number))
@@ -158,21 +170,38 @@ async def _run(
                     surroundings.tree.step = conversation.last_response
                     await reporter.add(ModelResponded, responded(node.model_response))
             elif Agent.is_call_tools_node(node):
+                ends = conversation.has_answered
                 async with node.stream(run.ctx) as steps:
                     async for step in steps:
                         # A tool starts when the next step is asked for.
                         await _report_tool(step, given, decided_on, reporter)
-                if conversation.has_answered:
+                        ends |= _is_result(step)
+                if ends:
                     # The agent would end. It goes on with what a person wrote.
                     run.enqueue(*conversation.prompts)
                 node = await run.next(node)
             else:
                 node = await run.next(node)
-        # The results that came before the agent waits are in no request yet.
-        last = run.all_messages()[-1]
-        if isinstance(last, ModelRequest):
-            await conversation.add_request(last)
-    return node.data.output
+        output = node.data.output
+        # The results that came before the agent waits are in no request yet. Those
+        # beside a call that ended the run are not stored. A worker that goes on from
+        # there makes the call again and has the result again.
+        if isinstance(output, DeferredToolRequests):
+            await _store_last_request(run.all_messages(), conversation)
+    return output
+
+
+async def _store_last_request(
+    messages: list[ModelMessage], conversation: Conversation
+) -> None:
+    """Store what the last message holds when it is a request and not stored yet."""
+    if messages and isinstance(messages[-1], ModelRequest):
+        await conversation.add_request(messages[-1])
+
+
+def _is_result(step: object) -> bool:
+    """Say whether a call gave the result of the agent."""
+    return isinstance(step, OutputToolResultEvent) and step.part.outcome == "success"
 
 
 async def _next_request(

@@ -11,6 +11,10 @@ from agent_xt_common.messaging.console import (
 )
 from agent_xt_common.states import Author, NoticeReason, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.console.conversation import (
+    SummarySizes,
+    conversation_before,
+)
 from agent_xt_server.domain.console.notes import list_of_notes
 from agent_xt_server.domain.console.overview import (
     Standing,
@@ -22,7 +26,9 @@ from agent_xt_server.domain.texts import shortened
 from agent_xt_server.shared.records import Note, Notice, Run
 
 
-async def console_briefing(data: Transaction, run: Run) -> ConsoleBriefing | None:
+async def console_briefing(
+    data: Transaction, run: Run, sizes: SummarySizes
+) -> ConsoleBriefing | None:
     """Return what the coordinator gets, or ``None`` for a run of another thread."""
     if run.thread_id is None:
         return None
@@ -32,6 +38,8 @@ async def console_briefing(data: Transaction, run: Run) -> ConsoleBriefing | Non
         return None
     notices = await data.notices.of_run(run.id)
     return ConsoleBriefing(
+        conversation=await conversation_before(data, run),
+        summary_size=sizes.run,
         notices=write_notices(notices) if notices else None,
         overview=write_overview(
             await standings(data, project), await data.notes.every(thread.id)

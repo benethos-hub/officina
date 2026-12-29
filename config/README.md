@@ -84,9 +84,15 @@ coordinator reads them with `read_file` and `list_folder`, when its type names t
 tools, and nothing else of the repository. It reads the state at the branch that the
 project names. What a thread changed there it sees once that work is in the branch.
 
-Every run of the console gets the record of the console, the threads of the project with
-their state and the list of the notes. The notes are texts that the coordinator keeps for
-its later runs. A project has up to 30 of them. One has at most 8,000 characters, and all
+Every run of the console gets the summaries of the runs before it, the newest answer of
+the coordinator whole, the threads of the project with their state and the list of the
+notes. The coordinator writes the summary of a run together with its answer, with at most
+1,000 characters. `AGENT_XT_SERVER_SUMMARY_OF_RUN` sets another limit. The server refuses
+a longer one and cuts none. When a run left no summary, its text and its answer stand in
+for it. All of it together has at most 100,000 characters. What goes beyond is named with
+the number of its run and not told.
+
+The notes are texts that the coordinator keeps for its later runs. A project has up to 30 of them. One has at most 8,000 characters, and all
 together have at most 60,000. A person can read and change them too. No other agent gets
 them.
 

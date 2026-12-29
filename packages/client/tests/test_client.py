@@ -27,6 +27,7 @@ from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
@@ -77,7 +78,13 @@ class Server:
         self._verdicts = Verdicts(database, live, self._tasks)
         self._events = Events(database, live, self._tasks, catalog)
         self._turns = Turns(
-            database, live, self._tasks, catalog, confirm_within=30, max_requests=5
+            database,
+            live,
+            self._tasks,
+            catalog,
+            confirm_within=30,
+            max_requests=5,
+            summaries=SummarySizes(),
         )
         runs = Runs(database, live, self._tasks, catalog)
         self._app = httpx.ASGITransport(

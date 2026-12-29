@@ -28,6 +28,7 @@ from agent_xt_common.messaging.turns import (
 )
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
@@ -157,7 +158,13 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
             raise RuntimeError("private words")
 
     turns = BrokenTurns(
-        database, live, tasks, catalog, confirm_within=30, max_requests=50
+        database,
+        live,
+        tasks,
+        catalog,
+        confirm_within=30,
+        max_requests=50,
+        summaries=SummarySizes(),
     )
     await answer_requests(
         nats_client,

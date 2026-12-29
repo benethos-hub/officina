@@ -33,13 +33,29 @@ from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import Workplace
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.console import (
+    AskConsole,
+    ConsoleBriefing,
+    Done,
+    Mode,
+    SummarizeRun,
+)
 from agent_xt_common.messaging.events import AgentFinished, Event, MessageTaken
 from agent_xt_common.messaging.turns import Briefing, PersonMessage, Step
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
-# No agent here has a tool that asks it.
-NO_TREE: Any = None
+# What a model gets for a call that ended its run.
+ENDED = "Final result processed."
+CONSOLE = ConsoleBriefing(
+    conversation=None,
+    summary_size=1_000,
+    notices=None,
+    overview="No thread is open.",
+    papers=("a.txt",),
+    results=Mode.AUTO,
+    questions=Mode.AUTO,
+)
 READER = AgentType(
     name="reader",
     description="Reads files.",
@@ -82,6 +98,14 @@ class Server:
         self.instructions: list[str | None] = []
         # The worker is lost once this step is stored.
         self.lost_after: int | None = None
+        # The briefing of a coordinator, which ends its run with a call.
+        self.console: ConsoleBriefing | None = None
+        self.summaries: list[str] = []
+
+    async def ask_console(self, request: AskConsole) -> Done:
+        assert isinstance(request.request, SummarizeRun)
+        self.summaries.append(request.request.text)
+        return Done(text="Done.")
 
     async def _store(self, step: Step, takes: Messages) -> Messages:
         assert step.number == len(self.steps) + 1
@@ -101,7 +125,12 @@ class Server:
         self.instructions.append(info.instructions)
         if not any(isinstance(one, ModelResponse) for one in messages):
             return ModelResponse([ToolCallPart("read_file", {"path": "a.txt"})])
-        return ModelResponse([TextPart(f"I got {self.asked_with[-1][-1]}")])
+        text = f"I got {self.asked_with[-1][-1]}"
+        if self.console is None:
+            return ModelResponse([TextPart(text)])
+        return ModelResponse(
+            [ToolCallPart("end_run", {"answer": text, "summary": text})]
+        )
 
     async def turn(self, folder: Path, number: int = 1) -> list[Event]:
         """Work through a turn and return its events."""
@@ -123,10 +152,12 @@ class Server:
             workflow=None,
             check=None,
             results=None,
-            console=None,
+            console=self.console,
             messages=self.waiting,
         )
         before = len(self.events)
+        # It answers what a coordinator asks, and nothing else.
+        server: Any = self
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
@@ -134,7 +165,7 @@ class Server:
             Workplace(
                 Copies(Repositories(folder), None),
                 uuid4(),
-                Tree(NO_TREE, uuid4(), number),
+                Tree(server, uuid4(), number),
             ),
             Reporter(uuid4(), uuid4(), number, before, self._report),
         )
@@ -202,12 +233,14 @@ async def test_messages_that_arrive_one_after_another_all_go_in(folder: Path) ->
     assert server.taken == [one.id for one in messages]
 
 
+@pytest.mark.parametrize("console", [None, CONSOLE], ids=["agent", "coordinator"])
 @pytest.mark.parametrize("lost_after", [1, 2, 3, 4, 5, 6])
 @pytest.mark.parametrize("arrives", [1, 2, 3, 4])
 async def test_a_lost_worker_loses_no_message_and_gives_none_twice(
-    arrives: int, lost_after: int, folder: Path
+    arrives: int, lost_after: int, console: ConsoleBriefing | None, folder: Path
 ) -> None:
     server = Server((arrives, _written("first")))
+    server.console = console
     server.lost_after = lost_after
     turn = 1
     while server.events[-1:] == [] or server.events[-1].kind != "agent_finished":
@@ -217,9 +250,17 @@ async def test_a_lost_worker_loses_no_message_and_gives_none_twice(
             turn += 1
     assert server.waiting == ()
     # The last request holds everything, and the message once.
-    assert sorted(server.asked_with[-1]) == ["Read a.txt.", "first", "words"]
+    got = [one for one in server.asked_with[-1] if one != ENDED]
+    assert sorted(one.splitlines()[-1] for one in got) == [
+        "Read a.txt.",
+        "first",
+        "words",
+    ]
     assert turn == (2 if lost_after <= len(server.steps) else 1)
-    assert set(server.instructions) == {READER.instructions}
+    assert len(set(server.instructions)) == 1
+    if console is not None:
+        # The summary of the last answer counts, and it knows the message.
+        assert server.summaries[-1] == server.result
 
 
 def _calls(kind: str, task: str) -> ModelResponse:
