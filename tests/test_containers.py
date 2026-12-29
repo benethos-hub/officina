@@ -64,6 +64,25 @@ def test_git_ignores_the_secrets(file: Path) -> None:
     assert ignored.returncode == 0
 
 
+@pytest.mark.parametrize(
+    "file",
+    sorted(CONTAINERS.rglob("Dockerfile*")),
+    ids=lambda path: path.relative_to(ROOT).as_posix(),
+)
+def test_a_base_image_is_pinned_and_root_runs_nothing(file: Path) -> None:
+    lines = file.read_text(encoding="utf-8").splitlines()
+    images = [line.split()[1] for line in lines if line.startswith("FROM ")]
+    assert images
+    for image in images:
+        assert VERSIONED.fullmatch(image), image
+        assert "@sha256:" in image, image
+    # An image that is named here is not pinned. A stage has a name instead.
+    assert not [line for line in lines if re.match(r"COPY --from=\S*[/:@]", line)]
+    users = [line.split()[1] for line in lines if line.startswith("USER ")]
+    assert users
+    assert users[-1] not in {"root", "0"}
+
+
 def test_both_nats_servers_give_the_same_rights() -> None:
     def rights(folder: str) -> str:
         text = (CONTAINERS / folder / "nats.conf").read_text(encoding="utf-8")

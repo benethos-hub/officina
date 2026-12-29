@@ -1,12 +1,13 @@
 # Containers
 
-What the containers of agent-xt need: the files for Docker Compose, in
-folders laid out by purpose.
+What the containers of agent-xt need: the files for Docker Compose and the
+definition of an image, in folders laid out by purpose.
 
 | Folder | What it holds |
 |---|---|
 | `development/gateway` | LiteLLM, the gateway to the language models, for a worker that runs from the repository |
 | `development/server` | PostgreSQL and NATS for a server that runs from the repository |
+| `commands` | the image in which the shell commands of an agent run |
 | `test-database` | PostgreSQL for the tests |
 | `test-nats-server` | NATS with JetStream for the tests |
 
