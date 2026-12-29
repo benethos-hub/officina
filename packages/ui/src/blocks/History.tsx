@@ -45,6 +45,15 @@ export function Said({ side, who, children }: SaidProps) {
 }
 
 /** What waits for a person on this page. It stands above the field, in sight. */
-export function Pinned({ children }: Children) {
-  return <div className="pinned">{children}</div>;
+export function Pinned({ label, children }: Children & { label: string }) {
+  return (
+    <section className="pinned" aria-label={label}>
+      {children}
+    </section>
+  );
+}
+
+/** A line in place of the field, where nothing can be written. */
+export function NoField({ children }: Children) {
+  return <p className="nofield">{children}</p>;
 }

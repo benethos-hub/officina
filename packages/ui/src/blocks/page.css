@@ -106,6 +106,44 @@
   text-transform: uppercase;
 }
 
+.beside section + section {
+  margin-top: 22px;
+}
+
+.beside .none,
+.beside .hint {
+  margin: 6px 0 0;
+  color: var(--faint);
+}
+
+.beside .btn {
+  margin-top: 8px;
+}
+
+/* A row beside a history leads to a page. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row small {
+  color: var(--faint);
+}
+
 /* A run has three parts: its agents, its timeline and the agent that is picked. */
 .columns.three {
   --col: 860px;

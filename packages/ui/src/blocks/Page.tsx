@@ -84,6 +84,23 @@ export function Beside({ label, left = false, children }: BesideProps) {
   );
 }
 
+interface BesideRowProps {
+  href: string;
+  title: ReactNode;
+  /** How it stands, as a chip. */
+  state?: ReactNode;
+}
+
+/** A row in a column beside a history. It leads to a page. */
+export function BesideRow({ href, title, state }: BesideRowProps) {
+  return (
+    <a className="row" href={href}>
+      <span>{title}</span>
+      {state}
+    </a>
+  );
+}
+
 /**
  * The two columns beside the timeline of a run. In a narrow window they stand
  * above each other and scroll as one.

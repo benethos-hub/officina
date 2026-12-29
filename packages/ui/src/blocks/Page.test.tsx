@@ -1,7 +1,17 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { Beside, Columns, None, Page, Section, Sheet, Sides, Tools } from "./Page";
+import {
+  Beside,
+  BesideRow,
+  Columns,
+  None,
+  Page,
+  Section,
+  Sheet,
+  Sides,
+  Tools,
+} from "./Page";
 
 afterEach(cleanup);
 
@@ -49,7 +59,9 @@ test("the columns beside a history are named", () => {
         <Beside label="Agents" left>
           tree
         </Beside>
-        <Beside label="The agent that is picked">card</Beside>
+        <Beside label="The agent that is picked">
+          <BesideRow href="#/runs/a" title="Run 1" state={<span>finished</span>} />
+        </Beside>
       </Sides>
     </Columns>,
   );
@@ -60,4 +72,10 @@ test("the columns beside a history are named", () => {
   const picked = screen.getByRole("complementary", { name: "The agent that is picked" });
   expect(picked.className).toBe("beside");
   expect(picked.parentElement?.className).toBe("sides");
+  const row = within(picked).getByRole("link");
+  expect([row.className, row.getAttribute("href"), row.textContent]).toEqual([
+    "row",
+    "#/runs/a",
+    "Run 1finished",
+  ]);
 });

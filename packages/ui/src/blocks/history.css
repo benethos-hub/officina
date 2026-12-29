@@ -64,3 +64,12 @@
 .pinned:empty {
   display: none;
 }
+
+/* A line in place of the field */
+.nofield {
+  flex: none;
+  margin: 0;
+  padding: 10px 28px 16px;
+  color: var(--faint);
+  text-align: center;
+}

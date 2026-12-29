@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { FakeGrowth } from "./fakeGrowth";
-import { History, Pinned, Said, Talk } from "./History";
+import { History, NoField, Pinned, Said, Talk } from "./History";
 
 beforeEach(() => {
   FakeGrowth.all = [];
@@ -47,12 +47,14 @@ test("what a person wrote stands on its own side", () => {
       <Said side="theirs" who="Coordinator, task 1">
         Add weekend rates.
       </Said>
-      <Pinned>a question</Pinned>
+      <Pinned label="Waiting for you">a question</Pinned>
+      <NoField>The thread is closed.</NoField>
     </>,
   );
   const mine = screen.getByText("The flat rate is 6 euros.");
   expect(mine.className).toBe("said mine");
   expect(mine.querySelector("small")?.textContent).toBe("You, 10:01");
   expect(screen.getByText("Add weekend rates.").className).toBe("said theirs");
-  expect(screen.getByText("a question").className).toBe("pinned");
+  expect(screen.getByRole("region", { name: "Waiting for you" }).className).toBe("pinned");
+  expect(screen.getByText("The thread is closed.").className).toBe("nofield");
 });
