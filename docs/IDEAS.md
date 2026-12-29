@@ -639,6 +639,15 @@ documentation calls each of them a filter, not a security boundary.
   product stands beside the server later. A repository at a
   hosting service, made for trials alone, can follow for
   pipelines and protected branches. Not set up.
+  - **Built 2026-12-29** with Forgejo, on its line with long-term
+    support, in the folder `containers/test-git-server`. Measured
+    in a trial: Git over HTTP takes a token that is limited to one
+    repository. With it another private repository is closed, and
+    another public one can be read and not changed. The token does
+    not stop a forced push or the removal of a branch. A request to
+    merge can be opened with the same token. The API knows a branch
+    about half a second after its push. Protected branches were
+    not tried.
 - **Idea, 2026-12-29.** A person can merge as well as an agent. So
   the system does not conclude from its own acts that work is
   merged. It looks: whether the target branch holds the commit of
