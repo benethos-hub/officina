@@ -401,11 +401,11 @@ attacks.
   that Git leaves out by a rule of the copy itself. The tools for
   files and the commands reach it, and a container still sees one
   folder from outside.
-- **Idea, 2026-12-29.** Nearly every part of the system is an agent,
-  so such a place belongs to an agent and not to a repository. An
-  agent without a repository needs it as well. The cut could be a
-  workplace for an agent, and a copy of a repository is one thing
-  that lies in it.
+- **Direction given 2026-12-29.** Nearly every part of the system is
+  an agent, so such a place belongs to an agent and not to a
+  repository. An agent without a repository needs it as well. An
+  agent gets a workplace, and a copy of a repository is one part of
+  it. The design of the sixth slice holds this.
 - **Idea.** A step loads the packages of a project before the agent
   gives its first command. It runs with a network. The commands
   of the agent run without one after it.

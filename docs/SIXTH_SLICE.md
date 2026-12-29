@@ -21,7 +21,7 @@ open.
 - [3. What the slice does](#3-what-the-slice-does)
 - [4. What it leaves out](#4-what-it-leaves-out)
 - [5. The files of a project](#5-the-files-of-a-project)
-- [6. A workplace without a repository](#6-a-workplace-without-a-repository)
+- [6. The workplace of an agent](#6-the-workplace-of-an-agent)
 - [7. How an agent uses the files](#7-how-an-agent-uses-the-files)
 - [8. Folders and links](#8-folders-and-links)
 - [9. Documents, tables and charts](#9-documents-tables-and-charts)
@@ -57,6 +57,11 @@ Decided on 2026-12-29:
 No decision names the files of a project or folders and links as
 context. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
 
+Settled for this design on 2026-12-29, for now:
+
+- An agent gets a workplace of its own. A copy of a repository is
+  one part of it. A place for work in between is another.
+
 ## 2. Where the system stands
 
 - A run leaves an answer and, when an agent changed files of a
@@ -68,6 +73,14 @@ context. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
   folder and nothing from the network.
 - The image for commands holds Git, Python and a tool for Python
   packages. A command has no network, so it installs nothing.
+- An agent has no place for work in between. A command can write
+  to the folder for temporary files of its container. That folder
+  lies in memory, holds 256 megabytes and is gone with the
+  container. The tools for files do not reach it, and no type is
+  told of it.
+- At the end of an agent everything in its copy is committed. A
+  note or a file in between that lies there becomes part of the
+  branch.
 
 ## 3. What the slice does
 
@@ -75,8 +88,10 @@ context. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
    made and papers that a person put there.
 2. An agent saves a result to the files of its project. The next run
    and every other thread of the project can read it.
-3. An agent in a project without a repository gets a workplace: an
-   empty folder, with a container when its type runs commands.
+3. An agent gets a workplace of its own. It holds the copy of the
+   repository, when there is one, and a place for work in between
+   that does not become part of a branch. In a project without a
+   repository it holds that place alone.
 4. A person puts a paper into the files of a project and takes a
    result out, both in the web interface.
 5. A project names folders. Its agents read them.
@@ -127,17 +142,69 @@ The place is a setting of the project. There are two places.
   hand a file out or take one in. A person works with the folder
   itself.
 
-## 6. A workplace without a repository
+## 6. The workplace of an agent
+
+Nearly every part of the system is an agent. So the place where
+work is done belongs to the agent and not to a repository.
+
+### What it is
+
+- A workplace is one folder at the worker that belongs to one
+  agent. It lies below the folder for copies that a worker is
+  started with.
+- It has parts, each a folder of its own.
+
+| Part | What lies there |
+|---|---|
+| `repository` | The copy of the repository, when the project has one and the type of the agent works in a copy. What lies here becomes the branch. |
+| `scratch` | Work in between: preparations, notes, what a program wrote, files that were fetched from the project. Nothing of it becomes part of a branch. |
+| `skills` | The files of the skills that the agent loaded. The seventh slice fills it. |
+
+- A container sees the workplace as its one folder from outside. A
+  command begins in `repository`, or in `scratch` when there is no
+  repository.
+- The folder for temporary files of the container stays as it is.
+  It is for what a program puts there by itself.
+- The copy of a repository lies one level deeper than today. The
+  mount of the container and the folder in which commands begin
+  change with it. What a branch holds does not change.
+
+### Who gets one
 
 - Today the type of an agent says where its agent works: in no
-  working copy, in one of its own or in that of its parent. This
-  stays.
-- In a project without a repository a working copy of its own starts
-  as an empty folder. It gets a container as a working copy does
-  today, when the type of the agent runs commands.
-- Such a workplace has no branch. When its agent ends, the folder is
-  removed. What is to last was saved to the files of the project
-  before.
+  working copy, in one of its own or in that of its parent. The
+  setting keeps its three values and now speaks of the workplace.
+- A workplace of its own holds `repository` when the project has a
+  repository. In a project without one it holds `scratch` alone.
+- An agent that works at the place of its parent shares the whole
+  workplace, the part for work in between included. So a reviewer
+  sees what the engineer prepared.
+- A type that only hands work on needs no workplace and gets none,
+  as today.
+- A workplace gets a container when the type of its agent runs
+  commands, as a working copy does today.
+
+### How an agent uses it
+
+- The tools for files take a place beside a path: the repository,
+  the part for work in between, or a folder of the project as
+  section 8 says. Without a place a path lies in the repository,
+  or in the part for work in between when there is no repository.
+  So the types of today work unchanged.
+- An agent with a workplace is told of its parts with its task:
+  where the repository lies, where work in between belongs, and
+  that the repository alone becomes the branch.
+
+### How long it lasts
+
+- A workplace lasts as long as its agent, over all its turns. The
+  workers of a pool share one machine and the folder for copies,
+  so another worker finds it.
+- When the agent ends, its branch is stored as today and the
+  workplace is removed. What is to last is in the branch or was
+  saved to the files of the project before.
+- A workplace that cannot be removed stays on the disk under a name
+  that marks it, as a copy does today.
 - An agent that is told to make a result and has saved none is
   reminded once before it ends. Whether it then saves one is its
   choice.
@@ -149,8 +216,8 @@ The place is a setting of the project. There are two places.
 | `list_project_files` | Lists the files of the project with size, kind and origin. |
 | `read_project_file` | Returns a text file, in parts as the tool for reading does. |
 | `save_text` | Saves a text under a name. It needs no workplace. |
-| `save_result` | Saves a file of the workplace under a name. |
-| `fetch_project_file` | Copies a file of the project into the workplace. |
+| `save_result` | Saves a file of the workplace under a name, from any of its parts. |
+| `fetch_project_file` | Copies a file of the project into the part for work in between. |
 
 - A type names the tools it has, as for every tool. A type without
   them does not see the files of the project.
@@ -202,7 +269,9 @@ The place is a setting of the project. There are two places.
   charts. They are installed when the image is built, each in a
   fixed version. A command still has no network.
 - An agent makes such a file with a command in its workplace: it
-  writes a short program and runs it. Then it saves the file with
+  writes a short program and runs it. The program and the file
+  belong to the part for work in between, unless the file is to be
+  part of the repository. Then it saves the file with
   `save_result`.
 - An agent reads such a file in the same way. It copies the file
   into its workplace and runs a program that prints what it needs.
@@ -305,6 +374,13 @@ Read in the installed version 2.85.0 of Pydantic AI on 2026-12-29:
   the project with the tools reads all of them.
 - An agent chooses what it saves. A result that it did not save is
   gone with its workplace.
+- Work in between does not reach the next run of a thread. Each
+  agent starts with an empty part for it.
+- The part for work in between can hold what an agent read. It is
+  removed with the workplace. When that fails it stays on the
+  disk.
+- This design sets no limit for the size of a workplace on the
+  disk.
 
 ## 13. Choices of this design
 
@@ -316,8 +392,8 @@ differently.
 2. An agent saves a result with a tool. Nothing is kept by itself.
 3. A file keeps its earlier versions.
 4. A person removes files. An agent does not.
-5. A workplace without a repository is the working copy of today
-   with an empty start.
+5. A workplace has fixed parts with fixed names, and the copy of a
+   repository is one of them.
 6. A folder is read in place and is not copied. No command sees it.
 7. An agent reads the links that its project names, and no other
    address.
@@ -331,6 +407,9 @@ differently.
     of the agent both allow it.
 13. An agent reads the pages that a search of its run returned and
     no other address.
+14. An agent that works at the place of its parent shares the part
+    for work in between.
+15. A path without a place lies in the repository.
 
 ## 14. Open points
 
@@ -343,7 +422,6 @@ differently.
 4. Whether the limit of 20 megabytes for a file holds.
 5. Whether the name of a folder and the place where it lies are to
    be parted, as for a repository.
-6. Whether an agent with a repository gets a place beside it for
-   preparations and files in between. A workplace without a
-   repository is such a place as a whole. With a repository,
-   everything in the copy becomes part of the branch today.
+6. Whether an agent that works at the place of its parent gets a
+   part of its own for work in between.
+7. Whether work in between is to reach the next run of a thread.
