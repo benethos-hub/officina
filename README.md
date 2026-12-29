@@ -4,15 +4,18 @@ agent-xt is planned as a system of AI agents that work together on IT
 projects. The agents can write code. A server collects what they report
 and shows it.
 
-What is built so far answers questions about the files of a folder. A
-person starts a run with a task. The first agent of the run hands the task
-on, and further agents split it, read files and check the answer. The
-agents only read. They change no file and run no command.
+What is built so far answers questions about the files of a folder and makes
+changes in a repository. A person starts a run with a task. The first agent of
+the run hands the task on. For a question further agents split it, read files and
+check the answer. For a change an agent works in a copy of the repository, runs
+the tests in a container and has the change reviewed. The result is a branch.
+Nothing is pushed.
 
-[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md) and
-[docs/SECOND_SLICE.md](docs/SECOND_SLICE.md) are the designs of the two
-parts built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for
-the rest and says which of them are decided.
+[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
+[docs/SECOND_SLICE.md](docs/SECOND_SLICE.md) and
+[docs/THIRD_SLICE.md](docs/THIRD_SLICE.md) are the designs of the parts built
+so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
+which of them are decided.
 
 ## How it works
 
@@ -21,7 +24,7 @@ the rest and says which of them are decided.
 | the server | starts the runs, hands out the work, stores every step in PostgreSQL and offers all of it through an API |
 | a worker | takes one task after another, runs the agent and asks the language model |
 | NATS | carries the messages between the server and the workers, and keeps tasks and events until they are read |
-| the web interface | starts and stops runs, shows their agents and events as they arrive, and takes answers to questions |
+| the web interface | starts and stops runs, shows their agents and events as they arrive, and takes answers to questions and verdicts on commands |
 
 - Several workers can run, also on other machines. A worker reaches the
   server through NATS alone and never the database.
@@ -33,8 +36,13 @@ the rest and says which of them are decided.
   Ctrl+C gives its turn back, and that turn does not count as lost.
 - An agent that cannot go on asks the one that spawned it. The question of
   the first agent goes to a person and stands in the web interface.
-- The types of agents and the workflows are text files in the folder
-  `config`. Its [README](config/README.md) describes them.
+- An agent that changes files works in a clone of the repository, never in the
+  folder of a person. Its work comes back as a branch.
+- A shell command of an agent runs in a container that sees that clone and
+  nothing else. Before that it passes fixed rules and then a judge, which is a
+  model. A person decides where the judge is unsure.
+- The types of agents, the checks of their commands and the workflows are text
+  files in the folder `config`. Its [README](config/README.md) describes them.
 
 ## Layout
 
@@ -45,7 +53,7 @@ the rest and says which of them are decided.
 | `packages/client` | a Python client of the API of the server |
 | `packages/agents` | the agents, built on Pydantic AI, a Python framework for agents on language models |
 | `packages/ui` | the web interface of the server, in TypeScript with React |
-| `config` | the files that describe the types of agents and the workflows |
+| `config` | the files that describe the types of agents, the checks of their commands and the workflows |
 | `containers` | the definitions of the images and the files for Docker Compose |
 | `docs` | the documentation |
 | `tests` | the tests that hold the layout of the repository |
@@ -127,6 +135,47 @@ names them.
 A program can use the API too. The package
 [packages/client](packages/client/README.md) is a client for Python.
 
+### A worker for changes and commands
+
+The worker above only reads. For changes it needs a repository to work on and a
+folder for the working copies. For commands it also needs Linux, Docker and an
+image. On Windows it runs in the Windows Subsystem for Linux, with Docker there.
+The two folders below then belong on the file system of Linux.
+
+The first line builds the image. The second makes a small repository to try it
+on, with one function missing. The third makes the folder for the copies.
+
+```
+sh containers/commands/build.sh
+uv run python trial-repository/make.py ~/parking --name "Trial" --address trial@example.org
+mkdir ~/copies
+```
+
+The variable `AGENT_XT_WORKER_COMMAND_IMAGE` in `.env` names the image. The file
+`.env.example` holds the name that the script gives it. Then start the worker:
+
+```
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir ~/parking --copies ~/copies
+```
+
+The log says at the start whether the worker runs commands. A task such as "Add
+the function receipt that the README describes" then ends as a branch whose name
+begins with `agent-xt/`. In `~/parking` the command `git branch` lists it, and
+`git merge` takes it over. The [README of the
+agents](packages/agents/README.md) says what a command can reach.
+
+- An environment of uv belongs to one system. Where Windows and Linux share the
+  folder of this repository, set `UV_PROJECT_ENVIRONMENT` on one of them to a
+  folder outside of it.
+- Every worker of a system takes every task. Do not run one that only reads
+  beside one for changes.
+- A command that waits for a person stands in the page of the run, with the
+  buttons "Allow" and "Refuse".
+- A stop of the run does not end a command that is running, unless another worker
+  is free to close the copy. The command ends after 300 seconds at the latest.
+
+### What an agent can see
+
 An agent can read every file below the folder after `--workdir`. What it
 reads goes to the model and to the server. Do not name a folder that holds
 passwords or keys. The root of this repository is one, once `.env` and the
@@ -164,7 +213,12 @@ request. Set `PYDANTIC_AI_NO_VERSION_CHECK=1` for the user account to
 turn it off for every program. Pydantic AI also follows
 `DO_NOT_TRACK=1`.
 
-Installing with uv and npm reaches the registries of their packages.
+A command of an agent reaches no network, unless its type has the field
+`network` with the value `true`. No type of the example has it.
+
+Installing with uv and npm reaches the registries of their packages. Building the
+image for commands reaches the registries of its base images and the package
+servers of Debian.
 
 ## Checks
 
@@ -174,6 +228,17 @@ uv run ruff check
 uv run mypy
 uv run pytest --cov
 ```
+
+Some tests need a server or a container, and are skipped without them. A variable
+turns each group on:
+
+| Variable | What the tests need | Where it is described |
+|---|---|---|
+| `AGENT_XT_POSTGRES_TESTS` | PostgreSQL | [containers/test-database](containers/test-database/README.md) |
+| `AGENT_XT_NATS_TESTS` | NATS | [containers/test-nats-server](containers/test-nats-server/README.md) |
+| `AGENT_XT_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
+
+The tests of a whole change in a repository need all three.
 
 The web interface has checks of its own. They run in `packages/ui`:
 
