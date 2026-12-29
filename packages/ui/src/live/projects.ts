@@ -44,6 +44,9 @@ export async function enterProject(project: NewProject): Promise<Project> {
   return (await answer.json()) as Project;
 }
 
+/** The most characters of the instructions, by the contract of the server. */
+export const MAX_INSTRUCTIONS = 4_000;
+
 export async function changeInstructions(id: string, instructions: string) {
   await post(pathOf(id), { instructions }, "PATCH");
 }

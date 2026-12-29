@@ -4,6 +4,7 @@ import type { SubmitEvent } from "react";
 import type { Project, Run, Thread } from "../api/types";
 import {
   changeInstructions,
+  MAX_INSTRUCTIONS,
   openThread,
   useProject,
   useRunsOfProject,
@@ -191,8 +192,7 @@ function Instructions({ project }: { project: Project }) {
           <textarea
             aria-label="Instructions"
             rows={10}
-            // The limit of the contract of the server.
-            maxLength={4_000}
+            maxLength={MAX_INSTRUCTIONS}
             value={draft}
             onChange={(changed) => {
               setDraft(changed.target.value);

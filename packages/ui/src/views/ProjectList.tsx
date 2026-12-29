@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SubmitEvent } from "react";
 
 import type { NewProject, Project } from "../api/types";
-import { enterProject, useProjects } from "../live/projects";
+import { enterProject, MAX_INSTRUCTIONS, useProjects } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
 import { projectAddress } from "./address";
@@ -82,6 +82,7 @@ const EMPTY = {
   name: "",
   repository: "",
   description: "",
+  instructions: "",
   start_branch: "",
   lasting_branches: false,
 };
@@ -96,7 +97,7 @@ function EnterProject() {
     const project: NewProject = {
       name: fields.name,
       description: fields.description,
-      instructions: "",
+      instructions: fields.instructions,
       lasting_branches: false,
     };
     if (fields.repository !== "") {
@@ -137,6 +138,16 @@ function EnterProject() {
       </p>
       <label htmlFor="description">Description</label>
       <input {...text("description")} className="wide" />
+      <label htmlFor="instructions">Instructions</label>
+      <textarea
+        {...text("instructions")}
+        rows={5}
+        maxLength={MAX_INSTRUCTIONS}
+        aria-describedby="instructions-hint"
+      />
+      <p id="instructions-hint" className="hint">
+        Every agent of this project gets them. They can be changed later.
+      </p>
       <label htmlFor="repository">Repository</label>
       <input
         {...text("repository")}

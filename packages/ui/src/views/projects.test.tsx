@@ -66,6 +66,8 @@ test("a project is entered and its page opens", async () => {
   await press("New project");
   fill("Name", "parking");
   fill("Description", "Lots.");
+  fill("Instructions", "Write English.\nTest first.");
+  expect(page().getByLabelText<HTMLTextAreaElement>("Instructions").maxLength).toBe(4000);
   server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
   const lasting = page().getByLabelText<HTMLInputElement>(/lasting name/);
   // Without a repository there is no branch.
@@ -82,7 +84,7 @@ test("a project is entered and its page opens", async () => {
       body: {
         name: "parking",
         description: "Lots.",
-        instructions: "",
+        instructions: "Write English.\nTest first.",
         repository: "Parking",
         lasting_branches: true,
         start_branch: "team/next",
