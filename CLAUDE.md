@@ -163,7 +163,7 @@ of the user interface and the command line.
   layer. Every
   layer may import it, and it imports none.
 - The agents package has the folders `tools`, `turns`, `connection`,
-  `copies`, `commands`, `web` and `shared`.
+  `copies`, `commands`, `files`, `web` and `shared`.
   `packages/agents/tests/test_folders.py` holds which
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
