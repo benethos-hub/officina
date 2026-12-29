@@ -60,6 +60,7 @@ class Tree:
                 parent_id=parent.id,
                 type=kind,
                 workflow=self._catalog.workflow(request.workflow),
+                check=self._catalog.check_of(kind),
                 task=request.task,
             )
             await data.agents.add(child, AgentState.READY)

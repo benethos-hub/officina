@@ -7,6 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.events import Event, WentOn
 from agent_xt_common.states import AgentState, RunState
@@ -30,6 +31,8 @@ class NewAgent:
     type: AgentType
     # The workflow that it leads.
     workflow: Workflow | None
+    # What its commands have to pass.
+    check: Check | None
     task: str
 
 

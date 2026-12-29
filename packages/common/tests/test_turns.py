@@ -9,6 +9,7 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import (
     ContractError,
@@ -47,17 +48,26 @@ from agent_xt_common.messaging.turns import (
     Task,
     TypeChoice,
     WorkflowChoice,
+    WorkingCopy,
 )
 
-TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4())
+TASK = Task(
+    id=uuid4(),
+    run_id=uuid4(),
+    agent_id=uuid4(),
+    working_copy=WorkingCopy(owner=uuid4(), origin=uuid4()),
+)
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
 READER = AgentType(
     name="reader",
     description="Reads files.",
     model="small",
-    tools=("read_file",),
+    tools=("read_file", "run_command"),
     spawns=(),
+    working_copy="own",
+    network=True,
+    checks="careful",
     instructions="Read what the task needs.",
 )
 BRIEFING = Briefing(
@@ -73,6 +83,15 @@ BRIEFING = Briefing(
     workflows=(WorkflowChoice(name="help", description="Helps.", lead="helper"),),
     workflow=Workflow(
         name="read", description="Reads.", lead="reader", instructions="Read."
+    ),
+    check=Check(
+        name="careful",
+        description="Asks when it is unsure.",
+        allow=(r"git status( .*)?",),
+        refuse=(r"sudo .*",),
+        judge="small",
+        person=True,
+        instructions="Judge the command.",
     ),
     results=CallResults(
         step=2,
@@ -98,6 +117,7 @@ REFUSED = Refused(reason="Not at the moment.")
     "message",
     [
         TASK,
+        Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=None),
         BeginTurn(id=uuid4(), task=TASK),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
         AddStep(agent_id=uuid4(), turn=1, step=STEP),
@@ -173,3 +193,9 @@ def test_the_largest_step_fits_into_a_message_of_nats() -> None:
         StepsPage(steps=(step,)),
     ):
         assert len(to_bytes(message)) < 1024 * 1024
+
+
+def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:
+    fields = READER.model_dump(exclude={"working_copy", "network", "checks"})
+    kind = AgentType(**fields)
+    assert (kind.working_copy, kind.network, kind.checks) == ("none", False, None)

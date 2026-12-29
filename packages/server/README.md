@@ -50,9 +50,9 @@ them: `settings` reads the settings from environment variables, and `records`
 describes what is stored. Every layer may import it. It imports no other part of
 the server and knows no HTTP, no SQL and no NATS.
 
-The agent types and the workflows are files. The server reads them at its start
-from the folders `agent-types` and `workflows` below the folder that
-`AGENT_XT_SERVER_CONFIG_FOLDER` names. The
+The agent types, the checks and the workflows are files. The server reads them
+at its start from the folders `agent-types`, `checks` and `workflows` below the
+folder that `AGENT_XT_SERVER_CONFIG_FOLDER` names. The
 [README of the folder `config`](../../config/README.md) describes them. A file
 that is wrong stops the start with a sentence that names it.
 

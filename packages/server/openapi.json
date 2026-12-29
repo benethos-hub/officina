@@ -407,9 +407,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -496,9 +496,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -600,9 +600,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -707,9 +707,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -796,9 +796,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -895,6 +895,236 @@
         "title": "Answer",
         "description": "What a person answers to the question of an agent."
       },
+      "BranchStored": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 3,
+            "title": "Contract",
+            "default": 3
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "branch_stored",
+            "title": "Kind",
+            "default": "branch_stored"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BranchStoredData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "BranchStored"
+      },
+      "BranchStoredData": {
+        "properties": {
+          "branch": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Branch"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+            "title": "Commit"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "branch",
+          "commit",
+          "origin"
+        ],
+        "title": "BranchStoredData",
+        "description": "Where the work of an agent in its working copy went."
+      },
+      "CommandChecked": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 3,
+            "title": "Contract",
+            "default": 3
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "command_checked",
+            "title": "Kind",
+            "default": "command_checked"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CommandCheckedData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "CommandChecked"
+      },
+      "CommandCheckedData": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Call Id"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "judge",
+              "person"
+            ],
+            "title": "Stage"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "refuse",
+              "unsure"
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Output Tokens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "call_id",
+          "stage",
+          "verdict",
+          "reason",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "CommandCheckedData",
+        "description": "What a stage of the check said about a command."
+      },
       "Event": {
         "oneOf": [
           {
@@ -916,6 +1146,12 @@
             "$ref": "#/components/schemas/ToolReturned"
           },
           {
+            "$ref": "#/components/schemas/CommandChecked"
+          },
+          {
+            "$ref": "#/components/schemas/BranchStored"
+          },
+          {
             "$ref": "#/components/schemas/AgentWaits"
           },
           {
@@ -935,6 +1171,8 @@
             "agent_started": "#/components/schemas/AgentStarted",
             "agent_waits": "#/components/schemas/AgentWaits",
             "agent_went_on": "#/components/schemas/AgentWentOn",
+            "branch_stored": "#/components/schemas/BranchStored",
+            "command_checked": "#/components/schemas/CommandChecked",
             "model_requested": "#/components/schemas/ModelRequested",
             "model_responded": "#/components/schemas/ModelResponded",
             "tool_called": "#/components/schemas/ToolCalled",
@@ -963,9 +1201,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -1049,9 +1287,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -1252,9 +1490,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -1348,9 +1586,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 2,
+            "const": 3,
             "title": "Contract",
-            "default": 2
+            "default": 3
           },
           "id": {
             "type": "string",
@@ -1493,13 +1731,22 @@
             "type": "string",
             "maxLength": 200,
             "title": "Tool"
+          },
+          "waits_for": {
+            "type": "string",
+            "enum": [
+              "result",
+              "verdict"
+            ],
+            "title": "Waits For"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "call_id",
-          "tool"
+          "tool",
+          "waits_for"
         ],
         "title": "WaitingCall",
         "description": "A call of a tool whose result comes from outside the turn."

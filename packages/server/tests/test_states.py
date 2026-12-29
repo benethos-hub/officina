@@ -52,6 +52,7 @@ AGENT = Agent(
     output_tokens=1,
     question=None,
     workflow=None,
+    check=None,
 )
 FRAME: dict[str, Any] = {
     "id": uuid4(),
@@ -72,7 +73,10 @@ RESPONDED = ModelResponded(
     ),
 )
 WAITS = AgentWaits(
-    **FRAME, data=AgentWaitsData(calls=(WaitingCall(call_id="1", tool="ask"),))
+    **FRAME,
+    data=AgentWaitsData(
+        calls=(WaitingCall(call_id="1", tool="ask", waits_for="result"),)
+    ),
 )
 FINISHED = AgentFinished(
     **FRAME,

@@ -39,7 +39,7 @@ async def test_the_agents_of_a_run_come_in_the_order_they_were_stored(
     await runs.start("another task")
     (root,) = await stored_runs.agents(run_id)
     children = [
-        NewAgent(uuid4(), run_id, root.id, root.type, None, f"part {number}")
+        NewAgent(uuid4(), run_id, root.id, root.type, None, None, f"part {number}")
         for number in range(3)
     ]
     async with database.transaction() as data:

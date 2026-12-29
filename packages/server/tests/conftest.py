@@ -16,6 +16,7 @@ from nats.js.errors import NotFoundError
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.opening import connect as connect_worker
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.events import (
@@ -123,6 +124,9 @@ def catalog() -> Catalog:
             kind("dispatcher", "helper", "reader"),
             kind("reader", "helper", "reader"),
             kind("helper"),
+            kind("engineer").model_copy(
+                update={"working_copy": "own", "checks": "careful"}
+            ),
         ],
         [
             Workflow(
@@ -130,6 +134,17 @@ def catalog() -> Catalog:
                 description="For hard questions.",
                 lead="reader",
                 instructions="Read everything twice.",
+            )
+        ],
+        [
+            Check(
+                name="careful",
+                description="Lets nothing pass by itself.",
+                allow=(),
+                refuse=("sudo .*",),
+                judge="default",
+                person=True,
+                instructions="Judge the command.",
             )
         ],
     )
@@ -343,7 +358,10 @@ class Family:
         }
 
     async def wait(self, *call_ids: str, agent_id: UUID | None = None) -> None:
-        calls = tuple(WaitingCall(call_id=one, tool="a_tool") for one in call_ids)
+        calls = tuple(
+            WaitingCall(call_id=one, tool="a_tool", waits_for="result")
+            for one in call_ids
+        )
         frame = self._frame(agent_id or self.root)
         await self._events.take(AgentWaits(**frame, data=AgentWaitsData(calls=calls)))
 

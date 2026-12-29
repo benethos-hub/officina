@@ -22,6 +22,10 @@ from agent_xt_common.messaging.events import (
     AgentWaitsData,
     AgentWentOn,
     AgentWentOnData,
+    BranchStored,
+    BranchStoredData,
+    CommandChecked,
+    CommandCheckedData,
     Event,
     ModelRequested,
     ModelRequestedData,
@@ -77,9 +81,26 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 call_id="call-1", tool=name, succeeded=True, result=cut
             ),
         ),
+        CommandChecked(
+            **_frame(),
+            data=CommandCheckedData(
+                call_id="call-1",
+                stage="judge",
+                verdict="unsure",
+                reason=cut,
+                input_tokens=2,
+                output_tokens=3,
+            ),
+        ),
+        BranchStored(
+            **_frame(),
+            data=BranchStoredData(branch=name, commit="0a" * 20, origin=uuid4()),
+        ),
         AgentWaits(
             **_frame(),
-            data=AgentWaitsData(calls=(WaitingCall(call_id="call-1", tool=name),)),
+            data=AgentWaitsData(
+                calls=(WaitingCall(call_id="call-1", tool=name, waits_for="verdict"),)
+            ),
         ),
         AgentFinished(
             **_frame(),
@@ -116,7 +137,7 @@ def test_the_message_the_refusals_start_from_is_valid() -> None:
         {"kind": "agent_slept"},
         {"mood": "good"},
         {"data": {"request": 1, "mood": "good"}},
-        {"contract": 1},
+        {"contract": 2},
         {"turn": 0},
         {"turn": None},
         {"seq": 0},
@@ -142,6 +163,12 @@ def test_a_tool_event_needs_the_id_of_the_call(kind: str) -> None:
     del message["data"]["call_id"]
     with pytest.raises(ContractError):
         event_from_bytes(json.dumps(message).encode())
+
+
+@pytest.mark.parametrize("commit", ["", "HEAD", "0a" * 19, "0A" * 20, "0a" * 20 + "\n"])
+def test_a_commit_is_named_by_its_whole_number(commit: str) -> None:
+    with pytest.raises(ValidationError):
+        BranchStoredData(branch="work", commit=commit, origin=None)
 
 
 @pytest.mark.parametrize("message", [b"", b"{", b"\xff", b"[]"])

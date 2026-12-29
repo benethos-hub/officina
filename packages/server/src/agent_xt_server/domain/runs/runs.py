@@ -46,6 +46,7 @@ class Runs:
             parent_id=None,
             type=root_type,
             workflow=None,
+            check=self._catalog.check_of(root_type),
             task=task,
         )
         async with self._database.transaction() as data:

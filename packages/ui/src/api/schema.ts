@@ -150,10 +150,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -197,10 +197,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -248,10 +248,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -302,10 +302,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -348,10 +348,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -402,11 +402,128 @@ export interface components {
             /** Answer */
             answer: string;
         };
+        /** BranchStored */
+        BranchStored: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 3
+             * @constant
+             */
+            contract: 3;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "branch_stored";
+            data: components["schemas"]["BranchStoredData"];
+        };
+        /**
+         * BranchStoredData
+         * @description Where the work of an agent in its working copy went.
+         */
+        BranchStoredData: {
+            /** Branch */
+            branch: string;
+            /** Commit */
+            commit: string;
+            /** Origin */
+            origin: string | null;
+        };
+        /** CommandChecked */
+        CommandChecked: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 3
+             * @constant
+             */
+            contract: 3;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "command_checked";
+            data: components["schemas"]["CommandCheckedData"];
+        };
+        /**
+         * CommandCheckedData
+         * @description What a stage of the check said about a command.
+         */
+        CommandCheckedData: {
+            /** Call Id */
+            call_id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "rules" | "judge" | "person";
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "allow" | "refuse" | "unsure";
+            reason: components["schemas"]["Text"];
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
         /**
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["BranchStored"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -418,10 +535,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -464,10 +581,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -558,10 +675,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -607,10 +724,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 2
+             * @default 3
              * @constant
              */
-            contract: 2;
+            contract: 3;
             /**
              * Id
              * Format: uuid
@@ -674,6 +791,11 @@ export interface components {
             call_id: string;
             /** Tool */
             tool: string;
+            /**
+             * Waits For
+             * @enum {string}
+             */
+            waits_for: "result" | "verdict";
         };
     };
     responses: never;

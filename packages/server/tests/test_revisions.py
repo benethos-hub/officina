@@ -11,6 +11,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.events import AgentWaitsData
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.data.storage.tables import metadata
@@ -166,3 +167,34 @@ def test_an_agent_from_before_keeps_why_it_goes_on(
     upgrade(empty_postgres_url)
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT went_on FROM agents")) == reason
+
+
+def test_a_waiting_call_from_before_waits_for_a_result(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0009")
+    data = {"calls": [{"call_id": one, "tool": "ask_above"} for one in ("b", "a")]}
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state) VALUES"
+                " (gen_random_uuid(), 'a task', 'running') RETURNING id),"
+                " agent AS (INSERT INTO agents (id, run_id, type, task, state, turn,"
+                " turn_open, lost_turns, input_tokens, output_tokens)"
+                " SELECT id, id, '{}', 'a task', 'waiting', 1, false, 0, 0, 0 FROM run"
+                " RETURNING id)"
+                " INSERT INTO events (id, run_id, agent_id, turn, seq, time, kind,"
+                " data)"
+                " SELECT id, id, id, 1, 1, now(), 'agent_waits', CAST(:data AS jsonb)"
+                " FROM agent"
+            ),
+            {"data": json.dumps(data)},
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        stored = connection.scalar(text("SELECT data FROM events"))
+    calls = AgentWaitsData.model_validate_json(json.dumps(stored)).calls
+    assert [(one.call_id, one.waits_for) for one in calls] == [
+        ("b", "result"),
+        ("a", "result"),
+    ]

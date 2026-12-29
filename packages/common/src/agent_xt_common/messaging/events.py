@@ -23,7 +23,7 @@ from pydantic import (
 from agent_xt_common.messages import ContractError
 from agent_xt_common.texts import MAX_NAMES, GivenId, Name, Names, Text
 
-CONTRACT: Final = 2
+CONTRACT: Final = 3
 # The header that carries the id of an event. JetStream reads it to store a
 # message once. The message of an event has no other header.
 ID_HEADER = "Nats-Msg-Id"
@@ -71,6 +71,9 @@ class WaitingCall(_Part):
 
     call_id: GivenId
     tool: Name
+    # The result of another agent or of a message, or the verdict of a person
+    # on a command.
+    waits_for: Literal["result", "verdict"]
 
 
 class AgentWaitsData(_Part):
@@ -102,6 +105,28 @@ class ToolReturnedData(_Part):
     result: Text
 
 
+class CommandCheckedData(_Part):
+    """What a stage of the check said about a command."""
+
+    call_id: GivenId
+    stage: Literal["rules", "judge", "person"]
+    verdict: Literal["allow", "refuse", "unsure"]
+    reason: Text
+    # What the judge used. The other stages ask no model.
+    input_tokens: Count
+    output_tokens: Count
+
+
+class BranchStoredData(_Part):
+    """Where the work of an agent in its working copy went."""
+
+    branch: Name
+    commit: Annotated[str, Field(pattern="^([0-9a-f]{40}|[0-9a-f]{64})$")]
+    # The owner of the working copy that took the branch. Without one it went
+    # into the repository that the worker was started on.
+    origin: UUID | None
+
+
 class AgentFinishedData(_Part):
     result: Text
     requests: Count
@@ -117,7 +142,7 @@ class AgentFailedData(_Part):
 class EventFrame(_Part):
     """The fields that every event has."""
 
-    contract: Literal[2] = CONTRACT
+    contract: Literal[3] = CONTRACT
     id: UUID
     run_id: UUID
     agent_id: UUID
@@ -157,6 +182,16 @@ class ToolReturned(EventFrame):
     data: ToolReturnedData
 
 
+class CommandChecked(EventFrame):
+    kind: Literal["command_checked"] = "command_checked"
+    data: CommandCheckedData
+
+
+class BranchStored(EventFrame):
+    kind: Literal["branch_stored"] = "branch_stored"
+    data: BranchStoredData
+
+
 class AgentWaits(EventFrame):
     kind: Literal["agent_waits"] = "agent_waits"
     data: AgentWaitsData
@@ -179,6 +214,8 @@ Event = Annotated[
     | ModelResponded
     | ToolCalled
     | ToolReturned
+    | CommandChecked
+    | BranchStored
     | AgentWaits
     | AgentFinished
     | AgentFailed,

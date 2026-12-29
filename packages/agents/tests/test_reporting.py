@@ -100,6 +100,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         spawns=(),
         workflows=(),
         workflow=None,
+        check=None,
         results=None,
     )
     await work_turn(

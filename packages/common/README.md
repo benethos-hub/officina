@@ -12,6 +12,7 @@ agent-xt is a system of AI agents that work together on IT projects. The
 | `messaging/tree` | what an agent asks of the others in its tree, and what comes back |
 | `messaging/subjects` | the subjects of NATS that a worker and the server use |
 | `descriptions/agent_types` | what makes an agent of a type |
+| `descriptions/checks` | what a shell command of an agent has to pass |
 | `descriptions/workflows` | what makes a workflow |
 | `api` | what the HTTP API of the server takes and sends |
 | `messages` | the form of a message, and the error for one that does not have it |

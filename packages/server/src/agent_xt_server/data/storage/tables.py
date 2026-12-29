@@ -46,6 +46,8 @@ agents = Table(
     Column("type", JSONB, nullable=False),
     # The workflow that it leads, in the same way.
     Column("workflow", JSONB(none_as_null=True)),
+    # What its commands have to pass, in the same way.
+    Column("check", JSONB(none_as_null=True)),
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
     # The number of the newest turn and whether it is still going on.

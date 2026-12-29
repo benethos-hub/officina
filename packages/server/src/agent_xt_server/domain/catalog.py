@@ -1,4 +1,4 @@
-"""The agent types and the workflows that the server knows.
+"""The agent types, the checks and the workflows that the server knows.
 
 They are read once, at the start of the server. A file that is wrong stops
 the start.
@@ -11,7 +11,13 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.descriptions.agent_types import (
+    CHANGING_TOOLS,
+    AgentType,
+    Place,
+    Tool,
+)
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.turns import TypeChoice, WorkflowChoice
 from agent_xt_server.data.description_files import (
@@ -36,6 +42,22 @@ class _TypeHead(BaseModel):
     model: str
     tools: tuple[Tool, ...] = ()
     spawns: tuple[str, ...] = ()
+    working_copy: Place = "none"
+    network: bool = False
+    checks: str | None = None
+
+
+class _CheckHead(BaseModel):
+    """The fields in the head of a file that describes a check."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    description: str
+    allow: tuple[str, ...] = ()
+    refuse: tuple[str, ...] = ()
+    judge: str
+    person: bool
 
 
 class _WorkflowHead(BaseModel):
@@ -49,13 +71,17 @@ class _WorkflowHead(BaseModel):
 
 
 class Catalog:
-    """The agent types and the workflows by their names."""
+    """The agent types, the workflows and the checks by their names."""
 
     def __init__(
-        self, types: Sequence[AgentType], workflows: Sequence[Workflow] = ()
+        self,
+        types: Sequence[AgentType],
+        workflows: Sequence[Workflow] = (),
+        checks: Sequence[Check] = (),
     ) -> None:
         self._types = {one.name: one for one in types}
         self._workflows = {one.name: one for one in workflows}
+        self._checks = {one.name: one for one in checks}
 
     @property
     def root(self) -> AgentType:
@@ -66,6 +92,10 @@ class Catalog:
 
     def workflow(self, name: str | None) -> Workflow | None:
         return None if name is None else self._workflows.get(name)
+
+    def check_of(self, kind: AgentType) -> Check | None:
+        """Return what the commands of an agent of a type have to pass."""
+        return None if kind.checks is None else self._checks[kind.checks]
 
     def choices(self, names: Sequence[str]) -> tuple[TypeChoice, ...]:
         """Describe types to an agent that chooses one of them."""
@@ -88,7 +118,11 @@ def read_catalog(folder: Path) -> Catalog:
     """Read what lies below a folder, or raise ``DescriptionError``."""
     types = _by_name(folder / "agent-types", _type)
     workflows = _by_name(folder / "workflows", _workflow)
+    checks = {}
+    if (folder / "checks").exists():
+        checks = _by_name(folder / "checks", _check)
     for file, kind in types.values():
+        _refuse_unguarded_tools(file, kind, checks)
         for spawned in kind.spawns:
             _refuse_unknown_type(file, spawned, types)
     for file, workflow in workflows.values():
@@ -98,10 +132,11 @@ def read_catalog(folder: Path) -> Catalog:
     return Catalog(
         [kind for _, kind in types.values()],
         [workflow for _, workflow in workflows.values()],
+        [check for _, check in checks.values()],
     )
 
 
-def _by_name[Described: AgentType | Workflow](
+def _by_name[Described: AgentType | Workflow | Check](
     folder: Path, read: Callable[[Description], Described]
 ) -> dict[str, tuple[str, Described]]:
     """Read a folder. Return the file and what it describes for each name."""
@@ -125,6 +160,23 @@ def _refuse_unknown_type(file: str, name: str, types: Container[str]) -> None:
         raise DescriptionError(f"The file {file} names the unknown type {name}.")
 
 
+def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) -> None:
+    """Refuse a tool that changes something without what it needs."""
+    changing = [tool for tool in kind.tools if tool in CHANGING_TOOLS]
+    if changing and kind.working_copy == "none":
+        raise DescriptionError(
+            f"The file {file} names the tool {changing[0]} and no working copy."
+        )
+    if "run_command" in changing and kind.checks is None:
+        raise DescriptionError(
+            f"The file {file} names the tool run_command and no check."
+        )
+    if kind.checks is not None and kind.checks not in checks:
+        raise DescriptionError(
+            f"The file {file} names the unknown check {kind.checks}."
+        )
+
+
 def _type(described: Description) -> AgentType:
     head = _TypeHead.model_validate(described.head)
     return AgentType(**dict(head), instructions=described.body)
@@ -133,6 +185,11 @@ def _type(described: Description) -> AgentType:
 def _workflow(described: Description) -> Workflow:
     head = _WorkflowHead.model_validate(described.head)
     return Workflow(**dict(head), instructions=described.body)
+
+
+def _check(described: Description) -> Check:
+    head = _CheckHead.model_validate(described.head)
+    return Check(**dict(head), instructions=described.body)
 
 
 def _about(described: Description, error: ValidationError) -> str:

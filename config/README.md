@@ -1,7 +1,9 @@
-# Agent types and workflows
+# Agent types, checks and workflows
 
-The folder `agent-types` holds one Markdown file for each type of agent, and the
-folder `workflows` one for each workflow. The server reads them at its start.
+The folder `agent-types` holds one Markdown file for each type of agent, the
+folder `checks` one for each check, and the folder `workflows` one for each
+workflow. The folder `checks` may be missing. The server reads the files at its
+start.
 After a change it has to be started again. An agent that is under way keeps what
 it began with.
 
@@ -17,8 +19,11 @@ The text holds the instructions of the agent.
 | `name` | the name of the type |
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
-| `tools` | the names of its tools: `read_file`, `list_folder`. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
+| `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
+| `network` | `true` when its commands may reach the network. Without it they may not. |
+| `checks` | the name of the check for its commands |
 
 The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one.
@@ -46,6 +51,29 @@ adviser:
    `.env.example` shows the form. Without the entry the adviser fails, and the
    agent that asked gets the reason.
 4. Start the server and the workers again.
+
+A tool that changes something needs a working copy. That is a clone of a
+repository, made for the agents. With `own` an agent gets a new one, with
+`parent` it works in the one of the agent that spawned it. A type that names
+`write_file`, `change_file` or `run_command` without a working copy is refused,
+and so is one that names `run_command` without a check. The workers do not offer
+these three tools yet.
+
+## Checks
+
+A check says which commands of an agent run. The text holds the instructions of
+the model that judges.
+
+| Field | Meaning |
+|---|---|
+| `name` | the name of the check |
+| `description` | one sentence for a reader |
+| `allow` | patterns of commands that run without the judge. May be left out. |
+| `refuse` | patterns of commands that never run. May be left out. |
+| `judge` | the logical name of the model that judges every other command |
+| `person` | `true` when a person is asked where the judge is unsure |
+
+A pattern is a regular expression of Python. It has to fit the whole command.
 
 ## Workflows
 

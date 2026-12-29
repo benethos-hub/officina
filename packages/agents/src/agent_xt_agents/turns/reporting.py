@@ -99,7 +99,11 @@ def returned_later(call: ToolCallPart, result: CallResult) -> ToolReturnedData:
 
 def waits(calls: list[ToolCallPart]) -> AgentWaitsData:
     waiting = [
-        WaitingCall(call_id=given_id(one.tool_call_id), tool=cut_name(one.tool_name))
+        WaitingCall(
+            call_id=given_id(one.tool_call_id),
+            tool=cut_name(one.tool_name),
+            waits_for="result",
+        )
         for one in calls[:MAX_NAMES]
     ]
     return AgentWaitsData(calls=tuple(waiting))

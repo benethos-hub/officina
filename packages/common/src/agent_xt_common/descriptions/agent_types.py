@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
@@ -11,7 +11,14 @@ from agent_xt_common.texts import BoundedText, GivenId
 
 # The tools that a type can name. An agent gets the tools to spawn and to
 # answer when its type may spawn others. Every agent can ask above.
-Tool = Literal["read_file", "list_folder"]
+Tool = Literal["read_file", "list_folder", "write_file", "change_file", "run_command"]
+# Those that change something. They need a working copy.
+CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
+    {"write_file", "change_file", "run_command"}
+)
+# Where an agent works: on the source, which it only reads, in a working copy of
+# its own or in the one of its parent.
+Place = Literal["none", "own", "parent"]
 
 
 class AgentType(Message):
@@ -23,4 +30,9 @@ class AgentType(Message):
     tools: tuple[Tool, ...]
     # The names of the types that it may spawn.
     spawns: tuple[GivenId, ...]
+    working_copy: Place = "none"
+    # Whether its commands have a network.
+    network: bool = False
+    # The name of the check for its commands.
+    checks: GivenId | None = None
     instructions: Annotated[BoundedText, Field(min_length=1)]

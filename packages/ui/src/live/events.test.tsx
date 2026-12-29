@@ -13,7 +13,7 @@ function text(value: string, cut = false): Text {
 function frame(position: number) {
   return {
     position,
-    contract: 2 as const,
+    contract: 3 as const,
     id: `event-${String(position)}`,
     run_id: "run",
     agent_id: "agent",
@@ -24,14 +24,22 @@ function frame(position: number) {
 }
 
 function requested(position: number): Event {
-  return { ...frame(position), kind: "model_requested", data: { request: position } };
+  return {
+    ...frame(position),
+    kind: "model_requested",
+    data: { request: position },
+  };
 }
 
 function called(position: number, callId: string): Event {
   return {
     ...frame(position),
     kind: "tool_called",
-    data: { call_id: callId, tool: "read_file", arguments: text('{"path":"a.txt"}') },
+    data: {
+      call_id: callId,
+      tool: "read_file",
+      arguments: text('{"path":"a.txt"}'),
+    },
   };
 }
 
@@ -58,7 +66,10 @@ test("a known position is ignored", () => {
 });
 
 test("events out of order end up in order", () => {
-  const merged = mergeEvents([requested(2)], [requested(9), requested(1), requested(4)]);
+  const merged = mergeEvents(
+    [requested(2)],
+    [requested(9), requested(1), requested(4)],
+  );
   expect(positions(merged)).toEqual([1, 2, 4, 9]);
 });
 
@@ -70,8 +81,16 @@ test("a join after a gap adds only the new events", () => {
 });
 
 test("a result is paired with its call by the id", () => {
-  const events = [called(1, "a"), called(2, "b"), returned(3, "b"), returned(4, "a")];
-  const pairs = [...pairResults(events)].map(([call, result]) => [call, result.position]);
+  const events = [
+    called(1, "a"),
+    called(2, "b"),
+    returned(3, "b"),
+    returned(4, "a"),
+  ];
+  const pairs = [...pairResults(events)].map(([call, result]) => [
+    call,
+    result.position,
+  ]);
   expect(pairs).toEqual([
     [2, 3],
     [1, 4],
@@ -79,8 +98,16 @@ test("a result is paired with its call by the id", () => {
 });
 
 test("an id that is used again belongs to the oldest call without a result", () => {
-  const events = [called(1, "a"), returned(2, "a"), called(3, "a"), returned(4, "a")];
-  const pairs = [...pairResults(events)].map(([call, result]) => [call, result.position]);
+  const events = [
+    called(1, "a"),
+    returned(2, "a"),
+    called(3, "a"),
+    returned(4, "a"),
+  ];
+  const pairs = [...pairResults(events)].map(([call, result]) => [
+    call,
+    result.position,
+  ]);
   expect(pairs).toEqual([
     [1, 2],
     [3, 4],
@@ -168,9 +195,35 @@ const each: [string, Event, string[]][] = [
     {
       ...frame(1),
       kind: "agent_waits",
-      data: { calls: [{ call_id: "a", tool: "spawn_agent" }] },
+      data: {
+        calls: [{ call_id: "a", tool: "spawn_agent", waits_for: "result" }],
+      },
     },
     ["waits", "spawn_agent"],
+  ],
+  [
+    "command_checked",
+    {
+      ...frame(1),
+      kind: "command_checked",
+      data: {
+        call_id: "a",
+        stage: "judge",
+        verdict: "unsure",
+        reason: text("It could delete files."),
+        ...tokens,
+      },
+    },
+    ["The judge is unsure", "It could delete files."],
+  ],
+  [
+    "branch_stored",
+    {
+      ...frame(1),
+      kind: "branch_stored",
+      data: { branch: "work-1", commit: "0a".repeat(20), origin: null },
+    },
+    ["work-1", "0a".repeat(20)],
   ],
   ["model_requested", requested(1), ["Request 1", "Waiting for the answer."]],
   [
@@ -192,7 +245,11 @@ const each: [string, Event, string[]][] = [
     called(1, "a"),
     ["Tool read_file", '{"path":"a.txt"}', "Waiting for the result."],
   ],
-  ["tool_returned", returned(1, "a"), ["Result of the tool read_file", "words"]],
+  [
+    "tool_returned",
+    returned(1, "a"),
+    ["Result of the tool read_file", "words"],
+  ],
   [
     "agent_finished",
     {
@@ -213,11 +270,14 @@ const each: [string, Event, string[]][] = [
   ],
 ];
 
-test.each(each)("the timeline shows an event of the kind %s", (_, event, parts) => {
-  show(event);
-  const [item] = shown();
-  for (const part of parts) expect(item).toContain(part);
-});
+test.each(each)(
+  "the timeline shows an event of the kind %s",
+  (_, event, parts) => {
+    show(event);
+    const [item] = shown();
+    for (const part of parts) expect(item).toContain(part);
+  },
+);
 
 test("the state of the agent is shown and follows its changes", () => {
   show();
@@ -247,13 +307,17 @@ test("a lost connection is joined again after the last position", () => {
   vi.useFakeTimers();
   try {
     show(requested(4), requested(5));
-    expect(FakeSocket.last.url).toBe("ws://localhost:3000/api/live/runs/run?after=0");
+    expect(FakeSocket.last.url).toBe(
+      "ws://localhost:3000/api/live/runs/run?after=0",
+    );
     act(() => {
       FakeSocket.last.end(1006);
       vi.advanceTimersByTime(500);
     });
     expect(screen.getByRole("status").textContent).toContain("is lost");
-    expect(FakeSocket.last.url).toBe("ws://localhost:3000/api/live/runs/run?after=5");
+    expect(FakeSocket.last.url).toBe(
+      "ws://localhost:3000/api/live/runs/run?after=5",
+    );
     act(() => {
       FakeSocket.last.onopen?.();
       FakeSocket.last.send(requested(6));

@@ -110,6 +110,14 @@ class ToolReturned(events.ToolReturned, _Stored):
     pass
 
 
+class CommandChecked(events.CommandChecked, _Stored):
+    pass
+
+
+class BranchStored(events.BranchStored, _Stored):
+    pass
+
+
 class AgentWaits(events.AgentWaits, _Stored):
     pass
 
@@ -129,6 +137,8 @@ StoredEvent = (
     | ModelResponded
     | ToolCalled
     | ToolReturned
+    | CommandChecked
+    | BranchStored
     | AgentWaits
     | AgentFinished
     | AgentFailed

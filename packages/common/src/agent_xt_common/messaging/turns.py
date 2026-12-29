@@ -15,6 +15,7 @@ from uuid import UUID
 from pydantic import Field, TypeAdapter
 
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.messaging.events import Count, Number, WentOn
@@ -26,12 +27,26 @@ from agent_xt_common.texts import BoundedText, GivenId
 MAX_STEP: Final = 700_000
 
 
+class WorkingCopy(Message):
+    """A clone of a repository in which agents change files.
+
+    It is known by the agent that it was made for. Others can work in it too.
+    """
+
+    owner: UUID
+    # The owner of the copy that it was made from. Without one it was made from
+    # the repository that the worker was started on.
+    origin: UUID | None
+
+
 class Task(Message):
     """The server asks for the next turn of an agent."""
 
     id: UUID
     run_id: UUID
     agent_id: UUID
+    # Where the agent works. Without one it reads the working directory.
+    working_copy: WorkingCopy | None
 
 
 class Step(Message):
@@ -86,6 +101,8 @@ class Briefing(Message):
     workflows: tuple[WorkflowChoice, ...]
     # The one that it leads itself.
     workflow: Workflow | None
+    # What its commands have to pass.
+    check: Check | None
     # The results of the calls that waited last, once all are there.
     results: CallResults | None
 

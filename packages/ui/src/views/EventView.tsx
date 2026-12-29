@@ -21,6 +21,18 @@ const WENT_ON = {
   results: "The results it waited for have arrived.",
 };
 
+const STAGE = {
+  rules: "The rules",
+  judge: "The judge",
+  person: "A person",
+};
+
+const VERDICT = {
+  allow: "allowed the command",
+  refuse: "refused the command",
+  unsure: "is unsure about the command",
+};
+
 /** Shows one event of a run. */
 export function EventView({ event, agent, result, last }: Props) {
   const { title, body } = describe(event, result, last);
@@ -90,12 +102,23 @@ function describe(
         title: `Result of the tool ${event.data.tool}`,
         body: <Result event={event} />,
       };
+    case "command_checked":
+      return {
+        title: `${STAGE[event.data.stage]} ${VERDICT[event.data.verdict]}`,
+        body: <Block text={event.data.reason} />,
+      };
+    case "branch_stored":
+      return {
+        title: `The work is stored in the branch ${event.data.branch}`,
+        body: <p>Commit {event.data.commit}</p>,
+      };
     case "agent_waits":
       return {
         title: "The agent waits",
         body: (
           <p>
-            For the results of {event.data.calls.map((call) => call.tool).join(", ")}
+            For the results of{" "}
+            {event.data.calls.map((call) => call.tool).join(", ")}
           </p>
         ),
       };
@@ -127,7 +150,11 @@ function Result({ event }: { event: ToolReturned }) {
   );
 }
 
-function Tokens({ data }: { data: { input_tokens: number; output_tokens: number } }) {
+function Tokens({
+  data,
+}: {
+  data: { input_tokens: number; output_tokens: number };
+}) {
   return (
     <p className="tokens">
       Tokens: {data.input_tokens} in, {data.output_tokens} out

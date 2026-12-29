@@ -40,7 +40,7 @@ from agent_xt_server.shared.records import Agent, Run, StoredCall
 _PAGE = 500
 # The most characters that the results in one briefing have together. One
 # character takes up to 6 bytes in a message, and NATS carries 1 MiB.
-_RESULTS_SIZE = 120_000
+_RESULTS_SIZE = 100_000
 
 
 class Turns:
@@ -171,6 +171,7 @@ class Turns:
                 "spawns": self._catalog.choices(agent.type.spawns),
                 "workflows": self._catalog.workflows_led_by(agent.type.spawns),
                 "workflow": agent.workflow,
+                "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
             }
         )

@@ -46,7 +46,12 @@ class Tasks:
                 stored = await data.tasks.unpublished(_PAGE)
             for one in stored:
                 await self._queue.publish(
-                    Task(id=one.id, run_id=one.run_id, agent_id=one.agent_id)
+                    Task(
+                        id=one.id,
+                        run_id=one.run_id,
+                        agent_id=one.agent_id,
+                        working_copy=None,
+                    )
                 )
                 async with self._database.transaction() as data:
                     await data.tasks.mark_published(one.id)

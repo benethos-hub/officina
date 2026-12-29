@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_server.domain.catalog import DescriptionError, read_catalog
 
@@ -157,6 +158,79 @@ def test_a_workflow_that_is_wrong_is_named(
         read_catalog(folder)
     assert sentence in str(failure.value)
     assert "workflows/other.md" in str(failure.value)
+
+
+CHECK = ["name: careful", "description: Asks.", "judge: small", "person: true"]
+ENGINEER = [
+    "name: engineer",
+    "description: Changes files.",
+    "model: default",
+    "tools: [run_command]",
+    "working_copy: own",
+    "checks: careful",
+]
+
+
+def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
+    (folder / "checks").mkdir()
+    rules = ["allow: ['git status( .*)?']", "refuse: ['sudo .*']"]
+    _write(folder, "careful.md", *CHECK, *rules, kind="checks")
+    _write(folder, "engineer.md", *ENGINEER, "network: true")
+    catalog = read_catalog(folder)
+    engineer = catalog.type("engineer")
+    assert engineer is not None
+    assert (engineer.working_copy, engineer.network) == ("own", True)
+    assert catalog.check_of(engineer) == Check(
+        name="careful",
+        description="Asks.",
+        allow=("git status( .*)?",),
+        refuse=("sudo .*",),
+        judge="small",
+        person=True,
+        instructions="Do it.",
+    )
+    assert catalog.check_of(catalog.root) is None
+
+
+@pytest.mark.parametrize(
+    ("fields", "sentence"),
+    [
+        ([*HEAD, "tools: [write_file]"], "the tool write_file and no working copy"),
+        ([*HEAD, "tools: [change_file]"], "the tool change_file and no working copy"),
+        ([*ENGINEER[:4], "checks: careful"], "the tool run_command and no working"),
+        (ENGINEER[:5], "the tool run_command and no check"),
+        ([*HEAD, "checks: careful"], "names the unknown check careful"),
+        ([*HEAD, "working_copy: shared"], "The field working_copy of"),
+    ],
+)
+def test_a_tool_without_what_guards_it_is_refused(
+    fields: list[str], sentence: str, folder: Path
+) -> None:
+    _write(folder, "other.md", *fields)
+    with pytest.raises(DescriptionError) as failure:
+        read_catalog(folder)
+    assert sentence in str(failure.value)
+    assert "agent-types/other.md" in str(failure.value)
+
+
+@pytest.mark.parametrize(
+    ("fields", "sentence"),
+    [
+        (CHECK[:3], "The field person of the file checks/other.md is wrong"),
+        ([*CHECK, "allow: ['git (status']"], "a pattern is no regular expression"),
+        (CHECK, "have the same name careful"),
+    ],
+)
+def test_a_check_that_is_wrong_is_named(
+    fields: list[str], sentence: str, folder: Path
+) -> None:
+    (folder / "checks").mkdir()
+    _write(folder, "a.md", *CHECK, kind="checks")
+    _write(folder, "other.md", *fields, kind="checks")
+    with pytest.raises(DescriptionError) as failure:
+        read_catalog(folder)
+    assert sentence in str(failure.value)
+    assert "checks/other.md" in str(failure.value)
 
 
 def test_the_files_of_the_repository_can_be_read() -> None:

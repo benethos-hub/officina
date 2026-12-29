@@ -107,6 +107,7 @@ class Server:
             spawns=HELPER,
             workflows=(),
             workflow=None,
+            check=None,
             results=results,
         )
         before = len(self.events)

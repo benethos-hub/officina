@@ -10,6 +10,7 @@ from sqlalchemy import Row, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.turns import Step
 from agent_xt_common.states import AgentState
@@ -31,6 +32,7 @@ class AgentTable:
                 parent_id=agent.parent_id,
                 type=agent.type.model_dump(mode="json"),
                 workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
+                check=agent.check and agent.check.model_dump(mode="json"),
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -192,6 +194,11 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
             None
             if row.workflow is None
             else Workflow.model_validate_json(json.dumps(row.workflow))
+        ),
+        check=(
+            None
+            if row.check is None
+            else Check.model_validate_json(json.dumps(row.check))
         ),
         task=row.task,
         created_at=row.created_at,

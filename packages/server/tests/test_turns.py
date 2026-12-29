@@ -24,6 +24,8 @@ from agent_xt_common.messaging.turns import (
 )
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
+from agent_xt_server.domain.runs.runs import Runs
+from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 
@@ -57,11 +59,31 @@ async def test_the_first_turn_brings_a_briefing(
         spawns=catalog.choices(("helper", "reader")),
         workflows=catalog.workflows_led_by(("reader",)),
         workflow=None,
+        check=None,
         results=None,
     )
     (agent,) = await stored_runs.agents(task.run_id)
     assert (agent.state, agent.turn, agent.turn_open) == (AgentState.WORKING, 1, True)
     assert (await stored_runs.run(task.run_id)).state == RunState.RUNNING
+
+
+async def test_a_briefing_carries_the_check_of_the_type(
+    runs: Runs,
+    stored_runs: StoredRuns,
+    tasks: Tasks,
+    published: list[Task],
+    turns: Turns,
+    catalog: Catalog,
+) -> None:
+    run_id = await runs.start("Change a file.", "engineer")
+    await tasks.publish()
+    briefing = await turns.begin(_begin(published[-1]))
+    assert isinstance(briefing, Briefing)
+    assert briefing.check is not None
+    assert briefing.check == catalog.check_of(briefing.type)
+    # The agent keeps the check that it began with.
+    (agent,) = await stored_runs.agents(run_id)
+    assert agent.check == briefing.check
 
 
 async def test_the_same_request_gives_the_same_turn(start: Start, turns: Turns) -> None:
