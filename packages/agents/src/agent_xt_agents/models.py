@@ -42,6 +42,10 @@ from pydantic_ai.models.anthropic import (
 )
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
+from pydantic_ai.profiles.anthropic import (
+    AnthropicModelProfile,
+    resolve_anthropic_effort,
+)
 from pydantic_ai.providers import Provider
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.litellm import LiteLLMProvider
@@ -51,6 +55,7 @@ from pydantic_ai.settings import ModelSettings
 from agent_xt_agents.shared.caller import CALLER
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import ModelEntry, Settings
+from agent_xt_common.descriptions.agent_types import Effort
 
 # The providers that can be asked directly, each with the address it has when
 # an entry names none. "openai-chat" speaks the older protocol of OpenAI, which
@@ -191,6 +196,37 @@ def model_for(name: str, settings: Settings) -> Model:
         raise ModelNameError(f"The model {name} cannot be used. {error}") from None
 
 
+def settings_for(model: Model, effort: Effort) -> ModelSettings | None:
+    """Return the settings that ask a model for an effort, or None if it takes none.
+
+    They change nothing else of a request.
+    """
+    asked = _innermost(model)
+    if not isinstance(asked, AnthropicModel):
+        return None
+    profile = AnthropicModelProfile(**asked.profile)
+    if not profile.get("anthropic_supports_effort", False):
+        return None
+    # The library would send another effort in place of one that a model lacks.
+    sent = resolve_anthropic_effort(
+        effort,
+        supports_xhigh=profile.get("anthropic_supports_xhigh_effort", False),
+        supports_max=profile.get("anthropic_supports_max_effort", True),
+    )
+    return AnthropicModelSettings(anthropic_effort=effort) if sent == effort else None
+
+
+def protocol_of(model: Model) -> str:
+    """Return the provider whose protocol a model is asked with."""
+    return "Anthropic" if isinstance(_innermost(model), AnthropicModel) else "OpenAI"
+
+
+def _innermost(model: Model) -> Model:
+    while isinstance(model, WrapperModel):
+        model = model.wrapped
+    return model
+
+
 def _described(model: Model, entry: ModelEntry) -> Model:
     if entry.context_window is None and entry.streams:
         return model
@@ -210,10 +246,8 @@ def searcher_for(settings: Settings) -> Model | None:
     name = settings.search_model
     if not name:
         return None
-    model = asked = model_for(name, settings)
-    while isinstance(asked, WrapperModel):
-        asked = asked.wrapped
-    if not isinstance(asked, AnthropicModel):
+    model = model_for(name, settings)
+    if not isinstance(_innermost(model), AnthropicModel):
         raise ModelNameError(
             f"The model {name} cannot search. Only the protocol of Anthropic can, and"
             " its entry names another one."

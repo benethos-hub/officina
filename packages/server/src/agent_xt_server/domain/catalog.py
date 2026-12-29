@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from agent_xt_common.descriptions.agent_types import (
     CHANGING_TOOLS,
     AgentType,
+    Effort,
     Place,
     Tool,
 )
@@ -42,6 +43,7 @@ class _TypeHead(BaseModel):
     name: str
     description: str
     model: str
+    effort: Effort | None = None
     tools: tuple[Tool, ...] = ()
     spawns: tuple[str, ...] = ()
     working_copy: Place = "none"

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from typing import Any
+from typing import Any, get_args
 from uuid import UUID, uuid4
 
 import pytest
@@ -25,12 +25,20 @@ from pydantic_ai.models.anthropic import (
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
 
-from agent_xt_agents.models import ModelNameError, marked, model_for, searcher_for
+from agent_xt_agents.models import (
+    ModelNameError,
+    marked,
+    model_for,
+    protocol_of,
+    searcher_for,
+    settings_for,
+)
 from agent_xt_agents.shared.caller import CALLER
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.signs import Signs, Watched
 from agent_xt_agents.web.search import search
+from agent_xt_common.descriptions.agent_types import Effort
 from agent_xt_common.messaging.signs import RequestSign
 
 PREFIX = "AGENT_XT_WORKER_"
@@ -335,6 +343,48 @@ async def test_the_real_name_sets_the_longest_answer(
     # The gateway knows the model under its own name.
     assert body["model"] == "small-model"
     assert body["max_tokens"] == 128_000
+
+
+@pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize("effort", get_args(Effort))
+@pytest.mark.parametrize(
+    "real", ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]
+)
+async def test_an_effort_adds_itself_to_a_request_and_nothing_else(
+    real: str, effort: Effort, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = model_for("one", _settings(monkeypatch, **CLAUDE | {"model": real}))
+    watched = _watched(marked(model, MARKS))
+    settings = settings_for(watched, effort)
+    assert settings is not None
+    with override_allow_model_requests(True):
+        await model_request(model, QUESTION)
+        await model_request(model, QUESTION, model_settings=settings)
+    [(_, _, without), (_, _, body)] = provider.requests
+    assert "thinking" not in without
+    assert body == without | {"output_config": {"effort": effort}}
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize(
+    ("entry", "effort", "protocol"),
+    [
+        ({"way": "gateway", "name": "m"}, "low", "OpenAI"),
+        ({"way": "direct", "name": "openai:m", "key": "k"}, "low", "OpenAI"),
+        # The provider refuses an effort for the first and this one for the second.
+        (CLAUDE | {"model": "claude-haiku-4-5"}, "low", "Anthropic"),
+        (CLAUDE | {"model": "claude-sonnet-4-6"}, "xhigh", "Anthropic"),
+    ],
+)
+def test_a_model_that_takes_no_effort_gets_none(
+    entry: dict[str, Any],
+    effort: Effort,
+    protocol: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
+    assert settings_for(model, effort) is None
+    assert protocol_of(model) == protocol
 
 
 async def _show_nothing(sign: RequestSign) -> None:

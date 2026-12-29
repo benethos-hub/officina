@@ -16,7 +16,9 @@ from pydantic_ai.messages import (
     ToolCallPart,
     ToolReturnPart,
 )
+from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
 
 from agent_xt_agents.agent import build_agent, first_prompt
 from agent_xt_agents.tools.calls import Tree
@@ -465,3 +467,36 @@ async def test_a_request_that_does_not_fit_is_not_sent(
     server = ConsoleServer(Done(text="Done."))
     assert await _coordinate(server, [call], tmp_path) == [f"failed: {said}"]
     assert server.asked == []
+
+
+def _with_effort(**fields: Any) -> Briefing:
+    briefing = _briefing(**fields)
+    kind = briefing.type.model_copy(update={"effort": "high"})
+    return briefing.model_copy(update={"type": kind})
+
+
+def test_the_effort_of_a_type_is_asked_of_a_model_that_takes_it() -> None:
+    provider = AnthropicProvider(api_key="a-key")
+    model = AnthropicModel("claude-haiku-5-5", provider=provider)
+    asked = build_agent(_with_effort(), model).model_settings
+    assert asked == {"anthropic_effort": "high"}
+    assert build_agent(_briefing(), model).model_settings is None
+
+
+async def test_an_agent_works_without_an_effort_that_its_model_does_not_take(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    settings = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        settings.append(info.model_settings)
+        return ModelResponse(parts=[TextPart("Done.")])
+
+    for step in (0, 2):
+        agent = build_agent(_with_effort(last_step=step), FunctionModel(answer))
+        assert (await agent.run("Go on.", deps=_around(tmp_path))).output == "Done."
+    assert settings == [None, None]
+    # The agent has its warning in its first turn.
+    [warning] = caplog.messages
+    for word in ("type reader", "effort high", "model small", "protocol of OpenAI"):
+        assert word in warning

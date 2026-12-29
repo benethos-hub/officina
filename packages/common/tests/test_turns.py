@@ -117,6 +117,7 @@ READER = AgentType(
     name="reader",
     description="Reads files.",
     model="small",
+    effort="low",
     tools=("read_file", "run_command"),
     spawns=(),
     working_copy="own",
@@ -365,9 +366,10 @@ def test_a_source_leads_nowhere_else(fields: dict[str, Any]) -> None:
 
 
 def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:
-    fields = READER.model_dump(exclude={"working_copy", "network", "checks"})
+    fields = READER.model_dump(exclude={"effort", "working_copy", "network", "checks"})
     kind = AgentType(**fields)
     assert (kind.working_copy, kind.network, kind.checks) == ("none", False, None)
+    assert kind.effort is None
 
 
 @pytest.mark.parametrize(

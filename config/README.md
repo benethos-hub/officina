@@ -19,11 +19,20 @@ The text holds the instructions of the agent.
 | `name` | the name of the type |
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
+| `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
 | `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, and those of the coordinator, which stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
 | `checks` | the name of the check for its commands |
+
+The effort covers the whole answer of a model, its thinking and its calls of tools
+included. It is no fixed limit. Without the field nothing is asked for, and the model
+works as its provider has set it. For Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6 that is
+the same as `medium`. With `low` a model can skip a search or a check in a long task.
+`xhigh` and `max` cost the most. Only a Claude model takes an effort, when the settings of the worker
+name the protocol of Anthropic for it. An agent with another model works without it, and
+the worker writes one warning into its log.
 
 The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one. The web interface names none.
@@ -48,8 +57,14 @@ spawned it, or a person for the first agent of a run.
 
 An agent whose type names others in `spawns` can hand them parts of its task. It
 waits until all of them have ended, and goes on with their results. When a new agent
-has to go on with files that another one changed, it names that one. The
-settings of the server limit how many agents a run has, how deep its tree
+has to go on with files that another one changed, it names that one. The agent it
+names has to be finished.
+
+Several agents can begin with the work of the same one. Each of them gets a working copy
+and a branch of its own. The branch of the run goes on with the one that ends first. The
+work of the others stays in their own branches. Nothing brings these branches together.
+
+The settings of the server limit how many agents a run has, how deep its tree
 becomes and how many requests to a model one turn makes. When an agent ends,
 every agent below it that still works or waits is stopped.
 

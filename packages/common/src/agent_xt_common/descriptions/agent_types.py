@@ -66,6 +66,9 @@ FOLDING_TOOLS: Final[frozenset[Tool]] = frozenset(
 # its own or in the one of its parent.
 Place = Literal["none", "own", "parent"]
 
+# How much work a model puts into an answer, its thinking included.
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
 
 class AgentType(Message):
     name: GivenId
@@ -73,6 +76,8 @@ class AgentType(Message):
     description: Annotated[BoundedText, Field(min_length=1)]
     # The logical name of its model.
     model: GivenId
+    # Without it the model works as its provider has set it.
+    effort: Effort | None = None
     tools: tuple[Tool, ...]
     # The names of the types that it may spawn.
     spawns: tuple[GivenId, ...]

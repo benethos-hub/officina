@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import logging
+
 from pydantic_ai import Agent, DeferredToolRequests, ToolOutput
 from pydantic_ai.models import Model
 from pydantic_ai.output import OutputSpec
+from pydantic_ai.settings import ModelSettings
 
+from agent_xt_agents.models import protocol_of, settings_for
 from agent_xt_agents.tools.ending import MAX_TRIES, end_fold, end_run
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
 from agent_xt_common.descriptions.agent_types import CHANGING_TOOLS, CONSOLE_TOOLS
 from agent_xt_common.messaging.console import ConsoleBriefing, Mode
 from agent_xt_common.messaging.turns import Briefing
+
+_log = logging.getLogger(__name__)
 
 # An agent ends a turn with its result or with calls that wait.
 Output = str | DeferredToolRequests
@@ -29,12 +35,32 @@ def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
         deps_type=Surroundings,
         output_type=_ends(briefing),
         instructions=_instructions(briefing),
+        model_settings=_settings(briefing, model),
     )
     for tool in tools_for(briefing):
         # Two calls of one answer must not change a file at the same time, and a
         # thread has to be open before it gets another task.
         agent.tool(sequential=tool.__name__ in _ONE_BY_ONE)(tool)
     return agent
+
+
+def _settings(briefing: Briefing, model: Model) -> ModelSettings | None:
+    """Return what the type sets for the requests to its model."""
+    kind = briefing.type
+    if kind.effort is None:
+        return None
+    settings = settings_for(model, kind.effort)
+    # Once for an agent, in its first turn.
+    if settings is None and briefing.last_step == 0:
+        _log.warning(
+            "The type %s names the effort %s. The model %s, asked with the protocol of"
+            " %s, does not take it. Its agent works without it.",
+            kind.name,
+            kind.effort,
+            kind.model,
+            protocol_of(model),
+        )
+    return settings
 
 
 def _ends(briefing: Briefing) -> list[OutputSpec[Output]]:
