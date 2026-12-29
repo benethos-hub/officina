@@ -58,9 +58,10 @@ against a real model was made on 2026-12-29.
 history of an agent that works for long is compacted.
 [docs/TENTH_SLICE.md](docs/TENTH_SLICE.md) proposes the roles of
 a change: an architect, an engineer that cuts work packages, and
-agents that build them. All six are proposals. A draft
-of the web interface is in the folder `docs/ui-draft`. It is one
-page with made-up data.
+agents that build them. All six are proposals. Drafts
+of the web interface are in the folder `docs/ui-draft`. Each is
+one page with made-up data. The page `sidebar.html` is the draft
+for the rework of the web interface.
 
 ## Golden rules
 

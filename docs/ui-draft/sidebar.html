@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-xt, draft of the bar at the side</title>
+<link rel="icon" href="../../assets/brand/icon.svg">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #12151b);
+  --panel: light-dark(#ffffff, #1a1e26);
+  --line: light-dark(#e3e6eb, #2a303b);
+  --text: light-dark(#1b1f27, #e7eaf0);
+  --soft: light-dark(#5c6675, #a3acba);
+  --faint: light-dark(#6b7482, #8a94a3);
+  --accent: light-dark(#0e7490, #67c3d6);
+  --accent-soft: light-dark(#e0f4f8, #12333f);
+  --on-accent: light-dark(#ffffff, #06202b);
+  --hover: light-dark(#f0f2f6, #212631);
+  --ok: light-dark(#1f7a45, #57c886);
+  --ok-soft: light-dark(#e2f4ea, #173326);
+  --bad: light-dark(#c9302c, #f0807a);
+  --bad-soft: light-dark(#fbe6e5, #3a1c1b);
+  --wait: light-dark(#9a5b00, #f0b458);
+  --wait-soft: light-dark(#fdf0d9, #3a2c12);
+  --run: light-dark(#2563c9, #7fb0ff);
+  --run-soft: light-dark(#e3eefc, #172a45);
+  --shadow: 0 1px 2px light-dark(rgb(20 28 45 / 8%), rgb(0 0 0 / 40%));
+  --side: 264px;
+}
+:root[data-colours="light"] { color-scheme: light; }
+:root[data-colours="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--bg); color: var(--text);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body.narrow { --side: 60px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 20px; }
+h2 { font-size: 14px; }
+button, textarea { color: var(--text); font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+svg.i { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The bar of the draft. It is no part of the interface. */
+.draft { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; gap: 6px 18px;
+  padding: 6px 16px; background: var(--wait-soft); color: var(--wait); font-size: 12.5px; }
+.draft b { font-weight: 600; }
+.draft .tab { margin-right: auto; }
+.draft code { padding: 0 6px; border-radius: 5px; background: var(--panel); font: inherit; }
+.draft span { display: flex; align-items: center; gap: 4px; }
+.draft button { padding: 1px 9px; border: 1px solid currentColor; border-radius: 20px;
+  background: transparent; color: inherit; }
+.draft button[aria-pressed="true"] { background: var(--wait); color: var(--panel); }
+
+/* The bar at the side */
+.side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line);
+  background: var(--panel); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 14px 12px 10px 16px;
+  font-size: 16px; font-weight: 650; }
+.brand a { display: flex; }
+.brand img { width: 28px; height: 29px; }
+.brand .grow { flex: 1; }
+.plain { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0;
+  border-radius: 7px; background: transparent; color: var(--faint); }
+.plain:hover { background: var(--hover); color: var(--text); }
+.nav { flex: 1; padding: 4px 10px 12px; overflow: auto; }
+.nav h3 { display: flex; align-items: center; margin: 18px 0 4px 8px; color: var(--faint);
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.nav h3.first { margin-top: 4px; }
+.nav > hr { margin: 12px 4px 0; border: 0; border-top: 1px solid var(--line); }
+.nav > hr + h3 { margin-top: 10px; }
+body.narrow .nav > hr { margin: 8px 4px; }
+.nav h3 .plain { width: 24px; height: 24px; margin-left: auto; }
+.item { position: relative; display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--soft);
+  text-align: left; }
+.item:hover { background: var(--hover); color: var(--text); }
+.item[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.item[aria-current]::before { position: absolute; top: 7px; bottom: 7px; left: -10px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent); content: ""; }
+.item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item.within { color: var(--text); font-weight: 600; }
+.sub { padding-left: 33px; font-size: 13px; }
+.whennarrow { display: none; }
+body.narrow .whennarrow { display: flex; }
+.count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--hover);
+  color: var(--soft); font-size: 11px; font-weight: 600; text-align: center; }
+.count.wait { background: var(--wait); color: var(--panel); }
+.count.run { background: var(--run-soft); color: var(--run); }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.dot.wait { background: var(--wait); }
+.dot.run { background: var(--run); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.twist { transition: transform .12s; }
+.item[aria-expanded="true"] > .twist { transform: rotate(90deg); }
+[aria-expanded="false"] + .group { display: none; }
+.of { color: var(--faint); font-size: 11.5px; font-weight: 400; }
+.more { color: var(--faint); font-size: 12.5px; }
+.tag { padding: 0 5px; border: 1px dashed var(--line); border-radius: 5px; color: var(--faint);
+  font-size: 10.5px; font-weight: 400; }
+.state { display: flex; align-items: center; gap: 7px; padding: 0 8px 8px 18px; color: var(--faint);
+  font-size: 12px; }
+.state .dot { background: var(--ok); }
+
+/* The search over everything */
+.search { display: flex; align-items: center; gap: 9px; margin: 0 10px 8px; padding: 6px 9px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--faint); text-align: left; }
+.search:hover { color: var(--text); }
+.search .label { flex: 1; }
+kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; color: var(--faint);
+  font: 11px system-ui, sans-serif; }
+body.narrow .search { justify-content: center; margin: 0 8px 4px; padding: 9px 0; border: 0; background: transparent; }
+body.narrow .search kbd { display: none; }
+.veil { position: fixed; z-index: 5; inset: 0; display: grid; align-items: start; justify-items: center;
+  padding-top: 12vh; background: rgb(10 15 25 / 45%); }
+.palette { width: min(580px, 92vw); padding: 8px; }
+.palette .field { width: 100%; padding: 9px 11px; font-size: 15px; }
+.palette .results { max-height: 52vh; margin-top: 4px; overflow: auto; }
+.palette h3 { margin: 10px 9px 2px; color: var(--faint); font-size: 11px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; }
+.palette .line { padding: 7px 9px; border: 0; border-radius: 7px; }
+.palette .hint { margin: 8px 9px 4px; }
+
+/* The choice of a project */
+.switch { position: relative; margin: 2px 0 4px; }
+.switch > button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--panel); text-align: left; }
+.switch > button:hover { background: var(--hover); }
+.switch > button .label { flex: 1; min-width: 0; font-weight: 600; }
+.switch > button small { display: block; color: var(--faint); font-weight: 400; }
+.letter { display: grid; flex: none; place-items: center; width: 26px; height: 26px;
+  border-radius: 7px; background: var(--accent); color: var(--on-accent); font-size: 13px;
+  font-weight: 700; }
+.menu { position: absolute; z-index: 2; top: calc(100% + 4px); right: 0; left: 0; padding: 5px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--panel);
+  box-shadow: 0 8px 24px light-dark(rgb(20 28 45 / 16%), rgb(0 0 0 / 55%)); }
+.switch > [aria-expanded="false"] + .menu { display: none; }
+.menu { overflow: auto; }
+.menu .item[aria-current]::before { display: none; }
+.menu hr { margin: 5px 0; border: 0; border-top: 1px solid var(--line); }
+/* The account at the foot of the bar. Its menu opens upwards. */
+.account { margin: 0; padding: 8px 10px; border-top: 1px solid var(--line); }
+.account > button { border-color: transparent; }
+.account .menu { top: auto; right: 10px; bottom: calc(100% - 4px); left: 10px; }
+.letter.round { border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.signed { padding: 5px 8px 7px; color: var(--faint); font-size: 12.5px; }
+.signed b { color: var(--text); }
+
+/* The bar when it is narrow: signs alone */
+body.narrow .side .label, body.narrow .side h3, body.narrow .side .sub, body.narrow .side .more,
+body.narrow .side .twist, body.narrow .side .state span:not(.dot), body.narrow .brand b,
+body.narrow .brand .grow, body.narrow .side .tag, body.narrow .switch small,
+body.narrow .group .item { display: none; }
+body.narrow .brand { flex-direction: column; padding: 14px 0 6px; }
+body.narrow .nav { padding: 4px 8px; }
+body.narrow .item, body.narrow .switch > button { justify-content: center; padding: 9px 0; }
+body.narrow .switch > button { border: 0; }
+body.narrow .item .count { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 4px; }
+body.narrow .item[aria-current]::before { left: -8px; }
+body.narrow .state { justify-content: center; padding: 0 0 8px; }
+body.narrow .account { padding: 6px 8px; }
+body.narrow .menu { right: auto; left: 8px; width: 230px; }
+body.narrow .menu .item { justify-content: flex-start; padding: 6px 8px; }
+body.narrow .side .menu .label, body.narrow .side .menu .tag { display: block; }
+
+/* The page: a head that stays, a part that scrolls, a field that stays */
+main { display: flex; flex-direction: column; min-height: 0; }
+.top { padding: 14px 28px 0; border-bottom: 1px solid var(--line); background: var(--panel); }
+.path { color: var(--faint); font-size: 12.5px; }
+.path a { color: var(--accent); }
+.path a:hover { text-decoration: underline; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 2px; }
+.head h1 { margin-right: auto; }
+.tabs { display: flex; gap: 4px; margin-top: 10px; }
+.tabs a { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-bottom: 2px solid transparent;
+  color: var(--soft); }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 20px;
+  font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; content: ""; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.wait { background: var(--wait-soft); color: var(--wait); }
+.chip.run { background: var(--run-soft); color: var(--run); }
+.chip.idle { background: var(--hover); color: var(--soft); }
+.body { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 300px; min-height: 0; }
+.talk { display: flex; flex-direction: column; min-height: 0; }
+.scroll { flex: 1; padding: 18px 28px; overflow: auto; }
+.scroll > * { max-width: 780px; margin: 0 auto 12px; }
+.card { border: 1px solid var(--line); border-radius: 11px; background: var(--panel);
+  box-shadow: var(--shadow); }
+.pad { padding: 12px 16px; }
+.mine { width: fit-content; max-width: 78%; margin-right: max(0px, calc(50% - 390px)) !important;
+  margin-left: auto !important; padding: 9px 14px; border-radius: 11px 11px 3px;
+  background: var(--accent-soft); }
+.mine small, .said small { display: block; color: var(--faint); }
+.said p { margin-bottom: 6px; }
+.act { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--line);
+  color: var(--soft); font-size: 13px; }
+.link { color: var(--accent); font-weight: 600; }
+.link:hover { text-decoration: underline; }
+.ask { border-color: var(--wait); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn { padding: 6px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.btn:hover { background: var(--hover); }
+.btn.main { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.write { padding: 10px 28px 16px; }
+.write .card { display: flex; align-items: flex-end; gap: 8px; max-width: 780px; margin: 0 auto;
+  padding: 8px 8px 8px 10px; }
+.write textarea { flex: 1; min-height: 44px; padding: 5px 0; border: 0; outline: 0; background: transparent;
+  resize: none; }
+.write .plain { border: 1px solid var(--line); }
+.hint { max-width: 780px; margin: 5px auto 0; color: var(--faint); font-size: 12px; }
+.beside { padding: 18px 20px 18px 0; overflow: auto; }
+.beside h2 { margin-bottom: 4px; }
+.beside h3 { margin: 12px 0 4px; color: var(--faint); font-size: 11px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; }
+.row { display: flex; align-items: center; gap: 8px; margin: 0 -8px; padding: 5px 8px; border-radius: 7px;
+  font-size: 13px; }
+.row:hover { background: var(--hover); }
+.row span:first-child { flex: 1; min-width: 0; }
+.page { display: none; flex: 1; flex-direction: column; min-height: 0; }
+main[data-page="console"] [data-is="console"], main[data-page="overview"] [data-is="overview"],
+main[data-page="chat"] [data-is="chat"], main[data-page="other"] [data-is="other"] { display: flex; }
+.page > .talk { flex: 1; }
+.other { align-items: center; justify-content: center; color: var(--faint); }
+
+/* The overview: what needs a person, then every project with its state */
+.top.flat { padding-bottom: 14px; }
+.wide { flex: 1; padding: 20px 28px 28px; overflow: auto; }
+.wide > section { max-width: 1040px; margin: 0 auto 26px; }
+.wide h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.wide .card + .card { margin-top: 10px; }
+.from { margin-bottom: 4px; color: var(--faint); font-size: 12.5px; }
+.field { flex: 1; min-width: 180px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); color: var(--text); font: inherit; }
+.sechead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 9px; }
+.sechead h2 { margin: 0 auto 0 0; }
+.field.small { flex: none; width: 190px; min-width: 0; padding: 3px 9px; font-size: 13px; }
+.pill { padding: 3px 11px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel);
+  color: var(--soft); font-size: 12.5px; }
+.pill:hover { background: var(--hover); }
+.pill[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--panel); }
+.menu .field { width: 100%; margin-bottom: 5px; }
+[hidden] { display: none !important; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.tile { display: block; margin: 0 !important; }
+.tile:hover { border-color: var(--accent); }
+.tile[data-state="archived"] { background: transparent; box-shadow: none; }
+.tile div { display: flex; align-items: center; gap: 8px; }
+.tile h3 { margin-right: auto; font-size: 14.5px; }
+.tile p { margin: 4px 0 8px; color: var(--soft); font-size: 13px; }
+.tile small, .line small { color: var(--faint); font-size: 12.5px; }
+.line { display: flex; align-items: center; gap: 10px; padding: 9px 16px; }
+.line:not([hidden]) ~ .line { border-top: 1px solid var(--line); }
+.line.more { justify-content: center; color: var(--accent); font-size: 13px; }
+.line.more span:first-of-type { flex: none; }
+.line .about { display: block; }
+.line:hover { background: var(--hover); }
+.line span:first-of-type { flex: 1; min-width: 0; }
+@media (width < 1000px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .beside { display: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-inbox" viewBox="0 0 16 16"><path d="M2.5 9.5 4.5 3.5h7l2 6v3h-11zM2.5 9.5h3l.8 1.5h3.4l.8-1.5h3"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4h4l1.5 1.5H14v7H2z"/></symbol>
+  <symbol id="i-console" viewBox="0 0 16 16"><path d="M2 3.5h12v9H2zM5 6.5 7 8 5 9.5M8.5 9.5H11"/></symbol>
+  <symbol id="i-threads" viewBox="0 0 16 16"><path d="M6 4.5h7.5M6 8h7.5M6 11.5h7.5M2.8 4.5h.01M2.8 8h.01M2.8 11.5h.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 16 16"><path d="M2 5h6.5M12.5 5H14M2 11h1.5M7.5 11H14"/><circle cx="10.5" cy="5" r="1.8"/><circle cx="5.5" cy="11" r="1.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 16 16"><path d="m5 6 3-3 3 3M5 10l3 3 3-3"/></symbol>
+  <symbol id="i-run" viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2.5 3.5h11v7.5H8l-3 2.5v-2.5H2.5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7.5 8 3l5.5 4.5V13h-4V9.5h-3V13h-4z"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 16 16"><path d="M2 3.5h12v9H2zM6 3.5v9"/></symbol>
+  <symbol id="i-colours" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3 5.5 5.5 0 1 0 13 9.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4"/><path d="m10 10 3.5 3.5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 16 16"><path d="M6.5 3H3v10h3.5M10 5l3 3-3 3M13 8H6.5"/></symbol>
+  <symbol id="i-person" viewBox="0 0 16 16"><circle cx="8" cy="5.8" r="2.6"/><path d="M3 13.2c.8-2.4 2.6-3.4 5-3.4s4.2 1 5 3.4"/></symbol>
+</svg>
+
+<div class="draft">
+  <b>Draft with made-up data. Nothing on this page is connected to a server.</b>
+  <span class="tab">The tab of the browser reads <code id="tab"></code></span>
+  <span>Bar <button type="button" data-flip="narrow">narrow</button></span>
+  <span>Colours <button type="button" data-flip="dark">dark</button></span>
+</div>
+
+<!-- The bar belongs to one project. A choice at the top changes the project. -->
+<aside class="side">
+  <div class="brand"><a href="#" data-go="overview" title="Overview"><img src="../../assets/brand/icon.svg" alt=""></a><b>agent-xt</b><span class="grow"></span>
+    <button class="plain" type="button" data-flip="narrow" title="Make the bar narrow or wide"><svg class="i"><use href="#i-bar"/></svg></button></div>
+  <button class="search" type="button" data-open="search" title="Search"><svg class="i"><use href="#i-search"/></svg><span class="label">Search</span><kbd>Ctrl K</kbd></button>
+  <nav class="nav" aria-label="Pages">
+    <h3 class="first">All projects</h3>
+    <a class="item" href="#" data-go="overview" title="Overview"><svg class="i"><use href="#i-home"/></svg><span class="label">Overview</span></a>
+    <a class="item" href="#" data-go="other" title="Waiting for you, in all projects"><svg class="i"><use href="#i-inbox"/></svg><span class="label">Waiting for you</span><span class="count wait">2</span></a>
+    <a class="item" href="#" data-go="other" title="Working now"><svg class="i"><use href="#i-pulse"/></svg><span class="label">Working now</span><span class="count run">3</span></a>
+
+    <hr>
+    <h3>Project</h3>
+    <div class="switch">
+      <button type="button" aria-expanded="false" title="Change the project"><span class="letter">P</span>
+        <span class="label">parking-fees<small>1 waits for you, 2 work</small></span><svg class="i twist"><use href="#i-updown"/></svg></button>
+      <div class="menu">
+        <input class="field" id="pick" type="search" aria-label="Find a project" placeholder="Find a project">
+        <a class="item one" href="#" aria-current="true"><span class="label">parking-fees</span><span class="dot wait"></span></a>
+        <a class="item one" href="#"><span class="label">invoice-export</span><span class="dot wait"></span></a>
+        <a class="item one" href="#"><span class="label">webapp</span></a>
+        <a class="item one" href="#"><span class="label">console-trial</span></a>
+        <a class="item one" href="#"><span class="label">protocol-trial</span></a>
+        <a class="item one" href="#"><span class="label">summary-trial</span></a>
+        <hr>
+        <a class="item" href="#" data-go="overview"><svg class="i"><use href="#i-folder"/></svg><span class="label">All projects</span></a>
+        <a class="item" href="#"><svg class="i"><use href="#i-plus"/></svg><span class="label">New project</span></a>
+      </div>
+    </div>
+    <a class="item" href="#" data-go="console" aria-current="page" title="Console"><svg class="i"><use href="#i-console"/></svg><span class="label">Console</span></a>
+    <a class="item" href="#" data-go="other" title="Threads"><svg class="i"><use href="#i-threads"/></svg><span class="label">Threads</span><span class="count">4</span></a>
+    <a class="item" href="#" data-go="other" title="Settings of the project"><svg class="i"><use href="#i-settings"/></svg><span class="label">Settings</span></a>
+
+    <hr>
+    <h3>Chats <button class="plain" type="button" data-go="chat" title="New chat"><svg class="i"><use href="#i-plus"/></svg></button></h3>
+    <a class="item whennarrow" href="#" data-go="chat" title="Chats"><svg class="i"><use href="#i-chat"/></svg></a>
+    <a class="item sub" href="#" data-go="chat"><span class="label">Which libraries write a table file?</span></a>
+    <a class="item sub" href="#" data-go="other"><span class="label">Wording of a reminder for an open invoice</span></a>
+    <a class="item sub" href="#" data-go="other"><span class="label">What a tab-separated file is</span></a>
+    <a class="item sub more" href="#" data-go="other">All chats</a>
+  </nav>
+  <div class="state" title="The page hears from the server"><span class="dot"></span><span>Connected to the server</span></div>
+  <!-- The account. The page shows it now. Signing in comes in a later step. -->
+  <div class="switch account">
+    <button type="button" aria-expanded="false" title="Account of Robin"><span class="letter round">R</span>
+      <span class="label">Robin<small>admin</small></span><svg class="i twist"><use href="#i-updown"/></svg></button>
+    <div class="menu">
+      <p class="signed">Signed in as <b>Robin</b></p>
+      <a class="item" href="#"><svg class="i"><use href="#i-person"/></svg><span class="label">Your profile</span><span class="tag">later step</span></a>
+      <a class="item" href="#" data-go="other"><svg class="i"><use href="#i-settings"/></svg><span class="label">Settings</span></a>
+      <button class="item" type="button" data-flip="dark"><svg class="i"><use href="#i-colours"/></svg><span class="label">Light or dark</span></button>
+      <hr>
+      <a class="item" href="#"><svg class="i"><use href="#i-out"/></svg><span class="label">Sign out</span><span class="tag">later step</span></a>
+    </div>
+  </div>
+</aside>
+
+<main data-page="overview">
+<div class="page" data-is="console">
+  <div class="top">
+    <div class="path"><a href="#" data-go="overview">Overview</a> / parking-fees</div>
+    <div class="head"><h1>parking-fees</h1><span class="chip run">2 threads working</span></div>
+    <div class="tabs">
+      <a href="#" aria-current="page"><svg class="i"><use href="#i-console"/></svg>Console</a>
+      <a href="#"><svg class="i"><use href="#i-threads"/></svg>Threads <span class="count">4</span></a>
+      <a href="#"><svg class="i"><use href="#i-settings"/></svg>Settings</a>
+    </div>
+  </div>
+  <div class="body">
+    <div class="talk">
+      <div class="scroll">
+        <div class="mine"><small>You, 09:58</small>We need weekend rates and a monthly report of
+          the takings. The report goes to the accountant as a table.</div>
+        <div class="card pad said"><small>Coordinator, 09:58</small>
+          <p>These are two aims that do not depend on each other. I split them into two threads
+            and let them work side by side.</p>
+          <div class="act"><span class="chip run">opened</span><a class="link" href="#">Weekend rates</a> with 3 tasks in line</div>
+          <div class="act"><span class="chip run">opened</span><a class="link" href="#">Monthly report</a> with 1 task</div>
+        </div>
+        <div class="mine"><small>You, 10:01</small>The flat rate is 6 euros, not 5.</div>
+        <div class="card pad said"><small>Coordinator, 10:01</small>
+          <p>The first run of Weekend rates is still working. I passed this on to it.</p>
+          <div class="act"><span class="chip idle">message</span> to the engineer of <a class="link" href="#">Weekend rates, run 1</a></div>
+        </div>
+        <div class="card pad said ask"><small>Coordinator, 10:14</small>
+          <p><b>Please confirm.</b> The thread Receipt for a parking ticket has ended. I checked its
+            result against the README. The function exists, the example matches the tests and all
+            6 tests pass.</p>
+          <div class="bar"><button class="btn main" type="button">Confirm the result</button>
+            <button class="btn" type="button">Look at the thread</button>
+            <button class="btn" type="button">Send back</button></div>
+        </div>
+      </div>
+      <div class="write">
+        <div class="card">
+          <button class="plain" type="button" title="Add a file, a later step"><svg class="i"><use href="#i-plus"/></svg></button>
+          <textarea rows="2" aria-label="To the coordinator" placeholder="Tell the coordinator what the project needs next."></textarea>
+          <button class="btn main" type="button">Send</button>
+        </div>
+        <p class="hint">Enter sends. Shift and Enter begin a new line.</p>
+      </div>
+    </div>
+    <div class="beside">
+      <h2>Threads at work</h2>
+      <h3>Waiting for you</h3>
+      <a class="row" href="#"><span>Receipt for a parking ticket</span><span class="chip wait">confirm</span></a>
+      <h3>Working</h3>
+      <a class="row" href="#"><span>Weekend rates</span><span class="chip run">running</span></a>
+      <a class="row" href="#"><span>Monthly report</span><span class="chip run">running</span></a>
+      <h3>Open</h3>
+      <a class="row" href="#"><span>Rounding of minutes</span><span class="chip bad">held</span></a>
+      <p class="hint" style="margin-top:12px"><a class="link" href="#">All threads</a>, 5 are closed</p>
+    </div>
+  </div>
+</div>
+
+<div class="page" data-is="overview">
+  <div class="top flat">
+    <div class="head"><h1>Overview</h1>
+      <button class="btn" type="button">New project</button>
+      <button class="btn main" type="button" data-go="chat">New chat</button></div>
+  </div>
+  <div class="wide">
+    <section aria-label="Waiting for you">
+      <h2>Waiting for you <span class="count wait">2</span></h2>
+      <div class="card pad ask">
+        <p class="from"><a class="link" href="#" data-go="console">parking-fees</a>, the coordinator asks, 10:14</p>
+        <p><b>Please confirm.</b> The thread Receipt for a parking ticket has ended. The function
+          exists, the example matches the tests and all 6 tests pass.</p>
+        <div class="bar"><button class="btn main" type="button">Confirm the result</button>
+          <button class="btn" type="button">Look at the thread</button>
+          <button class="btn" type="button">Send back</button></div>
+      </div>
+      <div class="card pad ask">
+        <p class="from"><a class="link" href="#" data-go="other">invoice-export</a>, the engineer of Export as CSV asks, 10:09</p>
+        <p>The accountant opens the file in a table program. Which sign divides the columns, a comma
+          or a tab?</p>
+        <div class="bar"><input class="field" aria-label="Your answer" placeholder="Your answer">
+          <button class="btn main" type="button">Send the answer</button></div>
+      </div>
+    </section>
+    <section aria-label="Projects">
+      <div class="sechead"><h2>Projects</h2>
+        <input class="field small" id="find" type="search" aria-label="Find a project" placeholder="Find a project">
+        <button class="pill" type="button" data-state="all" aria-pressed="true">All 6</button>
+        <button class="pill" type="button" data-state="needs" aria-pressed="false">Needs you 2</button>
+        <button class="pill" type="button" data-state="working" aria-pressed="false">Working 1</button>
+        <button class="pill" type="button" data-state="rest" aria-pressed="false">At rest 4</button>
+        <button class="pill" type="button" data-state="archived" aria-pressed="false">Archived 1</button></div>
+      <p class="from" id="none" hidden>No project fits.</p>
+      <div class="tiles">
+        <a class="card pad tile" data-state="needs working" href="#" data-go="console"><div><h3>parking-fees</h3><span class="chip wait">needs you</span></div>
+          <p>Fees of a car park, with receipts and reports.</p><small>2 threads work, 1 waits for you</small></a>
+        <a class="card pad tile" data-state="needs" href="#" data-go="other"><div><h3>invoice-export</h3><span class="chip wait">needs you</span></div>
+          <p>Invoices as files for the accountant.</p><small>1 thread asks a question</small></a>
+        <a class="card pad tile" data-state="rest" href="#" data-go="other"><div><h3>webapp</h3><span class="chip idle">at rest</span></div>
+          <p>The page for customers of the car park.</p><small>Last work yesterday, 17:40</small></a>
+        <a class="card pad tile" data-state="rest" href="#" data-go="other"><div><h3>console-trial</h3><span class="chip idle">at rest</span></div>
+          <p>A trial of the console.</p><small>Last work on 27 December</small></a>
+        <a class="card pad tile" data-state="rest" href="#" data-go="other"><div><h3>protocol-trial</h3><span class="chip idle">at rest</span></div>
+          <p>A trial of a second protocol.</p><small>Last work on 27 December</small></a>
+        <a class="card pad tile" data-state="rest" href="#" data-go="other"><div><h3>summary-trial</h3><span class="chip idle">at rest</span></div>
+          <p>A trial of summaries.</p><small>Last work on 26 December</small></a>
+        <a class="card pad tile" data-state="archived" href="#" data-go="other" hidden><div><h3>test</h3><span class="chip idle">archived</span></div>
+          <p>The first trial of projects.</p><small>In the archive since 28 December</small></a>
+      </div>
+    </section>
+    <section aria-label="Recent chats">
+      <div class="sechead"><h2>Recent chats</h2>
+        <input class="field small" id="findchat" type="search" aria-label="Find a chat" placeholder="Find a chat">
+        <button class="pill" type="button" data-when="all" aria-pressed="true">All 6</button>
+        <button class="pill" type="button" data-when="today" aria-pressed="false">Today 2</button>
+        <button class="pill" type="button" data-when="week" aria-pressed="false">Last 7 days 5</button>
+        <button class="pill" type="button" data-when="older" aria-pressed="false">Older 1</button></div>
+      <p class="from" id="nochat" hidden>No chat fits.</p>
+      <div class="card" id="chats">
+        <a class="line" data-when="today week" href="#" data-go="chat"><span>Which libraries write a table file?</span><small>today, 09:12</small></a>
+        <a class="line" data-when="today week" href="#" data-go="other"><span>Names for a function that rounds minutes</span><small>today, 08:40</small></a>
+        <a class="line" data-when="week" href="#" data-go="other"><span>Wording of a reminder for an open invoice</span><small>yesterday</small></a>
+        <a class="line" data-when="week" href="#" data-go="other"><span>What a tab-separated file is</span><small>26 December</small></a>
+        <a class="line" data-when="week" href="#" data-go="other"><span>How a car park counts a started hour</span><small>24 December</small></a>
+        <a class="line" data-when="older" href="#" data-go="other"><span>Formats of a date in an invoice</span><small>12 December</small></a>
+        <a class="line more" href="#" data-go="other"><span>Show older chats</span></a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="page" data-is="chat">
+  <div class="top flat">
+    <div class="path"><a href="#" data-go="overview">Overview</a> / Chats</div>
+    <div class="head"><h1>Which libraries write a table file?</h1>
+      <button class="btn" type="button">Make a project of it <span class="tag">open point</span></button></div>
+  </div>
+  <div class="talk">
+    <div class="scroll">
+      <div class="mine"><small>You, 09:12</small>Which libraries for Python write a table file that
+        a table program opens?</div>
+      <div class="card pad said"><small>Agent, 09:12</small>
+        <p>Two are common. The library openpyxl writes files in the format of Excel. The module
+          csv of Python writes plain text that every table program opens.</p>
+        <p>For the accountant the first one fits better. It keeps numbers as numbers.</p>
+      </div>
+    </div>
+    <div class="write">
+      <div class="card">
+        <button class="plain" type="button" title="Add a file, a later step"><svg class="i"><use href="#i-plus"/></svg></button>
+        <textarea rows="2" aria-label="Your message" placeholder="Ask something, or say what you need."></textarea>
+        <button class="btn main" type="button">Send</button>
+      </div>
+      <p class="hint">Enter sends. Shift and Enter begin a new line.</p>
+    </div>
+  </div>
+</div>
+
+<div class="page other" data-is="other"><p>This page is not part of the draft.</p></div>
+</main>
+
+<!-- One search over projects, threads and chats. It opens from the bar and with Ctrl and K. -->
+<div class="veil" hidden>
+  <div class="card palette" role="dialog" aria-label="Search">
+    <input class="field" id="ask" type="search" aria-label="Search" placeholder="Find a project, a thread or a chat, try accountant">
+    <div class="results">
+      <h3>Projects</h3>
+      <a class="line" href="#" data-go="console"><svg class="i"><use href="#i-folder"/></svg><span>parking-fees<small class="about">Fees of a car park, with receipts and reports.</small></span><span class="chip wait">needs you</span></a>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-folder"/></svg><span>invoice-export<small class="about">Invoices as files for the accountant.</small></span><span class="chip wait">needs you</span></a>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-folder"/></svg><span>webapp<small class="about">The page for customers of the car park.</small></span></a>
+      <h3>Threads</h3>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-threads"/></svg><span>Weekend rates</span><small>parking-fees</small></a>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-threads"/></svg><span>Monthly report</span><small>parking-fees</small></a>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-threads"/></svg><span>Receipt for a parking ticket</span><small>parking-fees</small></a>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-threads"/></svg><span>Export as CSV</span><small>invoice-export</small></a>
+      <h3>Chats</h3>
+      <a class="line" href="#" data-go="chat"><svg class="i"><use href="#i-chat"/></svg><span>Which libraries write a table file?</span><small>today</small></a>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-chat"/></svg><span>Wording of a reminder for an open invoice</span><small>yesterday</small></a>
+      <a class="line" href="#" data-go="other"><svg class="i"><use href="#i-chat"/></svg><span>What a tab-separated file is</span><small>26 December</small></a>
+      <p class="from" id="nothing" hidden style="margin:10px 9px">Nothing fits.</p>
+    </div>
+    <p class="hint">The search finds titles and descriptions. It does not read tasks or what an agent wrote.</p>
+  </div>
+</div>
+
+<script>
+const page = document.documentElement;
+const main = document.querySelector("main");
+// What the tab of the browser reads: what waits first, then the project.
+const TITLES = {
+  overview: "(2) agent-xt",
+  console: "(1) parking-fees - agent-xt",
+  chat: "Which libraries write a table file? - agent-xt",
+  other: "agent-xt",
+};
+const flips = {
+  narrow: () => {
+    closeMenus();
+    document.body.classList.toggle("narrow");
+  },
+  dark: () => {
+    page.dataset.colours = isDark() ? "light" : "dark";
+  },
+};
+
+/** The choice of a person counts more than the system. */
+function isDark() {
+  if (page.dataset.colours) return page.dataset.colours === "dark";
+  return matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+/**
+ * Put the menu of the projects beside its button.
+ *
+ * The list of the bar scrolls and would cut the menu off. So the menu takes its place
+ * from the window: below the button, and beside it when the bar is narrow.
+ */
+function place(button) {
+  const menu = button.nextElementSibling;
+  if (!menu?.classList.contains("menu") || button.closest(".account")) return;
+  const at = button.getBoundingClientRect();
+  const narrow = document.body.classList.contains("narrow");
+  const top = narrow ? at.top : at.bottom + 4;
+  Object.assign(menu.style, {
+    position: "fixed",
+    top: `${top}px`,
+    left: `${narrow ? button.closest(".side").getBoundingClientRect().right + 4 : at.left}px`,
+    width: narrow ? "250px" : `${at.width}px`,
+    maxHeight: `calc(100vh - ${top}px - 12px)`,
+  });
+}
+
+function closeMenus() {
+  for (const open of document.querySelectorAll(".switch > [aria-expanded='true']")) {
+    open.setAttribute("aria-expanded", "false");
+  }
+}
+
+/** Show a page and mark its entry in the bar. */
+function go(name, from) {
+  main.dataset.page = name;
+  for (const one of document.querySelectorAll(".side [aria-current='page']")) one.removeAttribute("aria-current");
+  const entries = name === "other" ? [from] : document.querySelectorAll(`.nav > .item[data-go="${name}"]`);
+  for (const one of entries) if (one?.parentElement.classList.contains("nav")) one.setAttribute("aria-current", "page");
+}
+
+function show() {
+  document.title = TITLES[main.dataset.page];
+  document.querySelector("#tab").textContent = document.title;
+  for (const button of document.querySelectorAll(".draft [data-flip]")) {
+    const on = button.dataset.flip === "dark"
+      ? isDark()
+      : document.body.classList.contains(button.dataset.flip);
+    button.setAttribute("aria-pressed", on);
+  }
+}
+
+document.addEventListener("click", (clicked) => {
+  const flip = clicked.target.closest("[data-flip]");
+  const fold = clicked.target.closest("[aria-expanded]");
+  const to = clicked.target.closest("[data-go]");
+  if (clicked.target.closest("a[href='#']")) clicked.preventDefault();
+  // A menu closes on a click elsewhere.
+  for (const open of document.querySelectorAll(".switch > [aria-expanded='true']")) {
+    if (open !== fold && !clicked.target.closest("input")) open.setAttribute("aria-expanded", "false");
+  }
+  if (flip) flips[flip.dataset.flip]();
+  if (fold) {
+    fold.setAttribute("aria-expanded", fold.getAttribute("aria-expanded") !== "true");
+    place(fold);
+  }
+  if (to) go(to.dataset.go, to);
+  if (clicked.target.closest("[data-open]")) search(true);
+  else if (clicked.target === veil || veil.contains(to)) search(false);
+  const pill = clicked.target.closest(".pill");
+  if (pill) {
+    // A row of filters belongs to the list below it.
+    for (const one of pill.parentElement.querySelectorAll(".pill")) one.setAttribute("aria-pressed", one === pill);
+    sift();
+    siftChats();
+  }
+  show();
+});
+
+/** Show the projects that fit the words and the state that is picked. */
+function sift() {
+  const words = document.querySelector("#find").value.trim().toLowerCase();
+  const state = document.querySelector(".pill[data-state][aria-pressed='true']").dataset.state;
+  let shown = 0;
+  for (const tile of document.querySelectorAll(".tile")) {
+    const states = tile.dataset.state.split(" ");
+    // A project in the archive shows under its own filter alone.
+    const fits = tile.textContent.toLowerCase().includes(words) &&
+      (state === "all" ? !states.includes("archived") : states.includes(state));
+    tile.hidden = !fits;
+    if (fits) shown += 1;
+  }
+  document.querySelector("#none").hidden = shown > 0;
+}
+
+/** Show the chats that fit the words and the time that is picked. */
+function siftChats() {
+  const words = document.querySelector("#findchat").value.trim().toLowerCase();
+  const when = document.querySelector(".pill[data-when][aria-pressed='true']").dataset.when;
+  let shown = 0;
+  for (const line of document.querySelectorAll("#chats .line[data-when]")) {
+    const fits = line.firstElementChild.textContent.toLowerCase().includes(words) &&
+      (when === "all" || line.dataset.when.split(" ").includes(when));
+    line.hidden = !fits;
+    if (fits) shown += 1;
+  }
+  document.querySelector("#nochat").hidden = shown > 0;
+  document.querySelector("#chats").hidden = shown === 0;
+  // Older chats exist only where no words and no time narrow the list.
+  document.querySelector("#chats .more").hidden = words !== "" || when === "today" || when === "week";
+}
+
+const veil = document.querySelector(".veil");
+const ask = document.querySelector("#ask");
+
+/** Open or close the search over everything. */
+function search(open) {
+  veil.hidden = !open;
+  if (!open) return;
+  ask.value = "";
+  found();
+  ask.focus();
+}
+
+/** Show the lines that fit, and a heading only above lines that show. */
+function found() {
+  const words = ask.value.trim().toLowerCase();
+  let shown = 0;
+  for (const line of veil.querySelectorAll(".line")) {
+    line.hidden = !line.textContent.toLowerCase().includes(words);
+    if (!line.hidden) shown += 1;
+  }
+  for (const heading of veil.querySelectorAll("h3")) {
+    let next = heading.nextElementSibling;
+    let any = false;
+    for (; next?.classList.contains("line"); next = next.nextElementSibling) any ||= !next.hidden;
+    heading.hidden = !any;
+  }
+  document.querySelector("#nothing").hidden = shown > 0;
+}
+
+ask.addEventListener("input", found);
+document.querySelector(".nav").addEventListener("scroll", closeMenus);
+document.addEventListener("keydown", (pressed) => {
+  if ((pressed.ctrlKey || pressed.metaKey) && pressed.key.toLowerCase() === "k") {
+    pressed.preventDefault();
+    search(true);
+  }
+  if (pressed.key === "Escape") search(false);
+});
+document.querySelector("#find").addEventListener("input", sift);
+document.querySelector("#findchat").addEventListener("input", siftChats);
+document.querySelector("#pick").addEventListener("input", (typed) => {
+  const words = typed.target.value.trim().toLowerCase();
+  for (const one of document.querySelectorAll(".menu .one")) {
+    one.hidden = !one.textContent.toLowerCase().includes(words);
+  }
+});
+
+// A state can be named in the address, as in sidebar.html#dark,console
+go("overview");
+for (const word of location.hash.slice(1).split(",")) {
+  if (word in flips) flips[word]();
+  else if (word in TITLES) go(word);
+  else if (word === "search") search(true);
+  else if (word === "pick") {
+    const button = document.querySelector(".switch > button");
+    button.setAttribute("aria-expanded", "true");
+    place(button);
+  }
+  else if (word === "needs") document.querySelector(".pill[data-state='needs']").click();
+  else if (word === "week") document.querySelector(".pill[data-when='week']").click();
+  else if (word === "account") {
+    for (const one of document.querySelectorAll(".account > button")) one.setAttribute("aria-expanded", "true");
+  }
+}
+show();
+// The bar of the draft has its height now.
+document.querySelectorAll(".switch > [aria-expanded='true']").forEach(place);
+</script>
+</body>
+</html>
