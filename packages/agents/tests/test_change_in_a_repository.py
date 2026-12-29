@@ -48,6 +48,10 @@ from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 from agent_xt_agents.command import main
 
+class InOnePart(FunctionModel):
+    def request_stream(self, *_, **__):
+        raise NotImplementedError
+
 def answer(messages, info):
     if info.output_tools:
         verdict = {"reason": "Fine.", "verdict": "allow"}
@@ -58,7 +62,7 @@ def answer(messages, info):
 
 if __name__ == "__main__":
     command = sys.argv[-1]
-    sys.exit(main(sys.argv[1:-1], build_model=lambda *_: FunctionModel(answer)))
+    sys.exit(main(sys.argv[1:-1], build_model=lambda *_: InOnePart(answer)))
 """
 
 

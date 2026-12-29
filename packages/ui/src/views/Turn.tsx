@@ -3,7 +3,7 @@ import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
 import { Chip, RunChip } from "./Chip";
 import { Commit } from "./Commit";
-import { MessageToRun } from "./MessageToRun";
+import { Progress } from "./Progress";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 
@@ -48,7 +48,7 @@ export function Turn({ run, asks, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        {run.state === "running" && <MessageToRun runId={run.id} />}
+        {run.state === "running" && <Progress runId={run.id} />}
       </div>
     </article>
   );

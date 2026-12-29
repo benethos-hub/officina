@@ -22,7 +22,10 @@ export type RunOfThread = Omit<Schemas["RunOfThread"], New> &
 type New = "summary" | "folds_to" | "conversation";
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
-export type Agent = Schemas["Agent"];
+/** What a server leaves out that is older than the page counts as null. */
+export type Agent = Omit<Schemas["Agent"], Context> &
+  Partial<Pick<Schemas["Agent"], Context>>;
+type Context = "context_tokens" | "context_window";
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
 export type Thread = Schemas["Thread"];
@@ -32,6 +35,19 @@ export type WaitingForPerson = Schemas["WaitingForPerson"];
 export interface AgentChanged {
   kind: "agent_changed";
   agent: Agent;
+}
+
+/** How far an answer of a model is. Sent by the live connection of the lists alone. */
+export interface RequestAtWork {
+  kind: "request_at_work";
+  run_id: string;
+  agent_id: string;
+  /** Null once the request is over. */
+  phase: "waits" | "thinks" | "writes" | "calls" | null;
+  /** Since the request was sent. */
+  seconds: number;
+  /** An estimate of what the answer has so far. */
+  tokens: number;
 }
 
 /** Something in the lists is new or changed. Sent by a live connection alone. */

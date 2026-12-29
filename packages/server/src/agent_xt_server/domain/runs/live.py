@@ -2,19 +2,22 @@
 
 A listener is told that something is new, not what. It reads the rest from
 the storage at its own pace. A slow listener then holds up nobody and
-nothing piles up for it.
+nothing piles up for it. The sign of a running request is in no storage. So it is
+handed on itself, and a listener gets only the newest one of each agent.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
+from agent_xt_common.messaging.signs import SIGN_LASTS, RequestSign
 from agent_xt_server.domain.runs.reading import (
     Agent,
     Reader,
@@ -45,6 +48,8 @@ class Live:
         self._reader = reader
         self._followers: dict[UUID, set[asyncio.Event]] = {}
         self._listeners: set[Changes] = set()
+        # The newest sign of each running request, and when it came.
+        self._signs: dict[UUID, tuple[float, RequestSign]] = {}
 
     async def tell(self, run_id: UUID, *, run_changed: bool) -> None:
         """Pass on that something about a run is stored.
@@ -71,6 +76,28 @@ class Live:
         """Pass on that a thread or a project is new or changed."""
         for listener in self._listeners:
             listener.put(change)
+
+    def show(self, sign: RequestSign) -> None:
+        """Pass on how far the answer to an agent is."""
+        if sign.phase is None:
+            self._signs.pop(sign.agent_id, None)
+        else:
+            self._signs[sign.agent_id] = (time.monotonic(), sign)
+        for listener in self._listeners:
+            listener.show(sign)
+
+    def _shown(self) -> list[RequestSign]:
+        """Return the signs that still count, with the time that went by since."""
+        now = time.monotonic()
+        self._signs = {
+            agent: (came, sign)
+            for agent, (came, sign) in self._signs.items()
+            if now - came < SIGN_LASTS
+        }
+        return [
+            sign.model_copy(update={"seconds": sign.seconds + int(now - came)})
+            for came, sign in self._signs.values()
+        ]
 
     async def follow(
         self, run_id: UUID, after: int
@@ -102,6 +129,8 @@ class Live:
     def changes(self) -> Iterator[Changes]:
         """Collect what changes in the lists from now on."""
         changes = Changes(self._reader)
+        for sign in self._shown():
+            changes.show(sign)
         self._listeners.add(changes)
         try:
             yield changes
@@ -132,12 +161,18 @@ class Changes:
     def __init__(self, reader: Reader) -> None:
         self._reader = reader
         self._changes: dict[Change, None] = {}
+        self._signs: dict[UUID, RequestSign] = {}
         self._waiting: list[WaitingForPerson] = []
         self._look = False
         self._filled = asyncio.Event()
 
     def put(self, change: Change) -> None:
         self._changes[change] = None
+        self._filled.set()
+
+    def show(self, sign: RequestSign) -> None:
+        """Take a sign in place of the one before it."""
+        self._signs[sign.agent_id] = sign
         self._filled.set()
 
     def look(self) -> None:
@@ -149,9 +184,11 @@ class Changes:
         """Read what waits now. A later difference is a change."""
         self._waiting = await self._reader.waiting()
 
-    async def next(self) -> Change:
-        """Wait for the next change and take it."""
+    async def next(self) -> Change | RequestSign:
+        """Wait for the next change or sign and take it."""
         while True:
+            if self._signs:
+                return self._signs.pop(next(iter(self._signs)))
             if self._changes:
                 change = next(iter(self._changes))
                 del self._changes[change]

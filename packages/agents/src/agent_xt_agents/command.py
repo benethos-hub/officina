@@ -151,6 +151,7 @@ async def _work(
             marked_model,
             places,
             None if searcher is None else partial(marked, searcher),
+            sign_interval=settings.sign_interval,
         )
         await worker.run(_stop_on_a_signal())
         _log.info("The worker has stopped.")

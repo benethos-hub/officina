@@ -32,6 +32,8 @@ from agent_xt_common.messaging.events import (
     Event,
     ModelRequested,
     ModelRequestedData,
+    ModelResponded,
+    ModelRespondedData,
     WaitingCall,
 )
 from agent_xt_common.messaging.subjects import tasks_stream
@@ -491,6 +493,24 @@ class Family:
         )
         frame = self._frame(agent_id or self.root)
         await self._events.take(AgentWaits(**frame, data=AgentWaitsData(calls=calls)))
+
+    async def requested(self) -> None:
+        data = ModelRequestedData(request=2)
+        await self._events.take(ModelRequested(**self._frame(self.root), data=data))
+
+    async def answered(self) -> None:
+        data = ModelRespondedData(
+            text=cut_text(""),
+            tools=(),
+            tools_cut=False,
+            input_tokens=7,
+            output_tokens=3,
+            cache_read_tokens=0,
+            cache_write_tokens=0,
+            thinking_tokens=0,
+            context_window=100,
+        )
+        await self._events.take(ModelResponded(**self._frame(self.root), data=data))
 
     async def finish(self, agent_id: UUID, result: str = "done") -> None:
         data = AgentFinishedData(

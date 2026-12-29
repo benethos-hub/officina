@@ -405,6 +405,10 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /** Context Tokens */
+            context_tokens: number | null;
+            /** Context Window */
+            context_window: number | null;
             /** Question */
             question: string | null;
             /** Commands */
@@ -1081,6 +1085,8 @@ export interface components {
             cache_write_tokens: number | null;
             /** Thinking Tokens */
             thinking_tokens: number | null;
+            /** Context Window */
+            context_window?: number | null;
         };
         /**
          * NewMessage

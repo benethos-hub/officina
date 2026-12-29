@@ -16,6 +16,7 @@ from pydantic_ai.messages import (
     ToolCallPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.usage import RequestUsage
 
 from agent_xt_agents.agent import build_agent
@@ -66,7 +67,7 @@ def _model(*answers: ModelResponse | Exception) -> FunctionModel:
             raise following
         return following
 
-    return FunctionModel(answer)
+    return FunctionModel(answer, profile=ModelProfile(context_window=9_000))
 
 
 def _calls(*calls: ToolCallPart, text: str = "") -> ModelResponse:
@@ -183,6 +184,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "cache_read_tokens": 6,
             "cache_write_tokens": 3,
             "thinking_tokens": 4,
+            "context_window": 9_000,
         },
         {
             "call_id": "call-1",
@@ -205,6 +207,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "cache_read_tokens": 0,
             "cache_write_tokens": 0,
             "thinking_tokens": 0,
+            "context_window": 9_000,
         },
         {
             "result": {"text": "Done.", "cut": False},

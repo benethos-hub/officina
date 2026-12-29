@@ -1269,6 +1269,28 @@
             "type": "integer",
             "title": "Output Tokens"
           },
+          "context_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Tokens"
+          },
+          "context_window": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Window"
+          },
           "question": {
             "anyOf": [
               {
@@ -1337,6 +1359,8 @@
           "turn",
           "input_tokens",
           "output_tokens",
+          "context_tokens",
+          "context_window",
           "question",
           "commands",
           "messages",
@@ -2699,6 +2723,19 @@
               }
             ],
             "title": "Thinking Tokens"
+          },
+          "context_window": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Window"
           }
         },
         "additionalProperties": false,

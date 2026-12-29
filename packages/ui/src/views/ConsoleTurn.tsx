@@ -3,7 +3,7 @@ import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
 import { Chip, RunChip } from "./Chip";
 import type { Look } from "./Chip";
-import { MessageToRun } from "./MessageToRun";
+import { Progress } from "./Progress";
 import { Time } from "./Time";
 import { TakeOut, TooLate, WhyFailed } from "./Turn";
 
@@ -55,7 +55,7 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}
-        {run.state === "running" && <MessageToRun runId={run.id} />}
+        {run.state === "running" && <Progress runId={run.id} />}
       </div>
     </article>
   );
@@ -89,6 +89,7 @@ function Fold({ run, name, to }: FoldProps) {
               `It did not sum up ${runs}. It tries again.`}
           </span>
         </div>
+        {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
         {written != null && (
           <details>
             <summary>The conversation so far</summary>

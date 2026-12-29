@@ -14,6 +14,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from agent_xt_common.messaging.events import Event
+from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.messaging.tree import Answer
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
@@ -22,7 +23,7 @@ from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Change, Live
+from agent_xt_server.domain.runs.live import Change, Changes, Live
 from agent_xt_server.domain.runs.reading import Run, StoredEvent, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -238,12 +239,18 @@ async def test_the_list_learns_about_new_runs_and_states(
         assert await _is_silent(connection)
 
 
+async def _next(changes: Changes) -> Change:
+    change = await changes.next()
+    assert isinstance(change, Change)
+    return change
+
+
 async def test_a_slow_listener_gets_a_change_once(runs: Runs, live: Live) -> None:
     with live.changes() as changes:
         first = await runs.start("first")
         second = await runs.start("second")
         await live.tell(first, run_changed=True)
-        assert [(await changes.next()).run_id for _ in range(2)] == [first, second]
+        assert [(await _next(changes)).run_id for _ in range(2)] == [first, second]
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.05):
                 await changes.next()
@@ -256,21 +263,21 @@ async def test_projects_and_threads_are_told_with_their_ids(
         project = await projects.enter("parking")
         thread = await threads.open(project.id, "Count", None)
         run_id = await threads.enter(thread.id, "a task")
-        assert await changes.next() == Change("project", project_id=project.id)
+        assert await _next(changes) == Change("project", project_id=project.id)
         of_thread = Change("thread", thread_id=thread.id, project_id=project.id)
-        assert await changes.next() == of_thread
-        assert await changes.next() == Change("run", run_id, thread.id, project.id)
+        assert await _next(changes) == of_thread
+        assert await _next(changes) == Change("run", run_id, thread.id, project.id)
         await projects.change(project.id, description="Lots.")
-        assert (await changes.next()).what == "project"
+        assert (await _next(changes)).what == "project"
         await runs.stop(run_id)
-        assert (await changes.next()).run_id == run_id
+        assert (await _next(changes)).run_id == run_id
         # The console of the project gets a notice, which is a run there.
-        told = await changes.next()
+        told = await _next(changes)
         assert (told.what, told.project_id) == ("run", project.id)
         assert told.thread_id != thread.id
         for change in (threads.go_on, threads.close):
             await change(thread.id)
-            assert await changes.next() == of_thread
+            assert await _next(changes) == of_thread
 
 
 async def test_only_another_list_of_what_waits_is_a_change(
@@ -279,7 +286,7 @@ async def test_only_another_list_of_what_waits_is_a_change(
     async def next_one() -> str | None:
         try:
             async with asyncio.timeout(0.2):
-                return (await changes.next()).what
+                return (await _next(changes)).what
         except TimeoutError:
             return None
 
@@ -293,6 +300,39 @@ async def test_only_another_list_of_what_waits_is_a_change(
         await messages.send_as_person(Answer(to=family.root, text="So."))
         assert await next_one() == "waiting"
         assert await next_one() is None
+
+
+async def test_an_agent_keeps_what_its_newest_request_sent(family: Any) -> None:
+    (root,) = await family.agents()
+    assert (root.context_tokens, root.context_window) == (None, None)
+    await family.answered()
+    # The next request runs already.
+    await family.requested()
+    (root,) = await family.agents()
+    assert (root.context_tokens, root.context_window) == (7, 100)
+
+
+async def test_the_lists_hear_how_far_an_answer_is(
+    system: System, working: Working
+) -> None:
+    run_id, agent_id = await working(), uuid4()
+    sign = RequestSign(
+        run_id=run_id, agent_id=agent_id, turn=1, phase="thinks", seconds=2, tokens=9
+    )
+    system.live.show(sign)
+    async with connect(f"{system.address}/api/live/changes") as connection:
+        message = {
+            "kind": "request_at_work",
+            "run_id": str(run_id),
+            "agent_id": str(agent_id),
+            "phase": "thinks",
+            "seconds": 2,
+            "tokens": 9,
+        }
+        # One that came before the page was opened, and then a new one.
+        assert await _receive(connection, 1) == [message]
+        system.live.show(sign.model_copy(update={"phase": None}))
+        assert await _receive(connection, 1) == [message | {"phase": None}]
 
 
 async def test_a_watcher_gets_the_agent_each_time_it_changes(

@@ -156,6 +156,9 @@ agents = Table(
     Column("went_on", Text),
     Column("input_tokens", BigInteger, nullable=False),
     Column("output_tokens", BigInteger, nullable=False),
+    # The tokens of its newest request, and how many the context of its model holds.
+    Column("context_tokens", BigInteger),
+    Column("context_window", BigInteger),
     # What it asks the level above, until the answer is there.
     Column("question", Text),
     # The branch with the work that it did in a copy of its own.

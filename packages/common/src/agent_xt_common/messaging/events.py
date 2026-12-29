@@ -108,6 +108,9 @@ class ModelRespondedData(_Part):
     cache_read_tokens: Count | None
     cache_write_tokens: Count | None
     thinking_tokens: Count | None
+    # What the context of the model holds at most. The input tokens above fill it.
+    # Missing when the worker does not know it, and in events from before it was sent.
+    context_window: Count | None = None
 
 
 class ToolCalledData(_Part):

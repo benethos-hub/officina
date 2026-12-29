@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from agent_xt_common.messaging.signs import MAX_SIGN_INTERVAL
 from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
 
 
@@ -30,6 +31,10 @@ class ModelEntry(BaseModel):
     The gateway is asked with the protocol of OpenAI, unless ``protocol`` names that
     of Anthropic. ``model`` is then the real name of the model, since the name at the
     gateway says nothing about it. ``cache`` is how long the provider keeps a prompt.
+
+    ``context_window`` is how many tokens the context of the model holds, for a model
+    that the library does not know. ``streams`` says that its server can send an
+    answer in parts.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -42,6 +47,8 @@ class ModelEntry(BaseModel):
     protocol: Literal["openai", "anthropic"] | None = None
     model: str | None = None
     cache: Literal["5m", "1h"] | None = None
+    context_window: Annotated[int, Field(ge=1)] | None = None
+    streams: bool = True
 
 
 class Settings(BaseSettings):
@@ -65,5 +72,7 @@ class Settings(BaseSettings):
     # The logical name of the model whose provider searches the web. Without it no
     # agent searches.
     search_model: str = ""
+    # The seconds between two signs that a model is at work on an answer.
+    sign_interval: Annotated[float, Field(gt=0, le=MAX_SIGN_INTERVAL)] = 3
     # The logical name of each model, as JSON.
     models: dict[str, ModelEntry]

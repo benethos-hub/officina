@@ -23,6 +23,7 @@ from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
+from agent_xt_server.domain.runs.signs import Signs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Limits, Tree
@@ -32,6 +33,7 @@ from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.intake.events import Intake
 from agent_xt_server.intake.requests import answer_requests
+from agent_xt_server.intake.signs import take_signs
 from agent_xt_server.shared.settings import Settings
 from agent_xt_server.web.app import create_app
 
@@ -141,6 +143,7 @@ async def _serve(
             web.should_exit = True
             tasks.wake()
 
+        await take_signs(client, prefix, Signs(database, live).take)
         async with asyncio.TaskGroup() as group:
             group.create_task(take_events())
             group.create_task(tasks.run(stop))

@@ -75,7 +75,8 @@ class Reporter:
         await self._report(cast(Event, kind(**fields)))
 
 
-def responded(response: ModelResponse) -> ModelRespondedData:
+def responded(response: ModelResponse, window: int | None) -> ModelRespondedData:
+    """Describe an answer. ``window`` is what the context of the model holds."""
     tools, tools_cut = cut_names(call.tool_name for call in response.tool_calls)
     usage = response.usage
     return ModelRespondedData(
@@ -87,6 +88,7 @@ def responded(response: ModelResponse) -> ModelRespondedData:
         cache_read_tokens=usage.cache_read_tokens,
         cache_write_tokens=usage.cache_write_tokens,
         thinking_tokens=usage.output_reasoning_tokens,
+        context_window=window,
     )
 
 

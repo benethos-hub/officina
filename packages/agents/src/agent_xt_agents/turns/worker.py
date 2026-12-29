@@ -23,6 +23,7 @@ from agent_xt_agents.turns.closing import close_copy
 from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Reporter
+from agent_xt_agents.turns.signs import Signs, Watched
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.web import WebOfAgent
 from agent_xt_agents.turns.workplace import CopyOfAgent, Workplace
@@ -62,7 +63,8 @@ class Worker:
     given marks. ``searcher`` does so for the model that searches the web. Without
     one no agent searches. One request for a task
     waits ``task_wait`` seconds. The worker looks at the signal to stop between
-    two requests.
+    two requests. While a model answers, a sign of it goes out at least every
+    ``sign_interval`` seconds.
     """
 
     def __init__(
@@ -73,12 +75,14 @@ class Worker:
         searcher: Callable[[Marks], Model] | None = None,
         *,
         task_wait: float = 2.0,
+        sign_interval: float = 3.0,
     ) -> None:
         self._connection = connection
         self._model_for = model_for
         self._copies = copies
         self._searcher = searcher
         self._task_wait = task_wait
+        self._sign_interval = sign_interval
 
     async def run(self, stop: asyncio.Event) -> None:
         """Work until ``stop`` is set. A task at hand is then given back."""
@@ -207,6 +211,13 @@ class Worker:
             briefing.last_seq,
             self._connection.report,
         )
+        signs = Signs(
+            task.run_id,
+            task.agent_id,
+            briefing.turn,
+            self._connection.show_sign,
+            self._sign_interval,
+        )
         conversation = Conversation(
             await self._stored_steps(task, briefing), store, briefing.messages
         )
@@ -247,7 +258,8 @@ class Worker:
         )
 
         def build(briefing: Briefing) -> RunnableAgent:
-            return build_agent(briefing, model_for(briefing.type.model))
+            model = Watched(model_for(briefing.type.model), signs)
+            return build_agent(briefing, model)
 
         await work_turn(build, briefing, conversation, workplace, reporter)
 

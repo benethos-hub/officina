@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import type { Event, Text } from "../api/types";
 import type { CommandChecked, ToolReturned } from "../live/events";
+import { useAnswer } from "../live/signs";
+import { sayAnswer } from "./answers";
 import { showHidden } from "./hidden";
 import { Time } from "./Time";
 
@@ -86,7 +88,7 @@ function describe(
     case "model_requested":
       return {
         title: `Request ${String(event.data.request)} to the model`,
-        body: last && <p className="waiting">Waiting for the answer.</p>,
+        body: last && <OnItsWay agentId={event.agent_id} />,
       };
     case "model_responded":
       return {
@@ -224,6 +226,15 @@ function describe(
         body: <Block text={event.data.message} />,
       };
   }
+}
+
+function OnItsWay({ agentId }: { agentId: string }) {
+  const answer = useAnswer(agentId);
+  return (
+    <p className="waiting">
+      {answer === null ? "Waiting for the answer." : sayAnswer(answer)}
+    </p>
+  );
 }
 
 function Check({ event }: { event: CommandChecked }) {

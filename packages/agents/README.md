@@ -159,6 +159,13 @@ as a table in JSON. An entry has one of two ways:
 - An entry with the way `direct` holds the key of the provider. `address` leads to
   another server than that of the provider. A server that speaks the protocol of
   OpenAI and takes no key gets `"needs_key": false`.
+- `"context_window"` gives the number of tokens that the context of the model holds.
+  The pages show how full it is. The framework knows the number for a Claude model by
+  its real name and for some others. An entry goes before what the framework knows.
+  Without either the pages say that the size is unknown.
+- The worker reads every answer while it arrives. `"streams": false` is for a server
+  that cannot send an answer in parts, or does not say at its end how many tokens it
+  took.
 - An entry that does not fit fails the agent that uses it, with the reason.
 - A request to a model is built from these settings alone. The libraries of the
   providers also read variables such as `ANTHROPIC_API_KEY`, `OPENAI_BASE_URL` and
@@ -198,6 +205,25 @@ search fails with a reason. The log says at the start whether the worker searche
   no text, such as a PDF, is not read.
 - A turn of an agent has three searches and five pages. On 2026-12-29 one search cost
   about 1.2 US cents with `haiku`, by the count of the gateway.
+
+## Signs of an answer
+
+A model can think for minutes. While it answers the worker sends signs to the
+server, and the pages show them.
+
+- A sign says whether nothing has arrived yet, or whether the model thinks, writes or
+  calls a tool. It holds the seconds since the request was sent and the tokens so far.
+  No text of the answer is in it, and none of the thinking.
+- The tokens are an estimate from the length of what arrived. A Claude model can keep
+  its thinking back. The provider then sends an estimate of its own, and that one
+  counts.
+- A sign goes out when the phase changes, and otherwise every three seconds. The
+  variable `AGENT_XT_WORKER_SIGN_INTERVAL` changes that time. A last one says that the
+  request is over.
+- A sign is a plain message of NATS. No stream keeps it, and one that is lost is not
+  sent again. A sign that cannot be sent disturbs no request.
+- A model with `"streams": false` gives no signs. Nor do the model that judges a
+  command and the one that searches the web.
 
 ## Messages of a person
 
@@ -259,6 +285,7 @@ The modules lie in seven folders.
 | `connection/requests` | asks the server and reports the events |
 | `connection/errors` | how NATS or the server can be away |
 | `turns/worker` | takes the tasks and reports them as in progress |
+| `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/commands` | checks and runs the commands of an agent in one turn |

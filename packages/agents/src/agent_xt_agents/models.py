@@ -13,12 +13,33 @@ is taken out of its client.
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncGenerator, Iterator
+from contextlib import asynccontextmanager
 from typing import Any
 
+from anthropic.types.beta import (
+    BetaRawContentBlockDeltaEvent,
+    BetaRawMessageStreamEvent,
+    BetaThinkingDelta,
+)
+from pydantic_ai import RunContext
 from pydantic_ai.exceptions import UserError
-from pydantic_ai.messages import ModelMessage, ModelResponse
-from pydantic_ai.models import Model, ModelRequestParameters, infer_model
-from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    ModelResponseStreamEvent,
+)
+from pydantic_ai.models import (
+    Model,
+    ModelRequestParameters,
+    StreamedResponse,
+    infer_model,
+)
+from pydantic_ai.models.anthropic import (
+    AnthropicModel,
+    AnthropicModelSettings,
+    AnthropicStreamedResponse,
+)
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers import Provider
@@ -46,6 +67,8 @@ NO_KEY = "no-key"
 # LiteLLM stores the object in this header with what a request cost. It does not
 # pass it on to the provider.
 _MARKS_HEADER = "x-litellm-spend-logs-metadata"
+# With it Anthropic says in a stream about how many tokens a model has thought.
+_COUNT_OF_THINKING = "thinking-token-count-2026-05-13"
 
 
 class ModelNameError(Exception):
@@ -68,9 +91,83 @@ class _ThroughGateway(WrapperModel):
         model_settings: ModelSettings | None,
         model_request_parameters: ModelRequestParameters,
     ) -> ModelResponse:
+        settings = self._with_headers(model_settings)
+        return await super().request(messages, settings, model_request_parameters)
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context: RunContext[Any] | None = None,
+    ) -> AsyncGenerator[StreamedResponse]:
+        settings = self._with_headers(model_settings)
+        async with super().request_stream(
+            messages, settings, model_request_parameters, run_context
+        ) as stream:
+            yield stream
+
+    def _with_headers(self, model_settings: ModelSettings | None) -> ModelSettings:
         settings = ModelSettings(**(model_settings or {}))
         settings["extra_headers"] = settings.get("extra_headers", {}) | self._headers
-        return await super().request(messages, settings, model_request_parameters)
+        return settings
+
+
+class _Described(WrapperModel):
+    """A model with what its entry says about it and the library does not know."""
+
+    def __init__(self, wrapped: Model, entry: ModelEntry) -> None:
+        super().__init__(wrapped)
+        self._entry = entry
+
+    @property
+    def context_window(self) -> int | None:
+        return self._entry.context_window or super().context_window
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context: RunContext[Any] | None = None,
+    ) -> AsyncGenerator[StreamedResponse]:
+        if not self._entry.streams:
+            raise NotImplementedError("The server of this model sends no parts.")
+        async with super().request_stream(
+            messages, model_settings, model_request_parameters, run_context
+        ) as stream:
+            yield stream
+
+
+class _ClaudeStream(AnthropicStreamedResponse):
+    """An answer that counts the thinking whose text the provider keeps back.
+
+    The provider sends an estimate now and then. The library drops it.
+    """
+
+    thinking_tokens = 0
+
+    def _map_event(
+        self, event: BetaRawMessageStreamEvent
+    ) -> Iterator[ModelResponseStreamEvent]:
+        if isinstance(event, BetaRawContentBlockDeltaEvent) and isinstance(
+            event.delta, BetaThinkingDelta
+        ):
+            self.thinking_tokens += event.delta.estimated_tokens or 0
+        yield from super()._map_event(event)
+
+
+class _Claude(AnthropicModel):
+    """A Claude model whose streams count the thinking."""
+
+    async def _process_streamed_response(
+        self, *arguments: Any, **more: Any
+    ) -> AnthropicStreamedResponse:
+        stream = await super()._process_streamed_response(*arguments, **more)
+        stream.__class__ = _ClaudeStream
+        return stream
 
 
 def marked(model: Model, marks: Marks) -> Model:
@@ -89,9 +186,15 @@ def model_for(name: str, settings: Settings) -> Model:
     try:
         if entry.way == "gateway":
             return _through_gateway(entry, settings)
-        return _direct(entry)
+        return _described(_direct(entry), entry)
     except (UserError, ModelNameError) as error:
         raise ModelNameError(f"The model {name} cannot be used. {error}") from None
+
+
+def _described(model: Model, entry: ModelEntry) -> Model:
+    if entry.context_window is None and entry.streams:
+        return model
+    return _Described(model, entry)
 
 
 def _as_json(marks: Marks) -> str:
@@ -107,8 +210,9 @@ def searcher_for(settings: Settings) -> Model | None:
     name = settings.search_model
     if not name:
         return None
-    model = model_for(name, settings)
-    asked = model.wrapped if isinstance(model, _ThroughGateway) else model
+    model = asked = model_for(name, settings)
+    while isinstance(asked, WrapperModel):
+        asked = asked.wrapped
     if not isinstance(asked, AnthropicModel):
         raise ModelNameError(
             f"The model {name} cannot search. Only the protocol of Anthropic can, and"
@@ -130,14 +234,15 @@ def _entry(name: str, settings: Settings) -> ModelEntry:
 def _through_gateway(entry: ModelEntry, settings: Settings) -> Model:
     address, key = _gateway(entry, settings)
     if entry.protocol == "anthropic":
-        return _ThroughGateway(_claude_behind(entry, address, key))
+        return _ThroughGateway(_described(_claude_behind(entry, address, key), entry))
     if entry.model is not None or entry.cache is not None:
         raise ModelNameError(
             "Only an entry with the protocol of Anthropic takes a model and a cache."
         )
     provider = LiteLLMProvider(api_base=address, api_key=key)
     _forget_surroundings(provider)
-    return _ThroughGateway(OpenAIChatModel(entry.name, provider=provider))
+    model = OpenAIChatModel(entry.name, provider=provider)
+    return _ThroughGateway(_described(model, entry))
 
 
 def _claude_behind(entry: ModelEntry, address: str, key: str) -> Model:
@@ -157,10 +262,9 @@ def _claude_behind(entry: ModelEntry, address: str, key: str) -> Model:
         cache=entry.cache or "5m",
         # The newer models would search the web from a program that they write.
         anthropic_web_tools_allowed_callers=["direct"],
+        anthropic_betas=[_COUNT_OF_THINKING],
     )
-    return AnthropicModel(
-        entry.name, provider=provider, profile=known, settings=settings
-    )
+    return _Claude(entry.name, provider=provider, profile=known, settings=settings)
 
 
 def _gateway(entry: ModelEntry, settings: Settings) -> tuple[str, str]:
@@ -191,6 +295,10 @@ def _direct(entry: ModelEntry) -> Model:
             f" Known providers: {', '.join(sorted(ADDRESSES))}."
         )
     provider = _provider(kind, entry.address or ADDRESSES[kind], _key(kind, entry))
+    if kind == "anthropic":
+        settings = AnthropicModelSettings(anthropic_betas=[_COUNT_OF_THINKING])
+        name = entry.name.removeprefix("anthropic:")
+        return _Claude(name, provider=provider, settings=settings)
     return infer_model(entry.name, provider_factory=lambda _: provider)
 
 

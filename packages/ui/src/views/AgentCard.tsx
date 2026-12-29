@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Agent } from "../api/types";
+import { sayContext } from "./answers";
 
 const MEANING: Record<Agent["state"], string> = {
   ready: "waits for a worker",
@@ -13,6 +14,7 @@ const MEANING: Record<Agent["state"], string> = {
 
 /** What there is to know about one agent of a run. */
 export function AgentCard({ agent, name }: { agent: Agent; name: string }) {
+  const context = sayContext(agent);
   return (
     <section className="card pad" aria-label={`The agent ${name}`}>
       <h2>{name}</h2>
@@ -23,6 +25,7 @@ export function AgentCard({ agent, name }: { agent: Agent; name: string }) {
         <Row name="Tokens">
           {`${agent.input_tokens.toLocaleString()} in, ${agent.output_tokens.toLocaleString()} out`}
         </Row>
+        {context !== null && <Row name="Context">{context}</Row>}
         {agent.working_copy !== null && (
           <Row name="Works in">
             {agent.working_copy === "own"

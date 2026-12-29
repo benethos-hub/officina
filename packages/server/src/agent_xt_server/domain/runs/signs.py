@@ -1,0 +1,33 @@
+"""Take the signs of the requests that run now.
+
+A sign is shown and not stored. A server that starts anew has none until the next
+one of each worker.
+"""
+
+from __future__ import annotations
+
+from agent_xt_common.messaging.signs import RequestSign
+from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.runs.live import Live
+
+
+class Signs:
+    def __init__(self, database: Database, live: Live) -> None:
+        self._database = database
+        self._live = live
+
+    async def take(self, sign: RequestSign) -> None:
+        """Show a sign, unless the turn of its agent is over."""
+        if await self._is_of_open_turn(sign):
+            self._live.show(sign)
+
+    async def _is_of_open_turn(self, sign: RequestSign) -> bool:
+        async with self._database.transaction() as data:
+            agent = await data.agents.one(sign.agent_id)
+        return (
+            agent is not None
+            and agent.run_id == sign.run_id
+            and agent.turn == sign.turn
+            # The last sign of a turn says that nothing runs any more.
+            and (agent.turn_open or sign.phase is None)
+        )

@@ -50,6 +50,12 @@ then loads what the change concerns. The page of a run has a connection of its o
 for its events. So have the page of a thread and the console while a run of them
 works.
 
+The same connection says how far the answer of a model is. The page of a run shows it
+at the request that waits, and a thread and a console at the run that works. There the
+page also says how full the context of each agent at work is. The page of a run says it
+for every agent. `live/signs.ts` counts the seconds on between two signs and drops one
+that is older than 30 seconds.
+
 The console shows the newest 20 runs until a person asks for older ones. It loads the
 events of each run that it shows, to say what the coordinator did there. The page
 stays at its end while it grows, until a person scrolls up.

@@ -11,8 +11,13 @@ import pytest
 from pydantic import ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.direct import model_request
-from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter, ModelRequest
-from pydantic_ai.models import override_allow_model_requests
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelMessagesTypeAdapter,
+    ModelRequest,
+    ThinkingPart,
+)
+from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.anthropic import (
     AnthropicModel,
     AnthropicStaleThinkingBlockWarning,
@@ -24,7 +29,9 @@ from agent_xt_agents.models import ModelNameError, marked, model_for, searcher_f
 from agent_xt_agents.shared.caller import CALLER
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
+from agent_xt_agents.turns.signs import Signs, Watched
 from agent_xt_agents.web.search import search
+from agent_xt_common.messaging.signs import RequestSign
 
 PREFIX = "AGENT_XT_WORKER_"
 QUESTION: list[ModelMessage] = [ModelRequest.user_text_prompt("Hello.")]
@@ -330,14 +337,25 @@ async def test_the_real_name_sets_the_longest_answer(
     assert body["max_tokens"] == 128_000
 
 
+async def _show_nothing(sign: RequestSign) -> None:
+    pass
+
+
+def _watched(model: Model) -> Model:
+    return Watched(model, Signs(uuid4(), uuid4(), 1, _show_nothing, 3))
+
+
 @pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize("watched", [True, False])
 async def test_an_agent_goes_on_when_its_instructions_have_changed(
-    provider: Any, monkeypatch: pytest.MonkeyPatch
+    watched: bool, provider: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     thinking = {"type": "thinking", "thinking": "", "signature": "a-signature"}
     answer = provider.answers["/v1/messages"]
     answer["content"] = [thinking, {"type": "text", "text": "Done."}]
     model = marked(model_for("one", _settings(monkeypatch, **CLAUDE)), MARKS)
+    if watched:
+        model = _watched(model)
     refusal = "messages.1: The block is bound to a different conversation."
     error = {"type": "invalid_request_error", "message": refusal}
     with override_allow_model_requests(True):
@@ -356,6 +374,111 @@ async def test_an_agent_goes_on_when_its_instructions_have_changed(
         assert str(MARKS.run) in headers["x-litellm-spend-logs-metadata"]
     binding = taken[2]["thinking"]["block_binding"]
     assert binding == {"prefix_mismatch_behavior": "drop_block"}
+
+
+def _stream(*events: dict[str, Any], named: bool = True) -> str:
+    lines = [
+        f"event: {one['type']}\n" * named + f"data: {json.dumps(one)}\n\n"
+        for one in events
+    ]
+    return "".join(lines)
+
+
+@pytest.mark.usefixtures("through_gateway")
+async def test_the_estimate_of_the_provider_counts_thinking_that_it_keeps_back(
+    provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    usage = {"input_tokens": 9, "output_tokens": 700}
+    begun = provider.answers["/v1/messages"] | {"content": [], "stop_reason": None}
+    empty = {"type": "thinking", "thinking": "", "signature": ""}
+
+    def delta(**fields: Any) -> dict[str, Any]:
+        return {"type": "content_block_delta", "index": 0, "delta": fields}
+
+    provider.answers["/v1/messages"] = _stream(
+        {"type": "message_start", "message": begun},
+        {"type": "content_block_start", "index": 0, "content_block": empty},
+        delta(type="thinking_delta", thinking="", estimated_tokens=250),
+        delta(type="thinking_delta", thinking="", estimated_tokens=None),
+        delta(type="thinking_delta", thinking="", estimated_tokens=400),
+        delta(type="signature_delta", signature="a-signature"),
+        {"type": "content_block_stop", "index": 0},
+        {
+            "type": "message_delta",
+            "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+            "usage": usage,
+        },
+        {"type": "message_stop"},
+    )
+    shown: list[RequestSign] = []
+
+    async def show(sign: RequestSign) -> None:
+        shown.append(sign)
+
+    model = marked(model_for("one", _settings(monkeypatch, **CLAUDE)), MARKS)
+    watched = Watched(model, Signs(uuid4(), uuid4(), 1, show, 3))
+    with override_allow_model_requests(True):
+        answer = await model_request(watched, QUESTION)
+    assert (shown[-1].phase, shown[-1].tokens) == (None, 650)
+    # What was used stays what the provider says at the end.
+    assert (answer.usage.input_tokens, answer.usage.output_tokens) == (9, 700)
+    assert answer.parts == [
+        ThinkingPart("", signature="a-signature", provider_name="anthropic")
+    ]
+    [(_, headers, _)] = provider.requests
+    assert "thinking-token-count-2026-05-13" in headers["anthropic-beta"]
+    assert str(MARKS.run) in headers["x-litellm-spend-logs-metadata"]
+
+
+@pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize("streams", [True, False])
+async def test_a_model_with_the_other_protocol_answers_in_parts_or_whole(
+    streams: bool, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def chunk(*choices: dict[str, Any], **more: Any) -> dict[str, Any]:
+        known = {"id": "1", "object": "chat.completion.chunk", "created": 1}
+        return known | {"type": "", "model": "m", "choices": choices} | more
+
+    if streams:
+        said = {"index": 0, "delta": {"role": "assistant", "content": "Done."}}
+        ended = {"index": 0, "delta": {}, "finish_reason": "stop"}
+        usage = {"prompt_tokens": 8, "completion_tokens": 2, "total_tokens": 10}
+        parts = (chunk(said), chunk(ended), chunk(usage=usage))
+        provider.answers["/chat/completions"] = (
+            _stream(*parts, named=False) + "data: [DONE]\n\n"
+        )
+    entry = {"way": "gateway", "name": "m", "streams": streams}
+    model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
+    with override_allow_model_requests(True):
+        answer = await model_request(_watched(model), QUESTION)
+    assert answer.text == "Done."
+    if streams:
+        assert (answer.usage.input_tokens, answer.usage.output_tokens) == (8, 2)
+    [(_, headers, body)] = provider.requests
+    assert body.get("stream", False) == streams
+    assert headers["user-agent"] == CALLER
+    assert str(MARKS.run) in headers["x-litellm-spend-logs-metadata"]
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize(
+    ("entry", "window"),
+    [
+        (CLAUDE, 1_000_000),
+        (CLAUDE | {"context_window": 200_000}, 200_000),
+        ({"way": "gateway", "name": "nobody-knows-it"}, None),
+        (
+            {"way": "gateway", "name": "nobody-knows-it", "context_window": 32_000},
+            32_000,
+        ),
+        (MODELS["large"] | {"context_window": 64_000}, 64_000),
+    ],
+)
+def test_the_size_of_a_context_is_known_or_named_and_not_guessed(
+    entry: dict[str, Any], window: int | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
+    assert _watched(model).context_window == window
 
 
 @pytest.mark.parametrize("name", ["anthropic:m", "nobody:m", "openai:m"])

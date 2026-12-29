@@ -1,13 +1,12 @@
 import { useState } from "react";
 
-import { useTimeline } from "../live/events";
+import type { Agent } from "../api/types";
 import { nameAgents } from "./AgentTree";
 import { atWork } from "./atWork";
 import { MessageField } from "./MessageField";
 
 /** The field to write to the agent of a run that is at work. */
-export function MessageToRun({ runId }: { runId: string }) {
-  const { agents } = useTimeline(runId);
+export function MessageToRun({ agents }: { agents: Agent[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const names = nameAgents(agents);
   const working = atWork(agents);

@@ -15,6 +15,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 from agent_xt_common.messaging import events
 from agent_xt_common.messaging.console import MAX_NOTE, Mode, Papers
 from agent_xt_common.messaging.events import Number
+from agent_xt_common.messaging.signs import Phase
 from agent_xt_common.messaging.turns import Instructions
 from agent_xt_common.states import (
     AgentState,
@@ -331,6 +332,10 @@ class Agent(BaseModel):
     turn: int
     input_tokens: int
     output_tokens: int
+    # The tokens of its newest request that was answered, and how many the context of
+    # its model holds. The second one can be unknown.
+    context_tokens: int | None
+    context_window: int | None
     # What it asks the level above, until the answer is there. The question of
     # a root waits for a person.
     question: str | None
@@ -351,6 +356,24 @@ class AgentChanged(BaseModel):
 
     kind: Literal["agent_changed"] = "agent_changed"
     agent: Agent
+
+
+class RequestAtWork(BaseModel):
+    """How far the answer of a model to an agent is.
+
+    Only the live connection sends this. The next one takes its place, and after
+    ``SIGN_LASTS`` seconds without another one it counts no more.
+    """
+
+    kind: Literal["request_at_work"] = "request_at_work"
+    run_id: UUID
+    agent_id: UUID
+    # Missing once the request is over.
+    phase: Phase | None
+    # Since the request was sent.
+    seconds: int
+    # What the answer has so far, as an estimate.
+    tokens: int
 
 
 class Change(BaseModel):

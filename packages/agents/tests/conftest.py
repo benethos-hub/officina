@@ -56,6 +56,11 @@ def no_model_requests() -> Iterator[None]:
         yield
 
 
+class InOnePart(FunctionModel):
+    def request_stream(self, *_: Any, **__: Any) -> Any:
+        raise NotImplementedError
+
+
 @dataclass
 class Provider:
     """A server on this machine that stands in for a gateway or a provider.
@@ -70,19 +75,14 @@ class Provider:
     refusals: list[dict[str, Any]] = field(default_factory=list)
 
 
+SAID = {"role": "assistant", "content": "Done."}
 ANSWERS: dict[str, Any] = {
     "/chat/completions": {
         "id": "1",
         "object": "chat.completion",
         "created": 1,
         "model": "stand-in",
-        "choices": [
-            {
-                "index": 0,
-                "finish_reason": "stop",
-                "message": {"role": "assistant", "content": "Done."},
-            }
-        ],
+        "choices": [{"index": 0, "finish_reason": "stop", "message": SAID}],
     },
     "/responses": {
         "id": "1",
@@ -118,8 +118,10 @@ ANSWERS: dict[str, Any] = {
 }
 
 
-def _streamed(message: dict[str, Any]) -> str:
+def _streamed(message: dict[str, Any] | str) -> str:
     """Return an answer of Anthropic as the events of a stream."""
+    if isinstance(message, str):
+        return message
     begun = message | {"content": [], "stop_reason": None}
     events: list[dict[str, Any]] = [{"type": "message_start", "message": begun}]
     for index, block in enumerate(message["content"]):
@@ -177,17 +179,22 @@ async def worker(
         yield connection
 
 
+@asynccontextmanager
+async def _as_server(address: str, user: str, password: str) -> AsyncIterator[Client]:
+    client = await nats.connect(
+        address, user=user, password=password, inbox_prefix="_INBOX_SERVER"
+    )
+    yield client
+    await client.close()
+
+
 @pytest.fixture
 async def server(
     nats_address: str, nats_server: tuple[str, str]
 ) -> AsyncIterator[Client]:
     """A bare connection as the user ``server``."""
-    user, password = nats_server
-    client = await nats.connect(
-        nats_address, user=user, password=password, inbox_prefix="_INBOX_SERVER"
-    )
-    yield client
-    await client.close()
+    async with _as_server(nats_address, *nats_server) as client:
+        yield client
 
 
 @pytest.fixture
@@ -364,12 +371,9 @@ async def whole_server(
     yield server
     await server.stop()
     await server.api.aclose()
-    bare = await nats.connect(
-        nats_address, user=user, password=password, inbox_prefix="_INBOX_SERVER"
-    )
-    for name in ("EVENTS", "TASKS"):
-        await bare.jetstream().delete_stream(f"{name}_{subject_prefix}")
-    await bare.close()
+    async with _as_server(nats_address, *nats_server) as bare:
+        for name in ("EVENTS", "TASKS"):
+            await bare.jetstream().delete_stream(f"{name}_{subject_prefix}")
 
 
 @pytest.fixture
@@ -472,7 +476,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         def model_for(name: str, marks: Marks) -> Model:
             if asked_for is not None:
                 asked_for.append(marks)
-            return FunctionModel(answer)
+            return InOnePart(answer)
 
         settings = Settings()
         stop = asyncio.Event()

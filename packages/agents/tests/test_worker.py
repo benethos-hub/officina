@@ -36,12 +36,16 @@ from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 from agent_xt_agents.command import main
 
+class InOnePart(FunctionModel):
+    def request_stream(self, *_, **__):
+        raise NotImplementedError
+
 async def answer(messages, info):
     if len(messages) > 1:
         await asyncio.sleep(600)
     return ModelResponse([ToolCallPart("read_file", {"path": "notes.txt"})])
 
-sys.exit(main(build_model=lambda name, settings: FunctionModel(answer)))
+sys.exit(main(build_model=lambda name, settings: InOnePart(answer)))
 """
 
 

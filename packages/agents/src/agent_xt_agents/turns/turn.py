@@ -22,6 +22,7 @@ from pydantic_ai.messages import (
     ToolCallEvent,
     ToolResultEvent,
 )
+from pydantic_ai.models import Model
 from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
 
@@ -145,6 +146,7 @@ async def _run(
     before = list(conversation.messages)
     surroundings.tree.step = conversation.last_response
     results = await _results_for(conversation, briefing.results, reporter)
+    window = agent.model.context_window if isinstance(agent.model, Model) else None
     given, decided_on = set[str](), set[str]()
     if results is not None:
         given, decided_on = set(results.calls), set(results.approvals)
@@ -168,7 +170,8 @@ async def _run(
                 if Agent.is_call_tools_node(node):
                     await conversation.add(node.model_response)
                     surroundings.tree.step = conversation.last_response
-                    await reporter.add(ModelResponded, responded(node.model_response))
+                    answered = responded(node.model_response, window)
+                    await reporter.add(ModelResponded, answered)
             elif Agent.is_call_tools_node(node):
                 ends = conversation.has_answered
                 async with node.stream(run.ctx) as steps:

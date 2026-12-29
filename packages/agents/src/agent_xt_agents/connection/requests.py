@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
@@ -23,6 +24,7 @@ from agent_xt_common.messages import (
 from agent_xt_common.messaging import subjects
 from agent_xt_common.messaging.console import CONSOLE_ANSWER, AskConsole, Done
 from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
+from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
@@ -176,6 +178,11 @@ class Requests:
                 raise broken(error) from None
 
         await self._patiently(attempt)
+
+    async def show_sign(self, sign: RequestSign) -> None:
+        """Send a sign once. One that is lost is missed by nobody."""
+        with suppress(NatsError):
+            await self._client.publish(subjects.show_sign(self._prefix), to_bytes(sign))
 
     async def _ask[Answer](
         self, subject: str, request: BaseModel, form: TypeAdapter[Answer]

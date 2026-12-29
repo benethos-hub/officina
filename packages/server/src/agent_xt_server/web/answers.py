@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 from typing import Literal
 
 from agent_xt_common import api
+from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_server.domain.projects import projects, threads
 from agent_xt_server.domain.runs import reading
 from agent_xt_server.shared.records import StoredCall
@@ -51,6 +52,8 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         turn=agent.turn,
         input_tokens=agent.input_tokens,
         output_tokens=agent.output_tokens,
+        context_tokens=agent.context_tokens,
+        context_window=agent.context_window,
         question=agent.question,
         commands=[_command(one) for one in agent.commands],
         messages=[
@@ -60,6 +63,16 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         working_copy=_working_copy(agent),
         branch=agent.branch,
         created_at=agent.created_at,
+    )
+
+
+def sign_sent(sign: RequestSign) -> api.RequestAtWork:
+    return api.RequestAtWork(
+        run_id=sign.run_id,
+        agent_id=sign.agent_id,
+        phase=sign.phase,
+        seconds=sign.seconds,
+        tokens=sign.tokens,
     )
 
 

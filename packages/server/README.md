@@ -37,7 +37,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 |---|---|---|
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. The notes of the coordinator, and what it gets at the begin of a run | `projects`, `runs`, `tree` |
 | `domain/projects` | enter a project, read the projects and change one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `runs` |
-| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, and the news for open connections | none |
+| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | none |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `projects`, `runs`, `tree` |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
@@ -57,6 +57,13 @@ The folder `shared` holds what several layers use and what belongs to none of
 them: `settings` reads the settings from environment variables, and `records`
 describes what is stored. Every layer may import it. It imports no other part of
 the server and knows no HTTP, no SQL and no NATS.
+
+While a model answers, its worker sends signs of how far the answer is. The server
+hands each one on to the open pages and stores none. The next sign makes the one
+before it worthless a few seconds later, and the event at the end of the request holds
+what was used. The server keeps the newest sign of each agent in memory for a page that
+is opened now, for 30 seconds at most. After a restart it has none until the next one
+arrives.
 
 The agent types, the checks and the workflows are files. The server reads them
 at its start from the folders `agent-types`, `checks` and `workflows` below the

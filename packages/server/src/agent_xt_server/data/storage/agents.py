@@ -60,6 +60,14 @@ class AgentTable:
         row = rows.one_or_none()
         return None if row is None else _agent(row)
 
+    async def one(self, agent_id: UUID) -> Agent | None:
+        """Return an agent."""
+        rows = await self._connection.execute(
+            select(agents).where(agents.c.id == agent_id)
+        )
+        row = rows.one_or_none()
+        return None if row is None else _agent(row)
+
     async def of_run(self, run_id: UUID) -> list[Agent]:
         """Return the agents of a run, the oldest first."""
         rows = await self._connection.execute(
@@ -83,6 +91,8 @@ class AgentTable:
                 went_on=agent.went_on,
                 input_tokens=agent.input_tokens,
                 output_tokens=agent.output_tokens,
+                context_tokens=agent.context_tokens,
+                context_window=agent.context_window,
                 question=agent.question,
                 branch=agent.branch,
             )
@@ -237,6 +247,8 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         went_on=row.went_on,
         input_tokens=row.input_tokens,
         output_tokens=row.output_tokens,
+        context_tokens=row.context_tokens,
+        context_window=row.context_window,
         question=row.question,
         branch=row.branch,
     )

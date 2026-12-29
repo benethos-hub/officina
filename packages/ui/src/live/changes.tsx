@@ -3,8 +3,9 @@
 import { createContext, use, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Change } from "../api/types";
+import type { Change, RequestAtWork } from "../api/types";
 import { connect } from "./live";
+import { NO_SIGNS, SignsContext, withSign } from "./signs";
 
 type Listener = (change: Change) => void;
 
@@ -21,6 +22,7 @@ const Context = createContext<Changes>({
 
 export function ChangesProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState(false);
+  const [signs, setSigns] = useState(NO_SIGNS);
   const [listeners] = useState(() => new Set<Listener>());
 
   useEffect(
@@ -30,10 +32,16 @@ export function ChangesProvider({ children }: { children: ReactNode }) {
           setConnected(true);
         },
         message(data) {
-          for (const listener of listeners) listener(data as Change);
+          const news = data as Change | RequestAtWork;
+          if ("kind" in news) {
+            setSigns((known) => withSign(known, news));
+            return;
+          }
+          for (const listener of listeners) listener(news);
         },
         lost() {
           setConnected(false);
+          setSigns(NO_SIGNS);
         },
       }),
     [listeners],
@@ -51,7 +59,11 @@ export function ChangesProvider({ children }: { children: ReactNode }) {
     }),
     [connected, listeners],
   );
-  return <Context value={changes}>{children}</Context>;
+  return (
+    <Context value={changes}>
+      <SignsContext value={signs}>{children}</SignsContext>
+    </Context>
+  );
 }
 
 export function useChanges(): Changes {

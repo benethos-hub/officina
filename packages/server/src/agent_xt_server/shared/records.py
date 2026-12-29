@@ -252,6 +252,10 @@ class Agent(NewAgent):
     went_on: WentOn | None
     input_tokens: int
     output_tokens: int
+    # The tokens of its newest request that was answered, and how many the context of
+    # its model holds. They are missing as long as nobody said them.
+    context_tokens: int | None
+    context_window: int | None
     # What it asks the level above, until the answer is there.
     question: str | None
     # The branch with the work that it did in a copy of its own.
