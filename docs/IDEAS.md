@@ -576,6 +576,26 @@ documentation calls each of them a filter, not a security boundary.
   that a person named, since moving a branch there touches what
   that person works on, and what holds at a remote, where the
   start can be protected.
+
+  **Idea, 2026-12-30** for the fourth gap. A person takes a state
+  of the repository of a project out through the web interface,
+  without a way into the folder of a worker. Two forms are
+  thought of: the whole state of a branch or of a commit as one
+  packed file, and a single file of that state on request. Nothing
+  is decided. Notes for a design:
+  - The repository lies at a worker, so the server asks a worker
+    for it, as it does for the files of a project. Git packs a
+    state by itself and gives one file of a commit by itself.
+  - A packed state can be large. The files of a project have a
+    limit for one file, and a limit of the same kind is needed
+    here.
+  - A state of a repository can hold what a person would not
+    hand out. Who may take it out is a question for the sign-in
+    that is still missing.
+  - This is not the way for a document that a person orders, such
+    as a text document or a table. An agent makes that in a
+    container and saves it as a result, and it is taken out on
+    the page of the files of the project. That way is built.
 - **Idea, 2026-12-29.** At a remote such as GitLab or GitHub the
   work does not end with a branch. A protected branch takes no
   push, so the work goes up as a branch with a request to merge
