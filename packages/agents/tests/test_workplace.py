@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -32,6 +32,7 @@ from agent_xt_agents.turns.closing import close_copy
 from agent_xt_common.messaging.turns import CloseCopy, Task, Workplace
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
+OpenLine = Callable[..., Awaitable[Any]]
 Script = dict[str, list[list[tuple[str, dict[str, str]]]]]
 
 
@@ -53,7 +54,8 @@ class Played:
     def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         first = messages[0].parts[0]
         assert isinstance(first, UserPromptPart)
-        task = str(first.content)
+        # The record of the thread can stand before it.
+        task = str(first.content).splitlines()[-1]
         returned = [
             str(part.content)
             for part in messages[-1].parts
@@ -185,6 +187,53 @@ async def test_agents_share_the_part_for_work_in_between(
     ]
     changed = _git(trial_repository, "diff", "--name-only", f"HEAD..{branch}")
     assert changed == "new.txt"
+
+
+async def test_two_runs_that_begin_at_once_work_in_one_new_repository(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    open_line: OpenLine,
+    tmp_path: Path,
+    copies: Path,
+) -> None:
+    repositories = tmp_path / "repositories"
+    repositories.mkdir()
+    first = await open_line(name="fees", makes_repository=True)
+    project = (await api.get("/api/projects")).json()[0]
+    path = f"/api/projects/{project['id']}/threads"
+    other = (await api.post(path, json={"title": "Other"})).json()["id"]
+    look = ("read_file", {"path": "one.txt"})
+    model = Played(
+        {
+            "one": [[("write_file", {"path": "one.txt", "text": "1"})]],
+            "two": [[("write_file", {"path": "two.txt", "text": "2"})]],
+            "next": [[look]],
+        }
+    )
+    for thread, task in ((first.url, "one"), (f"/api/threads/{other}", "two")):
+        body = {"task": task, "type": "engineer"}
+        assert (await api.post(f"{thread}/runs", json=body)).status_code == 201
+    workers = [
+        run_worker(model, tmp_path, copies, repositories=repositories) for _ in "ab"
+    ]
+    async with workers[0], workers[1]:
+        await first.enter("next", "engineer")
+        assert await first.ended() == ["finished", "finished"]
+        async with asyncio.timeout(20):
+            while not (runs := (await api.get(f"/api/threads/{other}/runs")).json())[0][
+                "branch"
+            ]:
+                await asyncio.sleep(0.02)
+    (repository,) = repositories.iterdir()
+    assert repository.name == project["repository"]
+    runs += await first.runs()
+    start = _git(repository, "rev-parse", "main")
+    assert [run["start_commit"] == start for run in runs] == [True, True, False]
+    # Each has its own work, and the next run of a thread goes on with it.
+    branches = [run["branch"] for run in runs[:2]]
+    files = [_git(repository, "ls-tree", "--name-only", one) for one in branches]
+    assert files == ["two.txt", "one.txt"]
+    assert model.said["next"] == ["1\t1"]
 
 
 async def _closed(copies: Path) -> None:

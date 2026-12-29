@@ -183,6 +183,47 @@ async def test_a_run_without_a_repository_has_no_source(
         assert [await source_of(data, one) for one in ids] == [None, None]
 
 
+async def test_a_repository_is_made_until_a_run_has_started_there(
+    projects: Projects,
+    threads: Threads,
+    work: Work,
+    turns: Turns,
+    database: Database,
+) -> None:
+    project = await projects.enter("fees", makes_repository=True)
+    lines = [await threads.open(project.id, title, None) for title in "ab"]
+    first, second = [await threads.enter(line.id, "Go.", "engineer") for line in lines]
+    family = await work(first)
+    begun = await family.begin(family.root)
+    assert begun.largest_file == 10_000_000
+
+    async def sources() -> list[Source]:
+        async with database.transaction() as data:
+            found = [await source_of(data, one) for one in (first, second)]
+        return [one for one in found if one is not None]
+
+    # Two workers that begin at once both hear it.
+    for source in await sources():
+        assert (source.repository, source.make) == (project.repository, True)
+        assert source.largest_file == 10_000_000
+    await turns.start_found(
+        StartFound(
+            agent_id=family.root,
+            turn=begun.turn,
+            branch="main",
+            commit=ONE,
+            remote=None,
+        )
+    )
+    assert [one.make for one in await sources()] == [False, False]
+    # One that a person brought is never made and has no limit.
+    project = await projects.enter("parking", "Parking")
+    thread = await threads.open(project.id, "Count", None)
+    first = await threads.enter(thread.id, "Go.")
+    source = (await sources())[0]
+    assert (source.make, source.largest_file) == (False, None)
+
+
 async def test_who_plans_and_who_works_hear_that_there_is_no_repository(
     projects: Projects, threads: Threads, work: Work
 ) -> None:

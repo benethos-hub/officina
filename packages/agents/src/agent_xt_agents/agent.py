@@ -173,7 +173,7 @@ _WHO_ANSWERS = {
 }
 
 
-def _about_workplace(*, shared: bool) -> str:
+def _about_workplace(*, shared: bool, largest_file: int | None) -> str:
     """Tell an agent of the parts of its workplace."""
     text = (
         "You have a workplace with two parts. The part working-copy holds the copy of"
@@ -187,6 +187,12 @@ def _about_workplace(*, shared: bool) -> str:
         text += (
             " You share both parts with the agent above you. When your result is long,"
             " write it into a file in the part temp and name the file in your answer."
+        )
+    if largest_file is not None:
+        text += (
+            f" A file above {largest_file / 1_000_000:g} megabytes is not committed in"
+            " this repository. Keep such a file in the part temp and say in your answer"
+            " that it does not last."
         )
     return text
 
@@ -238,7 +244,12 @@ def _instructions(briefing: Briefing) -> str:
             " last git fetch. git pull is refused. Fetch and merge instead."
         )
     if briefing.type.workplace != "none" and not briefing.lacks_repository:
-        parts.append(_about_workplace(shared=briefing.type.workplace == "parent"))
+        parts.append(
+            _about_workplace(
+                shared=briefing.type.workplace == "parent",
+                largest_file=briefing.largest_file,
+            )
+        )
     if briefing.lacks_repository and briefing.console is None:
         parts.append(_without_repository(briefing.type.workplace != "none"))
     if briefing.workflow is not None:

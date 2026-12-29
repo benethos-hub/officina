@@ -1,0 +1,288 @@
+"""The files of a project go in and come out, for persons and for workers."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from typing import Any
+from uuid import UUID, uuid4
+
+import psycopg
+import pytest
+from httpx import AsyncClient
+from pydantic import ValidationError
+
+from agent_xt_common.messages import TurnOver, from_bytes, to_bytes
+from agent_xt_common.messaging.files import (
+    FILE_PART,
+    MAX_FILE,
+    FileSaved,
+    FilesListed,
+    ListFiles,
+    PartKept,
+    PartRead,
+    ReadPart,
+    SavePart,
+)
+from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.projects import Project, Projects
+from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.runs.live import Change, Live
+from agent_xt_server.domain.runs.runs import Runs
+
+Work = Callable[[UUID], Awaitable[Any]]
+# Two whole parts and a little more. Each part looks different.
+LARGE = b"a" * FILE_PART + b"b" * FILE_PART + b"end"
+
+
+@pytest.fixture
+async def project(projects: Projects) -> Project:
+    return await projects.enter("parking")
+
+
+@pytest.fixture
+async def agent_id(project: Project, threads: Threads, work: Work) -> UUID:
+    """The first agent of a run in the thread ``Count``, whose turn began."""
+    thread = await threads.open(project.id, "Count", None)
+    root: UUID = (await work(await threads.enter(thread.id, "a"))).root
+    return root
+
+
+def _parts(agent_id: UUID, name: str, content: bytes) -> list[SavePart]:
+    file_id = uuid4()
+    return [
+        SavePart(
+            agent_id=agent_id,
+            turn=1,
+            file_id=file_id,
+            name=name,
+            size=len(content),
+            number=start // FILE_PART + 1,
+            content=content[start : start + FILE_PART],
+        )
+        for start in range(0, len(content) or 1, FILE_PART)
+    ]
+
+
+def _read(agent_id: UUID, name: str, number: int = 1, **more: Any) -> ReadPart:
+    fields = {"turn": 1, "version": None} | more
+    return ReadPart(agent_id=agent_id, name=name, number=number, **fields)
+
+
+async def test_a_person_saves_loads_and_removes_a_file(
+    api: AsyncClient, project: Project
+) -> None:
+    url = f"/api/projects/{project.id}/files"
+    assert (await api.get(url)).json() == []
+    for content in (b"one", LARGE):
+        answer = await api.post(f"{url}/fees.csv", content=content)
+        assert answer.status_code == 201, answer.text
+    await api.post(f"{url}/Notes.md", content=b"")
+    newest = answer.json()
+    assert (newest["version"], newest["size"]) == (2, len(LARGE))
+    assert newest["kind"] == "text/csv"
+    assert (newest["run_id"], newest["thread_id"], newest["thread"]) == (None,) * 3
+    listed = (await api.get(url)).json()
+    assert [one["name"] for one in listed] == ["fees.csv", "Notes.md"]
+    assert listed[0] == newest
+    versions = (await api.get(f"{url}/fees.csv")).json()
+    assert [one["version"] for one in versions] == [2, 1]
+    assert (await api.get(f"{url}/fees.csv/content")).content == LARGE
+    first = await api.get(f"{url}/fees.csv/content", params={"version": 1})
+    assert first.content == b"one"
+    assert (await api.get(f"{url}/Notes.md/content")).content == b""
+
+    assert (await api.delete(f"{url}/fees.csv")).status_code == 204
+    assert [one["name"] for one in (await api.get(url)).json()] == ["Notes.md"]
+    for path in ("fees.csv", "fees.csv/content", "Notes.md/content?version=2"):
+        assert (await api.get(f"{url}/{path}")).status_code == 404
+    assert (await api.delete(f"{url}/fees.csv")).status_code == 404
+
+
+async def test_a_browser_runs_no_file_as_a_page(
+    api: AsyncClient, project: Project
+) -> None:
+    url = f"/api/projects/{project.id}/files/page.html"
+    await api.post(url, content=b"<script>alert(1)</script>")
+    told = (await api.get(f"{url}/content")).headers
+    assert told["content-type"] == "application/octet-stream"
+    assert told["content-disposition"] == 'attachment; filename="page.html"'
+    assert told["x-content-type-options"] == "nosniff"
+    assert told["content-security-policy"].startswith("sandbox;")
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["fees", ".fees", "fees.", "two words.txt", "a..b", "-a.txt", "ä.txt"]
+    + ["..%2Fa.txt", "a%5Cb.txt", "c:a.txt", "a.txt%0A", "nul.txt", "Com1.tar.gz"]
+    + ["a" * 97 + ".txt"],
+)
+async def test_a_name_that_is_not_one_word_with_an_ending_is_refused(
+    name: str, api: AsyncClient, project: Project
+) -> None:
+    url = f"/api/projects/{project.id}/files"
+    assert (await api.post(f"{url}/{name}", content=b"a")).status_code in (
+        404,
+        405,
+        422,
+    )
+    assert (await api.get(url)).json() == []
+
+
+async def test_what_the_api_does_not_take(api: AsyncClient, project: Project) -> None:
+    url = f"/api/projects/{project.id}/files"
+    largest = await api.post(f"{url}/a.bin", content=bytes(MAX_FILE))
+    assert largest.status_code == 201
+    too_large = await api.post(f"{url}/b.bin", content=bytes(MAX_FILE + 1))
+    assert too_large.status_code == 413
+    assert too_large.json()["detail"] == "A file has at most 20 megabytes."
+    other = {"Origin": "https://other.example"}
+    for method in ("POST", "DELETE"):
+        refused = await api.request(method, f"{url}/a.bin", headers=other)
+        assert refused.status_code == 403
+    assert [one["name"] for one in (await api.get(url)).json()] == ["a.bin"]
+    unknown = f"/api/projects/{uuid4()}/files"
+    assert (await api.get(unknown)).status_code == 404
+    assert (await api.post(f"{unknown}/a.txt", content=b"a")).status_code == 404
+
+
+async def test_the_files_of_a_project_have_a_limit_together(
+    api: AsyncClient,
+    project: Project,
+    files: Files,
+    agent_id: UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "agent_xt_server.domain.projects.files._MOST_OF_PROJECT", 1_000_000
+    )
+    url = f"/api/projects/{project.id}/files"
+    for _ in "ab":
+        await api.post(f"{url}/a.bin", content=bytes(500_000))
+    # Every version counts.
+    refused = await api.post(f"{url}/a.bin", content=b"a")
+    assert refused.status_code == 409
+    assert "more than 1 megabytes" in refused.json()["detail"]
+    answer = await files.save_part(_parts(agent_id, "b.txt", b"b")[0])
+    assert isinstance(answer, NotAllowed)
+    assert answer.reason == refused.json()["detail"]
+    await api.delete(f"{url}/a.bin")
+    assert (await api.post(f"{url}/a.bin", content=b"a")).status_code == 201
+
+
+async def test_an_agent_saves_a_file_in_parts(
+    files: Files, project: Project, agent_id: UUID, live: Live
+) -> None:
+    first, second, last = _parts(agent_id, "report.pdf", LARGE)
+    assert await files.save_part(first) == PartKept()
+    # A request whose answer was lost comes again.
+    for part in (first, second, second):
+        assert await files.save_part(part) == PartKept()
+    # Nobody sees a file that is not whole.
+    assert await files.of_project(project.id) == []
+    with live.changes() as changes:
+        assert await files.save_part(last) == FileSaved(version=1)
+        assert await changes.next() == Change("project", project_id=project.id)
+    assert await files.save_part(last) == FileSaved(version=1)
+    (file,) = await files.of_project(project.id)
+    assert (file.name, file.size, file.thread) == ("report.pdf", len(LARGE), "Count")
+
+    listed = await files.list_files(ListFiles(agent_id=agent_id, turn=1))
+    assert isinstance(listed, FilesListed)
+    assert (listed.files[0].name, listed.left_out) == ("report.pdf", 0)
+    read = [await files.read_part(_read(agent_id, "report.pdf", n)) for n in (1, 2, 3)]
+    assert b"".join(one.content for one in read if isinstance(one, PartRead)) == LARGE
+
+
+async def test_a_reader_gets_the_version_that_it_names(
+    files: Files, agent_id: UUID
+) -> None:
+    for content in (b"old", b"new"):
+        await files.save_part(_parts(agent_id, "a.txt", content)[0])
+    for version, content in ((None, b"new"), (1, b"old"), (2, b"new")):
+        read = await files.read_part(_read(agent_id, "a.txt", version=version))
+        assert isinstance(read, PartRead)
+        assert read.content == content
+    for asked, reason in (
+        (_read(agent_id, "b.txt"), "The project has no file b.txt."),
+        (
+            _read(agent_id, "a.txt", version=3),
+            "The project has no version 3 of file a.txt.",
+        ),
+        (_read(agent_id, "a.txt", 2), "The file a.txt has no such part."),
+    ):
+        assert await files.read_part(asked) == NotAllowed(reason=reason)
+
+
+async def test_a_part_of_another_file_is_not_taken(
+    files: Files, project: Project, agent_id: UUID
+) -> None:
+    first, second, _ = _parts(agent_id, "a.bin", LARGE)
+    unknown = NotAllowed(reason="The server does not know this file.")
+    # The first part is missing.
+    assert await files.save_part(second) == unknown
+    await files.save_part(first)
+    for changed in ({"name": "b.bin"}, {"size": len(LARGE) + 1}):
+        assert await files.save_part(second.model_copy(update=changed)) == unknown
+    assert await files.of_project(project.id) == []
+
+
+async def test_a_file_whose_parts_stopped_to_come_is_removed(
+    files: Files, project: Project, agent_id: UUID, tables: str
+) -> None:
+    first, second, _ = _parts(agent_id, "a.bin", LARGE)
+    await files.save_part(first)
+    await files.save(project.id, "b.txt", b"b")
+    # It may still go on.
+    assert await files.save_part(second) == PartKept()
+    with psycopg.connect(tables) as connection:
+        connection.execute("UPDATE files SET saved_at = saved_at - interval '2 hours'")
+    await files.save(project.id, "c.txt", b"c")
+    assert isinstance(await files.save_part(second), NotAllowed)
+    assert [one.name for one in await files.of_project(project.id)] == [
+        "b.txt",
+        "c.txt",
+    ]
+
+
+async def test_only_the_worker_that_has_the_turn_is_answered(
+    files: Files, project: Project, agent_id: UUID, runs: Runs, work: Work
+) -> None:
+    await files.save(project.id, "a.txt", b"a")
+    part = _parts(agent_id, "b.txt", b"b")[0]
+    asked = ListFiles(agent_id=agent_id, turn=1), _read(agent_id, "a.txt")
+    for changed in ({"turn": 2}, {"agent_id": uuid4()}):
+        assert await files.save_part(part.model_copy(update=changed)) == TurnOver()
+        assert await files.list_files(asked[0].model_copy(update=changed)) == TurnOver()
+        assert await files.read_part(asked[1].model_copy(update=changed)) == TurnOver()
+    # A run without a project has no files.
+    alone = (await work(await runs.start("a"))).root
+    answer = await files.list_files(ListFiles(agent_id=alone, turn=1))
+    assert isinstance(answer, NotAllowed)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"content": b""},
+        {"content": b"abcd"},
+        {"number": 2},
+        {"size": MAX_FILE + 1},
+        {"name": "../a.txt"},
+    ],
+    ids=repr,
+)
+def test_a_part_that_does_not_fit_its_file_is_no_message(
+    changed: dict[str, Any],
+) -> None:
+    part = _parts(uuid4(), "a.txt", b"abc")[0]
+    with pytest.raises(ValidationError):
+        SavePart(**part.model_dump() | changed)
+
+
+def test_the_largest_part_fits_into_a_message() -> None:
+    part = _parts(uuid4(), "a.bin", bytes(MAX_FILE))[-1]
+    sent = to_bytes(part)
+    # NATS carries messages of up to 1 MiB.
+    assert len(sent) < 1_000_000
+    assert from_bytes(SavePart, sent) == part

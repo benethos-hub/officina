@@ -214,6 +214,7 @@ class Turns:
                 "record": await record_for(data, run) if is_first else None,
                 "thread_branch": source and source.thread_branch,
                 "lacks_repository": project is not None and project.repository is None,
+                "largest_file": source and source.largest_file,
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,

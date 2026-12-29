@@ -10,6 +10,10 @@ from agent_xt_common.states import AgentState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
 
+# In bytes. Larger files belong in the files of the project. A repository that a
+# person brought has no limit.
+_LARGEST_FILE = 10_000_000
+
 
 async def source_for(data: Transaction, task: StoredTask) -> Source | None:
     """Return what the worker of a task gets of the repository of the run.
@@ -54,6 +58,10 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
         commit=run.start_commit,
         thread_branch=await _branch_of_thread(data, project, run),
         remote=remote,
+        # Once a run has started there, a folder that is missing is a loss. An empty
+        # one in its place would hide that.
+        make=project.makes_repository and not await data.runs.any_started(project.id),
+        largest_file=_LARGEST_FILE if project.makes_repository else None,
     )
 
 

@@ -14,9 +14,14 @@ from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_common.messaging.turns import Source
 
 
-def _source(name: str) -> Source:
+def _source(name: str, *, make: bool = False) -> Source:
     return Source(
-        repository=name, branch=None, commit=None, thread_branch=None, remote=None
+        repository=name,
+        branch=None,
+        commit=None,
+        thread_branch=None,
+        remote=None,
+        make=make,
     )
 
 
@@ -84,6 +89,65 @@ def test_a_name_leads_directly_below_the_folder(name: str, tmp_path: Path) -> No
     _make(tmp_path / name)
     found = Repositories(tmp_path, tmp_path).of(_source(name))
     assert found.resolve().parent == tmp_path.resolve()
+
+
+def test_a_repository_is_made_with_one_empty_commit(tmp_path: Path) -> None:
+    repositories = Repositories(tmp_path, tmp_path)
+    with pytest.raises(CopyError, match="no repository with the name fees"):
+        repositories.start_of(_source("fees"))
+    start = repositories.start_of(_source("fees", make=True))
+    assert start.branch == "main"
+    folder = tmp_path / "fees"
+    assert _git(folder, "log", "--format=%H %ae") == (
+        f"{start.commit} agent-xt@example.org"
+    )
+    assert _git(folder, "ls-files") == ""
+    # From then on it is one as every other.
+    assert repositories.start_of(_source("fees", make=True)) == start
+    assert repositories.start_of(_source("fees")) == start
+    assert list(tmp_path.iterdir()) == [folder]
+
+
+def test_two_workers_that_begin_at_once_make_one_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The one that comes second takes the repository of the first."""
+    repositories, source = Repositories(tmp_path, tmp_path), _source("fees", make=True)
+    rename, first = Path.rename, []
+
+    def after_another(self: Path, target: Path) -> Path:
+        monkeypatch.setattr(Path, "rename", rename)
+        first.append(repositories.start_of(source))
+        return rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", after_another)
+    assert [repositories.start_of(source)] == first
+    assert list(tmp_path.iterdir()) == [tmp_path / "fees"]
+
+
+def test_what_is_there_is_not_made_again(folder: Path, tmp_path: Path) -> None:
+    repositories = Repositories(tmp_path, folder)
+    before = repositories.start_of(_source("parking"))
+    assert repositories.start_of(_source("parking", make=True)) == before
+    with pytest.raises(CopyError, match="no Git repository"):
+        repositories.start_of(_source("plain", make=True))
+    assert list((folder / "plain").iterdir()) == []
+
+
+def test_a_repository_that_cannot_be_made_is_refused_without_a_path(
+    tmp_path: Path,
+) -> None:
+    repositories = Repositories(tmp_path, tmp_path / "missing")
+    with pytest.raises(CopyError, match="could not be made") as refused:
+        repositories.start_of(_source("fees", make=True))
+    assert tmp_path.name not in str(refused.value)
+
+
+def _git(folder: Path, *arguments: str) -> str:
+    done = subprocess.run(
+        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
+    )
+    return done.stdout.strip()
 
 
 def _make(folder: Path) -> None:

@@ -23,6 +23,7 @@ from agent_xt_server.domain.projects.credentials import (
     Seal,
     read_seal,
 )
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -121,12 +122,14 @@ async def _serve(
         messages = Messages(database, live, tasks)
         verdicts = Verdicts(database, live, tasks)
         credentials = Credentials(database, live, seal)
+        files = Files(database, live)
         events = Events(database, live, tasks, catalog, summaries)
         intake = Intake(client, prefix, events.take)
         app = create_app(
             reader,
             Projects(database, live, tasks, catalog, settings.remotes_without_tls),
             credentials,
+            files,
             Threads(database, live, tasks, catalog),
             runs,
             messages,
@@ -171,6 +174,7 @@ async def _serve(
                 verdicts,
                 Console(database, live, tasks, catalog, summaries),
                 credentials,
+                files,
             )
             await web.serve()
             stop.set()

@@ -226,6 +226,9 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
   the run. The agent reads it before its next request to the model.
 - A run that failed or was stopped holds the line. The page of the thread says so and
   lets it go on.
+- A project can ask for a repository of its own in place of naming one. The API takes
+  the field `makes_repository` for that, and the web interface has no field for it yet.
+  A worker makes the repository when the first run begins.
 - A project can have no repository. An agent that works on files then has an empty
   folder, which is removed when the agent ends. Only its answer lasts.
 - A project can also name a remote, with the address of its repository at a Git server.

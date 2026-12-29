@@ -78,14 +78,30 @@ class Projects:
         self._without_tls = frozenset(without_tls)
 
     async def enter(
-        self, name: str, repository: str | None = None, **fields: Unpack[ProjectFields]
+        self,
+        name: str,
+        repository: str | None = None,
+        *,
+        makes_repository: bool = False,
+        **fields: Unpack[ProjectFields],
     ) -> Project:
         """Store a project with its console.
 
-        Raise ``NameTakenError`` when its name is not free, ``UnknownTypeError`` when it
+        With ``makes_repository`` it gets one of its own, which a worker makes. Raise
+        ``NameTakenError`` when its name is not free, ``UnknownTypeError`` when it
         names an unknown type for its coordinator, and ``RemoteRefusedError``.
         """
-        new = NewProject(id=uuid4(), name=name, repository=repository, **fields)
+        project_id = uuid4()
+        if makes_repository:
+            # No other project ever has this name.
+            repository = f"{name}_{project_id}"
+        new = NewProject(
+            id=project_id,
+            name=name,
+            repository=repository,
+            makes_repository=makes_repository,
+            **fields,
+        )
         async with self._database.transaction() as data:
             if not await data.projects.add(new):
                 raise NameTakenError(name)

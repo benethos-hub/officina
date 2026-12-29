@@ -65,6 +65,7 @@ from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -96,8 +97,9 @@ async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
         connection.execute(
-            "TRUNCATE projects, credentials, threads, runs, agents, steps, tasks,"
-            " calls, person_messages, notices, notes, answered_requests, events"
+            "TRUNCATE projects, credentials, files, file_parts, threads, runs, agents,"
+            " steps, tasks, calls, person_messages, notices, notes,"
+            " answered_requests, events"
         )
     database = Database(tables)
     yield database
@@ -227,6 +229,11 @@ def projects(
 def credentials(database: Database, live: Live) -> Credentials:
     """The credentials for the remotes, sealed with a key of this test."""
     return Credentials(database, live, Seal(secrets.token_bytes(32)))
+
+
+@pytest.fixture
+def files(database: Database, live: Live) -> Files:
+    return Files(database, live)
 
 
 @pytest.fixture
@@ -587,6 +594,7 @@ async def api(
     stored_runs: StoredRuns,
     projects: Projects,
     credentials: Credentials,
+    files: Files,
     threads: Threads,
     runs: Runs,
     messages: Messages,
@@ -598,6 +606,7 @@ async def api(
         stored_runs,
         projects,
         credentials,
+        files,
         threads,
         runs,
         messages,

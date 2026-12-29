@@ -32,6 +32,8 @@ class NewProject:
     name: str
     # The name of the repository that its agents work on.
     repository: str | None = None
+    # Whether the system makes that repository. A worker does so in the first run.
+    makes_repository: bool = False
     description: str = ""
     # Every agent of the project gets them, behind the instructions of its type.
     instructions: str = ""
@@ -62,6 +64,29 @@ class Project(NewProject):
     # Whether a credential for its remote is stored.
     has_credential: bool
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class NewFile:
+    """A file of a project whose parts are not all stored yet."""
+
+    id: UUID
+    project_id: UUID
+    name: str
+    # In bytes.
+    size: int
+    # The run whose agent saves it. Without one a person does.
+    run_id: UUID | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class StoredFile(NewFile):
+    # Missing until all parts are there. The first version of a name is 1.
+    version: int | None
+    saved_at: datetime
+    # The thread of the run, and its title.
+    thread_id: UUID | None
+    thread: str | None
 
 
 @dataclass(frozen=True)

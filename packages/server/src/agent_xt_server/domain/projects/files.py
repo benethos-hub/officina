@@ -1,0 +1,226 @@
+"""Keep the files of the projects."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Final
+from uuid import UUID, uuid4
+
+from agent_xt_common.messages import TurnOver
+from agent_xt_common.messaging.files import (
+    FILE_PART,
+    FileSaved,
+    FilesListed,
+    ListFiles,
+    PartKept,
+    PartRead,
+    ProjectFile,
+    ReadPart,
+    SavePart,
+    parts_of,
+)
+from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.projects.projects import UnknownProjectError
+from agent_xt_server.domain.runs.live import Change, Live
+from agent_xt_server.shared.records import NewFile, Project, StoredFile
+
+# The layers above take this from here and not from the data.
+__all__ = ["FileRefusedError", "Files", "StoredFile", "UnknownFileError"]
+
+# In bytes, over all versions of all files of a project.
+_MOST_OF_PROJECT: Final = 1_000_000_000
+# How many files an agent is told of. The answer has to fit into one message.
+_LISTED: Final = 500
+# A worker that is lost leaves a file without its last parts.
+_WAITS_FOR_PARTS: Final = timedelta(hours=1)
+
+
+class UnknownFileError(Exception):
+    """The project has no such file, or no such version of it."""
+
+
+class FileRefusedError(Exception):
+    """A file cannot be saved. The text says why."""
+
+
+class Files:
+    """The files of each project, which the server keeps in parts."""
+
+    def __init__(self, database: Database, live: Live) -> None:
+        self._database = database
+        self._live = live
+
+    async def save(self, project_id: UUID, name: str, content: bytes) -> StoredFile:
+        """Save a file that a person gives, as the next version of its name.
+
+        Raise ``UnknownProjectError`` or ``FileRefusedError``.
+        """
+        new = NewFile(uuid4(), project_id, name, len(content), run_id=None)
+        async with self._database.transaction() as data:
+            if await data.projects.lock(project_id) is None:
+                raise UnknownProjectError(str(project_id))
+            await _begin(data, new)
+            for number in range(1, parts_of(new.size) + 1):
+                part = content[(number - 1) * FILE_PART : number * FILE_PART]
+                await data.files.add_part(new.id, number, part)
+            await data.files.finish(new.id)
+            stored = _known(await data.files.one(new.id), name)
+        self._live.put(Change("project", project_id=project_id))
+        return stored
+
+    async def of_project(self, project_id: UUID) -> list[StoredFile]:
+        """Return the newest version of each file, in the order of the names.
+
+        Raise ``UnknownProjectError``.
+        """
+        async with self._database.transaction() as data:
+            if await data.projects.one(project_id) is None:
+                raise UnknownProjectError(str(project_id))
+            return await data.files.newest(project_id)
+
+    async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
+        """Return the versions of a file, the newest first, or raise as ``find``."""
+        async with self._database.transaction() as data:
+            found = await data.files.versions(project_id, name)
+        if not found:
+            raise UnknownFileError(name)
+        return found
+
+    async def find(
+        self, project_id: UUID, name: str, version: int | None = None
+    ) -> StoredFile:
+        """Return a version of a file, or the newest. Raise ``UnknownFileError``."""
+        async with self._database.transaction() as data:
+            return _known(await data.files.version(project_id, name, version), name)
+
+    async def part(self, file: StoredFile, number: int) -> bytes:
+        """Return a part of a file. Raise ``UnknownFileError`` when it is gone."""
+        async with self._database.transaction() as data:
+            found = await data.files.part(file.id, number)
+        if found is None:
+            raise UnknownFileError(file.name)
+        return found
+
+    async def remove(self, project_id: UUID, name: str) -> None:
+        """Remove a file with all its versions, or raise ``UnknownFileError``."""
+        async with self._database.transaction() as data:
+            await data.projects.lock(project_id)
+            if not await data.files.remove(project_id, name):
+                raise UnknownFileError(name)
+        self._live.put(Change("project", project_id=project_id))
+
+    async def save_part(
+        self, request: SavePart
+    ) -> PartKept | FileSaved | NotAllowed | TurnOver:
+        """Keep a part of a file that an agent saves. With the last one it is saved.
+
+        A part that is stored already is confirmed again.
+        """
+        async with self._database.transaction() as data:
+            project = await _project_of(data, request, lock=True)
+            if not isinstance(project, Project):
+                return project
+            run_id = await data.agents.run_of(request.agent_id)
+            new = NewFile(
+                request.file_id, project.id, request.name, request.size, run_id
+            )
+            file = await data.files.one(new.id)
+            if file is None and request.number == 1:
+                try:
+                    await _begin(data, new)
+                except FileRefusedError as error:
+                    return NotAllowed(reason=str(error))
+            elif file is None or not _is_same(file, new):
+                return NotAllowed(reason="The server does not know this file.")
+            elif file.version is not None:
+                return FileSaved(version=file.version)
+            await data.files.add_part(new.id, request.number, request.content)
+            if await data.files.parts(new.id) < parts_of(new.size):
+                return PartKept()
+            version = await data.files.finish(new.id)
+        self._live.put(Change("project", project_id=project.id))
+        return FileSaved(version=version)
+
+    async def list_files(
+        self, request: ListFiles
+    ) -> FilesListed | NotAllowed | TurnOver:
+        """Tell a worker which files the project of an agent has."""
+        async with self._database.transaction() as data:
+            project = await _project_of(data, request)
+            if not isinstance(project, Project):
+                return project
+            found = await data.files.newest(project.id)
+        told = tuple(_told(one) for one in found[:_LISTED])
+        return FilesListed(files=told, left_out=len(found) - len(told))
+
+    async def read_part(self, request: ReadPart) -> PartRead | NotAllowed | TurnOver:
+        """Hand a part of a file to a worker."""
+        async with self._database.transaction() as data:
+            project = await _project_of(data, request)
+            if not isinstance(project, Project):
+                return project
+            file = await data.files.version(project.id, request.name, request.version)
+            if file is None:
+                which = f"version {request.version} of " if request.version else ""
+                return NotAllowed(
+                    reason=f"The project has no {which}file {request.name}."
+                )
+            content = await data.files.part(file.id, request.number)
+        if content is None:
+            return NotAllowed(reason=f"The file {file.name} has no such part.")
+        return PartRead(file=_told(file), content=content)
+
+
+async def _project_of(
+    data: Transaction, request: SavePart | ListFiles | ReadPart, *, lock: bool = False
+) -> Project | NotAllowed | TurnOver:
+    """Return the project of the agent whose turn a worker has."""
+    run_id = await data.agents.run_of(request.agent_id)
+    project = None if run_id is None else await data.projects.of_run(run_id)
+    if project is not None and lock:
+        # Always before the agent, as everywhere.
+        project = await data.projects.lock(project.id)
+    agent = await data.agents.lock(request.agent_id)
+    if agent is None or request.turn != agent.turn or not agent.turn_open:
+        return TurnOver()
+    if project is None:
+        return NotAllowed(reason="Only a project has files. This run belongs to none.")
+    return project
+
+
+async def _begin(data: Transaction, new: NewFile) -> None:
+    """Take in a new file in a locked project, or raise ``FileRefusedError``."""
+    await data.files.remove_unfinished(new.project_id, _WAITS_FOR_PARTS)
+    if await data.files.size_of_all(new.project_id) + new.size > _MOST_OF_PROJECT:
+        raise FileRefusedError(
+            f"The files of the project would have more than"
+            f" {_MOST_OF_PROJECT // 1_000_000} megabytes with this one. A person can"
+            " remove files."
+        )
+    await data.files.begin(new)
+
+
+def _is_same(file: StoredFile, new: NewFile) -> bool:
+    return (file.project_id, file.name, file.size, file.run_id) == (
+        new.project_id,
+        new.name,
+        new.size,
+        new.run_id,
+    )
+
+
+def _known(file: StoredFile | None, name: str) -> StoredFile:
+    if file is None:
+        raise UnknownFileError(name)
+    return file
+
+
+def _told(file: StoredFile) -> ProjectFile:
+    return ProjectFile(
+        name=file.name,
+        version=file.version or 1,
+        size=file.size,
+        saved_at=file.saved_at,
+        thread=file.thread,
+    )

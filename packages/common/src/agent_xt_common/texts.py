@@ -30,6 +30,7 @@ MAX_NAME = 200
 MAX_NAMES = 100
 MAX_PLAIN_NAME = 60
 MAX_REPOSITORY_NAME = 100
+MAX_FILE_NAME = 100
 MAX_ADDRESS = 2_000
 MAX_REMOTE_ADDRESS = 500
 # What a person or a coordinator writes to an agent that works.
@@ -90,6 +91,15 @@ def _as_relative_path(path: str) -> str:
 
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
 LongText = Annotated[str, Field(max_length=MAX_LONG_TEXT), AfterValidator(_sendable)]
+
+
+def _no_device(name: str) -> str:
+    # Windows opens a device in place of such a file, whatever its ending is.
+    if re.match(r"(con|prn|aux|nul|com\d|lpt\d)\.", name, re.IGNORECASE):
+        raise ValueError("the name stands for a device")
+    return name
+
+
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
 GivenId = Annotated[Name, Field(min_length=1), AfterValidator(_without_outer_space)]
@@ -110,6 +120,15 @@ RepositoryName = Annotated[
     str,
     Field(max_length=MAX_REPOSITORY_NAME, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$"),
     AfterValidator(_without_two_dots),
+]
+# A file of a project: one word with an ending. It leads to no other place.
+FileName = Annotated[
+    str,
+    Field(
+        max_length=MAX_FILE_NAME,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$",
+    ),
+    AfterValidator(_no_device),
 ]
 # A branch as a person names it. Git takes more, but none of these reads like an
 # option or leads elsewhere.

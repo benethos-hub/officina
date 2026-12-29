@@ -7,10 +7,10 @@ types from the description that the server makes of them.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from agent_xt_common.messaging.console import MAX_NOTE, Mode, Papers
 from agent_xt_common.messaging.events import Number
@@ -60,6 +60,8 @@ class Project(BaseModel):
     instructions: str
     # The name of the repository that its agents work on.
     repository: str | None
+    # Whether the system makes that repository and chose its name.
+    makes_repository: bool
     # The branch that its threads start from. Without one that is what is checked
     # out.
     start_branch: str | None
@@ -96,6 +98,8 @@ class NewProject(BaseModel):
     description: BoundedText = ""
     instructions: Instructions = ""
     repository: RepositoryName | None = None
+    # Asks for a repository that the system makes. Nothing else names one then.
+    makes_repository: bool = False
     start_branch: BranchName | None = None
     remote: RemoteAddress | None = None
     lasting_branches: bool = False
@@ -106,6 +110,16 @@ class NewProject(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+
+    @model_validator(mode="after")
+    def _names_no_other_repository(self) -> Self:
+        named = (self.repository, self.start_branch, self.remote)
+        if self.makes_repository and any(one is not None for one in named):
+            raise ValueError(
+                "a repository that the system makes takes no name, no branch to start"
+                " from and no remote"
+            )
+        return self
 
 
 class ProjectChange(BaseModel):
@@ -125,6 +139,24 @@ class ProjectChange(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+
+
+class ProjectFile(BaseModel):
+    """One version of a file of a project."""
+
+    name: str
+    # The first version of a name is 1.
+    version: int
+    # In bytes.
+    size: int
+    # The media type that the ending of the name stands for. Nobody looked inside.
+    kind: str
+    saved_at: datetime
+    # The run whose agent saved it, with its thread and the title of that. Without
+    # them a person did.
+    run_id: UUID | None
+    thread_id: UUID | None
+    thread: str | None
 
 
 class NewCredential(BaseModel):

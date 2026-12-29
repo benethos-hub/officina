@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import TracebackType
 from typing import Literal, Self
 from urllib.parse import quote
@@ -23,6 +24,7 @@ from agent_xt_common.api import (
     NoteText,
     Project,
     ProjectChange,
+    ProjectFile,
     Run,
     RunOfThread,
     Thread,
@@ -33,6 +35,7 @@ from agent_xt_common.api import (
 from agent_xt_common.stored_events import Event, StoredEvent
 
 _PROJECTS = TypeAdapter(list[Project])
+_FILES = TypeAdapter(list[ProjectFile])
 _NOTES = TypeAdapter(list[Note])
 _THREADS = TypeAdapter(list[Thread])
 _RUNS = TypeAdapter(list[Run])
@@ -123,6 +126,36 @@ class Client:
     async def remove_credential(self, project_id: UUID) -> Project:
         path = f"/api/projects/{project_id}/credential"
         return Project.model_validate_json(await self._ask("DELETE", path))
+
+    async def files(self, project_id: UUID) -> list[ProjectFile]:
+        """Return the newest version of each file, in the order of their names."""
+        path = f"/api/projects/{project_id}/files"
+        return _FILES.validate_json(await self._ask("GET", path))
+
+    async def save_file(
+        self, project_id: UUID, name: str, content: bytes
+    ) -> ProjectFile:
+        """Save a file. A name that exists gets a new version."""
+        path = _file(project_id, name)
+        kind = "application/octet-stream"
+        return ProjectFile.model_validate_json(
+            await self._send("POST", path, content, kind, {})
+        )
+
+    async def versions_of_file(self, project_id: UUID, name: str) -> list[ProjectFile]:
+        """Return the versions of a file, the newest first."""
+        return _FILES.validate_json(await self._ask("GET", _file(project_id, name)))
+
+    async def load_file(
+        self, project_id: UUID, name: str, version: int | None = None
+    ) -> bytes:
+        """Return the content of a file, of the newest version unless one is named."""
+        query = {} if version is None else {"version": version}
+        return await self._ask("GET", f"{_file(project_id, name)}/content", **query)
+
+    async def remove_file(self, project_id: UUID, name: str) -> None:
+        """Remove a file with all its versions."""
+        await self._ask("DELETE", _file(project_id, name))
 
     async def notes(self, project_id: UUID) -> list[Note]:
         """Return the notes of the coordinator in the order of their names."""
@@ -291,7 +324,17 @@ class Client:
         await self._ask("POST", f"/api/agents/{agent_id}/verdict", body)
 
     async def _ask(
-        self, method: str, path: str, body: bytes | None = None, **query: str | int
+        self, method: str, path: str, body: bytes | None = None, /, **query: str | int
+    ) -> bytes:
+        return await self._send(method, path, body, "application/json", query)
+
+    async def _send(
+        self,
+        method: str,
+        path: str,
+        body: bytes | None,
+        kind: str,
+        query: Mapping[str, str | int],
     ) -> bytes:
         try:
             answer = await self._http.request(
@@ -299,7 +342,7 @@ class Client:
                 path,
                 params=query,
                 content=body,
-                headers={"Content-Type": "application/json"} if body else None,
+                headers=None if body is None else {"Content-Type": kind},
             )
         except httpx.TransportError as error:
             raise ServerAwayError(
@@ -308,6 +351,10 @@ class Client:
         if not answer.is_success:
             raise RefusedError(answer.status_code, _reason(answer))
         return answer.content
+
+
+def _file(project_id: UUID, name: str) -> str:
+    return f"/api/projects/{project_id}/files/{quote(name, safe='')}"
 
 
 def _sent(form: BaseModel) -> bytes:

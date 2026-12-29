@@ -35,6 +35,15 @@ agent-xt-agents work --workdir path/to/folder --repositories path/to/repositorie
   lasting one of the thread, the one that the last run of the thread left, or the
   one that the project names. Without any it is what is checked out in the
   repository.
+- A project can ask for a repository that the system makes. The server gives it the name
+  of the project and its id. The first worker that looks up the start of a run makes it
+  in the folder of repositories, with the branch `main` and one empty commit. Two
+  workers that begin at once make one. Once a run has started there, no worker makes it
+  again, so a folder that is lost is noticed.
+- In such a repository a file above 10 megabytes is not committed. A hook in each copy
+  refuses the commit of an agent and names the file. When the worker commits what an
+  agent left, it leaves such a file out, and the file is removed with the workplace. An
+  agent can go around the hook, and nothing looks at its commits again.
 - An agent without a workplace reads the files of that commit. They lie in a
   folder of their own below `--copies`, without the history. What a person did not
   commit is not in it. A worker removes the folder once the run has ended.
@@ -56,6 +65,11 @@ the worker is still needed. The remote comes on top of it.
 - The run starts at the branch of the remote that the project names, or at the one
   that the remote names itself. When the thread has left work, the run starts at that
   work in the folder. The server keeps what the remote pointed to at that time.
+- A repository that the system made has no remote. A person can enter one later. A new
+  thread then starts at the remote, and a thread that has left work goes on there. The
+  two have no commit in common, and a run fails when the remote is empty. So push the
+  repository to the new remote before you enter its address. The limit for large files
+  stays.
 - The worker asks the server for the credential of the remote and keeps it in memory.
   Git gets it through its environment, so no list of processes shows it.
 - A run fails with a reason when the remote does not answer, when it refuses the
@@ -371,7 +385,8 @@ The modules lie in seven folders.
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
-| `copies/repositories` | finds the repository of a run and the commit at which the run starts |
+| `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
+| `copies/large_files` | keeps files above a limit out of the commits of a copy |
 | `copies/remotes` | fetches from the remote of a project into its folder |
 | `copies/origin` | lets the commands in a copy work with the remote |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |

@@ -1,0 +1,138 @@
+"""The requests for the files of a project."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
+
+from agent_xt_common.api import ProjectFile
+from agent_xt_common.messaging.files import MAX_FILE, parts_of
+from agent_xt_common.texts import FileName
+from agent_xt_server.domain.projects.files import (
+    FileRefusedError,
+    Files,
+    UnknownFileError,
+)
+from agent_xt_server.domain.projects.projects import UnknownProjectError
+from agent_xt_server.web.answers import file_sent
+from agent_xt_server.web.origin import refuse_other_sites
+from agent_xt_server.web.projects import UNKNOWN_PROJECT, unknown_project
+
+_BYTES = {
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+}
+_UNKNOWN_FILE: dict[int | str, dict[str, Any]] = {
+    404: {"description": "Unknown project or file"}
+}
+# An agent can have written the file, so it can hold a script. No browser runs it as
+# a page of this server.
+_AS_DOWNLOAD = {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "sandbox; default-src 'none'",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+
+Version = Annotated[int | None, Query(ge=1)]
+
+
+def add_file_routes(app: FastAPI, files: Files) -> None:
+    """Add the requests that list files, take them in, hand them out and remove them."""
+
+    @app.get("/api/projects/{project_id}/files", responses=UNKNOWN_PROJECT)
+    async def list_files(project_id: UUID) -> list[ProjectFile]:
+        """List the newest version of each file, in the order of the names."""
+        with _said_to_a_person():
+            return [file_sent(one) for one in await files.of_project(project_id)]
+
+    @app.post(
+        "/api/projects/{project_id}/files/{name}",
+        status_code=201,
+        dependencies=[Depends(refuse_other_sites)],
+        responses=UNKNOWN_PROJECT
+        | {
+            409: {"description": "The files of the project are too large together"},
+            413: {"description": "The file is too large"},
+        },
+        openapi_extra={"requestBody": {"required": True, "content": _BYTES}},
+    )
+    async def save_file(
+        project_id: UUID, name: FileName, request: Request
+    ) -> ProjectFile:
+        """Save the body as a file. A name that exists gets a new version."""
+        content = await _body_of(request)
+        with _said_to_a_person():
+            return file_sent(await files.save(project_id, name, content))
+
+    @app.get("/api/projects/{project_id}/files/{name}", responses=_UNKNOWN_FILE)
+    async def list_versions(project_id: UUID, name: FileName) -> list[ProjectFile]:
+        """List the versions of a file, the newest first."""
+        with _said_to_a_person():
+            return [file_sent(one) for one in await files.versions(project_id, name)]
+
+    @app.get(
+        "/api/projects/{project_id}/files/{name}/content",
+        response_class=StreamingResponse,
+        responses=_UNKNOWN_FILE | {200: {"content": _BYTES}},
+    )
+    async def load_file(
+        project_id: UUID, name: FileName, version: Version = None
+    ) -> StreamingResponse:
+        """Hand a file out as a download. Without a version it is the newest."""
+        with _said_to_a_person():
+            file = await files.find(project_id, name, version)
+            first = await files.part(file, 1)
+
+        async def parts() -> AsyncIterator[bytes]:
+            yield first
+            for number in range(2, parts_of(file.size) + 1):
+                yield await files.part(file, number)
+
+        # The name holds nothing that a header would have to escape.
+        told = {
+            "Content-Disposition": f'attachment; filename="{file.name}"',
+            "Content-Length": str(file.size),
+        }
+        return StreamingResponse(
+            parts(),
+            media_type="application/octet-stream",
+            headers=_AS_DOWNLOAD | told,
+        )
+
+    @app.delete(
+        "/api/projects/{project_id}/files/{name}",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses=_UNKNOWN_FILE,
+    )
+    async def remove_file(project_id: UUID, name: FileName) -> None:
+        """Remove a file with all its versions."""
+        with _said_to_a_person():
+            await files.remove(project_id, name)
+
+
+async def _body_of(request: Request) -> bytes:
+    """Return the body of a request that is not larger than a file may be."""
+    content = bytearray()
+    async for part in request.stream():
+        content += part
+        if len(content) > MAX_FILE:
+            most = MAX_FILE // 1_000_000
+            raise HTTPException(413, f"A file has at most {most} megabytes.")
+    return bytes(content)
+
+
+@contextmanager
+def _said_to_a_person() -> Iterator[None]:
+    try:
+        yield
+    except UnknownProjectError:
+        raise unknown_project() from None
+    except UnknownFileError:
+        raise HTTPException(404, "The project has no such file.") from None
+    except FileRefusedError as error:
+        raise HTTPException(409, str(error)) from None
