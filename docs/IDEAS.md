@@ -420,6 +420,17 @@ attacks.
   more.
 - **Idea.** A container that has to load packages may reach
   outside. How far it may reach is open.
+- **Seen 2026-12-29** in the development system. An engineer was
+  to build a small web application in an empty repository. Its
+  first step was to add packages with the tool of the project. The
+  container had no network, so the step failed and nothing was
+  built. A step that loads what the files of a project name does
+  not cover this case. A new project has no such file yet, and
+  adding a package is itself a step that reaches outside. Three
+  ways stand side by side and none is chosen: the type of the
+  engineer allows the network as a whole, a container reaches the
+  sources of packages and nothing else, or adding a package is a
+  fixed step outside of the commands of the agent.
 - **Idea.** The worker gives a container a store of packages that
   were loaded before, so that a new container does not load them
   all again. The design of the third slice gives a container one
