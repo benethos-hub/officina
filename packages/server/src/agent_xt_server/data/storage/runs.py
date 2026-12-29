@@ -132,6 +132,17 @@ class RunTable:
         )
         return [_run(row) for row in rows]
 
+    async def any_started(self, project_id: UUID) -> bool:
+        """Say whether a run of a project ever found the commit at which it starts."""
+        found = await self._connection.scalar(
+            select(runs.c.id)
+            .join(threads, threads.c.id == runs.c.thread_id)
+            .where(threads.c.project_id == project_id)
+            .where(runs.c.start_commit.is_not(None))
+            .limit(1)
+        )
+        return found is not None
+
     async def of_thread(self, thread_id: UUID) -> list[Run]:
         """Return the runs of a thread in the order of its line."""
         rows = await self._connection.execute(

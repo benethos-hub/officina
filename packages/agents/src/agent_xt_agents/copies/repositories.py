@@ -4,13 +4,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import uuid4
 
 from agent_xt_agents.copies.branches import stored_commit
 from agent_xt_agents.copies.errors import CopyError
+from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, OnMachine
 from agent_xt_agents.copies.remotes import fetch
 from agent_xt_agents.shared.signing_in import SignIn
 from agent_xt_common.messaging.turns import RemoteState, Source
+
+_AUTHOR = ("-c", "user.name=agent-xt", "-c", "user.email=agent-xt@example.org")
 
 
 @dataclass(frozen=True)
@@ -60,8 +64,11 @@ class Repositories:
     def start_of(self, source: Source, sign_in: SignIn | None = None) -> Start:
         """Look up where a run starts, or raise ``CopyError``.
 
-        For a project with a remote it fetches first.
+        A repository that the system makes is made here when it is missing. For a
+        project with a remote it fetches first.
         """
+        if source.make and self._folder is not None:
+            _make(self._folder / source.repository)
         folder = self.of(source)
         repository, remote = OnMachine(folder), None
         if source.remote is not None:
@@ -87,6 +94,30 @@ class Repositories:
             raise CopyError("The start of the run could not be looked up.") from None
         # Without a branch the commit itself is checked out.
         return Start(None if branch == "HEAD" else branch, commit)
+
+
+def _make(folder: Path) -> None:
+    """Make a repository with one empty commit, unless something is there already."""
+    if folder.exists():
+        return
+    # A worker that is lost in the middle leaves none that looks whole.
+    unfinished = folder.with_name(f".{folder.name}.{uuid4().hex}")
+    try:
+        unfinished.mkdir()
+        repository = OnMachine(unfinished)
+        repository.git("init", "--quiet", "--template=", "--initial-branch=main")
+        begin = ("commit", "--quiet", "--allow-empty", "--message", "Begin")
+        repository.git(*_AUTHOR, *begin)
+        unfinished.rename(folder)
+    except (GitError, OSError):
+        # Another worker can have been faster.
+        if not folder.is_dir():
+            raise CopyError(
+                "The repository of the project could not be made."
+            ) from None
+    finally:
+        if unfinished.exists():
+            remove_folder(unfinished)
 
 
 def _is_repository(folder: Path) -> bool:

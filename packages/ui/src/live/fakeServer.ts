@@ -111,6 +111,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     id: name,
     name,
     repository: null,
+    makes_repository: false,
     description: "",
     instructions: "",
     start_branch: null,

@@ -54,6 +54,16 @@ async def test_a_project_needs_no_more_than_a_name(api: AsyncClient) -> None:
     assert (entered["results"], entered["questions"]) == ("auto", "auto")
 
 
+async def test_a_project_asks_for_a_repository_of_its_own(api: AsyncClient) -> None:
+    entered = await _enter(api, name="fees", makes_repository=True)
+    assert entered["makes_repository"] is True
+    assert entered["repository"] == f"fees_{entered['id']}"
+    longest = await _enter(api, name="a" * 60, makes_repository=True)
+    assert longest["repository"] == f"{'a' * 60}_{longest['id']}"
+    given = await _enter(api, name="parking", repository="parking")
+    assert given["makes_repository"] is False
+
+
 async def test_the_projects_are_listed_by_name(api: AsyncClient) -> None:
     for name in ("b", "c", "a"):
         await _enter(api, name=name)
@@ -85,6 +95,10 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         # Only a project with a repository has a remote.
         {"name": "a", "remote": "https://git.example/one"},
         {"name": "a", "repository": "a", "remote": "ssh://git.example/one"},
+        # A repository that the system makes is new and named by nobody.
+        {"name": "a", "makes_repository": True, "repository": "a"},
+        {"name": "a", "makes_repository": True, "start_branch": "main"},
+        {"name": "a", "makes_repository": True, "remote": "https://git.example/one"},
         # The name of a repository leads into no other folder.
         {"name": "a", "repository": ""},
         {"name": "a", "repository": ".."},

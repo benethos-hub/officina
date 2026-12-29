@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import logging
 from itertools import count
 from pathlib import Path
 from uuid import UUID
 
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import FETCH, GitError, OnMachine, Repository
+from agent_xt_agents.copies.large_files import leave_out_large_files
 from agent_xt_common.messaging.events import ThreadBranchData
 
 # The log of a clone would name the folder that it was made from.
 _WITHOUT_LOG = ("-c", "core.logAllRefUpdates=false")
+
+_log = logging.getLogger(__name__)
 
 
 def branch_of(run_id: UUID, owner: UUID) -> str:
@@ -117,13 +121,20 @@ def _begin(copy: Repository, branch: str, where: str, owner: UUID) -> str:
     return copy.git("rev-parse", "HEAD")
 
 
-def commit_the_rest(copy: Repository, start: str) -> str | None:
+def commit_the_rest(
+    copy: Repository, start: str, largest_file: int | None = None
+) -> str | None:
     """Commit what is not committed. Return the last commit of the copy.
 
-    Return ``None`` when it holds nothing new since the commit ``start``.
+    A file with more bytes than ``largest_file`` is left out. Return ``None`` when the
+    copy holds nothing new since the commit ``start``.
     """
     copy.git("add", "--all")
-    if copy.git("status", "--porcelain"):
+    if largest_file is not None and (
+        left_out := leave_out_large_files(copy, largest_file)
+    ):
+        _log.warning("%s files are too large and were not committed.", left_out)
+    if copy.git("diff", "--cached", "--name-only"):
         message = "Keep what the agent did not commit"
         copy.git("commit", "--quiet", "--message", message)
     if copy.git("rev-list", "--count", "HEAD", f"^{start}") == "0":

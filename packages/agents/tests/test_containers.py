@@ -18,7 +18,7 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import ContainerError, Containers, Ended
 from agent_xt_agents.shared.parts import PartGoneError, Parts
-from agent_xt_common.messaging.turns import Workplace
+from agent_xt_common.messaging.turns import Source, Workplace
 
 RUN = uuid4()
 
@@ -130,6 +130,33 @@ async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
     assert stored is not None
     changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
     assert changed == "new.txt"
+
+
+async def test_an_agent_reads_why_a_large_file_is_not_committed(place: Place) -> None:
+    repositories = Repositories(place.source, place.source.parent)
+    source = Source(
+        repository=place.source.name,
+        branch=None,
+        commit=None,
+        thread_branch=None,
+        remote=None,
+        largest_file=1_000_000,
+    )
+    place.copies = Copies(repositories, place.folder, place.containers, source)
+    above, _ = place.copy()
+    below, folder = place.copy(above)
+    for copy in (above, below):
+        await place.works(copy, "echo words > new.txt; truncate -s 1000001 large.bin")
+        ended = await place.run(copy, "git add . && git commit -m Work")
+        assert ended.code == 1
+        assert "These files are above 1 megabytes:\nlarge.bin\n" in ended.output
+    # What is not committed at the end is looked at too.
+    stored = place.copies.store(RUN, below)
+    assert stored is not None
+    assert (folder.parent.with_suffix(".closing") / "working-copy/large.bin").exists()
+    files = await place.works(above, f"git ls-tree --name-only {stored.branch}")
+    assert "new.txt" in files.split()
+    assert "large.bin" not in files.split()
 
 
 async def test_a_command_begins_in_the_part_for_work_when_there_is_no_copy(

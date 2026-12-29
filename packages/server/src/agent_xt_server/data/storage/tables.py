@@ -31,6 +31,8 @@ projects = Table(
     Column("instructions", Text, nullable=False),
     # The name of a folder that every worker knows, and no path.
     Column("repository", Text),
+    # Whether the system makes that folder.
+    Column("makes_repository", Boolean, nullable=False),
     Column("start_branch", Text),
     # The address of the repository at a Git server.
     Column("remote", Text),

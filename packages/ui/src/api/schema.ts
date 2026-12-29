@@ -1208,6 +1208,11 @@ export interface components {
             instructions: string;
             /** Repository */
             repository?: string | null;
+            /**
+             * Makes Repository
+             * @default false
+             */
+            makes_repository: boolean;
             /** Start Branch */
             start_branch?: string | null;
             /** Remote */
@@ -1363,6 +1368,8 @@ export interface components {
             instructions: string;
             /** Repository */
             repository: string | null;
+            /** Makes Repository */
+            makes_repository: boolean;
             /** Start Branch */
             start_branch: string | null;
             /** Remote */

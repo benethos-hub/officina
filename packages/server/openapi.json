@@ -3031,6 +3031,11 @@
             ],
             "title": "Repository"
           },
+          "makes_repository": {
+            "type": "boolean",
+            "title": "Makes Repository",
+            "default": false
+          },
           "start_branch": {
             "anyOf": [
               {
@@ -3375,6 +3380,10 @@
             ],
             "title": "Repository"
           },
+          "makes_repository": {
+            "type": "boolean",
+            "title": "Makes Repository"
+          },
           "start_branch": {
             "anyOf": [
               {
@@ -3461,6 +3470,7 @@
           "description",
           "instructions",
           "repository",
+          "makes_repository",
           "start_branch",
           "remote",
           "has_credential",

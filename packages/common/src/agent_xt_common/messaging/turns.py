@@ -80,6 +80,10 @@ class Source(Message):
     # The branch of the thread, when it gets one with a lasting name.
     thread_branch: BranchName | None
     remote: Remote | None
+    # Whether a worker makes the repository when it is not there yet.
+    make: bool = False
+    # A file with more bytes is not committed. Without a number there is no limit.
+    largest_file: Annotated[int, Field(gt=0)] | None = None
 
 
 class Workplace(Message):
@@ -199,6 +203,8 @@ class Briefing(Message):
     thread_branch: BranchName | None
     # Whether its project has no repository.
     lacks_repository: bool
+    # The most bytes of a file that is committed. Without a number there is no limit.
+    largest_file: Annotated[int, Field(gt=0)] | None = None
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count

@@ -443,6 +443,22 @@ async def test_an_agent_hears_that_its_project_has_no_repository(
     assert ("You have no files." in instructions) == (lacks and not works)
 
 
+@pytest.mark.parametrize("largest", [10_000_000, None])
+async def test_an_agent_hears_which_files_are_not_committed(
+    largest: int | None, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse([TextPart(str(info.instructions))])
+
+    briefing = _briefing(largest_file=largest)
+    kind = briefing.type.model_copy(update={"workplace": "own"})
+    briefing = briefing.model_copy(update={"type": kind})
+    agent = build_agent(briefing, FunctionModel(answer))
+    instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)
+    said = "A file above 10 megabytes is not committed" in instructions
+    assert said == (largest is not None)
+
+
 @pytest.mark.parametrize("branch", ["agent-xt/parking/count-cars", None])
 async def test_an_agent_hears_where_the_work_of_its_thread_goes(
     branch: str | None, tmp_path: Path

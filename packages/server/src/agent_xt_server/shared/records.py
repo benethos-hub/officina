@@ -32,6 +32,8 @@ class NewProject:
     name: str
     # The name of the repository that its agents work on.
     repository: str | None = None
+    # Whether the system makes that repository. A worker does so in the first run.
+    makes_repository: bool = False
     description: str = ""
     # Every agent of the project gets them, behind the instructions of its type.
     instructions: str = ""
