@@ -608,6 +608,14 @@ documentation calls each of them a filter, not a security boundary.
   the worker that makes the copy.
   - **Decided 2026-12-29.** The third way is built. The agent that
     spawns names the agent whose work the child begins from.
+  - The field belongs to every agent that spawns. For now the
+    dispatcher uses it, since it alone spawns an engineer today.
+    It belongs to the engineer once the engineer cuts work
+    packages and spawns the agents that build them.
+  - **Noted for later, 2026-12-29.** Bringing branches together
+    can mean a rebase and not a merge alone. A rebase gives the
+    commits new names. A start that is held as a commit can then
+    lie on no branch any more.
 - **Open, found 2026-12-29.** A worker that lacks the repository of
   a project takes a task of that project and fails it. The task is
   not left for a worker that has the repository. With workers on
@@ -631,7 +639,7 @@ documentation calls each of them a filter, not a security boundary.
   and workers build them. The type named `engineer` in the folder
   `config` today changes the files itself and spawns a reviewer
   alone. It is the worker of that flow, and no type cuts work
-  packages yet. Workers with a copy of their own each
+  packages yet. No type for the architect exists either. Workers with a copy of their own each
   leave a branch, so this needs the bringing together of branches
   named above. Workers in one shared copy would change the same
   files at the same time.
