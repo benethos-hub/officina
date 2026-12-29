@@ -1,0 +1,200 @@
+"""A parent and its children work through the whole system."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+from pydantic_ai.models.function import AgentInfo
+
+RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
+Answer = Callable[[list[ModelMessage], AgentInfo], Any]
+
+
+def _spawn(task: str, kind: str = "helper") -> ToolCallPart:
+    return ToolCallPart(
+        "spawn_agent", {"type": kind, "task": task}, tool_call_id=f"call-{task}"
+    )
+
+
+def _task(messages: list[ModelMessage]) -> str:
+    part = messages[0].parts[0]
+    assert isinstance(part, UserPromptPart)
+    return str(part.content)
+
+
+def _results(messages: list[ModelMessage]) -> dict[str, tuple[str, str]]:
+    return {
+        part.tool_call_id: (part.outcome, str(part.content))
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    }
+
+
+async def _ended(api: httpx.AsyncClient, run_id: str) -> str:
+    async with asyncio.timeout(20):
+        while True:
+            state = (await api.get(f"/api/runs/{run_id}")).json()["state"]
+            if state in ("finished", "failed"):
+                return str(state)
+            await asyncio.sleep(0.02)
+
+
+async def _run(
+    api: httpx.AsyncClient,
+    run_worker: RunWorker,
+    answer: Answer,
+    folder: Path,
+    workers: int = 3,
+) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
+    """Run a task with some workers and return its state, agents and events."""
+    started = await api.post("/api/runs", json={"task": "the whole"})
+    run_id = started.json()["id"]
+    async with asyncio.TaskGroup() as group:
+        done = asyncio.Event()
+
+        async def work() -> None:
+            async with run_worker(answer, folder):
+                await done.wait()
+
+        for _ in range(workers):
+            group.create_task(work())
+        try:
+            state = await _ended(api, run_id)
+        finally:
+            done.set()
+    agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
+    events = (await api.get(f"/api/runs/{run_id}/events")).json()
+    return state, agents, events
+
+
+async def test_two_children_work_side_by_side(
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    (tmp_path / "a.txt").write_text("words")
+    at_work: set[str] = set()
+    both = asyncio.Event()
+    final: dict[str, tuple[str, str]] = {}
+
+    async def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        task = _task(messages)
+        if task != "the whole":
+            at_work.add(task)
+            if len(at_work) == 2:
+                both.set()
+            # Ends only when the other one works at the same time.
+            await asyncio.wait_for(both.wait(), 10)
+            return ModelResponse([TextPart(f"{task} is done")])
+        if len(messages) == 1:
+            read = ToolCallPart("read_file", {"path": "a.txt"}, tool_call_id="read")
+            return ModelResponse([_spawn("one"), read, _spawn("two")])
+        final.update(_results(messages))
+        return ModelResponse([TextPart("all is done")])
+
+    state, agents, events = await _run(api, run_worker, answer, tmp_path)
+    assert state == "finished"
+    root, *children = agents
+    assert [(one["task"], one["parent_id"], one["state"]) for one in children] == [
+        ("one", root["id"], "finished"),
+        ("two", root["id"], "finished"),
+    ]
+    ids = {one["task"]: one["id"] for one in children}
+    assert final == {
+        "read": ("success", "words"),
+        "call-one": ("success", f"The agent {ids['one']} has finished:\none is done"),
+        "call-two": ("success", f"The agent {ids['two']} has finished:\ntwo is done"),
+    }
+    of_root = [event for event in events if event["agent_id"] == root["id"]]
+    assert [(event["turn"], event["kind"]) for event in of_root] == [
+        (1, "agent_started"),
+        (1, "model_requested"),
+        (1, "model_responded"),
+        (1, "tool_called"),
+        (1, "tool_called"),
+        (1, "tool_called"),
+        (1, "tool_returned"),
+        (1, "agent_waits"),
+        (2, "agent_went_on"),
+        (2, "tool_returned"),
+        (2, "tool_returned"),
+        (2, "model_requested"),
+        (2, "model_responded"),
+        (2, "agent_finished"),
+    ]
+    waits = next(event for event in of_root if event["kind"] == "agent_waits")
+    calls = [call["call_id"] for call in waits["data"]["calls"]]
+    assert calls == ["call-one", "call-two"]
+
+
+async def test_a_refused_child_is_told_to_the_model_in_the_same_turn(
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    seen: list[dict[str, tuple[str, str]]] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) == 1:
+            return ModelResponse([_spawn("one", "writer")])
+        seen.append(_results(messages))
+        return ModelResponse([TextPart("done alone")])
+
+    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    assert state == "finished"
+    assert len(agents) == 1
+    ((outcome, text),) = seen[0].values()
+    assert outcome == "failed"
+    assert "You may not spawn an agent of the type writer." in text
+    assert {event["turn"] for event in events} == {1}
+
+
+async def test_an_agent_waits_more_than_once(
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        task = _task(messages)
+        if task != "the whole":
+            if task == "second":
+                raise RuntimeError("no answer")
+            return ModelResponse([TextPart(f"{task} is done")])
+        results = _results(messages)
+        if len(results) < 2:
+            return ModelResponse([_spawn("second" if results else "first")])
+        assert results["call-first"][1].endswith("first is done")
+        return ModelResponse([TextPart(results["call-second"][1])])
+
+    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    assert state == "finished"
+    assert [agent["state"] for agent in agents] == ["finished", "finished", "failed"]
+    result = events[-1]["data"]["result"]["text"]
+    assert result.endswith("has failed.\nRuntimeError: no answer")
+
+
+@pytest.mark.parametrize("task", ["", "a" * 16_001], ids=["empty", "long"])
+async def test_a_task_for_a_child_that_does_not_fit_is_refused(
+    task: str, api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) == 1:
+            call = ToolCallPart("spawn_agent", {"type": "helper", "task": task})
+            return ModelResponse([call])
+        ((outcome, _),) = _results(messages).values()
+        return ModelResponse([TextPart(outcome)])
+
+    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    assert (state, len(agents)) == ("finished", 1)
+    assert events[-1]["data"]["result"]["text"] == "failed"

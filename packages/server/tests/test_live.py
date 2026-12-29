@@ -20,6 +20,7 @@ from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import Run, StoredEvent, StoredRuns
 from agent_xt_server.domain.runs import Runs
+from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.turns import Turns
 from agent_xt_server.web.app import create_app
 
@@ -125,6 +126,7 @@ async def test_an_event_that_arrives_while_the_stored_ones_are_read_is_sent(
     working: Working,
     stored_runs: StoredRuns,
     database: Database,
+    tasks: Tasks,
     make_event: Callable[..., Event],
 ) -> None:
     run_id = await working()
@@ -147,7 +149,7 @@ async def test_an_event_that_arrives_while_the_stored_ones_are_read_is_sent(
             return page
 
     live = Live(SlowReader())
-    events = Events(database, live)
+    events = Events(database, live, tasks)
     await events.take(make_event(run_id, 1))
     given = live.follow(run_id, after=0)
     async with asyncio.timeout(5):
@@ -161,6 +163,7 @@ async def test_a_listener_that_fails_does_not_undo_the_event(
     working: Working,
     stored_runs: StoredRuns,
     database: Database,
+    tasks: Tasks,
     make_event: Callable[..., Event],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -172,7 +175,7 @@ async def test_a_listener_that_fails_does_not_undo_the_event(
 
     live = Live(BrokenReader(database))
     with live.changed_runs():
-        await Events(database, live).take(make_event(run_id, 1, "agent_failed"))
+        await Events(database, live, tasks).take(make_event(run_id, 1, "agent_failed"))
     assert len(await stored_runs.events(run_id, after=0, limit=10)) == 1
     assert "RuntimeError" in caplog.text
     assert "private" not in caplog.text

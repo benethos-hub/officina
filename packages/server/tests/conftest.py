@@ -40,6 +40,7 @@ from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.tree import Limits, Tree
 from agent_xt_server.domain.turns import Turns
 
 MakeEvent = Callable[..., Event]
@@ -58,7 +59,7 @@ def tables(postgres_url: str) -> str:
 async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
-        connection.execute("TRUNCATE runs, agents, steps, tasks, events")
+        connection.execute("TRUNCATE runs, agents, steps, tasks, calls, events")
     database = Database(tables)
     yield database
     await database.close()
@@ -91,20 +92,20 @@ def tasks(database: Database, published: list[Task]) -> Tasks:
 
 @pytest.fixture
 def catalog() -> Catalog:
-    """One type of agent with the name that the root of a run has."""
-    return Catalog(
-        [
-            AgentType(
-                name="reader",
-                description="Reads files.",
-                model="default",
-                tools=("read_file",),
-                spawns=(),
-                adviser=None,
-                instructions="Read what the task needs.",
-            )
-        ]
-    )
+    """The type of the root of a run, and one that it may spawn."""
+
+    def kind(name: str, *spawns: str) -> AgentType:
+        return AgentType(
+            name=name,
+            description=f"Works as {name}.",
+            model="default",
+            tools=("read_file",),
+            spawns=spawns,
+            adviser=None,
+            instructions="Read what the task needs.",
+        )
+
+    return Catalog([kind("reader", "helper", "reader"), kind("helper")])
 
 
 @pytest.fixture
@@ -113,13 +114,18 @@ def runs(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Runs
 
 
 @pytest.fixture
-def turns(database: Database, live: Live) -> Turns:
-    return Turns(database, live, confirm_within=30)
+def turns(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Turns:
+    return Turns(database, live, tasks, catalog, confirm_within=30)
 
 
 @pytest.fixture
-def events(database: Database, live: Live) -> Events:
-    return Events(database, live)
+def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree:
+    return Tree(database, live, tasks, catalog, Limits(agents=5, depth=3))
+
+
+@pytest.fixture
+def events(database: Database, live: Live, tasks: Tasks) -> Events:
+    return Events(database, live, tasks)
 
 
 @pytest.fixture

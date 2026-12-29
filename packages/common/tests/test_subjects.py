@@ -36,6 +36,7 @@ def test_the_subjects_begin_with_the_given_prefix() -> None:
         (subjects.begin_turn, "server.turns.begin"),
         (subjects.add_step, "server.steps.add"),
         (subjects.read_steps, "server.steps.read"),
+        (subjects.spawn_agent, "server.agents.spawn"),
     ],
 )
 def test_the_subjects_of_a_turn(build: Callable[..., str], end: str) -> None:

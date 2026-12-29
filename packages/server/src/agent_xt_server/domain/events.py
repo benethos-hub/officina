@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from agent_xt_common.events import Event
 from agent_xt_server.data.database import Database, Transaction
 from agent_xt_server.data.records import Agent, Run
 from agent_xt_server.data.runs import NumberTakenError
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.states import agent_after, state_of_run
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.waiting import after_turn
 
 
 class EventRefusedError(Exception):
@@ -29,9 +33,10 @@ class SeqTakenError(EventRefusedError):
 class Events:
     """Stores the events and what they mean for an agent and its run."""
 
-    def __init__(self, database: Database, live: Live) -> None:
+    def __init__(self, database: Database, live: Live, tasks: Tasks) -> None:
         self._database = database
         self._live = live
+        self._tasks = tasks
 
     async def take(self, event: Event) -> None:
         """Store an event and pass it on. A known event changes nothing."""
@@ -46,15 +51,28 @@ class Events:
                 return
             if event.turn != agent.turn or not agent.turn_open:
                 raise TurnOverError(str(event.id))
-            run_changed = await store_event(data, run, agent, event)
-        await self._live.tell(run.id, run_changed=run_changed)
+            effect = await store_event(data, run, agent, event)
+        if effect.task_added:
+            self._tasks.wake()
+        await self._live.tell(run.id, run_changed=effect.run_changed)
 
 
-async def store_event(data: Transaction, run: Run, agent: Agent, event: Event) -> bool:
+@dataclass(frozen=True)
+class Effect:
+    """What an event changed beside its agent."""
+
+    # The run has another state.
+    run_changed: bool
+    # A task for another turn is stored.
+    task_added: bool
+
+
+async def store_event(
+    data: Transaction, run: Run, agent: Agent, event: Event
+) -> Effect:
     """Store an event of the newest turn of an agent and what follows from it.
 
-    The run and the agent are locked. Return whether the run has another
-    state.
+    The run and the agent are locked.
     """
     try:
         await data.events.add(event)
@@ -63,9 +81,12 @@ async def store_event(data: Transaction, run: Run, agent: Agent, event: Event) -
     after = agent_after(agent, event)
     if after != agent:
         await data.agents.change(after)
-    if agent.turn_open and not after.turn_open:
+    task_added = False
+    if not after.turn_open:
         await data.tasks.end(agent.id)
-    return await set_state_of_run(data, run, after)
+        task_added = await after_turn(data, after, event)
+    run_changed = await set_state_of_run(data, run, after)
+    return Effect(run_changed, task_added)
 
 
 async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> bool:

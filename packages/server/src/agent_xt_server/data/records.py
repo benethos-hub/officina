@@ -73,6 +73,21 @@ class StoredTask:
 
 
 @dataclass(frozen=True)
+class StoredCall:
+    """A call of a tool that waits for another agent."""
+
+    # The agent that waits, the step with the answer of its model, and the id.
+    agent_id: UUID
+    step: int
+    call_id: str
+    # The agent that it waits for.
+    child_id: UUID
+    # Both are missing until the result is there.
+    outcome: str | None
+    result: str | None
+
+
+@dataclass(frozen=True)
 class StoredEvent:
     """An event and its place in the order in which the server stored them."""
 

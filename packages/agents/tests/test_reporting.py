@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -17,10 +18,12 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
-from agent_xt_agents.agent import build_agent
+from agent_xt_agents.agent import Surroundings, build_agent
 from agent_xt_agents.connection import ServerConnectionError
+from agent_xt_agents.conversation import Conversation
 from agent_xt_agents.reporting import Report, Reporter
-from agent_xt_agents.turn import Conversation, work_turn
+from agent_xt_agents.tree import Tree
+from agent_xt_agents.turn import work_turn
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import (
     AgentFailed,
@@ -35,6 +38,8 @@ from agent_xt_common.events import (
 from agent_xt_common.texts import MAX_TEXT
 from agent_xt_common.turns import Briefing, Step
 
+# No agent here has a tool that asks it.
+NO_TREE: Any = None
 READER = AgentType(
     name="reader",
     description="Reads files.",
@@ -91,12 +96,14 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         last_step=0,
         last_seq=0,
         confirm_within=30,
+        spawns=(),
+        results=None,
     )
     await work_turn(
-        lambda _: build_agent(READER, model),
+        lambda _: build_agent(READER, (), model),
         briefing,
         Conversation([], store),
-        directory,
+        Surroundings(directory, Tree(NO_TREE, AGENT, 1)),
         Reporter(RUN, AGENT, 1, 0, report),
     )
 

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
+from uuid import uuid4
 
 import pytest
 from pydantic_ai.messages import (
@@ -15,8 +17,10 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from agent_xt_agents.agent import build_agent
+from agent_xt_agents.agent import Surroundings, build_agent
+from agent_xt_agents.tree import Tree
 from agent_xt_common.agent_types import AgentType, Tool
+from agent_xt_common.turns import TypeChoice
 
 
 def _type(*tools: Tool) -> AgentType:
@@ -31,6 +35,11 @@ def _type(*tools: Tool) -> AgentType:
     )
 
 
+def _around(directory: Path) -> Surroundings:
+    no_server: Any = None
+    return Surroundings(directory, Tree(no_server, uuid4(), 1))
+
+
 async def _call(tool: Tool, path: str, directory: Path) -> str:
     """Let an agent call a tool and return what the tool said."""
 
@@ -41,8 +50,8 @@ async def _call(tool: Tool, path: str, directory: Path) -> str:
             return ModelResponse([TextPart(f"{last.outcome}: {last.content}")])
         return ModelResponse([ToolCallPart(tool, {"path": path})])
 
-    agent = build_agent(_type(tool), FunctionModel(answer))
-    return (await agent.run("Look.", deps=directory)).output
+    agent = build_agent(_type(tool), (), FunctionModel(answer))
+    return str((await agent.run("Look.", deps=_around(directory))).output)
 
 
 @pytest.mark.parametrize(
@@ -71,7 +80,18 @@ async def test_the_model_gets_the_instructions_of_the_type(tmp_path: Path) -> No
         )
         return ModelResponse([TextPart("done")])
 
-    agent = build_agent(_type(), FunctionModel(answer))
+    agent = build_agent(_type(), (), FunctionModel(answer))
     assert agent.name == "reader"
-    await agent.run("a task", deps=tmp_path)
+    await agent.run("a task", deps=_around(tmp_path))
     assert given == ["Read what the task needs."]
+
+
+async def test_an_agent_that_may_spawn_sees_what_it_can_choose(tmp_path: Path) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        assert [tool.name for tool in info.function_tools] == ["spawn_agent"]
+        assert "- helper: Helps." in str(info.instructions)
+        return ModelResponse([TextPart("done")])
+
+    choices = (TypeChoice(name="helper", description="Helps."),)
+    agent = build_agent(_type(), choices, FunctionModel(answer))
+    await agent.run("a task", deps=_around(tmp_path))

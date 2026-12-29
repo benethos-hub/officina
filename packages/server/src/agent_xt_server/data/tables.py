@@ -101,6 +101,29 @@ tasks = Table(
     ),
 )
 
+calls = Table(
+    "calls",
+    metadata,
+    Column(
+        "agent_id", Uuid, ForeignKey("agents.id", name="calls_agent"), primary_key=True
+    ),
+    Column("step", BigInteger, primary_key=True, autoincrement=False),
+    Column("call_id", Text, primary_key=True),
+    Column(
+        "child_id", Uuid, ForeignKey("agents.id", name="calls_child"), nullable=False
+    ),
+    # Both are missing until the result is there.
+    Column("outcome", Text),
+    Column("result", Text),
+    # At most one call waits for an agent.
+    Index(
+        "calls_waiting_for_child",
+        "child_id",
+        unique=True,
+        postgresql_where=Column("outcome").is_(None),
+    ),
+)
+
 events = Table(
     "events",
     metadata,

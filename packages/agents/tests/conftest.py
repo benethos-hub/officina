@@ -18,11 +18,10 @@ import nats
 import pytest
 from nats.aio.client import Client
 from nats.js.api import ConsumerConfig, RetentionPolicy
-from pydantic_ai import Agent
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.function import FunctionModel
 
-from agent_xt_agents.agent import build_agent
+from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection import WorkerConnection, connect
 from agent_xt_agents.settings import Settings
 from agent_xt_agents.worker import Worker
@@ -172,7 +171,21 @@ class WholeServer:
 
 
 @pytest.fixture
+def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Two types of agents. The first agent of a run may spawn the other."""
+    folder = tmp_path_factory.mktemp("config")
+    (folder / "agent-types").mkdir()
+    for name, spawns in (("reader", "[helper, reader]"), ("helper", "[]")):
+        (folder / "agent-types" / f"{name}.md").write_text(
+            f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
+            f"tools: [read_file]\nspawns: {spawns}\n---\nYou are the {name}."
+        )
+    return folder
+
+
+@pytest.fixture
 async def whole_server(
+    config_folder: Path,
     empty_postgres_url: str,
     nats_address: str,
     nats_server: tuple[str, str],
@@ -192,6 +205,7 @@ async def whole_server(
             "subject_prefix": subject_prefix,
             "stream_max_bytes": 1024 * 1024,
             "task_confirm_within": 1,
+            "config_folder": config_folder,
             "port": port,
         }
     )
@@ -222,8 +236,8 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
 
     @asynccontextmanager
     async def run(answer: Any, directory: Path) -> AsyncIterator[asyncio.Event]:
-        def build(briefing: Briefing) -> Agent[Path, str]:
-            return build_agent(briefing.type, FunctionModel(answer))
+        def build(briefing: Briefing) -> RunnableAgent:
+            return build_agent(briefing.type, briefing.spawns, FunctionModel(answer))
 
         settings = Settings()
         stop = asyncio.Event()

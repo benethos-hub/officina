@@ -10,7 +10,22 @@ from pydantic import TypeAdapter, ValidationError
 
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import ContractError
-from agent_xt_common.messages import answer_from_bytes, from_bytes, to_bytes
+from agent_xt_common.messages import (
+    Message,
+    Refused,
+    TurnOver,
+    answer_from_bytes,
+    from_bytes,
+    to_bytes,
+)
+from agent_xt_common.tree import (
+    TREE_ANSWER,
+    Accepted,
+    CallResult,
+    CallResults,
+    NotAllowed,
+    SpawnAgent,
+)
 from agent_xt_common.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
@@ -21,12 +36,11 @@ from agent_xt_common.turns import (
     Briefing,
     NothingToDo,
     ReadSteps,
-    Refused,
     Step,
     StepsPage,
     StepStored,
     Task,
-    TurnOver,
+    TypeChoice,
 )
 
 TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4())
@@ -49,6 +63,16 @@ BRIEFING = Briefing(
     last_step=3,
     last_seq=9,
     confirm_within=30,
+    spawns=(TypeChoice(name="helper", description="Helps."),),
+    results=CallResults(
+        step=2,
+        results=(
+            CallResult(call_id="a", outcome="finished", agent_id=uuid4(), text="done"),
+        ),
+    ),
+)
+SPAWN = SpawnAgent(
+    agent_id=uuid4(), turn=1, step=2, call_id="a", type="helper", task="Help."
 )
 REFUSED = Refused(reason="Not at the moment.")
 
@@ -60,11 +84,12 @@ REFUSED = Refused(reason="Not at the moment.")
         BeginTurn(id=uuid4(), task=TASK),
         AddStep(agent_id=uuid4(), turn=1, step=STEP),
         ReadSteps(agent_id=uuid4(), after=0),
+        SPAWN,
     ],
     ids=lambda message: type(message).__name__,
 )
 def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
-    message: Task | BeginTurn | AddStep | ReadSteps,
+    message: Message,
 ) -> None:
     assert from_bytes(type(message), to_bytes(message)) == message
 
@@ -81,6 +106,9 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (READ_STEPS_ANSWER, StepsPage(steps=(STEP,))),
         (READ_STEPS_ANSWER, StepsPage(steps=())),
         (READ_STEPS_ANSWER, REFUSED),
+        (TREE_ANSWER, Accepted()),
+        (TREE_ANSWER, NotAllowed(reason="Too many.")),
+        (TREE_ANSWER, TurnOver()),
     ],
 )
 def test_an_answer_survives_the_way_to_bytes_and_back(

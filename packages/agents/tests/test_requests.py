@@ -17,18 +17,16 @@ from agent_xt_agents.connection import (
     connect,
 )
 from agent_xt_common import subjects
-from agent_xt_common.messages import from_bytes, to_bytes
+from agent_xt_common.messages import Refused, TurnOver, from_bytes, to_bytes
 from agent_xt_common.turns import (
     AddStep,
     BeginTurn,
     NothingToDo,
     ReadSteps,
-    Refused,
     Step,
     StepsPage,
     StepStored,
     Task,
-    TurnOver,
 )
 
 BEGIN = BeginTurn(id=uuid4(), task=Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4()))

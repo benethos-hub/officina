@@ -1,0 +1,175 @@
+"""A turn that ends with calls that wait, and the turn after it."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent_xt_agents.agent import Surroundings, build_agent
+from agent_xt_agents.conversation import Conversation
+from agent_xt_agents.reporting import Reporter
+from agent_xt_agents.tree import Tree
+from agent_xt_agents.turn import work_turn
+from agent_xt_common.agent_types import AgentType
+from agent_xt_common.events import AgentWaits, Event, ToolReturned
+from agent_xt_common.tree import Accepted, CallResult, CallResults, SpawnAgent
+from agent_xt_common.turns import Briefing, Step, TypeChoice
+
+LEAD = AgentType(
+    name="lead",
+    description="Leads.",
+    model="small",
+    tools=("read_file",),
+    spawns=("helper",),
+    adviser=None,
+    instructions="Lead.",
+)
+HELPER = (TypeChoice(name="helper", description="Helps."),)
+CHILD = uuid4()
+FAILED = CallResults(
+    step=2,
+    results=(
+        CallResult(call_id="spawn", outcome="failed", agent_id=CHILD, text="broken"),
+    ),
+)
+
+
+class Server:
+    """Keeps the steps, the events and the children of one agent."""
+
+    def __init__(self) -> None:
+        self.steps: list[Step] = []
+        self.events: list[Event] = []
+        self.spawned: set[tuple[int, str]] = set()
+        self.returned: list[ToolReturnPart] = []
+        self.agent_id: UUID = uuid4()
+
+    async def spawn_agent(self, request: SpawnAgent) -> Accepted:
+        self.spawned.add((request.step, request.call_id))
+        return Accepted()
+
+    def _answer(self, messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+        if len(messages) == 1:
+            read = ToolCallPart("read_file", {"path": "a.txt"}, tool_call_id="read")
+            task = {"type": "helper", "task": "Help."}
+            return ModelResponse(
+                [read, ToolCallPart("spawn_agent", task, tool_call_id="spawn")]
+            )
+        self.returned = [
+            part
+            for message in messages
+            if isinstance(message, ModelRequest)
+            for part in message.parts
+            if isinstance(part, ToolReturnPart)
+        ]
+        return ModelResponse([TextPart("done")])
+
+    async def _store(self, step: Step) -> None:
+        assert step.number == len(self.steps) + 1
+        self.steps.append(step)
+
+    async def _report(self, event: Event) -> None:
+        self.events.append(event)
+
+    async def turn(
+        self, folder: Path, number: int = 1, results: CallResults | None = None
+    ) -> list[Event]:
+        """Work through a turn and return its events."""
+        briefing = Briefing(
+            turn=number,
+            went_on="results" if number > 1 else None,
+            type=LEAD,
+            task="Lead.",
+            last_step=len(self.steps),
+            last_seq=len(self.events),
+            confirm_within=30,
+            spawns=HELPER,
+            results=results,
+        )
+        before = len(self.events)
+        await work_turn(
+            lambda _: build_agent(LEAD, HELPER, FunctionModel(self._answer)),
+            briefing,
+            Conversation(list(self.steps), self._store),
+            Surroundings(folder, Tree(self, self.agent_id, number)),
+            Reporter(uuid4(), self.agent_id, number, before, self._report),
+        )
+        return self.events[before:]
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    (tmp_path / "a.txt").write_text("words")
+    return tmp_path
+
+
+async def test_the_other_results_are_stored_before_the_agent_waits(
+    folder: Path,
+) -> None:
+    server = Server()
+    *_, last = await server.turn(folder)
+    assert isinstance(last, AgentWaits)
+    assert [call.call_id for call in last.data.calls] == ["spawn"]
+    assert len(server.steps) == 3
+    assert server.spawned == {(2, "spawn")}
+
+
+@pytest.mark.parametrize("stored", [1, 2, 3])
+async def test_a_worker_that_is_lost_before_the_agent_waits_changes_nothing(
+    stored: int, folder: Path
+) -> None:
+    server = Server()
+    await server.turn(folder)
+    server.steps = server.steps[:stored]
+    *_, last = await server.turn(folder, number=2)
+    assert isinstance(last, AgentWaits)
+    assert [call.call_id for call in last.data.calls] == ["spawn"]
+    assert len(server.steps) == 3
+    # The same call again is the same child.
+    assert server.spawned == {(2, "spawn")}
+
+
+@pytest.mark.parametrize("stored", [3, 4, 5])
+async def test_the_model_sees_every_result_once(stored: int, folder: Path) -> None:
+    server = Server()
+    await server.turn(folder)
+    await server.turn(folder, number=2, results=FAILED)
+    assert len(server.steps) == 5
+    # Another worker goes on, and the results come with the briefing again.
+    server.steps = server.steps[:stored]
+    events = await server.turn(folder, number=3, results=FAILED)
+    assert events[-1].kind == "agent_finished"
+    assert len(server.steps) == 5
+    assert [(part.tool_call_id, part.content) for part in server.returned] == [
+        ("read", "words"),
+        ("spawn", f"The agent {CHILD} has failed.\nbroken"),
+    ]
+
+
+async def test_a_result_from_outside_is_reported_once(folder: Path) -> None:
+    server = Server()
+    await server.turn(folder)
+    events = await server.turn(folder, number=2, results=FAILED)
+    assert [event.kind for event in events] == [
+        "agent_went_on",
+        "tool_returned",
+        "model_requested",
+        "model_responded",
+        "agent_finished",
+    ]
+    returned = events[1]
+    assert isinstance(returned, ToolReturned)
+    assert returned.data.call_id == "spawn"
+    assert not returned.data.succeeded
+    assert returned.data.result.text == "broken"

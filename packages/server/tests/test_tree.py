@@ -1,0 +1,268 @@
+"""An agent spawns others, waits, and goes on when all results are there."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+
+from agent_xt_common.events import (
+    AgentFailed,
+    AgentFailedData,
+    AgentFinished,
+    AgentFinishedData,
+    AgentWaits,
+    AgentWaitsData,
+    WaitingCall,
+)
+from agent_xt_common.messages import TurnOver
+from agent_xt_common.texts import MAX_TEXT, cut_text
+from agent_xt_common.tree import Accepted, CallResults, NotAllowed, SpawnAgent
+from agent_xt_common.turns import BeginTurn, Briefing, NothingToDo, Task
+from agent_xt_server.domain.events import Events
+from agent_xt_server.domain.reading import Agent, AgentState, RunState, StoredRuns
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.tree import Tree
+from agent_xt_server.domain.turns import Turns
+
+Start = Callable[..., Awaitable[Task]]
+
+
+class Family:
+    """The agents of one run, moved by hand as their workers would."""
+
+    def __init__(
+        self,
+        root: Task,
+        turns: Turns,
+        tree: Tree,
+        events: Events,
+        tasks: Tasks,
+        published: list[Task],
+        reader: StoredRuns,
+    ) -> None:
+        self.root = root.agent_id
+        self.run_id = root.run_id
+        self._turns = turns
+        self._tree = tree
+        self._events = events
+        self._tasks = tasks
+        self._published = published
+        self._reader = reader
+        self._turn: dict[UUID, int] = {}
+        self._seq: dict[UUID, int] = {}
+
+    async def begin(self, agent_id: UUID) -> Briefing | NothingToDo:
+        """Begin a turn with the newest task of an agent."""
+        await self._tasks.publish()
+        task = [one for one in self._published if one.agent_id == agent_id][-1]
+        briefing = await self._turns.begin(BeginTurn(id=uuid4(), task=task))
+        if isinstance(briefing, Briefing):
+            self._turn[agent_id] = briefing.turn
+            self._seq[agent_id] = briefing.last_seq
+        return briefing
+
+    async def spawn(
+        self, call_id: str, kind: str = "helper", by: UUID | None = None, **other: Any
+    ) -> Accepted | NotAllowed | TurnOver:
+        parent = by or self.root
+        fields = {"turn": self._turn[parent], "step": 2, "task": f"part {call_id}"}
+        return await self._tree.spawn(
+            SpawnAgent(agent_id=parent, call_id=call_id, type=kind, **fields | other)
+        )
+
+    def _frame(self, agent_id: UUID) -> dict[str, Any]:
+        self._seq[agent_id] += 1
+        return {
+            "id": uuid4(),
+            "run_id": self.run_id,
+            "agent_id": agent_id,
+            "turn": self._turn[agent_id],
+            "seq": self._seq[agent_id],
+            "time": datetime.now(UTC),
+        }
+
+    async def wait(self, *call_ids: str, agent_id: UUID | None = None) -> None:
+        calls = tuple(WaitingCall(call_id=one, tool="a_tool") for one in call_ids)
+        frame = self._frame(agent_id or self.root)
+        await self._events.take(AgentWaits(**frame, data=AgentWaitsData(calls=calls)))
+
+    async def finish(self, agent_id: UUID, result: str = "done") -> None:
+        data = AgentFinishedData(
+            result=cut_text(result), requests=1, input_tokens=2, output_tokens=3
+        )
+        await self._events.take(AgentFinished(**self._frame(agent_id), data=data))
+
+    async def fail(self, agent_id: UUID) -> None:
+        data = AgentFailedData(error="Error", message=cut_text("broken"))
+        await self._events.take(AgentFailed(**self._frame(agent_id), data=data))
+
+    async def agents(self) -> list[Agent]:
+        return await self._reader.agents(self.run_id)
+
+    async def children(self) -> list[UUID]:
+        return [one.id for one in await self.agents() if one.parent_id is not None]
+
+    async def state(self, agent_id: UUID | None = None) -> AgentState:
+        wanted = agent_id or self.root
+        return next(one.state for one in await self.agents() if one.id == wanted)
+
+
+@pytest.fixture
+async def family(
+    start: Start,
+    turns: Turns,
+    tree: Tree,
+    events: Events,
+    tasks: Tasks,
+    published: list[Task],
+    stored_runs: StoredRuns,
+) -> Family:
+    family = Family(await start(), turns, tree, events, tasks, published, stored_runs)
+    await family.begin(family.root)
+    return family
+
+
+def _texts(briefing: Briefing | NothingToDo) -> dict[str, tuple[str, str]]:
+    assert isinstance(briefing, Briefing)
+    assert isinstance(briefing.results, CallResults)
+    return {one.call_id: (one.outcome, one.text) for one in briefing.results.results}
+
+
+async def test_a_parent_goes_on_when_every_child_has_ended(
+    family: Family, stored_runs: StoredRuns
+) -> None:
+    assert await family.spawn("a") == Accepted()
+    assert await family.spawn("b") == Accepted()
+    first, second = await family.children()
+    agents = await family.agents()
+    assert [(one.parent_id, one.task) for one in agents[1:]] == [
+        (family.root, "part a"),
+        (family.root, "part b"),
+    ]
+    await family.wait("a", "b")
+    await family.begin(first)
+    await family.begin(second)
+    await family.finish(first, "one")
+    assert await family.state() == AgentState.WAITING
+    await family.fail(second)
+    assert await family.state() == AgentState.READY
+    # The run follows its root alone.
+    assert (await stored_runs.run(family.run_id)).state == RunState.RUNNING
+
+    briefing = await family.begin(family.root)
+    assert _texts(briefing) == {
+        "a": ("finished", "one"),
+        "b": ("failed", "Error: broken"),
+    }
+    assert isinstance(briefing, Briefing)
+    assert (briefing.turn, briefing.went_on) == (2, "results")
+    await family.finish(family.root)
+    assert (await stored_runs.run(family.run_id)).state == RunState.FINISHED
+
+
+async def test_a_child_can_end_before_its_parent_waits(family: Family) -> None:
+    await family.spawn("a")
+    (child,) = await family.children()
+    await family.begin(child)
+    await family.finish(child)
+    assert await family.state() == AgentState.WORKING
+    await family.wait("a")
+    assert await family.state() == AgentState.READY
+    assert _texts(await family.begin(family.root)) == {"a": ("finished", "done")}
+
+
+async def test_a_call_that_is_made_again_spawns_one_child(family: Family) -> None:
+    await family.spawn("a")
+    # Its worker was lost before the agent waited. The next one calls again.
+    await family.begin(family.root)
+    assert await family.spawn("a", turn=1) == TurnOver()
+    assert await family.spawn("a") == Accepted()
+    assert len(await family.children()) == 1
+    # The same id in a later answer of the model is another call.
+    assert await family.spawn("a", step=4) == Accepted()
+    assert len(await family.children()) == 2
+
+
+async def test_the_results_come_again_when_the_next_worker_is_lost(
+    family: Family,
+) -> None:
+    await family.spawn("a")
+    await family.wait("a")
+    (child,) = await family.children()
+    await family.begin(child)
+    await family.finish(child)
+    first = await family.begin(family.root)
+    second = await family.begin(family.root)
+    assert _texts(first) == _texts(second)
+    assert isinstance(second, Briefing)
+    assert second.went_on == "worker_lost"
+
+
+async def test_a_child_whose_workers_are_lost_gives_its_parent_a_failure(
+    family: Family,
+) -> None:
+    await family.spawn("a")
+    await family.wait("a")
+    (child,) = await family.children()
+    for _ in range(3):
+        await family.begin(child)
+    assert await family.begin(child) == NothingToDo()
+    assert await family.state() == AgentState.READY
+    ((outcome, text),) = _texts(await family.begin(family.root)).values()
+    assert outcome == "failed"
+    assert "never ended" in text
+
+
+async def test_a_type_that_the_parent_may_not_spawn_is_refused(family: Family) -> None:
+    answer = await family.spawn("a", "writer")
+    assert isinstance(answer, NotAllowed)
+    assert "Allowed: helper, reader." in answer.reason
+    await family.spawn("b")
+    (child,) = await family.children()
+    await family.begin(child)
+    answer = await family.spawn("c", by=child)
+    assert isinstance(answer, NotAllowed)
+    assert "Allowed: none." in answer.reason
+
+
+async def test_a_run_has_a_largest_number_of_agents(family: Family) -> None:
+    for number in range(4):
+        assert await family.spawn(str(number)) == Accepted()
+    answer = await family.spawn("more")
+    assert isinstance(answer, NotAllowed)
+    assert "5 agents" in answer.reason
+    # What was accepted stays so.
+    assert await family.spawn("0") == Accepted()
+
+
+async def test_a_tree_has_a_greatest_depth(family: Family) -> None:
+    parent = family.root
+    for _ in range(2):
+        assert await family.spawn("a", "reader", by=parent) == Accepted()
+        parent = (await family.children())[-1]
+        await family.begin(parent)
+    answer = await family.spawn("a", "reader", by=parent)
+    assert isinstance(answer, NotAllowed)
+    assert "greatest depth" in answer.reason
+
+
+async def test_long_results_are_cut_and_say_so(family: Family) -> None:
+    await family.spawn("a")
+    await family.wait("a")
+    (child,) = await family.children()
+    await family.begin(child)
+    await family.finish(child, "a" * (MAX_TEXT + 1))
+    ((_, text),) = _texts(await family.begin(family.root)).values()
+    assert len(text) == MAX_TEXT
+    assert text.endswith("[The end is missing. The text was too long.]")
+
+
+async def test_an_agent_that_is_not_there_spawns_nothing(tree: Tree) -> None:
+    request = SpawnAgent(
+        agent_id=uuid4(), turn=1, step=1, call_id="a", type="helper", task="x"
+    )
+    assert await tree.spawn(request) == TurnOver()

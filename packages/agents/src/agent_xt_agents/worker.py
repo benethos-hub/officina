@@ -9,14 +9,17 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from uuid import uuid4
 
+from agent_xt_agents.agent import Surroundings
 from agent_xt_agents.connection import (
     ServerConnectionError,
     TakenTask,
     TurnOverError,
     WorkerConnection,
 )
+from agent_xt_agents.conversation import Conversation
 from agent_xt_agents.reporting import Reporter
-from agent_xt_agents.turn import BuildAgent, Conversation, work_turn
+from agent_xt_agents.tree import Tree
+from agent_xt_agents.turn import BuildAgent, work_turn
 from agent_xt_common.turns import (
     AddStep,
     BeginTurn,
@@ -123,7 +126,9 @@ class Worker:
             self._connection.report,
         )
         conversation = Conversation(await self._stored_steps(task, briefing), store)
-        await work_turn(self._build, briefing, conversation, self._directory, reporter)
+        tree = Tree(self._connection, task.agent_id, briefing.turn)
+        surroundings = Surroundings(self._directory, tree)
+        await work_turn(self._build, briefing, conversation, surroundings, reporter)
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
         steps: list[Step] = []

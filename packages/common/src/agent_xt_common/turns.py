@@ -16,8 +16,9 @@ from pydantic import Field, TypeAdapter
 
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import Count, Number
-from agent_xt_common.messages import Message
-from agent_xt_common.texts import BoundedText
+from agent_xt_common.messages import Message, Refused, TurnOver
+from agent_xt_common.texts import BoundedText, GivenId
+from agent_xt_common.tree import CallResults
 
 # NATS carries messages of up to 1 MiB. A step travels as base64, which is a
 # third longer.
@@ -47,6 +48,13 @@ class BeginTurn(Message):
     task: Task
 
 
+class TypeChoice(Message):
+    """A type of agent as another agent sees it that chooses one."""
+
+    name: GivenId
+    description: BoundedText
+
+
 class Briefing(Message):
     """The turn began. This is what the worker needs for it."""
 
@@ -62,6 +70,10 @@ class Briefing(Message):
     # A task that is not reported as in progress for this many seconds goes
     # to another worker.
     confirm_within: Annotated[float, Field(gt=0)]
+    # The types that the agent may spawn.
+    spawns: tuple[TypeChoice, ...]
+    # The results of the calls that waited last, once all are there.
+    results: CallResults | None
 
 
 class NothingToDo(Message):
@@ -82,12 +94,6 @@ class StepStored(Message):
     outcome: Literal["stored"] = "stored"
 
 
-class TurnOver(Message):
-    """The turn is not the newest one or has ended. The worker lets go of it."""
-
-    outcome: Literal["over"] = "over"
-
-
 class ReadSteps(Message):
     """A worker asks for the steps after a number."""
 
@@ -100,13 +106,6 @@ class StepsPage(Message):
 
     outcome: Literal["page"] = "page"
     steps: tuple[Step, ...]
-
-
-class Refused(Message):
-    """The server could not do what a request asked."""
-
-    outcome: Literal["refused"] = "refused"
-    reason: BoundedText
 
 
 _BY_OUTCOME = Field(discriminator="outcome")

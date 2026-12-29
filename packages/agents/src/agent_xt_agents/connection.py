@@ -22,7 +22,14 @@ from pydantic import BaseModel, TypeAdapter
 
 from agent_xt_common import subjects
 from agent_xt_common.events import ID_HEADER, ContractError, Event, event_to_bytes
-from agent_xt_common.messages import answer_from_bytes, from_bytes, to_bytes
+from agent_xt_common.messages import (
+    Refused,
+    TurnOver,
+    answer_from_bytes,
+    from_bytes,
+    to_bytes,
+)
+from agent_xt_common.tree import TREE_ANSWER, Accepted, NotAllowed, SpawnAgent
 from agent_xt_common.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
@@ -32,10 +39,8 @@ from agent_xt_common.turns import (
     Briefing,
     NothingToDo,
     ReadSteps,
-    Refused,
     StepsPage,
     Task,
-    TurnOver,
 )
 
 _log = logging.getLogger(__name__)
@@ -141,6 +146,14 @@ class WorkerConnection:
     async def read_steps(self, request: ReadSteps) -> StepsPage:
         subject = subjects.read_steps(self._prefix)
         return _accepted(await self._ask(subject, request, READ_STEPS_ANSWER))
+
+    async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed:
+        """Ask for a child of an agent, or raise ``TurnOverError``."""
+        subject = subjects.spawn_agent(self._prefix)
+        answer = _accepted(await self._ask(subject, request, TREE_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
 
     async def report(self, event: Event) -> None:
         """Hand an event to JetStream and wait until it is stored.

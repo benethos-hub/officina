@@ -1,28 +1,31 @@
 """Work through one turn of an agent.
 
-Each message between the agent and its model is a step. A step is stored and
-its event reported before the next one starts. So another worker can go on
-after the last stored step.
+A step is stored and its event reported before the next one starts. So
+another worker can go on after the last stored step.
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from pathlib import Path
+from collections.abc import Callable
+from typing import Any
 
-from pydantic_ai import Agent
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelMessagesTypeAdapter,
-    ModelRequest,
-    ModelResponse,
-    ToolCallEvent,
-    ToolResultEvent,
-)
+from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults
+from pydantic_ai.messages import ModelRequest, ToolCallEvent, ToolResultEvent
 from pydantic_graph import End
 
+from agent_xt_agents.agent import Output, RunnableAgent, Surroundings
 from agent_xt_agents.connection import ServerConnectionError, TurnOverError
-from agent_xt_agents.reporting import Reporter, called, responded, returned
+from agent_xt_agents.conversation import Conversation
+from agent_xt_agents.reporting import (
+    Reporter,
+    called,
+    given_id,
+    responded,
+    returned,
+    returned_later,
+    waits,
+)
+from agent_xt_agents.tree import in_words
 from agent_xt_common.events import (
     AgentFailed,
     AgentFailedData,
@@ -30,6 +33,7 @@ from agent_xt_common.events import (
     AgentFinishedData,
     AgentStarted,
     AgentStartedData,
+    AgentWaits,
     AgentWentOn,
     AgentWentOnData,
     ModelRequested,
@@ -39,70 +43,33 @@ from agent_xt_common.events import (
     ToolReturned,
 )
 from agent_xt_common.texts import cut_name, cut_text
-from agent_xt_common.turns import MAX_STEP, Briefing, Step
+from agent_xt_common.tree import CallResults
+from agent_xt_common.turns import Briefing
 
-StoreStep = Callable[[Step], Awaitable[None]]
-BuildAgent = Callable[[Briefing], Agent[Path, str]]
-
-
-class StepTooLargeError(Exception):
-    """A message is larger than the server stores."""
-
-
-class Conversation:
-    """The messages between an agent and its model, each stored as a step."""
-
-    def __init__(self, stored: list[Step], store: StoreStep) -> None:
-        self.messages: list[ModelMessage] = []
-        for step in stored:
-            self.messages += ModelMessagesTypeAdapter.validate_json(step.message)
-        self._store = store
-
-    async def add(self, message: ModelMessage) -> None:
-        """Store a message. It is part of the conversation from then on."""
-        data = ModelMessagesTypeAdapter.dump_json([message])
-        if len(data) > MAX_STEP:
-            raise StepTooLargeError(
-                f"A message has {len(data)} bytes. The server stores {MAX_STEP}."
-            )
-        # The run of the library can join two messages to one. The steps are
-        # counted here and not there.
-        await self._store(Step(number=len(self.messages) + 1, message=data))
-        self.messages.append(message)
-
-    @property
-    def responses(self) -> list[ModelResponse]:
-        return [one for one in self.messages if isinstance(one, ModelResponse)]
-
-    @property
-    def result(self) -> str | None:
-        """The text of the last answer, when the agent has finished with it."""
-        last = self.messages[-1] if self.messages else None
-        if isinstance(last, ModelResponse) and not last.tool_calls:
-            return last.text or None
-        return None
+BuildAgent = Callable[[Briefing], RunnableAgent]
 
 
 async def work_turn(
     build: BuildAgent,
     briefing: Briefing,
     conversation: Conversation,
-    directory: Path,
+    surroundings: Surroundings,
     reporter: Reporter,
 ) -> None:
     """Let an agent go on from its last stored step until its turn ends.
 
-    An agent that fails ends its turn too. ``ServerConnectionError`` and
-    ``TurnOverError`` mean that the turn did not end here.
+    It ends with a result, with a failure or with calls that wait.
+    ``ServerConnectionError`` and ``TurnOverError`` mean that the turn did
+    not end here.
     """
     await _report_begin(briefing, reporter)
     try:
         # A worker can be lost between the last answer and the last event.
         # The model is then not asked again.
-        result = conversation.result
-        if result is None:
+        output: Output | None = conversation.result
+        if output is None:
             agent = build(briefing)
-            result = await _run(agent, briefing.task, conversation, directory, reporter)
+            output = await _run(agent, briefing, conversation, surroundings, reporter)
     except (ServerConnectionError, TurnOverError):
         raise
     except Exception as error:
@@ -111,9 +78,12 @@ async def work_turn(
         )
         await reporter.add(AgentFailed, failed)
         return
+    if isinstance(output, DeferredToolRequests):
+        await reporter.add(AgentWaits, waits(output.calls))
+        return
     responses = conversation.responses
     finished = AgentFinishedData(
-        result=cut_text(result),
+        result=cut_text(output),
         requests=len(responses),
         input_tokens=sum(one.usage.input_tokens for one in responses),
         output_tokens=sum(one.usage.output_tokens for one in responses),
@@ -134,39 +104,77 @@ async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
 
 
 async def _run(
-    agent: Agent[Path, str],
-    task: str,
+    agent: RunnableAgent,
+    briefing: Briefing,
     conversation: Conversation,
-    directory: Path,
+    surroundings: Surroundings,
     reporter: Reporter,
-) -> str:
+) -> Output:
+    if conversation.waits and briefing.results is None:
+        # A worker was lost before it could say that the agent waits.
+        return DeferredToolRequests(calls=conversation.open_calls)
     before = list(conversation.messages)
-    # The run then begins with this request, which is stored already.
-    request_is_stored = bool(before) and isinstance(before[-1], ModelRequest)
+    surroundings.tree.step = conversation.last_response
+    results = await _results_for(conversation, briefing.results, reporter)
+    # These calls and their results are reported already.
+    known = set(results.calls) if results is not None else set()
     async with agent.iter(
-        None if before else task, message_history=before or None, deps=directory
+        None if before else briefing.task,
+        message_history=before or None,
+        deferred_tool_results=results,
+        deps=surroundings,
     ) as run:
         node = run.next_node
         while not isinstance(node, End):
             if Agent.is_model_request_node(node):
-                if not request_is_stored:
-                    await conversation.add(node.request)
-                request_is_stored = False
+                await conversation.add_request(node.request)
                 number = len(conversation.responses) + 1
                 await reporter.add(ModelRequested, ModelRequestedData(request=number))
                 node = await run.next(node)
                 if Agent.is_call_tools_node(node):
                     await conversation.add(node.model_response)
+                    surroundings.tree.step = conversation.last_response
                     await reporter.add(ModelResponded, responded(node.model_response))
             elif Agent.is_call_tools_node(node):
                 async with node.stream(run.ctx) as steps:
                     async for step in steps:
                         # A tool starts when the next step is asked for.
-                        if isinstance(step, ToolCallEvent):
-                            await reporter.add(ToolCalled, called(step.part))
-                        elif isinstance(step, ToolResultEvent):
-                            await reporter.add(ToolReturned, returned(step.part))
+                        await _report_tool(step, known, reporter)
                 node = await run.next(node)
             else:
                 node = await run.next(node)
+        # The results that came before the agent waits are in no request yet.
+        last = run.all_messages()[-1]
+        if isinstance(last, ModelRequest):
+            await conversation.add_request(last)
     return node.data.output
+
+
+async def _report_tool(step: object, known: set[str], reporter: Reporter) -> None:
+    if isinstance(step, ToolCallEvent) and step.part.tool_call_id not in known:
+        await reporter.add(ToolCalled, called(step.part))
+    elif isinstance(step, ToolResultEvent) and step.part.tool_call_id not in known:
+        await reporter.add(ToolReturned, returned(step.part))
+
+
+async def _results_for(
+    conversation: Conversation, given: CallResults | None, reporter: Reporter
+) -> DeferredToolResults | None:
+    """Match the results from the briefing with the calls that wait for them.
+
+    A turn can begin with results that an earlier one has stored, or with a
+    call whose own result was lost with its worker. The calls without a
+    result are then made again.
+    """
+    open_calls = conversation.open_calls
+    if given is None or given.step != conversation.last_response or not open_calls:
+        return None
+    by_id = {result.call_id: result for result in given.results}
+    if any(given_id(call.tool_call_id) not in by_id for call in open_calls):
+        return None
+    texts: dict[str, Any] = {}
+    for call in open_calls:
+        result = by_id[given_id(call.tool_call_id)]
+        texts[call.tool_call_id] = in_words(result)
+        await reporter.add(ToolReturned, returned_later(call, result))
+    return DeferredToolResults(calls=texts)

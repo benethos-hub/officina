@@ -20,6 +20,7 @@ from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.tree import Limits, Tree
 from agent_xt_server.domain.turns import Turns
 from agent_xt_server.intake.events import Intake
 from agent_xt_server.intake.requests import answer_requests
@@ -79,8 +80,12 @@ async def _serve(
         await queue.open(settings.task_confirm_within)
         tasks = Tasks(database, queue)
         runs = Runs(database, live, tasks, catalog)
-        turns = Turns(database, live, confirm_within=settings.task_confirm_within)
-        intake = Intake(client, prefix, Events(database, live).take)
+        turns = Turns(
+            database, live, tasks, catalog, confirm_within=settings.task_confirm_within
+        )
+        limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
+        tree = Tree(database, live, tasks, catalog, limits)
+        intake = Intake(client, prefix, Events(database, live, tasks).take)
         web = _WebServer(
             uvicorn.Config(
                 create_app(reader, runs, live, host=settings.host),
@@ -106,6 +111,6 @@ async def _serve(
             group.create_task(take_events())
             group.create_task(tasks.run(stop))
             group.create_task(stop_web())
-            await answer_requests(client, prefix, turns)
+            await answer_requests(client, prefix, turns, tree)
             await web.serve()
             stop.set()

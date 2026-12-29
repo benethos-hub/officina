@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from agent_xt_common.events import ContractError
+from agent_xt_common.texts import BoundedText
 
 
 class Message(BaseModel):
@@ -18,6 +21,19 @@ class Message(BaseModel):
         val_json_bytes="base64",
         hide_input_in_errors=True,
     )
+
+
+class TurnOver(Message):
+    """The turn is not the newest one or has ended. The worker lets go of it."""
+
+    outcome: Literal["over"] = "over"
+
+
+class Refused(Message):
+    """The server could not do what a request asked."""
+
+    outcome: Literal["refused"] = "refused"
+    reason: BoundedText
 
 
 def to_bytes(message: BaseModel) -> bytes:

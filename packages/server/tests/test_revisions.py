@@ -32,6 +32,7 @@ def test_an_empty_database_gets_the_tables(
     assert tables == {
         "agents",
         "alembic_version",
+        "calls",
         "events",
         "runs",
         "steps",

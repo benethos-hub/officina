@@ -73,6 +73,11 @@ def read_steps(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.steps.read"
 
 
+def spawn_agent(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request to spawn an agent."""
+    return f"{_token(prefix)}.server.agents.spawn"
+
+
 def run_and_agent(subject: str, prefix: str = DEFAULT_PREFIX) -> tuple[UUID, UUID]:
     """Return the run and the agent that a subject of events names."""
     match subject.split("."):

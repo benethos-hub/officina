@@ -16,5 +16,10 @@ after it holds the instructions of the agent, up to 16,000 characters.
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `adviser` | the logical name of a larger model that it may ask. May be left out. |
 
-Spawning and the larger model are being built. The two last fields have no
-effect yet. The first agent of a run has the type `reader`.
+The larger model is being built. The field `adviser` has no effect yet. The
+first agent of a run has the type `reader`.
+
+An agent whose type names others in `spawns` can hand them parts of its task.
+It waits until all of them have ended, and goes on with their results. The
+settings of the server limit how many agents a run has and how deep its tree
+becomes.

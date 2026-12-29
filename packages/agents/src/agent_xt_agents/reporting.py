@@ -15,13 +15,16 @@ from pydantic import BaseModel
 from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
 
 from agent_xt_common.events import (
+    AgentWaitsData,
     Event,
     EventFrame,
     ModelRespondedData,
     ToolCalledData,
     ToolReturnedData,
+    WaitingCall,
 )
-from agent_xt_common.texts import cut_name, cut_names, cut_text
+from agent_xt_common.texts import MAX_NAMES, cut_name, cut_names, cut_text
+from agent_xt_common.tree import CallResult
 
 Report = Callable[[Event], Awaitable[None]]
 
@@ -68,7 +71,7 @@ def responded(response: ModelResponse) -> ModelRespondedData:
 
 def called(call: ToolCallPart) -> ToolCalledData:
     return ToolCalledData(
-        call_id=_call_id(call.tool_call_id),
+        call_id=given_id(call.tool_call_id),
         tool=cut_name(call.tool_name),
         arguments=cut_text(call.args_as_json_str()),
     )
@@ -76,14 +79,32 @@ def called(call: ToolCallPart) -> ToolCalledData:
 
 def returned(answer: ToolReturnPart) -> ToolReturnedData:
     return ToolReturnedData(
-        call_id=_call_id(answer.tool_call_id),
+        call_id=given_id(answer.tool_call_id),
         tool=cut_name(answer.tool_name),
         succeeded=answer.outcome == "success",
         result=cut_text(answer.model_response_str(wrap_if_error=False)),
     )
 
 
-def _call_id(given: str) -> str:
+def returned_later(call: ToolCallPart, result: CallResult) -> ToolReturnedData:
+    """Describe a result that came from another agent."""
+    return ToolReturnedData(
+        call_id=given_id(call.tool_call_id),
+        tool=cut_name(call.tool_name),
+        succeeded=result.outcome != "failed",
+        result=cut_text(result.text),
+    )
+
+
+def waits(calls: list[ToolCallPart]) -> AgentWaitsData:
+    waiting = [
+        WaitingCall(call_id=given_id(one.tool_call_id), tool=cut_name(one.tool_name))
+        for one in calls[:MAX_NAMES]
+    ]
+    return AgentWaitsData(calls=tuple(waiting))
+
+
+def given_id(given: str) -> str:
     """Bring the id of a call into the form of the contract.
 
     The model chooses it. The call and its result go the same way, so both

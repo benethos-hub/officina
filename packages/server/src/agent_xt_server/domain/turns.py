@@ -7,7 +7,9 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from agent_xt_common.events import AgentFailed, AgentFailedData
+from agent_xt_common.messages import Refused, TurnOver
 from agent_xt_common.texts import cut_text
+from agent_xt_common.tree import CallResult, CallResults
 from agent_xt_common.turns import (
     MAX_STEP,
     AddStep,
@@ -15,19 +17,23 @@ from agent_xt_common.turns import (
     Briefing,
     NothingToDo,
     ReadSteps,
-    Refused,
     StepsPage,
     StepStored,
-    TurnOver,
 )
 from agent_xt_server.data.database import Database, Transaction
-from agent_xt_server.data.records import Agent, AgentState, Run
-from agent_xt_server.domain.events import set_state_of_run, store_event
+from agent_xt_server.data.records import Agent, AgentState, Run, StoredCall
+from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.events import Effect, set_state_of_run, store_event
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.states import MAX_LOST_TURNS, is_at_end
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.waiting import shortened
 
 # The most steps in one answer. Each adds a little to the size of its message.
 _PAGE = 500
+# The most characters that the results in one briefing have together. One
+# character takes up to 6 bytes in a message, and NATS carries 1 MiB.
+_RESULTS_SIZE = 120_000
 
 
 class Turns:
@@ -38,10 +44,18 @@ class Turns:
     """
 
     def __init__(
-        self, database: Database, live: Live, *, confirm_within: float
+        self,
+        database: Database,
+        live: Live,
+        tasks: Tasks,
+        catalog: Catalog,
+        *,
+        confirm_within: float,
     ) -> None:
         self._database = database
         self._live = live
+        self._tasks = tasks
+        self._catalog = catalog
         self._confirm_within = confirm_within
 
     async def begin(self, request: BeginTurn) -> Briefing | NothingToDo:
@@ -66,7 +80,7 @@ class Turns:
             lost = agent.lost_turns + 1 if agent.turn_open else 0
             answer: Briefing | NothingToDo
             if lost >= MAX_LOST_TURNS:
-                run_changed = await _fail(data, run, agent)
+                effect = await _fail(data, run, agent)
                 answer = NothingToDo()
             else:
                 agent = replace(
@@ -79,8 +93,11 @@ class Turns:
                 )
                 await data.agents.change(agent)
                 run_changed = await set_state_of_run(data, run, agent)
+                effect = Effect(run_changed, task_added=False)
                 answer = await self._briefing(data, agent)
-        await self._live.tell(run.id, run_changed=run_changed)
+        if effect.task_added:
+            self._tasks.wake()
+        await self._live.tell(run.id, run_changed=effect.run_changed)
         return answer
 
     async def add_step(self, request: AddStep) -> StepStored | TurnOver | Refused:
@@ -122,11 +139,36 @@ class Turns:
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
+                "spawns": self._catalog.choices(agent.type.spawns),
+                "results": _results(await data.calls.newest(agent.id)),
             }
         )
 
 
-async def _fail(data: Transaction, run: Run, agent: Agent) -> bool:
+def _results(calls: list[StoredCall]) -> CallResults | None:
+    """Return the results of the calls of one answer, once all are there."""
+    results = []
+    for call in calls:
+        if call.outcome is None:
+            return None
+        # A long result of each of many children is more than NATS carries.
+        text = shortened(call.result or "", _RESULTS_SIZE // len(calls))
+        results.append(
+            CallResult.model_validate(
+                {
+                    "call_id": call.call_id,
+                    "outcome": call.outcome,
+                    "agent_id": call.child_id,
+                    "text": text,
+                }
+            )
+        )
+    if not results:
+        return None
+    return CallResults(step=calls[0].step, results=tuple(results))
+
+
+async def _fail(data: Transaction, run: Run, agent: Agent) -> Effect:
     """Let an agent fail whose workers were lost again and again."""
     seq = await data.events.last_number(run.id, agent.id) + 1
     failed = AgentFailed(

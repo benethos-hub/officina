@@ -38,6 +38,13 @@ class AgentTable:
             )
         )
 
+    async def run_of(self, agent_id: UUID) -> UUID | None:
+        """Return the id of the run of an agent."""
+        run_id: UUID | None = await self._connection.scalar(
+            select(agents.c.run_id).where(agents.c.id == agent_id)
+        )
+        return run_id
+
     async def lock(self, agent_id: UUID) -> Agent | None:
         """Return an agent and hold back other writers of it until the end."""
         rows = await self._connection.execute(

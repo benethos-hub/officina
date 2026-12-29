@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from agent_xt_common.events import AgentFailed, Event
+from agent_xt_common.messages import Refused, TurnOver
 from agent_xt_common.turns import (
     MAX_STEP,
     AddStep,
@@ -15,12 +16,10 @@ from agent_xt_common.turns import (
     Briefing,
     NothingToDo,
     ReadSteps,
-    Refused,
     Step,
     StepsPage,
     StepStored,
     Task,
-    TurnOver,
 )
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.events import Events
@@ -53,6 +52,8 @@ async def test_the_first_turn_brings_a_briefing(
         last_step=0,
         last_seq=0,
         confirm_within=30,
+        spawns=catalog.choices(("helper", "reader")),
+        results=None,
     )
     (agent,) = await stored_runs.agents(task.run_id)
     assert (agent.state, agent.turn, agent.turn_open) == (AgentState.WORKING, 1, True)
