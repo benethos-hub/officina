@@ -305,8 +305,10 @@ async def _at_work(api: httpx.AsyncClient, run_id: str) -> dict[str, Any]:
 
 
 def _began(agent: dict[str, Any]) -> bool:
+    # The type of the agent allows the network, and the container says so.
+    name = f"{_container(agent)}-network"
     done = subprocess.run(
-        ["docker", "exec", _container(agent), "test", "-s", "/copy/began.txt"],
+        ["docker", "exec", name, "test", "-s", "/copy/began.txt"],
         capture_output=True,
         check=False,
     )
