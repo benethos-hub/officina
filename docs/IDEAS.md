@@ -378,8 +378,9 @@ attacks.
   rules, then a judge, then a person when the judge is unsure. The
   judge is a model or an agent that the configuration names. The
   configuration switches the stage of the person on and off.
-- **Decided 2026-12-29.** For now agents get no token for Git and push
-  nothing.
+- **Not a decision. Corrected 2026-12-29.** The slices built so far
+  give agents no token for Git and push nothing. This stood here as
+  a decision and is none. It is expected to change.
 - **Idea.** A worker on a machine without a container runtime runs
   commands through the sandbox of the operating system. This is a
   passing idea and part of no plan.
@@ -492,10 +493,30 @@ documentation calls each of them a filter, not a security boundary.
   repository then is an entry of its own with a name and a place,
   and no longer the name of a folder. **Open:** a remote repository
   needs a credential. Where it lies and who uses it is not settled.
-  For now agents get no token for Git and push nothing. One way is
-  that the worker holds the credential under a name, fetches the
-  repository itself and hands agents a copy, so that no credential
-  reaches an agent or a container.
+  The slices built so far give agents no token for Git and push
+  nothing, which is no decision. One way is that the worker holds
+  the credential under a name, fetches the repository itself and
+  hands agents a copy. Another is a token of an agent that is
+  limited to one repository.
+- **Idea, 2026-12-29.** A Git server stands beside the server and
+  holds the repositories of the projects. It is a finished product
+  and is not built here. A worker fetches from it and stores its
+  branches there. The state of a project then lies at the server
+  and reaches a worker on another machine. A project can name
+  another remote beside this one or in its place. Such a product
+  shows the files of a branch, its commits and the difference
+  between two branches in a browser. That would answer how the web
+  interface shows the files of a repository without building Git
+  anew. Read on 2026-12-29 for one candidate, Forgejo: it runs as
+  one container, keeps its data in PostgreSQL, MySQL or SQLite,
+  serves Git over SSH, has an HTTP API under `/api/v1`, and its
+  access tokens can be limited to chosen repositories and to
+  reading. From its version 9 on it stands under the GPL in
+  version 3 or later. Gitea and Gogs are of the same line. Their
+  own documentation was not read. **Open:** which product, who
+  holds which credential, whether a local repository at a worker
+  stays possible without it, and whether the web interface links
+  to the Git server or shows its content through its API.
 - **Idea, 2026-12-29.** A project says how its agents work with the
   repository: a branch for each run, a lasting branch for each
   thread, or commits straight onto the branch that threads start
@@ -913,6 +934,13 @@ Read on 2026-12-28.
 - Read on 2026-12-29. The first page of the documentation of
   LiteLLM, which names its parts for MCP servers and for agents:
   <https://docs.litellm.ai/docs/>
+- Read on 2026-12-29. Forgejo, a Git server to host oneself. Its
+  installation as a container, its licence, its API and the
+  scopes of its access tokens:
+  <https://forgejo.org/docs/latest/admin/installation/docker/>,
+  <https://forgejo.org/faq/>,
+  <https://forgejo.org/docs/latest/user/api-usage/>,
+  <https://forgejo.org/docs/latest/user/token-scope/>
 
 ## 18. Open questions
 

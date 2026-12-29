@@ -142,7 +142,8 @@ of the user interface and the command line.
   `runs`, `tree` and `turns`. The folder `shared` is no layer. Every
   layer may import it, and it imports none.
 - The agents package has the folders `tools`, `turns`, `connection`,
-  `copies`, `commands` and `shared`. `packages/agents/tests/test_folders.py` holds which
+  `copies`, `commands`, `web` and `shared`.
+  `packages/agents/tests/test_folders.py` holds which
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
@@ -278,7 +279,6 @@ Decided 2026-12-28, unless a section names another date.
   person when the judge is unsure. The judge is a model or an agent
   that the configuration names. The configuration switches the
   stage of the person on and off.
-- For now agents get no token for Git and push nothing.
 - A notice to the sender when the receiver of a message is idle, and
   background tasks for longer requests of an agent, are built after
   the tools that change something.
@@ -300,6 +300,11 @@ Everything that is not listed above is open. Among it: the details of
 how tasks are handed to workers and taken up again, how a worker
 without a container is secured, which roles the agents have, and what
 a workflow file looks like. Ask before building on any of it.
+
+Whether an agent gets a token for Git and pushes is open too. The
+slices built so far give none and push nothing. That is how they
+were built. It was listed as a decision until 2026-12-29 and is
+none.
 
 The design in docs/FIRST_SLICE.md beyond its first section holds for
 the first slice. It is not a decision for the project. The same holds

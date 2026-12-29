@@ -53,7 +53,6 @@ Decided on 2026-12-29:
 - Agents work on a copy of a repository, not on the working state of
   a person. Not every agent gets a copy or a branch of its own.
   Agents can share one, and some have none.
-- For now agents get no token for Git and push nothing.
 - Where results that are not code are stored is a setting. The
   first two places are a disk and the server.
 - For now the image for commands does not get the tools of many

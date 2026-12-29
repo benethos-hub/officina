@@ -55,7 +55,6 @@ Decided on 2026-12-29:
   person when the judge is unsure. The judge is a model or an agent
   that the configuration names. The configuration switches the stage
   of the person on and off.
-- For now agents get no token for Git and push nothing.
 - A notice to the sender when the receiver of a message is idle, and
   background tasks for longer requests of an agent, are built after
   the tools that change something.
