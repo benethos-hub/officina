@@ -50,7 +50,10 @@ the web is built.
 [docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) proposes the memory
 and the skills of a project.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
-work with Git and with a remote.
+work with Git and with a remote. Of it a first part is built: a
+project names a remote, the server keeps its credential, and an
+engineer fetches and pushes on the command line. One run of it
+against a real model was made on 2026-12-29.
 [docs/NINTH_SLICE.md](docs/NINTH_SLICE.md) proposes how the
 history of an agent that works for long is compacted.
 [docs/TENTH_SLICE.md](docs/TENTH_SLICE.md) proposes the roles of
@@ -343,10 +346,9 @@ without a container is secured, which roles the agents have, and what
 a workflow file looks like. Ask before building on any of it.
 
 How an agent gets a credential for a Git remote in the end is open
-too. A decision of 2026-12-29 says where it lies for the start. The
-slices built so far give none and push nothing. That is how they
-were built. It was listed as a decision until 2026-12-29 and is
-none.
+too. A decision of 2026-12-29 says where it lies for the start.
+Before that no agent got one and nothing was pushed. That was listed
+as a decision until 2026-12-29 and was none.
 
 The design in docs/FIRST_SLICE.md beyond its first section holds for
 the first slice. It is not a decision for the project. The same holds

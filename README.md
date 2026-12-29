@@ -6,7 +6,8 @@ further agents for the parts. Each agent uses a language model and a set of
 tools: it reads files, changes them in its own copy of a repository and runs
 commands in a container. Before a command runs, fixed rules and a second
 model check it, and a person decides when that model is unsure. The work
-comes back as a Git branch. Nothing is pushed. A web interface shows every
+comes back as a Git branch. When the project names a remote, an engineer
+can push a branch there. A web interface shows every
 step of every agent as it happens. A person can stop a run, answer a
 question of an agent and allow or refuse a command there. Agents can run on
 several machines, and a run survives the loss of one.
