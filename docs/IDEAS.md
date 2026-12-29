@@ -981,9 +981,32 @@ Accepted as a direction, not decided in detail.
   another provider reports is not looked at. Open too is a limit
   of output or of time for one request. None is set.
   - The page also shows for each agent the size of the context
-    window of its model and how much of it is used. Where the
-    size comes from for a model behind the gateway is not looked
-    at.
+    window of its model and how much of it is used.
+  - **Found in a look on 2026-12-29**, with the stored steps of
+    that run, the code of the framework and small requests to the
+    small model. Nothing was changed.
+    - The tokens were thinking that nobody sees. Of 367,651 output
+      tokens of the run 304,247 were thinking. Nothing in this
+      system switches it on. The small model thinks when a request
+      says nothing about it.
+    - No agent sets a limit of output or of time for a request.
+      The gateway adds the largest output that the model allows.
+    - On the way the agents use to the gateway, nothing arrives
+      while a Claude model thinks. With the protocol of Anthropic
+      through the same gateway a sign arrives within a second.
+    - The framework does not know the context window of a model
+      under a name of ours, and the gateway names a wrong one for
+      two of the three models. So the size is a value in the
+      table of models of a worker.
+    - No request asks for a cache, so an agent pays its whole
+      history with every request. The engineer of that run sent
+      1.35 million input tokens.
+    - The small model costs five times as much once a prompt
+      passes 100,000 tokens. Compacting for it has to begin
+      before that mark and not at a share of its window.
+    - Ways to a limit that were named and not chosen: a largest
+      output for a type or a model, thinking switched off for a
+      type, less effort, a limit of time in the worker.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until
