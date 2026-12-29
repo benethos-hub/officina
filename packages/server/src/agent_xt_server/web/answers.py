@@ -72,6 +72,23 @@ def _listed_project(one: listing.ListedProject) -> lists.ProjectInList:
     )
 
 
+def found_sent(found: listing.Found) -> lists.Found:
+    projects = [
+        lists.ProjectHit(
+            id=one.id,
+            name=one.name,
+            description=one.description,
+            archived=one.archived_at is not None,
+        )
+        for one in found.projects
+    ]
+    threads = [lists.ThreadHit(**asdict(one)) for one in found.threads]
+    return lists.Found(
+        projects=lists.ProjectHits(hits=projects, more=found.more_projects),
+        threads=lists.ThreadHits(hits=threads, more=found.more_threads),
+    )
+
+
 def thread_page_sent(page: listing.ThreadPage) -> lists.ThreadPage:
     return lists.ThreadPage(
         threads=[_listed(one) for one in page.threads],

@@ -190,6 +190,19 @@ class WantedThreads:
 
 
 @dataclass(frozen=True, kw_only=True)
+class ThreadHit:
+    """A thread that a search found, with its project."""
+
+    id: UUID
+    title: str
+    state: ThreadState
+    project_id: UUID
+    project: str
+    # Whether its project is in the archive.
+    archived: bool
+
+
+@dataclass(frozen=True, kw_only=True)
 class ThreadCounts:
     """How many threads each filter would show under the other ones."""
 

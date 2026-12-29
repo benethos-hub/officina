@@ -125,6 +125,17 @@ the one that was opened last first.
 
 `GET /api/projects/{id}/threads` lists all of them with the console, as before.
 
+## The search
+
+`GET /api/search?text=...` finds projects by name and description and threads by title. It
+does not look into tasks or into what agents wrote.
+
+- The answer has a group for each kind, `projects` and `threads`. A group holds its `hits`
+  and says with `more` whether there are others.
+- `most` says how many hits a group holds at most, 10 without it.
+- What belongs to the archive is found too. It comes last and says `archived`.
+- The console of a project is no hit.
+
 ## The files of a project
 
 A project has files beside its repository, such as a paper that a person gives or a

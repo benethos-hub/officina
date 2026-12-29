@@ -22,6 +22,7 @@ from agent_xt_server.data.storage.messages import PersonMessageTable
 from agent_xt_server.data.storage.project_lists import ProjectListTable
 from agent_xt_server.data.storage.projects import ProjectTable
 from agent_xt_server.data.storage.runs import EventTable, RunTable
+from agent_xt_server.data.storage.search import SearchTable
 from agent_xt_server.data.storage.thread_lists import ThreadListTable
 from agent_xt_server.data.storage.threads import ThreadTable
 from agent_xt_server.data.storage.waiting import WaitingTable
@@ -37,6 +38,7 @@ class Transaction:
         self.files = FileTable(connection)
         self.threads = ThreadTable(connection)
         self.thread_lists = ThreadListTable(connection)
+        self.search = SearchTable(connection)
         self.runs = RunTable(connection)
         self.events = EventTable(connection)
         self.agents = AgentTable(connection)

@@ -7,13 +7,20 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Query
 
-from agent_xt_common.lists import Opener, ProjectList, ThreadPage, ThreadsInPage
+from agent_xt_common.lists import (
+    Found,
+    HitsInGroup,
+    Opener,
+    ProjectList,
+    ThreadPage,
+    ThreadsInPage,
+)
 from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.texts import Name
 from agent_xt_server.domain.projects.listing import Lists, WantedProjects, WantedThreads
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.projects.threads import UnknownThreadError
-from agent_xt_server.web.answers import project_list_sent, thread_page_sent
+from agent_xt_server.web.answers import found_sent, project_list_sent, thread_page_sent
 from agent_xt_server.web.projects import unknown_project
 
 
@@ -31,6 +38,14 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         """
         wanted = WantedProjects(state=state, text=text.strip())
         return project_list_sent(await lists.projects(wanted))
+
+    @app.get("/api/search")
+    async def search(text: Annotated[Name, Query()], most: HitsInGroup = 10) -> Found:
+        """Search projects by name and description, and threads by title.
+
+        `most` is how many hits a group holds at most. An empty text finds nothing.
+        """
+        return found_sent(await lists.search(text.strip(), most))
 
     @app.get(
         "/api/projects/{project_id}/threads/page",

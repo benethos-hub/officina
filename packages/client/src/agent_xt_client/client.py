@@ -33,7 +33,7 @@ from agent_xt_common.api import (
     WaitingCommand,
     WaitingForPerson,
 )
-from agent_xt_common.lists import Opener, ProjectList, ThreadPage
+from agent_xt_common.lists import Found, Opener, ProjectList, ThreadPage
 from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 
@@ -117,6 +117,16 @@ class Client:
         query = {"text": text} | ({} if state is None else {"state": str(state)})
         return ProjectList.model_validate_json(
             await self._ask("GET", "/api/overview/projects", None, **query)
+        )
+
+    async def search(self, text: str, most: int = 10) -> Found:
+        """Search projects by name and description, and threads by title.
+
+        Each group of the answer holds at most so many hits.
+        """
+        query: dict[str, str | int] = {"text": text, "most": most}
+        return Found.model_validate_json(
+            await self._ask("GET", "/api/search", None, **query)
         )
 
     async def archive_project(self, project_id: UUID) -> Project:

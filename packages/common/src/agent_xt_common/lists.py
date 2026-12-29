@@ -14,6 +14,7 @@ from agent_xt_common.states import (
     ProjectFilter,
     RunState,
     ThreadStanding,
+    ThreadState,
 )
 
 
@@ -110,3 +111,45 @@ class ThreadPage(BaseModel):
 # The server opens no thread for work.
 Opener = Literal[Author.PERSON, Author.COORDINATOR]
 ThreadsInPage = Annotated[int, Field(ge=1, le=100)]
+
+
+class ProjectHit(BaseModel):
+    """A project that the search found."""
+
+    id: UUID
+    name: str
+    description: str
+    archived: bool
+
+
+class ProjectHits(BaseModel):
+    hits: list[ProjectHit]
+    # Whether there are others that the answer leaves out.
+    more: bool
+
+
+class ThreadHit(BaseModel):
+    """A thread that the search found, with its project."""
+
+    id: UUID
+    title: str
+    state: ThreadState
+    project_id: UUID
+    project: str
+    # Whether its project is in the archive.
+    archived: bool
+
+
+class ThreadHits(BaseModel):
+    hits: list[ThreadHit]
+    more: bool
+
+
+class Found(BaseModel):
+    """What the search found, one group for each kind of thing."""
+
+    projects: ProjectHits
+    threads: ThreadHits
+
+
+HitsInGroup = Annotated[int, Field(ge=1, le=50)]

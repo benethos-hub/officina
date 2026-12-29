@@ -13,13 +13,16 @@ from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.shared.records import (
     ListedProject,
     ListedThread,
+    Project,
     ThreadCounts,
+    ThreadHit,
     WantedProjects,
     WantedThreads,
 )
 
 # The layers above take this from here and not from the data.
 __all__ = [
+    "Found",
     "ListedProject",
     "ListedThread",
     "Lists",
@@ -48,6 +51,16 @@ class ThreadPage:
     # Whether others follow that were opened earlier.
     older: bool
     counts: ThreadCounts
+
+
+@dataclass(frozen=True, kw_only=True)
+class Found:
+    """What a search found, with whether each group leaves out others."""
+
+    projects: list[Project]
+    more_projects: bool
+    threads: list[ThreadHit]
+    more_threads: bool
 
 
 class Lists:
@@ -88,6 +101,25 @@ class Lists:
             found = await data.thread_lists.page(project_id, wanted, last, most + 1)
             counts = await data.thread_lists.counts(project_id, wanted)
         return ThreadPage(threads=found[:most], older=len(found) > most, counts=counts)
+
+    async def search(self, text: str, most: int = 10) -> Found:
+        """Return what holds a text, at most so many of each kind.
+
+        A project holds it in its name or its description, a thread in its title.
+        Without a text there is nothing to find.
+        """
+        projects: list[Project] = []
+        threads: list[ThreadHit] = []
+        if text:
+            async with self._database.transaction() as data:
+                projects = await data.search.projects(text, most + 1)
+                threads = await data.search.threads(text, most + 1)
+        return Found(
+            projects=projects[:most],
+            more_projects=len(projects) > most,
+            threads=threads[:most],
+            more_threads=len(threads) > most,
+        )
 
 
 def standing_of_project(one: ListedProject) -> ProjectFilter:

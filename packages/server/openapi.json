@@ -1406,6 +1406,59 @@
         }
       }
     },
+    "/api/search": {
+      "get": {
+        "summary": "Search",
+        "description": "Search projects by name and description, and threads by title.\n\n`most` is how many hits a group holds at most. An empty text finds nothing.",
+        "operationId": "search_api_search_get",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Text"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/threads/page": {
       "get": {
         "summary": "Page Threads",
@@ -3114,6 +3167,23 @@
         "title": "Failure",
         "description": "Why the first agent of a run failed."
       },
+      "Found": {
+        "properties": {
+          "projects": {
+            "$ref": "#/components/schemas/ProjectHits"
+          },
+          "threads": {
+            "$ref": "#/components/schemas/ThreadHits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projects",
+          "threads"
+        ],
+        "title": "Found",
+        "description": "What the search found, one group for each kind of thing."
+      },
       "FoundPage": {
         "properties": {
           "title": {
@@ -4330,6 +4400,57 @@
         "title": "ProjectFilter",
         "description": "Which projects a list holds. One can need a person and work at once."
       },
+      "ProjectHit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "archived"
+        ],
+        "title": "ProjectHit",
+        "description": "A project that the search found."
+      },
+      "ProjectHits": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits",
+          "more"
+        ],
+        "title": "ProjectHits"
+      },
       "ProjectInList": {
         "properties": {
           "id": {
@@ -5162,6 +5283,67 @@
         ],
         "title": "ThreadFilter",
         "description": "Which threads a list holds. A thread can fit more than one of them."
+      },
+      "ThreadHit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ThreadState"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "state",
+          "project_id",
+          "project",
+          "archived"
+        ],
+        "title": "ThreadHit",
+        "description": "A thread that the search found, with its project."
+      },
+      "ThreadHits": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/ThreadHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits",
+          "more"
+        ],
+        "title": "ThreadHits"
       },
       "ThreadInPage": {
         "properties": {

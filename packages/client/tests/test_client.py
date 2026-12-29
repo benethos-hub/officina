@@ -208,6 +208,9 @@ async def _use_lists(client: Client, thread: Thread) -> None:
     found = await client.list_of_projects(ProjectFilter.WORKING, "LOTS")
     assert [(one.id, one.runs_working) for one in found.projects] == [(project_id, 1)]
     assert (await client.list_of_projects(text="cars")).projects == []
+    hits = await client.search("COUNT", most=1)
+    assert [one.id for one in hits.threads.hits] == [thread.id]
+    assert (hits.projects.hits, hits.threads.more) == ([], False)
     page = await client.page_of_threads(project_id, state="working", title="count")
     assert [(one.id, one.runs) for one in page.threads] == [(thread.id, 2)]
     assert (page.by_state.open, page.older) == (1, False)

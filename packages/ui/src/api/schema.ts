@@ -403,6 +403,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Search projects by name and description, and threads by title.
+         *
+         *     `most` is how many hits a group holds at most. An empty text finds nothing.
+         */
+        get: operations["search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/page": {
         parameters: {
             query?: never;
@@ -1111,6 +1133,14 @@ export interface components {
             message: string;
         };
         /**
+         * Found
+         * @description What the search found, one group for each kind of thing.
+         */
+        Found: {
+            projects: components["schemas"]["ProjectHits"];
+            threads: components["schemas"]["ThreadHits"];
+        };
+        /**
          * FoundPage
          * @description A page that a search of the web returned.
          */
@@ -1658,6 +1688,30 @@ export interface components {
          */
         ProjectFilter: "needs_person" | "working" | "at_rest" | "archived";
         /**
+         * ProjectHit
+         * @description A project that the search found.
+         */
+        ProjectHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Archived */
+            archived: boolean;
+        };
+        /** ProjectHits */
+        ProjectHits: {
+            /** Hits */
+            hits: components["schemas"]["ProjectHit"][];
+            /** More */
+            more: boolean;
+        };
+        /**
          * ProjectInList
          * @description A project with what a list of projects says about it.
          */
@@ -1912,6 +1966,36 @@ export interface components {
          * @enum {string}
          */
         ThreadFilter: "open" | "closed" | "working" | "waiting";
+        /**
+         * ThreadHit
+         * @description A thread that the search found, with its project.
+         */
+        ThreadHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            state: components["schemas"]["ThreadState"];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project */
+            project: string;
+            /** Archived */
+            archived: boolean;
+        };
+        /** ThreadHits */
+        ThreadHits: {
+            /** Hits */
+            hits: components["schemas"]["ThreadHit"][];
+            /** More */
+            more: boolean;
+        };
         /**
          * ThreadInPage
          * @description A thread with what a list of threads says about it.
@@ -3369,6 +3453,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_search_get: {
+        parameters: {
+            query: {
+                text: string;
+                most?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Found"];
                 };
             };
             /** @description Validation Error */
