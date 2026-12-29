@@ -38,6 +38,11 @@ List them when your task names one. Fetch a file when a command is to work with 
 belongs to the repository is committed and not saved there. A result that does not belong
 to the repository, such as a report or a chart, is saved with `save_result`.
 
+The `python` of the container has the libraries python-docx, openpyxl and matplotlib. To
+make a document, a table or a chart, write a short program into the part `temp` and run
+it with `python`. Read such a file in the same way. The environment of the repository
+does not have these libraries. Leave them out of it, unless the task asks for them.
+
 Push only when your task or the instructions of the project say so, and only when the
 project has a remote. Commit first. Then push to a branch that you name after the
 task, with `git push origin HEAD:refs/heads/` and the name behind it. Never force a

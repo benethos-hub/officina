@@ -348,8 +348,8 @@ that it can add the packages of a project. This holds in a project without a rep
 too. Such a command can send the content of the workplace out.
 
 Installing with uv and npm reaches the registries of their packages. Building the
-image for commands reaches the registries of its base images and the package
-servers of Debian.
+image for commands reaches the registries of its base images, the package
+servers of Debian and the package index of Python.
 
 ## Checks
 
