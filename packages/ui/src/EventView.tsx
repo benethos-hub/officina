@@ -6,9 +6,11 @@ import { Time } from "./Time";
 
 interface Props {
   event: Event;
+  /** The name of its agent, when the run has several. */
+  agent?: string | undefined;
   /** The result of a tool call, when it is there. */
   result?: ToolReturned | undefined;
-  /** Nothing has followed yet, so what this event began is still going on. */
+  /** Its agent did nothing since, so what this event began is still going on. */
   last: boolean;
 }
 
@@ -18,11 +20,12 @@ const WENT_ON = {
 };
 
 /** Shows one event of a run. */
-export function EventView({ event, result, last }: Props) {
+export function EventView({ event, agent, result, last }: Props) {
   const { title, body } = describe(event, result, last);
   return (
     <li className={`event ${event.kind}`}>
       <header>
+        {agent !== undefined && <span className="agent">{agent}</span>}{" "}
         <strong>{title}</strong> <Time value={event.time} />
       </header>
       {body}

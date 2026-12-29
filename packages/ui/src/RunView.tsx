@@ -1,15 +1,34 @@
-import { AgentState } from "./AgentState";
+import { useState } from "react";
+
+import { AgentTree, nameAgents } from "./AgentTree";
+import type { Event } from "./api/types";
 import { Connection } from "./Connection";
 import { EventView } from "./EventView";
 import { pairResults, useTimeline } from "./events";
+import { Question } from "./Question";
+import { StopRun } from "./StopRun";
 
-/** Shows one run as a timeline that grows while the agent works. */
+const ENDS = new Set(["finished", "failed", "stopped"]);
+
+/** Shows the agents of a run and a timeline that grows while they work. */
 export function RunView({ runId }: { runId: string }) {
   const { events, agents, connected, unknown } = useTimeline(runId);
+  const [chosen, setChosen] = useState<string | null>(null);
   const results = pairResults(events);
   // A result is shown with its call.
   const paired = new Set([...results.values()].map((event) => event.position));
-  const lastPosition = events.at(-1)?.position;
+  const newest = new Map(events.map((event) => [event.agent_id, event.position]));
+  const names = nameAgents(agents);
+  const root = agents.find((agent) => agent.parent_id === null);
+  const ended = new Set(
+    agents.filter((agent) => ENDS.has(agent.state)).map((agent) => agent.id),
+  );
+
+  function isShown(event: Event) {
+    return (
+      !paired.has(event.position) && (chosen === null || event.agent_id === chosen)
+    );
+  }
 
   return (
     <section>
@@ -22,22 +41,37 @@ export function RunView({ runId }: { runId: string }) {
       ) : (
         <Connection connected={connected} known={events.length > 0} />
       )}
-      <ul className="agents">
-        {agents.map((agent) => (
-          <AgentState key={agent.id} agent={agent} />
-        ))}
-      </ul>
+      {root !== undefined && !ended.has(root.id) && <StopRun runId={runId} />}
+      <AgentTree agents={agents} chosen={chosen} choose={setChosen} />
+      {root !== undefined && root.question !== null && (
+        // The key empties the field for the next question.
+        <Question key={root.question} agent={root} />
+      )}
+      {chosen !== null && (
+        <p>
+          The events of the agent {names.get(chosen)}.{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setChosen(null);
+            }}
+          >
+            Show all events
+          </button>
+        </p>
+      )}
       <ol className="timeline">
-        {events
-          .filter((event) => !paired.has(event.position))
-          .map((event) => (
-            <EventView
-              key={event.position}
-              event={event}
-              result={results.get(event.position)}
-              last={event.position === lastPosition}
-            />
-          ))}
+        {events.filter(isShown).map((event) => (
+          <EventView
+            key={event.position}
+            event={event}
+            agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
+            result={results.get(event.position)}
+            last={
+              event.position === newest.get(event.agent_id) && !ended.has(event.agent_id)
+            }
+          />
+        ))}
       </ol>
     </section>
   );

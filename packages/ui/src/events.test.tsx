@@ -226,7 +226,7 @@ test("the state of the agent is shown and follows its changes", () => {
       FakeSocket.last.send({ kind: "agent_changed", agent: agent("a", state) });
     });
     expect(shown()).toHaveLength(1);
-    expect(shown()[0]).toContain(`The agent reader ${words}.`);
+    expect(shown()[0]).toContain(`1 reader ${words}`);
     expect(shown()[0]).toContain("Tokens: 12 in, 34 out");
   }
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { post } from "./api/post";
 import type { Run } from "./api/types";
 import { connect } from "./live";
 
@@ -21,12 +22,7 @@ async function loadRuns(signal: AbortSignal): Promise<Run[]> {
 
 /** Ask the server to start a run for a task. */
 export async function startRun(task: string): Promise<Run> {
-  const answer = await fetch("/api/runs", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ task }),
-  });
-  if (!answer.ok) throw new Error("The run could not be started.");
+  const answer = await post("/api/runs", { task });
   return (await answer.json()) as Run;
 }
 

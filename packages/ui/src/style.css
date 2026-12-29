@@ -40,18 +40,18 @@ td.task {
 
 .state.failed,
 .connection,
-.start [role="alert"] {
+.form [role="alert"] {
   color: light-dark(#b00020, #ff8a80);
 }
 
-.start {
+.form {
   display: grid;
   justify-items: start;
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
-.start textarea {
+.form textarea {
   box-sizing: border-box;
   width: 100%;
   font: inherit;
@@ -61,6 +61,28 @@ td.task {
 .timeline {
   padding: 0;
   list-style: none;
+}
+
+.agents .agents {
+  padding-left: 1.5rem;
+}
+
+.agents li {
+  margin: 0.25rem 0;
+}
+
+.agents button[aria-pressed="true"] {
+  font-weight: bold;
+}
+
+.question {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+}
+
+.question h3,
+.question pre {
+  margin: 0;
 }
 
 .event {
@@ -78,6 +100,7 @@ td.task {
 }
 
 .event time,
+.event .agent,
 .tokens,
 .waiting,
 .cut {

@@ -23,7 +23,7 @@ export function StartRun() {
   }
 
   return (
-    <form className="start" onSubmit={(submitted) => void start(submitted)}>
+    <form className="form" onSubmit={(submitted) => void start(submitted)}>
       <label htmlFor="task">Task</label>
       <textarea
         id="task"
