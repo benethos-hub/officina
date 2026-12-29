@@ -495,3 +495,9 @@ differently.
    control, and a run would hand them on as commits. That could
    take the place of the disk as a place for files. The server
    holds no repository, so it could not hand such a file out.
+   Large files that are no text speak against it as the only
+   place. Git keeps every version of such a file whole, and two
+   threads that change the same one cannot be joined. In this
+   system every copy of an agent holds the whole history, and work
+   that travels into a container lies in its folder for temporary
+   files, which holds 256 megabytes.
