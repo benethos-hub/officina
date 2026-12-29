@@ -25,6 +25,7 @@ from agent_xt_common.api import (
     Project,
     ProjectChange,
     ProjectFile,
+    ProjectReturn,
     Run,
     RunOfThread,
     Thread,
@@ -95,9 +96,26 @@ class Client:
         answer = await self._ask("POST", "/api/projects", _sent(new))
         return Project.model_validate_json(answer)
 
-    async def projects(self) -> list[Project]:
-        """Return every project in the order of their names."""
-        return _PROJECTS.validate_json(await self._ask("GET", "/api/projects"))
+    async def projects(self, *, archived: bool = False) -> list[Project]:
+        """Return the projects in the order of their names.
+
+        ``archived`` says whether those in the archive are among them.
+        """
+        query = {"archived": True} if archived else {}
+        return _PROJECTS.validate_json(await self._ask("GET", "/api/projects", **query))
+
+    async def archive_project(self, project_id: UUID) -> Project:
+        """Put a project into the archive. Nothing in it may work or wait."""
+        path = f"/api/projects/{project_id}/archive"
+        return Project.model_validate_json(await self._ask("POST", path))
+
+    async def take_project_back(
+        self, project_id: UUID, name: str | None = None
+    ) -> Project:
+        """Take a project out of the archive, under another name when one is given."""
+        path = f"/api/projects/{project_id}/take-back"
+        body = _body(ProjectReturn, name=name)
+        return Project.model_validate_json(await self._ask("POST", path, body))
 
     async def project(self, project_id: UUID) -> Project:
         answer = await self._ask("GET", f"/api/projects/{project_id}")

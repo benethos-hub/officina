@@ -87,6 +87,8 @@ class Project(BaseModel):
     results: Mode
     questions: Mode
     created_at: datetime
+    # An archived project can be read and takes no task. Its name is free for another.
+    archived_at: datetime | None
 
 
 class NewProject(BaseModel):
@@ -139,6 +141,15 @@ class ProjectChange(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+
+
+class ProjectReturn(BaseModel):
+    """What a person gives to take a project out of the archive."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Needed when another project has its name by now.
+    name: PlainName | None = None
 
 
 class ProjectFile(BaseModel):

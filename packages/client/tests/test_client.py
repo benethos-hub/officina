@@ -187,6 +187,19 @@ async def client(server: Server) -> AsyncIterator[Client]:
         yield client
 
 
+async def _use_files(client: Client, project_id: UUID) -> None:
+    file = await client.save_file(project_id, "fees.csv", b"1;2")
+    assert (file.version, file.kind) == (1, "text/csv")
+    assert (await client.save_file(project_id, "fees.csv", b"")).version == 2
+    assert [one.version for one in await client.files(project_id)] == [2]
+    versions = await client.versions_of_file(project_id, "fees.csv")
+    assert [one.size for one in versions] == [0, 3]
+    assert await client.load_file(project_id, "fees.csv") == b""
+    assert await client.load_file(project_id, "fees.csv", 1) == b"1;2"
+    await client.remove_file(project_id, "fees.csv")
+    assert await client.files(project_id) == []
+
+
 async def _use_a_project(client: Client) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
@@ -207,17 +220,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert secret not in str(refused.value)
     assert not (await client.remove_credential(project.id)).has_credential
 
-    file = await client.save_file(project.id, "fees.csv", b"1;2")
-    assert (file.version, file.kind) == (1, "text/csv")
-    assert (await client.save_file(project.id, "fees.csv", b"")).version == 2
-    assert [one.version for one in await client.files(project.id)] == [2]
-    versions = await client.versions_of_file(project.id, "fees.csv")
-    assert [one.size for one in versions] == [0, 3]
-    assert await client.load_file(project.id, "fees.csv") == b""
-    assert await client.load_file(project.id, "fees.csv", 1) == b"1;2"
-    await client.remove_file(project.id, "fees.csv")
-    assert await client.files(project.id) == []
-
+    await _use_files(client, project.id)
     note = await client.write_note(project.id, "goals", "Know the cars.")
     assert await client.notes(project.id) == [note]
     await client.remove_note(project.id, "goals")
@@ -240,6 +243,13 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     last = await client.enter_run(thread.id, "Count.", let_line_go_on=True)
     assert last.state == RunState.OPENED
     assert (await client.close_thread(thread.id)).state == ThreadState.CLOSED
+    with pytest.raises(RefusedError, match="Runs at work: 1"):
+        await client.archive_project(project.id)
+    await client.stop_run(last.id)
+    assert (await client.archive_project(project.id)).archived_at is not None
+    assert await client.projects() == []
+    assert [one.id for one in await client.projects(archived=True)] == [project.id]
+    assert (await client.take_project_back(project.id, "lots")).name == "lots"
     return {
         str(project.id): "{project_id}",
         "/notes/goals": "/notes/{name}",
@@ -247,6 +257,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
         str(thread.id): "{thread_id}",
         str(begun.id): "{run_id}",
         str(waits.id): "{run_id}",
+        str(last.id): "{run_id}",
     }
 
 

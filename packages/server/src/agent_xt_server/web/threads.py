@@ -13,6 +13,7 @@ from agent_xt_common.api import NewRunOfThread, NewThread, Run, RunOfThread, Thr
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.projects.threads import (
     ConsoleError,
+    ProjectArchivedError,
     ShortTakenError,
     ThreadClosedError,
     Threads,
@@ -40,7 +41,8 @@ def add_thread_routes(app: FastAPI, reader: Reader, threads: Threads) -> None:
         "/api/projects/{project_id}/threads",
         status_code=201,
         dependencies=_CHANGES,
-        responses=UNKNOWN_PROJECT | {409: {"description": "The short form is taken"}},
+        responses=UNKNOWN_PROJECT
+        | {409: {"description": "The project takes no such thread"}},
     )
     async def open_thread(project_id: UUID, new: NewThread) -> Thread:
         with _refuse():
@@ -113,6 +115,8 @@ def _refuse() -> Iterator[None]:
         raise HTTPException(
             409, "Another thread of the project has this short form."
         ) from None
+    except ProjectArchivedError:
+        raise HTTPException(409, "The project is archived. It takes no task.") from None
     except ThreadClosedError:
         raise HTTPException(409, "The thread is closed.") from None
     except ConsoleError as error:

@@ -329,18 +329,41 @@
     "/api/projects": {
       "get": {
         "summary": "List Projects",
+        "description": "List the projects. With `archived` those in the archive are among them.",
         "operationId": "list_projects_api_projects_get",
+        "parameters": [
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Archived"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Project"
                   },
-                  "type": "array",
                   "title": "Response List Projects Api Projects Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -351,14 +374,14 @@
         "summary": "Enter Project",
         "operationId": "enter_project_api_projects_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewProject"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -468,6 +491,117 @@
           },
           "404": {
             "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/archive": {
+      "post": {
+        "summary": "Archive Project",
+        "description": "Archive a project. All of it can still be read, and it takes no task.\n\nIts name is free for another project.",
+        "operationId": "archive_project_api_projects__project_id__archive_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "Something is still open"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/take-back": {
+      "post": {
+        "summary": "Take Project Back",
+        "description": "Take a project out of the archive.\n\nIt needs another name when a project has its own by now.",
+        "operationId": "take_project_back_api_projects__project_id__take_back_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProjectReturn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Back"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "The name is taken"
           },
           "422": {
             "description": "Validation Error",
@@ -963,7 +1097,7 @@
             "description": "Unknown project"
           },
           "409": {
-            "description": "The short form is taken"
+            "description": "The project takes no such thread"
           },
           "422": {
             "description": "Validation Error",
@@ -3757,6 +3891,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           }
         },
         "type": "object",
@@ -3778,7 +3924,8 @@
           "papers",
           "results",
           "questions",
-          "created_at"
+          "created_at",
+          "archived_at"
         ],
         "title": "Project",
         "description": "Threads that belong together, and what holds for all of them."
@@ -3963,6 +4110,27 @@
         ],
         "title": "ProjectFile",
         "description": "One version of a file of a project."
+      },
+      "ProjectReturn": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectReturn",
+        "description": "What a person gives to take a project out of the archive."
       },
       "Run": {
         "properties": {

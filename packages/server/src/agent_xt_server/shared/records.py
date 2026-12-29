@@ -64,6 +64,8 @@ class Project(NewProject):
     # Whether a credential for its remote is stored.
     has_credential: bool
     created_at: datetime
+    # Missing unless it is archived.
+    archived_at: datetime | None
 
 
 @dataclass(frozen=True)
