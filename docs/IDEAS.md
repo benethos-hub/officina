@@ -1002,6 +1002,24 @@ Accepted as a direction, not decided in detail.
     model for a summary that then stands in place of the older
     messages. The installed version of the framework has a hook
     for it. Read in its code on 2026-12-29, not tried.
+  - What the installed version of the framework holds, read in
+    its code on 2026-12-29 and not tried. One part asks for
+    compacting before a request, when the estimate of its tokens
+    passes a share of the context window or a fixed number. Its
+    default is 85 of 100 parts. An agent can ask for it too, with
+    a word on what to keep. A second part compacts with the way
+    of the provider. It covers the protocol of Anthropic and the
+    newer one of OpenAI. A hook takes a way of one's own, such as
+    a model that summarizes. No ready part of that kind was found.
+  - What follows for this system. The agents reach the gateway
+    with the older protocol of OpenAI, so the way of a provider
+    does not apply there. A way of our own in the hook works for
+    every model. The framework takes the size of a context window
+    from a list of known models. A name of ours such as `haiku` is
+    not in it, so the size has to be set. Without a size the part
+    that asks does nothing and warns. The history of an agent is
+    stored between its turns, so the compacted one has to be
+    stored in its place. Where the whole one stays is open.
 - **Plan mode.** Plan first, get the approval, then change.
 - **Undo.** Rewind files to an earlier step, and branch a run off from
   a step.
