@@ -415,8 +415,12 @@ documentation calls each of them a filter, not a security boundary.
   the steps that load its packages. Today the server knows runs
   alone. A run has one task, and no run knows of another.
 - **Idea.** Several tasks of a project that belong together form
-  one piece of work that is coordinated as a whole. What it is
-  called and what it holds is open.
+  one piece of work that is coordinated as a whole. It serves two
+  uses. In the first a person gives a project one task after
+  another, and each task knows what the one before it left. In the
+  second a larger goal is split into tasks that partly run side by
+  side, and their results are brought together at the end. What it
+  is called and what it holds is open.
 - **Idea.** Its API is a contract: a generated description is checked
   in and held to the code by a test. The web interface and a later
   editor extension use the same API.
