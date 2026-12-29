@@ -1007,6 +1007,28 @@ Accepted as a direction, not decided in detail.
     - Ways to a limit that were named and not chosen: a largest
       output for a type or a model, thinking switched off for a
       type, less effort, a limit of time in the worker.
+  - **Measured on 2026-12-29** with small requests through the
+    gateway, on the protocol the agents use today and on that of
+    Anthropic. Nothing was changed.
+    - The strong model was silent for 15.7 seconds on today's way.
+      On the way of Anthropic the first sign came after 1.6
+      seconds. The small model gave its first sign after 0.6 to
+      1.4 seconds there, and after 3.3 to 10.2 seconds today.
+    - A cache works through the gateway on both ways. On the way
+      of Anthropic one setting of the framework is enough. On
+      today's way the gateway has to set the marks. A second
+      request read nearly the whole prompt from the cache.
+    - A cache lives five minutes after its last use. The longest
+      answer of the engineer took longer.
+    - Whether thinking that goes back to the model shortens the
+      next thinking is not shown. Three short runs spread too
+      much.
+    - On the way of Anthropic an entry of a model has to name the
+      real model. Then the framework knows its context window and
+      what it can do. Compacting by the provider should apply
+      there. That was read and not tried.
+    - Open and with the user: whether the Claude models change to
+      the protocol of Anthropic.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until
