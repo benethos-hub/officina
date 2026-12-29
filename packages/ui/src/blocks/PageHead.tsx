@@ -72,7 +72,12 @@ export function PageHead(props: Props) {
             <a key={address} href={address} aria-current={address === open ? "page" : undefined}>
               <Icon name={icon} />
               {label}
-              {count !== undefined && <Count of={count} />}
+              {count !== undefined && (
+                <>
+                  {" "}
+                  <Count of={count} />
+                </>
+              )}
             </a>
           ))}
         </nav>

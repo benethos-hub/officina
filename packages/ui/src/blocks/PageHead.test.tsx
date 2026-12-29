@@ -44,7 +44,7 @@ test("the tab that is open is marked, and a count stands at its tab", () => {
   const [console, threads] = tabs.getAllByRole("link");
   expect(console?.getAttribute("aria-current")).toBeNull();
   expect(threads?.getAttribute("aria-current")).toBe("page");
-  expect(threads?.textContent).toBe("Threads4");
+  expect(threads?.textContent).toBe("Threads 4");
   expect(screen.getByRole("button", { name: "New thread" })).toBeTruthy();
   expect(screen.queryByRole("navigation", { name: "Path" })).toBeNull();
 });
