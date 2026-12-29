@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
+import { showHidden } from "./hidden";
 
 type Command = Agent["commands"][number];
 
@@ -49,7 +50,7 @@ function WaitingCommand({ agentId, name, command }: Props) {
       <h3>May the agent {name} run this command?</h3>
       <pre>{showHidden(command.command)}</pre>
       <p>The judge is unsure:</p>
-      <pre>{command.reason}</pre>
+      <pre>{showHidden(command.reason)}</pre>
       <p>
         <button type="button" disabled={sending} onClick={() => void decide("allow")}>
           Allow
@@ -61,15 +62,4 @@ function WaitingCommand({ agentId, name, command }: Props) {
       {failed && <p role="alert">The verdict could not be sent.</p>}
     </section>
   );
-}
-
-/**
- * Write out each character that nobody sees or that changes the order of
- * others. A command could look harmless with them.
- */
-export function showHidden(text: string): string {
-  return text.replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (character) => {
-    const code = character.codePointAt(0) ?? 0;
-    return `\\u{${code.toString(16)}}`;
-  });
 }

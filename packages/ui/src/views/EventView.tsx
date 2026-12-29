@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Event, Text } from "../api/types";
 import type { CommandChecked, ToolReturned } from "../live/events";
+import { showHidden } from "./hidden";
 import { Time } from "./Time";
 
 interface Props {
@@ -92,7 +93,7 @@ function describe(
         title: `Tool ${event.data.tool}`,
         body: (
           <>
-            <Block text={event.data.arguments} />
+            <Block text={event.data.arguments} hidden />
             {check !== undefined && <Check event={check} />}
             {result !== undefined && <Result event={result} />}
             {result === undefined && last && (
@@ -175,7 +176,7 @@ function Check({ event }: { event: CommandChecked }) {
 function Reason({ event }: { event: CommandChecked }) {
   return (
     <>
-      {event.data.reason.text !== "" && <Block text={event.data.reason} />}
+      {event.data.reason.text !== "" && <Block text={event.data.reason} hidden />}
       {event.data.stage === "judge" && <Tokens data={event.data} />}
     </>
   );
@@ -203,10 +204,11 @@ function Tokens({
 }
 
 /** Shows a text as it is and says when its end is missing. */
-function Block({ text }: { text: Text }) {
+/** A text of a run. With `hidden` it shows the characters that nobody sees. */
+function Block({ text, hidden = false }: { text: Text; hidden?: boolean }) {
   return (
     <>
-      <pre>{text.text}</pre>
+      <pre>{hidden ? showHidden(text.text) : text.text}</pre>
       {text.cut && <p className="cut">The end of this text was cut off.</p>}
     </>
   );

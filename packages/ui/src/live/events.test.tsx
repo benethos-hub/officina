@@ -31,14 +31,16 @@ function requested(position: number): Event {
   };
 }
 
-function called(position: number, callId: string): Event {
+const READS = '{"path":"a.txt"}';
+
+function called(position: number, callId: string, call = READS): Event {
   return {
     ...frame(position),
     kind: "tool_called",
     data: {
       call_id: callId,
       tool: "read_file",
-      arguments: text('{"path":"a.txt"}'),
+      arguments: text(call),
     },
   };
 }
@@ -289,6 +291,11 @@ test.each(each)(
     for (const part of parts) expect(item).toContain(part);
   },
 );
+
+test("the arguments of a call show the characters that nobody sees", () => {
+  show(called(1, "a", '{"command":"ls \u202e# x"}'));
+  expect(shown()[0]).toContain('{"command":"ls \\u{202e}# x"}');
+});
 
 test("the state of the agent is shown and follows its changes", () => {
   show();
