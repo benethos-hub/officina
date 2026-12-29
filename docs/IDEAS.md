@@ -967,6 +967,16 @@ Accepted as a direction, not decided in detail.
   a step.
 - **Instructions of the target repository.** Read files such as
   `AGENTS.md` there.
+  - **Direction of 2026-12-29, not decided.** A repository of a
+    project holds files of instructions, and the system loads them
+    for an agent that works there. `AGENTS.md` is the open format
+    for such a file. It is plain Markdown without required fields.
+    A folder can hold one of its own, and the file nearest to the
+    changed file counts. The Agentic AI Foundation under the Linux
+    Foundation keeps the format. Open is whether the system reads
+    other names too, how such a file stands beside the instructions
+    of a project at the server, and which of the two counts when
+    they differ.
 - **Environment per repository.** Install dependencies, run a set-up
   script, keep environments.
 - **Triggers.** Start a run from a ticket, a webhook, a schedule or a
@@ -1075,6 +1085,10 @@ Read on 2026-12-28.
   <https://forgejo.org/faq/>,
   <https://forgejo.org/docs/latest/user/api-usage/>,
   <https://forgejo.org/docs/latest/user/token-scope/>
+- Read on 2026-12-29. `AGENTS.md`, an open format for a file of
+  instructions for agents in a repository, who keeps it, which
+  tools read it and which file counts in a folder:
+  <https://agents.md/>
 
 ## 18. Open questions
 

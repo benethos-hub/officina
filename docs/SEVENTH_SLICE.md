@@ -164,6 +164,12 @@ is data and no instruction.
 - The type of an agent says how far it reads: every level above,
   the memory of its parent alone, or nothing but its own. A type
   that says nothing reads every level above.
+- A type can say that its agents keep no memory at all. Such an
+  agent reads no level, writes no point and gets no tool of the
+  memory. It hands back its answer alone, and it leaves no
+  archive. This is meant for an agent that does one plain piece
+  of work, such as running a command. Which types that are is
+  set in their files and can be changed there.
 - A type with a tool that reaches outside of the system reads
   nothing but its own, unless its file says otherwise. What such
   an agent read could leave with its next question. The search of
@@ -236,8 +242,9 @@ the findings of the first round with their outcome.
 - An entry is a point that was taken in. It keeps its kind, its
   text, its reason, its evidence and its origin.
 - An entry has a state: offered, taken in, dropped or blocked.
-- A person can pin an entry. Pinned entries go to every agent of the
-  project with its task, up to a limit of characters.
+- A person can pin an entry. Pinned entries go with its task to
+  every agent of the project whose type reads the level of the
+  project, up to a limit of characters.
 
 ### How a point gets in
 
@@ -259,7 +266,8 @@ the findings of the first round with their outcome.
 
 ### How an agent reads it
 
-- Every agent of the project gets the pinned entries with its task.
+- An agent whose type reads the level of the project gets the
+  pinned entries with its task. It asks for nothing to get them.
 - A tool searches the levels above an agent by words and returns
   what fits, with the level it came from. Another tool lists the
   points of one level by kind. Of the project they return the
@@ -405,8 +413,8 @@ differently.
    archive.
 4. An agent can change and take back a point of its own. The
    earlier wording stays stored.
-5. Pinned entries go to every agent. All others are found with a
-   tool.
+5. Pinned entries go to every agent whose type reads the level of
+   the project. All others are found with a tool.
 6. The search is by words.
 7. An entry does not turn into an instruction by itself.
 8. The files of a skill are copied into the workplace, and a
@@ -422,7 +430,8 @@ differently.
     of its parent.
 14. A type says how far its agents read. One with a tool that
     reaches outside reads nothing above it unless its file says
-    otherwise.
+    otherwise. A type can also say that its agents keep no memory
+    at all.
 
 ## 12. Open points
 
