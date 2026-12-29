@@ -7,6 +7,7 @@ import type {
   Agent,
   Change,
   Project,
+  ProjectFile,
   ProjectInList,
   ProjectList,
   Run,
@@ -53,8 +54,11 @@ export class FakeServer {
       if (!this.gives.has(path)) return new Response(null, { status: 404 });
       return Response.json(this.gives.get(path));
     }
+    // A file is sent as it is, everything else as JSON.
     const body: unknown =
-      typeof request?.body === "string" ? JSON.parse(request.body) : undefined;
+      typeof request?.body === "string"
+        ? JSON.parse(request.body)
+        : (request?.body ?? undefined);
     this.sent.push({ method, path, body });
     const answer = this.answers.get(path) ?? { status: 204 };
     return new Response(
@@ -111,6 +115,21 @@ export function aRun(id: string, changes: Partial<Run> = {}): Run {
   };
 }
 
+/** One version of a file, saved by a person unless a test says otherwise. */
+export function aFile(name: string, changes: Partial<ProjectFile> = {}): ProjectFile {
+  return {
+    name,
+    version: 1,
+    size: 2_340,
+    kind: "text/csv",
+    saved_at: "2026-01-02T03:04:05Z",
+    run_id: null,
+    thread_id: null,
+    thread: null,
+    ...changes,
+  };
+}
+
 export function aProject(name: string, changes: Partial<Project> = {}): Project {
   return {
     id: name,
@@ -145,6 +164,7 @@ export function aProjectInList(
   return {
     ...aProject(name),
     archived_at: null,
+    files_at: "server",
     standing: "at_rest",
     questions_waiting: 0,
     commands_waiting: 0,

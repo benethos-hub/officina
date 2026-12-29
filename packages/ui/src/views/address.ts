@@ -5,7 +5,7 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "threads" | "settings" | "thread" | "run"; id: string };
+  | { name: "console" | "threads" | "files" | "settings" | "thread" | "run"; id: string };
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -26,6 +26,7 @@ const SINGLE = new Map<string, Single>([
 ]);
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
+  ["files", "files"],
   ["settings", "settings"],
 ]);
 
@@ -67,6 +68,10 @@ export function projectAddress(id: string): string {
 
 export function threadsAddress(projectId: string): string {
   return `#/projects/${projectId}/threads`;
+}
+
+export function filesAddress(projectId: string): string {
+  return `#/projects/${projectId}/files`;
 }
 
 export function settingsAddress(projectId: string): string {

@@ -21,6 +21,7 @@ import {
   RUNS,
   WAITING,
   WORKING,
+  filesAddress,
   projectAddress,
   settingsAddress,
   threadsAddress,
@@ -116,6 +117,13 @@ export function SideBar({ page }: { page: Page }) {
               <ThreadsEntry
                 projectId={chosen.id}
                 current={inProject("threads") || (isBelow && open === chosen.id)}
+              />
+              <BarEntry
+                icon="files"
+                href={filesAddress(chosen.id)}
+                label="Files"
+                title="Files of the project"
+                current={inProject("files")}
               />
               <BarEntry
                 icon="settings"

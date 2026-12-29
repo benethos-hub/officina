@@ -10,10 +10,16 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 /**
  * A project. The page can be newer than the server. A server that
- * knows no archive leaves the time of the archive out.
+ * knows no archive leaves the time of the archive out, and one that
+ * keeps every file itself leaves out where the files lie.
  */
-export type Project = Omit<Schemas["Project"], "archived_at"> &
-  Partial<Pick<Schemas["Project"], "archived_at">>;
+export type Project = Omit<Schemas["Project"], Later> &
+  Partial<Pick<Schemas["Project"], Later>>;
+type Later = "archived_at" | "files_at";
+/** One version of a file of a project. */
+export type ProjectFile = Schemas["ProjectFile"];
+/** Where the files of a project lie. */
+export type FilePlace = Schemas["FilePlace"];
 /** The projects with how each one stands, and how many each filter would show. */
 export type ProjectList = Schemas["ProjectList"];
 export type ProjectInList = Schemas["ProjectInList"];
@@ -31,7 +37,7 @@ export type Run = Schemas["Run"];
 /** The page can be newer than the server. What a server left out counts as null. */
 export type RunOfThread = Omit<Schemas["RunOfThread"], New> &
   Partial<Pick<Schemas["RunOfThread"], New>>;
-type New = "summary" | "folds_to" | "conversation";
+type New = "summary" | "folds_to" | "conversation" | "files";
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 /** What a server leaves out that is older than the page counts as null. */

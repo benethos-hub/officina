@@ -1,0 +1,39 @@
+/* The versions of a file, below its row */
+.versions {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.versions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+}
+
+.versions small {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* The question before a file is removed */
+.asking p {
+  margin: 0 0 8px;
+}
+
+/* A line that says where the files lie, above their list */
+.hint.onpage {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+/* The files that a run saved, in its card */
+.saved {
+  margin: 8px 0 0;
+  color: var(--soft);
+  font-size: 13px;
+}

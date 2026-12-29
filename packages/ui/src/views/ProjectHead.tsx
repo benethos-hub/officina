@@ -7,15 +7,23 @@ import type { Tab } from "../blocks/PageHead";
 import { useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
-import { OVERVIEW, projectAddress, settingsAddress, threadsAddress } from "./address";
+import {
+  OVERVIEW,
+  filesAddress,
+  projectAddress,
+  settingsAddress,
+  threadsAddress,
+} from "./address";
 import { standingOf } from "./standing";
 import type { Standing } from "./standing";
 
-type Open = "console" | "threads" | "settings";
+const PAGES = ["console", "threads", "files", "settings"] as const;
+type Open = (typeof PAGES)[number];
 
 const NAMES: Record<Open, string> = {
   console: "Console",
   threads: "Threads",
+  files: "Files",
   settings: "Settings",
 };
 
@@ -27,7 +35,7 @@ interface Props {
   children?: ReactNode;
 }
 
-/** The head of the three pages of a project: its name, how it stands and its tabs. */
+/** The head of the pages of a project: its name, how it stands and its tabs. */
 export function ProjectHead({ project, open, children }: Props) {
   const waiting = useWaiting() ?? [];
   const atWork = useRunsAtWork() ?? [];
@@ -35,9 +43,10 @@ export function ProjectHead({ project, open, children }: Props) {
   const addresses: Record<Open, string> = {
     console: projectAddress(project.id),
     threads: threadsAddress(project.id),
+    files: filesAddress(project.id),
     settings: settingsAddress(project.id),
   };
-  const tabs: Tab[] = (["console", "threads", "settings"] as const).map((one) => ({
+  const tabs: Tab[] = PAGES.map((one) => ({
     label: NAMES[one],
     address: addresses[one],
     icon: one,
