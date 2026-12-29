@@ -41,6 +41,17 @@ export function BarHead({ icon, name, home, narrow, flip }: HeadProps) {
   );
 }
 
+/** The way to the search over everything. It names the keys that open it too. */
+export function BarSearch({ keys, open }: { keys: string; open: () => void }) {
+  return (
+    <button type="button" className="barsearch" title="Search" onClick={open}>
+      <Icon name="search" />
+      <span className="label">Search</span>
+      <kbd>{keys}</kbd>
+    </button>
+  );
+}
+
 /** The part of the bar with the pages. It scrolls when the window is low. */
 export function BarNav({ label, children }: { label: string; children: ReactNode }) {
   return (

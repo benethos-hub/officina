@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Bar, BarEntry, BarHead, BarNav, BarSection, BarState } from "./Bar";
+import { Bar, BarEntry, BarHead, BarNav, BarSearch, BarSection, BarState } from "./Bar";
 import { IconButton } from "./Button";
 
 afterEach(cleanup);
@@ -80,4 +80,18 @@ test("the foot says how the connection stands", () => {
   const state = screen.getByRole("status");
   expect(state.textContent).toBe("Connected to the server");
   expect(state.querySelector(".dot")?.className).toBe("dot ok");
+});
+
+test("the way to the search names the keys that open it", () => {
+  const open = vi.fn();
+  render(
+    <Bar narrow={false}>
+      <BarSearch keys="Ctrl K" open={open} />
+    </Bar>,
+  );
+  const button = screen.getByRole("button", { name: /Search/ });
+  expect(button.title).toBe("Search");
+  expect(button.querySelector("kbd")?.textContent).toBe("Ctrl K");
+  fireEvent.click(button);
+  expect(open).toHaveBeenCalledTimes(1);
 });
