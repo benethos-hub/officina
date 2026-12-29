@@ -467,6 +467,15 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** A project has a console of a coordinator. Everything in
   the project is started there. The coordinator opens threads and
   gives them their tasks.
+- **Idea, 2026-12-29.** The coordinator of a project gets an address
+  in the A2A protocol and is listed at the gateway. Another system
+  then hands work to a project as a person does in the console. The
+  address would belong to the server, one for each project, since
+  an agent has none of its own. A text that arrives there is a text
+  into the console. Workers and their agents get no such address.
+  **Open:** who may call it. The server has no sign-in yet, and a
+  call starts work that changes files and costs money. The A2A
+  protocol was not read for this.
 - **Idea.** Several tasks of a project that belong together form
   one piece of work that is coordinated as a whole. It serves two
   uses. In the first a person gives a project one task after
