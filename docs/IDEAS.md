@@ -661,8 +661,13 @@ documentation calls each of them a filter, not a security boundary.
     not tried.
   - **Decided 2026-12-29.** A gate between the container of an
     agent and the remote is put back for now. A trial of it is in
-    [EIGHTH_SLICE.md](EIGHTH_SLICE.md). What stands in its place
-    is open.
+    [EIGHTH_SLICE.md](EIGHTH_SLICE.md).
+  - **Decided 2026-12-29.** For the start the credential lies in
+    the container of the agent that works with the remote, in the
+    settings of Git of its working copy. A command there can read
+    it. The problem is known. It holds until something better is
+    built: the gate, or a step of the worker that fetches and
+    pushes in place of the agent.
   - **Decided 2026-12-29.** The tests and the trials may remove the
     repositories that they made on the Git server of the tests, and
     a forced push may be tried there.

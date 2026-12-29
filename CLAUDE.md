@@ -328,6 +328,11 @@ Decided 2026-12-28, unless a section names another date.
 - An agent reaches a Claude model with the protocol of Anthropic,
   through the gateway as before. The cache of the provider is
   switched on for these requests.
+- For the start the credential for a Git remote lies in the
+  container of the agent that works with the remote, in the
+  settings of Git of its working copy. A command there can read
+  it. This holds until something better is built. A gate between
+  the container and the remote was tried and is put back.
 
 ## Not decided
 
@@ -336,7 +341,8 @@ how tasks are handed to workers and taken up again, how a worker
 without a container is secured, which roles the agents have, and what
 a workflow file looks like. Ask before building on any of it.
 
-How an agent gets a credential for a Git remote is open too. The
+How an agent gets a credential for a Git remote in the end is open
+too. A decision of 2026-12-29 says where it lies for the start. The
 slices built so far give none and push nothing. That is how they
 were built. It was listed as a decision until 2026-12-29 and is
 none.

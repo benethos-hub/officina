@@ -66,10 +66,26 @@ Settled for this design on 2026-12-29, for now:
   one machine. Both are settled before a worker on another
   machine gets a credential.
 - The gate to the remote of section 6 is put back for now. It is
-  not built with the first part of this slice. What stands in its
-  place is open. Without a gate a credential has to be inside the
-  container of an agent that fetches or pushes, and a command
-  there can read it.
+  not built with the first part of this slice.
+- For the start the credential lies in the container of the agent
+  that works with the remote, in the settings of Git of its
+  working copy. A command there can read it. This holds until
+  something better is built.
+
+What follows from that for the build, as a proposal:
+
+- The credential stands in a setting of Git that adds it to a
+  request, and not in the address of the remote. A command that
+  prints the address then prints no credential.
+- The worker strikes the credential from every result of a tool
+  before the result reaches the model, an event or a log. That
+  keeps the rule that no secret travels.
+- The worker takes the setting out of the copy when the agent has
+  ended, so that no credential stays on the disk of the worker.
+- A credential for trials is limited to one repository.
+- Known and accepted for the start: a command of the agent can
+  read the setting and use the credential in a way of its own.
+  The type of the engineer also has a network for its commands.
 
 ## 2. Where the system stands
 
