@@ -75,6 +75,38 @@ docker compose --project-directory containers/development/gateway down --volumes
 sh containers/development/gateway/setup.sh
 ```
 
+## What one run cost
+
+A worker says with each request for which run, agent and project it is made.
+It sends the three ids in the header `x-litellm-spend-logs-metadata`. LiteLLM
+stores them with the tokens and the cost of the request. This shows what each
+agent of a run cost. Put the id of the run in place of `ID`. It stands in the
+address of the page of the run:
+
+```
+docker compose --project-directory containers/development/gateway exec -T database psql -U litellm <<'SQL'
+select metadata->'spend_logs_metadata'->>'agent' as agent, count(*) as requests,
+       sum(prompt_tokens) as tokens_in, sum(completion_tokens) as tokens_out,
+       sum(spend) as dollars
+from "LiteLLM_SpendLogs"
+where metadata->'spend_logs_metadata'->>'run' = 'ID'
+group by 1;
+SQL
+```
+
+- With `project` in place of `run` it shows what the agents of a project
+  cost. A run without a project has no such id.
+- The requests of the judge that checks the commands of an agent, and its
+  searches of the web, count for that agent.
+- The newest requests are missing for some seconds.
+- Requests from before 2026-12-29 carry no ids.
+
+LiteLLM keeps this header to itself. That holds as long as the setting
+`forward_client_headers_to_llm_api` stays off, as it is here. With it LiteLLM
+hands every header that begins with `x-` on to the provider, the ids among
+them. A test holds that the setting is missing. This was read in the source of
+version 1.108.35 and tried with a stand-in for the provider.
+
 ## The admin pages
 
 LiteLLM has web pages of its own under <http://127.0.0.1:44000/ui/>. The user

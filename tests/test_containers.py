@@ -131,6 +131,15 @@ def test_the_gateway_sends_nothing_about_passwords_or_its_use() -> None:
     assert environment["LITELLM_TELEMETRY_DISABLED"] == "true"
 
 
+def test_the_gateway_keeps_the_headers_of_a_worker_to_itself() -> None:
+    # They say for which run a request is made. The provider is not to see that.
+    folder = CONTAINERS / "development" / "gateway"
+    for name in ("config.yaml", "compose.yaml", "start.sh"):
+        assert (
+            "forward_client_headers" not in (folder / name).read_text("utf-8").lower()
+        )
+
+
 def test_the_gateway_knows_the_price_of_every_model() -> None:
     config = CONTAINERS / "development" / "gateway" / "config.yaml"
     models = yaml.safe_load(config.read_text(encoding="utf-8"))["model_list"]
