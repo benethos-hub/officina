@@ -184,6 +184,12 @@ async def test_a_request_through_the_gateway_carries_the_ids(
         for _, headers, _ in provider.requests
     ]
     assert carried == [known, known | {"agent": str(MARKS.run)}]
+    for _, headers, body in provider.requests:
+        # The ids stand in that one header. LiteLLM hands on to the provider what the
+        # body says about a user.
+        del headers["x-litellm-spend-logs-metadata"]
+        assert not [one for one in known.values() if one in json.dumps([headers, body])]
+        assert not {"metadata", "user", "safety_identifier"} & body.keys()
 
 
 @pytest.mark.usefixtures("secret")

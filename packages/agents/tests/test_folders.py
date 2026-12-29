@@ -112,3 +112,13 @@ def test_the_table_has_every_tool_of_the_contract() -> None:
     briefing = Briefing.model_construct(type=kind, spawns=())
     found = [tool.__name__ for tool in tools_for(briefing)]
     assert found == [*names, "ask_above"]
+
+
+def test_one_module_alone_knows_the_gateway_and_the_providers() -> None:
+    signs = ("litellm", "pydantic_ai.providers", "models.anthropic", "models.openai")
+    knowing = {
+        file.relative_to(SOURCE).as_posix()
+        for file in SOURCE.rglob("*.py")
+        if any(sign in file.read_text(encoding="utf-8").lower() for sign in signs)
+    }
+    assert knowing == {"models.py"}
