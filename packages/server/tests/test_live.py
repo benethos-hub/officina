@@ -18,6 +18,7 @@ from agent_xt_common.messaging.tree import Answer
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Change, Live
@@ -60,11 +61,14 @@ async def system(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
+    notes: Notes,
     live: Live,
     events: Events,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
-    app = create_app(stored_runs, projects, threads, runs, messages, verdicts, live)
+    app = create_app(
+        stored_runs, projects, threads, runs, messages, verdicts, notes, live
+    )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())

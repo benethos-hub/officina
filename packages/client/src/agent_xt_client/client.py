@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from types import TracebackType
 from typing import Literal, Self
+from urllib.parse import quote
 from uuid import UUID
 
 import httpx
@@ -18,6 +19,8 @@ from agent_xt_common.api import (
     NewRun,
     NewRunOfThread,
     NewThread,
+    Note,
+    NoteText,
     Project,
     ProjectChange,
     Run,
@@ -30,6 +33,7 @@ from agent_xt_common.api import (
 )
 
 _PROJECTS = TypeAdapter(list[Project])
+_NOTES = TypeAdapter(list[Note])
 _THREADS = TypeAdapter(list[Thread])
 _RUNS = TypeAdapter(list[Run])
 _RUNS_OF_THREAD = TypeAdapter(list[RunOfThread])
@@ -102,6 +106,22 @@ class Client:
         return Project.model_validate_json(
             await self._ask("PATCH", path, _sent(change))
         )
+
+    async def notes(self, project_id: UUID) -> list[Note]:
+        """Return the notes of the coordinator in the order of their names."""
+        return _NOTES.validate_json(
+            await self._ask("GET", f"/api/projects/{project_id}/notes")
+        )
+
+    async def write_note(self, project_id: UUID, name: str, text: str) -> Note:
+        """Write a note of the coordinator, in place of one with the same name."""
+        body = _body(NoteText, text=text)
+        path = f"/api/projects/{project_id}/notes/{quote(name, safe='')}"
+        return Note.model_validate_json(await self._ask("PUT", path, body))
+
+    async def remove_note(self, project_id: UUID, name: str) -> None:
+        path = f"/api/projects/{project_id}/notes/{quote(name, safe='')}"
+        await self._ask("DELETE", path)
 
     async def open_thread(
         self, project_id: UUID, title: str, short: str | None = None

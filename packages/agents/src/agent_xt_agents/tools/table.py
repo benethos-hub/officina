@@ -11,6 +11,12 @@ from collections.abc import Awaitable, Callable
 from agent_xt_agents.tools.changes import change_file, write_file
 from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
+from agent_xt_agents.tools.notes import (
+    list_notes,
+    read_note,
+    remove_note,
+    write_note,
+)
 from agent_xt_agents.tools.threads import (
     add_task,
     answer_thread,
@@ -44,6 +50,10 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "answer_thread": answer_thread,
     "release_thread": release_thread,
     "close_thread": close_thread,
+    "list_notes": list_notes,
+    "read_note": read_note,
+    "write_note": write_note,
+    "remove_note": remove_note,
 }
 
 

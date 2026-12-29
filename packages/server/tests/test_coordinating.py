@@ -18,16 +18,21 @@ from agent_xt_common.messaging.console import (
     ConsoleAnswer,
     ConsoleRequest,
     Done,
+    ListNotes,
     ListThreads,
     MessageThread,
     Mode,
     OpenThread,
+    ReadNote,
     ReadThread,
     ReleaseThread,
+    RemoveNote,
+    WriteNote,
 )
 from agent_xt_common.messaging.tree import Answer, NotAllowed
 from agent_xt_common.messaging.turns import Briefing
 from agent_xt_common.states import AgentState, Author, RunState, ThreadState
+from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Thread, Threads
@@ -305,3 +310,65 @@ async def test_a_long_list_of_threads_is_cut(
     listed = await coordinator.told(ListThreads())
     assert len(listed) <= 16_000
     assert listed.splitlines()[-1].endswith("more are left out.")
+
+
+async def test_a_coordinator_keeps_notes_for_its_later_runs(
+    coordinator: Coordinator, notes: Notes, threads: Threads, console: UUID, work: Work
+) -> None:
+    assert await coordinator.told(ListNotes()) == "You keep no note yet."
+    goals = "\nKnow how many cars there are.\nThe thread count-cars serves this."
+    await coordinator.told(WriteNote(name="goals", text=goals))
+    await coordinator.told(WriteNote(name="plan", text="b" * 200))
+    assert await coordinator.told(ReadNote(name="goals")) == goals
+    listed = "- goals: Know how many cars there are.\n- plan: " + "b" * 100 + "..."
+    assert await coordinator.told(ListNotes()) == listed
+    kept = await notes.every(coordinator.project_id)
+    assert {one.written_by for one in kept} == {Author.COORDINATOR}
+    await coordinator.finish()
+    family = await work(await threads.enter(console, "Go on."))
+    briefing = await family.begin(family.root)
+    assert isinstance(briefing, Briefing)
+    assert briefing.console is not None
+    # The list is there, and the notes themselves are not.
+    assert briefing.console.overview == (
+        "The threads of the project:\nThe project has no thread yet.\n\n"
+        f"Your notes, each with its first line:\n{listed}"
+    )
+
+
+async def test_a_note_that_is_not_there_is_said_to_be(coordinator: Coordinator) -> None:
+    for request in (ReadNote(name="plan"), RemoveNote(name="plan")):
+        assert await coordinator.refused(request) == "You have no note plan."
+    await coordinator.told(WriteNote(name="plan", text="One."))
+    await coordinator.told(RemoveNote(name="plan"))
+    assert await coordinator.told(ListNotes()) == "You keep no note yet."
+
+
+async def test_the_notes_have_limits(coordinator: Coordinator) -> None:
+    for number in range(7):
+        await coordinator.told(WriteNote(name=f"long-{number}", text="a" * 8_000))
+    text = await coordinator.refused(WriteNote(name="more", text="a" * 4_001))
+    assert "at most 60000 characters" in text
+    # One that is written anew counts once.
+    await coordinator.told(WriteNote(name="long-0", text="a" * 8_000))
+    for number in range(23):
+        await coordinator.told(WriteNote(name=f"short-{number}", text="a"))
+    refused = await coordinator.refused(WriteNote(name="more", text="a"))
+    assert "30 notes" in refused
+
+
+async def test_the_overview_has_room_for_every_note(
+    coordinator: Coordinator, notes: Notes, threads: Threads, console: UUID, work: Work
+) -> None:
+    for number in range(30):
+        name = f"{number:02}-" + "n" * 57
+        await notes.write(coordinator.project_id, name, "a" * 200)
+        await threads.open(coordinator.project_id, f"{number} " + "t" * 190, None)
+    await coordinator.finish()
+    family = await work(await threads.enter(console, "Go on."))
+    briefing = await family.begin(family.root)
+    assert isinstance(briefing, Briefing)
+    assert briefing.console is not None
+    overview = briefing.console.overview
+    assert overview.count("...") == 30
+    assert "more are left out." in overview

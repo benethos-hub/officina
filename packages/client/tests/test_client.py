@@ -27,6 +27,7 @@ from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -87,6 +88,7 @@ class Server:
                 runs,
                 self._messages,
                 self._verdicts,
+                Notes(database, live),
                 live,
             )
         )
@@ -183,6 +185,11 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert (project.description, project.instructions) == ("Lots.", "Write English.")
     assert await client.project(project.id) == project
 
+    note = await client.write_note(project.id, "goals", "Know the cars.")
+    assert await client.notes(project.id) == [note]
+    await client.remove_note(project.id, "goals")
+    assert await client.notes(project.id) == []
+
     thread = await client.open_thread(project.id, "Count cars")
     first, console = await client.threads(project.id)
     assert (first, console.kind) == (thread, "console")
@@ -202,6 +209,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert (await client.close_thread(thread.id)).state == ThreadState.CLOSED
     return {
         str(project.id): "{project_id}",
+        "/notes/goals": "/notes/{name}",
         str(thread.id): "{thread_id}",
         str(begun.id): "{run_id}",
         str(waits.id): "{run_id}",

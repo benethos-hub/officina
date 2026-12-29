@@ -19,7 +19,7 @@ The text holds the instructions of the agent.
 | `name` | the name of the type |
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, and those for the threads of a project. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, and those of the coordinator, which stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -68,6 +68,16 @@ These tools are for the coordinator. The server answers each of them at once.
 | `answer_thread` | answers the question with which a thread waits |
 | `release_thread` | lets the line of a held thread go on |
 | `close_thread` | closes a thread |
+| `list_notes` | lists the notes of the coordinator with the first line of each |
+| `read_note` | returns a note |
+| `write_note` | writes a note, in place of one with the same name |
+| `remove_note` | removes a note |
+
+Every run of the console gets the record of the console, the threads of the project with
+their state and the list of the notes. The notes are texts that the coordinator keeps for
+its later runs. A project has up to 30 of them. One has at most 8,000 characters, and all
+together have at most 60,000. A person can read and change them too. No other agent gets
+them.
 
 The coordinator does not wait for a thread. When a thread comes to rest, the server
 enters a notice into the line of the console, and that becomes a run of the coordinator.

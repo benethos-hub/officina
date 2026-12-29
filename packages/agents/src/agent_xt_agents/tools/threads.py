@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from agent_xt_agents.tools.surroundings import Context
 from agent_xt_agents.tools.texts import refuse_unfit
+from agent_xt_common.messaging.console import MAX_THREAD_MESSAGE
 
 
 async def list_threads(context: Context) -> str:
@@ -62,7 +63,7 @@ async def message_thread(context: Context, thread: str, text: str) -> str:
         thread: The short name of the thread.
         text: What the agent has to know now.
     """
-    refuse_unfit("text", text)
+    refuse_unfit("text", text, MAX_THREAD_MESSAGE)
     return await _ask(context, "message_thread", thread=thread, text=text)
 
 

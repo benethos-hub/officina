@@ -15,6 +15,7 @@ from agent_xt_server.data.messaging.queue import TaskQueue
 from agent_xt_server.data.messaging.stream import create_stream
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog, read_catalog
+from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
@@ -107,6 +108,7 @@ async def _serve(
             runs,
             messages,
             verdicts,
+            Notes(database, live),
             live,
             host=settings.host,
         )

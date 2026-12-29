@@ -58,6 +58,7 @@ from agent_xt_server.data.messaging.stream import create_stream, stream_name
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
@@ -246,6 +247,11 @@ def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
 @pytest.fixture
 def verdicts(database: Database, live: Live, tasks: Tasks) -> Verdicts:
     return Verdicts(database, live, tasks)
+
+
+@pytest.fixture
+def notes(database: Database, live: Live) -> Notes:
+    return Notes(database, live)
 
 
 @pytest.fixture
@@ -517,9 +523,12 @@ async def api(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
+    notes: Notes,
     live: Live,
 ) -> AsyncIterator[AsyncClient]:
-    app = create_app(stored_runs, projects, threads, runs, messages, verdicts, live)
+    app = create_app(
+        stored_runs, projects, threads, runs, messages, verdicts, notes, live
+    )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client

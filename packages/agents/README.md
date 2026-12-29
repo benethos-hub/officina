@@ -222,8 +222,9 @@ The modules lie in seven folders.
 | `tools/parts` | gives a model a long text in parts |
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/threads` | the tools for the threads of a project, which the coordinator has |
+| `tools/notes` | the tools for the notes that the coordinator keeps |
 | `tools/texts` | refuses a text of a model that cannot be sent |
-| `tools/calls` | sends what the tools of `tree` and `threads` ask of the server |
+| `tools/calls` | sends what the tools of `tree`, `threads` and `notes` ask of the server |
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `copies/copies` | makes the working copies, stores the work in them and removes them |

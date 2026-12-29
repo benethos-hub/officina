@@ -6,7 +6,6 @@ of it. A coordinator reaches no other project.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from uuid import UUID
 
 from agent_xt_common.messaging.console import (
@@ -25,6 +24,7 @@ from agent_xt_common.states import Author, ThreadState
 from agent_xt_common.texts import MAX_TEXT
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
 from agent_xt_server.domain.console.overview import (
     Standing,
     list_of_threads,
@@ -58,26 +58,6 @@ ThreadRequest = (
 )
 
 _FROM = "The coordinator of the project writes:\n\n"
-
-
-class NotDoneError(Exception):
-    """Something cannot be done. The text tells the coordinator why.
-
-    Nothing was changed then.
-    """
-
-
-@dataclass(frozen=True)
-class Outcome:
-    """What the coordinator is told, and what changed."""
-
-    text: str
-    # Runs that are new or begin now.
-    runs: tuple[UUID, ...] = ()
-    # The run with an agent that got a text.
-    written_to: UUID | None = None
-    # A thread that is new or changed.
-    thread: Thread | None = None
 
 
 async def do_with_threads(

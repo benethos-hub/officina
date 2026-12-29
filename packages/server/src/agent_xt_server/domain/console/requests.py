@@ -8,12 +8,9 @@ from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.states import ThreadKind
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.console.threads import (
-    NotDoneError,
-    Outcome,
-    ThreadRequest,
-    do_with_threads,
-)
+from agent_xt_server.domain.console.notes import do_with_notes
+from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
+from agent_xt_server.domain.console.threads import ThreadRequest, do_with_threads
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work
@@ -71,7 +68,7 @@ class Console:
         """Do what is asked. ``NotDoneError`` means that nothing was changed."""
         if isinstance(call.request, ThreadRequest):
             return await do_with_threads(data, self._catalog, project, call.request)
-        raise NotDoneError("The server does not do this yet.")
+        return await do_with_notes(data, project, call.request)
 
     async def _tell(self, outcome: Outcome) -> None:
         """Pass on what changed, once it is stored."""

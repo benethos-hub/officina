@@ -11,10 +11,15 @@ from agent_xt_common.messaging.console import (
 )
 from agent_xt_common.states import Author, NoticeReason, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
-from agent_xt_server.domain.console.overview import list_of_threads, standings
+from agent_xt_server.domain.console.notes import list_of_notes
+from agent_xt_server.domain.console.overview import (
+    Standing,
+    list_of_threads,
+    standings,
+)
 from agent_xt_server.domain.runs.notices import MAX_NOTICE
 from agent_xt_server.domain.texts import shortened
-from agent_xt_server.shared.records import Notice, Run
+from agent_xt_server.shared.records import Note, Notice, Run
 
 
 async def console_briefing(data: Transaction, run: Run) -> ConsoleBriefing | None:
@@ -28,11 +33,24 @@ async def console_briefing(data: Transaction, run: Run) -> ConsoleBriefing | Non
     notices = await data.notices.of_run(run.id)
     return ConsoleBriefing(
         notices=write_notices(notices) if notices else None,
-        overview=list_of_threads(await standings(data, project), MAX_OVERVIEW),
+        overview=write_overview(
+            await standings(data, project), await data.notes.every(thread.id)
+        ),
         papers=project.papers,
         results=project.results,
         questions=project.questions,
     )
+
+
+def write_overview(threads: Sequence[Standing], notes: list[Note]) -> str:
+    """Write how the threads stand and which notes the coordinator has.
+
+    Of too many threads the last ones are left out. Every note is named.
+    """
+    of_notes = f"Your notes, each with its first line:\n{list_of_notes(notes)}"
+    before = "The threads of the project:\n"
+    room = MAX_OVERVIEW - len(of_notes) - len(before) - 2
+    return f"{before}{list_of_threads(threads, room)}\n\n{of_notes}"
 
 
 def write_notices(notices: Sequence[Notice]) -> str:

@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent_xt_common.api import Agent, Event, Run, WaitingForPerson
+from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -19,6 +20,7 @@ from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.web.actions import add_action_routes
 from agent_xt_server.web.answers import agent_sent, event_sent, run_sent, waiting_sent
 from agent_xt_server.web.live import After, add_live_routes
+from agent_xt_server.web.notes import add_note_routes
 from agent_xt_server.web.projects import add_project_routes
 from agent_xt_server.web.threads import add_thread_routes
 
@@ -34,6 +36,7 @@ def create_app(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
+    notes: Notes,
     live: Live,
     *,
     host: str = "127.0.0.1",
@@ -92,6 +95,7 @@ def create_app(
 
     add_project_routes(app, projects)
     add_thread_routes(app, reader, threads)
+    add_note_routes(app, notes)
     add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app
@@ -107,5 +111,6 @@ def describe() -> dict[str, Any]:
         cast(Runs, None),
         cast(Messages, None),
         cast(Verdicts, None),
+        cast(Notes, None),
         Live(reader),
     ).openapi()
