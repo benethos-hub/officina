@@ -538,15 +538,36 @@ documentation calls each of them a filter, not a security boundary.
   it. Then things happen there that someone has to answer: a
   pipeline fails, a scan of the code raises an alert, a reviewer
   comments, the target moves on and a conflict appears, a ticket
-  is tied to the request. One way to take this in: a thread with
-  a remote has one such request, stays open until it is merged or
-  closed, and what happens at the request reaches the thread as a
-  notice that becomes its next task. A ticket can open a thread,
+  is tied to the request. One way to take this in: a thread stays
+  open until its requests are merged or closed, and what happens
+  at a request reaches the thread as a notice that becomes its
+  next task. A ticket can open a thread,
   and the result goes back to it as a comment. **Open:** how the
   events come in, by asking the remote or by a call from it. Who
   holds the credential for it. How an agent reads the log of a
   failed pipeline. How often a thread may try before it stops and
   asks a person. Who merges in the end.
+- **Direction, 2026-12-29.** A thread is not limited to one branch.
+  It can leave several, and with a remote several requests to
+  merge. The fourth slice is built with at most one lasting branch
+  for a thread. **Open:** what tells the branches of a thread
+  apart, and at which of them the next run starts.
+- **Direction, 2026-12-29.** An agent can talk to a Git remote. Not
+  every agent does. Which types do is open. The type that changes
+  code is the first that comes to mind. It then has to be more
+  general than today. One way is the command line tools of the
+  remote, run as commands. Today a type says whether its commands
+  have a network, which tools it has and how its commands are
+  checked. Three things are missing for a remote: a network that
+  reaches the remote and nothing else, a credential for it, and
+  the tools. Three ways for the tools: the command line of the
+  remote in the image for commands, tools of this project that the
+  worker runs outside the container, or an MCP server of the
+  remote. MCP servers are decided for agents and not built. With
+  the first way the credential lies in the container, which the
+  third slice does not allow. With the other two it stays at the
+  worker. **Open:** which way, how narrow the credential is, and
+  what the check of commands says to a push.
 - **Idea, 2026-12-29.** A project says how its agents work with the
   repository: a branch for each run, a lasting branch for each
   thread, or commits straight onto the branch that threads start
