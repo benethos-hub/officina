@@ -8,6 +8,7 @@ agree.
 
 from __future__ import annotations
 
+import ast
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -86,6 +87,30 @@ def test_the_workspace_leaves_out_what_is_not_a_python_package() -> None:
     workspace = _toml(ROOT / "pyproject.toml")["tool"]["uv"]["workspace"]
     excluded = {f"packages/{folder}" for folder in OTHER_PACKAGES}
     assert set(workspace["exclude"]) == excluded
+
+
+def _imports_nats(module: Path) -> bool:
+    for node in ast.walk(ast.parse(module.read_text(encoding="utf-8"))):
+        names: list[str] = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = [node.module or ""]
+        if any(name.split(".")[0] == "nats" for name in names):
+            return True
+    return False
+
+
+def test_one_module_of_the_agents_speaks_nats_and_none_of_the_client() -> None:
+    speaking = {module for module in _modules() if _imports_nats(module)}
+    agents = PACKAGES / "agents" / "src" / "agent_xt_agents"
+    assert {one for one in speaking if one.is_relative_to(agents)} == {
+        agents / "connection.py"
+    }
+    client = PACKAGES / "client"
+    assert not {one for one in speaking if one.is_relative_to(client)}
+    needs = _toml(client / "pyproject.toml")["project"]["dependencies"]
+    assert not [need for need in needs if need.startswith("nats")]
 
 
 def test_there_are_modules_to_measure() -> None:

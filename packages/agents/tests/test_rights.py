@@ -18,7 +18,7 @@ from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.api import ConsumerConfig, RetentionPolicy
 from nats.js.errors import NotFoundError
 
-from agent_xt_client.connection import WorkerConnection
+from agent_xt_agents.connection import WorkerConnection
 from agent_xt_common.events import Event, event_to_bytes
 from agent_xt_common.subjects import (
     TASK_CONSUMER,

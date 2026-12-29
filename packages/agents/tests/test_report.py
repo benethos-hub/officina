@@ -6,7 +6,7 @@ import pytest
 from nats.aio.client import Client
 from nats.js.api import StreamConfig
 
-from agent_xt_client.connection import ServerConnectionError, WorkerConnection
+from agent_xt_agents.connection import ServerConnectionError, WorkerConnection
 from agent_xt_common.events import ID_HEADER, Event, event_to_bytes
 from agent_xt_common.subjects import events_of_agent
 

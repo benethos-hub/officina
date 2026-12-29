@@ -1,1 +1,1 @@
-"""A Python client of the API of the agent-xt server."""
+"""The Python client of the HTTP API of the server. It is not built yet."""

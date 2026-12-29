@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_client.connection import ServerConnectionError, connect
+from agent_xt_agents.connection import ServerConnectionError, connect
 from agent_xt_common.subjects import SubjectError
 
 

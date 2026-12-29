@@ -39,16 +39,16 @@ name = "agent-xt-agents"
 version = "0.0.0"
 source = { editable = "packages/agents" }
 dependencies = [
-    { name = "agent-xt-client" },
     { name = "agent-xt-common" },
+    { name = "nats-py" },
     { name = "pydantic-ai" },
     { name = "pydantic-settings" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "agent-xt-client", editable = "packages/client" },
     { name = "agent-xt-common", editable = "packages/common" },
+    { name = "nats-py", specifier = ">=2.17.0" },
     { name = "pydantic-ai", specifier = ">=2.85.0" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
 ]
@@ -57,16 +57,6 @@ requires-dist = [
 name = "agent-xt-client"
 version = "0.0.0"
 source = { editable = "packages/client" }
-dependencies = [
-    { name = "agent-xt-common" },
-    { name = "nats-py" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "agent-xt-common", editable = "packages/common" },
-    { name = "nats-py", specifier = ">=2.17.0" },
-]
 
 [[package]]
 name = "agent-xt-common"

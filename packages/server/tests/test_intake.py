@@ -12,7 +12,7 @@ import nats
 import pytest
 from nats.aio.client import Client
 
-from agent_xt_client.connection import WorkerConnection
+from agent_xt_agents.connection import WorkerConnection
 from agent_xt_common.events import Event, event_to_bytes
 from agent_xt_common.subjects import events_of_agent
 from agent_xt_server.domain.events import Events

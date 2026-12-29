@@ -9,8 +9,8 @@ description = "The agents of agent-xt, built on Pydantic AI."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "agent-xt-client",
     "agent-xt-common",
+    "nats-py>=2.17.0",
     "pydantic-ai>=2.85.0",
     "pydantic-settings>=2.16.4",
 ]

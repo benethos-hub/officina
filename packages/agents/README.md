@@ -14,10 +14,12 @@ gone. A worker that takes its tasks from the server is being built.
 |---|---|
 | `settings` | the settings of a worker, read from environment variables |
 | `models` | turns the logical name of a model into a model |
+| `connection` | the connection to the server over NATS, a messaging system |
 | `files` | reads a file of the working directory |
 | `agent` | the agent and its tool |
 | `reporting` | runs the agent and turns its steps into events |
 
-A worker is the process that runs an agent.
+`connection` is the only module that imports the library of NATS. A worker is
+the process that runs an agent.
 
 The name of the package is a placeholder.
