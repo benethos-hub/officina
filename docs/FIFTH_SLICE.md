@@ -154,8 +154,38 @@ run, and a later run of the console goes on.
 - The list of what waits for a person over all projects stays.
   The page of the console shows the part of it that belongs to
   the project.
-- A question of a work thread goes to a person, as today. The
-  coordinator does not answer it in this design.
+- Who answers a question of a work thread follows the mode of the
+  project for questions, as the next part says. Unless a project
+  says otherwise, a person answers, as today.
+
+### Modes
+
+This part is an idea of 2026-12-29 and no fixed rule. A project
+says for each matter who decides. There are three modes.
+
+| Mode | Who decides |
+|---|---|
+| `manual` | A person, in every case. |
+| `auto` | The coordinator. It asks a person when it is unsure. |
+| `ai` | The coordinator, in every case. |
+
+| Matter | Mode unless the project says otherwise |
+|---|---|
+| Confirming the result of a thread | `auto` |
+| Answering a question of a work thread | `manual` |
+| Taking a point into the memory of the project, in the seventh slice | `auto` |
+
+- In the modes `auto` and `ai` a question of a work thread reaches
+  the coordinator as a notice. It answers with a tool or hands the
+  question on to a person. The page of the console shows the
+  question the whole time and says who has it.
+- The modes do not cover a command that waits for a verdict. A
+  command passes fixed rules, a judge and a person, and the
+  configuration switches the person on and off. That stays as it
+  is.
+- In the mode `ai` no person sees a matter before it is decided.
+  Every decision still shows with its reason and can be undone
+  where the matter allows it.
 
 ## 6. The tools of the coordinator
 
@@ -217,7 +247,7 @@ circle. So the console has a limit of its own:
 - Who confirms a result is a setting of the project, with three
   ways: a person, the coordinator, or the coordinator with a
   person when it is unsure. The third is the way unless the
-  project says otherwise.
+  project says otherwise. Section 5 names them as modes.
 - To ask a person the coordinator uses the question that an agent
   has today. It shows in the list of what waits for a person.
 - The person confirms, or sends the result back with a reason. The
@@ -322,8 +352,10 @@ differently.
    a person.
 2. Whether the two numbers stay: ten runs and three threads. They
    hold for now.
-3. Whether a question of a work thread goes to the coordinator
-   first and to a person only when the coordinator cannot answer
-   it. A decision of the project says that a level hands a
+3. Whether the three modes are the right ones, and which mode
+   holds for a question of a work thread unless a project says
+   otherwise. A decision of the project says that a level hands a
    problem to the level above. Whether the coordinator is that
    level for a thread it opened is not settled.
+4. Whether one setting of a project covers all matters, or each
+   matter has a mode of its own as this design proposes.

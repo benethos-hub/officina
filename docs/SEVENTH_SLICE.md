@@ -173,7 +173,9 @@ record. They have a limit of their own.
 - When the coordinator is unsure about a point, it asks a person.
   The question shows in the console and in the list of what waits
   for a person.
-- A project can say that a person decides on every point.
+- A project can say that a person decides on every point. The
+  fifth slice proposes modes for that, and this matter is one of
+  them.
 - Every decision shows in the web interface with its reason. A
   person can undo it.
 - A person can also write an entry by hand, change one and block
