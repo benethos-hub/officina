@@ -93,6 +93,7 @@ test("the bar leads to the pages over all projects and counts what waits", async
   expect(links(bar())).toEqual([
     ["Overview", "#/overview"],
     ["Waiting for you 1", "#/waiting"],
+    ["Working now 2", "#/working"],
     ["Runs 1", "#/runs"],
   ]);
   expect(bar().getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe(
@@ -105,7 +106,12 @@ test("the bar leads to the pages over all projects and counts what waits", async
   server.gives.set("/api/waiting", []);
   await tell({ what: "run" });
   await tell({ what: "waiting" });
-  expect(links(bar()).map(([text]) => text)).toEqual(["Overview", "Waiting for you", "Runs"]);
+  expect(links(bar()).map(([text]) => text)).toEqual([
+    "Overview",
+    "Waiting for you",
+    "Working now",
+    "Runs",
+  ]);
 });
 
 test("the bar belongs to one project, also on a page above the projects", async () => {
@@ -192,10 +198,12 @@ test("the bar is made narrow and the browser keeps it", async () => {
 test("the tab of the browser counts what waits for a person", async () => {
   server.gives.set("/api/waiting", [aQuestion("a"), aQuestion("b")]);
   await open();
-  expect(document.title).toBe("(2) agent-xt");
+  expect(document.title).toBe("(2) Overview - agent-xt");
   server.gives.set("/api/waiting", []);
   await tell({ what: "waiting" });
-  expect(document.title).toBe("agent-xt");
+  expect(document.title).toBe("Overview - agent-xt");
+  await go("#/runs");
+  expect(document.title).toBe("Runs without a project - agent-xt");
 });
 
 test("the bar marks the page that is open, also after a reload", async () => {

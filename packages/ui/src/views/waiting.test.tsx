@@ -61,6 +61,29 @@ test("nothing waits", async () => {
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
 
+test("the filters narrow what waits by its kind and its project", async () => {
+  const ofTrains = { project_id: "trains", project: "trains", thread_id: "t", thread: "Rails" };
+  await open(COMMAND, aQuestion("b"), aQuestion("c", { ...ofTrains, place: 1 }));
+  const said = (name: string) =>
+    within(page().getByRole("group", { name }))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+  expect(said("Kind")).toEqual(["All 3", "Questions 2", "Commands 1"]);
+  expect(said("Project")).toEqual(["All", "parking 1", "trains 1"]);
+  await press("Commands 1");
+  expect(entries()).toHaveLength(1);
+  await press("trains 1");
+  expect(entries()).toHaveLength(0);
+  expect(page().getByText("Nothing of this kind waits for you.")).toBeTruthy();
+  await press("All 3");
+  expect(entries()).toHaveLength(1);
+  // The last thing of the project is answered. Its filter goes with it.
+  server.gives.set("/api/waiting", [COMMAND, aQuestion("b")]);
+  await tell({ what: "waiting" });
+  expect(entries()).toHaveLength(2);
+  expect(page().queryByRole("group", { name: "Project" })).toBeNull();
+});
+
 test("each entry leads to its run", async () => {
   await open(COMMAND, aQuestion("b"));
   const ways = entries().map((entry) =>

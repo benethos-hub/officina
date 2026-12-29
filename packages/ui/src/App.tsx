@@ -6,12 +6,13 @@ import { OVERVIEW, pageOf } from "./views/address";
 import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
 import { ConsoleView } from "./views/ConsoleView";
-import { ProjectList } from "./views/ProjectList";
+import { Overview } from "./views/Overview";
 import { ProjectView } from "./views/ProjectView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { ThreadView } from "./views/ThreadView";
 import { WaitingList } from "./views/WaitingList";
+import { Working } from "./views/Working";
 import { SideBar } from "./views/SideBar";
 
 function onAddressChange(changed: () => void) {
@@ -39,11 +40,13 @@ export function App() {
 
 function show(page: Page) {
   switch (page.name) {
-    case "waiting":
-      return old(<WaitingList />);
     case "overview":
     case "entering":
-      return old(<ProjectList entering={page.name === "entering"} />);
+      return <Overview entering={page.name === "entering"} />;
+    case "waiting":
+      return <WaitingList />;
+    case "working":
+      return <Working />;
     case "console":
       return <OfProject id={page.id}>{old(<ConsoleView projectId={page.id} />)}</OfProject>;
     case "threads":
@@ -52,7 +55,7 @@ function show(page: Page) {
     case "thread":
       return old(<ThreadView id={page.id} />);
     case "runs":
-      return old(<RunList />);
+      return <RunList />;
     case "run":
       return old(<RunView runId={page.id} />);
     default:

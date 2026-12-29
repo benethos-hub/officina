@@ -3,6 +3,7 @@ import type { Step } from "../blocks/PageHead";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { WaitingCommand, keyOf } from "./Commands";
 import { Question } from "./Question";
+import { shortOf } from "./short";
 import { Time } from "./Time";
 
 /** What tells one entry from the others. The key empties the field for the next. */
@@ -11,14 +12,9 @@ export function nameOf(one: WaitingForPerson): string {
   return `${one.agent_id} ${what ?? ""}`;
 }
 
-/** The most characters of a task in the way to its run. */
-const MOST = 60;
-
 /** A run without a thread is known by its task alone. */
 function sayRun(one: WaitingForPerson): string {
-  if (one.place !== null) return `Run ${String(one.place)}`;
-  const [line = ""] = one.task.split("\n");
-  return `Run: ${line.length > MOST ? `${line.slice(0, MOST)}...` : line}`;
+  return one.place === null ? `Run: ${shortOf(one.task)}` : `Run ${String(one.place)}`;
 }
 
 /** The way to what waits: its project, its thread and its run. */

@@ -10,6 +10,7 @@ import {
   OVERVIEW,
   RUNS,
   WAITING,
+  WORKING,
   projectAddress,
   settingsAddress,
   threadsAddress,
@@ -67,6 +68,15 @@ export function SideBar({ page }: { page: Page }) {
             current={page.name === "waiting"}
             count={waiting.length}
             look="wait"
+          />
+          <BarEntry
+            icon="pulse"
+            href={WORKING}
+            label="Working now"
+            title="Working now, in all projects"
+            current={page.name === "working"}
+            count={atWork.length}
+            look="run"
           />
         </BarSection>
         <BarSection title="Project">

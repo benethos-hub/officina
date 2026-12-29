@@ -3,7 +3,7 @@
 
 export type Page =
   // `entering` is the overview with the form for a new project.
-  | { name: "overview" | "entering" | "waiting" | "runs" | "unknown" }
+  | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
   | { name: "console" | "threads" | "settings" | "thread" | "run"; id: string };
 
@@ -14,6 +14,7 @@ const LISTS = new Map<string, Page>([
   ["overview", { name: "overview" }],
   ["projects", { name: "overview" }],
   ["waiting", { name: "waiting" }],
+  ["working", { name: "working" }],
   ["runs", { name: "runs" }],
 ]);
 // A project opens with its console. The console had an address of its own once.
@@ -56,6 +57,7 @@ export function isSamePage(one: string, other: string): boolean {
 export const OVERVIEW = "#/overview";
 export const NEW_PROJECT = "#/overview/new";
 export const WAITING = "#/waiting";
+export const WORKING = "#/working";
 export const RUNS = "#/runs";
 
 /** The first page of a project, which is its console. */

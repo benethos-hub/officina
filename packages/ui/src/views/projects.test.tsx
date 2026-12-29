@@ -54,12 +54,11 @@ test("a tile shows what works in a project and what waits for a person", async (
   server.gives.set("/api/runs?at_work=true", [aRunOf("a", 1), aRunOf("b", 1)]);
   server.gives.set("/api/waiting", [aQuestion("a-1", { project_id: "parking" })]);
   await open("");
-  const [parking, trains] = page().getAllByRole("link");
+  const projects = within(page().getByRole("region", { name: "Projects" }));
+  const [parking, trains] = projects.getAllByRole("link");
   expect(parking?.getAttribute("href")).toBe("#/projects/parking");
-  expect(parking?.textContent).toBe(
-    "parking1 waiting for you2 runningLots.Repository Parking",
-  );
-  expect(trains?.textContent).toBe("trainsWithout a repository");
+  expect(parking?.textContent).toBe("parkingneeds youLots.1 waits for you, 2 work");
+  expect(trains?.textContent).toBe("trainsat restWithout a repository");
 });
 
 test("a project is entered and its page opens", async () => {

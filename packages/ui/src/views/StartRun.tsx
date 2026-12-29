@@ -1,21 +1,21 @@
 import { useState } from "react";
-import type { SubmitEvent } from "react";
 
+import { TextField } from "../blocks/TextField";
 import { startRun } from "../live/runs";
+import { runAddress } from "./address";
 
-/** The field to start a run. The view of the new run opens. */
+/** The field to start a run without a project. The page of the new run opens. */
 export function StartRun() {
   const [task, setTask] = useState("");
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  async function start(submitted: SubmitEvent) {
-    submitted.preventDefault();
+  async function start() {
     setStarting(true);
     setFailed(false);
     try {
       const run = await startRun(task);
-      window.location.hash = `#/runs/${run.id}`;
+      window.location.hash = runAddress(run.id);
     } catch {
       setFailed(true);
       setStarting(false);
@@ -23,22 +23,18 @@ export function StartRun() {
   }
 
   return (
-    <form className="form" onSubmit={(submitted) => void start(submitted)}>
-      <label htmlFor="task">Task</label>
-      <textarea
-        id="task"
-        rows={3}
-        // The limit of a text in the contract of the server.
-        maxLength={16_000}
-        value={task}
-        onChange={(changed) => {
-          setTask(changed.target.value);
-        }}
-      />
-      <button type="submit" disabled={starting || task.trim() === ""}>
-        Start a run
-      </button>
-      {failed && <p role="alert">The run could not be started.</p>}
-    </form>
+    <TextField
+      label="Task"
+      placeholder="A task for a run without a project"
+      text={task}
+      change={setTask}
+      send={() => void start()}
+      button="Start a run"
+      sending={starting}
+      // The limit of a text in the contract of the server.
+      most={16_000}
+      hint="The run works on the folder that the worker was started on."
+      failed={failed ? "The run could not be started." : null}
+    />
   );
 }

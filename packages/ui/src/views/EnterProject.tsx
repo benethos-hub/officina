@@ -1,83 +1,11 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 
-import type { NewProject, Project } from "../api/types";
-import { enterProject, MAX_INSTRUCTIONS, useProjects } from "../live/projects";
-import { useRunsAtWork } from "../live/runs";
-import { useWaiting } from "../live/waiting";
+import type { NewProject } from "../api/types";
+import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { projectAddress } from "./address";
-import { Chip } from "../blocks/Chip";
 import { startsAt } from "./startsAt";
 import { useSending } from "./sending";
-
-/** Every project as a tile, and a form to enter one. */
-export function ProjectList({ entering: fromStart = false }: { entering?: boolean }) {
-  const projects = useProjects();
-  const atWork = useRunsAtWork() ?? [];
-  const waiting = useWaiting() ?? [];
-  const [entering, setEntering] = useState(fromStart);
-
-  function countIn(project: Project, list: { project_id: string | null }[]) {
-    return list.filter((one) => one.project_id === project.id).length;
-  }
-
-  return (
-    <section>
-      <div className="head">
-        <div className="grow">
-          <h1>Projects</h1>
-          <p className="lead">A project names a repository. Its threads hold the work.</p>
-        </div>
-        <button
-          type="button"
-          aria-expanded={entering}
-          onClick={() => {
-            setEntering(!entering);
-          }}
-        >
-          New project
-        </button>
-      </div>
-      {entering && <EnterProject />}
-      {projects === null && <p className="lead">The projects are loading.</p>}
-      {projects?.length === 0 && <p className="lead">There is no project yet.</p>}
-      <div className="tiles">
-        {projects?.map((project) => (
-          <Tile
-            key={project.id}
-            project={project}
-            atWork={countIn(project, atWork)}
-            waiting={countIn(project, waiting)}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-interface TileProps {
-  project: Project;
-  atWork: number;
-  waiting: number;
-}
-
-function Tile({ project, atWork, waiting }: TileProps) {
-  return (
-    <a className="card pad tile" href={projectAddress(project.id)}>
-      <span className="marks">
-        <h2>{project.name}</h2>
-        {waiting > 0 && <Chip look="wait">{waiting} waiting for you</Chip>}
-        {atWork > 0 && <Chip look="run">{atWork} running</Chip>}
-      </span>
-      {project.description !== "" && <p className="lead">{project.description}</p>}
-      <p className="meta">
-        {project.repository === null
-          ? "Without a repository"
-          : `Repository ${project.repository}`}
-      </p>
-    </a>
-  );
-}
 
 const EMPTY = {
   name: "",
@@ -90,7 +18,7 @@ const EMPTY = {
 };
 
 /** The form for a new project. The page of the project opens. */
-function EnterProject() {
+export function EnterProject() {
   const [fields, setFields] = useState(EMPTY);
   const { sending, failed, send } = useSending();
 
