@@ -1,0 +1,293 @@
+# The eighth slice
+
+Written 2026-12-29. This file is the design of the eighth slice of
+agent-xt: agents that work with Git and with a remote. It is a
+proposal. Nothing of it is built. It follows the third slice in
+[THIRD_SLICE.md](THIRD_SLICE.md) and the fourth in
+[FOURTH_SLICE.md](FOURTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
+ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+
+Only [section 1](#1-what-is-decided) lists decisions. Everything after
+it is a proposal for this slice. It is not a decision for the project.
+[Section 12](#12-choices-of-this-design) lists the choices that this
+design made on its own. [Section 13](#13-open-points) lists what is
+open.
+
+**Contents**
+
+- [1. What is decided](#1-what-is-decided)
+- [2. Where the system stands](#2-where-the-system-stands)
+- [3. What the slice does](#3-what-the-slice-does)
+- [4. What it leaves out](#4-what-it-leaves-out)
+- [5. The remote of a project](#5-the-remote-of-a-project)
+- [6. The gate to the remote](#6-the-gate-to-the-remote)
+- [7. What a type of agent gets](#7-what-a-type-of-agent-gets)
+- [8. Checks in parts](#8-checks-in-parts)
+- [9. What the server and the web interface show](#9-what-the-server-and-the-web-interface-show)
+- [10. What can go wrong](#10-what-can-go-wrong)
+- [11. Known limits](#11-known-limits)
+- [12. Choices of this design](#12-choices-of-this-design)
+- [13. Open points](#13-open-points)
+
+## 1. What is decided
+
+Decided on 2026-12-28:
+
+- A model checks whether an agent may make a request or use a tool,
+  and whether that is safe.
+- A worker reaches the system through NATS alone.
+- An integration agent merges the results of the workers.
+
+Decided on 2026-12-29:
+
+- A shell command of an agent runs in a container. It has no access
+  to the network, unless the type of its agent allows it.
+- Before a command runs, it passes fixed rules, then a judge, then a
+  person when the judge is unsure.
+- Agents work on a copy of a repository, not on the working state of
+  a person.
+- For now an engineer works with Git on the command line, the remote
+  included. How an agent works with the pipeline of a remote is
+  open.
+- A Git server in a container is the remote for trials and tests.
+
+Not decided, and named here because this design touches it: how an
+agent gets a credential for a Git remote.
+
+## 2. Where the system stands
+
+- A project names a repository. It is a folder at the worker. No
+  project knows a remote.
+- The copy of an agent is a clone of that folder. The worker removes
+  the origin from it. The work of an agent comes back as a branch in
+  the folder at the worker.
+- The container of a command has no network, or it has a network of
+  its own that reaches everything. Nothing in between exists.
+- No credential reaches a container.
+- One check exists, `careful`. It lets an agent read with Git. It
+  sends a commit to the judge. It refuses `push`, `pull`, `fetch`,
+  `clone` and `remote` by a fixed rule. A type names one check.
+- An agent without a working copy reads a copy that holds the files
+  at the start of the run, without their history.
+
+## 3. What the slice does
+
+1. A project names a remote for its repository.
+2. The worker fetches from the remote before a run begins. A run
+   starts at the state of the remote.
+3. An agent whose type allows it runs `git fetch` and `git push` in
+   its container, as commands. They reach the remote of the project
+   and nothing else.
+4. No credential enters the container. A gate between the container
+   and the remote adds it.
+5. The gate refuses a push that changes a branch outside of what the
+   project allows.
+6. A check is cut into parts. A type names the parts that fit it.
+   Not every type may do the same with Git.
+7. The server learns of every push. The web interface shows what
+   lies at the remote.
+
+## 4. What it leaves out
+
+- A request to merge, the pipeline of a remote, its tickets and its
+  alerts. They need the API of the remote.
+- The agent that brings branches together.
+- An MCP server of a remote.
+- A Git server beside the server that holds the repositories of all
+  projects, and workers on several machines that share a state
+  through it.
+- A release.
+- Git over SSH, and large files that Git keeps outside of its
+  history.
+- A type for an architect. The folder `config` has none. This design
+  says what such a type would name.
+
+## 5. The remote of a project
+
+- A project with a repository can name a remote. It gives an address
+  that begins with `https://` and the name of a credential.
+- The name is not the secret. The secret lies at the worker, in a
+  file below a folder that its settings name, one file for each
+  name. The server stores the name alone.
+- A worker without that credential cannot work for the project. It
+  says so, as it does for a repository that it does not have.
+- The folder at the worker stays the place that copies are made from
+  and that the branches of agents come back to. The remote comes on
+  top of it.
+- Before a run begins, the worker fetches from the remote. It does
+  so itself, on its own machine, not in a container. It keeps what
+  it fetched apart from the branches of the folder.
+- A run starts at the state of the remote for the branch that the
+  project names. A run of a thread that has a branch of its own
+  starts there, as today.
+- When the remote cannot be reached, the run fails with a reason
+  that a person can read.
+
+## 6. The gate to the remote
+
+A command with a network of today reaches every host. A token in a
+container can be read by every command that runs there. The gate
+avoids both.
+
+- The gate is a small program between the container and the remote.
+  It speaks the protocol of Git over HTTP and nothing else.
+- The container of an agent gets a network without a way out. The
+  gate is the only thing it reaches.
+- The copy of the agent gets an origin. It is the address of the
+  gate, not that of the remote.
+- The gate passes a request on to the one repository of the project
+  and adds the credential. A request for another repository or
+  another host has no way.
+- For a push the gate reads which branches the push wants to
+  change, before it passes anything on. It refuses the whole push
+  when one of them is not allowed. The agent sees the refusal as an
+  answer of the remote.
+- Unless a project says otherwise, an agent may push a new commit to
+  every branch except the one that the project starts from. It may
+  remove no branch and push no tag.
+- The gate reports every push that went through: the branch and the
+  commit. It writes no header and no credential into a log.
+- Whether the gate is a part of the worker or a container of its
+  own is for the trial at the start of the build.
+
+## 7. What a type of agent gets
+
+- A type says whether it works with the remote, in a field of its
+  file. The field is `remote`. Without it a type has no origin, no
+  gate and no network for it. `git push` then fails, whatever a
+  check says.
+- A type with the remote needs a working copy.
+- A type that only reads needs no remote. The worker fetched before
+  the run began, so every agent of a run sees the same commit.
+- An agent that needs a newer state in the middle of a long run
+  fetches it itself, when its type has the remote.
+- The copy for reading keeps its history, so that an agent can
+  read with `git log` and `git diff`. It stays a copy that no agent
+  changes. Today the worker makes a whole clone for it and then
+  removes the history. The fourth slice chose files without
+  history after a clone that shares the files of its source broke
+  in a trial. A whole clone shares nothing, so that reason does
+  not hold against keeping the history. It costs space on the
+  disk and no time.
+- Nothing pushes by itself. An agent pushes when its instructions
+  or its task say so. The branch of its work comes back to the
+  folder at the worker in every case, as today.
+
+## 8. Checks in parts
+
+- A file in the folder `checks` is a part for one subject. A type
+  names a list of parts. One name alone stays valid.
+- The patterns that refuse count first, from every part. Then the
+  patterns that allow, from every part. Every other command goes to
+  the judge.
+- The judge gets the texts of the parts one after another, in the
+  order in which the type names them.
+- When one part asks for a person, a person is asked. The judge is
+  the model of the first part that names one.
+- A type names one part for Git and not two.
+
+| Part | What it lets through | What it refuses |
+|---|---|---|
+| `base` | Reading files and folders. Every other command goes to the judge. | Fetching from the network, another user, the container runtime. |
+| `tests-python` | The tests of a Python project. | Nothing. |
+| `git-read` | `git status`, `diff`, `log` and `show`. | Every other command of Git. |
+| `git-local` | The same. A commit goes to the judge. | `push`, `pull`, `fetch`, `clone` and `remote`. |
+| `git-remote` | The same, and a plain `fetch`, `pull` and `push`. | A push that forces, removes or mirrors. `clone` and `remote`. |
+
+What the types would name. The folder `config` has no architect
+yet, and a researcher runs no commands today.
+
+| Type | Parts | Remote |
+|---|---|---|
+| researcher, reviewer | `base`, `git-read` | no |
+| change-reviewer | `base`, `tests-python`, `git-read` | no |
+| engineer | `base`, `tests-python`, `git-remote` | yes |
+| architect | `base`, `git-remote` | yes |
+
+The check `careful` of today goes away. Its rules move into the
+parts.
+
+## 9. What the server and the web interface show
+
+- The form for a project takes the address of the remote and the
+  name of the credential. Both can be changed later.
+- A run shows the state of the remote that it started at.
+- Every push shows in the timeline of its agent, with the branch and
+  the commit. A push that the gate refused shows too, with the
+  reason.
+- The page of a thread says for each branch whether it lies at the
+  remote, and at which commit. The note that nothing is pushed goes
+  away for a project with a remote.
+- The contract between server and worker gets a new number.
+
+## 10. What can go wrong
+
+- A text in the repository tells an agent to send the code
+  elsewhere. The container reaches no elsewhere.
+- An agent pushes to the branch that everyone builds on. The gate
+  refuses it. The settings of the remote for protected branches are
+  the second guard, and a person sets them there.
+- An agent commits a secret that it found, and pushes it. The remote
+  is the project's own, so nothing reaches a third party. The secret
+  still lies in a history. The text for the judge names this case.
+- A person enters an address that points into the network of the
+  worker. The worker then fetches from there. The server has no
+  sign-in today, so whoever reaches its API can do that.
+- The credential can do more than the gate lets through. A token
+  that is limited to one repository keeps that small.
+
+## 11. Known limits
+
+- One remote for a project, over HTTPS alone.
+- Nothing opens a request to merge. A person does that at the
+  remote.
+- The system does not learn that a branch was merged or removed at
+  the remote. A thread whose branch is gone fails at its next run,
+  as today.
+- Every worker that works for a project needs the credential under
+  the same name.
+- The gate reads the names of the branches of a push. It does not
+  look into the commits.
+- A pattern for a command stays a pattern. The gate holds what must
+  hold. The parts of a check keep the judge from being asked for
+  what is plain.
+
+## 12. Choices of this design
+
+This design made these choices on its own. Each can be made
+differently.
+
+1. No credential enters a container. A gate adds it.
+2. The gate, not a pattern for commands, decides which branches a
+   push may change.
+3. The worker fetches before a run. An agent that only reads gets no
+   remote.
+4. A run starts at the state of the remote, not at that of the
+   folder at the worker.
+5. A run fails when the remote cannot be reached.
+6. An agent may push to every branch except the one that the
+   project starts from.
+7. Nothing pushes by itself at the end of a run.
+8. A check is a list of parts, not a check that builds on another.
+9. A type names exactly one part for Git.
+10. The copy for reading holds the history.
+11. The remote counts as something outside of the system, as the
+    provider of a model does. A worker talks to it directly and not
+    through NATS.
+
+## 13. Open points
+
+1. Whether the gate is a part of the worker or a container of its
+   own.
+2. Whether a type that only fetches gets a credential of its own
+   that cannot write.
+3. Which branches an agent may push to, when a project does not say.
+4. Whether a run may start from the last state that was fetched,
+   when the remote cannot be reached.
+5. Whether the branch of a run is pushed by fixed code at its end,
+   so that no work stays at one worker alone.
+6. How the texts for the judge read when a type names several parts.
+7. Whether a researcher and a reviewer get the tool for commands, so
+   that they can read with Git at all.
+8. Whether choice 11 holds once a Git server stands beside the
+   server and is a part of the system.

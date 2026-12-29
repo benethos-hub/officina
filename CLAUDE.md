@@ -41,7 +41,9 @@ console of a coordinator.
 [docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) proposes the one after it,
 the files of a project and context from outside.
 [docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) proposes the memory
-and the skills of a project. All four are proposals. A draft of the
+and the skills of a project.
+[docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
+work with Git and with a remote. All five are proposals. A draft of the
 web
 interface is in the folder `docs/ui-draft`. It is one page with
 made-up data.
@@ -319,5 +321,6 @@ docs/THIRD_SLICE.md beyond its first section is the design of the
 third slice. It is not a decision for the project either.
 docs/FOURTH_SLICE.md beyond its first section is the design of the
 fourth slice. It is not a decision for the project either.
-docs/PROJECT_LEVEL.md, docs/FIFTH_SLICE.md, docs/SIXTH_SLICE.md and
-docs/SEVENTH_SLICE.md are proposals as a whole.
+docs/PROJECT_LEVEL.md, docs/FIFTH_SLICE.md, docs/SIXTH_SLICE.md,
+docs/SEVENTH_SLICE.md and docs/EIGHTH_SLICE.md are proposals as a
+whole.
