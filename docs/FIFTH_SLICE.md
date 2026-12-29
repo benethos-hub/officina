@@ -26,7 +26,8 @@ open.
 - [9. What the coordinator knows](#9-what-the-coordinator-knows)
 - [10. Known limits](#10-known-limits)
 - [11. Choices of this design](#11-choices-of-this-design)
-- [12. Open points](#12-open-points)
+- [12. What the trial found](#12-what-the-trial-found)
+- [13. Open points](#13-open-points)
 
 ## 1. What is decided
 
@@ -206,10 +207,19 @@ unless the project says otherwise.
 | `message_thread` | Sends a message to the agent that is at work in a thread. |
 | `release_thread` | Lets the line of a held thread go on. |
 | `close_thread` | Closes a thread. |
+| `answer_thread` | Answers a question that waits in a work thread. |
 
 - Each tool is a request of the worker to the server, as the request
   to spawn an agent is. The server answers at once. No tool waits
   for a thread.
+- The server stores each answer under the agent, the step and the
+  call. A worker that asks a second time, after another worker
+  was lost, gets the stored answer back. Nothing is done twice.
+- A person can answer a question in the work thread while the
+  coordinator has it. `answer_thread` then returns that the
+  question is answered already.
+- The coordinator hands a question on to a person with the tool
+  that asks the level above. Only a person is above it.
 - The server checks that the thread belongs to the project of the
   coordinator. A tool reaches no other project.
 - A tool does what a person can do through the API, and nothing
@@ -231,6 +241,11 @@ unless the project says otherwise.
   of its last run, cut to a limit.
 - A notice is a task of the console that the server entered. The web
   interface shows it as such, not as a text of a person.
+- Notices that wait together become one run. A notice joins a task
+  of notices that waits in the line of the console and has not
+  begun. A run that has begun takes in no further notice.
+- A run that a person takes out of a line before it began causes
+  no notice.
 - A thread that a person opened causes a notice as well. The
   notice says that a person opened it. The coordinator takes note
   of it and does not act in that thread unless a person asks.
@@ -340,7 +355,7 @@ differently.
 1. The console is a thread of a special kind and no part of its own.
 2. A run of the console has one agent and no tree.
 3. The coordinator does not wait for a thread. A notice of the
-   server begins a new run.
+   server begins a new run. Notices that wait together begin one.
 4. The coordinator does not act in a thread that a person opened,
    unless a person asks.
 5. The console is held after ten runs that notices began.
@@ -354,7 +369,31 @@ differently.
 10. The record of the console is cut by length, as that of every
     thread.
 
-## 12. Open points
+## 12. What the trial found
+
+A trial of 2026-12-29 ran the parts this design relies on, with
+stand-in models and without product code. Its findings are
+reported by the session that made it.
+
+- A run that the server begins works. The end of a run in a work
+  thread entered a notice into the line of the console in the same
+  transaction.
+- Two transactions blocked each other. The end of a run holds the
+  work thread and then needs the console. A call of a coordinator
+  holds the console and then needs the work thread. So every
+  transaction that holds more than one of them takes the project
+  first, then the thread, then the run. Three workers with 40
+  calls each took the same time with that order as without.
+- A request that is answered at once has to be remembered, or a
+  second worker opens a second thread. The answers get a table of
+  their own. The briefing of a turn does not read it.
+- A project without a repository keeps the tools for threads.
+- A run of the console is one turn, since no tool waits. It makes
+  three to four requests to the model. With the strong model a run
+  with a full record is estimated at about 10 US cents. That figure
+  comes from lengths of text and is not measured.
+
+## 13. Open points
 
 1. What makes a coordinator unsure about a result, so that it asks
    a person.
