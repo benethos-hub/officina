@@ -48,8 +48,9 @@ The bar is narrow in a small window, and a person can change its width.
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
-| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository and its archive |
-| a thread | `#/threads/<id>` | its runs in their order, the next task, a message to the agent at work |
+| the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
+| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the place of its files and its archive |
+| a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the next task, a message to the agent at work |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked |
 
@@ -66,6 +67,32 @@ The card of the archive puts a project away. An archived project takes no task a
 is left out of the lists, unless the filter of the overview asks for the archive.
 The same card takes it back, under a new name when another project has its name by
 then.
+
+## The files of a project
+
+The page of the files lists the newest version of each file, with its size, its kind
+and who saved it: a person, or the thread of an agent. The versions of a file are
+loaded when a person asks for them. A file is handed out as a download. The page shows
+no file inside itself, also no picture.
+
+A person adds a file with a form. The name of a file is one word with an ending, and
+`views/fileName.ts` holds that rule as the server has it. For a name with spaces or
+marks the form offers one that fits, and a person can change it. The form checks the
+name and the size before it sends. How much all files of a project hold together is
+known to the server alone, and the form shows what the server answers.
+
+A file is removed after a question, since it goes with all its versions.
+
+The files of a project lie at the server or on a disk of the workers. The form for a
+new project asks for the place. The card for files in the settings changes it while
+the project has no files. With a disk the page of the files shows the list alone. It
+takes no file and hands none out. A removal takes a file out of the list and leaves it
+on the disk.
+
+The page of a thread shows at each run the versions that its agents saved.
+
+The button with the plus at the field for a text is switched off. A file cannot be
+attached to a text yet.
 
 ## Lists and the search
 
