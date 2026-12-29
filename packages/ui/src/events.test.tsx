@@ -1,9 +1,9 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Event, Text } from "./api/types";
+import type { Agent, Event, Text } from "./api/types";
 import { App } from "./App";
-import { mergeEvents, pairResults } from "./events";
+import { mergeAgent, mergeEvents, pairResults } from "./events";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
 function text(value: string, cut = false): Text {
@@ -91,6 +91,30 @@ test("a result does not belong to a call of an earlier turn", () => {
   const events = [called(1, "a"), { ...called(2, "a"), turn: 2 }];
   const pairs = pairResults([...events, { ...returned(3, "a"), turn: 2 }]);
   expect([...pairs.keys()]).toEqual([2]);
+});
+
+function agent(id: string, state: Agent["state"] = "ready"): Agent {
+  return {
+    id,
+    parent_id: null,
+    type: "reader",
+    model: "default",
+    task: "Read it.",
+    state,
+    turn: 1,
+    input_tokens: 12,
+    output_tokens: 34,
+    created_at: "2026-01-02T03:04:05Z",
+  };
+}
+
+test("a changed agent stays in its place and a new one goes to the end", () => {
+  const agents = [agent("a"), agent("b")];
+  expect(mergeAgent(agents, agent("a", "working"))).toEqual([
+    agent("a", "working"),
+    agent("b"),
+  ]);
+  expect(mergeAgent(agents, agent("c"))).toEqual([...agents, agent("c")]);
 });
 
 beforeEach(() => {
@@ -187,6 +211,23 @@ test.each(each)("the timeline shows an event of the kind %s", (_, event, parts) 
   show(event);
   const [item] = shown();
   for (const part of parts) expect(item).toContain(part);
+});
+
+test("the state of the agent is shown and follows its changes", () => {
+  show();
+  const states: [Agent["state"], string][] = [
+    ["ready", "waits for a worker"],
+    ["working", "is working"],
+    ["finished", "has finished"],
+  ];
+  for (const [state, words] of states) {
+    act(() => {
+      FakeSocket.last.send({ kind: "agent_changed", agent: agent("a", state) });
+    });
+    expect(shown()).toHaveLength(1);
+    expect(shown()[0]).toContain(`The agent reader ${words}.`);
+    expect(shown()[0]).toContain("Tokens: 12 in, 34 out");
+  }
 });
 
 test("a result is shown with its call and nothing waits any more", () => {

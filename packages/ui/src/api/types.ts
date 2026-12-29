@@ -7,5 +7,12 @@ type Schemas = components["schemas"];
 
 export type Run = Schemas["Run"];
 export type RunState = Schemas["RunState"];
+export type Agent = Schemas["Agent"];
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
+
+/** Sent by the live connection of a run alone, which OpenAPI does not describe. */
+export interface AgentChanged {
+  kind: "agent_changed";
+  agent: Agent;
+}

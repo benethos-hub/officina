@@ -13,7 +13,7 @@ from collections.abc import AsyncGenerator, Iterator
 from contextlib import contextmanager
 from uuid import UUID
 
-from agent_xt_server.domain.reading import Reader, Run, StoredEvent
+from agent_xt_server.domain.reading import Agent, Reader, Run, StoredEvent
 
 # How many events a listener reads at a time.
 _PAGE = 100
@@ -26,7 +26,7 @@ class Live:
 
     def __init__(self, reader: Reader) -> None:
         self._reader = reader
-        self._waiting_for_events: dict[UUID, set[asyncio.Event]] = {}
+        self._followers: dict[UUID, set[asyncio.Event]] = {}
         self._changed_runs: set[ChangedRuns] = set()
 
     async def tell(self, run_id: UUID, *, run_changed: bool) -> None:
@@ -35,7 +35,7 @@ class Live:
         ``run_changed`` says that the run is new or has another state. A
         failure here is logged and undoes nothing, since all is stored.
         """
-        for news in self._waiting_for_events.get(run_id, ()):
+        for news in self._followers.get(run_id, ()):
             news.set()
         if run_changed:
             try:
@@ -49,8 +49,15 @@ class Live:
             for changed in self._changed_runs:
                 changed.put(run)
 
-    async def events(self, run_id: UUID, after: int) -> AsyncGenerator[StoredEvent]:
-        """Give the stored events after a position and then each new one."""
+    async def follow(
+        self, run_id: UUID, after: int
+    ) -> AsyncGenerator[StoredEvent | Agent]:
+        """Give what a run holds and then everything new.
+
+        These are its events after a position and its agents. An agent comes
+        again each time it changed.
+        """
+        sent: dict[UUID, Agent] = {}
         with self._news_of(run_id) as news:
             while True:
                 # Cleared before reading. An event that is stored meanwhile
@@ -60,8 +67,13 @@ class Live:
                 for stored in page:
                     yield stored
                     after = stored.position
-                if len(page) < _PAGE:
-                    await news.wait()
+                if len(page) == _PAGE:
+                    continue
+                for agent in await self._reader.agents(run_id):
+                    if sent.get(agent.id) != agent:
+                        sent[agent.id] = agent
+                        yield agent
+                await news.wait()
 
     @contextmanager
     def changed_runs(self) -> Iterator[ChangedRuns]:
@@ -76,14 +88,14 @@ class Live:
     @contextmanager
     def _news_of(self, run_id: UUID) -> Iterator[asyncio.Event]:
         news = asyncio.Event()
-        listeners = self._waiting_for_events.setdefault(run_id, set())
+        listeners = self._followers.setdefault(run_id, set())
         listeners.add(news)
         try:
             yield news
         finally:
             listeners.discard(news)
             if not listeners:
-                self._waiting_for_events.pop(run_id, None)
+                self._followers.pop(run_id, None)
 
 
 class ChangedRuns:

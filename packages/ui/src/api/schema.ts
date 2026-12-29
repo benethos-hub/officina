@@ -14,7 +14,8 @@ export interface paths {
         /** List Runs */
         get: operations["list_runs_api_runs_get"];
         put?: never;
-        post?: never;
+        /** Start Run */
+        post: operations["start_run_api_runs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -30,6 +31,23 @@ export interface paths {
         };
         /** Read Run */
         get: operations["read_run_api_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Agents */
+        get: operations["list_agents_api_runs__run_id__agents_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -59,6 +77,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Agent */
+        Agent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Type */
+            type: string;
+            /** Model */
+            model: string;
+            /** Task */
+            task: string;
+            state: components["schemas"]["AgentState"];
+            /** Turn */
+            turn: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** AgentFailed */
         AgentFailed: {
             /** Position */
@@ -206,6 +252,11 @@ export interface components {
             model: string;
             task: components["schemas"]["Text"];
         };
+        /**
+         * AgentState
+         * @enum {string}
+         */
+        AgentState: "ready" | "working" | "waiting" | "finished" | "failed";
         /** AgentWaits */
         AgentWaits: {
             /** Position */
@@ -413,6 +464,14 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /**
+         * NewRun
+         * @description What a person gives to start a run.
+         */
+        NewRun: {
+            /** Task */
+            task: string;
+        };
         /** Run */
         Run: {
             /**
@@ -596,6 +655,39 @@ export interface operations {
             };
         };
     };
+    start_run_api_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_run_api_runs__run_id__get: {
         parameters: {
             query?: never;
@@ -614,6 +706,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Run"];
+                };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agents_api_runs__run_id__agents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agent"][];
                 };
             };
             /** @description Unknown run */

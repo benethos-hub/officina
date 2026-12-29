@@ -1,7 +1,9 @@
 """The WebSockets that keep the web interface current.
 
-Each message is a ``Run`` or an ``Event``, the same types that the HTTP API
-sends. OpenAPI describes no WebSocket, but both types are part of it.
+Each message for the list of runs is a ``Run``. Each message for one run is
+an ``Event`` or ``AgentChanged``, which its ``kind`` tells apart. OpenAPI
+describes no WebSocket. The types ``Run``, ``Event`` and ``Agent`` are part of
+it, since the HTTP API sends them too.
 """
 
 from __future__ import annotations
@@ -10,15 +12,16 @@ import asyncio
 from collections.abc import Coroutine
 from contextlib import aclosing
 from typing import Annotated
-from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
 from agent_xt_common.events import MAX_NUMBER
+from agent_xt_server.domain import reading
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import Reader, UnknownRunError
-from agent_xt_server.web.models import Event, Run
+from agent_xt_server.web.models import Agent, AgentChanged, Event, Run
+from agent_xt_server.web.origin import is_own_page
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
 
@@ -34,7 +37,7 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
                 run = await changed.next()
                 await websocket.send_text(Run.of(run).model_dump_json())
 
-        if not _is_own_page(websocket):
+        if not is_own_page(websocket):
             await websocket.close()
             return
         # Collected before the connection is accepted. The other side can
@@ -46,11 +49,16 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
     @app.websocket("/api/live/runs/{run_id}")
     async def watch_run(websocket: WebSocket, run_id: UUID, after: After = 0) -> None:
         async def send() -> None:
-            async with aclosing(live.events(run_id, after)) as events:
-                async for stored in events:
-                    await websocket.send_text(Event.of(stored).model_dump_json())
+            async with aclosing(live.follow(run_id, after)) as news:
+                async for one in news:
+                    message = (
+                        AgentChanged(agent=Agent.of(one))
+                        if isinstance(one, reading.Agent)
+                        else Event.of(one)
+                    )
+                    await websocket.send_text(message.model_dump_json())
 
-        if not _is_own_page(websocket):
+        if not is_own_page(websocket):
             await websocket.close()
             return
         await websocket.accept()
@@ -60,16 +68,6 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
             await websocket.close(UNKNOWN_RUN, "There is no run with this id.")
             return
         await _until_closed(websocket, send())
-
-
-def _is_own_page(websocket: WebSocket) -> bool:
-    """Say whether the page that connects came from this address.
-
-    A browser lets the page of any site open a WebSocket to this machine. It
-    names the site in ``Origin``. A client that is no browser names none.
-    """
-    origin = websocket.headers.get("origin")
-    return origin is None or urlsplit(origin).netloc == websocket.headers.get("host")
 
 
 async def _until_closed(

@@ -1,8 +1,9 @@
-// The events of one run, in the order in which the server stored them.
+// One run: its events in the order in which the server stored them, and its
+// agents.
 
 import { useEffect, useRef, useState } from "react";
 
-import type { Event } from "./api/types";
+import type { Agent, AgentChanged, Event } from "./api/types";
 import { connect } from "./live";
 
 export type ToolReturned = Extract<Event, { kind: "tool_returned" }>;
@@ -43,8 +44,18 @@ export function pairResults(events: Event[]): Map<number, ToolReturned> {
   return results;
 }
 
+/** Put a changed agent into the list. A new one goes to the end. */
+export function mergeAgent(agents: Agent[], changed: Agent): Agent[] {
+  if (agents.some((agent) => agent.id === changed.id)) {
+    return agents.map((agent) => (agent.id === changed.id ? changed : agent));
+  }
+  return [...agents, changed];
+}
+
 export interface Timeline {
   events: Event[];
+  /** The agents of the run, the oldest first. */
+  agents: Agent[];
   connected: boolean;
   /** The server knows no such run. */
   unknown: boolean;
@@ -53,6 +64,7 @@ export interface Timeline {
 /** Follow one run. The component that uses it stays with that run. */
 export function useTimeline(runId: string): Timeline {
   const [events, setEvents] = useState<Event[]>([]);
+  const [agents, setAgents] = useState<Agent[]>([]);
   const [connected, setConnected] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const last = useRef(0);
@@ -64,7 +76,11 @@ export function useTimeline(runId: string): Timeline {
         setConnected(true);
       },
       message(data) {
-        const event = data as Event;
+        const event = data as Event | AgentChanged;
+        if (event.kind === "agent_changed") {
+          setAgents((known) => mergeAgent(known, event.agent));
+          return;
+        }
         last.current = Math.max(last.current, event.position);
         setEvents((known) => mergeEvents(known, [event]));
       },
@@ -77,5 +93,5 @@ export function useTimeline(runId: string): Timeline {
     });
   }, [runId]);
 
-  return { events, connected, unknown };
+  return { events, agents, connected, unknown };
 }

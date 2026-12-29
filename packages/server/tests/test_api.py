@@ -21,8 +21,10 @@ DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
 
 
 @pytest.fixture
-async def api(stored_runs: StoredRuns, live: Live) -> AsyncIterator[AsyncClient]:
-    transport = ASGITransport(app=create_app(stored_runs, live))
+async def api(
+    stored_runs: StoredRuns, runs: Runs, live: Live
+) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=create_app(stored_runs, runs, live))
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
 
@@ -42,6 +44,44 @@ async def test_one_run_is_read(api: AsyncClient, runs: Runs) -> None:
     run_id = await runs.start("a task")
     answer = await api.get(f"/api/runs/{run_id}")
     assert answer.json()["task"] == "a task"
+
+
+async def test_a_run_is_started_and_its_agent_is_read(api: AsyncClient) -> None:
+    answer = await api.post("/api/runs", json={"task": "Read a file."})
+    assert answer.status_code == 201
+    run = answer.json()
+    assert (run["task"], run["state"]) == ("Read a file.", "opened")
+    assert (await api.get(f"/api/runs/{run['id']}")).json() == run
+    (agent,) = (await api.get(f"/api/runs/{run['id']}/agents")).json()
+    assert (agent["type"], agent["model"]) == ("reader", "default")
+    assert (agent["state"], agent["turn"], agent["parent_id"]) == ("ready", 0, None)
+    assert (agent["input_tokens"], agent["output_tokens"]) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"task": ""}, {"task": " \n"}, {"task": "a" * 16_001}, {"task": "a\0"}]
+    + [{"task": "a", "more": 1}],
+    ids=["none", "empty", "blank", "long", "null", "more"],
+)
+async def test_a_task_that_does_not_fit_starts_nothing(
+    body: dict[str, object], api: AsyncClient
+) -> None:
+    assert (await api.post("/api/runs", json=body)).status_code == 422
+    assert (await api.get("/api/runs")).json() == []
+
+
+async def test_the_page_of_another_site_starts_no_run(api: AsyncClient) -> None:
+    for origin, status in (
+        ("https://other.example", 403),
+        ("null", 403),
+        ("http://127.0.0.1", 201),
+    ):
+        answer = await api.post(
+            "/api/runs", json={"task": "a task"}, headers={"Origin": origin}
+        )
+        assert answer.status_code == status, origin
+    assert len((await api.get("/api/runs")).json()) == 1
 
 
 async def test_the_events_carry_their_position(
@@ -69,8 +109,8 @@ async def test_the_events_carry_their_position(
 
 
 async def test_an_unknown_run_is_not_found(api: AsyncClient) -> None:
-    for url in (f"/api/runs/{uuid4()}", f"/api/runs/{uuid4()}/events"):
-        assert (await api.get(url)).status_code == 404
+    for end in ("", "/agents", "/events"):
+        assert (await api.get(f"/api/runs/{uuid4()}{end}")).status_code == 404
 
 
 @pytest.mark.parametrize("query", [{"after": -1}, {"limit": 0}, {"limit": 1001}])

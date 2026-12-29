@@ -1,10 +1,11 @@
+import { AgentState } from "./AgentState";
 import { Connection } from "./Connection";
 import { EventView } from "./EventView";
 import { pairResults, useTimeline } from "./events";
 
 /** Shows one run as a timeline that grows while the agent works. */
 export function RunView({ runId }: { runId: string }) {
-  const { events, connected, unknown } = useTimeline(runId);
+  const { events, agents, connected, unknown } = useTimeline(runId);
   const results = pairResults(events);
   // A result is shown with its call.
   const paired = new Set([...results.values()].map((event) => event.position));
@@ -21,7 +22,11 @@ export function RunView({ runId }: { runId: string }) {
       ) : (
         <Connection connected={connected} known={events.length > 0} />
       )}
-      {connected && events.length === 0 && <p>The agent has not started yet.</p>}
+      <ul className="agents">
+        {agents.map((agent) => (
+          <AgentState key={agent.id} agent={agent} />
+        ))}
+      </ul>
       <ol className="timeline">
         {events
           .filter((event) => !paired.has(event.position))

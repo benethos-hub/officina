@@ -17,6 +17,7 @@ from agent_xt_server.data.stream import create_stream
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import StoredRuns
+from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.turns import Turns
 from agent_xt_server.intake.events import Intake
@@ -73,11 +74,12 @@ async def _serve(settings: Settings, database: Database, stop: asyncio.Event) ->
         queue = TaskQueue(client, prefix)
         await queue.open(settings.task_confirm_within)
         tasks = Tasks(database, queue)
+        runs = Runs(database, live, tasks)
         turns = Turns(database, live, confirm_within=settings.task_confirm_within)
         intake = Intake(client, prefix, Events(database, live).take)
         web = _WebServer(
             uvicorn.Config(
-                create_app(reader, live, host=settings.host),
+                create_app(reader, runs, live, host=settings.host),
                 host=settings.host,
                 port=settings.port,
                 log_config=None,

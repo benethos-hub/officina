@@ -14,11 +14,13 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from agent_xt_common.events import Event
+from agent_xt_common.turns import BeginTurn, Task
 from agent_xt_server.data.database import Database
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import Run, StoredEvent, StoredRuns
 from agent_xt_server.domain.runs import Runs
+from agent_xt_server.domain.turns import Turns
 from agent_xt_server.web.app import create_app
 
 Working = Callable[..., Awaitable[UUID]]
@@ -45,10 +47,10 @@ class System:
 
 @pytest.fixture
 async def system(
-    stored_runs: StoredRuns, live: Live, events: Events
+    stored_runs: StoredRuns, runs: Runs, live: Live, events: Events
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
-    app = create_app(stored_runs, live)
+    app = create_app(stored_runs, runs, live)
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())
@@ -63,14 +65,21 @@ async def system(
 
 
 async def _receive(connection: ClientConnection, count: int) -> list[Any]:
+    """Return the next messages, but for those about an agent."""
+    messages: list[Any] = []
     async with asyncio.timeout(5):
-        return [json.loads(await connection.recv()) for _ in range(count)]
+        while len(messages) < count:
+            message = json.loads(await connection.recv())
+            if message.get("kind") != "agent_changed":
+                messages.append(message)
+    return messages
 
 
 async def _is_silent(connection: ClientConnection) -> bool:
     try:
         async with asyncio.timeout(0.1):
-            await connection.recv()
+            while json.loads(await connection.recv()).get("kind") == "agent_changed":
+                pass
     except TimeoutError:
         return True
     return False
@@ -140,10 +149,11 @@ async def test_an_event_that_arrives_while_the_stored_ones_are_read_is_sent(
     live = Live(SlowReader())
     events = Events(database, live)
     await events.take(make_event(run_id, 1))
-    given = live.events(run_id, after=0)
+    given = live.follow(run_id, after=0)
     async with asyncio.timeout(5):
-        seqs = [(await anext(given)).event.seq for _ in range(2)]
+        news = [await anext(given) for _ in range(3)]
     await given.aclose()
+    seqs = [one.event.seq for one in news if isinstance(one, StoredEvent)]
     assert seqs == [1, 2]
 
 
@@ -205,6 +215,30 @@ async def test_a_slow_listener_gets_the_newest_state(runs: Runs, live: Live) -> 
         second = await runs.start("second")
         await live.tell(first, run_changed=True)
         assert [(await changed.next()).id for _ in range(2)] == [first, second]
+
+
+async def test_a_watcher_gets_the_agent_each_time_it_changes(
+    system: System,
+    start: Callable[..., Awaitable[Task]],
+    turns: Turns,
+    make_event: Callable[..., Event],
+) -> None:
+    async def state() -> str:
+        async with asyncio.timeout(5):
+            while True:
+                message = json.loads(await connection.recv())
+                if message["kind"] == "agent_changed":
+                    assert message["agent"]["id"] == str(task.agent_id)
+                    return str(message["agent"]["state"])
+
+    task = await start()
+    async with system.watch(task.run_id) as connection:
+        assert await state() == "ready"
+        await turns.begin(BeginTurn(id=uuid4(), task=task))
+        assert await state() == "working"
+        await system.add(make_event(task.run_id, 1))
+        await system.add(make_event(task.run_id, 2, "agent_finished"))
+        assert await state() == "finished"
 
 
 async def test_an_unknown_run_closes_the_connection(system: System) -> None:

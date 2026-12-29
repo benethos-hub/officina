@@ -19,6 +19,17 @@ async function loadRuns(signal: AbortSignal): Promise<Run[]> {
   return (await answer.json()) as Run[];
 }
 
+/** Ask the server to start a run for a task. */
+export async function startRun(task: string): Promise<Run> {
+  const answer = await fetch("/api/runs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ task }),
+  });
+  if (!answer.ok) throw new Error("The run could not be started.");
+  return (await answer.json()) as Run;
+}
+
 export interface Runs {
   /** The runs, the newest first, or null before the first load. */
   runs: Run[] | null;

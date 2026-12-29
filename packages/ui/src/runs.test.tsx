@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Run, RunState } from "./api/types";
@@ -28,7 +28,7 @@ test("a known run is replaced in its place", () => {
   expect(runs[1]).toEqual(run("b"));
 });
 
-let answerWith: (runs: Run[]) => void;
+let answerWith: (answer: unknown, status?: number) => void;
 
 beforeEach(() => {
   installFakeSocket();
@@ -37,8 +37,8 @@ beforeEach(() => {
     vi.fn(
       () =>
         new Promise<Response>((resolve) => {
-          answerWith = (runs) => {
-            resolve(Response.json(runs));
+          answerWith = (answer, status = 200) => {
+            resolve(Response.json(answer, { status }));
           };
         }),
     ),
@@ -48,11 +48,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.location.hash = "";
 });
 
-async function load(runs: Run[]) {
+async function load(answer: unknown, status = 200) {
   await act(async () => {
-    answerWith(runs);
+    answerWith(answer, status);
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -95,4 +96,34 @@ test("a lost connection is shown and the list stays", async () => {
   });
   expect(screen.getByRole("status").textContent).toContain("is lost");
   expect(states()).toEqual(["opened"]);
+});
+
+function start(task: string): HTMLButtonElement {
+  fireEvent.change(screen.getByLabelText("Task"), { target: { value: task } });
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Start a run" });
+  fireEvent.click(button);
+  return button;
+}
+
+test("a run is started with the task and its view opens", async () => {
+  render(<App />);
+  expect(start(" ").disabled).toBe(true);
+  expect(fetch).not.toHaveBeenCalled();
+
+  expect(start("Read it.").disabled).toBe(true);
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(
+    "/api/runs",
+    expect.objectContaining({ method: "POST", body: '{"task":"Read it."}' }),
+  );
+  await load(run("new"), 201);
+  expect(window.location.hash).toBe("#/runs/new");
+});
+
+test("a run that cannot be started is said and the task stays", async () => {
+  render(<App />);
+  const button = start("Read it.");
+  await load({}, 500);
+  expect(screen.getByRole("alert").textContent).toContain("could not be started");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Task").value).toBe("Read it.");
+  expect(button.disabled).toBe(false);
 });

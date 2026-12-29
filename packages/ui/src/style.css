@@ -33,15 +33,31 @@ td.task {
   overflow-wrap: anywhere;
 }
 
-.state.running {
+.state.running,
+.state.working {
   font-weight: bold;
 }
 
 .state.failed,
-.connection {
+.connection,
+.start [role="alert"] {
   color: light-dark(#b00020, #ff8a80);
 }
 
+.start {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.start textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}
+
+.agents,
 .timeline {
   padding: 0;
   list-style: none;

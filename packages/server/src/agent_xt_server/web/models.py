@@ -3,16 +3,26 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 
 from agent_xt_common import events
+from agent_xt_common.texts import BoundedText
 from agent_xt_server.domain import reading
 
 # A field with a default is always there in what the server sends.
 _SENT = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+def _not_blank(text: str) -> str:
+    if not text.strip():
+        raise ValueError("the text is empty")
+    return text
+
+
+Task = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
 
 
 class Run(BaseModel):
@@ -24,6 +34,41 @@ class Run(BaseModel):
     @classmethod
     def of(cls, run: reading.Run) -> Run:
         return cls(id=run.id, task=run.task, state=run.state, opened_at=run.opened_at)
+
+
+class NewRun(BaseModel):
+    """What a person gives to start a run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    task: Task
+
+
+class Agent(BaseModel):
+    id: UUID
+    # The agent that spawned it. The root of a run has none.
+    parent_id: UUID | None
+    type: str
+    # The logical name of its model.
+    model: str
+    task: str
+    state: reading.AgentState
+    # The number of its newest turn. It is 0 before the first one.
+    turn: int
+    input_tokens: int
+    output_tokens: int
+    created_at: datetime
+
+    @classmethod
+    def of(cls, agent: reading.Agent) -> Agent:
+        return cls.model_validate(agent, from_attributes=True)
+
+
+class AgentChanged(BaseModel):
+    """An agent is new or changed. Only the live connection sends this."""
+
+    kind: Literal["agent_changed"] = "agent_changed"
+    agent: Agent
 
 
 class _Stored(BaseModel):

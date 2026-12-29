@@ -1,5 +1,6 @@
 import { Connection } from "./Connection";
 import { useRuns } from "./runs";
+import { StartRun } from "./StartRun";
 import { Time } from "./Time";
 
 export function RunList() {
@@ -7,8 +8,9 @@ export function RunList() {
   return (
     <section>
       <h2>Runs</h2>
+      <StartRun />
       <Connection connected={connected} known={runs !== null} />
-      {runs?.length === 0 && <p>No run has been opened yet.</p>}
+      {runs?.length === 0 && <p>No run has been started yet.</p>}
       {runs !== null && runs.length > 0 && (
         <table>
           <thead>

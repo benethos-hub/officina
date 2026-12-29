@@ -22,7 +22,6 @@ from agent_xt_common.subjects import TASK_CONSUMER, tasks_stream
 from agent_xt_common.turns import Task, from_bytes
 from agent_xt_server.command import main
 from agent_xt_server.data.database import Database
-from agent_xt_server.domain.runs import Runs
 from agent_xt_server.service import serve
 from agent_xt_server.settings import Settings
 
@@ -98,23 +97,23 @@ async def test_a_started_server_stores_the_events_of_a_run(
         stop.set()
 
 
-async def test_a_started_server_hands_out_a_stored_task(
+async def test_a_run_that_is_started_becomes_a_task_for_a_worker(
     variables: dict[str, str],
+    database: Database,
     nats_client: Client,
-    runs: Runs,
     subject_prefix: str,
 ) -> None:
-    run_id = await runs.start("a task")
     stop = asyncio.Event()
     async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
         tasks.create_task(serve(Settings(), stop))
-        async with _api(variables["PORT"]):
+        async with _api(variables["PORT"]) as api:
+            answer = await api.post("/api/runs", json={"task": "a task"})
             workers = await nats_client.jetstream().pull_subscribe_bind(
                 TASK_CONSUMER, tasks_stream(subject_prefix)
             )
             (message,) = await workers.fetch(1, timeout=5)
         stop.set()
-    assert from_bytes(Task, message.data).run_id == run_id
+    assert str(from_bytes(Task, message.data).run_id) == answer.json()["id"]
 
 
 async def test_the_command_stops_cleanly_on_a_signal(
