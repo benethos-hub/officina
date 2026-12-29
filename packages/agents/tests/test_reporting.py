@@ -19,10 +19,11 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
 from agent_xt_agents.agent import build_agent
+from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.conversation import Conversation
-from agent_xt_agents.turns.reporting import Report, Reporter
+from agent_xt_agents.turns.reporting import Report, Reporter, checked
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import Workplace
 from agent_xt_common.descriptions.agent_types import AgentType
@@ -274,3 +275,10 @@ async def test_an_event_that_cannot_be_reported_stops_the_run(
         with pytest.raises(ServerConnectionError, match="the server is gone"):
             await _work(model, tmp_path, report)
     assert seqs == list(range(1, failing + 1))
+
+
+def test_a_verdict_on_a_command_fits_into_an_event() -> None:
+    verdict = Verdict("judge", "refuse", "a" * (MAX_TEXT + 1), 9, 4)
+    data = checked(" " + "i" * 300, verdict)
+    assert (data.stage, data.verdict, data.reason.cut) == ("judge", "refuse", True)
+    assert (data.input_tokens, data.output_tokens) == (9, 4)

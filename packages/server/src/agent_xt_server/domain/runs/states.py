@@ -9,6 +9,7 @@ from agent_xt_common.messaging.events import (
     AgentFinished,
     AgentWaits,
     BranchStored,
+    CommandChecked,
     Event,
     ModelResponded,
 )
@@ -30,7 +31,7 @@ def is_at_end(agent: Agent) -> bool:
 def agent_after(agent: Agent, event: Event) -> Agent:
     """Return an agent as an event of its newest turn leaves it."""
     match event:
-        case ModelResponded(data=data):
+        case ModelResponded(data=data) | CommandChecked(data=data):
             return replace(
                 agent,
                 input_tokens=agent.input_tokens + data.input_tokens,
@@ -44,11 +45,12 @@ def agent_after(agent: Agent, event: Event) -> Agent:
             return _turn_ended(agent, AgentState.FAILED)
         case AgentFinished(data=data):
             # The worker sums these from the stored steps. An answer whose
-            # event was lost with its worker is part of them.
+            # event was lost with its worker is part of them. What a judge of
+            # commands used is not, so the higher count is the better one.
             return replace(
                 _turn_ended(agent, AgentState.FINISHED),
-                input_tokens=data.input_tokens,
-                output_tokens=data.output_tokens,
+                input_tokens=max(agent.input_tokens, data.input_tokens),
+                output_tokens=max(agent.output_tokens, data.output_tokens),
             )
         case _:
             return agent

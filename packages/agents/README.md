@@ -47,14 +47,15 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 
 ## The code
 
-The modules lie in five folders.
+The modules lie in six folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
 | `tools` | what an agent can do, with one module for each group of tools | `shared` |
+| `commands` | the check of a shell command before it runs | `shared` |
 | `copies` | the working copies and the calls of Git | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other four, and `agent` |
+| `turns` | the work on a turn, from the task to the last event | the other five, and `agent` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test
@@ -71,6 +72,7 @@ The modules lie in five folders.
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/calls` | sends what the tools of `tree` ask of the server |
 | `tools/surroundings` | what the tools of an agent work on |
+| `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `copies/copies` | makes the working copies, stores the work in them and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/folders` | removes a folder with everything in it |

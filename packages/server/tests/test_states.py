@@ -19,6 +19,8 @@ from agent_xt_common.messaging.events import (
     AgentWaitsData,
     BranchStored,
     BranchStoredData,
+    CommandChecked,
+    CommandCheckedData,
     Event,
     ModelResponded,
     ModelRespondedData,
@@ -102,6 +104,22 @@ def test_a_stored_branch_stays_with_its_agent() -> None:
 def test_an_answer_of_the_model_adds_its_tokens() -> None:
     after = agent_after(AGENT, RESPONDED)
     assert after == replace(AGENT, input_tokens=15, output_tokens=3)
+
+
+def test_the_tokens_of_a_judge_stay_in_the_total() -> None:
+    judged = CommandCheckedData(
+        call_id="1",
+        stage="judge",
+        verdict="allow",
+        reason=TEXT,
+        input_tokens=50,
+        output_tokens=2,
+    )
+    after = agent_after(AGENT, CommandChecked(**FRAME, data=judged))
+    assert after == replace(AGENT, input_tokens=60, output_tokens=3)
+    # The worker sums the answers of the agent alone.
+    after = agent_after(after, FINISHED)
+    assert (after.input_tokens, after.output_tokens) == (60, 7)
 
 
 @pytest.mark.parametrize(

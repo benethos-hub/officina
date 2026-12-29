@@ -14,9 +14,11 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel
 from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
 
+from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.tools.calls import given_id
 from agent_xt_common.messaging.events import (
     AgentWaitsData,
+    CommandCheckedData,
     Event,
     EventFrame,
     ModelRespondedData,
@@ -94,6 +96,17 @@ def returned_later(call: ToolCallPart, result: CallResult) -> ToolReturnedData:
         tool=cut_name(call.tool_name),
         succeeded=result.outcome != "failed",
         result=cut_text(result.text),
+    )
+
+
+def checked(call_id: str, verdict: Verdict) -> CommandCheckedData:
+    return CommandCheckedData(
+        call_id=given_id(call_id),
+        stage=verdict.stage,
+        verdict=verdict.decision,
+        reason=cut_text(verdict.reason),
+        input_tokens=verdict.input_tokens,
+        output_tokens=verdict.output_tokens,
     )
 
 
