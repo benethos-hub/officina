@@ -1,8 +1,10 @@
 # The fifth slice
 
 Written 2026-12-29. This file is the design of the fifth slice of
-agent-xt: the console of a coordinator. It is a proposal. Nothing of
-it is built. It follows the fourth slice, which is described in
+agent-xt: the console of a coordinator. The slice is built.
+[Section 14](#14-what-the-build-and-a-real-run-showed) says where the
+build differs from this text. It follows the fourth slice, which is
+described in
 [FOURTH_SLICE.md](FOURTH_SLICE.md). [PROJECT_LEVEL.md](PROJECT_LEVEL.md)
 draws the picture that both belong to. [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
@@ -28,6 +30,7 @@ open.
 - [11. Choices of this design](#11-choices-of-this-design)
 - [12. What the trial found](#12-what-the-trial-found)
 - [13. Open points](#13-open-points)
+- [14. What the build and a real run showed](#14-what-the-build-and-a-real-run-showed)
 
 ## 1. What is decided
 
@@ -402,3 +405,66 @@ reported by the session that made it.
 3. Whether the three modes are the right ones.
 4. Whether one setting of a project covers all matters, or each
    matter has a mode of its own as this design proposes.
+
+## 14. What the build and a real run showed
+
+The slice was built on 2026-12-29. These points were settled while
+building or differ from the text above.
+
+1. Every transaction takes its locks in the order project, thread,
+   run, also one that only stores an event.
+2. The files of the coordinator are called notes. Its tools for
+   them list, read, write and remove a note.
+3. The table of answers that were given at once holds the request
+   too. The same call with another request is refused.
+4. The limit of threads side by side counts every work thread, also
+   one that a person opened. The console does not count.
+5. A text of a person lets a held console go on, also after a
+   failure. The text, a message to the coordinator at work and an
+   answer to its question set the count of notices back.
+6. The console cannot be closed, and a task there takes no type of
+   its own.
+7. When questions are in the mode `manual`, the tool that answers a
+   thread is refused.
+8. The server does not start without the type of the coordinator.
+   When the type is missing later, the notice is left out and an
+   error is logged.
+9. The buttons of the draft to confirm a result and to send it back
+   are not built. The coordinator asks a free question, and a person
+   writes the answer.
+10. The page says who has a question of a thread: the coordinator
+    reads it next, is at it, left it open or was not told, or a
+    person answers all.
+
+Found while building:
+
+- A worker does one turn at a time. With one worker two threads take
+  turns. As many workers as threads have to run for threads that
+  work side by side.
+- A text of a person waited behind a notice that was in the line
+  already. A step after the slice lets the text go first.
+
+One run against a real model was made on 2026-12-29. Its figures are
+reported by the session that built the slice. The coordinator used
+the strong model and every other agent the cheapest one.
+
+- The goal had two parts: a missing function and a short document.
+  The coordinator opened a thread for each. Both worked side by
+  side. The run took three and a half minutes and four runs of the
+  console.
+- In its third run the coordinator noticed that a word of the
+  document was not defined anywhere, and asked a person with three
+  options. After the answer it gave the thread a second task.
+- At the end it said that the two branches still have to be brought
+  together and that nobody ran the tests on the merged state.
+- The gateway counted 0.49 US dollars. The coordinator made 13
+  requests with 84,720 tokens in and 5,881 out, for 0.46 dollars.
+  That is about 11 cents for a run of the console and 93 of 100
+  parts of the cost. The other agents made 59 requests for 0.04
+  dollars.
+- What went wrong: the agents of a thread did not know the branch of
+  their thread. In a second run of a thread an engineer made a
+  branch under the name that the record gave for the first run. The
+  branch of the thread was right. A second commit with the same
+  content lay on another branch, and the answer named that one. A
+  step after the slice tells an agent the branch of its thread.

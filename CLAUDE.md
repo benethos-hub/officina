@@ -34,19 +34,25 @@ has projects. A thread is a line of runs that build on each other.
 A person writes to an agent that works. The web interface has a
 frame with pages for projects, threads, runs and what waits for a
 person. One run of it against a real model was made on 2026-12-29.
+
+The fifth slice is designed in
+[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) and built. Every project
+has a console. A coordinator works there with a strong model. It
+takes a goal, opens threads, hands them tasks, reads what comes
+back and asks a person. One run of it against a real model was
+made on 2026-12-29.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
-[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) proposes the next step, the
-console of a coordinator.
-[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) proposes the one after it,
-the files of a project and context from outside.
+[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) proposes the files of a
+project and context from outside. Of it the provisional search of
+the web is built.
 [docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) proposes the memory
 and the skills of a project.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
-work with Git and with a remote. All five are proposals. A draft of the
-web
-interface is in the folder `docs/ui-draft`. It is one page with
-made-up data.
+work with Git and with a remote. All four are proposals. A draft
+of the web interface is in the folder `docs/ui-draft`. It is one
+page with made-up data.
 
 ## Golden rules
 
@@ -140,8 +146,9 @@ of the user interface and the command line.
   `intake` at the top, `domain` in the middle, `data` at the bottom.
   `packages/server/tests/test_layers.py` holds the direction of the
   imports. A new module belongs to one of the folders. `data` has the
-  folders `storage` and `messaging`, `domain` the folders `projects`,
-  `runs`, `tree` and `turns`. The folder `shared` is no layer. Every
+  folders `storage` and `messaging`, `domain` the folders `console`,
+  `projects`, `runs`, `tree` and `turns`. The folder `shared` is no
+  layer. Every
   layer may import it, and it imports none.
 - The agents package has the folders `tools`, `turns`, `connection`,
   `copies`, `commands`, `web` and `shared`.
@@ -320,7 +327,7 @@ for docs/SECOND_SLICE.md and the second slice.
 docs/THIRD_SLICE.md beyond its first section is the design of the
 third slice. It is not a decision for the project either.
 docs/FOURTH_SLICE.md beyond its first section is the design of the
-fourth slice. It is not a decision for the project either.
-docs/PROJECT_LEVEL.md, docs/FIFTH_SLICE.md, docs/SIXTH_SLICE.md,
-docs/SEVENTH_SLICE.md and docs/EIGHTH_SLICE.md are proposals as a
-whole.
+fourth slice. It is not a decision for the project either. The
+same holds for docs/FIFTH_SLICE.md and the fifth slice.
+docs/PROJECT_LEVEL.md, docs/SIXTH_SLICE.md, docs/SEVENTH_SLICE.md
+and docs/EIGHTH_SLICE.md are proposals as a whole.

@@ -16,14 +16,20 @@ build on each other form a thread. Its runs work one after another, and
 each one knows what the ones before it did. A person can write to an agent
 while it works.
 
+Every project has a console. There a person gives a goal instead of single
+tasks. An agent with a stronger model, the coordinator, splits the goal,
+opens a thread for each part and checks what comes back. It asks the person
+when it is unsure. It changes no file itself.
+
 The project is at an early stage. What agents are and how they work
 together is set in description files, not in code. The aim is a system that
 runs whole IT projects, not only changes to code.
 
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
 [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),
-[docs/THIRD_SLICE.md](docs/THIRD_SLICE.md) and
-[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md) are the designs of the parts
+[docs/THIRD_SLICE.md](docs/THIRD_SLICE.md),
+[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md) and
+[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) are the designs of the parts
 built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
 which of them are decided.
 
