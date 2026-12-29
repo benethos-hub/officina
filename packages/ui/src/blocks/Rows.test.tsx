@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { More, Row, Rows, Tile, Tiles } from "./Rows";
+import { Entry, More, Row, Rows, Tile, Tiles } from "./Rows";
 
 afterEach(cleanup);
 
@@ -64,4 +64,46 @@ test("a tile is one link with the name, the state and what goes on", () => {
   expect(tile.parentElement?.className).toBe("tiles");
   expect(within(tile).getByRole("heading", { level: 3 }).textContent).toBe("parking");
   expect(tile.textContent).toBe("parkingneeds youFees of a car park.2 threads work");
+});
+
+test("an entry is a row with its tools and no link around it", () => {
+  const remove = vi.fn();
+  const { rerender } = render(
+    <Rows label="Files" plain>
+      <Entry
+        title="fees.csv"
+        about="saved by a person"
+        when="2.3 kB"
+        tools={
+          <button type="button" onClick={remove}>
+            Remove
+          </button>
+        }
+      />
+    </Rows>,
+  );
+  const [entry] = within(screen.getByRole("list", { name: "Files" })).getAllByRole(
+    "listitem",
+  );
+  expect(entry?.querySelector(".what")?.textContent).toBe("fees.csvsaved by a person");
+  expect(entry?.querySelector(".when")?.textContent).toBe("2.3 kB");
+  expect(entry?.querySelector("a")).toBeNull();
+  expect(entry?.querySelector(".below")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  expect(remove).toHaveBeenCalledTimes(1);
+
+  // What is open below it belongs to the same entry.
+  rerender(
+    <Rows label="Files" plain>
+      <Entry title="fees.csv">
+        <p>Remove it with all its versions?</p>
+      </Entry>
+    </Rows>,
+  );
+  const [open] = screen.getAllByRole("listitem");
+  expect(open?.querySelector(".below")?.textContent).toBe(
+    "Remove it with all its versions?",
+  );
+  expect(open?.querySelector(".when")).toBeNull();
+  expect(open?.querySelector(".entrytools")).toBeNull();
 });

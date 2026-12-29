@@ -2,10 +2,17 @@ import type { ReactNode } from "react";
 
 import "./link.css";
 
+interface Props {
+  href: string;
+  /** The browser saves what the link leads to and opens no page. */
+  download?: boolean;
+  children: ReactNode;
+}
+
 /** A link in a text or beside a title. It has the accent colour. */
-export function Link({ href, children }: { href: string; children: ReactNode }) {
+export function Link({ href, download = false, children }: Props) {
   return (
-    <a className="link" href={href}>
+    <a className="link" href={href} download={download}>
       {children}
     </a>
   );

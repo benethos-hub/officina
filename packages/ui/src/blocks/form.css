@@ -45,3 +45,25 @@
 .fields [role="alert"] {
   margin: 0;
 }
+
+/* The field for a file is drawn by the browser. Its button looks like ours. */
+.fields .filepick {
+  color: var(--soft);
+  font: inherit;
+  font-size: 13px;
+}
+
+.fields .filepick::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fields .filepick::file-selector-button:hover {
+  border-color: var(--accent);
+}

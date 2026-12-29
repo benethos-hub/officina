@@ -23,3 +23,17 @@ test("a link leads somewhere and can look like a button", () => {
   ]);
   expect(main?.className).toBe("btn main");
 });
+
+test("a link can save what it leads to", () => {
+  render(
+    <>
+      <Link href="/api/projects/p/files/fees.csv/content" download>
+        fees.csv
+      </Link>
+      <Link href="#/runs">All runs</Link>
+    </>,
+  );
+  const [saves, opens] = screen.getAllByRole("link");
+  expect(saves?.hasAttribute("download")).toBe(true);
+  expect(opens?.hasAttribute("download")).toBe(false);
+});

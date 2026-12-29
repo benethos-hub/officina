@@ -50,6 +50,40 @@ export function Row({ href, title, about, state, when }: RowProps) {
   );
 }
 
+interface EntryProps {
+  title: ReactNode;
+  /** A line below the title. */
+  about?: ReactNode;
+  /** A size or a time, before the tools. */
+  when?: ReactNode;
+  /** What can be done with it: small buttons and links. */
+  tools?: ReactNode;
+  /** What stands below the row while a person looks at it or is asked. */
+  children?: ReactNode;
+}
+
+/**
+ * One row that leads nowhere as a whole. What can be done with it stands at
+ * its end, and it has no arrow.
+ */
+export function Entry({ title, about, when, tools, children }: EntryProps) {
+  return (
+    <li className="entry">
+      <div className="entryline">
+        <span className="what">
+          {title}
+          {about !== undefined && <small className="about">{about}</small>}
+        </span>
+        {when !== undefined && <small className="when">{when}</small>}
+        {tools !== undefined && <span className="entrytools">{tools}</span>}
+      </div>
+      {children !== undefined && children !== null && children !== false && (
+        <div className="below">{children}</div>
+      )}
+    </li>
+  );
+}
+
 /** The last row of a list that shows a part of itself: it shows more. */
 export function More({ show, children }: { show: () => void; children: ReactNode }) {
   return (

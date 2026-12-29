@@ -121,6 +121,34 @@ export function Select({ label, hint, value, change, choices }: SelectProps) {
   );
 }
 
+interface FilePickProps {
+  label: string;
+  /** A line below the field that says what it is for. */
+  hint?: ReactNode;
+  /** Called with the file that a person picked, or with null when none is picked. */
+  pick: (file: File | null) => void;
+}
+
+/** A field that takes one file from the machine of a person. */
+export function FilePick({ label, hint, pick }: FilePickProps) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="file"
+        className="filepick"
+        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+        onChange={(changed) => {
+          pick(changed.target.files?.[0] ?? null);
+        }}
+      />
+      <Hint id={id} hint={hint} />
+    </>
+  );
+}
+
 interface CheckProps {
   label: string;
   checked: boolean;

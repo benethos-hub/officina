@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Area, Check, Form, Input, Select } from "./Form";
+import { Area, Check, FilePick, Form, Input, Select } from "./Form";
 
 afterEach(cleanup);
 
@@ -50,4 +50,23 @@ test("a form is sent with its button, and the page does not load anew", () => {
   const sent = fireEvent.submit(screen.getByRole("form"));
   expect(sent).toBe(false);
   expect(send).toHaveBeenCalledOnce();
+});
+
+test("a field for a file tells which file a person picked", () => {
+  const pick = vi.fn();
+  render(
+    <Form label="Add a file" send={vi.fn()}>
+      <FilePick label="File" hint="At most 20 MB." pick={pick} />
+    </Form>,
+  );
+  const field = screen.getByLabelText("File");
+  expect(field.getAttribute("type")).toBe("file");
+  expect(field.getAttribute("aria-describedby")).toBe(
+    screen.getByText("At most 20 MB.").id,
+  );
+  const file = new File(["a;b"], "my fees.csv", { type: "text/csv" });
+  fireEvent.change(field, { target: { files: [file] } });
+  expect(pick).toHaveBeenLastCalledWith(file);
+  fireEvent.change(field, { target: { files: [] } });
+  expect(pick).toHaveBeenLastCalledWith(null);
 });

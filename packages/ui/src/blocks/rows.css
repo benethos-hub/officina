@@ -152,3 +152,47 @@
     text-align: left;
   }
 }
+
+/* A row that leads nowhere as a whole. What can be done with it stands at its end. */
+.entryline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 9px 16px;
+}
+
+.entryline .what {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entryline small {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.entryline .about {
+  display: block;
+}
+
+.entrytools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* What is open below a row belongs to it, so no line parts them. */
+.entry .below {
+  padding: 0 16px 12px;
+}
+
+.entry .below > :first-child {
+  margin-top: 0;
+}
+
+.entry .below > :last-child {
+  margin-bottom: 0;
+}
