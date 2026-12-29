@@ -363,8 +363,8 @@ The format names three stages, and this design follows them.
 - A parent is a model. It can drop a finding that was right, or
   leave a point that mattered. Both stay in the archive. Nobody
   looks there unless something leads to it.
-- An archive grows with every agent below. This design sets no
-  limit for it and removes nothing from it.
+- An archive grows with every agent below. It needs a limit and a
+  time at which it is cleared. This design names neither yet.
 - The check for the form of a secret works by patterns. It misses a
   secret that has another form.
 - The search is by words. It misses an entry that says the same in
@@ -433,3 +433,6 @@ differently.
    search covers the archives or the short versions alone.
 9. Which types read how far. An engineer that works with a remote
    reaches outside too, and it needs what the project knows.
+10. When an archive is cleared and which limit it has. One way is
+    by age after its thread was closed. Another is to remove first
+    what no entry refers to.
