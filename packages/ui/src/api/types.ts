@@ -10,12 +10,13 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 /**
  * A project. The page can be newer than the server. A server that
- * knows no archive leaves the time of the archive out, and one that
- * keeps every file itself leaves out where the files lie.
+ * knows no archive leaves the time of the archive out. One that keeps
+ * every file itself leaves out where the files lie, and one that knows
+ * no folders leaves them out.
  */
 export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
-type Later = "archived_at" | "files_at";
+type Later = "archived_at" | "files_at" | "folders";
 /** One version of a file of a project. */
 export type ProjectFile = Schemas["ProjectFile"];
 /** Where the files of a project lie. */

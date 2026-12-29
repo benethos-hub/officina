@@ -66,6 +66,7 @@ test("the settings are a tab of the project, with a card for each matter", async
     "Instructions",
     "Coordinator and threads",
     "Repository",
+    "Folders",
     "Files",
     "Archive",
   ]);
@@ -342,4 +343,57 @@ test("the place of the files is not offered before the files are known", async (
   // The path of the files gives nothing here, as on a server of an earlier version.
   expect(card("Files").getByText("loading")).toBeTruthy();
   expect(card("Files").queryByRole("button", { name: "Change" })).toBeNull();
+});
+
+test("the folders that the agents read are shown and changed", async () => {
+  giveProject({ folders: ["plans"] });
+  await open();
+  const names = within(card("Folders").getByRole("list", { name: "Folders of the project" }));
+  expect(names.getAllByRole("listitem").map((one) => one.textContent)).toEqual(["plans"]);
+  expect(card("Folders").getByText(/papers that the agents of the project read/)).toBeTruthy();
+  await press("Change", card("Folders"));
+  fill("Folders that the agents read", "plans\n\n Contracts_2026 \n");
+  await press("Keep the folders");
+  expect(server.sent).toEqual([
+    { method: "PATCH", path: PATH, body: { folders: ["plans", "Contracts_2026"] } },
+  ]);
+  expect(page().queryByLabelText("Folders that the agents read")).toBeNull();
+});
+
+test("a project without folders says so, and all of them can be taken away", async () => {
+  giveProject({ folders: [] });
+  await open();
+  expect(card("Folders").getByText(/^None\./)).toBeTruthy();
+  giveProject({ folders: ["plans"] });
+  await tell({ what: "project", project_id: "parking" });
+  await press("Change", card("Folders"));
+  fill("Folders that the agents read", "");
+  await press("Keep the folders");
+  expect(server.sent).toEqual([{ method: "PATCH", path: PATH, body: { folders: [] } }]);
+});
+
+test("a name of a folder that the server refuses is not sent", async () => {
+  giveProject({ folders: [] });
+  await open();
+  await press("Change", card("Folders"));
+  fill("Folders that the agents read", "plans\ntemp");
+  expect(card("Folders").getByRole("alert").textContent).toMatch(/part of a workplace/);
+  const keep = card("Folders").getByRole("button", { name: "Keep the folders" });
+  expect(keep).toHaveProperty("disabled", true);
+  fireEvent.submit(page().getByRole("form", { name: "Change the folders" }));
+  await settle();
+  expect(server.sent).toEqual([]);
+  fill("Folders that the agents read", "plans\nplans");
+  expect(card("Folders").getByRole("alert").textContent).toBe("A name stands there twice.");
+  await press("Cancel", card("Folders"));
+  expect(card("Folders").getByText(/^None\./)).toBeTruthy();
+});
+
+test("a server that knows no folders gets no card for them", async () => {
+  const older = aProject("parking");
+  delete older.folders;
+  server.gives.set(PATH, older);
+  await open();
+  expect(page().queryByRole("region", { name: "Folders" })).toBeNull();
+  expect(page().getByRole("region", { name: "Files" })).toBeTruthy();
 });

@@ -9,6 +9,7 @@ import { changeProject, MAX_INSTRUCTIONS, useProject } from "../live/projects";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { FilesCard } from "./FilesCard";
+import { FoldersCard } from "./FoldersCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
@@ -28,6 +29,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <Instructions key={project.instructions} project={project} />
           <CoordinatorCard project={project} />
           <RepositoryCard project={project} />
+          <FoldersCard project={project} />
           <FilesCard project={project} />
           <ArchiveCard project={project} />
         </Section>

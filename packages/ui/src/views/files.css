@@ -61,3 +61,13 @@
   color: var(--faint);
   font-size: 12.5px;
 }
+
+/* The folders that a project names, in their card */
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
