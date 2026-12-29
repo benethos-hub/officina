@@ -159,7 +159,9 @@ def test_the_gateway_knows_the_price_of_every_model() -> None:
         settings = model["litellm_params"]
         if settings["model"] not in known_to_the_image:
             assert settings["input_cost_per_token"] > 0, model["model_name"]
-            assert settings["output_cost_per_token"] > 0, model["model_name"]
+            # An embedding model has no output to pay for.
+            if model.get("model_info", {}).get("mode") != "embedding":
+                assert settings["output_cost_per_token"] > 0, model["model_name"]
 
 
 def test_a_worker_knows_the_real_names_of_the_models() -> None:

@@ -30,6 +30,73 @@ model_list:
       cache_creation_input_token_cost: 0.000005
       cache_creation_input_token_cost_above_1hr: 0.000008
       cache_read_input_token_cost: 0.0000002
+  # Models at Hetzner. Its service speaks the protocol of OpenAI, hence the
+  # prefix. The prices are those of Hetzner in euros per token. LiteLLM adds
+  # them to the count as if they were US dollars. They were taken over on
+  # 2026-12-29 and not read at the page of the provider.
+  - model_name: glm
+    litellm_params:
+      model: openai/zai-org/GLM-5.3
+      api_base: https://inference.hetzner.com/v1
+      api_key: os.environ/HETZNER_API_KEY
+      # A setting that this service does not know is left out, not refused.
+      drop_params: true
+      input_cost_per_token: 0.00000063
+      output_cost_per_token: 0.00000252
+      cache_read_input_token_cost: 0.000000158
+    model_info:
+      mode: chat
+      max_input_tokens: 1048576
+  - model_name: glm-flash
+    litellm_params:
+      model: openai/zai-org/GLM-5.3-Flash
+      api_base: https://inference.hetzner.com/v1
+      api_key: os.environ/HETZNER_API_KEY
+      # A setting that this service does not know is left out, not refused.
+      drop_params: true
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0.0000004
+      cache_read_input_token_cost: 0.000000025
+    model_info:
+      mode: chat
+      max_input_tokens: 1048576
+  - model_name: bienenelfe
+    litellm_params:
+      model: openai/Aleph-Alpha/Bienenelfe-1
+      api_base: https://inference.hetzner.com/v1
+      api_key: os.environ/HETZNER_API_KEY
+      # A setting that this service does not know is left out, not refused.
+      drop_params: true
+      input_cost_per_token: 0.00000007
+      output_cost_per_token: 0.00000028
+      cache_read_input_token_cost: 0.000000018
+    model_info:
+      mode: chat
+      max_input_tokens: 262144
+  - model_name: qwen
+    litellm_params:
+      model: openai/Qwen/Qwen4-35B-A3B
+      api_base: https://inference.hetzner.com/v1
+      api_key: os.environ/HETZNER_API_KEY
+      # A setting that this service does not know is left out, not refused.
+      drop_params: true
+      input_cost_per_token: 0.000000055
+      output_cost_per_token: 0.00000033
+      cache_read_input_token_cost: 0.00000001
+    model_info:
+      mode: chat
+      max_input_tokens: 1048576
+  # An embedding model at the same service. It has no output to pay for.
+  - model_name: bge-m3
+    litellm_params:
+      model: openai/BAAI/bge-m3
+      api_base: https://inference.hetzner.com/v1
+      api_key: os.environ/HETZNER_API_KEY
+      input_cost_per_token: 0.00000001
+      output_cost_per_token: 0
+    model_info:
+      mode: embedding
+      max_input_tokens: 8192
 
 litellm_settings:
   # The limit for all requests together, in US dollars.

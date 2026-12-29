@@ -12,6 +12,10 @@ fi
 # The folder is closed to other users. The keys and the passwords are readable
 # inside, because the users of the containers have other numbers.
 chmod 700 secrets
+# The key of the second provider is optional. Compose needs the file.
+if [ ! -e secrets/hetzner_api_key ]; then
+    : > secrets/hetzner_api_key
+fi
 for name in master client; do
     if [ ! -s "secrets/${name}_key" ]; then
         echo "sk-$(openssl rand -hex 24)" > "secrets/${name}_key"

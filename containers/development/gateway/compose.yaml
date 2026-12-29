@@ -26,6 +26,7 @@ services:
       CHECKPOINT_DISABLE: "1"
     secrets:
       - anthropic_api_key
+      - hetzner_api_key
       - master_key
       - client_key
       - database_password
@@ -74,6 +75,8 @@ volumes:
 secrets:
   anthropic_api_key:
     file: ./secrets/anthropic_api_key
+  hetzner_api_key:
+    file: ./secrets/hetzner_api_key
   master_key:
     file: ./secrets/master_key
   client_key:

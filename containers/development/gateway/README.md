@@ -2,13 +2,31 @@
 
 [LiteLLM](https://docs.litellm.ai) between a worker of agent-xt and the
 Claude API. A worker is the process that runs an agent. The gateway listens
-on the loopback address, port 44000, without TLS. It offers three models:
+on the loopback address, port 44000, without TLS. It offers three models of
+Anthropic:
 
 | Name | Model |
 |---|---|
 | `haiku` | `claude-haiku-5-5`, the cheaper one, which the examples use |
 | `sonnet` | `claude-sonnet-5-6` |
 | `opus` | `claude-opus-5-6`, which the coordinator of a project uses. A request costs many times more than one to `haiku`. |
+
+With a key of a second provider it offers five more. They run at the
+inference service of Hetzner, which speaks the protocol of OpenAI. No type
+of agent of the examples names one of them.
+
+| Name | Model |
+|---|---|
+| `glm` | `zai-org/GLM-5.3` |
+| `glm-flash` | `zai-org/GLM-5.3-Flash` |
+| `bienenelfe` | `Aleph-Alpha/Bienenelfe-1` |
+| `qwen` | `Qwen/Qwen4-35B-A3B` |
+| `bge-m3` | `BAAI/bge-m3`, an embedding model |
+
+The key of that service is optional. Enter it in
+`secrets/hetzner_api_key`, one line, the key alone, and call `setup.sh`
+again. Without it `setup.sh` leaves the file empty, and these models refuse
+a request. The gateway was not started without the key.
 
 Docker with Compose, `openssl` and a key of the Claude API are required.
 Enter the key in `containers/development/gateway/secrets/anthropic_api_key`,
@@ -64,6 +82,10 @@ as `max_budget`. After a change of it, call `setup.sh` again.
   `config.yaml`, taken from the [prices of
   Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) on
   2026-12-29. A model without a price would not be counted.
+- The prices of the models at Hetzner stand in `config.yaml` too. They are
+  prices in euros, and LiteLLM adds them to the count as if they were US
+  dollars. They were taken over on 2026-12-29 and not read at the page of the
+  provider.
 - The check happens before a request, and the cost is known after it. The
   last request, and others that run at the same moment, can go past the limit.
 - The count is kept in the database of the gateway and survives a restart.
@@ -187,7 +209,10 @@ was not measured.
 - The database holds the tokens and the cost of each request. The texts of
   the requests and the answers are not in it.
 - LiteLLM reads the key of the Claude API from its environment.
-  `start.sh` puts it there inside the container.
+  `start.sh` puts it there inside the container. The same holds for the key
+  of the second provider.
+- What an agent reads goes to the provider of its model. With a model at
+  Hetzner that is Hetzner and not Anthropic.
 
 Stop the gateway and keep the keys and the count:
 
