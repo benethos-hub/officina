@@ -242,7 +242,5 @@ async def test_a_restless_console_is_held_until_a_person_writes(
     assert (await yard.threads())["console"]["held_by"] is None
     console = await yard.runs("console")
     assert [one["entered_by"] for one in console[-3:]] == ["server", "person", "server"]
-    # The notice that waited comes before the text of the person.
-    answers = [one["answer"] for one in console[-3:]]
-    assert answers == ["Once more.", "I leave it.", "I leave it."]
-    assert len(await yard.runs("rates")) == 12
+    assert [one["answer"] for one in console[-2:]] == ["I leave it."] * 2
+    assert len(await yard.runs("rates")) == 11

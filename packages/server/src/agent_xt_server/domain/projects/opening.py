@@ -20,7 +20,7 @@ from agent_xt_server.domain.runs.first_agents import (
     first_agent,
     first_type,
 )
-from agent_xt_server.domain.runs.line import begin_waiting
+from agent_xt_server.domain.runs.line import begin_waiting, place_for_text
 from agent_xt_server.shared.records import NewRun, NewThread, Thread
 
 # The most characters of a short form that is made from a title.
@@ -86,6 +86,7 @@ async def enter_run(
 ) -> tuple[UUID, tuple[UUID, ...]]:
     """Enter a run at the end of the line of a locked thread.
 
+    In a console it goes before the notices that wait.
     Return its id and the runs that begin now. It is one of them when it need not
     wait. Raise ``ThreadClosedError`` when the thread is closed, ``ConsoleError``
     when a type is named for a run of the console, and what ``first_type`` and
@@ -98,13 +99,17 @@ async def enter_run(
         raise ThreadClosedError(str(thread.id))
     if task.go_on:
         await data.threads.release(thread.id)
+    if thread.kind == ThreadKind.CONSOLE:
+        place = await place_for_text(data, thread.id)
+    else:
+        place = len(await data.runs.of_thread(thread.id)) + 1
     run = NewRun(
         id=run_id,
         task=task.text,
         state=RunState.WAITING,
         entered_by=task.by,
         thread_id=thread.id,
-        place=len(await data.runs.of_thread(thread.id)) + 1,
+        place=place,
     )
     await add_run(data, run, root)
     return run_id, await begin_waiting(data, thread.project_id)

@@ -100,6 +100,9 @@ The worker writes the mode into the instructions of the coordinator. The server 
 holds one part of it: with `manual` no question reaches the coordinator, and an answer
 of it is refused. The modes do not cover a command that waits for a verdict.
 
+The texts of a person and the notices of the server share the line of the console. A
+text goes before the notices that wait there. It does not break off a run that works.
+
 The coordinator does not wait for a thread. When a thread comes to rest, the server
 enters a notice into the line of the console, and that becomes a run of the coordinator.
 A thread rests when its line is empty or held. The question of a first agent becomes a

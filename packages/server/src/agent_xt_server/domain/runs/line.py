@@ -69,20 +69,45 @@ async def begin_waiting(
     consoles = {id for id, one in threads.items() if one.kind == ThreadKind.CONSOLE}
     room = project.threads_at_work - len(busy - consoles)
     begun = []
-    for run in sorted(unfinished, key=lambda one: one.thread_id != before_others):
+    firsts = _first_of_each_line(unfinished)
+    for run in sorted(firsts, key=lambda one: one.thread_id != before_others):
         if run.thread_id is None or run.thread_id in busy:
             continue
         thread = threads[run.thread_id]
         if thread.held or (thread.id not in consoles and room <= 0):
             continue
-        # The runs behind it wait for it, whether it begins or not.
-        busy.add(thread.id)
         if run.entered_by == Author.SERVER and not await _may_begin(data, thread, run):
             continue
         room -= thread.id not in consoles
         await _begin(data, run.id)
         begun.append(run.id)
     return tuple(begun)
+
+
+def _first_of_each_line(unfinished: list[Run]) -> list[Run]:
+    """Return the first run that waits in each thread, in the order of the list."""
+    firsts: dict[UUID | None, Run] = {}
+    for run in sorted(unfinished, key=lambda one: one.place or 0):
+        if run.state == RunState.WAITING:
+            firsts.setdefault(run.thread_id, run)
+    return [one for one in unfinished if firsts.get(one.thread_id) == one]
+
+
+async def place_for_text(data: Transaction, console: UUID) -> int:
+    """Make room in the line of a console for a text of a person. Return its place.
+
+    It goes before the notices that wait. They move to the end, so that the record of
+    their run holds the text.
+    """
+    line = await data.runs.of_thread(console)
+    end = len(line) + 1
+    for index, notices in enumerate(line):
+        if notices.state == RunState.WAITING and notices.entered_by == Author.SERVER:
+            await data.runs.set_place(notices.id, end)
+            for place, behind in enumerate(line[index + 1 :], start=index + 1):
+                await data.runs.set_place(behind.id, place)
+            return end - 1
+    return end
 
 
 async def _may_begin(data: Transaction, thread: Thread, run: Run) -> bool:

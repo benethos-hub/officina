@@ -204,6 +204,36 @@ async def _use_up(yard: Yard) -> None:
         await yard.coordinate()
 
 
+async def test_a_text_of_a_person_goes_before_the_notices_that_wait(
+    yard: Yard, threads: Threads, work: Work
+) -> None:
+    await yard.do()
+    (working,) = await yard.told()
+    await yard.do()
+    for text in ("Stop it.", "And tell me why."):
+        await threads.enter(yard.console, text)
+    # A notice that comes now joins those that wait.
+    await yard.do()
+    line = await yard.told()
+    assert [one.task for one in line[1:3]] == ["Stop it.", "And tell me why."]
+    assert [one.place for one in line] == [1, 2, 3, 4]
+    assert [len(one.notices) for one in line] == [1, 0, 0, 2]
+    # The run that works goes on.
+    assert line[0].id == working.id
+    assert await yard.states() == [OPENED, WAITING, WAITING, WAITING]
+    for began in range(1, 4):
+        await yard.coordinate()
+        states = [FINISHED] * began + [OPENED] + [WAITING] * (3 - began)
+        assert await yard.states() == states
+    # The coordinator knows the texts when it reads the notices.
+    (told,) = [one for one in await yard.told() if one.state == OPENED]
+    family = await work(told.id)
+    briefing = await family.begin(family.root)
+    assert briefing.record is not None
+    assert "Stop it." in briefing.record
+    assert "And tell me why." in briefing.record
+
+
 async def test_a_console_is_held_after_too_many_notices(
     yard: Yard, threads: Threads
 ) -> None:
@@ -229,7 +259,10 @@ async def test_a_text_of_a_person_sets_the_count_back(
     await _use_up(yard)
     await yard.do()
     await threads.enter(yard.console, "Go on.")
-    assert (await yard.states())[-2:] == [OPENED, WAITING]
+    *_, text, notices = await yard.told()
+    assert (text.task, text.state, notices.state) == ("Go on.", OPENED, WAITING)
+    assert (await threads.one(yard.console)).notice_runs == 0
+    await yard.coordinate()
     assert (await threads.one(yard.console)).notice_runs == 1
     # So does one that reaches the coordinator while it works, and an answer.
     (at_work,) = [one for one in await yard.told() if one.state == OPENED]

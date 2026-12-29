@@ -70,6 +70,12 @@ class RunTable:
             update(runs).where(runs.c.id == run_id).values(state=state)
         )
 
+    async def set_place(self, run_id: UUID, place: int) -> None:
+        """Move a run in its line. No other run of the thread may have the place."""
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(place=place)
+        )
+
     async def set_start(self, run_id: UUID, branch: str | None, commit: str) -> None:
         await self._connection.execute(
             update(runs)
