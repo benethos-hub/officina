@@ -15,7 +15,7 @@ from uuid import UUID
 from pydantic import Field, TypeAdapter
 
 from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import Count, Number
+from agent_xt_common.events import Count, Number, WentOn
 from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.texts import BoundedText, GivenId
 from agent_xt_common.tree import CallResults
@@ -69,7 +69,7 @@ class Briefing(Message):
     outcome: Literal["begun"] = "begun"
     turn: Number
     # Why the agent goes on. A first turn has no reason.
-    went_on: Literal["worker_lost", "results"] | None
+    went_on: WentOn | None
     type: AgentType
     task: Annotated[BoundedText, Field(min_length=1)]
     # The numbers of the last stored step and event of the agent.
@@ -94,6 +94,18 @@ class NothingToDo(Message):
     """The task needs no turn any more. The worker drops it."""
 
     outcome: Literal["nothing"] = "nothing"
+
+
+class GiveTurnBack(Message):
+    """A worker that is stopped ends its turn, so that another goes on.
+
+    The answer is that the turn is over, also when it was so before.
+    """
+
+    agent_id: UUID
+    # The id of the request that began the turn. The worker can be stopped
+    # before it knows the number.
+    begun_by: UUID
 
 
 class AddStep(Message):
@@ -124,10 +136,12 @@ class StepsPage(Message):
 
 _BY_OUTCOME = Field(discriminator="outcome")
 BeginTurnAnswer = Annotated[Briefing | NothingToDo | Refused, _BY_OUTCOME]
+GiveTurnBackAnswer = Annotated[TurnOver | Refused, _BY_OUTCOME]
 AddStepAnswer = Annotated[StepStored | TurnOver | Refused, _BY_OUTCOME]
 ReadStepsAnswer = Annotated[StepsPage | Refused, _BY_OUTCOME]
 
 # What reads the answers to each request.
 BEGIN_TURN_ANSWER: TypeAdapter[BeginTurnAnswer] = TypeAdapter(BeginTurnAnswer)
+GIVE_TURN_BACK_ANSWER: TypeAdapter[GiveTurnBackAnswer] = TypeAdapter(GiveTurnBackAnswer)
 ADD_STEP_ANSWER: TypeAdapter[AddStepAnswer] = TypeAdapter(AddStepAnswer)
 READ_STEPS_ANSWER: TypeAdapter[ReadStepsAnswer] = TypeAdapter(ReadStepsAnswer)

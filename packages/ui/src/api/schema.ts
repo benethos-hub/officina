@@ -385,14 +385,14 @@ export interface components {
         };
         /**
          * AgentWentOnData
-         * @description Why a later turn began: a worker was lost, or results arrived.
+         * @description Why a later turn began.
          */
         AgentWentOnData: {
             /**
              * Reason
              * @enum {string}
              */
-            reason: "worker_lost" | "results";
+            reason: "worker_lost" | "worker_stopped" | "results";
         };
         /**
          * Answer

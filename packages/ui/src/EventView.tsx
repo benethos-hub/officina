@@ -16,6 +16,8 @@ interface Props {
 
 const WENT_ON = {
   worker_lost: "Another worker takes over after the last stored step.",
+  worker_stopped:
+    "Its worker was stopped. Another one goes on after the last stored step.",
   results: "The results it waited for have arrived.",
 };
 

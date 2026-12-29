@@ -159,6 +159,11 @@ const each: [string, Event, string[]][] = [
     ["goes on", "Another worker"],
   ],
   [
+    "agent_went_on after a stop",
+    { ...frame(1), kind: "agent_went_on", data: { reason: "worker_stopped" } },
+    ["goes on", "Its worker was stopped."],
+  ],
+  [
     "agent_waits",
     {
       ...frame(1),

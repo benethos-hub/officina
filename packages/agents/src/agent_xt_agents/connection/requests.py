@@ -36,10 +36,12 @@ from agent_xt_common.tree import (
 from agent_xt_common.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
+    GIVE_TURN_BACK_ANSWER,
     READ_STEPS_ANSWER,
     AddStep,
     BeginTurn,
     Briefing,
+    GiveTurnBack,
     NothingToDo,
     ReadSteps,
     StepsPage,
@@ -68,6 +70,11 @@ class Requests:
     async def begin_turn(self, request: BeginTurn) -> Briefing | NothingToDo:
         subject = subjects.begin_turn(self._prefix)
         return _accepted(await self._ask(subject, request, BEGIN_TURN_ANSWER))
+
+    async def give_turn_back(self, request: GiveTurnBack) -> None:
+        """End a turn before its end. It is over then in any case."""
+        subject = subjects.give_turn_back(self._prefix)
+        _accepted(await self._ask(subject, request, GIVE_TURN_BACK_ANSWER))
 
     async def add_step(self, request: AddStep) -> None:
         """Store a step, or raise ``TurnOverError``."""

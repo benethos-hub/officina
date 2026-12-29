@@ -37,6 +37,7 @@ from agent_xt_common.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    GiveTurnBack,
     NothingToDo,
     ReadSteps,
     Step,
@@ -98,6 +99,7 @@ REFUSED = Refused(reason="Not at the moment.")
     [
         TASK,
         BeginTurn(id=uuid4(), task=TASK),
+        GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
         AddStep(agent_id=uuid4(), turn=1, step=STEP),
         ReadSteps(agent_id=uuid4(), after=0),
         SPAWN,

@@ -7,7 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 from agent_xt_common.agent_types import AgentType
-from agent_xt_common.events import Event
+from agent_xt_common.events import Event, WentOn
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_common.workflows import Workflow
 
@@ -44,6 +44,8 @@ class Agent(NewAgent):
     turn_request: UUID | None
     # How many turns in a row began and never ended.
     lost_turns: int
+    # Why the newest turn began or, between two turns, why the next one will.
+    went_on: WentOn | None
     input_tokens: int
     output_tokens: int
     # What it asks the level above, until the answer is there.

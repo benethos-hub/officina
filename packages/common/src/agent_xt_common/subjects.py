@@ -63,6 +63,11 @@ def begin_turn(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.turns.begin"
 
 
+def give_turn_back(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request to end a turn before its end."""
+    return f"{_token(prefix)}.server.turns.give_back"
+
+
 def add_step(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request to store a step."""
     return f"{_token(prefix)}.server.steps.add"

@@ -14,6 +14,7 @@ from agent_xt_common.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    GiveTurnBack,
     NothingToDo,
     ReadSteps,
     Step,
@@ -104,6 +105,67 @@ async def test_three_lost_turns_fail_the_agent(
     assert isinstance(last, AgentFailed)
     assert (last.turn, last.seq, last.data.error) == (3, 4, "WorkerLost")
     assert await turns.add_step(_add(task.agent_id, 3, 1)) == TurnOver()
+
+
+def _give_back(begin: BeginTurn) -> GiveTurnBack:
+    return GiveTurnBack(agent_id=begin.task.agent_id, begun_by=begin.id)
+
+
+async def test_turns_that_were_given_back_do_not_count_as_lost(
+    start: Start, turns: Turns, stored_runs: StoredRuns
+) -> None:
+    task = await start()
+    for turn in range(1, 6):
+        request = _begin(task)
+        briefing = await turns.begin(request)
+        assert isinstance(briefing, Briefing)
+        assert briefing.turn == turn
+        assert briefing.went_on == (None if turn == 1 else "worker_stopped")
+        assert await turns.give_back(_give_back(request)) == TurnOver()
+        # The worker has let go of it.
+        assert await turns.add_step(_add(task.agent_id, turn, 1)) == TurnOver()
+        (agent,) = await stored_runs.agents(task.run_id)
+        assert (agent.state, agent.turn_open) == (AgentState.READY, False)
+    assert (await stored_runs.run(task.run_id)).state == RunState.RUNNING
+
+
+async def test_a_turn_that_was_given_back_leaves_the_lost_ones_counted(
+    start: Start, turns: Turns
+) -> None:
+    task = await start()
+    await turns.begin(_begin(task))
+    await turns.begin(_begin(task))
+    third = _begin(task)
+    await turns.begin(third)
+    await turns.give_back(_give_back(third))
+    fourth = await turns.begin(_begin(task))
+    assert isinstance(fourth, Briefing)
+    assert fourth.went_on == "worker_stopped"
+    # The fourth turn is the third one that was lost.
+    assert await turns.begin(_begin(task)) == NothingToDo()
+
+
+async def test_only_the_open_turn_of_the_same_worker_is_given_back(
+    start: Start,
+    turns: Turns,
+    events: Events,
+    stored_runs: StoredRuns,
+    make_event: MakeEvent,
+) -> None:
+    task = await start()
+    old, new = _begin(task), _begin(task)
+    await turns.begin(old)
+    await turns.begin(new)
+    assert await turns.give_back(_give_back(old)) == TurnOver()
+    unknown = GiveTurnBack(agent_id=uuid4(), begun_by=new.id)
+    assert await turns.give_back(unknown) == TurnOver()
+    (agent,) = await stored_runs.agents(task.run_id)
+    assert (agent.state, agent.turn_open) == (AgentState.WORKING, True)
+
+    await events.take(make_event(task.run_id, 1, "agent_finished", turn=2))
+    await turns.give_back(_give_back(new))
+    (agent,) = await stored_runs.agents(task.run_id)
+    assert agent.state == AgentState.FINISHED
 
 
 @pytest.mark.parametrize("end", ["agent_finished", "agent_failed"])

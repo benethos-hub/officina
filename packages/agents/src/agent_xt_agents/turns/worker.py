@@ -21,6 +21,7 @@ from agent_xt_common.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    GiveTurnBack,
     NothingToDo,
     ReadSteps,
     Step,
@@ -31,6 +32,8 @@ from agent_xt_common.turns import (
 _FIRST_INTERVAL = 3.0
 # How long to wait after a failure before the next task is asked for.
 _AFTER_FAILURE = 1.0
+# How long a worker that is stopped waits for the server to end its turn.
+_GIVE_BACK_WITHIN = 3.0
 
 _log = logging.getLogger(__name__)
 
@@ -69,7 +72,8 @@ class Worker:
                 await self._work_or_give_back(taken, stop)
 
     async def _work_or_give_back(self, taken: TakenTask, stop: asyncio.Event) -> None:
-        working = asyncio.create_task(self._work(taken))
+        begin = BeginTurn(id=uuid4(), task=taken.task)
+        working = asyncio.create_task(self._work(taken, begin))
         stopping = asyncio.create_task(stop.wait())
         try:
             await asyncio.wait({working, stopping}, return_when="FIRST_COMPLETED")
@@ -79,18 +83,32 @@ class Worker:
             await asyncio.wait({working})
             if not working.cancelled():
                 return  # It ended at the last moment.
-            with suppress(ServerConnectionError):
-                await taken.give_back()
-            _log.info("Agent %s goes to another worker.", taken.task.agent_id)
+            await self._give_back(taken, begin)
         finally:
             stopping.cancel()
             working.cancel()
 
-    async def _work(self, taken: TakenTask) -> None:
+    async def _give_back(self, taken: TakenTask, begin: BeginTurn) -> None:
+        """Give the turn back and then the task.
+
+        The other way round the next worker could begin before the turn is over.
+        """
+        agent_id = taken.task.agent_id
+        try:
+            async with asyncio.timeout(_GIVE_BACK_WITHIN):
+                await self._connection.give_turn_back(
+                    GiveTurnBack(agent_id=agent_id, begun_by=begin.id)
+                )
+        except (ServerConnectionError, TimeoutError):
+            _log.warning("The turn of agent %s counts as lost.", agent_id)
+        with suppress(ServerConnectionError):
+            await taken.give_back()
+        _log.info("Agent %s goes to another worker.", agent_id)
+
+    async def _work(self, taken: TakenTask, begin: BeginTurn) -> None:
         agent_id = taken.task.agent_id
         try:
             async with _in_progress(taken, _FIRST_INTERVAL):
-                begin = BeginTurn(id=uuid4(), task=taken.task)
                 briefing = await self._connection.begin_turn(begin)
             if isinstance(briefing, NothingToDo):
                 _log.info("Agent %s needs no turn any more.", agent_id)

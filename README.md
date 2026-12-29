@@ -29,8 +29,8 @@ the rest and says which of them are decided.
   One worker is enough for a whole run. More of them let agents work at the
   same time.
 - When a worker dies, another one goes on after the last stored step. After
-  three lost turns in a row the agent fails. A turn that a worker gave back
-  because it was stopped counts as lost too.
+  three lost turns in a row the agent fails. A worker that is stopped with
+  Ctrl+C gives its turn back, and that turn does not count as lost.
 - An agent that cannot go on asks the one that spawned it. The question of
   the first agent goes to a person and stands in the web interface.
 - The types of agents and the workflows are text files in the folder

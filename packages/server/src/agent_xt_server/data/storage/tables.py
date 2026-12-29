@@ -55,6 +55,8 @@ agents = Table(
     Column("turn_request", Uuid),
     # How many turns in a row began and never ended.
     Column("lost_turns", BigInteger, nullable=False),
+    # Why the newest turn began or, between two turns, why the next one will.
+    Column("went_on", Text),
     Column("input_tokens", BigInteger, nullable=False),
     Column("output_tokens", BigInteger, nullable=False),
     # What it asks the level above, until the answer is there.

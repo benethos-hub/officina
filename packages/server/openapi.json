@@ -864,6 +864,7 @@
             "type": "string",
             "enum": [
               "worker_lost",
+              "worker_stopped",
               "results"
             ],
             "title": "Reason"
@@ -875,7 +876,7 @@
           "reason"
         ],
         "title": "AgentWentOnData",
-        "description": "Why a later turn began: a worker was lost, or results arrived."
+        "description": "Why a later turn began."
       },
       "Answer": {
         "properties": {

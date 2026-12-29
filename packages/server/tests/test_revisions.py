@@ -130,3 +130,39 @@ def test_a_stored_type_loses_a_field_that_is_gone(
     with engine.connect() as connection:
         stored = connection.scalar(text("SELECT type FROM agents"))
     assert AgentType.model_validate_json(json.dumps(stored)).name == "reader"
+
+
+@pytest.mark.parametrize(
+    ("turn", "turn_open", "lost_turns", "reason"),
+    [
+        (0, False, 0, None),
+        (1, True, 0, None),
+        (1, False, 0, "results"),
+        (2, True, 0, "results"),
+        (2, True, 1, "worker_lost"),
+    ],
+)
+def test_an_agent_from_before_keeps_why_it_goes_on(
+    turn: int,
+    turn_open: bool,
+    lost_turns: int,
+    reason: str | None,
+    engine: Engine,
+    empty_postgres_url: str,
+) -> None:
+    upgrade(empty_postgres_url, "0008")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state) VALUES"
+                " (gen_random_uuid(), 'a task', 'running') RETURNING id)"
+                " INSERT INTO agents (id, run_id, type, task, state, turn,"
+                " turn_open, lost_turns, input_tokens, output_tokens)"
+                " SELECT id, id, '{}', 'a task', 'ready', :turn, :turn_open,"
+                " :lost_turns, 0, 0 FROM run"
+            ),
+            {"turn": turn, "turn_open": turn_open, "lost_turns": lost_turns},
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        assert connection.scalar(text("SELECT went_on FROM agents")) == reason

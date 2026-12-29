@@ -36,7 +36,7 @@ def agent_after(agent: Agent, event: Event) -> Agent:
                 output_tokens=agent.output_tokens + data.output_tokens,
             )
         case AgentWaits():
-            return _turn_ended(agent, AgentState.WAITING)
+            return replace(_turn_ended(agent, AgentState.WAITING), went_on="results")
         case AgentFailed():
             return _turn_ended(agent, AgentState.FAILED)
         case AgentFinished(data=data):
@@ -54,6 +54,17 @@ def agent_after(agent: Agent, event: Event) -> Agent:
 def stopped(agent: Agent) -> Agent:
     """Return an agent as it is once it was stopped."""
     return _turn_ended(agent, AgentState.STOPPED)
+
+
+def given_back(agent: Agent) -> Agent:
+    """Return an agent as it is once a stopped worker gave its turn back.
+
+    The turn was not lost, and it brought no end either. So the number of the
+    lost turns in a row stays.
+    """
+    return replace(
+        agent, state=AgentState.READY, turn_open=False, went_on="worker_stopped"
+    )
 
 
 def _turn_ended(agent: Agent, state: AgentState) -> Agent:

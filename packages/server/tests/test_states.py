@@ -47,6 +47,7 @@ AGENT = Agent(
     turn_open=True,
     turn_request=uuid4(),
     lost_turns=2,
+    went_on="worker_lost",
     input_tokens=10,
     output_tokens=1,
     question=None,

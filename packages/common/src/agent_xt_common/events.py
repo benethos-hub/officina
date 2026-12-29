@@ -61,10 +61,15 @@ class AgentStartedData(_Part):
     task: Text
 
 
-class AgentWentOnData(_Part):
-    """Why a later turn began: a worker was lost, or results arrived."""
+# Why a later turn began. A worker that was stopped gave its turn back, and one
+# that was lost did not.
+WentOn = Literal["worker_lost", "worker_stopped", "results"]
 
-    reason: Literal["worker_lost", "results"]
+
+class AgentWentOnData(_Part):
+    """Why a later turn began."""
+
+    reason: WentOn
 
 
 class WaitingCall(_Part):

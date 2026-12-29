@@ -16,6 +16,7 @@ from agent_xt_common.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    GiveTurnBack,
     NothingToDo,
     ReadSteps,
     StepsPage,
@@ -27,6 +28,7 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import (
     MAX_LOST_TURNS,
+    given_back,
     is_at_end,
     set_state_of_run,
 )
@@ -84,10 +86,13 @@ class Turns:
                 return NothingToDo()
             if agent.turn_open and agent.turn_request == request.id:
                 return await self._briefing(data, agent)
-            # A turn that is still open belongs to a worker that is gone.
-            lost = agent.lost_turns + 1 if agent.turn_open else 0
+            if agent.turn_open:
+                # It belongs to a worker that is gone.
+                agent = replace(
+                    agent, lost_turns=agent.lost_turns + 1, went_on="worker_lost"
+                )
             answer: Briefing | NothingToDo
-            if lost >= MAX_LOST_TURNS:
+            if agent.lost_turns >= MAX_LOST_TURNS:
                 effect = await _fail(data, run, agent)
                 answer = NothingToDo()
             else:
@@ -97,7 +102,6 @@ class Turns:
                     turn=agent.turn + 1,
                     turn_open=True,
                     turn_request=request.id,
-                    lost_turns=lost,
                 )
                 await data.agents.change(agent)
                 run_changed = await set_state_of_run(data, run, agent)
@@ -107,6 +111,25 @@ class Turns:
             self._tasks.wake()
         await self._live.tell(run.id, run_changed=effect.run_changed)
         return answer
+
+    async def give_back(self, request: GiveTurnBack) -> TurnOver:
+        """End the turn of a worker that is stopped. It does not count as lost.
+
+        The task stays, and its next turn goes on after the last stored step.
+        """
+        async with self._database.transaction() as data:
+            run_id = await data.agents.run_of(request.agent_id)
+            if run_id is None:
+                return TurnOver()
+            await data.runs.lock(run_id)
+            agent = await data.agents.lock(request.agent_id)
+            if agent is None or not agent.turn_open:
+                return TurnOver()
+            if agent.turn_request != request.begun_by:
+                return TurnOver()
+            await data.agents.change(given_back(agent))
+        await self._live.tell(run_id, run_changed=False)
+        return TurnOver()
 
     async def add_step(self, request: AddStep) -> StepStored | TurnOver | Refused:
         """Store the next step of the newest turn of an agent.
@@ -135,13 +158,10 @@ class Turns:
         return StepsPage(steps=tuple(steps))
 
     async def _briefing(self, data: Transaction, agent: Agent) -> Briefing:
-        went_on = None
-        if agent.turn > 1:
-            went_on = "worker_lost" if agent.lost_turns else "results"
         return Briefing.model_validate(
             {
                 "turn": agent.turn,
-                "went_on": went_on,
+                "went_on": agent.went_on,
                 "type": agent.type,
                 "task": agent.task,
                 "last_step": await data.steps.last_number(agent.id),

@@ -13,7 +13,7 @@ from agent_xt_common import subjects
 from agent_xt_common.events import ContractError
 from agent_xt_common.messages import Refused, from_bytes, to_bytes
 from agent_xt_common.tree import SendMessage, SpawnAgent
-from agent_xt_common.turns import AddStep, BeginTurn, ReadSteps
+from agent_xt_common.turns import AddStep, BeginTurn, GiveTurnBack, ReadSteps
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
 from agent_xt_server.domain.turns.turns import Turns
@@ -29,6 +29,9 @@ async def answer_requests(
 ) -> None:
     """Answer each request of a worker until the connection closes."""
     await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
+    await _answer_each(
+        client, subjects.give_turn_back(prefix), GiveTurnBack, turns.give_back
+    )
     await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
     await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
     await _answer_each(client, subjects.spawn_agent(prefix), SpawnAgent, tree.spawn)

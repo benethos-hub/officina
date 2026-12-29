@@ -172,7 +172,12 @@ top layer.
   and the id of the call, and gives the first answer again.
 - A new turn can find a finished answer as the last step. The worker
   then reports the end and asks no model.
-- A worker that is stopped by a signal gives its task back at once.
+- A worker that is stopped by a signal gives its turn back to the
+  server and then its task to the stream. Another worker takes the
+  task up at once. A turn that was given back is not lost. It does not
+  count toward the three and does not begin their count anew. When
+  the server does not answer within three seconds, the turn counts as
+  lost.
 - A request of a worker that fails inside the server gets no answer.
   The worker asks again for a limited time and then lets the task
   go. An answer that refuses is for a request that is wrong.
@@ -323,6 +328,7 @@ Subjects, each behind the prefix of the system:
 | `events.<run>.<agent>` | worker | the events, as in the first slice |
 | `tasks.<pool>` | server | a task, kept by a stream that works as a queue |
 | `server.turns.begin` | worker | the request to begin a turn |
+| `server.turns.give_back` | worker | the request to end a turn whose worker is stopped |
 | `server.steps.add` | worker | one step |
 | `server.steps.read` | worker | the request for a page of steps |
 | `server.agents.spawn` | worker | the request to spawn a child |
@@ -376,8 +382,6 @@ New in the HTTP API:
 - The server does not check that a lead follows its workflow.
 - A child gives its parent a result that is cut to the limit of a text
   of an event.
-- A turn that a stopped worker gave back counts as lost. Three stops
-  in a row during the turns of one agent fail it.
 
 ## 12. Choices of this design
 

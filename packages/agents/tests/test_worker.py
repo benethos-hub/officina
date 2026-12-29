@@ -139,9 +139,60 @@ async def test_a_worker_that_is_told_to_stop_gives_its_task_back(
         process.communicate()
     assert process.returncode == 0, log
     assert "goes to another worker" in log
+    assert "counts as lost" not in log
     assert "Traceback" not in log
     async with run_worker(_reads_and_answers, folder):
         await _wait_for(api, run_id, "agent_finished", 1)
+    events = await _events(api, run_id)
+    (went_on,) = [one for one in events if one["kind"] == "agent_went_on"]
+    assert went_on["data"]["reason"] == "worker_stopped"
+
+
+async def _thinks_for_ever(_: list[ModelMessage], __: AgentInfo) -> ModelResponse:
+    await asyncio.sleep(600)
+    raise AssertionError
+
+
+async def test_three_clean_stops_in_a_row_do_not_fail_the_agent(
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+) -> None:
+    run_id = await _start(api)
+    for turn in (1, 2, 3):
+        # The end of the block tells the worker to stop.
+        async with run_worker(_thinks_for_ever, folder):
+            await _wait_for(api, run_id, "model_requested", turn)
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    events = await _events(api, run_id)
+    reasons = [
+        one["data"]["reason"] for one in events if one["kind"] == "agent_went_on"
+    ]
+    assert reasons == ["worker_stopped"] * 3
+
+
+async def test_a_worker_stops_soon_while_the_server_is_away(
+    whole_server: Any,
+    run_worker: RunWorker,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr("agent_xt_agents.turns.worker._GIVE_BACK_WITHIN", 0.2)
+    api = whole_server.api
+    run_id = await _start(api)
+    async with asyncio.timeout(10), run_worker(_thinks_for_ever, folder):
+        await _wait_for(api, run_id, "model_requested", 1)
+        await whole_server.stop()
+    assert "counts as lost" in caplog.text
+    await whole_server.start()
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    reasons = [
+        one["data"]["reason"]
+        for one in await _events(api, run_id)
+        if one["kind"] == "agent_went_on"
+    ]
+    assert reasons == ["worker_lost"]
 
 
 async def test_a_run_goes_on_when_the_server_restarts(

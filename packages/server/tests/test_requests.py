@@ -81,6 +81,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     "subject",
     [
         subjects.begin_turn,
+        subjects.give_turn_back,
         subjects.add_step,
         subjects.read_steps,
         subjects.spawn_agent,
