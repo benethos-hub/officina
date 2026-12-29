@@ -61,6 +61,10 @@ Settled for this design on 2026-12-29, for now:
 
 - An agent gets a workplace of its own. A copy of a repository is
   one part of it. A place for work in between is another.
+- The part with the copy is named after the working copy, not
+  after the repository.
+- A workplace has a part for what an agent wants to keep in mind
+  over a long run.
 
 ## 2. Where the system stands
 
@@ -156,12 +160,13 @@ work is done belongs to the agent and not to a repository.
 
 | Part | What lies there |
 |---|---|
-| `repository` | The copy of the repository, when the project has one and the type of the agent works in a copy. What lies here becomes the branch. |
-| `scratch` | Work in between: preparations, notes, what a program wrote, files that were fetched from the project. Nothing of it becomes part of a branch. |
+| `working-copy` | The copy of the repository, when the project has one and the type of the agent works in a copy. What lies here becomes the branch. |
+| `temp` | Work in between: preparations, what a program wrote, files that were fetched from the project. Nothing of it becomes part of a branch. |
+| `memory` | Notes that the agent writes for itself, to keep them in mind over a long run. Nothing of it becomes part of a branch. |
 | `skills` | The files of the skills that the agent loaded. The seventh slice fills it. |
 
 - A container sees the workplace as its one folder from outside. A
-  command begins in `repository`, or in `scratch` when there is no
+  command begins in `working-copy`, or in `temp` when there is no
   repository.
 - The folder for temporary files of the container stays as it is.
   It is for what a program puts there by itself.
@@ -174,8 +179,8 @@ work is done belongs to the agent and not to a repository.
 - Today the type of an agent says where its agent works: in no
   working copy, in one of its own or in that of its parent. The
   setting keeps its three values and now speaks of the workplace.
-- A workplace of its own holds `repository` when the project has a
-  repository. In a project without one it holds `scratch` alone.
+- A workplace of its own holds `working-copy` when the project has
+  a repository. In a project without one that part is missing.
 - An agent that works at the place of its parent shares the whole
   workplace, the part for work in between included. So a reviewer
   sees what the engineer prepared.
@@ -194,6 +199,23 @@ work is done belongs to the agent and not to a repository.
 - An agent with a workplace is told of its parts with its task:
   where the repository lies, where work in between belongs, and
   that the repository alone becomes the branch.
+
+### The part for memory and a long run
+
+- An agent writes notes for itself into the part `memory`, with
+  the tools for files: what it found out, what it decided and what
+  is still to do.
+- The context of an agent that works for long has to be shortened
+  at some point. How that is done is an open question of the
+  project. This part is the place that it can build on. Before the
+  context is shortened, what matters is written here. After it,
+  the agent gets the list of these files with the first line of
+  each and reads what it needs.
+- This slice builds the part and tells the agent of it. It
+  shortens no context.
+- The part belongs to one agent and ends with it. It is not the
+  memory of the project, and it is not the points that an agent
+  hands up in the seventh slice.
 
 ### How long it lasts
 
@@ -393,7 +415,8 @@ differently.
 3. A file keeps its earlier versions.
 4. A person removes files. An agent does not.
 5. A workplace has fixed parts with fixed names, and the copy of a
-   repository is one of them.
+   repository is one of them. The part for work in between is
+   named `temp`.
 6. A folder is read in place and is not copied. No command sees it.
 7. An agent reads the links that its project names, and no other
    address.
@@ -422,6 +445,6 @@ differently.
 4. Whether the limit of 20 megabytes for a file holds.
 5. Whether the name of a folder and the place where it lies are to
    be parted, as for a repository.
-6. Whether an agent that works at the place of its parent gets a
-   part of its own for work in between.
+6. Whether an agent that works at the place of its parent gets
+   parts of its own for work in between and for memory.
 7. Whether work in between is to reach the next run of a thread.

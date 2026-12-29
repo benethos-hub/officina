@@ -406,6 +406,10 @@ attacks.
   repository. An agent without a repository needs it as well. An
   agent gets a workplace, and a copy of a repository is one part of
   it. The design of the sixth slice holds this.
+- **Idea, 2026-12-29.** A workplace has a part for memory: notes
+  that an agent keeps for itself over a long run. When its context
+  is shortened by itself, what matters is written there first, and
+  the agent reads it again afterwards.
 - **Idea.** A step loads the packages of a project before the agent
   gives its first command. It runs with a network. The commands
   of the agent run without one after it.
