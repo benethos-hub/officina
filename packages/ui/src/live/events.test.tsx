@@ -133,6 +133,8 @@ function agent(id: string, state: Agent["state"] = "ready"): Agent {
     output_tokens: 34,
     question: null,
     commands: [],
+    working_copy: null,
+    branch: null,
     created_at: "2026-01-02T03:04:05Z",
   };
 }
@@ -197,10 +199,13 @@ const each: [string, Event, string[]][] = [
       ...frame(1),
       kind: "agent_waits",
       data: {
-        calls: [{ call_id: "a", tool: "spawn_agent", waits_for: "result" }],
+        calls: [
+          { call_id: "a", tool: "spawn_agent", waits_for: "result" },
+          { call_id: "b", tool: "run_command", waits_for: "verdict" },
+        ],
       },
     },
-    ["waits", "spawn_agent"],
+    ["waits", "For the results of spawn_agent"],
   ],
   [
     "command_checked",
@@ -225,6 +230,11 @@ const each: [string, Event, string[]][] = [
       data: { branch: "work-1", commit: "0a".repeat(20), origin: null },
     },
     ["work-1", "0a".repeat(20)],
+  ],
+  [
+    "copy_kept",
+    { ...frame(1), kind: "copy_kept", data: { folder: text("copies/one") } },
+    ["could not be closed", "copies/one"],
   ],
   ["model_requested", requested(1), ["Request 1", "Waiting for the answer."]],
   [
@@ -302,6 +312,26 @@ test("a result is shown with its call and nothing waits any more", () => {
   expect(shown()).toHaveLength(2);
   expect(shown()[1]).toContain("three words");
   expect(document.body.textContent).not.toContain("Waiting");
+});
+
+test("the check of a command is shown with its call", () => {
+  const check: Event = {
+    ...frame(3),
+    kind: "command_checked",
+    data: {
+      call_id: "a",
+      stage: "rules",
+      verdict: "allow",
+      reason: text("A rule allows it: ls .*"),
+      input_tokens: 0,
+      output_tokens: 0,
+    },
+  };
+  show(requested(1), called(2, "a"), check, returned(4, "a", "three words"));
+  expect(shown()).toHaveLength(2);
+  expect(shown()[1]).toContain("The rules allowed the command.A rule allows it: ls .*");
+  expect(shown()[1]).toContain("three words");
+  expect(shown()[1]).not.toContain("Tokens");
 });
 
 test("a lost connection is joined again after the last position", () => {

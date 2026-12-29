@@ -153,6 +153,7 @@ async def test_a_person_decides_through_the_api(
     assert agent["commands"] == [
         {"step": 2, "call_id": "a", "command": "make", "reason": "Who knows?"}
     ]
+    assert (agent["working_copy"], agent["branch"]) == ("own", None)
     body = {"step": 2, "call_id": "a", "verdict": "allow"}
     assert (await api.post(url(uuid4()), json=body)).status_code == 404
     other = {"Origin": "https://other.example"}

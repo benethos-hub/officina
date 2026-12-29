@@ -127,6 +127,13 @@ class BranchStoredData(_Part):
     origin: UUID | None
 
 
+class CopyKeptData(_Part):
+    """Where the working copy of an agent stays that could not be closed."""
+
+    # On the machine of the worker.
+    folder: Text
+
+
 class AgentFinishedData(_Part):
     result: Text
     requests: Count
@@ -192,6 +199,11 @@ class BranchStored(EventFrame):
     data: BranchStoredData
 
 
+class CopyKept(EventFrame):
+    kind: Literal["copy_kept"] = "copy_kept"
+    data: CopyKeptData
+
+
 class AgentWaits(EventFrame):
     kind: Literal["agent_waits"] = "agent_waits"
     data: AgentWaitsData
@@ -216,6 +228,7 @@ Event = Annotated[
     | ToolReturned
     | CommandChecked
     | BranchStored
+    | CopyKept
     | AgentWaits
     | AgentFinished
     | AgentFailed,

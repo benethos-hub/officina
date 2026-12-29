@@ -177,12 +177,19 @@ class Copies:
         except ContainerError as error:
             raise CopyError(str(error)) from None
 
-    def give_up(self, copy: WorkingCopy) -> None:
-        """Leave a copy that cannot be closed in its folder and let it go."""
+    def give_up(self, copy: WorkingCopy) -> Path | None:
+        """Leave a copy that cannot be closed and let it go.
+
+        Return the folder in which it stays, if there is one.
+        """
         if self._containers is not None:
             with suppress(ContainerError):
                 self._containers.remove(_container_of(copy.owner))
         self.let_go(copy)
+        folder = self._of(copy.owner)
+        names = (folder.name, f"{folder.name}.closing", f"{folder.name}.removed")
+        places = [folder.with_name(name) for name in names]
+        return next((one for one in places if one.is_dir()), None)
 
     def let_go(self, copy: WorkingCopy) -> None:
         """Forget a copy. Its folder stays, and it holds back no other one."""

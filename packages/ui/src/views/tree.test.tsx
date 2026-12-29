@@ -18,6 +18,8 @@ function agent(id: string, parent: string | null, changes: Partial<Agent> = {}):
     output_tokens: 34,
     question: null,
     commands: [],
+    working_copy: null,
+    branch: null,
     created_at: "2026-01-02T03:04:05Z",
     ...changes,
   };
@@ -180,6 +182,66 @@ test("the question of another agent is not for a person", () => {
     agent("b", "a", { state: "waiting", question: "Which one?" }),
   );
   expect(screen.queryByLabelText("Answer")).toBeNull();
+});
+
+const COMMAND = {
+  step: 2,
+  call_id: "call",
+  command: "rm -r build\necho \u202edone",
+  reason: "It removes a folder.",
+};
+
+test("a person allows or refuses a command of any agent", async () => {
+  const waits = agent("b", "a", { state: "waiting", commands: [COMMAND] });
+  change(agent("a", null, { state: "waiting" }), waits);
+  expect(screen.getAllByRole("listitem")[1]?.textContent).toContain(
+    "waits for a verdict on a command",
+  );
+  const shown = within(screen.getByRole("region", { name: "A command of 2 reader" }));
+  // A character that turns the order of others around is written out.
+  expect(shown.getByText(/rm -r build/).textContent).toBe(
+    "rm -r build\necho \\u{202e}done",
+  );
+  shown.getByText("It removes a folder.");
+  fireEvent.click(button("Refuse"));
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(
+    "/api/agents/b/verdict",
+    expect.objectContaining({
+      method: "POST",
+      body: '{"step":2,"call_id":"call","verdict":"refuse"}',
+    }),
+  );
+  expect(button("Allow").disabled).toBe(true);
+  await reply(409);
+  expect(screen.getByRole("alert").textContent).toContain("could not be sent");
+  fireEvent.click(button("Allow"));
+  expect(fetch).toHaveBeenLastCalledWith(
+    "/api/agents/b/verdict",
+    expect.objectContaining({
+      body: '{"step":2,"call_id":"call","verdict":"allow"}',
+    }),
+  );
+  await reply(204);
+  change({ ...waits, state: "ready", commands: [] });
+  expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+});
+
+test("a person decides on each of several commands", () => {
+  const second = { ...COMMAND, call_id: "other", command: "make" };
+  change(agent("a", null, { state: "waiting", commands: [COMMAND, second] }));
+  expect(screen.getAllByRole("button", { name: "Allow" })).toHaveLength(2);
+});
+
+test("the tree shows the working copy of an agent and its branch", () => {
+  change(
+    agent("a", null, { working_copy: "own", branch: "work-1" }),
+    agent("b", "a", { working_copy: "shared" }),
+  );
+  const [root, shared] = screen.getAllByRole("listitem");
+  expect(root?.textContent).toContain(
+    "in a working copy of its own, stored in the branch work-1",
+  );
+  expect(shared?.textContent).toContain("in the working copy of an agent above");
 });
 
 test("a run is stopped, and one at its end has no button for it", async () => {

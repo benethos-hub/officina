@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Event, Text } from "../api/types";
-import type { ToolReturned } from "../live/events";
+import type { CommandChecked, ToolReturned } from "../live/events";
 import { Time } from "./Time";
 
 interface Props {
@@ -10,6 +10,8 @@ interface Props {
   agent?: string | undefined;
   /** The result of a tool call, when it is there. */
   result?: ToolReturned | undefined;
+  /** What the check said about the command of a tool call. */
+  check?: CommandChecked | undefined;
   /** Its agent did nothing since, so what this event began is still going on. */
   last: boolean;
 }
@@ -34,8 +36,8 @@ const VERDICT = {
 };
 
 /** Shows one event of a run. */
-export function EventView({ event, agent, result, last }: Props) {
-  const { title, body } = describe(event, result, last);
+export function EventView({ event, agent, result, check, last }: Props) {
+  const { title, body } = describe(event, result, check, last);
   return (
     <li className={`event ${event.kind}`}>
       <header>
@@ -50,6 +52,7 @@ export function EventView({ event, agent, result, last }: Props) {
 function describe(
   event: Event,
   result: ToolReturned | undefined,
+  check: CommandChecked | undefined,
   last: boolean,
 ): { title: string; body: ReactNode } {
   switch (event.kind) {
@@ -90,6 +93,7 @@ function describe(
         body: (
           <>
             <Block text={event.data.arguments} />
+            {check !== undefined && <Check event={check} />}
             {result !== undefined && <Result event={result} />}
             {result === undefined && last && (
               <p className="waiting">Waiting for the result.</p>
@@ -105,7 +109,17 @@ function describe(
     case "command_checked":
       return {
         title: `${STAGE[event.data.stage]} ${VERDICT[event.data.verdict]}`,
-        body: <Block text={event.data.reason} />,
+        body: <Reason event={event} />,
+      };
+    case "copy_kept":
+      return {
+        title: "The working copy could not be closed",
+        body: (
+          <>
+            <p>The work stays in this folder on the machine of the worker:</p>
+            <Block text={event.data.folder} />
+          </>
+        ),
       };
     case "branch_stored":
       return {
@@ -116,10 +130,15 @@ function describe(
       return {
         title: "The agent waits",
         body: (
-          <p>
-            For the results of{" "}
-            {event.data.calls.map((call) => call.tool).join(", ")}
-          </p>
+          <>
+            {(["result", "verdict"] as const).map((wanted) => {
+              const calls = event.data.calls.filter((call) => call.waits_for === wanted);
+              const tools = calls.map((call) => call.tool).join(", ");
+              if (tools === "") return null;
+              const what = wanted === "result" ? "results of" : "verdict of a person on";
+              return <p key={wanted}>{`For the ${what} ${tools}`}</p>;
+            })}
+          </>
         ),
       };
     case "agent_finished":
@@ -139,6 +158,24 @@ function describe(
         body: <Block text={event.data.message} />,
       };
   }
+}
+
+function Check({ event }: { event: CommandChecked }) {
+  return (
+    <div className="check">
+      <p>{`${STAGE[event.data.stage]} ${VERDICT[event.data.verdict]}.`}</p>
+      <Reason event={event} />
+    </div>
+  );
+}
+
+function Reason({ event }: { event: CommandChecked }) {
+  return (
+    <>
+      {event.data.reason.text !== "" && <Block text={event.data.reason} />}
+      {event.data.stage === "judge" && <Tokens data={event.data} />}
+    </>
+  );
 }
 
 function Result({ event }: { event: ToolReturned }) {

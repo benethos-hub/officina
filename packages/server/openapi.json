@@ -434,6 +434,32 @@
             "type": "array",
             "title": "Commands"
           },
+          "working_copy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "own",
+                  "shared"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Copy"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -453,6 +479,8 @@
           "output_tokens",
           "question",
           "commands",
+          "working_copy",
+          "branch",
           "created_at"
         ],
         "title": "Agent"
@@ -1183,6 +1211,90 @@
         "title": "CommandCheckedData",
         "description": "What a stage of the check said about a command."
       },
+      "CopyKept": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 3,
+            "title": "Contract",
+            "default": 3
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "copy_kept",
+            "title": "Kind",
+            "default": "copy_kept"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CopyKeptData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "CopyKept"
+      },
+      "CopyKeptData": {
+        "properties": {
+          "folder": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "title": "CopyKeptData",
+        "description": "Where the working copy of an agent stays that could not be closed."
+      },
       "Event": {
         "oneOf": [
           {
@@ -1210,6 +1322,9 @@
             "$ref": "#/components/schemas/BranchStored"
           },
           {
+            "$ref": "#/components/schemas/CopyKept"
+          },
+          {
             "$ref": "#/components/schemas/AgentWaits"
           },
           {
@@ -1231,6 +1346,7 @@
             "agent_went_on": "#/components/schemas/AgentWentOn",
             "branch_stored": "#/components/schemas/BranchStored",
             "command_checked": "#/components/schemas/CommandChecked",
+            "copy_kept": "#/components/schemas/CopyKept",
             "model_requested": "#/components/schemas/ModelRequested",
             "model_responded": "#/components/schemas/ModelResponded",
             "tool_called": "#/components/schemas/ToolCalled",

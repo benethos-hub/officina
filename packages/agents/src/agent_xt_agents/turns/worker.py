@@ -28,7 +28,6 @@ from agent_xt_common.messaging.turns import (
     BeginTurn,
     Briefing,
     CloseCopy,
-    CopyClosed,
     GiveTurnBack,
     NothingToDo,
     ReadSteps,
@@ -147,10 +146,8 @@ class Worker:
         owner = task.working_copy.owner
         try:
             async with _in_progress(taken, _FIRST_INTERVAL):
-                branch = await close_copy(self._copies, task, taken.attempt)
-                await self._connection.copy_closed(
-                    CopyClosed(task=task.id, owner=owner, branch=branch)
-                )
+                closed = await close_copy(self._copies, task, taken.attempt)
+                await self._connection.copy_closed(closed)
             await taken.confirm()
             _log.info("The copy of agent %s is closed.", owner)
         except (CopyError, ServerConnectionError) as error:

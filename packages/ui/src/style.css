@@ -75,12 +75,17 @@ td.task {
   font-weight: bold;
 }
 
+.copy {
+  color: var(--quiet);
+}
+
 .question {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
 }
 
 .question h3,
+.question p,
 .question pre {
   margin: 0;
 }

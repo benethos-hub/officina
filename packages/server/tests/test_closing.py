@@ -7,9 +7,10 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messaging.events import BranchStoredData
+from agent_xt_common.messaging.events import BranchStoredData, CopyKeptData
 from agent_xt_common.messaging.tree import Accepted
 from agent_xt_common.messaging.turns import CloseCopy, CopyClosed, Task, WorkingCopy
+from agent_xt_common.texts import cut_text
 from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -72,7 +73,9 @@ async def test_a_branch_that_comes_later_is_stored_with_its_agent(
 ) -> None:
     await runs.stop(family.run_id)
     await _new(tasks, to_close)
-    closed = CopyClosed(task=to_close[0].id, owner=family.root, branch=BRANCH)
+    closed = CopyClosed(
+        task=to_close[0].id, owner=family.root, branch=BRANCH, kept=None
+    )
     # The worker was lost before it could confirm the task, so it comes twice.
     for _ in range(2):
         await closing.closed(closed)
@@ -81,6 +84,24 @@ async def test_a_branch_that_comes_later_is_stored_with_its_agent(
     events = await stored_runs.events(family.run_id, 0, 100)
     assert [(one.event.kind, one.event.seq) for one in events] == [("branch_stored", 1)]
     assert await _new(tasks, to_close) == []
+
+
+async def test_a_copy_that_stays_in_its_folder_shows_in_the_events(
+    family: Any,
+    runs: Runs,
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    closing: Closing,
+    stored_runs: StoredRuns,
+) -> None:
+    await runs.stop(family.run_id)
+    await _new(tasks, to_close)
+    kept = CopyKeptData(folder=cut_text("copies/one"))
+    closed = CopyClosed(task=to_close[0].id, owner=family.root, branch=None, kept=kept)
+    for _ in range(2):
+        await closing.closed(closed)
+    (stored,) = await stored_runs.events(family.run_id, 0, 100)
+    assert (stored.event.kind, stored.event.data) == ("copy_kept", kept)
 
 
 async def test_a_copy_is_closed_after_those_that_were_made_from_it(
@@ -98,9 +119,13 @@ async def test_a_copy_is_closed_after_those_that_were_made_from_it(
     await runs.stop(family.run_id)
     assert set(await _new(tasks, to_close)) == {first, second}
     by_owner = {one.working_copy.owner: one.id for one in to_close}
-    await closing.closed(CopyClosed(task=by_owner[first], owner=first, branch=None))
+    await closing.closed(
+        CopyClosed(task=by_owner[first], owner=first, branch=None, kept=None)
+    )
     assert await _new(tasks, to_close) == []
-    await closing.closed(CopyClosed(task=by_owner[second], owner=second, branch=None))
+    await closing.closed(
+        CopyClosed(task=by_owner[second], owner=second, branch=None, kept=None)
+    )
     assert await _new(tasks, to_close) == [family.root]
 
 
@@ -114,6 +139,8 @@ async def test_a_word_on_a_copy_that_nobody_asked_for_changes_nothing(
     before = await family.agents()
     turn = published[-1].id
     for task, owner in ((uuid4(), family.root), (turn, family.root), (turn, uuid4())):
-        await closing.closed(CopyClosed(task=task, owner=owner, branch=BRANCH))
+        await closing.closed(
+            CopyClosed(task=task, owner=owner, branch=BRANCH, kept=None)
+        )
     assert await family.agents() == before
     assert await _new(tasks, to_close) == []

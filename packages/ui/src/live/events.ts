@@ -7,6 +7,7 @@ import type { Agent, AgentChanged, Event } from "../api/types";
 import { connect } from "./live";
 
 export type ToolReturned = Extract<Event, { kind: "tool_returned" }>;
+export type CommandChecked = Extract<Event, { kind: "command_checked" }>;
 
 /** Add events by their position. A known position is ignored. */
 export function mergeEvents(known: Event[], incoming: Event[]): Event[] {
@@ -29,10 +30,22 @@ export function mergeEvents(known: Event[], incoming: Event[]): Event[] {
  * with its id that has none.
  */
 export function pairResults(events: Event[]): Map<number, ToolReturned> {
+  return pairWithCalls(events, (event) => event.kind === "tool_returned");
+}
+
+/** Find what the check said about the command of a call, in the same way. */
+export function pairChecks(events: Event[]): Map<number, CommandChecked> {
+  return pairWithCalls(events, (event) => event.kind === "command_checked");
+}
+
+function pairWithCalls<Kind extends ToolReturned | CommandChecked>(
+  events: Event[],
+  isWanted: (event: Event) => event is Kind,
+): Map<number, Kind> {
   const waiting = new Map<string, number[]>();
-  const results = new Map<number, ToolReturned>();
+  const results = new Map<number, Kind>();
   for (const event of events) {
-    if (event.kind !== "tool_called" && event.kind !== "tool_returned") continue;
+    if (event.kind !== "tool_called" && !isWanted(event)) continue;
     const key = JSON.stringify([event.agent_id, event.turn, event.data.call_id]);
     if (event.kind === "tool_called") {
       waiting.set(key, [...(waiting.get(key) ?? []), event.position]);

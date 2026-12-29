@@ -20,7 +20,7 @@ from agent_xt_common.messages import (
     from_bytes,
     to_bytes,
 )
-from agent_xt_common.messaging.events import BranchStoredData
+from agent_xt_common.messaging.events import BranchStoredData, CopyKeptData
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
@@ -57,6 +57,7 @@ from agent_xt_common.messaging.turns import (
     WorkflowChoice,
     WorkingCopy,
 )
+from agent_xt_common.texts import cut_text
 
 COPY = WorkingCopy(owner=uuid4(), origin=uuid4())
 TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=COPY)
@@ -123,11 +124,17 @@ REFUSED = Refused(reason="Not at the moment.")
         Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), working_copy=None),
         BeginTurn(id=uuid4(), task=TASK),
         GiveTurnBack(agent_id=uuid4(), begun_by=uuid4()),
-        CopyClosed(task=uuid4(), owner=uuid4(), branch=None),
+        CopyClosed(
+            task=uuid4(),
+            owner=uuid4(),
+            branch=None,
+            kept=CopyKeptData(folder=cut_text("a/folder")),
+        ),
         CopyClosed(
             task=uuid4(),
             owner=uuid4(),
             branch=BranchStoredData(branch="work", commit="0a" * 20, origin=None),
+            kept=None,
         ),
         AddStep(agent_id=uuid4(), turn=1, step=STEP),
         ReadSteps(agent_id=uuid4(), after=0),

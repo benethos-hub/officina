@@ -160,6 +160,10 @@ export interface components {
             question: string | null;
             /** Commands */
             commands: components["schemas"]["WaitingCommand"][];
+            /** Working Copy */
+            working_copy: ("own" | "shared") | null;
+            /** Branch */
+            branch: string | null;
             /**
              * Created At
              * Format: date-time
@@ -541,11 +545,59 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /** CopyKept */
+        CopyKept: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 3
+             * @constant
+             */
+            contract: 3;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "copy_kept";
+            data: components["schemas"]["CopyKeptData"];
+        };
+        /**
+         * CopyKeptData
+         * @description Where the working copy of an agent stays that could not be closed.
+         */
+        CopyKeptData: {
+            folder: components["schemas"]["Text"];
+        };
         /**
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["BranchStored"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["BranchStored"] | components["schemas"]["CopyKept"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */

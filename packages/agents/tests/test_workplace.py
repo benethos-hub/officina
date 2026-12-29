@@ -251,7 +251,7 @@ async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
     assert isinstance(taken.task, CloseCopy)
     # It stores the branch and removes the copy, and then it is gone.
     lost = Copies(trial_repository, copies)
-    stored = await close_copy(lost, taken.task, taken.attempt)
+    stored = (await close_copy(lost, taken.task, taken.attempt)).branch
     assert stored is not None
     assert list(copies.iterdir()) == []
     async with run_worker(model, trial_repository, copies), asyncio.timeout(10):
@@ -272,8 +272,11 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     for attempt in (1, 2):
         with pytest.raises(CopyError):
             asyncio.run(close_copy(held, task, attempt))
-    assert asyncio.run(close_copy(held, task, 3)) is None
+    closed = asyncio.run(close_copy(held, task, 3))
     (kept,) = copies.iterdir()
+    assert closed.branch is None
+    assert closed.kept is not None
+    assert closed.kept.folder.text == str(kept)
     assert (kept / "new.txt").read_text() == "words"
 
 

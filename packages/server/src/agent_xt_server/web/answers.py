@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from agent_xt_common import api
 from agent_xt_server.domain.runs import reading
 
@@ -31,8 +33,16 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
             )
             for one in agent.commands
         ],
+        working_copy=_working_copy(agent),
+        branch=agent.branch,
         created_at=agent.created_at,
     )
+
+
+def _working_copy(agent: reading.Agent) -> Literal["own", "shared"] | None:
+    if agent.working_copy is None:
+        return None
+    return "own" if agent.working_copy.owner == agent.id else "shared"
 
 
 def event_sent(stored: reading.StoredEvent) -> api.Event:

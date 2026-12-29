@@ -94,6 +94,11 @@ class Agent(BaseModel):
     question: str | None
     # They wait for the verdict of a person.
     commands: list[WaitingCommand]
+    # Whether it works in a working copy of its own or in that of an agent
+    # above it.
+    working_copy: Literal["own", "shared"] | None
+    # The branch that holds the work in its own copy, once that is stored.
+    branch: str | None
     created_at: datetime
 
 
@@ -142,6 +147,10 @@ class BranchStored(events.BranchStored, _Stored):
     pass
 
 
+class CopyKept(events.CopyKept, _Stored):
+    pass
+
+
 class AgentWaits(events.AgentWaits, _Stored):
     pass
 
@@ -163,6 +172,7 @@ StoredEvent = (
     | ToolReturned
     | CommandChecked
     | BranchStored
+    | CopyKept
     | AgentWaits
     | AgentFinished
     | AgentFailed

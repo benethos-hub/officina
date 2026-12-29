@@ -44,6 +44,7 @@ export function AgentTree({ agents, chosen, choose }: Props) {
               {names.get(agent.id)}
             </button>{" "}
             <State agent={agent} />{" "}
+            <Copy agent={agent} />
             <span className="tokens">
               Tokens: {agent.input_tokens} in, {agent.output_tokens} out
             </span>
@@ -58,10 +59,24 @@ export function AgentTree({ agents, chosen, choose }: Props) {
 }
 
 function State({ agent }: { agent: Agent }) {
-  const asks = agent.state === "waiting" && agent.question !== null;
+  let meaning = MEANING[agent.state];
+  if (agent.commands.length > 0) meaning = "waits for a verdict on a command";
+  else if (agent.state === "waiting" && agent.question !== null)
+    meaning = "waits for an answer";
+  return <span className={`state ${agent.state}`}>{meaning}</span>;
+}
+
+/** Where an agent changes files, and the branch once its work is stored. */
+function Copy({ agent }: { agent: Agent }) {
+  if (agent.working_copy === null) return null;
   return (
-    <span className={`state ${agent.state}`}>
-      {asks ? "waits for an answer" : MEANING[agent.state]}
-    </span>
+    <>
+      <span className="copy">
+      {agent.working_copy === "own"
+        ? "in a working copy of its own"
+        : "in the working copy of an agent above"}
+      {agent.branch !== null && `, stored in the branch ${agent.branch}`}
+      </span>{" "}
+    </>
   );
 }

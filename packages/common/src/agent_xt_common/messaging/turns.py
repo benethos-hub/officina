@@ -20,6 +20,7 @@ from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.messaging.events import (
     BranchStoredData,
+    CopyKeptData,
     Count,
     Number,
     WentOn,
@@ -151,6 +152,8 @@ class CopyClosed(Message):
     owner: UUID
     # Missing when nothing was changed or the work could not be stored.
     branch: BranchStoredData | None
+    # The folder of a copy that could not be closed. It stays where it is.
+    kept: CopyKeptData | None
 
 
 class Noted(Message):

@@ -4,9 +4,17 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any, cast
 from uuid import uuid4
 
-from agent_xt_common.messaging.events import BranchStored, BranchStoredData
+from pydantic import BaseModel
+
+from agent_xt_common.messaging.events import (
+    BranchStored,
+    CopyKept,
+    Event,
+    EventFrame,
+)
 from agent_xt_common.messaging.turns import CopyClosed, Noted
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.runs.closing import close_copies
@@ -40,7 +48,11 @@ class Closing:
             ):
                 return Noted()
             if request.branch is not None and request.branch.branch != agent.branch:
-                await _store_branch(data, agent, request.branch)
+                # The last turn of the agent did not bring it.
+                await _add_event(data, agent, BranchStored, request.branch)
+                await data.agents.change(replace(agent, branch=request.branch.branch))
+            if request.kept is not None:
+                await _add_event(data, agent, CopyKept, request.kept)
             await data.tasks.end_one(task.id)
             task_added = await close_copies(data, run_id)
         if task_added:
@@ -49,18 +61,17 @@ class Closing:
         return Noted()
 
 
-async def _store_branch(
-    data: Transaction, agent: Agent, branch: BranchStoredData
+async def _add_event(
+    data: Transaction, agent: Agent, kind: type[EventFrame], content: BaseModel
 ) -> None:
-    """Store the event that the last turn of the agent did not bring."""
-    event = BranchStored(
-        id=uuid4(),
-        run_id=agent.run_id,
-        agent_id=agent.id,
-        turn=agent.turn,
-        seq=await data.events.last_number(agent.run_id, agent.id) + 1,
-        time=datetime.now(UTC),
-        data=branch,
-    )
-    await data.events.add(event)
-    await data.agents.change(replace(agent, branch=branch.branch))
+    """Store an event of an agent that is at its end."""
+    fields: dict[str, Any] = {
+        "id": uuid4(),
+        "run_id": agent.run_id,
+        "agent_id": agent.id,
+        "turn": agent.turn,
+        "seq": await data.events.last_number(agent.run_id, agent.id) + 1,
+        "time": datetime.now(UTC),
+        "data": content,
+    }
+    await data.events.add(cast(Event, kind(**fields)))
