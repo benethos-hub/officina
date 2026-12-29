@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
 import pytest
+from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -23,6 +25,7 @@ from pydantic_ai.providers.anthropic import AnthropicProvider
 from agent_xt_agents.agent import build_agent, first_prompt
 from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.changes import write_in_temp
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_common.descriptions.agent_types import AgentType, Tool
 from agent_xt_common.descriptions.workflows import Workflow
@@ -440,7 +443,7 @@ async def test_an_agent_hears_that_its_project_has_no_repository(
         not lacks and place == "parent"
     )
     assert ("Your working directory is an empty folder" in instructions) == works
-    assert ("You have no files." in instructions) == (lacks and not works)
+    assert ("You have no files of your own." in instructions) == (lacks and not works)
 
 
 @pytest.mark.parametrize("largest", [10_000_000, None])
@@ -483,7 +486,11 @@ async def test_an_agent_hears_how_a_file_lasts(tmp_path: Path) -> None:
         assert f"save it to the files of the project with {tool}." in told
         assert "No file lasts" not in told
     # One that only reads could not write a long result there.
-    for tool, can in (("read_file", False), ("run_command", True)):
+    for tool, can in (
+        ("read_file", False),
+        ("write_in_temp", True),
+        ("run_command", True),
+    ):
         told = await _told(tmp_path, briefing("parent", tool))
         assert "You share both parts" in told
         assert ("When your result is long" in told) == can
@@ -600,3 +607,20 @@ async def test_an_agent_works_without_an_effort_that_its_model_does_not_take(
         "works with none",
     ):
         assert word in warning
+
+
+async def test_a_type_that_only_reads_writes_into_temp_alone(tmp_path: Path) -> None:
+    (tmp_path / "working-copy").mkdir()
+    (tmp_path / "working-copy" / "a.txt").write_text("a")
+    parts = Parts(tmp_path)
+    context: Any = SimpleNamespace(deps=_around(parts.working_copy, may_change=True))
+    said = await write_in_temp(context, "found/a.txt", "a long list")
+    assert said == "found/a.txt was made."
+    assert (parts.temp / "found" / "a.txt").read_text() == "a long list"
+    for path in ("../working-copy/a.txt", str(parts.working_copy / "a.txt")):
+        with pytest.raises(ToolFailed, match="outside|absolute"):
+            await write_in_temp(context, path, "b")
+    assert (parts.working_copy / "a.txt").read_text() == "a"
+    context = SimpleNamespace(deps=_around(tmp_path))
+    with pytest.raises(ToolFailed, match="no workplace"):
+        await write_in_temp(context, "a.txt", "a")

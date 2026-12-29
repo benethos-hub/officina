@@ -37,11 +37,19 @@ Tool = Literal[
     "save_text",
     "save_result",
     "fetch_project_file",
+    "write_in_temp",
 ]
 # Those that need a workplace: they change something there, take a file out of it or
 # bring one in.
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
-    {"write_file", "change_file", "run_command", "save_result", "fetch_project_file"}
+    {
+        "write_file",
+        "change_file",
+        "run_command",
+        "save_result",
+        "fetch_project_file",
+        "write_in_temp",
+    }
 )
 # Those that save a file of the project, and all that work with these files. Only a run
 # of a project has them.

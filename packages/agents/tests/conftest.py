@@ -639,6 +639,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         searcher: Model | None = None,
         asked_for: list[Marks] | None = None,
         disk: Disk | None = None,
+        folders: Path | None = None,
     ) -> AsyncIterator[asyncio.Event]:
         def model_for(name: str, marks: Marks) -> Model:
             if asked_for is not None:
@@ -659,7 +660,13 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
             places = Copies(Repositories(directory, repositories), copies, containers)
             search = None if searcher is None else lambda marks: searcher
             worker = Worker(
-                connection, model_for, places, search, disk=disk, task_wait=0.2
+                connection,
+                model_for,
+                places,
+                search,
+                disk=disk,
+                folders=folders,
+                task_wait=0.2,
             )
             group.create_task(worker.run(stop))
             yield stop

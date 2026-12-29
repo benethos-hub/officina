@@ -6,6 +6,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from pydantic_ai.models import Model
@@ -18,6 +19,7 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.files.disk import Disk
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
+from agent_xt_agents.shared.folders import Folders
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
@@ -65,7 +67,7 @@ class Worker:
     ``model_for`` returns the model behind a logical name, for requests with the
     given marks. ``searcher`` does so for the model that searches the web. Without
     one no agent searches. ``disk`` holds the files of the projects that keep them on
-    a disk. One request for a task
+    a disk, and ``folders`` the folders that projects name. One request for a task
     waits ``task_wait`` seconds. The worker looks at the signal to stop between
     two requests. While a model answers, a sign of it goes out at least every
     ``sign_interval`` seconds.
@@ -79,6 +81,7 @@ class Worker:
         searcher: Callable[[Marks], Model] | None = None,
         *,
         disk: Disk | None = None,
+        folders: Path | None = None,
         task_wait: float = 2.0,
         sign_interval: float = 3.0,
     ) -> None:
@@ -87,6 +90,7 @@ class Worker:
         self._copies = copies
         self._searcher = searcher
         self._disk = disk
+        self._folders = folders
         self._task_wait = task_wait
         self._sign_interval = sign_interval
 
@@ -276,6 +280,8 @@ class Worker:
             sign_ins,
             remote,
             files_for(briefing, self._connection, task.agent_id, self._disk),
+            Folders(self._folders, briefing.folders) if briefing.folders else None,
+            has_files=not briefing.lacks_repository,
         )
 
         def build(briefing: Briefing) -> RunnableAgent:

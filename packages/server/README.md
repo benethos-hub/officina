@@ -160,6 +160,9 @@ table that an agent made. The server keeps them in PostgreSQL.
   folder of the workers, and the server keeps the list of what agents saved there. Then it
   takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on
   the disk. The setting changes only while the project has no files.
+- The setting `folders` of a project names folders at the workers that its agents read, up
+  to 20. The server knows the names and no path. Nothing says here whether a worker has
+  them.
 
 ## The credential for a Git remote
 

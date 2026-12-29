@@ -1463,6 +1463,11 @@ export interface components {
             questions: components["schemas"]["Mode"];
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
+            /**
+             * Folders
+             * @default []
+             */
+            folders: string[];
         };
         /**
          * NewRun
@@ -1609,6 +1614,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
             files_at: components["schemas"]["FilePlace"];
+            /** Folders */
+            folders: string[];
             /**
              * Created At
              * Format: date-time
@@ -1666,6 +1673,11 @@ export interface components {
             questions: components["schemas"]["Mode"];
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
+            /**
+             * Folders
+             * @default []
+             */
+            folders: string[];
         };
         /**
          * ProjectFile
@@ -1763,6 +1775,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
             files_at: components["schemas"]["FilePlace"];
+            /** Folders */
+            folders: string[];
             /**
              * Created At
              * Format: date-time
@@ -3144,6 +3158,13 @@ export interface operations {
             };
             /** @description Unknown project or file */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The files lie on a disk of the workers */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

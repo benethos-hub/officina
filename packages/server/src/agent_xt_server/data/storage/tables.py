@@ -54,6 +54,7 @@ projects = Table(
     Column("questions", Text, nullable=False),
     # Where its files lie: at the server or on a disk.
     Column("files_at", Text, nullable=False),
+    Column("folders", JSONB, nullable=False),
     Column(
         "created_at",
         DateTime(timezone=True),

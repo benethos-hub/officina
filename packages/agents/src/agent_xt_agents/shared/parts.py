@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from contextlib import suppress
 from pathlib import Path
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 # What an agent can name as the place of a path.
 Place = Literal["working-copy", "temp"]
+PLACES: Final[tuple[Place, ...]] = get_args(Place)
 
 # The copy of the repository. What lies here becomes the branch.
 WORKING_COPY: Final = "working-copy"

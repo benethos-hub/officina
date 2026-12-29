@@ -203,6 +203,7 @@ class Turns:
         project = await data.projects.of_run(run.id)
         is_first = agent.parent_id is None
         source = await source_of(data, run.id)
+        console = await console_briefing(data, run, self._summaries)
         return Briefing.model_validate(
             {
                 "turn": agent.turn,
@@ -216,6 +217,8 @@ class Turns:
                 "lacks_repository": project is not None and project.repository is None,
                 "largest_file": source and source.largest_file,
                 "files_folder": project and files_folder_of(project),
+                # A coordinator reads the papers alone.
+                "folders": project.folders if project and console is None else (),
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
@@ -225,7 +228,7 @@ class Turns:
                 "workflow": agent.workflow,
                 "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
-                "console": await console_briefing(data, run, self._summaries),
+                "console": console,
                 "messages": await _waiting(data, agent),
             }
         )

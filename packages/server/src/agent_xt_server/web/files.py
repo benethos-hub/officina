@@ -29,6 +29,9 @@ _BYTES = {
 _UNKNOWN_FILE: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project or file"}
 }
+_ON_DISK: dict[int | str, dict[str, Any]] = {
+    409: {"description": "The files lie on a disk of the workers"}
+}
 # An agent can have written the file, so it can hold a script. No browser runs it as
 # a page of this server.
 _AS_DOWNLOAD = {
@@ -77,7 +80,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.get(
         "/api/projects/{project_id}/files/{name}/content",
         response_class=StreamingResponse,
-        responses=_UNKNOWN_FILE | {200: {"content": _BYTES}},
+        responses=_UNKNOWN_FILE | _ON_DISK | {200: {"content": _BYTES}},
     )
     async def load_file(
         project_id: UUID, name: FileName, version: Version = None

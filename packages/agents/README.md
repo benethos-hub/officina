@@ -93,6 +93,29 @@ agent-xt-agents work --workdir path/to/folder --files path/to/files
 - The folder does not lie in the one of `--workdir`, `--repositories` or `--copies`, and
   none of them in it.
 
+## The folders of a project
+
+A project can name folders that its agents read. The option `--folders` names the folder
+in which they lie, each under the name that the project gives:
+
+```
+agent-xt-agents work --workdir path/to/folder --folders path/to/folders
+```
+
+- The server knows the names alone and no path.
+- The tools `read_file` and `list_folder` read such a folder as it is at that moment. No
+  copy is made. A person who changes a file meanwhile can be read in the middle of it.
+- No tool writes there. No container sees it.
+- A link is not followed when it leads out of the folder. A link in the place of the
+  folder itself is refused too.
+- Whoever names a folder in a project gives every agent of that project all that is in it.
+  An agent can put what it read into an answer, a file, a commit or a question to the web.
+- A worker without the option, or without a folder of that name, says so to the agent.
+- The folder does not lie in the one of `--workdir`, `--repositories`, `--copies` or
+  `--files`, and none of them in it.
+- An agent without a workplace has no working directory in a project without a
+  repository. It reads the folders of the project and nothing else.
+
 ## The remote of a project
 
 A project can also name the address of its repository at a Git server. The folder at
@@ -456,6 +479,7 @@ The modules lie in eight folders.
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
+| `shared/folders` | the folders that a project names, each looked at before it is read |
 | `shared/parts` | the parts of a workplace, each looked at before it is used |
 | `shared/signing_in` | the credential for a remote, in the form that Git takes |
 | `shared/settings` | the settings of a worker, read from environment variables |

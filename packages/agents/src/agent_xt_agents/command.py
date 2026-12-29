@@ -44,6 +44,10 @@ _APART = (
     ("files", "workdir"),
     ("files", "repositories"),
     ("files", "copies"),
+    ("folders", "workdir"),
+    ("folders", "repositories"),
+    ("folders", "copies"),
+    ("folders", "files"),
 )
 
 _log = logging.getLogger(__name__)
@@ -86,6 +90,12 @@ def main(
         help="the folder for the files of the projects whose files lie on a disk. Every"
         " worker needs the same one",
     )
+    work.add_argument(
+        "--folders",
+        type=_folder,
+        help="the folder that holds the folders which projects name. Agents read them"
+        " and change nothing there",
+    )
     chosen = parser.parse_args(arguments)
     if chosen.repositories is not None and chosen.copies is None:
         # The agents of a project read a copy too.
@@ -101,8 +111,14 @@ def main(
     try:
         settings = Settings()
         repositories = Repositories(chosen.workdir, chosen.repositories)
-        disk = None if chosen.files is None else Disk(chosen.files)
-        asyncio.run(_work(settings, repositories, chosen.copies, disk, build_model))
+        worker_for = partial(
+            Worker,
+            disk=None if chosen.files is None else Disk(chosen.files),
+            folders=chosen.folders,
+        )
+        asyncio.run(
+            _work(settings, repositories, chosen.copies, worker_for, build_model)
+        )
     except ValidationError as error:
         return _refuse(_about_settings(error), 2)
     except SettingsError:
@@ -146,7 +162,7 @@ async def _work(
     settings: Settings,
     repositories: Repositories,
     copies: Path | None,
-    disk: Disk | None,
+    worker_for: Callable[..., Worker],
     build_model: BuildModel,
 ) -> None:
     @cache
@@ -165,12 +181,11 @@ async def _work(
         places = Copies(repositories, copies, containers_for(settings))
         searcher = look_for_searcher(settings)
         _log.info("The worker waits for tasks.")
-        worker = Worker(
+        worker = worker_for(
             connection,
             marked_model,
             places,
             None if searcher is None else partial(marked, searcher),
-            disk=disk,
             sign_interval=settings.sign_interval,
         )
         await worker.run(_stop_on_a_signal())

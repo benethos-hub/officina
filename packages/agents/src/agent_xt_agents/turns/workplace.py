@@ -11,6 +11,7 @@ from uuid import UUID
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Start
+from agent_xt_agents.shared.folders import Folders
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import (
     Commands,
@@ -46,7 +47,9 @@ class PlaceOfAgent:
     ``keep_start`` tells the server where the run starts and returns the commit
     that holds for all its agents. ``sign_ins`` gives what signs in at the remote of
     the project, and ``remote`` is that remote for the commands of the agent. ``papers``
-    is what a coordinator reads of the files. ``files`` are those of the project.
+    is what a coordinator reads of the files. ``files`` and ``folders`` are those of the
+    project. Without ``has_files`` the project has no repository, and an agent without a
+    workplace gets no working directory.
     """
 
     def __init__(
@@ -62,6 +65,9 @@ class PlaceOfAgent:
         sign_ins: SignIns | None = None,
         remote: RemoteOfAgent | None = None,
         files: ProjectFiles | None = None,
+        folders: Folders | None = None,
+        *,
+        has_files: bool = True,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -74,6 +80,8 @@ class PlaceOfAgent:
         self._sign_ins = sign_ins
         self._remote = remote
         self._files = files
+        self._folders = folders
+        self._has_files = has_files
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
@@ -86,12 +94,17 @@ class PlaceOfAgent:
         one = self._workplace
         # A clone of a large repository takes a while.
         if one is None:
-            folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
+            folder = None
+            if self._has_files:
+                # Without a repository this would be the folder for runs without a
+                # project.
+                folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
             return Surroundings(
                 folder,
                 self._tree,
                 web=self._web,
                 files=self._files,
+                folders=self._folders,
                 papers=self._papers,
             )
         parts = await asyncio.to_thread(
@@ -105,6 +118,7 @@ class PlaceOfAgent:
             commands=self._commands,
             web=self._web,
             files=self._files,
+            folders=self._folders,
             papers=self._papers,
             strike=None if self._remote is None else self._remote.strike,
         )

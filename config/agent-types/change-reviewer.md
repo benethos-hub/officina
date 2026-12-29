@@ -2,7 +2,7 @@
 name: change-reviewer
 description: Checks a change in the working copy against its task.
 model: default
-tools: [read_file, list_folder, run_command]
+tools: [read_file, list_folder, write_in_temp, run_command]
 workplace: parent
 checks: careful
 ---
@@ -28,3 +28,7 @@ you.
 
 Begin with "correct" or with "not correct". Then name each finding with its file and
 line. Name nothing that is a matter of taste. Say what you could not check.
+
+When the findings are many, write them into a file with `write_in_temp`. Your answer
+then says "correct" or "not correct", names the file and holds the findings that matter
+most.

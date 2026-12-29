@@ -20,7 +20,7 @@ The text holds the instructions of the agent.
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
 | `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, and those of the coordinator, which stand below. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, and those of the coordinator, which stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -50,7 +50,7 @@ since the agents below it do not get it.
 
 In a project without a repository an agent whose type names a workplace works in an
 empty folder, with its tools for files and its commands. An agent without a workplace gets
-no tool for files there. The folder is removed when its agent ends, so only the answer
+no tool for files there, unless the project names folders. The folder is removed when its agent ends, so only the answer
 lasts and what the agent saved to the files of the project. Every agent is told so, the coordinator too. The tools for the web stay.
 
 A person can write to any agent that is not at its end. The text reaches the model
@@ -189,6 +189,14 @@ A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a
 model. Without it every search fails, and the agent that asked gets the reason. The
 README of the package `agents` says more.
 
+### A long result
+
+An agent in the workplace of the agent above it shares the part `temp` with that one. It
+writes a long result into a file there and names the file in its answer. A type that must
+not change the working copy names the tool `write_in_temp` for it. That tool writes a text
+into `temp` and nowhere else. `write_file` can write there too, and into the working copy
+as well.
+
 ### The files of a project
 
 A project keeps files beside its repository, such as reports and tables. An agent works
@@ -213,6 +221,18 @@ with them when its type names these tools:
   It is reminded once before it ends: of the files in `temp` when it saved nothing, and
   of files that are too large for a commit. Whether it then saves one is its choice. The
   reminder costs one more request to the model.
+
+### The folders of a project
+
+A project can name folders that a person keeps, such as plans or old papers. An agent
+whose type names `read_file` or `list_folder` reads them in place. It gives the name of
+the folder as the place, beside the path.
+
+- Every agent of the project is told the names, except the coordinator. The coordinator
+  reads the papers of the project alone.
+- No tool writes there, and no command sees such a folder.
+- A worker needs the option `--folders` for it. The README of the package `agents` says
+  more.
 
 ## Checks
 

@@ -32,6 +32,7 @@ from agent_xt_common.texts import (
     BranchName,
     CredentialSecret,
     CredentialUser,
+    FolderNames,
     GivenId,
     Name,
     PlainName,
@@ -89,6 +90,8 @@ class Project(BaseModel):
     questions: Mode
     # Where its files lie.
     files_at: FilePlace
+    # The folders at the workers that its agents read.
+    folders: list[str]
     created_at: datetime
     # An archived project can be read and takes no task. Its name is free for another.
     archived_at: datetime | None
@@ -116,6 +119,7 @@ class NewProject(BaseModel):
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
     files_at: FilePlace = FilePlace.SERVER
+    folders: FolderNames = ()
 
     @model_validator(mode="after")
     def _names_no_other_repository(self) -> Self:
@@ -146,6 +150,7 @@ class ProjectChange(BaseModel):
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
     files_at: FilePlace = FilePlace.SERVER
+    folders: FolderNames = ()
 
 
 class ProjectReturn(BaseModel):
