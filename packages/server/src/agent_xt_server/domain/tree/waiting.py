@@ -15,9 +15,8 @@ from agent_xt_common.messaging.tree import CallOutcome, TreeCall
 from agent_xt_common.states import AgentState
 from agent_xt_common.texts import MAX_TEXT
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.texts import CUT, shortened
 from agent_xt_server.shared.records import Agent, StoredCall
-
-_CUT = "\n[The end is missing. The text was too long.]"
 
 
 async def agent_at_work(data: Transaction, call: TreeCall) -> Agent | None:
@@ -47,7 +46,7 @@ async def after_turn(data: Transaction, agent: Agent, event: Event) -> bool:
         case AgentFinished(data=finished):
             text = finished.result.text
             if finished.result.cut:
-                text += _CUT
+                text += CUT
             if agent.branch is not None:
                 # At the beginning, since the end of a long text is cut off.
                 text = f"Its work is stored in the branch {agent.branch}.\n\n{text}"
@@ -89,8 +88,3 @@ async def _go_on_when_complete(data: Transaction, agent: Agent) -> bool:
     await data.agents.change(replace(agent, state=AgentState.READY))
     await data.tasks.add(uuid4(), agent.id, "turn")
     return True
-
-
-def shortened(text: str, size: int) -> str:
-    """Cut a text to a size. A cut text says so at its end."""
-    return text if len(text) <= size else text[: size - len(_CUT)] + _CUT

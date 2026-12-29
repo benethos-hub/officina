@@ -7,15 +7,15 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, func, insert, select, update
+from sqlalchemy import Row, and_, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.states import RunState
-from agent_xt_server.data.storage.tables import events, runs, threads
-from agent_xt_server.shared.records import NewRun, Run, StoredEvent
+from agent_xt_server.data.storage.tables import agents, events, runs, threads
+from agent_xt_server.shared.records import EarlierRun, NewRun, Run, StoredEvent
 
 
 class NumberTakenError(Exception):
@@ -63,6 +63,34 @@ class RunTable:
             select(runs).where(runs.c.thread_id == thread_id).order_by(runs.c.place)
         )
         return [_run(row) for row in rows]
+
+    async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:
+        """Return the runs before a place that began, in the order of the line."""
+        rows = await self._connection.execute(
+            select(
+                runs.c.place,
+                runs.c.task,
+                runs.c.state,
+                events.c.data["result"]["text"].astext.label("answer"),
+            )
+            .join(agents, agents.c.run_id == runs.c.id)
+            .outerjoin(
+                events,
+                and_(
+                    # The run is named for the index.
+                    events.c.run_id == runs.c.id,
+                    events.c.agent_id == agents.c.id,
+                    events.c.kind == "agent_finished",
+                ),
+            )
+            .where(runs.c.thread_id == thread_id, runs.c.place < place)
+            .where(agents.c.parent_id.is_(None), agents.c.turn > 0)
+            .order_by(runs.c.place)
+        )
+        return [
+            EarlierRun(row.place, row.task, RunState(row.state), row.answer)
+            for row in rows
+        ]
 
     async def one(self, run_id: UUID) -> Run | None:
         return await self._one(run_id, lock=False)

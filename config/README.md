@@ -28,6 +28,12 @@ The text holds the instructions of the agent.
 The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one.
 
+A run can belong to a thread of a project. The first agent then gets a record of
+what the runs before it were asked and answered, in front of its task. Every
+agent of the run gets the instructions of the project, behind the text of its
+type. An agent that hands work on has to pass on what matters from the record,
+since the agents below it do not get it.
+
 Every agent can ask the level above a question. That is the agent that
 spawned it, or a person for the first agent of a run.
 

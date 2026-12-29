@@ -19,7 +19,7 @@ from pydantic_ai.messages import ModelRequest, ToolCallEvent, ToolResultEvent
 from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
 
-from agent_xt_agents.agent import Output, RunnableAgent
+from agent_xt_agents.agent import Output, RunnableAgent, first_prompt
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import given_id, in_words
 from agent_xt_agents.tools.surroundings import Surroundings
@@ -135,7 +135,7 @@ async def _run(
     if results is not None:
         given, decided_on = set(results.calls), set(results.approvals)
     async with agent.iter(
-        None if before else briefing.task,
+        None if before else first_prompt(briefing),
         message_history=before or None,
         deferred_tool_results=results,
         deps=surroundings,

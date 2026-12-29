@@ -24,6 +24,7 @@ from agent_xt_common.states import AgentState
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.projects.record import record_for
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import (
@@ -33,7 +34,7 @@ from agent_xt_server.domain.runs.states import (
     set_state_of_run,
 )
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.tree.waiting import shortened
+from agent_xt_server.domain.texts import shortened
 from agent_xt_server.domain.turns.events import store_event
 from agent_xt_server.shared.records import Agent, Run, StoredCall
 
@@ -41,7 +42,7 @@ from agent_xt_server.shared.records import Agent, Run, StoredCall
 _PAGE = 500
 # The most characters that the results in one briefing have together. One
 # character takes up to 6 bytes in a message, and NATS carries 1 MiB.
-_RESULTS_SIZE = 100_000
+_RESULTS_SIZE = 80_000
 
 
 class Turns:
@@ -86,7 +87,7 @@ class Turns:
             if stored.ended or is_at_end(agent):
                 return NothingToDo()
             if agent.turn_open and agent.turn_request == request.id:
-                return await self._briefing(data, agent)
+                return await self._briefing(data, run, agent)
             if agent.turn_open:
                 # It belongs to a worker that is gone.
                 agent = replace(
@@ -106,7 +107,7 @@ class Turns:
                 )
                 await data.agents.change(agent)
                 effect = await set_state_of_run(data, run, agent)
-                answer = await self._briefing(data, agent)
+                answer = await self._briefing(data, run, agent)
         await pass_on(effect, run.id, self._tasks, self._live)
         return answer
 
@@ -155,15 +156,16 @@ class Turns:
             )
         return StepsPage(steps=tuple(steps))
 
-    async def _briefing(self, data: Transaction, agent: Agent) -> Briefing:
+    async def _briefing(self, data: Transaction, run: Run, agent: Agent) -> Briefing:
+        is_first = agent.parent_id is None
         return Briefing.model_validate(
             {
                 "turn": agent.turn,
                 "went_on": agent.went_on,
                 "type": agent.type,
                 "task": agent.task,
-                "instructions": None,
-                "record": None,
+                "instructions": await _instructions_for(data, run),
+                "record": await record_for(data, run) if is_first else None,
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
@@ -176,6 +178,14 @@ class Turns:
                 "messages": (),
             }
         )
+
+
+async def _instructions_for(data: Transaction, run: Run) -> str | None:
+    """Return the instructions of the project that a run belongs to."""
+    if run.thread_id is None:
+        return None
+    project = await data.projects.of_thread(run.thread_id)
+    return project.instructions or None
 
 
 def _results(calls: list[StoredCall]) -> CallResults | None:

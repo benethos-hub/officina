@@ -77,6 +77,17 @@ class Run(NewRun):
 
 
 @dataclass(frozen=True)
+class EarlierRun:
+    """What a later run of the same thread learns about a run."""
+
+    place: int
+    task: str
+    state: RunState
+    # The result of its first agent. One that failed or was stopped has none.
+    answer: str | None
+
+
+@dataclass(frozen=True)
 class NewAgent:
     """An agent that is not stored yet."""
 
