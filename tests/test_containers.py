@@ -64,6 +64,18 @@ def test_git_ignores_the_secrets(file: Path) -> None:
     assert ignored.returncode == 0
 
 
+def test_both_nats_servers_give_the_same_rights() -> None:
+    def rights(folder: str) -> str:
+        text = (CONTAINERS / folder / "nats.conf").read_text(encoding="utf-8")
+        return text[text.index("authorization {") :]
+
+    # The tests use other first tokens and other names of streams.
+    development = rights("development/server")
+    for name, wildcard in (("axt.", "*."), (".TASKS.", ".*.")):
+        development = development.replace(name, wildcard)
+    assert development == rights("test-nats-server")
+
+
 def test_the_gateway_limits_what_is_spent() -> None:
     folder = CONTAINERS / "development" / "gateway"
     config = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
