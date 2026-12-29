@@ -39,7 +39,7 @@ test("a plain list has rows without a state", () => {
       <Row href="#/chats/a" title="A table file" when="today" />
     </Rows>,
   );
-  expect(screen.getByRole("list", { name: "Chats" }).className).toBe("card lines plain");
+  expect(screen.getByRole("list", { name: "Chats" }).className).toBe("card lines stateless");
   expect(screen.getByRole("link").querySelector(".mark")).toBeNull();
 });
 
@@ -69,7 +69,7 @@ test("a tile is one link with the name, the state and what goes on", () => {
 test("an entry is a row with its tools and no link around it", () => {
   const remove = vi.fn();
   const { rerender } = render(
-    <Rows label="Files" plain>
+    <Rows label="Files">
       <Entry
         title="fees.csv"
         about="saved by a person"
@@ -94,7 +94,7 @@ test("an entry is a row with its tools and no link around it", () => {
 
   // What is open below it belongs to the same entry.
   rerender(
-    <Rows label="Files" plain>
+    <Rows label="Files">
       <Entry title="fees.csv">
         <p>Remove it with all its versions?</p>
       </Entry>

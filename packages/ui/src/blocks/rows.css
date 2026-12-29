@@ -46,7 +46,7 @@
   text-align: left;
 }
 
-.lines.plain .line {
+.lines.stateless .line {
   grid-template-columns: minmax(0, 1fr) 128px 8px;
 }
 
@@ -70,7 +70,7 @@
 
 /* The row that shows more is no link to a page. */
 .line.more,
-.lines.plain .line.more {
+.lines.stateless .line.more {
   display: block;
   color: var(--accent);
   cursor: pointer;
@@ -142,7 +142,7 @@
 
 @media (width < 700px) {
   .line,
-  .lines.plain .line {
+  .lines.stateless .line {
     grid-template-columns: minmax(0, 1fr) auto 8px;
   }
 

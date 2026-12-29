@@ -17,7 +17,7 @@ interface RowsProps {
  */
 export function Rows({ label, plain = false, children }: RowsProps) {
   return (
-    <ul className={plain ? "card lines plain" : "card lines"} aria-label={label}>
+    <ul className={plain ? "card lines stateless" : "card lines"} aria-label={label}>
       {children}
     </ul>
   );
@@ -58,7 +58,7 @@ interface EntryProps {
   when?: ReactNode;
   /** What can be done with it: small buttons and links. */
   tools?: ReactNode;
-  /** What stands below the row while a person looks at it or is asked. */
+  /** What stands below the row while a person looks at it or is asked. Left out, nothing does. */
   children?: ReactNode;
 }
 
@@ -77,9 +77,7 @@ export function Entry({ title, about, when, tools, children }: EntryProps) {
         {when !== undefined && <small className="when">{when}</small>}
         {tools !== undefined && <span className="entrytools">{tools}</span>}
       </div>
-      {children !== undefined && children !== null && children !== false && (
-        <div className="below">{children}</div>
-      )}
+      {children !== undefined && <div className="below">{children}</div>}
     </li>
   );
 }
