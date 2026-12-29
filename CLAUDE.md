@@ -168,8 +168,8 @@ of the user interface and the command line.
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
-  The modules beside them are `api`, `stored_events`, `states`,
-  `messages` and `texts`.
+  The modules beside them are `api`, `lists`, `stored_events`,
+  `states`, `messages` and `texts`.
   `packages/common/tests/test_folders.py` holds which part may import
   which.
 - A folder `shared` holds what at least two folders of its package
