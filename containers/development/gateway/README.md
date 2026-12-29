@@ -2,12 +2,13 @@
 
 [LiteLLM](https://docs.litellm.ai) between a worker of agent-xt and the
 Claude API. A worker is the process that runs an agent. The gateway listens
-on the loopback address, port 44000, without TLS. It offers two models:
+on the loopback address, port 44000, without TLS. It offers three models:
 
 | Name | Model |
 |---|---|
 | `haiku` | `claude-haiku-5-5`, the cheaper one, which the examples use |
 | `sonnet` | `claude-sonnet-5-6` |
+| `opus` | `claude-opus-5-6`, which the coordinator of a project uses. A request costs many times more than one to `haiku`. |
 
 Docker with Compose, `openssl` and a key of the Claude API are required.
 Enter the key in `containers/development/gateway/secrets/anthropic_api_key`,
@@ -38,10 +39,10 @@ title of IDEAS.md." Each run costs money, and what the agent reads goes to the
 Claude API.
 
 `secrets/worker.env` sets the variable `AGENT_XT_WORKER_MODELS`, which says
-what stands behind the name `default`:
+what stands behind the names `default` and `opus`:
 
 ```
-{"default": {"way": "gateway", "name": "haiku"}}
+{"default": {"way": "gateway", "name": "haiku"}, "opus": {"way": "gateway", "name": "opus"}}
 ```
 
 ## The spending limit
@@ -55,7 +56,7 @@ as `max_budget`. After a change of it, call `setup.sh` again.
 - LiteLLM computes what a request cost from its tokens. The count can differ
   from the bill of Anthropic. A limit in the account at Anthropic is the
   safer one.
-- The image knows the price of `haiku`. The price of `sonnet` stands in
+- The image knows the price of `haiku`. The prices of `sonnet` and `opus` stand in
   `config.yaml`, taken from the [prices of
   Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) on
   2026-12-29. A model without a price would not be counted.

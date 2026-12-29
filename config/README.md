@@ -53,8 +53,11 @@ every agent below it that still works or waits is stopped.
 
 Every project has a console, a thread in which one agent works that is called the
 coordinator. It has the type `coordinator`, unless the project names another one. The
-project can also name the logical name of its model. The agent works alone, whatever
-its type says: it spawns no agent, has no working copy and runs no command.
+server does not start without this type. Its model has the logical name `opus`, and a
+project can name another one. Enter what stands behind the name in the settings of every
+worker, in the variable `AGENT_XT_WORKER_MODELS`. Without the entry the coordinator
+fails, and its console is held. The agent works alone, whatever its type says: it spawns
+no agent, has no working copy and runs no command.
 
 These tools are for the coordinator. The server answers each of them at once.
 
@@ -83,6 +86,19 @@ their state and the list of the notes. The notes are texts that the coordinator 
 its later runs. A project has up to 30 of them. One has at most 8,000 characters, and all
 together have at most 60,000. A person can read and change them too. No other agent gets
 them.
+
+A project says for two matters who decides: the confirmation of a result, and the answer
+to the question of a thread.
+
+| Mode | Who decides |
+|---|---|
+| `manual` | a person, in every case |
+| `auto` | the coordinator, which asks a person when it is unsure. This holds unless the project says otherwise. |
+| `ai` | the coordinator, in every case |
+
+The worker writes the mode into the instructions of the coordinator. The server itself
+holds one part of it: with `manual` no question reaches the coordinator, and an answer
+of it is refused. The modes do not cover a command that waits for a verdict.
 
 The coordinator does not wait for a thread. When a thread comes to rest, the server
 enters a notice into the line of the console, and that becomes a run of the coordinator.

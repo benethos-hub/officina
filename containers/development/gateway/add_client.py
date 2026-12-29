@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 
 SECRETS = Path("/run/secrets")
-RIGHTS = {"models": ["haiku", "sonnet"], "allowed_routes": ["llm_api_routes"]}
+RIGHTS = {"models": ["haiku", "sonnet", "opus"], "allowed_routes": ["llm_api_routes"]}
 
 
 def ask(path: str, content: dict[str, object]) -> None:

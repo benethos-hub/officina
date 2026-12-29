@@ -32,6 +32,7 @@ from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
+from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS
 from agent_xt_common.messaging.events import Event, ModelRequested, ModelRequestedData
 from agent_xt_common.messaging.subjects import (
     TASK_CONSUMER,
@@ -284,6 +285,11 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
             f"tools: [read_file]\nspawns: {spawns}\n---\nYou are the {name}."
         )
+    (folder / "agent-types" / "coordinator.md").write_text(
+        "---\nname: coordinator\ndescription: Leads a project.\nmodel: strong\n"
+        f"tools: [read_file, list_folder, {', '.join(sorted(CONSOLE_TOOLS))}]\n"
+        "---\nYou are the coordinator."
+    )
     for name, spawns, place in (
         ("engineer", "[engineer, change-reviewer]", "own"),
         ("change-reviewer", "[]", "parent"),
@@ -387,10 +393,14 @@ async def entered(api: httpx.AsyncClient, path: str, **body: Any) -> str:
 
 @pytest.fixture
 def open_line(api: httpx.AsyncClient) -> Callable[..., Awaitable[Line]]:
-    """Enter a project with the given fields and open a thread in it."""
+    """Enter a project with the given fields and open a thread in it.
+
+    Its console hears of nothing unless the fields say so.
+    """
 
     async def open_line(**project: Any) -> Line:
-        project_id = await entered(api, "/api/projects", **project)
+        fields = {"notices": False} | project
+        project_id = await entered(api, "/api/projects", **fields)
         path = f"/api/projects/{project_id}/threads"
         return Line(api, await entered(api, path, title="Count"))
 

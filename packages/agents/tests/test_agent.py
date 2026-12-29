@@ -360,6 +360,33 @@ async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
     assert (await agent.run("Go.", deps=around)).output == "success failed"
 
 
+@pytest.mark.parametrize(
+    ("results", "questions", "said", "not_said"),
+    [
+        ("manual", "ai", "a person confirms every result", "A person answers"),
+        ("ai", "manual", "A person answers every question", "a person confirms"),
+        ("auto", "auto", "When you are unsure, pass the question on", "every result"),
+    ],
+)
+async def test_a_coordinator_hears_who_decides(
+    results: str, questions: str, said: str, not_said: str, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse([TextPart(str(info.instructions))])
+
+    told = {
+        "notices": None,
+        "overview": "None.",
+        "papers": (),
+        "results": Mode(results),
+        "questions": Mode(questions),
+    }
+    agent = build_agent(_briefing(console=told), FunctionModel(answer))
+    instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)
+    assert said in instructions
+    assert not_said not in instructions
+
+
 async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
     server = ConsoleServer(NotAllowed(reason="There is no such thread."))
     calls = [CONSOLE_CALLS[3]]

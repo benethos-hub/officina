@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS, AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_server.domain.catalog import DescriptionError, read_catalog
@@ -32,7 +32,8 @@ def folder(tmp_path: Path) -> Path:
     types.mkdir()
     (types / "reader.md").write_text(READER, encoding="utf-8")
     (tmp_path / "workflows").mkdir()
-    _write(tmp_path, "dispatcher.md", "name: dispatcher", "description: x", "model: x")
+    for name in ("dispatcher", "coordinator"):
+        _write(tmp_path, f"{name}.md", f"name: {name}", "description: x", "model: x")
     return tmp_path
 
 
@@ -114,6 +115,9 @@ def test_a_folder_without_the_first_type_is_refused(tmp_path: Path) -> None:
     (tmp_path / "agent-types").mkdir()
     (tmp_path / "workflows").mkdir()
     with pytest.raises(DescriptionError, match="no agent type dispatcher"):
+        read_catalog(tmp_path)
+    _write(tmp_path, "one.md", "name: dispatcher", "description: x", "model: x")
+    with pytest.raises(DescriptionError, match="no agent type coordinator"):
         read_catalog(tmp_path)
 
 
@@ -249,5 +253,13 @@ def test_no_type_of_the_repository_spawns_the_larger_model() -> None:
     names = [file.stem for file in (SHIPPED / "agent-types").glob("*.md")]
     types = [one for one in map(read_catalog(SHIPPED).type, names) if one]
     assert len(types) == len(names)
-    assert [one.name for one in types if one.model != "default"] == ["adviser"]
-    assert not any("adviser" in one.spawns for one in types)
+    larger = {one.name for one in types if one.model != "default"}
+    assert larger == {"adviser", "coordinator"}
+    assert not any(larger & set(one.spawns) for one in types)
+
+
+def test_the_coordinator_of_the_repository_changes_no_files() -> None:
+    coordinator = read_catalog(SHIPPED).type("coordinator")
+    assert coordinator is not None
+    assert set(coordinator.tools) == CONSOLE_TOOLS | {"read_file", "list_folder"}
+    assert coordinator.model == "opus"

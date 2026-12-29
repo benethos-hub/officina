@@ -28,7 +28,7 @@ chmod 644 secrets/*_key secrets/*_password
 cat > secrets/worker.env <<END
 AGENT_XT_WORKER_GATEWAY_ADDRESS=http://127.0.0.1:44000
 AGENT_XT_WORKER_GATEWAY_KEY=$(cat secrets/client_key)
-AGENT_XT_WORKER_MODELS='{"default": {"way": "gateway", "name": "haiku"}}'
+AGENT_XT_WORKER_MODELS='{"default": {"way": "gateway", "name": "haiku"}, "opus": {"way": "gateway", "name": "opus"}}'
 END
 chmod 600 secrets/worker.env
 

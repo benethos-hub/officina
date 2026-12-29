@@ -129,8 +129,9 @@ def read_catalog(folder: Path) -> Catalog:
             _refuse_unknown_type(file, spawned, types)
     for file, workflow in workflows.values():
         _refuse_unknown_type(file, workflow.lead, types)
-    if ROOT_TYPE not in types:
-        raise DescriptionError(f"There is no agent type {ROOT_TYPE}.")
+    for name in (ROOT_TYPE, COORDINATOR_TYPE):
+        if name not in types:
+            raise DescriptionError(f"There is no agent type {name}.")
     return Catalog(
         [kind for _, kind in types.values()],
         [workflow for _, workflow in workflows.values()],
