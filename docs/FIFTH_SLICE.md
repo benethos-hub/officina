@@ -156,12 +156,20 @@ run, and a later run of the console goes on.
   the project.
 - Who answers a question of a work thread follows the mode of the
   project for questions, as the next part says. Unless a project
-  says otherwise, a person answers, as today.
+  says otherwise, the coordinator answers and asks a person when
+  it is unsure.
+- A question of a work thread is what its agents could not settle
+  among themselves. An agent asks the one that spawned it first.
+  Only the question of the first agent leaves the thread. So the
+  coordinator is the next level for it, and a person the one
+  after.
 
 ### Modes
 
 This part is an idea of 2026-12-29 and no fixed rule. A project
-says for each matter who decides. There are three modes.
+says for each matter who decides. There are three modes. Settled
+for this design on 2026-12-29, for now: every matter is on `auto`
+unless the project says otherwise.
 
 | Mode | Who decides |
 |---|---|
@@ -172,7 +180,7 @@ says for each matter who decides. There are three modes.
 | Matter | Mode unless the project says otherwise |
 |---|---|
 | Confirming the result of a thread | `auto` |
-| Answering a question of a work thread | `manual` |
+| Answering a question of a work thread | `auto` |
 | Taking a point into the memory of the project, in the seventh slice | `auto` |
 
 - In the modes `auto` and `ai` a question of a work thread reaches
@@ -352,10 +360,6 @@ differently.
    a person.
 2. Whether the two numbers stay: ten runs and three threads. They
    hold for now.
-3. Whether the three modes are the right ones, and which mode
-   holds for a question of a work thread unless a project says
-   otherwise. A decision of the project says that a level hands a
-   problem to the level above. Whether the coordinator is that
-   level for a thread it opened is not settled.
+3. Whether the three modes are the right ones.
 4. Whether one setting of a project covers all matters, or each
    matter has a mode of its own as this design proposes.
