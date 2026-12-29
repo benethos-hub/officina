@@ -57,13 +57,16 @@ interface ThreadsProps {
   cancel: () => void;
 }
 
+type State = "all" | NonNullable<ThreadFilter["state"]>;
+
 /** The server filters the threads and counts what each filter would show. */
 function Threads({ project, opening, cancel }: ThreadsProps) {
   const [words, setWords] = useState("");
-  const [state, setState] = useState<ThreadFilter["state"]>("open");
+  // The open threads are what a person looks for first.
+  const [state, setState] = useState<State>("open");
   const [by, setBy] = useState<By>("anyone");
   const filter: ThreadFilter = {
-    state,
+    state: state === "all" ? null : state,
     openedBy: by === "anyone" ? null : by,
     title: words.trim(),
   };
@@ -76,6 +79,7 @@ function Threads({ project, opening, cancel }: ThreadsProps) {
           <Picks
             label="State"
             choices={[
+              { value: "all", label: "All", count: first.by_state.every },
               { value: "open", label: "Open", count: first.by_state.open },
               { value: "working", label: "Working", count: first.by_state.working },
               { value: "waiting", label: "Waiting for you", count: first.by_state.waiting },
