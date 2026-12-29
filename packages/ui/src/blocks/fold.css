@@ -1,0 +1,43 @@
+/* A part that folds. The arrow turns, in the colour of a link. */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border: solid currentcolor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.fold[open] > summary::before {
+  transform: rotate(135deg);
+}
+
+.fold > summary:hover {
+  text-decoration: underline;
+}
+
+.folded {
+  margin: 4px 0 0 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fold > summary::before {
+    transition: transform 0.12s;
+  }
+}
