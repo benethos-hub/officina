@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 
@@ -10,12 +11,15 @@ from pydantic_ai.messages import (
     ModelMessagesTypeAdapter,
     ModelRequest,
     ModelResponse,
+    ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
 )
 
 from agent_xt_common.messaging.turns import MAX_STEP, PersonMessage, Step
+
+_log = logging.getLogger(__name__)
 
 type Messages = tuple[PersonMessage, ...]
 # Stores a step that holds these messages of persons. Returns those that wait.
@@ -43,6 +47,11 @@ class Conversation:
 
     async def add(self, message: ModelMessage, takes: Messages = ()) -> None:
         data = ModelMessagesTypeAdapter.dump_json([message])
+        if len(data) > MAX_STEP and isinstance(message, ModelResponse):
+            # The thinking helps with the next request, and it works without it.
+            _log.warning("An answer of %s bytes is stored without thinking.", len(data))
+            message = _without_thinking(message)
+            data = ModelMessagesTypeAdapter.dump_json([message])
         if len(data) > MAX_STEP:
             raise StepTooLargeError(
                 f"A message has {len(data)} bytes. The server stores {MAX_STEP}."
@@ -135,6 +144,11 @@ class Conversation:
                 break
             requests.insert(0, message)
         return requests
+
+
+def _without_thinking(response: ModelResponse) -> ModelResponse:
+    parts = [one for one in response.parts if not isinstance(one, ThinkingPart)]
+    return replace(response, parts=parts)
 
 
 def _prompts(messages: Messages) -> list[UserPromptPart]:

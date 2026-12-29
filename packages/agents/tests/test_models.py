@@ -11,9 +11,12 @@ import pytest
 from pydantic import ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.direct import model_request
-from pydantic_ai.messages import ModelMessage, ModelRequest
+from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter, ModelRequest
 from pydantic_ai.models import override_allow_model_requests
-from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.anthropic import (
+    AnthropicModel,
+    AnthropicStaleThinkingBlockWarning,
+)
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
 
@@ -29,6 +32,13 @@ MODELS = {
     "small": {"way": "gateway", "name": "small-model"},
     "large": {"way": "direct", "name": "anthropic:large-model", "key": "a-key"},
     "wrong": {"way": "direct", "name": "nobody:model", "key": "a-key"},
+}
+# An entry of the gateway for a Claude model.
+CLAUDE = {
+    "way": "gateway",
+    "name": "small-model",
+    "protocol": "anthropic",
+    "model": "claude-haiku-5-5",
 }
 # What the libraries of the providers read from the environment by themselves.
 SURROUNDINGS = (
@@ -115,6 +125,7 @@ def test_the_gateway_is_needed_for_its_models_only(
     ("entry", "path"),
     [
         ({"way": "gateway", "name": "m"}, "/chat/completions"),
+        (CLAUDE, "/v1/messages"),
         ({"way": "direct", "name": "openai-chat:m"}, "/chat/completions"),
         ({"way": "direct", "name": "openai:m"}, "/responses"),
         ({"way": "direct", "name": "anthropic:m"}, "/v1/messages"),
@@ -146,13 +157,13 @@ async def test_nothing_of_the_surroundings_shows_in_a_search(
     key = uuid4().hex
     monkeypatch.setenv(f"{PREFIX}GATEWAY_ADDRESS", f"{provider.address}/v1")
     monkeypatch.setenv(f"{PREFIX}GATEWAY_KEY", key)
-    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "small")
-    searcher = searcher_for(Settings())
+    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "one")
+    searcher = searcher_for(_settings(monkeypatch, **CLAUDE))
     assert searcher is not None
     with override_allow_model_requests(True):
         await search(searcher, "Which one?")
     [request] = provider.requests
-    assert request[1]["authorization"] == f"Bearer {key}"
+    assert key in (request[1].get("x-api-key"), request[1]["authorization"][7:])
     assert "marked" not in json.dumps(request)
 
 
@@ -161,16 +172,16 @@ IDS = {"run": MARKS.run, "agent": MARKS.agent, "project": MARKS.project}
 
 
 @pytest.mark.usefixtures("secret")
-@pytest.mark.parametrize("way", ["agent", "search"])
+@pytest.mark.parametrize("way", ["agent", "claude", "search"])
 @pytest.mark.parametrize("project", [MARKS.project, None])
 async def test_a_request_through_the_gateway_carries_the_ids(
     way: str, project: UUID | None, provider: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(f"{PREFIX}GATEWAY_ADDRESS", provider.address)
-    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "small")
-    model = (
-        searcher_for(Settings()) if way == "search" else model_for("small", Settings())
-    )
+    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "one")
+    entry = CLAUDE if way != "agent" else {"way": "gateway", "name": "m"}
+    settings = _settings(monkeypatch, **entry)
+    model = searcher_for(settings) if way == "search" else model_for("one", settings)
     assert model is not None
     marks = replace(MARKS, project=project)
     with override_allow_model_requests(True):
@@ -264,6 +275,13 @@ async def test_a_server_of_ones_own_can_do_without_a_key(
         ),
         ({"way": "gateway", "name": "m", "key": "k"}, "Only the way direct"),
         ({"way": "gateway", "name": "m", "address": "http://a.example"}, "Only the"),
+        ({"way": "gateway", "name": "m", "protocol": "anthropic"}, "the real name"),
+        ({"way": "gateway", "name": "m", "cache": "1h"}, "protocol of Anthropic"),
+        ({"way": "gateway", "name": "m", "model": "n"}, "protocol of Anthropic"),
+        (
+            {"way": "direct", "name": "anthropic:m", "key": "k", "cache": "5m"},
+            "Only the way gateway",
+        ),
     ],
 )
 def test_an_entry_that_does_not_fit_is_refused_with_a_reason(
@@ -272,6 +290,72 @@ def test_an_entry_that_does_not_fit_is_refused_with_a_reason(
     settings = _settings(monkeypatch, **entry)
     with pytest.raises(ModelNameError, match=reason):
         model_for("one", settings)
+
+
+@pytest.fixture
+def through_gateway(
+    secret: str, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Let the stand-in be the gateway."""
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_ADDRESS", provider.address)
+
+
+@pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize(
+    ("cache", "kept"), [({}, "5m"), ({"cache": "5m"}, "5m"), ({"cache": "1h"}, "1h")]
+)
+async def test_a_claude_model_keeps_the_prompt_in_the_cache(
+    cache: dict[str, str], kept: str, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = model_for("one", _settings(monkeypatch, **CLAUDE, **cache))
+    with override_allow_model_requests(True):
+        await Agent(marked(model, MARKS), instructions="Be short.").run("Hello.")
+    [(_, _, body)] = provider.requests
+    assert body["cache_control"] == {"type": "ephemeral", "ttl": kept}
+
+
+@pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize(
+    "real", ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]
+)
+async def test_the_real_name_sets_the_longest_answer(
+    real: str, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = model_for("one", _settings(monkeypatch, **CLAUDE | {"model": real}))
+    with override_allow_model_requests(True):
+        await model_request(model, QUESTION)
+    [(_, _, body)] = provider.requests
+    # The gateway knows the model under its own name.
+    assert body["model"] == "small-model"
+    assert body["max_tokens"] == 128_000
+
+
+@pytest.mark.usefixtures("through_gateway")
+async def test_an_agent_goes_on_when_its_instructions_have_changed(
+    provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    thinking = {"type": "thinking", "thinking": "", "signature": "a-signature"}
+    answer = provider.answers["/v1/messages"]
+    answer["content"] = [thinking, {"type": "text", "text": "Done."}]
+    model = marked(model_for("one", _settings(monkeypatch, **CLAUDE)), MARKS)
+    refusal = "messages.1: The block is bound to a different conversation."
+    error = {"type": "invalid_request_error", "message": refusal}
+    with override_allow_model_requests(True):
+        first = await Agent(model, instructions="Be short.").run("Hello.")
+        # The steps of an agent are stored as JSON between its turns.
+        stored = ModelMessagesTypeAdapter.validate_json(first.all_messages_json())
+        provider.refusals.append({"type": "error", "error": error})
+        with pytest.warns(AnthropicStaleThinkingBlockWarning):
+            result = await Agent(model, instructions="Be long.").run(
+                "Go on.", message_history=stored
+            )
+    assert result.output == "Done."
+    _, refused, taken = provider.requests
+    for _, headers, body in (refused, taken):
+        assert body["messages"][1]["content"][0] == thinking
+        assert str(MARKS.run) in headers["x-litellm-spend-logs-metadata"]
+    binding = taken[2]["thinking"]["block_binding"]
+    assert binding == {"prefix_mismatch_behavior": "drop_block"}
 
 
 @pytest.mark.parametrize("name", ["anthropic:m", "nobody:m", "openai:m"])

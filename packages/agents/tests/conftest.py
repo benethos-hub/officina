@@ -61,12 +61,13 @@ class Provider:
     """A server on this machine that stands in for a gateway or a provider.
 
     ``requests`` holds the path, the headers and the body of each request.
-    ``answers`` holds what a path answers with.
+    ``answers`` holds what a path answers with. ``refusals`` come before them.
     """
 
     address: str
     requests: list[tuple[str, dict[str, str], Any]] = field(default_factory=list)
     answers: dict[str, Any] = field(default_factory=dict)
+    refusals: list[dict[str, Any]] = field(default_factory=list)
 
 
 ANSWERS: dict[str, Any] = {
@@ -117,6 +118,19 @@ ANSWERS: dict[str, Any] = {
 }
 
 
+def _streamed(message: dict[str, Any]) -> str:
+    """Return an answer of Anthropic as the events of a stream."""
+    begun = message | {"content": [], "stop_reason": None}
+    events: list[dict[str, Any]] = [{"type": "message_start", "message": begun}]
+    for index, block in enumerate(message["content"]):
+        start = {"type": "content_block_start", "index": index, "content_block": block}
+        events += [start, {"type": "content_block_stop", "index": index}]
+    delta = {"stop_reason": message["stop_reason"], "stop_sequence": None}
+    ended = {"type": "message_delta", "delta": delta, "usage": message["usage"]}
+    events += [ended, {"type": "message_stop"}]
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+
+
 @pytest.fixture
 def provider() -> Iterator[Provider]:
     """A stand-in for a provider. A test of it may let a model send requests."""
@@ -126,13 +140,20 @@ def provider() -> Iterator[Provider]:
             path = self.path.partition("?")[0]
             body = self.rfile.read(int(self.headers["Content-Length"]))
             headers = {name.lower(): value for name, value in self.headers.items()}
-            standing.requests.append((self.path, headers, json.loads(body)))
-            answer = json.dumps(standing.answers[path]).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(answer)))
+            asked = json.loads(body)
+            standing.requests.append((self.path, headers, asked))
+            status, kind = 200, "application/json"
+            if standing.refusals:
+                status, answer = 400, json.dumps(standing.refusals.pop(0))
+            elif asked.get("stream"):
+                kind, answer = "text/event-stream", _streamed(standing.answers[path])
+            else:
+                answer = json.dumps(standing.answers[path])
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(answer.encode())))
             self.end_headers()
-            self.wfile.write(answer)
+            self.wfile.write(answer.encode())
 
         def log_message(self, format: str, *arguments: Any) -> None:
             pass

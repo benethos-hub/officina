@@ -14,7 +14,7 @@ function text(value: string, cut = false): Text {
 function frame(position: number) {
   return {
     position,
-    contract: 4 as const,
+    contract: 5 as const,
     id: `event-${String(position)}`,
     run_id: "run",
     agent_id: "agent",
@@ -282,6 +282,9 @@ const each: [string, Event, string[]][] = [
         tools: ["read_file"],
         tools_cut: true,
         ...tokens,
+        cache_read_tokens: 8,
+        cache_write_tokens: 0,
+        thinking_tokens: null,
       },
     },
     ["I look.", "Calls read_file and more", "Tokens: 12 in, 34 out"],

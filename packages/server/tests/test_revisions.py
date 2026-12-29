@@ -15,6 +15,7 @@ from agent_xt_common.messaging.events import (
     AgentStartedData,
     AgentWaitsData,
     BranchStoredData,
+    ModelRespondedData,
 )
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.revisions import upgrade
@@ -243,13 +244,15 @@ def test_a_line_from_before_names_the_run_that_holds_it(
     ]
 
 
-def test_an_event_from_before_threads_is_still_valid(
+def test_an_event_from_an_earlier_contract_is_still_valid(
     engine: Engine, empty_postgres_url: str
 ) -> None:
     upgrade(empty_postgres_url, "0014")
     text_of = {"text": "a task", "cut": False}
     started = {"agent": "reader", "model": "small", "task": text_of}
     stored = {"branch": "work", "commit": "0a" * 20, "origin": None}
+    said = {"text": {"text": "", "cut": False}, "tools": [], "tools_cut": False}
+    said |= {"input_tokens": 5, "output_tokens": 2}
     with engine.begin() as connection:
         connection.execute(
             text(
@@ -264,17 +267,23 @@ def test_an_event_from_before_threads_is_still_valid(
                 " SELECT gen_random_uuid(), id, id, 1, new.seq, now(), new.kind,"
                 " new.data FROM agent, (VALUES"
                 " (1, 'agent_started', CAST(:started AS jsonb)),"
-                " (2, 'branch_stored', CAST(:stored AS jsonb)))"
+                " (2, 'branch_stored', CAST(:stored AS jsonb)),"
+                " (3, 'model_responded', CAST(:said AS jsonb)))"
                 " AS new (seq, kind, data)"
             ),
-            {"started": json.dumps(started), "stored": json.dumps(stored)},
+            {
+                "started": json.dumps(started),
+                "stored": json.dumps(stored),
+                "said": json.dumps(said),
+            },
         )
     upgrade(empty_postgres_url)
     with engine.connect() as connection:
         rows = connection.scalars(text("SELECT data FROM events ORDER BY seq"))
-        first, second = (json.dumps(row) for row in rows)
+        first, second, third = (json.dumps(row) for row in rows)
     assert AgentStartedData.model_validate_json(first).record is None
     assert BranchStoredData.model_validate_json(second).thread is None
+    assert ModelRespondedData.model_validate_json(third).thinking_tokens is None
 
 
 def test_a_project_from_before_consoles_gets_the_settings(

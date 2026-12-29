@@ -125,7 +125,8 @@ as a table in JSON. An entry has one of two ways:
 
 ```
 {
-  "default": {"way": "gateway", "name": "haiku"},
+  "default": {"way": "gateway", "name": "haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"},
+  "other": {"way": "gateway", "name": "NAME"},
   "large": {"way": "direct", "name": "anthropic:MODEL", "key": "KEY"},
   "local": {"way": "direct", "name": "openai-chat:MODEL", "address": "http://127.0.0.1:8080/v1", "needs_key": false}
 }
@@ -136,6 +137,21 @@ as a table in JSON. An entry has one of two ways:
   gateway stores them with what the request cost and does not pass them on. The
   header `User-Agent` names this system and its version. A request that goes to a
   provider directly carries neither.
+- An entry of the gateway can name the protocol. `anthropic` is for a Claude model.
+  `model` then gives its real name, since the framework knows by it how long an answer
+  can be and what the model does. Without a protocol the gateway is asked with that of
+  OpenAI, which suits every model that it offers.
+- With the protocol of Anthropic the provider keeps the prompt in a cache. The next
+  request of the agent reads it from there at a small part of the price. `"cache":
+  "5m"` keeps it for five minutes after its last use and is the default. `"1h"` keeps
+  it for an hour, and writing to the cache then costs twice the price of the input in
+  place of 1.25 times.
+- With this protocol the thinking of a model goes back to it with the next request. It
+  is stored with the steps of the agent. An answer that is too large for that is
+  stored without its thinking, and the log of the worker says so.
+- The provider refuses returned thinking when the text before it has changed. That
+  happens when a person edits a type or a project while an agent waits. The worker
+  then asks once more without the old thinking, and a warning stands in its log.
 - `direct` asks a provider. The name begins with `anthropic`, `openai`,
   `openai-responses` or `openai-chat`. Every other provider is refused. `openai` and
   `openai-responses` mean the newer protocol of OpenAI, `openai-chat` the older one,
@@ -160,8 +176,9 @@ search fails with a reason. The log says at the start whether the worker searche
 
 - A search is a request of its own to that model. The search runs at the provider of
   the model, so the worker contacts no search service.
-- Only the search of Anthropic is supported, directly or through the gateway. The
-  gateway then has to speak the protocol of Anthropic, as LiteLLM does.
+- Only the search of Anthropic is supported, directly or through the gateway. An entry
+  of the gateway then has to name the protocol of Anthropic. With another one the
+  worker does not search, and its log says why.
 - The question leaves the system. The agent is told to put nothing private into it.
   Nothing checks that. A question has 400 characters at most.
 - The agent gets a few lines that the model wrote about the results, with the pages

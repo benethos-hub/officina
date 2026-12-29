@@ -1354,9 +1354,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -1443,9 +1443,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -1547,9 +1547,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -1665,9 +1665,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -1754,9 +1754,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -1871,9 +1871,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -1987,9 +1987,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -2112,9 +2112,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -2333,9 +2333,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -2403,9 +2403,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -2483,9 +2483,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -2569,9 +2569,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -2660,6 +2660,45 @@
             "maximum": 9007199254740991.0,
             "minimum": 0.0,
             "title": "Output Tokens"
+          },
+          "cache_read_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Read Tokens"
+          },
+          "cache_write_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Tokens"
+          },
+          "thinking_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thinking Tokens"
           }
         },
         "additionalProperties": false,
@@ -2669,7 +2708,10 @@
           "tools",
           "tools_cut",
           "input_tokens",
-          "output_tokens"
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "thinking_tokens"
         ],
         "title": "ModelRespondedData"
       },
@@ -3764,9 +3806,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -3860,9 +3902,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",
@@ -4243,9 +4285,9 @@
           },
           "contract": {
             "type": "integer",
-            "const": 4,
+            "const": 5,
             "title": "Contract",
-            "default": 4
+            "default": 5
           },
           "id": {
             "type": "string",

@@ -18,7 +18,7 @@ from typing import Any
 from pydantic_ai.exceptions import UserError
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, infer_model
-from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers import Provider
@@ -102,22 +102,18 @@ def _as_json(marks: Marks) -> str:
 def searcher_for(settings: Settings) -> Model | None:
     """Return the model whose provider searches the web, when the settings name one.
 
-    The search belongs to the protocol of Anthropic. The gateway speaks it too.
+    The search belongs to the protocol of Anthropic.
     """
     name = settings.search_model
     if not name:
         return None
-    entry = _entry(name, settings)
-    try:
-        if entry.way == "gateway":
-            address, key = _gateway(entry, settings)
-            provider = _provider("anthropic", address.removesuffix("/v1"), key)
-            return _ThroughGateway(AnthropicModel(entry.name, provider=provider))
-        model = _direct(entry)
-    except (UserError, ModelNameError) as error:
-        raise ModelNameError(f"The model {name} cannot be used. {error}") from None
-    if not isinstance(model, AnthropicModel):
-        raise ModelNameError(f"The model {name} cannot search. Only Anthropic can.")
+    model = model_for(name, settings)
+    asked = model.wrapped if isinstance(model, _ThroughGateway) else model
+    if not isinstance(asked, AnthropicModel):
+        raise ModelNameError(
+            f"The model {name} cannot search. Only the protocol of Anthropic can, and"
+            " its entry names another one."
+        )
     return model
 
 
@@ -133,9 +129,38 @@ def _entry(name: str, settings: Settings) -> ModelEntry:
 
 def _through_gateway(entry: ModelEntry, settings: Settings) -> Model:
     address, key = _gateway(entry, settings)
+    if entry.protocol == "anthropic":
+        return _ThroughGateway(_claude_behind(entry, address, key))
+    if entry.model is not None or entry.cache is not None:
+        raise ModelNameError(
+            "Only an entry with the protocol of Anthropic takes a model and a cache."
+        )
     provider = LiteLLMProvider(api_base=address, api_key=key)
     _forget_surroundings(provider)
     return _ThroughGateway(OpenAIChatModel(entry.name, provider=provider))
+
+
+def _claude_behind(entry: ModelEntry, address: str, key: str) -> Model:
+    """Return a Claude model that the gateway offers under a name of its own.
+
+    The library knows by the real name how long an answer can be and what the model
+    does with its thinking.
+    """
+    if not entry.model:
+        raise ModelNameError(
+            "An entry with the protocol of Anthropic needs the real name of the model"
+            " as model, such as claude-haiku-5-5."
+        )
+    provider = _provider("anthropic", address.removesuffix("/v1"), key)
+    known = AnthropicModel(entry.model, provider=provider).profile
+    settings = AnthropicModelSettings(
+        cache=entry.cache or "5m",
+        # The newer models would search the web from a program that they write.
+        anthropic_web_tools_allowed_callers=["direct"],
+    )
+    return AnthropicModel(
+        entry.name, provider=provider, profile=known, settings=settings
+    )
 
 
 def _gateway(entry: ModelEntry, settings: Settings) -> tuple[str, str]:
@@ -155,6 +180,10 @@ def _gateway(entry: ModelEntry, settings: Settings) -> tuple[str, str]:
 
 
 def _direct(entry: ModelEntry) -> Model:
+    if (entry.protocol, entry.model, entry.cache) != (None, None, None):
+        raise ModelNameError(
+            "Only the way gateway takes a protocol, a model and a cache in an entry."
+        )
     kind = entry.name.partition(":")[0]
     if kind not in ADDRESSES:
         raise ModelNameError(

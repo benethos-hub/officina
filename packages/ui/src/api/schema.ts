@@ -427,10 +427,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -474,10 +474,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -525,10 +525,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -580,10 +580,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -626,10 +626,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -692,10 +692,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -746,10 +746,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -810,10 +810,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -895,10 +895,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -936,10 +936,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -983,10 +983,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -1029,10 +1029,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -1075,6 +1075,12 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number | null;
+            /** Cache Write Tokens */
+            cache_write_tokens: number | null;
+            /** Thinking Tokens */
+            thinking_tokens: number | null;
         };
         /**
          * NewMessage
@@ -1487,10 +1493,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -1536,10 +1542,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid
@@ -1702,10 +1708,10 @@ export interface components {
             position: number;
             /**
              * Contract
-             * @default 4
+             * @default 5
              * @constant
              */
-            contract: 4;
+            contract: 5;
             /**
              * Id
              * Format: uuid

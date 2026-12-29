@@ -91,6 +91,9 @@ def settings(
     monkeypatch.setenv(f"{PREFIX}GATEWAY_ADDRESS", provider.address)
     monkeypatch.setenv(f"{PREFIX}GATEWAY_KEY", uuid4().hex)
     monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "default")
+    entry = {"protocol": "anthropic", "model": "claude-haiku-5-5"}
+    entry |= {"way": "gateway", "name": "small-model"}
+    monkeypatch.setenv(f"{PREFIX}MODELS", json.dumps({"default": entry}))
     provider.answers["/v1/messages"] = _answer(
         RESULTS, _text("The newest is 3.\n", PAGE, OTHER), _text("No more.")
     )
@@ -146,6 +149,7 @@ async def test_an_agent_gets_the_lines_and_the_pages_marked(
     assert body["model"] == "small-model"
     [tool] = body["tools"]
     assert (tool["name"], tool["max_uses"]) == ("web_search", 1)
+    assert tool["allowed_callers"] == ["direct"]
     assert "Which release is the newest?" in json.dumps(body["messages"])
 
 
@@ -247,7 +251,8 @@ async def test_without_the_setting_no_agent_searches(
     ("name", "reason"),
     [
         ("other", "no model with the name other"),
-        ("chat", "Only Anthropic can"),
+        ("chat", "Only the protocol of Anthropic can"),
+        ("gateway", "Only the protocol of Anthropic can"),
         ("bare", "has no key"),
     ],
 )
@@ -260,6 +265,7 @@ def test_a_model_that_cannot_search_is_refused_with_a_reason(
     models = {
         "chat": {"way": "direct", "name": "openai-chat:m", "key": "k"},
         "bare": {"way": "direct", "name": "anthropic:m"},
+        "gateway": {"way": "gateway", "name": "m"},
     }
     monkeypatch.setenv(f"{PREFIX}MODELS", json.dumps(models))
     monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", name)

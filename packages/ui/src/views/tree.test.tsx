@@ -9,7 +9,7 @@ import { FakeSocket, installFakeSocket } from "../live/fakeSocket";
 function requested(position: number, agentId: string): Event {
   return {
     position,
-    contract: 4,
+    contract: 5,
     id: `event-${String(position)}`,
     run_id: "run",
     agent_id: agentId,

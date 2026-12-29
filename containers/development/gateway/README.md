@@ -42,8 +42,12 @@ Claude API.
 what stands behind the names `default` and `opus`:
 
 ```
-{"default": {"way": "gateway", "name": "haiku"}, "opus": {"way": "gateway", "name": "opus"}}
+{"default": {"way": "gateway", "name": "haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"}, "opus": {"way": "gateway", "name": "opus", "protocol": "anthropic", "model": "claude-opus-5-6"}}
 ```
+
+Both are asked with the protocol of Anthropic, which LiteLLM speaks too. The provider
+then keeps the prompts in a cache. The [README of the
+agents](../../../packages/agents/README.md) describes the entries.
 
 ## The spending limit
 
@@ -111,7 +115,8 @@ LiteLLM keeps the header with the ids to itself. That holds as long as the setti
 `forward_client_headers_to_llm_api` stays off, as it is here. With it LiteLLM
 hands every header that begins with `x-` on to the provider, the ids among
 them. A test holds that the setting is missing. This was read in the source of
-version 1.108.35 and tried with a stand-in for the provider.
+version 1.108.35 and tried with a stand-in for the provider, on 2026-12-29 also with
+the protocol of Anthropic.
 
 ## The admin pages
 

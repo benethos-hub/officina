@@ -71,7 +71,13 @@ def _model(*answers: ModelResponse | Exception) -> FunctionModel:
 
 def _calls(*calls: ToolCallPart, text: str = "") -> ModelResponse:
     parts = [TextPart(text)] if text else []
-    usage = RequestUsage(input_tokens=10, output_tokens=5)
+    usage = RequestUsage(
+        input_tokens=10,
+        output_tokens=5,
+        cache_read_tokens=6,
+        cache_write_tokens=3,
+        output_reasoning_tokens=4,
+    )
     return ModelResponse([*parts, *calls], usage=usage)
 
 
@@ -174,6 +180,9 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "tools_cut": False,
             "input_tokens": 10,
             "output_tokens": 5,
+            "cache_read_tokens": 6,
+            "cache_write_tokens": 3,
+            "thinking_tokens": 4,
         },
         {
             "call_id": "call-1",
@@ -193,6 +202,9 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "tools_cut": False,
             "input_tokens": 20,
             "output_tokens": 7,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "thinking_tokens": 0,
         },
         {
             "result": {"text": "Done.", "cut": False},

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -149,6 +150,22 @@ def test_the_gateway_knows_the_price_of_every_model() -> None:
         if settings["model"] not in known_to_the_image:
             assert settings["input_cost_per_token"] > 0, model["model_name"]
             assert settings["output_cost_per_token"] > 0, model["model_name"]
+
+
+def test_a_worker_knows_the_real_names_of_the_models() -> None:
+    folder = CONTAINERS / "development" / "gateway"
+    config = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
+    offered = {
+        one["model_name"]: one["litellm_params"]["model"]
+        for one in config["model_list"]
+    }
+    lines = (folder / "setup.sh").read_text(encoding="utf-8").splitlines()
+    lines += (CONTAINERS.parent / ".env.example").read_text("utf-8").splitlines()
+    tables = [one for one in lines if one.startswith("AGENT_XT_WORKER_MODELS=")]
+    assert len(tables) == 2
+    assert tables[0] == tables[1]
+    for entry in json.loads(tables[0].partition("=")[2].strip("'")).values():
+        assert offered[entry["name"]] == f"{entry['protocol']}/{entry['model']}"
 
 
 def test_the_database_server_answers(postgres_url: str) -> None:

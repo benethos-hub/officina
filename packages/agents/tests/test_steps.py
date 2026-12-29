@@ -10,9 +10,11 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.messages import (
     ModelMessage,
+    ModelMessagesTypeAdapter,
     ModelRequest,
     ModelResponse,
     TextPart,
+    ThinkingPart,
     ToolCallPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -207,3 +209,16 @@ async def test_a_message_that_is_too_large_fails_the_agent(folder: Path) -> None
     assert last.data.error == "StepTooLargeError"
     assert "700000" in last.data.message.text
     assert len(server.steps) == 1
+
+
+async def test_a_large_answer_is_stored_without_its_thinking(
+    folder: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    server = Server()
+    thinking = ThinkingPart("", signature="a" * MAX_STEP, provider_name="anthropic")
+    server.answers = [ModelResponse([thinking, *ANSWERS[0].parts]), ANSWERS[1]]
+    await server.turn(folder)
+    assert isinstance(server.events[-1], AgentFinished)
+    [answer] = ModelMessagesTypeAdapter.validate_json(server.steps[1].message)
+    assert [type(one) for one in answer.parts] == [ToolCallPart]
+    assert "is stored without thinking" in caplog.text

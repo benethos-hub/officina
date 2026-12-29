@@ -77,7 +77,14 @@ CALLED = ToolCalled(
 RESPONDED = ModelResponded(
     **FRAME,
     data=ModelRespondedData(
-        text=TEXT, tools=(), tools_cut=False, input_tokens=5, output_tokens=2
+        text=TEXT,
+        tools=(),
+        tools_cut=False,
+        input_tokens=5,
+        output_tokens=2,
+        cache_read_tokens=3,
+        cache_write_tokens=1,
+        thinking_tokens=1,
     ),
 )
 WAITS = AgentWaits(

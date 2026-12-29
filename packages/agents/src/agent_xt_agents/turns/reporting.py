@@ -77,12 +77,16 @@ class Reporter:
 
 def responded(response: ModelResponse) -> ModelRespondedData:
     tools, tools_cut = cut_names(call.tool_name for call in response.tool_calls)
+    usage = response.usage
     return ModelRespondedData(
         text=cut_text(response.text or ""),
         tools=tools,
         tools_cut=tools_cut,
-        input_tokens=response.usage.input_tokens,
-        output_tokens=response.usage.output_tokens,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        cache_read_tokens=usage.cache_read_tokens,
+        cache_write_tokens=usage.cache_write_tokens,
+        thinking_tokens=usage.output_reasoning_tokens,
     )
 
 

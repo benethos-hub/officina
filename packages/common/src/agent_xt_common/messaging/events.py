@@ -30,7 +30,7 @@ from agent_xt_common.texts import (
     Text,
 )
 
-CONTRACT: Final = 4
+CONTRACT: Final = 5
 # The header that carries the id of an event. JetStream reads it to store a
 # message once. The message of an event has no other header.
 ID_HEADER = "Nats-Msg-Id"
@@ -103,6 +103,11 @@ class ModelRespondedData(_Part):
     tools_cut: bool
     input_tokens: Count
     output_tokens: Count
+    # Parts of the two numbers above. They are 0 when the provider says nothing about
+    # them, and events from before the fifth contract have none.
+    cache_read_tokens: Count | None
+    cache_write_tokens: Count | None
+    thinking_tokens: Count | None
 
 
 class ToolCalledData(_Part):
@@ -203,7 +208,7 @@ class AgentFailedData(_Part):
 class EventFrame(_Part):
     """The fields that every event has."""
 
-    contract: Literal[4] = CONTRACT
+    contract: Literal[5] = CONTRACT
     id: UUID
     run_id: UUID
     agent_id: UUID

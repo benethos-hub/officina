@@ -26,6 +26,10 @@ class ModelEntry(BaseModel):
     asks a provider. Its name then has the form ``provider:model``, and the
     entry holds the key. ``address`` is for a server of one's own. When that
     one takes no key, ``needs_key`` says so.
+
+    The gateway is asked with the protocol of OpenAI, unless ``protocol`` names that
+    of Anthropic. ``model`` is then the real name of the model, since the name at the
+    gateway says nothing about it. ``cache`` is how long the provider keeps a prompt.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -35,6 +39,9 @@ class ModelEntry(BaseModel):
     key: SecretStr | None = None
     address: str | None = None
     needs_key: bool = True
+    protocol: Literal["openai", "anthropic"] | None = None
+    model: str | None = None
+    cache: Literal["5m", "1h"] | None = None
 
 
 class Settings(BaseSettings):

@@ -83,6 +83,9 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 tools_cut=False,
                 input_tokens=2,
                 output_tokens=3,
+                cache_read_tokens=1,
+                cache_write_tokens=0,
+                thinking_tokens=None,
             ),
         ),
         ToolCalled(
