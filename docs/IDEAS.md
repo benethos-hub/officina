@@ -603,6 +603,16 @@ documentation calls each of them a filter, not a security boundary.
   **Open:** who may set such a start up, what it may cost before a
   person looks, how a webhook proves where it comes from, and what
   happens when a start falls into a run that still works.
+  - What such a start begins is open: a task, an agent or a
+    thread. A thread keeps what earlier starts did, so a start
+    that goes on with the same matter could add a task to its
+    thread, and a start of something new could open a thread.
+  - **Idea, 2026-12-29.** An agent can ask to be started again by
+    itself, after a span such as ten minutes or at a point in
+    time. It ends its turn and waits, as it waits for a child or
+    for a person today, and the server wakes it. No worker is held
+    in between. An agent that waits for a pipeline of a remote is
+    a case for it.
 - **Open, found 2026-12-29.** A later agent of a run does not get
   the work of an earlier one. Every agent of a run starts at the
   commit at which the run began. Its copy holds the commits of the
