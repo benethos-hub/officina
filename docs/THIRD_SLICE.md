@@ -127,8 +127,11 @@ The type of an agent says where its agent works. The field is
   of their own.
 - A clone shares no file with what it was cloned from. A change in
   the copy cannot reach the objects of the source.
-- Each copy has a branch of its own, named after the run and the
-  agent.
+- Each copy has a branch of its own. Its name holds the first
+  characters of the run and of the agent that owns the copy. A
+  name that other work has taken gets a number at its end.
+- A copy of a copy holds what the parent has committed. Changes
+  that the parent did not commit are not in it.
 
 ### Where a copy lives
 
@@ -249,6 +252,9 @@ The text of the file is the instructions of the judge. A type that
 names `run_command` names its check in the field `checks`. A type
 that names the tool and no check is refused when the files are read.
 
+The check is stored with an agent when the agent starts. A later
+change of the file does not reach a running agent.
+
 ## 8. What an agent leaves behind
 
 ### Git in a copy
@@ -291,10 +297,17 @@ holds:
 - The worker of the last turn closes the copy of an agent that
   finished, before it reports the end. So a parent finds the branch
   of a child when it gets the result.
+- The result that the parent gets begins with the name of the
+  branch of the child.
 - An agent can end without a worker: it was stopped while it waited,
-  its run was stopped, or it failed. Then the server hands out a task
-  to close its copy. A worker of the pool takes it. Such a task is no
-  turn and asks no model.
+  its run was stopped, or it failed. So the server hands out a task
+  to close the copy of every agent with a copy of its own that is at
+  its end. A worker of the pool takes it. Such a task is no turn and
+  asks no model. For an agent that finished, the task normally finds
+  nothing to do.
+- A worker tries three times to close a copy. Then the folder stays
+  on the disk under a name that marks it, an event says so, and the
+  copy above it can be closed.
 - The branch is stored whatever the end was. Work that was begun is
   not lost.
 - A copy is closed after the copies that were made from it.
@@ -342,6 +355,8 @@ The dispatcher may spawn the engineer.
   the verdict and the reason.
 - An event says that a branch was stored: its name, the commit and
   the repository that took it.
+- An event says that a copy could not be closed and where its folder
+  stays.
 - An agent that waits for a person has a reason for waiting of its
   own. The server stores the command and the reason of the judge
   with it.
@@ -377,6 +392,8 @@ The dispatcher may spawn the engineer.
 - The judge reads a command that the model wrote. A text in the
   repository can lead the model to a command that deceives the
   judge.
+- A file that Git keeps outside the repository for its size is a
+  placeholder in a copy.
 - The first image holds the tools of one kind of project. A
   repository that needs others needs an image of its own.
 - Without a network a command cannot fetch the packages of a
@@ -414,8 +431,8 @@ project.
 15. The workers of a pool share one machine.
 16. Every call of Git in a copy that had a container runs inside
     the container. A branch crosses the border as a packed file.
-17. The server hands out a task to close the copy of an agent that
-    ended without a worker.
+17. The server hands out a task to close the copy of every agent
+    that owns one and is at its end.
 18. The worker that runs commands runs on Linux. No code of the
     project knows the Linux of a Windows machine.
 

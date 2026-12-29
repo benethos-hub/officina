@@ -114,8 +114,8 @@ of the user interface and the command line.
   folders `storage` and `messaging`, `domain` the folders `runs`,
   `tree` and `turns`. The folder `shared` is no layer. Every layer may
   import it, and it imports none.
-- The agents package has the folders `tools`, `turns`, `connection`
-  and `shared`. `packages/agents/tests/test_folders.py` holds which
+- The agents package has the folders `tools`, `turns`, `connection`,
+  `copies` and `shared`. `packages/agents/tests/test_folders.py` holds which
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
