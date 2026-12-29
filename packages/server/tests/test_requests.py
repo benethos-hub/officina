@@ -1,0 +1,142 @@
+"""The server answers what a worker asks in its turn."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from uuid import UUID, uuid4
+
+import nats
+import pytest
+from nats.aio.client import Client
+from nats.errors import TimeoutError as NatsTimeoutError
+
+from agent_xt_common import subjects
+from agent_xt_common.turns import (
+    ADD_STEP_ANSWER,
+    BEGIN_TURN_ANSWER,
+    READ_STEPS_ANSWER,
+    AddStep,
+    BeginTurn,
+    Briefing,
+    ReadSteps,
+    Refused,
+    Step,
+    StepsPage,
+    StepStored,
+    Task,
+    answer_from_bytes,
+    to_bytes,
+)
+from agent_xt_server.data.database import Database
+from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.reading import StoredRuns
+from agent_xt_server.domain.turns import Turns
+from agent_xt_server.intake.requests import answer_requests
+
+
+@pytest.fixture
+async def bare(
+    nats_address: str, nats_worker: tuple[str, str]
+) -> AsyncIterator[Client]:
+    """A bare connection as the user ``worker``."""
+    user, password = nats_worker
+    client = await nats.connect(nats_address, user=user, password=password)
+    yield client
+    await client.close()
+
+
+async def test_a_worker_begins_a_turn_and_stores_a_step(
+    nats_client: Client,
+    bare: Client,
+    subject_prefix: str,
+    turns: Turns,
+    start: Callable[..., Awaitable[Task]],
+) -> None:
+    await answer_requests(nats_client, subject_prefix, turns)
+    task = await start()
+
+    request = to_bytes(BeginTurn(id=uuid4(), task=task))
+    message = await bare.request(subjects.begin_turn(subject_prefix), request)
+    briefing = answer_from_bytes(BEGIN_TURN_ANSWER, message.data)
+    assert isinstance(briefing, Briefing)
+
+    step = Step(number=1, message=b"\x00bytes")
+    request = to_bytes(AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step))
+    message = await bare.request(subjects.add_step(subject_prefix), request)
+    assert answer_from_bytes(ADD_STEP_ANSWER, message.data) == StepStored()
+
+    request = to_bytes(ReadSteps(agent_id=task.agent_id, after=0))
+    message = await bare.request(subjects.read_steps(subject_prefix), request)
+    assert answer_from_bytes(READ_STEPS_ANSWER, message.data) == StepsPage(
+        steps=(step,)
+    )
+
+
+@pytest.mark.parametrize(
+    "subject", [subjects.begin_turn, subjects.add_step, subjects.read_steps]
+)
+async def test_a_broken_request_is_refused_without_its_content(
+    subject: Callable[[str], str],
+    nats_client: Client,
+    bare: Client,
+    subject_prefix: str,
+    turns: Turns,
+) -> None:
+    await answer_requests(nats_client, subject_prefix, turns)
+    message = await bare.request(subject(subject_prefix), b'{"private": 1}')
+    answer = answer_from_bytes(ADD_STEP_ANSWER, message.data)
+    assert isinstance(answer, Refused)
+    assert "private" not in answer.reason
+
+
+async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
+    nats_client: Client,
+    bare: Client,
+    subject_prefix: str,
+    live: Live,
+    database: Database,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    class BrokenTurns(Turns):
+        async def read_steps(self, request: ReadSteps) -> StepsPage:
+            raise RuntimeError("private words")
+
+    turns = BrokenTurns(database, live, confirm_within=30)
+    await answer_requests(nats_client, subject_prefix, turns)
+    request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
+    with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
+        await bare.request(subjects.read_steps(subject_prefix), request, timeout=0.3)
+    assert "RuntimeError" in caplog.text
+    assert "private" not in caplog.text
+
+
+@pytest.mark.parametrize("reply", ["{prefix}.events.a.b", "_INBOX_SERVER.a"])
+async def test_a_worker_cannot_send_the_reply_elsewhere(
+    reply: str,
+    nats_client: Client,
+    bare: Client,
+    stream: str,
+    subject_prefix: str,
+    turns: Turns,
+    start: Callable[..., Awaitable[Task]],
+    stored_runs: StoredRuns,
+) -> None:
+    await answer_requests(nats_client, subject_prefix, turns)
+    first, second = await start(), await start()
+    subject = subjects.begin_turn(subject_prefix)
+    await bare.publish(
+        subject,
+        to_bytes(BeginTurn(id=uuid4(), task=first)),
+        reply=reply.format(prefix=subject_prefix),
+    )
+    # The requests are answered in their order.
+    await bare.request(subject, to_bytes(BeginTurn(id=uuid4(), task=second)))
+
+    async def turn_of(run_id: UUID) -> int:
+        (agent,) = await stored_runs.agents(run_id)
+        return agent.turn
+
+    assert (await turn_of(first.run_id), await turn_of(second.run_id)) == (0, 1)
+    info = await nats_client.jetstream().stream_info(stream)
+    assert info.state.messages == 0

@@ -130,12 +130,12 @@ ADD_STEP_ANSWER: TypeAdapter[AddStepAnswer] = TypeAdapter(AddStepAnswer)
 READ_STEPS_ANSWER: TypeAdapter[ReadStepsAnswer] = TypeAdapter(ReadStepsAnswer)
 
 
-def to_bytes(message: _Message) -> bytes:
+def to_bytes(message: BaseModel) -> bytes:
     """Return a task, a request or an answer as the bytes of a message."""
     return message.model_dump_json().encode()
 
 
-def from_bytes[Kind: _Message](kind: type[Kind], message: bytes) -> Kind:
+def from_bytes[Kind: BaseModel](kind: type[Kind], message: bytes) -> Kind:
     """Return the task or request a message holds, or raise ``ContractError``."""
     try:
         return kind.model_validate_json(message)

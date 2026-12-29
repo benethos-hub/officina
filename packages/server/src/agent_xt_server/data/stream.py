@@ -9,7 +9,7 @@ from nats.js.errors import NotFoundError
 from agent_xt_common.subjects import DEFAULT_PREFIX, all_events
 
 # How long the stream knows the id of a message, in seconds.
-_DUPLICATE_WINDOW = 120
+DUPLICATE_WINDOW = 120
 
 
 def stream_name(prefix: str) -> str:
@@ -26,19 +26,25 @@ async def create_stream(
     that exists stays as it is.
     """
     name = stream_name(prefix)
+    await create_when_missing(
+        client,
+        StreamConfig(
+            name=name,
+            subjects=[all_events(prefix)],
+            storage=StorageType.FILE,
+            retention=RetentionPolicy.LIMITS,
+            max_age=max_age,
+            max_bytes=max_bytes,
+            duplicate_window=DUPLICATE_WINDOW,
+        ),
+    )
+    return name
+
+
+async def create_when_missing(client: Client, config: StreamConfig) -> None:
+    """Create a stream. One with the same name stays as it is."""
     jetstream = client.jetstream()
     try:
-        await jetstream.stream_info(name)
+        await jetstream.stream_info(str(config.name))
     except NotFoundError:
-        await jetstream.add_stream(
-            StreamConfig(
-                name=name,
-                subjects=[all_events(prefix)],
-                storage=StorageType.FILE,
-                retention=RetentionPolicy.LIMITS,
-                max_age=max_age,
-                max_bytes=max_bytes,
-                duplicate_window=_DUPLICATE_WINDOW,
-            )
-        )
-    return name
+        await jetstream.add_stream(config)

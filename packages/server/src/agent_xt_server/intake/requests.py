@@ -1,0 +1,70 @@
+"""Answer the requests of the workers."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Awaitable, Callable
+
+from nats.aio.client import Client
+from nats.aio.msg import Msg
+from pydantic import BaseModel
+
+from agent_xt_common import subjects
+from agent_xt_common.events import ContractError
+from agent_xt_common.turns import (
+    AddStep,
+    BeginTurn,
+    ReadSteps,
+    Refused,
+    from_bytes,
+    to_bytes,
+)
+from agent_xt_server.domain.turns import Turns
+
+# Servers with the same group share the requests. One of them answers each.
+_GROUP = "server"
+
+_log = logging.getLogger(__name__)
+
+
+async def answer_requests(client: Client, prefix: str, turns: Turns) -> None:
+    """Answer each request of a worker until the connection closes."""
+    await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
+    await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
+    await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
+    # Only then the subscriptions are known to NATS.
+    await client.flush()
+
+
+async def _answer_each[Request: BaseModel](
+    client: Client,
+    subject: str,
+    kind: type[Request],
+    answer_to: Callable[[Request], Awaitable[BaseModel]],
+) -> None:
+    async def answer(message: Msg) -> None:
+        # NATS lets the server reply to any subject that a request names,
+        # but for those of JetStream. A worker must not reach the events or
+        # the inbox of the server that way.
+        if not message.reply.startswith("_INBOX."):
+            _log.warning("A request names no inbox for the reply and is dropped.")
+            return
+        try:
+            request = from_bytes(kind, message.data)
+        except ContractError:
+            refused = Refused(reason="The request does not follow the contract.")
+            await client.publish(message.reply, to_bytes(refused))
+            return
+        try:
+            data = to_bytes(await answer_to(request))
+        except Exception as error:
+            # The worker gets no answer and asks again.
+            _log.error(
+                "A request was not answered: %s, %s",
+                kind.__name__,
+                type(error).__name__,
+            )
+            return
+        await client.publish(message.reply, data)
+
+    await client.subscribe(subject, queue=_GROUP, cb=answer)

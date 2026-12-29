@@ -26,6 +26,7 @@ from agent_xt_common.events import (
     ModelRequested,
     ModelRequestedData,
 )
+from agent_xt_common.subjects import tasks_stream
 from agent_xt_common.texts import cut_text
 from agent_xt_common.turns import BeginTurn, Task
 from agent_xt_server.data.connection import connect
@@ -130,11 +131,12 @@ def working(start: Start, turns: Turns) -> Working:
 async def nats_client(
     nats_address: str, nats_server: tuple[str, str], subject_prefix: str
 ) -> AsyncIterator[Client]:
-    """The connection of the server. The stream of the test goes at the end."""
+    """The connection of the server. The streams of the test go at the end."""
     async with connect(nats_address, *nats_server) as client:
         yield client
-        with suppress(NotFoundError):
-            await client.jetstream().delete_stream(stream_name(subject_prefix))
+        for name in (stream_name(subject_prefix), tasks_stream(subject_prefix)):
+            with suppress(NotFoundError):
+                await client.jetstream().delete_stream(name)
 
 
 @pytest.fixture

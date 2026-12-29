@@ -12,6 +12,8 @@ from uuid import UUID
 
 DEFAULT_PREFIX = "axt"
 DEFAULT_POOL = "default"
+# The consumer of the stream of tasks that all workers share.
+TASK_CONSUMER = "workers"
 
 _FORBIDDEN = re.compile(r"[.*>\s\x00]")
 
@@ -49,6 +51,11 @@ def tasks_of_pool(pool: str = DEFAULT_POOL, prefix: str = DEFAULT_PREFIX) -> str
 def all_tasks(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the pattern that the tasks of every pool match."""
     return f"{_token(prefix)}.tasks.>"
+
+
+def tasks_stream(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the name of the stream that keeps the tasks."""
+    return "TASKS" if prefix == DEFAULT_PREFIX else f"TASKS_{_token(prefix)}"
 
 
 def begin_turn(prefix: str = DEFAULT_PREFIX) -> str:

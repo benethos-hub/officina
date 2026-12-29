@@ -52,6 +52,13 @@ def test_the_subject_of_the_tasks_names_the_pool() -> None:
         subjects.tasks_of_pool("a.b")
 
 
+def test_the_stream_of_tasks_is_named_after_a_prefix_of_its_own() -> None:
+    assert subjects.tasks_stream() == "TASKS"
+    assert subjects.tasks_stream("t1") == "TASKS_t1"
+    with pytest.raises(SubjectError):
+        subjects.tasks_stream("a.b")
+
+
 def test_run_and_agent_are_read_back() -> None:
     assert run_and_agent(events_of_agent(RUN, AGENT)) == (RUN, AGENT)
     assert run_and_agent(events_of_agent(RUN, AGENT, "t1"), "t1") == (RUN, AGENT)

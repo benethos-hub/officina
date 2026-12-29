@@ -12,11 +12,15 @@ from uvicorn.server import HANDLED_SIGNALS
 
 from agent_xt_server.data.connection import connect
 from agent_xt_server.data.database import Database
+from agent_xt_server.data.queue import TaskQueue
 from agent_xt_server.data.stream import create_stream
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import StoredRuns
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.turns import Turns
 from agent_xt_server.intake.events import Intake
+from agent_xt_server.intake.requests import answer_requests
 from agent_xt_server.settings import Settings
 from agent_xt_server.web.app import create_app
 
@@ -66,6 +70,10 @@ async def _serve(settings: Settings, database: Database, stop: asyncio.Event) ->
             max_age=settings.stream_max_age_hours * 3600,
             max_bytes=settings.stream_max_bytes,
         )
+        queue = TaskQueue(client, prefix)
+        await queue.open(settings.task_confirm_within)
+        tasks = Tasks(database, queue)
+        turns = Turns(database, live, confirm_within=settings.task_confirm_within)
         intake = Intake(client, prefix, Events(database, live).take)
         web = _WebServer(
             uvicorn.Config(
@@ -86,9 +94,12 @@ async def _serve(settings: Settings, database: Database, stop: asyncio.Event) ->
         async def stop_web() -> None:
             await stop.wait()
             web.should_exit = True
+            tasks.wake()
 
-        async with asyncio.TaskGroup() as tasks:
-            tasks.create_task(take_events())
-            tasks.create_task(stop_web())
+        async with asyncio.TaskGroup() as group:
+            group.create_task(take_events())
+            group.create_task(tasks.run(stop))
+            group.create_task(stop_web())
+            await answer_requests(client, prefix, turns)
             await web.serve()
             stop.set()

@@ -15,12 +15,20 @@ import pytest
 from nats.aio.client import Client
 from nats.aio.msg import Msg
 from nats.errors import TimeoutError as NatsTimeoutError
-from nats.js.api import ConsumerConfig
+from nats.js.api import ConsumerConfig, RetentionPolicy
 from nats.js.errors import NotFoundError
 
 from agent_xt_client.connection import WorkerConnection
 from agent_xt_common.events import Event, event_to_bytes
-from agent_xt_common.subjects import all_events, begin_turn, events_of_agent
+from agent_xt_common.subjects import (
+    TASK_CONSUMER,
+    all_events,
+    all_tasks,
+    begin_turn,
+    events_of_agent,
+    tasks_of_pool,
+    tasks_stream,
+)
 
 
 @dataclass
@@ -51,6 +59,21 @@ async def bare(
     )
     yield BareWorker(client, refusals)
     await client.close()
+
+
+@pytest.fixture
+async def tasks(server: Client, subject_prefix: str) -> AsyncIterator[str]:
+    """The name of a stream of tasks with the consumer of the workers."""
+    name = tasks_stream(subject_prefix)
+    jetstream = server.jetstream()
+    await jetstream.add_stream(
+        name=name,
+        subjects=[all_tasks(subject_prefix)],
+        retention=RetentionPolicy.WORK_QUEUE,
+    )
+    await jetstream.add_consumer(name, ConsumerConfig(durable_name=TASK_CONSUMER))
+    yield name
+    await jetstream.delete_stream(name)
 
 
 async def test_a_worker_reports_an_event_and_asks_the_server(
@@ -103,7 +126,30 @@ async def test_a_worker_cannot_read_the_stream_through_the_consumer_of_the_serve
     assert "permissions violation for publish" in await bare.refusal()
 
 
-@pytest.mark.parametrize("subject", ["{prefix}.events.>", ">", "_INBOX_SERVER.>"])
+async def test_a_worker_takes_and_confirms_a_task_and_does_no_more_with_the_queue(
+    bare: BareWorker, server: Client, tasks: str, subject_prefix: str
+) -> None:
+    queue = await bare.client.jetstream().pull_subscribe_bind(TASK_CONSUMER, tasks)
+    subject = tasks_of_pool(prefix=subject_prefix)
+    await server.jetstream().publish(subject, b"a task")
+    (message,) = await queue.fetch(1, timeout=2)
+    await message.ack_sync()
+    assert (await server.jetstream().stream_info(tasks)).state.messages == 0
+
+    for refused in (
+        subject,
+        f"$JS.API.CONSUMER.MSG.NEXT.{tasks}.other",
+        f"$JS.API.CONSUMER.INFO.{tasks}.{TASK_CONSUMER}",
+        f"$JS.API.STREAM.PURGE.{tasks}",
+        f"$JS.API.STREAM.MSG.GET.{tasks}",
+    ):
+        await bare.client.publish(refused, b"")
+        assert "permissions violation for publish" in await bare.refusal()
+
+
+@pytest.mark.parametrize(
+    "subject", ["{prefix}.events.>", "{prefix}.tasks.>", ">", "_INBOX_SERVER.>"]
+)
 async def test_a_worker_cannot_subscribe_to_the_events(
     subject: str,
     bare: BareWorker,

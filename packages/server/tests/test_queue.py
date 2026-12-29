@@ -1,0 +1,103 @@
+"""The stream of tasks hands each task to one worker until it is confirmed."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from uuid import uuid4
+
+import nats
+import pytest
+from nats.aio.client import Client
+from nats.errors import TimeoutError as NatsTimeoutError
+from nats.js.client import JetStreamContext
+
+from agent_xt_common.subjects import TASK_CONSUMER, tasks_stream
+from agent_xt_common.turns import Task, from_bytes
+from agent_xt_server.data.queue import TaskQueue
+
+Pull = JetStreamContext.PullSubscription
+
+
+@pytest.fixture
+async def queue(nats_client: Client, subject_prefix: str) -> TaskQueue:
+    queue = TaskQueue(nats_client, subject_prefix)
+    await queue.open(confirm_within=0.5)
+    return queue
+
+
+@pytest.fixture
+async def workers(
+    queue: TaskQueue,
+    nats_address: str,
+    nats_worker: tuple[str, str],
+    subject_prefix: str,
+) -> AsyncIterator[list[Pull]]:
+    """Two workers that ask for tasks, each with its own connection."""
+    user, password = nats_worker
+    clients = [
+        await nats.connect(nats_address, user=user, password=password) for _ in range(2)
+    ]
+    yield [
+        await client.jetstream().pull_subscribe_bind(
+            TASK_CONSUMER, tasks_stream(subject_prefix)
+        )
+        for client in clients
+    ]
+    for client in clients:
+        await client.close()
+
+
+def _task() -> Task:
+    return Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4())
+
+
+async def test_each_task_goes_to_one_worker(
+    queue: TaskQueue, workers: list[Pull], nats_client: Client, subject_prefix: str
+) -> None:
+    tasks = [_task(), _task()]
+    for task in tasks:
+        await queue.publish(task)
+    taken = [(await worker.fetch(1, timeout=2))[0] for worker in workers]
+    assert [from_bytes(Task, message.data) for message in taken] == tasks
+    for message in taken:
+        await message.ack_sync()
+    stream = tasks_stream(subject_prefix)
+    info = await nats_client.jetstream().stream_info(stream)
+    assert info.state.messages == 0
+
+
+async def test_a_task_that_is_not_confirmed_goes_to_another_worker(
+    queue: TaskQueue, workers: list[Pull]
+) -> None:
+    task = _task()
+    await queue.publish(task)
+    (first,) = await workers[0].fetch(1, timeout=2)
+    # Reported as in progress it stays, also past the time.
+    for _ in range(3):
+        with pytest.raises(NatsTimeoutError):
+            await workers[1].fetch(1, timeout=0.3)
+        await first.in_progress()
+    (second,) = await workers[1].fetch(1, timeout=2)
+    assert from_bytes(Task, second.data) == task
+
+
+async def test_a_task_that_is_published_again_is_stored_once(
+    queue: TaskQueue, nats_client: Client, subject_prefix: str
+) -> None:
+    task = _task()
+    await queue.publish(task)
+    await queue.publish(task)
+    stream = tasks_stream(subject_prefix)
+    info = await nats_client.jetstream().stream_info(stream)
+    assert info.state.messages == 1
+
+
+async def test_a_second_start_keeps_the_tasks_and_takes_a_new_time(
+    queue: TaskQueue, nats_client: Client, subject_prefix: str
+) -> None:
+    await queue.publish(_task())
+    await queue.open(confirm_within=7)
+    stream = tasks_stream(subject_prefix)
+    info = await nats_client.jetstream().consumer_info(stream, TASK_CONSUMER)
+    assert info.config.ack_wait == 7
+    assert info.num_pending == 1
