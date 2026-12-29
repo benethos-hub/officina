@@ -329,6 +329,12 @@ This section holds for a project with a repository.
   run starts from the files of the branch alone.
 - All workers of a system need the same folder of repositories,
   since every worker takes every task.
+- The name of a repository is the name of its folder in this
+  slice. In principle the two are different things: the name
+  that a project uses, and the place where the repository lies. A
+  setting of the worker that maps a name to a place would part
+  them. That is an idea and not part of this slice. Noted
+  2026-12-29.
 - A person who rewrites the branch of a thread keeps the next run
   from moving it forward. The work of that run then lies beside it.
 - A message to an agent that waits for its children reaches it
