@@ -12,5 +12,5 @@ export default defineConfig({
       "/api": { target: "http://127.0.0.1:8400", ws: true },
     },
   },
-  test: { environment: "jsdom" },
+  test: { environment: "jsdom", setupFiles: ["src/setupTests.ts"] },
 });

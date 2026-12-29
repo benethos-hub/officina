@@ -1,0 +1,66 @@
+/* The column of a history */
+.talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.history {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 28px;
+  overflow: auto;
+}
+
+.entries > * {
+  max-width: var(--col);
+  margin: 0 auto 12px;
+}
+
+/* What a person wrote stands on the right, everything else on the left. */
+.said {
+  width: fit-content;
+  max-width: min(78%, calc(var(--col) * 0.78));
+  padding: 9px 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.said.mine {
+  margin-right: max(0px, calc(50% - var(--col) / 2));
+  margin-left: auto;
+  border-radius: 11px 11px 3px;
+  background: var(--accent-soft);
+}
+
+.said.theirs {
+  margin-right: auto;
+  margin-left: max(0px, calc(50% - var(--col) / 2));
+  border-radius: 11px 11px 11px 3px;
+  background: var(--hover);
+}
+
+.said > small {
+  display: block;
+  color: var(--faint);
+  white-space: normal;
+}
+
+/* What waits for a person stands above the field. */
+.pinned {
+  flex: none;
+  max-height: 45%;
+  padding: 0 28px;
+  overflow: auto;
+}
+
+.pinned > * {
+  max-width: var(--col);
+  margin: 0 auto 8px;
+}
+
+.pinned:empty {
+  display: none;
+}
