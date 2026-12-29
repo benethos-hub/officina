@@ -10,7 +10,7 @@ ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
 [Section 11](#11-choices-of-this-design) lists the choices that this
-design made on its own. [Section 12](#12-open-points) lists what is
+design made on its own. [Section 13](#13-open-points) lists what is
 open.
 
 **Contents**
