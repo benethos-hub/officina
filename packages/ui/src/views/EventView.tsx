@@ -128,6 +128,33 @@ function describe(
         title: `${STAGE[event.data.stage]} ${VERDICT[event.data.verdict]}`,
         body: <Reason event={event} />,
       };
+    case "web_searched":
+      return {
+        title: "The agent searched the web",
+        body: (
+          <>
+            <Block text={event.data.question} hidden />
+            {event.data.queries.length > 0 && (
+              <p>
+                {`Searched for: ${event.data.queries.map(showHidden).join(", ")}`}
+              </p>
+            )}
+            {event.data.pages.length === 0 ? (
+              <p>No page was found.</p>
+            ) : (
+              <ul>
+                {event.data.pages.map((page) => (
+                  // An address from outside is shown, not linked.
+                  <li key={page.address}>
+                    {`${showHidden(page.title)} ${showHidden(page.address)}`}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Tokens data={event.data} />
+          </>
+        ),
+      };
     case "copy_kept":
       return {
         title: "The working copy could not be closed",

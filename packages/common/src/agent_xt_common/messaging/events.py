@@ -21,7 +21,14 @@ from pydantic import (
 )
 
 from agent_xt_common.messages import ContractError
-from agent_xt_common.texts import MAX_NAMES, GivenId, Name, Names, Text
+from agent_xt_common.texts import (
+    MAX_NAMES,
+    GivenId,
+    Name,
+    Names,
+    PageAddress,
+    Text,
+)
 
 CONTRACT: Final = 4
 # The header that carries the id of an event. JetStream reads it to store a
@@ -29,6 +36,9 @@ CONTRACT: Final = 4
 ID_HEADER = "Nats-Msg-Id"
 # The largest whole number that a browser holds exactly.
 MAX_NUMBER = 2**53 - 1
+# The most pages and the most questions of one search.
+MAX_PAGES: Final = 20
+MAX_QUERIES: Final = 5
 
 
 def _in_utc(time: datetime) -> datetime:
@@ -116,6 +126,28 @@ class CommandCheckedData(_Part):
     verdict: Literal["allow", "refuse", "unsure"]
     reason: Text
     # What the judge used. The other stages ask no model.
+    input_tokens: Count
+    output_tokens: Count
+
+
+class FoundPage(_Part):
+    """A page that a search of the web returned."""
+
+    title: Name
+    address: PageAddress
+
+
+class WebSearchedData(_Part):
+    """What left the system for a search of the web, and the pages it returned."""
+
+    call_id: GivenId
+    # What the agent asked.
+    question: Text
+    # What the model that searches asked the web, in its own words.
+    queries: Annotated[tuple[Name, ...], Field(max_length=MAX_QUERIES)]
+    # Empty when the search failed.
+    pages: Annotated[tuple[FoundPage, ...], Field(max_length=MAX_PAGES)]
+    # What the model that searches used.
     input_tokens: Count
     output_tokens: Count
 
@@ -216,6 +248,11 @@ class CommandChecked(EventFrame):
     data: CommandCheckedData
 
 
+class WebSearched(EventFrame):
+    kind: Literal["web_searched"] = "web_searched"
+    data: WebSearchedData
+
+
 class BranchStored(EventFrame):
     kind: Literal["branch_stored"] = "branch_stored"
     data: BranchStoredData
@@ -263,6 +300,7 @@ Event = Annotated[
     | ToolCalled
     | ToolReturned
     | CommandChecked
+    | WebSearched
     | BranchStored
     | CopyKept
     | MessageTaken

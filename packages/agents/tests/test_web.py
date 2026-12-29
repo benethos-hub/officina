@@ -19,7 +19,9 @@ from agent_xt_agents.models import ModelNameError, searcher_for
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.web import MAX_QUESTION, search_web
+from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.web import MAX_SEARCHES, WebOfAgent
+from agent_xt_common.messaging.events import MAX_PAGES, Event, FoundPage, WebSearched
 
 PREFIX = "AGENT_XT_WORKER_"
 PAGE = "https://pages.example/one"
@@ -92,7 +94,9 @@ def settings(
     return Settings()
 
 
-async def _ask(settings: Settings, *questions: str) -> list[ToolReturnPart]:
+async def _ask(
+    settings: Settings, *questions: str, events: list[Event] | None = None
+) -> list[ToolReturnPart]:
     """Let an agent ask each question with a call of its own."""
 
     def answer(messages: Any, info: Any) -> ModelResponse:
@@ -101,8 +105,13 @@ async def _ask(settings: Settings, *questions: str) -> list[ToolReturnPart]:
         calls = [ToolCallPart("search_web", {"question": one}) for one in questions]
         return ModelResponse(parts=calls)
 
+    async def report(event: Event) -> None:
+        if events is not None:
+            events.append(event)
+
     searcher = searcher_for(settings)
-    web = None if searcher is None else WebOfAgent(searcher)
+    reporter = Reporter(uuid4(), uuid4(), 1, 0, report)
+    web = None if searcher is None else WebOfAgent(searcher, reporter)
     agent = Agent(FunctionModel(answer), deps_type=Surroundings, tools=[search_web])
     with override_allow_model_requests(True):
         run = await agent.run("Go.", deps=Surroundings(Mock(), Mock(), web=web))
@@ -162,7 +171,7 @@ async def test_a_turn_has_a_limit_of_searches(
 @pytest.mark.parametrize(
     ("answer", "reason"),
     [
-        (_answer([], _text("Nothing.")), "returned no page"),
+        (_answer([], _text("Nothing.")), "It returned no page"),
         (
             _answer(
                 {"type": "web_search_tool_result_error", "error_code": "unavailable"}
@@ -176,9 +185,49 @@ async def test_a_search_without_a_page_fails_with_a_reason(
     answer: dict[str, Any], reason: str, settings: Settings, provider: Any
 ) -> None:
     provider.answers["/v1/messages"] = answer
-    [returned] = await _ask(settings, "Which one?")
+    events: list[Event] = []
+    [returned] = await _ask(settings, "Which one?", events=events)
     assert returned.outcome == "failed"
     assert reason in returned.model_response_str()
+    # The question has left the system all the same.
+    [event] = events
+    assert isinstance(event, WebSearched)
+    assert (event.data.question.text, event.data.pages) == ("Which one?", ())
+
+
+async def test_a_search_is_reported_with_what_left_the_system(
+    settings: Settings,
+) -> None:
+    events: list[Event] = []
+    await _ask(settings, "Which release is the newest?", events=events)
+    [event] = events
+    assert isinstance(event, WebSearched)
+    assert event.data.question.text == "Which release is the newest?"
+    assert event.data.queries == ("newest release",)
+    assert event.data.pages == (
+        FoundPage(title="Page one", address=PAGE),
+        FoundPage(title="Page\ntwo", address=OTHER),
+    )
+    assert (event.data.input_tokens, event.data.output_tokens) == (14_000, 300)
+
+
+async def test_a_page_that_no_event_can_carry_is_left_out(
+    settings: Settings, provider: Any
+) -> None:
+    refused = [
+        "javascript:alert(1)",
+        "https://pages.example/a b",
+        f"{PAGE}/{'a' * 2000}",
+    ]
+    results = [_result(address, "Refused") for address in refused]
+    results += [_result(f"{PAGE}/{n}", "A page") for n in range(MAX_PAGES + 5)]
+    provider.answers["/v1/messages"] = _answer(results, _text("Many."))
+    events: list[Event] = []
+    [returned] = await _ask(settings, "Which one?", events=events)
+    [event] = events
+    assert isinstance(event, WebSearched)
+    assert len(event.data.pages) == MAX_PAGES
+    assert "Refused" not in returned.model_response_str()
 
 
 async def test_without_the_setting_no_agent_searches(

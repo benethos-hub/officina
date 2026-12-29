@@ -12,6 +12,8 @@ from pydantic import ValidationError
 
 from agent_xt_common.messages import ContractError
 from agent_xt_common.messaging.events import (
+    MAX_PAGES,
+    MAX_QUERIES,
     AgentFailed,
     AgentFailedData,
     AgentFinished,
@@ -27,6 +29,7 @@ from agent_xt_common.messaging.events import (
     CommandChecked,
     CommandCheckedData,
     Event,
+    FoundPage,
     MessageNotTaken,
     MessageTaken,
     ModelRequested,
@@ -40,10 +43,15 @@ from agent_xt_common.messaging.events import (
     ToolReturned,
     ToolReturnedData,
     WaitingCall,
+    WebSearched,
+    WebSearchedData,
     event_from_bytes,
     event_to_bytes,
 )
-from agent_xt_common.texts import MAX_NAME, MAX_NAMES, MAX_TEXT, cut_text
+from agent_xt_common.texts import MAX_ADDRESS, MAX_NAME, MAX_NAMES, MAX_TEXT, cut_text
+
+# As long as an address may be, of the character that takes the most room.
+ADDRESS = "https://".ljust(MAX_ADDRESS, '"')
 
 
 def _frame() -> dict[str, Any]:
@@ -93,6 +101,17 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 stage="judge",
                 verdict="unsure",
                 reason=cut,
+                input_tokens=2,
+                output_tokens=3,
+            ),
+        ),
+        WebSearched(
+            **_frame(),
+            data=WebSearchedData(
+                call_id="call-1",
+                question=cut,
+                queries=(name,) * MAX_QUERIES,
+                pages=(FoundPage(title=name, address=ADDRESS),) * MAX_PAGES,
                 input_tokens=2,
                 output_tokens=3,
             ),
@@ -187,6 +206,22 @@ def test_a_commit_is_named_by_its_whole_number(commit: str) -> None:
 def test_bytes_that_are_no_event_are_refused(message: bytes) -> None:
     with pytest.raises(ContractError):
         event_from_bytes(message)
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "ftp://pages.example",
+        "https://",
+        "https://pages.example/a b",
+        "https://pages.example/\u202e",
+        "javascript:alert(1)",
+        ADDRESS + "a",
+    ],
+)
+def test_a_page_has_an_address_of_the_web(address: str) -> None:
+    with pytest.raises(ValidationError):
+        FoundPage(title="A page", address=address)
 
 
 def test_a_refusal_holds_no_content() -> None:

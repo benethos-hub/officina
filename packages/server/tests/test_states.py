@@ -27,6 +27,8 @@ from agent_xt_common.messaging.events import (
     ToolCalled,
     ToolCalledData,
     WaitingCall,
+    WebSearched,
+    WebSearchedData,
 )
 from agent_xt_common.texts import cut_text
 from agent_xt_server.domain.runs.states import agent_after, is_at_end, state_of_run
@@ -120,6 +122,19 @@ def test_the_tokens_of_a_judge_stay_in_the_total() -> None:
     # The worker sums the answers of the agent alone.
     after = agent_after(after, FINISHED)
     assert (after.input_tokens, after.output_tokens) == (60, 7)
+
+
+def test_the_tokens_of_a_search_stay_in_the_total() -> None:
+    searched = WebSearchedData(
+        call_id="1",
+        question=TEXT,
+        queries=(),
+        pages=(),
+        input_tokens=50,
+        output_tokens=2,
+    )
+    after = agent_after(AGENT, WebSearched(**FRAME, data=searched))
+    assert after == replace(AGENT, input_tokens=60, output_tokens=3)
 
 
 @pytest.mark.parametrize(

@@ -19,6 +19,8 @@ const MESSAGES = new Set<Event["kind"]>([
   "agent_failed",
 ]);
 
+const TOOLS = new Set<Event["kind"]>(["tool_called", "tool_returned", "web_searched"]);
+
 /** Say whether an event is shown under a filter. */
 export function passes(event: Event, filter: Filter): boolean {
   switch (filter) {
@@ -27,7 +29,7 @@ export function passes(event: Event, filter: Filter): boolean {
     case "messages":
       return MESSAGES.has(event.kind);
     case "tools":
-      return event.kind === "tool_called" || event.kind === "tool_returned";
+      return TOOLS.has(event.kind);
     case "commands":
       return isCommand(event) || event.kind === "command_checked";
   }

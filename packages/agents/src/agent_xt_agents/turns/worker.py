@@ -225,7 +225,8 @@ class Worker:
                 )
             )
 
-        web = None if self._searcher is None else WebOfAgent(self._searcher)
+        searcher = self._searcher
+        web = None if searcher is None else WebOfAgent(searcher, reporter)
         workplace = Workplace(
             copies, task.run_id, tree, copy, commands, keep_start, web
         )

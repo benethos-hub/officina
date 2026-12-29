@@ -307,6 +307,10 @@ class CommandChecked(events.CommandChecked, _Stored):
     pass
 
 
+class WebSearched(events.WebSearched, _Stored):
+    pass
+
+
 class BranchStored(events.BranchStored, _Stored):
     pass
 
@@ -343,6 +347,7 @@ StoredEvent = (
     | ToolCalled
     | ToolReturned
     | CommandChecked
+    | WebSearched
     | BranchStored
     | CopyKept
     | MessageTaken

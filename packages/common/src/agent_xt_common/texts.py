@@ -19,6 +19,7 @@ MAX_NAME = 200
 MAX_NAMES = 100
 MAX_PLAIN_NAME = 60
 MAX_REPOSITORY_NAME = 100
+MAX_ADDRESS = 2_000
 
 _UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
 _REPLACEMENT = "\ufffd"
@@ -58,6 +59,11 @@ Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
 GivenId = Annotated[Name, Field(min_length=1), AfterValidator(_without_outer_space)]
 Names = Annotated[tuple[Name, ...], Field(max_length=MAX_NAMES)]
+# The address of a page of the web. It holds what can be seen in ASCII alone, as an
+# address does when it is sent.
+PageAddress = Annotated[
+    str, Field(max_length=MAX_ADDRESS, pattern=r"^https?://[!-~]+$")
+]
 # A name that is part of a branch or of a path: small letters and digits, in words
 # joined by a hyphen. It leads out of no folder.
 PlainName = Annotated[

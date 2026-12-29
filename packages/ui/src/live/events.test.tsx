@@ -214,6 +214,27 @@ const each: [string, Event, string[]][] = [
     ["The judge is unsure", "It could delete files."],
   ],
   [
+    "web_searched",
+    {
+      ...frame(1),
+      kind: "web_searched",
+      data: {
+        call_id: "a",
+        question: text("Which release is the newest?"),
+        queries: ["newest release"],
+        pages: [{ title: "Releases", address: "https://pages.example/one" }],
+        ...tokens,
+      },
+    },
+    [
+      "searched the web",
+      "Which release is the newest?",
+      "Searched for: newest release",
+      "Releases https://pages.example/one",
+      "Tokens: 12 in, 34 out",
+    ],
+  ],
+  [
     "branch_stored",
     {
       ...frame(1),

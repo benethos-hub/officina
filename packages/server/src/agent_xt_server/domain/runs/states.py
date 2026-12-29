@@ -14,6 +14,7 @@ from agent_xt_common.messaging.events import (
     CommandChecked,
     Event,
     ModelResponded,
+    WebSearched,
 )
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Transaction
@@ -34,7 +35,11 @@ def is_at_end(agent: Agent) -> bool:
 def agent_after(agent: Agent, event: Event) -> Agent:
     """Return an agent as an event of its newest turn leaves it."""
     match event:
-        case ModelResponded(data=data) | CommandChecked(data=data):
+        case (
+            ModelResponded(data=data)
+            | CommandChecked(data=data)
+            | WebSearched(data=data)
+        ):
             return replace(
                 agent,
                 input_tokens=agent.input_tokens + data.input_tokens,

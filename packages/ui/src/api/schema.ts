@@ -805,7 +805,17 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["BranchStored"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        /**
+         * FoundPage
+         * @description A page that a search of the web returned.
+         */
+        FoundPage: {
+            /** Title */
+            title: string;
+            /** Address */
+            address: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1477,6 +1487,64 @@ export interface components {
              * Format: date-time
              */
             time: string;
+        };
+        /** WebSearched */
+        WebSearched: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 4
+             * @constant
+             */
+            contract: 4;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "web_searched";
+            data: components["schemas"]["WebSearchedData"];
+        };
+        /**
+         * WebSearchedData
+         * @description What left the system for a search of the web, and the pages it returned.
+         */
+        WebSearchedData: {
+            /** Call Id */
+            call_id: string;
+            question: components["schemas"]["Text"];
+            /** Queries */
+            queries: string[];
+            /** Pages */
+            pages: components["schemas"]["FoundPage"][];
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
         };
     };
     responses: never;

@@ -18,16 +18,20 @@ from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
 
 from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.tools.calls import given_id
+from agent_xt_agents.web.search import Searched
 from agent_xt_common.messaging.events import (
+    MAX_QUERIES,
     AgentWaitsData,
     CommandCheckedData,
     Event,
     EventFrame,
+    FoundPage,
     ModelRespondedData,
     PersonMessageData,
     ToolCalledData,
     ToolReturnedData,
     WaitingCall,
+    WebSearchedData,
 )
 from agent_xt_common.messaging.tree import CallResult
 from agent_xt_common.messaging.turns import PersonMessage
@@ -117,6 +121,20 @@ def checked(call_id: str, verdict: Verdict) -> CommandCheckedData:
         reason=cut_text(verdict.reason),
         input_tokens=verdict.input_tokens,
         output_tokens=verdict.output_tokens,
+    )
+
+
+def searched(call_id: str, question: str, result: Searched) -> WebSearchedData:
+    return WebSearchedData(
+        call_id=given_id(call_id),
+        question=cut_text(question),
+        queries=tuple(cut_name(query) for query in result.queries[:MAX_QUERIES]),
+        pages=tuple(
+            FoundPage(title=cut_name(one.title), address=one.address)
+            for one in result.found
+        ),
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
     )
 
 

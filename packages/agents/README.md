@@ -160,6 +160,8 @@ search fails with a reason. The log says at the start whether the worker searche
 - The agent gets a few lines that the model wrote about the results, with the pages
   they come from, and the list of the pages. Each line is marked, and the agent is
   told that they come from outside.
+- Every search is an event of the run, also one that failed. It holds the question, what
+  the provider was asked, the pages and the tokens.
 - A turn of an agent has three searches. On 2026-12-29 one cost about 1.2 US cents
   with `haiku`, by the count of the gateway.
 
