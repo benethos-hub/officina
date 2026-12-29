@@ -10,7 +10,7 @@ from pydantic_ai.output import OutputSpec
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import FunctionToolset
 
-from agent_xt_agents.models import protocol_of, settings_for
+from agent_xt_agents.models import effort_for, protocol_of, settings_for
 from agent_xt_agents.tools.ending import MAX_TRIES, end_fold, end_run
 from agent_xt_agents.tools.striking import Struck
 from agent_xt_agents.tools.surroundings import Surroundings
@@ -51,18 +51,19 @@ def _settings(briefing: Briefing, model: Model) -> ModelSettings | None:
     kind = briefing.type
     if kind.effort is None:
         return None
-    settings = settings_for(model, kind.effort)
+    effort = effort_for(model, kind.effort)
     # Once for an agent, in its first turn.
-    if settings is None and briefing.last_step == 0:
+    if effort != kind.effort and briefing.last_step == 0:
         _log.warning(
             "The type %s names the effort %s. The model %s, asked with the protocol of"
-            " %s, does not take it. Its agent works without it.",
+            " %s, does not take it. Its agent works with %s.",
             kind.name,
             kind.effort,
             kind.model,
             protocol_of(model),
+            "none" if effort is None else f"the effort {effort}",
         )
-    return settings
+    return None if effort is None else settings_for(model, effort)
 
 
 def _ends(briefing: Briefing) -> list[OutputSpec[Output]]:

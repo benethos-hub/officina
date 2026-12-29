@@ -498,5 +498,11 @@ async def test_an_agent_works_without_an_effort_that_its_model_does_not_take(
     assert settings == [None, None]
     # The agent has its warning in its first turn.
     [warning] = caplog.messages
-    for word in ("type reader", "effort high", "model small", "protocol of OpenAI"):
+    for word in (
+        "type reader",
+        "effort high",
+        "model small",
+        "protocol of OpenAI",
+        "works with none",
+    ):
         assert word in warning

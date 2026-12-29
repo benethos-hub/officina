@@ -217,6 +217,25 @@ as a table in JSON. An entry has one of two ways:
   The pages show how full it is. The framework knows the number for a Claude model by
   its real name and for some others. An entry goes before what the framework knows.
   Without either the pages say that the size is unknown.
+- `"efforts"` lists the levels of effort that the model takes, such as `["low",
+  "high"]`. The names are `low`, `medium`, `high`, `xhigh` and `max`. The field `effort`
+  of an agent type is sent only when its level is in the list. The framework knows the
+  levels of a Claude model, so an entry for one needs no list. A list there can only
+  leave levels out.
+- `"effort"` is the level for an agent whose type names none, or one that the model
+  lacks. It holds for the judge of a check too. The worker writes a warning into its
+  log when it takes the place of another level. Without the two fields nothing is sent
+  to a model that is no Claude model.
+- List only the levels that the provider names for the model. Measured on 2026-12-29
+  through the gateway: one provider answered an unknown level with an error that named
+  the right ones. Another one took it without a word and let the model think at its
+  highest level. It did the same when a request named no level.
+- `"max_output"` is the most tokens of one answer, the thinking included. Without it a
+  Claude model is asked for up to as many as the framework knows for it, 128,000 for
+  the newer ones. For any other model the limit is that of its provider.
+- An answer that reaches the largest output fails its agent, also when it is a text that
+  could be read. The reason names the number of tokens and this field. What the agent
+  did in its working copy is stored as a branch.
 - The worker reads every answer while it arrives. `"streams": false` is for a server
   that cannot send an answer in parts, or does not say at its end how many tokens it
   took.

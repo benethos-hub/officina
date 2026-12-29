@@ -62,6 +62,8 @@ class Server:
         self.answers: list[ModelResponse | Exception] = list(ANSWERS)
         # Called before a step is stored.
         self.before_step: Callable[[Step], None] = lambda step: None
+        # The same for an event.
+        self.before_event: Callable[[Event], None] = lambda event: None
 
     def _answer(self, messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
         # The request is stored before the model is asked.
@@ -79,6 +81,7 @@ class Server:
         return ()
 
     async def _report(self, event: Event) -> None:
+        self.before_event(event)
         self.events.append(event)
 
     async def turn(
@@ -222,3 +225,36 @@ async def test_a_large_answer_is_stored_without_its_thinking(
     [answer] = ModelMessagesTypeAdapter.validate_json(server.steps[1].message)
     assert [type(one) for one in answer.parts] == [ToolCallPart]
     assert "is stored without thinking" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        TextPart("It says wor"),
+        ToolCallPart("read_file", '{"path": "a.t', tool_call_id="a"),
+        ThinkingPart("Let me see"),
+    ],
+)
+@pytest.mark.parametrize("lost", [False, True])
+async def test_an_answer_that_is_cut_off_fails_the_agent_with_the_reason(
+    part: TextPart | ToolCallPart | ThinkingPart, lost: bool, folder: Path
+) -> None:
+    server = Server()
+    server.answers = [ModelResponse([part], usage=USAGE, finish_reason="length")]
+    if lost:
+        # The worker is lost before it can say so. The next one does not ask again.
+        def lose(event: Event) -> None:
+            if event.kind == "model_responded":
+                raise ServerConnectionError("lost")
+
+        server.before_event = lose
+        with pytest.raises(ServerConnectionError):
+            await server.turn(folder)
+        server.before_event = lambda event: None
+    await server.turn(folder, 2 if lost else 1)
+    failed = server.events[-1]
+    assert isinstance(failed, AgentFailed)
+    said = failed.data.message.text
+    assert "cut off after 5 tokens" in said
+    assert "max_output" in said
+    assert len(server.asked_with) == 1

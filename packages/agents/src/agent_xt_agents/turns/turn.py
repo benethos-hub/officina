@@ -15,6 +15,7 @@ from pydantic_ai import (
     ToolApproved,
     ToolDenied,
 )
+from pydantic_ai.exceptions import OutputTokenLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -85,6 +86,7 @@ async def work_turn(
     try:
         # A worker can be lost between the last answer and the last event.
         # The model is then not asked again.
+        _refuse_cut(conversation)
         output: Output | None = conversation.result
         if output is None:
             try:
@@ -96,10 +98,7 @@ async def work_turn(
     except (ServerConnectionError, TurnOverError):
         raise
     except Exception as error:
-        failed = AgentFailedData(
-            error=cut_name(type(error).__name__), message=cut_text(str(error))
-        )
-        await reporter.add(AgentFailed, failed)
+        await reporter.add(AgentFailed, _failure(error, conversation))
         return
     if isinstance(output, DeferredToolRequests):
         await reporter.add(AgentWaits, waits(output))
@@ -118,6 +117,34 @@ async def work_turn(
         output_tokens=sum(one.usage.output_tokens for one in responses),
     )
     await reporter.add(AgentFinished, finished)
+
+
+def _refuse_cut(conversation: Conversation) -> None:
+    """Raise when the last answer is a text that ends at the largest output.
+
+    The library would take the text for the whole result. It raises the same error
+    by itself when a call of a tool is cut off.
+    """
+    if (
+        conversation.has_answered
+        and conversation.responses[-1].finish_reason == "length"
+    ):
+        raise OutputTokenLimitExceeded("The answer was cut off.")
+
+
+def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:
+    message = str(error)
+    if isinstance(error, OutputTokenLimitExceeded) and conversation.responses:
+        tokens = conversation.responses[-1].usage.output_tokens
+        message = (
+            f"The answer of the model was cut off after {tokens} tokens, because it"
+            " reached the largest output. The thinking counts into it. The settings of"
+            " the worker can name another limit as max_output in the entry of the"
+            " model. Without one the limit is that of the framework or the provider."
+        )
+    return AgentFailedData(
+        error=cut_name(type(error).__name__), message=cut_text(message)
+    )
 
 
 async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
@@ -175,6 +202,7 @@ async def _run(
                     surroundings.tree.step = conversation.last_response
                     answered = responded(node.model_response, window)
                     await reporter.add(ModelResponded, answered)
+                    _refuse_cut(conversation)
             elif Agent.is_call_tools_node(node):
                 ends = conversation.has_answered
                 async with node.stream(run.ctx) as steps:

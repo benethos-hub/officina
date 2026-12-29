@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, get_args
 
 from anthropic.types.beta import (
     BetaRawContentBlockDeltaEvent,
@@ -40,7 +40,7 @@ from pydantic_ai.models.anthropic import (
     AnthropicModelSettings,
     AnthropicStreamedResponse,
 )
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.profiles.anthropic import (
     AnthropicModelProfile,
@@ -124,11 +124,21 @@ class _Described(WrapperModel):
 
     def __init__(self, wrapped: Model, entry: ModelEntry) -> None:
         super().__init__(wrapped)
-        self._entry = entry
+        self.entry = entry
 
     @property
     def context_window(self) -> int | None:
-        return self._entry.context_window or super().context_window
+        return self.entry.context_window or super().context_window
+
+    @property
+    def settings(self) -> ModelSettings | None:
+        """What every agent with this model asks for, unless it names something else."""
+        settings = ModelSettings(**(super().settings or {}))
+        if self.entry.max_output is not None:
+            settings["max_tokens"] = self.entry.max_output
+        if self.entry.effort is not None:
+            settings |= settings_for(self, self.entry.effort)
+        return settings or None
 
     @asynccontextmanager
     async def request_stream(
@@ -138,7 +148,7 @@ class _Described(WrapperModel):
         model_request_parameters: ModelRequestParameters,
         run_context: RunContext[Any] | None = None,
     ) -> AsyncGenerator[StreamedResponse]:
-        if not self._entry.streams:
+        if not self.entry.streams:
             raise NotImplementedError("The server of this model sends no parts.")
         async with super().request_stream(
             messages, model_settings, model_request_parameters, run_context
@@ -196,24 +206,57 @@ def model_for(name: str, settings: Settings) -> Model:
         raise ModelNameError(f"The model {name} cannot be used. {error}") from None
 
 
-def settings_for(model: Model, effort: Effort) -> ModelSettings | None:
-    """Return the settings that ask a model for an effort, or None if it takes none.
+def effort_for(model: Model, effort: Effort | None) -> Effort | None:
+    """Return the effort that a model is asked for, or ``None`` when none is.
+
+    In place of one that the model does not take comes the one of its entry.
+    """
+    if effort in _efforts_of(model):
+        return effort
+    entry = _entry_behind(model)
+    return None if entry is None else entry.effort
+
+
+def settings_for(model: Model, effort: Effort) -> ModelSettings:
+    """Return the settings that ask a model for an effort it takes.
 
     They change nothing else of a request.
     """
-    asked = _innermost(model)
+    if isinstance(_innermost(model), AnthropicModel):
+        return AnthropicModelSettings(anthropic_effort=effort)
+    return OpenAIChatModelSettings(openai_reasoning_effort=effort)
+
+
+def _efforts_of(model: Model) -> set[Effort]:
+    """Return the levels of effort that a model takes, as far as they are known."""
+    entry, asked = _entry_behind(model), _innermost(model)
+    named = None if entry is None or entry.efforts is None else set(entry.efforts)
     if not isinstance(asked, AnthropicModel):
-        return None
+        # A server can take a level that its model lacks and use its highest one.
+        return named or set()
     profile = AnthropicModelProfile(**asked.profile)
     if not profile.get("anthropic_supports_effort", False):
-        return None
+        return set()
     # The library would send another effort in place of one that a model lacks.
-    sent = resolve_anthropic_effort(
-        effort,
-        supports_xhigh=profile.get("anthropic_supports_xhigh_effort", False),
-        supports_max=profile.get("anthropic_supports_max_effort", True),
-    )
-    return AnthropicModelSettings(anthropic_effort=effort) if sent == effort else None
+    known: set[Effort] = {
+        one
+        for one in get_args(Effort)
+        if one
+        == resolve_anthropic_effort(
+            one,
+            supports_xhigh=profile.get("anthropic_supports_xhigh_effort", False),
+            supports_max=profile.get("anthropic_supports_max_effort", True),
+        )
+    }
+    return known if named is None else known & named
+
+
+def _entry_behind(model: Model) -> ModelEntry | None:
+    while isinstance(model, WrapperModel):
+        if isinstance(model, _Described):
+            return model.entry
+        model = model.wrapped
+    return None
 
 
 def protocol_of(model: Model) -> str:
@@ -228,9 +271,16 @@ def _innermost(model: Model) -> Model:
 
 
 def _described(model: Model, entry: ModelEntry) -> Model:
-    if entry.context_window is None and entry.streams:
+    said = (entry.context_window, entry.efforts, entry.effort, entry.max_output)
+    if entry.streams and all(one is None for one in said):
         return model
-    return _Described(model, entry)
+    described = _Described(model, entry)
+    if entry.effort is not None and entry.effort not in _efforts_of(described):
+        raise ModelNameError(
+            f"Its entry names the effort {entry.effort}, and the model does not take"
+            " it. For a model that is no Claude model efforts names what it takes."
+        )
+    return described
 
 
 def _as_json(marks: Marks) -> str:

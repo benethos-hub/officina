@@ -27,6 +27,7 @@ from pydantic_ai.models.wrapper import WrapperModel
 
 from agent_xt_agents.models import (
     ModelNameError,
+    effort_for,
     marked,
     model_for,
     protocol_of,
@@ -355,8 +356,8 @@ async def test_an_effort_adds_itself_to_a_request_and_nothing_else(
 ) -> None:
     model = model_for("one", _settings(monkeypatch, **CLAUDE | {"model": real}))
     watched = _watched(marked(model, MARKS))
+    assert effort_for(watched, effort) == effort
     settings = settings_for(watched, effort)
-    assert settings is not None
     with override_allow_model_requests(True):
         await model_request(model, QUESTION)
         await model_request(model, QUESTION, model_settings=settings)
@@ -383,8 +384,96 @@ def test_a_model_that_takes_no_effort_gets_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
-    assert settings_for(model, effort) is None
+    assert effort_for(model, effort) is None
     assert protocol_of(model) == protocol
+
+
+QWEN = {"way": "gateway", "name": "m", "efforts": ["low", "high"], "effort": "low"}
+
+
+@pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize(
+    ("entry", "asked", "sent"),
+    [
+        (QWEN, None, "low"),
+        (QWEN, "high", "high"),
+        # The model lacks it. The level of the entry comes in its place.
+        (QWEN, "max", "low"),
+        (QWEN | {"effort": None}, None, None),
+        (QWEN | {"effort": None}, "high", "high"),
+        (QWEN | {"effort": None}, "max", None),
+        (CLAUDE | {"effort": "low"}, None, "low"),
+        (CLAUDE | {"effort": "low"}, "max", "max"),
+        # The entry can name fewer levels than the framework knows.
+        (CLAUDE | {"efforts": ["low", "high"], "effort": "low"}, "max", "low"),
+    ],
+)
+async def test_an_entry_names_the_efforts_of_a_model(
+    entry: dict[str, Any],
+    asked: Effort | None,
+    sent: Effort | None,
+    provider: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
+    effort = effort_for(model, asked)
+    assert effort == sent
+    of_type = None if asked is None or effort is None else settings_for(model, effort)
+    with override_allow_model_requests(True):
+        await Agent(model, model_settings=of_type).run("Go on.")
+    [(_, _, body)] = provider.requests
+    if entry["name"] == "m":
+        assert body.get("reasoning_effort") == sent
+        assert "output_config" not in body
+    else:
+        assert body.get("output_config") == (sent and {"effort": sent})
+
+
+@pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize(
+    ("entry", "field"),
+    [
+        (QWEN, "max_completion_tokens"),
+        (CLAUDE, "max_tokens"),
+        (
+            {"way": "direct", "name": "openai-chat:m", "key": "k"},
+            "max_completion_tokens",
+        ),
+        ({"way": "direct", "name": "openai:m", "key": "k"}, "max_output_tokens"),
+        ({"way": "direct", "name": "anthropic:m", "key": "k"}, "max_tokens"),
+    ],
+)
+async def test_an_entry_names_the_largest_output(
+    entry: dict[str, Any], field: str, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if entry["way"] == "direct":
+        entry = entry | {"address": provider.address}
+    for limit in (None, 4_000):
+        settings = _settings(monkeypatch, **entry | {"max_output": limit})
+        with override_allow_model_requests(True):
+            await Agent(model_for("one", settings)).run("Go on.")
+    [(_, _, without), (_, _, body)] = provider.requests
+    # The framework asks for a stream by itself when an answer can be very long.
+    for one in (without, body):
+        one.pop("stream", None)
+    assert body == without | {field: 4_000}
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"way": "gateway", "name": "m", "effort": "high"},
+        QWEN | {"effort": "max"},
+        CLAUDE | {"model": "claude-haiku-4-5", "effort": "low"},
+        CLAUDE | {"efforts": ["low"], "effort": "high"},
+    ],
+)
+def test_an_effort_of_an_entry_that_its_model_lacks_is_refused(
+    entry: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(ModelNameError, match="does not take it"):
+        model_for("one", _settings(monkeypatch, **entry))
 
 
 async def _show_nothing(sign: RequestSign) -> None:

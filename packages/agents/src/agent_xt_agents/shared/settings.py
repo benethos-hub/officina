@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from agent_xt_common.descriptions.agent_types import Effort
 from agent_xt_common.messaging.signs import MAX_SIGN_INTERVAL
 from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
 
@@ -35,6 +36,10 @@ class ModelEntry(BaseModel):
     ``context_window`` is how many tokens the context of the model holds, for a model
     that the library does not know. ``streams`` says that its server can send an
     answer in parts.
+
+    ``efforts`` are the levels of effort that the model takes. The library knows them
+    for a Claude model. ``effort`` is the level for a request that names none, or one
+    that the model lacks. ``max_output`` is the most tokens of one answer.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -49,6 +54,9 @@ class ModelEntry(BaseModel):
     cache: Literal["5m", "1h"] | None = None
     context_window: Annotated[int, Field(ge=1)] | None = None
     streams: bool = True
+    efforts: Annotated[tuple[Effort, ...], Field(min_length=1)] | None = None
+    effort: Effort | None = None
+    max_output: Annotated[int, Field(ge=1)] | None = None
 
 
 class Settings(BaseSettings):

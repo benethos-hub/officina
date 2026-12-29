@@ -31,9 +31,11 @@ The effort covers the whole answer of a model, its thinking and its calls of too
 included. It is no fixed limit. Without the field nothing is asked for, and the model
 works as its provider has set it. For Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6 that is
 the same as `medium`. With `low` a model can skip a search or a check in a long task.
-`xhigh` and `max` cost the most. Only a Claude model takes an effort, when the settings of the worker
-name the protocol of Anthropic for it. An agent with another model works without it, and
-the worker writes one warning into its log.
+`xhigh` and `max` cost the most. A model takes a level when it is a Claude model that is
+asked with the protocol of Anthropic, or when its entry in the settings of the worker
+lists the level. Otherwise the agent works with the level that the entry names in its
+place, or without one. The worker then writes one warning into its log. The [README of
+the agents](../packages/agents/README.md) describes the entries.
 
 The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one. The web interface names none.
