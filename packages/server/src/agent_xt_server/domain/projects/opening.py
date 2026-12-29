@@ -14,9 +14,13 @@ from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.states import Author, RunState, ThreadKind, ThreadState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.console import coordinator_of
+from agent_xt_server.domain.runs.first_agents import (
+    add_run,
+    coordinator_of,
+    first_agent,
+    first_type,
+)
 from agent_xt_server.domain.runs.line import begin_waiting
-from agent_xt_server.domain.runs.runs import add_run, first_agent, first_type
 from agent_xt_server.shared.records import NewRun, NewThread, Thread
 
 # The most characters of a short form that is made from a title.
@@ -92,7 +96,7 @@ async def enter_run(
     root = first_agent(catalog, run_id, task.text, kind)
     if thread.state == ThreadState.CLOSED:
         raise ThreadClosedError(str(thread.id))
-    if thread.held and task.go_on:
+    if task.go_on:
         await data.threads.release(thread.id)
     run = NewRun(
         id=run_id,

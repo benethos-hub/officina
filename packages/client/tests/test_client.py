@@ -74,7 +74,7 @@ class Server:
         catalog = Catalog(types, checks=[check])
         self._messages = Messages(database, live, self._tasks)
         self._verdicts = Verdicts(database, live, self._tasks)
-        self._events = Events(database, live, self._tasks)
+        self._events = Events(database, live, self._tasks, catalog)
         self._turns = Turns(
             database, live, self._tasks, catalog, confirm_within=30, max_requests=5
         )

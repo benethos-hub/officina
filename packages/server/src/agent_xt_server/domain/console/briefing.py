@@ -1,0 +1,74 @@
+"""Write what an agent of a console gets at the begin of its turn."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from agent_xt_common.messaging.console import (
+    MAX_NOTICES,
+    MAX_OVERVIEW,
+    ConsoleBriefing,
+)
+from agent_xt_common.states import Author, NoticeReason, ThreadKind
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.console.overview import list_of_threads, standings
+from agent_xt_server.domain.runs.notices import MAX_NOTICE
+from agent_xt_server.domain.texts import shortened
+from agent_xt_server.shared.records import Notice, Run
+
+
+async def console_briefing(data: Transaction, run: Run) -> ConsoleBriefing | None:
+    """Return what the coordinator gets, or ``None`` for a run of another thread."""
+    if run.thread_id is None:
+        return None
+    thread = await data.threads.one(run.thread_id)
+    project = await data.projects.of_run(run.id)
+    if thread is None or project is None or thread.kind != ThreadKind.CONSOLE:
+        return None
+    notices = await data.notices.of_run(run.id)
+    return ConsoleBriefing(
+        notices=write_notices(notices) if notices else None,
+        overview=list_of_threads(await standings(data, project), MAX_OVERVIEW),
+        papers=project.papers,
+        results=project.results,
+        questions=project.questions,
+    )
+
+
+def write_notices(notices: Sequence[Notice]) -> str:
+    """Write the notices of a run in the order in which they came.
+
+    When they are too long together, each of them is shortened alike. The oldest are
+    left out last.
+    """
+    for size in (MAX_NOTICE, 2_000, 1_000, 500, 200):
+        text = "\n\n".join(_written(one, size) for one in notices)
+        if len(text) <= MAX_NOTICES:
+            return text
+    left = [_written(one, 200) for one in notices]
+    while len(text := _with_rest(left, len(notices))) > MAX_NOTICES:
+        del left[0]
+    return text
+
+
+def _with_rest(left: list[str], count: int) -> str:
+    return "\n\n".join([f"The oldest {count - len(left)} are left out.", *left])
+
+
+def _written(notice: Notice, size: int) -> str:
+    by = "you" if notice.opened_by == Author.COORDINATOR else "a person"
+    text = (
+        f"Thread {notice.short}: {notice.thread}. Opened by {by}."
+        f" {_REASONS[notice.reason].format(run=notice.place)}"
+    )
+    if notice.text:
+        text += f"\n{shortened(notice.text, size)}"
+    return text
+
+
+_REASONS = {
+    NoticeReason.FINISHED: "It is at rest. Run {run} has finished with this answer:",
+    NoticeReason.FAILED: "Its line is held, since run {run} failed:",
+    NoticeReason.STOPPED: "Its line is held, since run {run} was stopped.",
+    NoticeReason.ASKS: "The first agent of run {run} asks and waits for an answer:",
+}

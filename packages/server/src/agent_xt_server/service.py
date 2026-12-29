@@ -99,7 +99,7 @@ async def _serve(
         tree = Tree(database, live, tasks, catalog, limits)
         messages = Messages(database, live, tasks)
         verdicts = Verdicts(database, live, tasks)
-        intake = Intake(client, prefix, Events(database, live, tasks).take)
+        intake = Intake(client, prefix, Events(database, live, tasks, catalog).take)
         app = create_app(
             reader,
             Projects(database, live, tasks, catalog),

@@ -165,6 +165,8 @@ class Notice(NewNotice):
     thread: str
     short: str
     opened_by: Author
+    # The place of the run that it tells of.
+    place: int
 
 
 @dataclass(frozen=True)

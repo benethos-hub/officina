@@ -17,6 +17,7 @@ from agent_xt_common.messaging.events import Event
 from agent_xt_common.messaging.tree import Answer
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Change, Live
@@ -139,6 +140,7 @@ async def test_an_event_that_arrives_while_the_stored_ones_are_read_is_sent(
     stored_runs: StoredRuns,
     database: Database,
     tasks: Tasks,
+    catalog: Catalog,
     make_event: Callable[..., Event],
 ) -> None:
     run_id = await working()
@@ -161,7 +163,7 @@ async def test_an_event_that_arrives_while_the_stored_ones_are_read_is_sent(
             return page
 
     live = Live(SlowReader())
-    events = Events(database, live, tasks)
+    events = Events(database, live, tasks, catalog)
     await events.take(make_event(run_id, 1))
     given = live.follow(run_id, after=0)
     async with asyncio.timeout(5):
@@ -176,6 +178,7 @@ async def test_a_listener_that_fails_does_not_undo_the_event(
     stored_runs: StoredRuns,
     database: Database,
     tasks: Tasks,
+    catalog: Catalog,
     make_event: Callable[..., Event],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -187,7 +190,9 @@ async def test_a_listener_that_fails_does_not_undo_the_event(
 
     live = Live(BrokenReader(database))
     with live.changes():
-        await Events(database, live, tasks).take(make_event(run_id, 1, "agent_failed"))
+        await Events(database, live, tasks, catalog).take(
+            make_event(run_id, 1, "agent_failed")
+        )
     assert len(await stored_runs.events(run_id, after=0, limit=10)) == 1
     assert "RuntimeError" in caplog.text
     assert "private" not in caplog.text
@@ -253,7 +258,11 @@ async def test_projects_and_threads_are_told_with_their_ids(
         await projects.change(project.id, description="Lots.")
         assert (await changes.next()).what == "project"
         await runs.stop(run_id)
-        assert (await changes.next()).what == "run"
+        assert (await changes.next()).run_id == run_id
+        # The console of the project gets a notice, which is a run there.
+        told = await changes.next()
+        assert (told.what, told.project_id) == ("run", project.id)
+        assert told.thread_id != thread.id
         for change in (threads.go_on, threads.close):
             await change(thread.id)
             assert await changes.next() == of_thread

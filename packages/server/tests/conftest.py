@@ -261,8 +261,8 @@ def closing(database: Database, live: Live, tasks: Tasks) -> Closing:
 
 
 @pytest.fixture
-def events(database: Database, live: Live, tasks: Tasks) -> Events:
-    return Events(database, live, tasks)
+def events(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Events:
+    return Events(database, live, tasks, catalog)
 
 
 @pytest.fixture

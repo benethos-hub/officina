@@ -1,0 +1,82 @@
+"""Store a run with its first agent."""
+
+from __future__ import annotations
+
+from uuid import UUID, uuid4
+
+from agent_xt_common.descriptions.agent_types import REPOSITORY_TOOLS, AgentType
+from agent_xt_common.states import AgentState, RunState
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.catalog import COORDINATOR_TYPE, Catalog
+from agent_xt_server.domain.copies import copy_for, fitted
+from agent_xt_server.shared.records import NewAgent, NewRun, Project
+
+
+class UnknownTypeError(Exception):
+    """There is no agent type with this name."""
+
+
+def first_type(
+    catalog: Catalog, name: str | None, project: Project | None = None
+) -> AgentType:
+    """Return the type of the first agent of a run.
+
+    Without a name it is the type for that. Raise ``UnknownTypeError`` when there
+    is no such type.
+    """
+    root_type = catalog.root if name is None else catalog.type(name)
+    if root_type is None:
+        raise UnknownTypeError(str(name))
+    return fitted(root_type, project)
+
+
+def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
+    """Return the type of the agent that works in the console of a project.
+
+    The project can name the type and the model. The agent works alone and has no
+    working copy, whatever its type says. Raise ``UnknownTypeError`` when there is
+    no such type.
+    """
+    name = project.coordinator or COORDINATOR_TYPE
+    kind = catalog.type(name)
+    if kind is None:
+        raise UnknownTypeError(name)
+    return kind.model_copy(
+        update={
+            "model": project.coordinator_model or kind.model,
+            "tools": tuple(tool for tool in kind.tools if tool not in REPOSITORY_TOOLS),
+            "spawns": (),
+            "working_copy": "none",
+            "network": False,
+            "checks": None,
+        }
+    )
+
+
+def first_agent(
+    catalog: Catalog, run_id: UUID, task: str, root_type: AgentType
+) -> NewAgent:
+    """Return the first agent of a new run.
+
+    Raise ``NoCopyAboveError`` when agents of its type work in the copy of a
+    parent.
+    """
+    agent_id = uuid4()
+    return NewAgent(
+        id=agent_id,
+        run_id=run_id,
+        parent_id=None,
+        type=root_type,
+        workflow=None,
+        check=catalog.check_of(root_type),
+        working_copy=copy_for(root_type, agent_id, None),
+        task=task,
+    )
+
+
+async def add_run(data: Transaction, run: NewRun, root: NewAgent) -> None:
+    """Store a run with its first agent. One that does not wait gets a worker."""
+    await data.runs.add(run)
+    await data.agents.add(root, AgentState.READY)
+    if run.state != RunState.WAITING:
+        await data.tasks.add(uuid4(), root.id, "turn")

@@ -12,11 +12,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
-from agent_xt_common.states import HeldFor, RunState, ThreadKind
+from agent_xt_common.states import Author, HeldFor, RunState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.shared.records import Run
+from agent_xt_server.shared.records import Run, Thread
+
+# So many runs of a console begin with notices, until a person writes to it.
+MAX_NOTICE_RUNS = 10
 
 ENDS = frozenset({RunState.FINISHED, RunState.FAILED, RunState.STOPPED})
 
@@ -29,8 +32,8 @@ class Effect:
     run_changed: bool = False
     # A task is stored, for another turn or to close a copy.
     task_added: bool = False
-    # Runs that waited and begin now.
-    begun: tuple[UUID, ...] = ()
+    # Other runs that are new, begin now or got something to read.
+    others: tuple[UUID, ...] = ()
 
 
 async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID, ...]:
@@ -62,25 +65,38 @@ async def begin_waiting(
         return ()
     unfinished = await data.runs.unfinished(project.id)
     busy = {one.thread_id for one in unfinished if one.state != RunState.WAITING}
-    consoles, free = set[UUID | None](), set[UUID | None]()
-    for thread in await data.threads.of_project(project.id):
-        if thread.kind == ThreadKind.CONSOLE:
-            consoles.add(thread.id)
-        if not thread.held and thread.id not in busy:
-            free.add(thread.id)
+    threads = {one.id: one for one in await data.threads.of_project(project.id)}
+    consoles = {id for id, one in threads.items() if one.kind == ThreadKind.CONSOLE}
     room = project.threads_at_work - len(busy - consoles)
     begun = []
     for run in sorted(unfinished, key=lambda one: one.thread_id != before_others):
-        if run.thread_id not in free:
+        if run.thread_id is None or run.thread_id in busy:
             continue
-        if run.thread_id not in consoles:
-            if room <= 0:
-                continue
-            room -= 1
-        free.discard(run.thread_id)
+        thread = threads[run.thread_id]
+        if thread.held or (thread.id not in consoles and room <= 0):
+            continue
+        # The runs behind it wait for it, whether it begins or not.
+        busy.add(thread.id)
+        if run.entered_by == Author.SERVER and not await _may_begin(data, thread, run):
+            continue
+        room -= thread.id not in consoles
         await _begin(data, run.id)
         begun.append(run.id)
     return tuple(begun)
+
+
+async def _may_begin(data: Transaction, thread: Thread, run: Run) -> bool:
+    """Count a run that notices begin, or hold the console when it is one too many.
+
+    A notice can lead to a task, and the end of that task to a notice. A text of a
+    person or a release sets the count back.
+    """
+    if thread.notice_runs < MAX_NOTICE_RUNS:
+        await data.threads.count_notice_run(thread.id)
+        return True
+    before = [one for one in await data.runs.of_thread(thread.id) if one.state in ENDS]
+    await data.threads.hold(thread.id, before[-1].id, HeldFor.NOTICES)
+    return False
 
 
 async def _begin(data: Transaction, run_id: UUID) -> None:
@@ -94,12 +110,12 @@ async def pass_on(effect: Effect, run_id: UUID, tasks: Tasks, live: Live) -> Non
     if effect.task_added:
         tasks.wake()
     await live.tell(run_id, run_changed=effect.run_changed)
-    await tell_begun(effect.begun, tasks, live)
+    await tell_others(effect.others, tasks, live)
 
 
-async def tell_begun(begun: tuple[UUID, ...], tasks: Tasks, live: Live) -> None:
-    """Tell of runs that waited and begin now."""
-    if begun:
+async def tell_others(others: tuple[UUID, ...], tasks: Tasks, live: Live) -> None:
+    """Tell of runs that are new, begin now or got something to read."""
+    if others:
         tasks.wake()
-    for run_id in begun:
+    for run_id in others:
         await live.tell(run_id, run_changed=True)

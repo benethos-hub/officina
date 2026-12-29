@@ -18,7 +18,9 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.line import ENDS, Effect, after_end
+from agent_xt_server.domain.runs.notices import tell_of_rest
 from agent_xt_server.shared.records import Agent, Run
 
 # After so many turns in a row that began and never ended an agent fails.
@@ -101,10 +103,13 @@ def state_of_run(root: Agent) -> RunState:
             return RunState.RUNNING
 
 
-async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> Effect:
+async def set_state_of_run(
+    data: Transaction, catalog: Catalog, run: Run, agent: Agent
+) -> Effect:
     """Let a run follow its root agent, and the line of its thread follow the run.
 
-    The run is locked.
+    The console of the project hears of it when the thread comes to rest. The run is
+    locked.
     """
     if agent.parent_id is not None:
         return Effect()
@@ -116,8 +121,11 @@ async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> Effect:
         return Effect(run_changed=True)
     # A run that never began was given nothing to read.
     task_added = agent.turn > 0 and await _remove_files(data, agent)
-    begun = await after_end(data, run, state)
-    return Effect(run_changed=True, task_added=task_added, begun=begun)
+    others = await after_end(data, run, state)
+    # One that was taken out of the line changed nothing in its thread.
+    if run.state != RunState.WAITING:
+        others += await tell_of_rest(data, catalog, run, state)
+    return Effect(run_changed=True, task_added=task_added, others=others)
 
 
 async def _remove_files(data: Transaction, root: Agent) -> bool:

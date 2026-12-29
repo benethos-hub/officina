@@ -69,6 +69,13 @@ These tools are for the coordinator. The server answers each of them at once.
 | `release_thread` | lets the line of a held thread go on |
 | `close_thread` | closes a thread |
 
+The coordinator does not wait for a thread. When a thread comes to rest, the server
+enters a notice into the line of the console, and that becomes a run of the coordinator.
+A thread rests when its line is empty or held. The question of a first agent becomes a
+notice too, unless a person answers every question of the project. Notices that wait
+together become one run. After ten runs that notices began, the console is held until a
+person writes to it or lets it go on. A project can switch the notices off.
+
 An agent that does not work in the console gets a refusal from the server when it uses
 one of them. A coordinator reaches the threads of its own project alone.
 

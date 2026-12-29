@@ -30,6 +30,7 @@ from agent_xt_common.states import AgentState
 from agent_xt_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.briefing import console_briefing
 from agent_xt_server.domain.projects.record import record_for
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
@@ -101,7 +102,7 @@ class Turns:
                 )
             answer: Briefing | NothingToDo
             if agent.lost_turns >= MAX_LOST_TURNS:
-                effect = await _fail(data, run, agent)
+                effect = await _fail(data, self._catalog, run, agent)
                 answer = NothingToDo()
             else:
                 agent = replace(
@@ -112,7 +113,7 @@ class Turns:
                     turn_request=request.id,
                 )
                 await data.agents.change(agent)
-                effect = await set_state_of_run(data, run, agent)
+                effect = await set_state_of_run(data, self._catalog, run, agent)
                 answer = await self._briefing(data, run, agent)
         await pass_on(effect, run.id, self._tasks, self._live)
         return answer
@@ -212,7 +213,7 @@ class Turns:
                 "workflow": agent.workflow,
                 "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
-                "console": None,
+                "console": await console_briefing(data, run),
                 "messages": await _waiting(data, agent),
             }
         )
@@ -257,7 +258,7 @@ def _results(calls: list[StoredCall]) -> CallResults | None:
     return CallResults(step=calls[0].step, results=tuple(results))
 
 
-async def _fail(data: Transaction, run: Run, agent: Agent) -> Effect:
+async def _fail(data: Transaction, catalog: Catalog, run: Run, agent: Agent) -> Effect:
     """Let an agent fail whose workers were lost again and again."""
     seq = await data.events.last_number(run.id, agent.id) + 1
     failed = AgentFailed(
@@ -272,4 +273,4 @@ async def _fail(data: Transaction, run: Run, agent: Agent) -> Effect:
             message=cut_text(f"{MAX_LOST_TURNS} turns in a row began and never ended."),
         ),
     )
-    return await store_event(data, run, agent, failed)
+    return await store_event(data, catalog, run, agent, failed)

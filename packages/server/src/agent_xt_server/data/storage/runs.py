@@ -243,6 +243,17 @@ class EventTable:
         )
         return found is not None
 
+    async def end_of(self, run_id: UUID) -> Event | None:
+        """Return the event with which the first agent of a run ended, if any."""
+        rows = await self._connection.execute(
+            select(events)
+            .join(agents, agents.c.id == events.c.agent_id)
+            .where(events.c.run_id == run_id, agents.c.parent_id.is_(None))
+            .where(events.c.kind.in_(("agent_finished", "agent_failed")))
+        )
+        row = rows.one_or_none()
+        return None if row is None else _stored_event(row).event
+
     async def last_number(self, run_id: UUID, agent_id: UUID) -> int:
         """Return the highest number of an event of an agent, or 0."""
         number: int | None = await self._connection.scalar(

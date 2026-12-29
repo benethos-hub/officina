@@ -55,10 +55,19 @@ class NoticeTable:
         return [_notice(row) for row in rows]
 
 
+# The run that a notice tells of.
+_about = runs.alias()
 # A notice with what is to be said about its thread.
 _NOTICES = (
-    select(notices, threads.c.title, threads.c.short, threads.c.opened_by)
+    select(
+        notices,
+        threads.c.title,
+        threads.c.short,
+        threads.c.opened_by,
+        _about.c.place,
+    )
     .join(threads, threads.c.id == notices.c.thread_id)
+    .join(_about, _about.c.id == notices.c.about)
     .order_by(notices.c.position)
 )
 
@@ -160,6 +169,7 @@ def _notice(row: Row[*tuple[Any, ...]]) -> Notice:
         thread=row.title,
         short=row.short,
         opened_by=Author(row.opened_by),
+        place=row.place,
     )
 
 

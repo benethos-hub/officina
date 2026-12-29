@@ -11,8 +11,9 @@ from fastapi import Depends, FastAPI, HTTPException
 from agent_xt_common.api import Answer, NewMessage, NewRun, Run, Verdict
 from agent_xt_common.messaging.tree import Answer as AnswerToAgent
 from agent_xt_server.domain.copies import NoCopyAboveError
+from agent_xt_server.domain.runs.first_agents import UnknownTypeError
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
-from agent_xt_server.domain.runs.runs import NotWaitingError, Runs, UnknownTypeError
+from agent_xt_server.domain.runs.runs import NotWaitingError, Runs
 from agent_xt_server.domain.tree.messages import (
     MessageRefusedError,
     Messages,

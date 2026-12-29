@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from uuid import UUID
 
-from agent_xt_common.messaging.events import BranchStored, Event
+from agent_xt_common.messaging.events import AgentWaits, BranchStored, Event
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.data.storage.runs import NumberTakenError
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.ending import return_messages
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.notices import tell_of_question
 from agent_xt_server.domain.runs.states import (
     agent_after,
     is_at_end,
@@ -42,10 +45,13 @@ class SeqTakenError(EventRefusedError):
 class Events:
     """Stores the events and what they mean for an agent and its run."""
 
-    def __init__(self, database: Database, live: Live, tasks: Tasks) -> None:
+    def __init__(
+        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
+        self._catalog = catalog
 
     async def take(self, event: Event) -> None:
         """Store an event and pass it on. A known event changes nothing."""
@@ -60,12 +66,12 @@ class Events:
                 return
             if event.turn != agent.turn or not agent.turn_open:
                 raise TurnOverError(str(event.id))
-            effect = await store_event(data, run, agent, event)
+            effect = await store_event(data, self._catalog, run, agent, event)
         await pass_on(effect, run.id, self._tasks, self._live)
 
 
 async def store_event(
-    data: Transaction, run: Run, agent: Agent, event: Event
+    data: Transaction, catalog: Catalog, run: Run, agent: Agent, event: Event
 ) -> Effect:
     """Store an event of the newest turn of an agent and what follows from it.
 
@@ -87,9 +93,13 @@ async def store_event(
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)
     left = isinstance(event, BranchStored) and await keep_branch(data, run, event.data)
-    effect = await set_state_of_run(data, run, after)
+    asked: tuple[UUID, ...] = ()
+    if isinstance(event, AgentWaits) and after.parent_id is None and after.question:
+        asked = await tell_of_question(data, catalog, run, after.question)
+    effect = await set_state_of_run(data, catalog, run, after)
     return replace(
         effect,
         run_changed=effect.run_changed or left,
         task_added=effect.task_added or task_added,
+        others=effect.others + asked,
     )

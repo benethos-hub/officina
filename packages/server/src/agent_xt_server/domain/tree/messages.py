@@ -20,12 +20,13 @@ from agent_xt_common.messaging.tree import (
     SendMessage,
 )
 from agent_xt_common.messaging.turns import PersonMessage
+from agent_xt_common.states import ThreadKind
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work, give_result, is_known
-from agent_xt_server.shared.records import Agent, StoredCall
+from agent_xt_server.shared.records import Agent, Run, StoredCall
 
 
 class UnknownReceiverError(Exception):
@@ -80,7 +81,8 @@ class Messages:
             run_id = await data.agents.run_of(message.to)
             if run_id is None:
                 raise UnknownReceiverError(str(message.to))
-            await data.runs.lock(run_id)
+            run = await data.runs.lock(run_id)
+            await _count_anew(data, run)
             goes_on = await deliver(data, None, message)
         await self._tell(run_id, goes_on)
 
@@ -94,7 +96,8 @@ class Messages:
             run_id = await data.agents.run_of(agent_id)
             if run_id is None:
                 raise UnknownReceiverError(str(agent_id))
-            await data.runs.lock(run_id)
+            run = await data.runs.lock(run_id)
+            await _count_anew(data, run)
             await write_to(data, agent_id, text)
         await self._live.tell(run_id, run_changed=False)
 
@@ -102,6 +105,15 @@ class Messages:
         if goes_on:
             self._tasks.wake()
         await self._live.tell(run_id, run_changed=False)
+
+
+async def _count_anew(data: Transaction, run: Run | None) -> None:
+    """Count the runs that notices began anew, when a person writes to a console."""
+    if run is None or run.thread_id is None:
+        return
+    thread = await data.threads.one(run.thread_id)
+    if thread is not None and thread.kind == ThreadKind.CONSOLE and not thread.held:
+        await data.threads.release(thread.id)
 
 
 async def write_to(data: Transaction, agent_id: UUID, text: str) -> None:

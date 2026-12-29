@@ -20,7 +20,7 @@ from agent_xt_server.domain.projects.opening import (
     release_line,
 )
 from agent_xt_server.domain.projects.projects import UnknownProjectError
-from agent_xt_server.domain.runs.line import Effect, pass_on, tell_begun
+from agent_xt_server.domain.runs.line import Effect, pass_on, tell_others
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import (
@@ -113,7 +113,7 @@ class Threads:
             go_on = go_on or thread.kind == ThreadKind.CONSOLE
             new = NewTask(task, kind=kind, go_on=go_on)
             run_id, begun = await enter_run(data, self._catalog, thread, new)
-        effect = Effect(run_changed=True, begun=begun)
+        effect = Effect(run_changed=True, others=begun)
         await pass_on(effect, run_id, self._tasks, self._live)
         if thread.held and go_on:
             self._tell(thread)
@@ -128,7 +128,7 @@ class Threads:
             thread = await _locked(data, thread_id)
             begun = await release_line(data, thread)
             thread = known(await data.threads.one(thread_id), thread_id)
-        await tell_begun(begun, self._tasks, self._live)
+        await tell_others(begun, self._tasks, self._live)
         self._tell(thread)
         return thread
 

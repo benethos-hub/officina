@@ -61,8 +61,12 @@ class ThreadTable:
         await self._change(thread_id, held_by=by, held_for=why)
 
     async def release(self, thread_id: UUID) -> None:
-        """Let a line go on that is held."""
-        await self._change(thread_id, held_by=None, held_for=None)
+        """Let a line go on. The runs that notices began are counted anew."""
+        await self._change(thread_id, held_by=None, held_for=None, notice_runs=0)
+
+    async def count_notice_run(self, thread_id: UUID) -> None:
+        """Count one more run of a console that notices began."""
+        await self._change(thread_id, notice_runs=threads.c.notice_runs + 1)
 
     async def set_branch(self, thread_id: UUID, branch: str) -> None:
         await self._change(thread_id, branch=branch)
