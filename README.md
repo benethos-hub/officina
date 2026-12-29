@@ -235,8 +235,10 @@ The server has no login. It listens on the loopback address only.
 ## What reaches other machines
 
 A running system is to reach only what its settings name: the model
-gateway or the provider of a model. Two parts would reach more by
-themselves, and the repository turns that off as far as said here.
+gateway or the provider of a model. The one exception is the search of
+the web, which is off until a setting names a model for it. Two parts
+would reach more by themselves, and the repository turns that off as far
+as said here.
 
 - **Pydantic AI**, the framework of the agents, shows a banner at the
   first run in a terminal. From the next run on it asks an address of
@@ -261,6 +263,22 @@ program on the same machine that uses Pydantic AI still makes the
 request. Set `PYDANTIC_AI_NO_VERSION_CHECK=1` for the user account to
 turn it off for every program. Pydantic AI also follows
 `DO_NOT_TRACK=1`.
+
+An agent whose type names the tools for it searches the web and reads
+pages. This happens only when `AGENT_XT_WORKER_SEARCH_MODEL` is set.
+
+- **A search** goes to the provider of that model, through the gateway
+  when the model is reached that way. The provider gets the question of
+  the agent and searches. Which search service it asks is its own matter.
+  The agent is told to put nothing private into a question. Nothing
+  checks that.
+- **A page** is fetched by the worker itself. The server of the page sees
+  the address of the machine of the worker, and the name and version of
+  this system. The worker reads only an address that a search of the same
+  run returned, and none inside a network. It also asks the name service
+  of its machine for the name in the address.
+
+The [README of the agents](packages/agents/README.md) names the limits.
 
 A command of an agent reaches no network, unless its type has the field
 `network` with the value `true`. No type of the example has it.
