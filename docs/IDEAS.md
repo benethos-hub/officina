@@ -550,8 +550,11 @@ documentation calls each of them a filter, not a security boundary.
 - **Direction, 2026-12-29.** A thread is not limited to one branch.
   It can leave several, and with a remote several requests to
   merge. The fourth slice is built with at most one lasting branch
-  for a thread. **Open:** what tells the branches of a thread
-  apart, and at which of them the next run starts.
+  for a thread. A branch belongs to an agent or to a task rather
+  than to a thread. The branch that each agent of a run leaves is
+  built that way already. The thread then only knows the branches
+  of its tasks. **Open:** at which of them the next task starts,
+  and whether the lasting branch of a thread stays as one choice.
 - **Direction, 2026-12-29.** An agent can talk to a Git remote. Not
   every agent does. Which types do is open. The type that changes
   code is the first that comes to mind. It then has to be more
