@@ -33,7 +33,6 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         model="small",
         tools=tools,
         spawns=(),
-        adviser=None,
         instructions="Read what the task needs.",
     )
     known: dict[str, Any] = {

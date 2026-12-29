@@ -39,7 +39,6 @@ LEAD = AgentType(
     model="small",
     tools=("read_file",),
     spawns=("helper",),
-    adviser=None,
     instructions="Lead.",
 )
 HELPER = (TypeChoice(name="helper", description="Helps."),)

@@ -9,8 +9,8 @@ from pydantic import Field
 from agent_xt_common.messages import Message
 from agent_xt_common.texts import BoundedText, GivenId
 
-# The tools that a type can name. An agent gets the tools to spawn, to answer
-# and to ask a larger model from the fields ``spawns`` and ``adviser``.
+# The tools that a type can name. An agent gets the tools to spawn and to
+# answer when its type may spawn others. Every agent can ask above.
 Tool = Literal["read_file", "list_folder"]
 
 
@@ -23,6 +23,4 @@ class AgentType(Message):
     tools: tuple[Tool, ...]
     # The names of the types that it may spawn.
     spawns: tuple[GivenId, ...]
-    # The logical name of the larger model that it may ask.
-    adviser: GivenId | None
     instructions: Annotated[BoundedText, Field(min_length=1)]

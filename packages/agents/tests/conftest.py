@@ -176,8 +176,11 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder = tmp_path_factory.mktemp("config")
     (folder / "agent-types").mkdir()
     (folder / "workflows").mkdir()
+    (folder / "agent-types" / "adviser.md").write_text(
+        "---\nname: adviser\ndescription: Advises.\nmodel: default\n---\nAdvise."
+    )
     for name, spawns in (
-        ("dispatcher", "[helper, reader]"),
+        ("dispatcher", "[helper, reader, adviser]"),
         ("reader", "[helper, reader]"),
         ("helper", "[]"),
     ):

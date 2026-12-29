@@ -304,3 +304,31 @@ async def test_a_worker_drops_a_stopped_run_and_takes_the_next_one(
     assert await _ended(api, first) == "stopped"
     assert len((await api.get(f"/api/runs/{first}/agents")).json()) == 1
     assert requests == ["the whole", "the next"]
+
+
+async def test_an_adviser_has_no_tools_and_can_ask_back(
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        results = [text for _, text in _results(messages).values()]
+        if _task(messages) == "Which one?":
+            assert [tool.name for tool in info.function_tools] == ["ask_above"]
+            if not results:
+                call = {"question": "Which ones are there?", "tried": "Nothing."}
+                return ModelResponse([ToolCallPart("ask_above", call)])
+            assert results[0].endswith("Red and blue.")
+            return ModelResponse([TextPart("Take the blue one.")])
+        if not results:
+            return ModelResponse([_spawn("Which one?", "adviser")])
+        if len(results) == 1:
+            assert "Which ones are there?" in results[0]
+            call = {"agent_id": results[0].split()[2], "answer": "Red and blue."}
+            return ModelResponse([ToolCallPart("answer_agent", call)])
+        return ModelResponse([TextPart(results[1].partition("\n")[2])])
+
+    state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
+    assert state == "finished"
+    assert events[-1]["data"]["result"]["text"] == "Take the blue one."
+    # What it used stands in the tree.
+    assert agents[1]["type"] == "adviser"
+    assert agents[1]["input_tokens"] > 0

@@ -12,10 +12,9 @@ from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.models import Model
 
 from agent_xt_agents import files
-from agent_xt_agents.adviser import adviser_tool
-from agent_xt_agents.texts import refuse_unfit
 from agent_xt_agents.tree import Tree
 from agent_xt_common.agent_types import Tool
+from agent_xt_common.texts import MAX_TEXT
 from agent_xt_common.turns import Briefing
 
 
@@ -33,20 +32,14 @@ RunnableAgent = Agent[Surroundings, Output]
 _Context = RunContext[Surroundings]
 
 
-def build_agent(
-    briefing: Briefing, model: Model, adviser: Model | None = None
-) -> RunnableAgent:
-    """Build an agent of the type that a briefing names.
-
-    ``adviser`` is the larger model that it may ask.
-    """
+def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
+    """Build an agent of the type that a briefing names."""
     kind = briefing.type
     agent = Agent(
         model,
         name=kind.name,
         deps_type=Surroundings,
         output_type=[str, DeferredToolRequests],
-        tools=[] if adviser is None else [adviser_tool(adviser)],
         instructions=_instructions(briefing),
     )
     for name in kind.tools:
@@ -111,7 +104,7 @@ async def spawn_agent(
         task: What the new agent is to do.
         workflow: The name of the workflow that it is to lead, if any.
     """
-    refuse_unfit("task", task)
+    _refuse_unfit("task", task)
     call_id = str(context.tool_call_id)
     return await context.deps.tree.spawn(call_id, type, task, workflow)
 
@@ -125,8 +118,8 @@ async def ask_above(context: _Context, question: str, tried: str) -> str:
         question: The question. It must make sense without anything else.
         tried: What you did to find the answer yourself.
     """
-    refuse_unfit("question", question)
-    refuse_unfit("text on what you tried", tried)
+    _refuse_unfit("question", question)
+    _refuse_unfit("text on what you tried", tried)
     return await context.deps.tree.ask(str(context.tool_call_id), question, tried)
 
 
@@ -139,12 +132,20 @@ async def answer_agent(context: _Context, agent_id: str, answer: str) -> str:
         agent_id: The id of the agent that asked.
         answer: The answer.
     """
-    refuse_unfit("answer", answer)
+    _refuse_unfit("answer", answer)
     try:
         child_id = UUID(agent_id)
     except ValueError:
         raise ToolFailed("The id of the agent is not valid.") from None
     return await context.deps.tree.answer(str(context.tool_call_id), child_id, answer)
+
+
+def _refuse_unfit(name: str, text: str) -> None:
+    """Tell the model when a text is empty or too long."""
+    if not text.strip():
+        raise ToolFailed(f"The {name} is empty.")
+    if len(text) > MAX_TEXT:
+        raise ToolFailed(f"The {name} is longer than {MAX_TEXT} characters.")
 
 
 _TOOLS: dict[Tool, Callable[[_Context, str], Awaitable[str]]] = {

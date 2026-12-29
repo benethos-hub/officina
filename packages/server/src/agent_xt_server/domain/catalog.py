@@ -36,7 +36,6 @@ class _TypeHead(BaseModel):
     model: str
     tools: tuple[Tool, ...] = ()
     spawns: tuple[str, ...] = ()
-    adviser: str | None = None
 
 
 class _WorkflowHead(BaseModel):

@@ -99,3 +99,34 @@ def test_an_agent_from_before_gets_a_whole_type(
         stored = connection.scalar(text("SELECT type FROM agents"))
     kind = AgentType.model_validate_json(json.dumps(stored))
     assert (kind.name, kind.model, kind.tools) == ("reader", "small", ("read_file",))
+
+
+def test_a_stored_type_loses_a_field_that_is_gone(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0007")
+    kind = {
+        "name": "reader",
+        "description": "Reads.",
+        "model": "small",
+        "tools": [],
+        "spawns": [],
+        "adviser": None,
+        "instructions": "Read.",
+    }
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state) VALUES"
+                " (gen_random_uuid(), 'a task', 'opened') RETURNING id)"
+                " INSERT INTO agents (id, run_id, type, task, state, turn,"
+                " turn_open, lost_turns, input_tokens, output_tokens)"
+                " SELECT id, id, CAST(:kind AS jsonb), 'a task', 'ready', 0, false,"
+                " 0, 0, 0 FROM run"
+            ),
+            {"kind": json.dumps(kind)},
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        stored = connection.scalar(text("SELECT type FROM agents"))
+    assert AgentType.model_validate_json(json.dumps(stored)).name == "reader"

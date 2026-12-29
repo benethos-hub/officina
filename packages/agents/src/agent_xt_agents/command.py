@@ -81,9 +81,7 @@ def agent_builder(settings: Settings, build_model: BuildModel) -> BuildAgent:
         return build_model(name, settings)
 
     def build(briefing: Briefing) -> RunnableAgent:
-        kind = briefing.type
-        adviser = None if kind.adviser is None else model(kind.adviser)
-        return build_agent(briefing, model(kind.model), adviser)
+        return build_agent(briefing, model(briefing.type.model))
 
     return build
 

@@ -54,7 +54,6 @@ def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
         "description: Leads.",
         "model: large",
         "spawns: [reader, lead]",
-        "adviser: larger",
     )
     catalog = read_catalog(folder)
     assert catalog.type("reader") == AgentType(
@@ -63,13 +62,12 @@ def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
         model="default",
         tools=("read_file", "list_folder"),
         spawns=(),
-        adviser=None,
         # A line in the body does not end it.
         instructions="Read what the task needs.\n\n---",
     )
     lead = catalog.type("lead")
     assert lead is not None
-    assert (lead.tools, lead.spawns, lead.adviser) == ((), ("reader", "lead"), "larger")
+    assert (lead.tools, lead.spawns) == ((), ("reader", "lead"))
     assert catalog.root.name == "dispatcher"
     assert catalog.type("writer") is None
 
@@ -168,3 +166,12 @@ def test_the_files_of_the_repository_can_be_read() -> None:
     lead = catalog.type(workflow.lead)
     assert lead is not None
     assert lead.spawns == ("reader", "reviewer")
+
+
+def test_no_type_of_the_repository_spawns_the_larger_model() -> None:
+    """It costs more, so whoever wants an adviser enters it."""
+    names = [file.stem for file in (SHIPPED / "agent-types").glob("*.md")]
+    types = [one for one in map(read_catalog(SHIPPED).type, names) if one]
+    assert len(types) == len(names)
+    assert [one.name for one in types if one.model != "default"] == ["adviser"]
+    assert not any("adviser" in one.spawns for one in types)

@@ -46,7 +46,6 @@ READER = AgentType(
     model="small",
     tools=("read_file",),
     spawns=(),
-    adviser=None,
     instructions="Read what the task needs.",
 )
 RUN = uuid4()

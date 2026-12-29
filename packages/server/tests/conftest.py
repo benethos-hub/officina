@@ -108,7 +108,6 @@ def catalog() -> Catalog:
             model="default",
             tools=("read_file",),
             spawns=spawns,
-            adviser=None,
             instructions="Read what the task needs.",
         )
 

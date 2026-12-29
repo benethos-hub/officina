@@ -36,7 +36,6 @@ READER = AgentType(
     model="small",
     tools=("read_file",),
     spawns=(),
-    adviser=None,
     instructions="Read what the task needs.",
 )
 USAGE = RequestUsage(input_tokens=10, output_tokens=5)

@@ -19,20 +19,6 @@ The text holds the instructions of the agent.
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
 | `tools` | the names of its tools: `read_file`, `list_folder`. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
-| `adviser` | the logical name of a larger model that it may ask. May be left out. |
-
-### A larger model as adviser
-
-An agent whose type names an adviser can ask that model a question. The model
-sees the question alone. It has no tools and does not see the work of the agent.
-No type of the example names one, since a larger model costs more.
-
-1. Write the logical name into the head of the type, for example
-   `adviser: larger`.
-2. Enter the same name in the settings of every worker, in the variable
-   `AGENT_XT_WORKER_MODELS`, next to the name `default`. The file `.env.example`
-   shows its form. A worker that does not know the name fails the agent.
-3. Start the server and the workers again.
 
 The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one.
@@ -45,6 +31,21 @@ It waits until all of them have ended, and goes on with their results. The
 settings of the server limit how many agents a run has, how deep its tree
 becomes and how many requests to a model one turn makes. When an agent ends,
 every agent below it that still works or waits is stopped.
+
+### An adviser with a larger model
+
+The type `adviser` answers a hard question with a larger model. It has no tools
+and sees the question alone. When something is missing it asks back. No type of
+the example may spawn it, since a larger model costs more. To give a type an
+adviser:
+
+1. Add `adviser` to the field `spawns` of the type that is to ask.
+2. Say in its instructions when it is to ask.
+3. Enter what stands behind the name `sonnet` in the settings of every worker,
+   in the variable `AGENT_XT_WORKER_MODELS`, next to the name `default`. The file
+   `.env.example` shows the form. Without the entry the adviser fails, and the
+   agent that asked gets the reason.
+4. Start the server and the workers again.
 
 ## Workflows
 

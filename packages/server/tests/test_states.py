@@ -38,7 +38,6 @@ AGENT = Agent(
         model="default",
         tools=("read_file",),
         spawns=(),
-        adviser=None,
         instructions="Read what the task needs.",
     ),
     task="a task",
