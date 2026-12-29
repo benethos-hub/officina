@@ -1,15 +1,19 @@
 # agent-xt
 
-agent-xt is planned as a system of AI agents that work together on IT
-projects. The agents can write code. A server collects what they report
-and shows it.
+agent-xt is a system of AI agents that work together on a task. A person
+gives a task to a server. A first agent takes it, splits it and starts
+further agents for the parts. Each agent uses a language model and a set of
+tools: it reads files, changes them in its own copy of a repository and runs
+commands in a container. Before a command runs, fixed rules and a second
+model check it, and a person decides when that model is unsure. The work
+comes back as a Git branch. Nothing is pushed. A web interface shows every
+step of every agent as it happens. A person can stop a run, answer a
+question of an agent and allow or refuse a command there. Agents can run on
+several machines, and a run survives the loss of one.
 
-What is built so far answers questions about the files of a folder and makes
-changes in a repository. A person starts a run with a task. The first agent of
-the run hands the task on. For a question further agents split it, read files and
-check the answer. For a change an agent works in a copy of the repository, runs
-the tests in a container and has the change reviewed. The result is a branch.
-Nothing is pushed.
+The project is at an early stage. What agents are and how they work
+together is set in description files, not in code. The aim is a system that
+runs whole IT projects, not only changes to code.
 
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
 [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md) and
