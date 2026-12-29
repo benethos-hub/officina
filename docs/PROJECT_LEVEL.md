@@ -58,6 +58,7 @@ thread, the record and the queue of tasks.
 3. The place for files, and folders and links as context.
    [SIXTH_SLICE.md](SIXTH_SLICE.md) proposes its design.
 4. The memory and the skills of a project.
+   [SEVENTH_SLICE.md](SEVENTH_SLICE.md) proposes its design.
 
 ## 3. Where the parts overlap
 
