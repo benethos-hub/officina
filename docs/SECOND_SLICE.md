@@ -319,6 +319,7 @@ review sends work back.
   answer has at most 16,000 characters and ends at the end of a line.
   When the file goes on, the answer says at which line and how many
   lines the file has. A line that is longer than one answer is cut.
+  The tool `list_folder` names the size of each file in bytes.
 - The repository ships a small set as an example: a dispatcher, a
   researcher that splits a question about a folder, a reader that
   answers one part, and a reviewer that checks the joined answer. One

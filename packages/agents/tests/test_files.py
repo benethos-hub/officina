@@ -164,12 +164,32 @@ def test_a_file_that_is_no_text_is_refused(directory: Path) -> None:
 
 
 def test_a_folder_is_listed_in_order(directory: Path) -> None:
-    (directory / "b.txt").touch()
+    (directory / "b.txt").write_bytes(b"12345")
     (directory / "a.txt").touch()
-    assert names_in(directory, ".") == "a.txt\nb.txt\nfolder/"
-    assert names_in(directory, "folder") == "notes.txt"
+    assert names_in(directory, ".") == "a.txt (0 bytes)\nb.txt (5 bytes)\nfolder/"
+    size = len((directory / "folder" / "notes.txt").read_bytes())
+    assert names_in(directory, "folder") == f"notes.txt ({size} bytes)"
     (directory / "empty").mkdir()
     assert names_in(directory, "empty") == "The folder is empty."
+
+
+def test_a_file_whose_size_cannot_be_read_is_listed_without_it(
+    directory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self: Path, **_: object) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "stat", refuse)
+    assert names_in(directory, "folder") == "notes.txt"
+
+
+def test_a_link_to_a_file_outside_is_listed_without_a_size(directory: Path) -> None:
+    link = directory / "folder" / "link.txt"
+    try:
+        link.symlink_to(directory.parent / "outside.txt")
+    except OSError:
+        pytest.skip("this system lets the user create no links")
+    assert names_in(directory, "folder").splitlines()[0] == "link.txt"
 
 
 def test_a_long_list_is_cut_and_says_so(directory: Path) -> None:

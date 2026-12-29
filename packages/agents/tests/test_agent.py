@@ -80,7 +80,7 @@ async def _call(tool: str, arguments: dict[str, str], directory: Path) -> str:
     [
         ("read_file", "notes.txt", "success: 1\tthree words here"),
         ("read_file", "../x", "failed: ../x is outside the working directory."),
-        ("list_folder", ".", "success: notes.txt"),
+        ("list_folder", ".", "success: notes.txt (16 bytes)"),
         ("list_folder", "../x", "failed: ../x is outside the working directory."),
     ],
 )

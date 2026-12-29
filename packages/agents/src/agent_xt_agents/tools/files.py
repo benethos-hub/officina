@@ -47,6 +47,9 @@ async def read_file(
 async def list_folder(context: Context, path: str = ".") -> str:
     """List the files and folders in a folder of the working directory.
 
+    The name of a folder ends with a slash. After the name of a file stands its
+    size in bytes, in parentheses.
+
     Args:
         path: The path of the folder, relative to the working directory.
     """
@@ -121,7 +124,7 @@ def _lines(opened: TextIO) -> Iterator[str]:
 
 
 def names_in(directory: Path, path: str) -> str:
-    """Return the names in a folder, one in a line. A folder ends with a slash."""
+    """Return the names in a folder, one in a line, and the size of each file."""
     folder = _inside(directory, path)
     if folder.is_file():
         raise FileRefusedError(f"{path} is a file. Name a folder.")
@@ -129,15 +132,27 @@ def names_in(directory: Path, path: str) -> str:
         raise FileRefusedError(f"There is no folder {path}.")
     try:
         entries = sorted(folder.iterdir(), key=lambda entry: entry.name)
-        names = [entry.name + "/" * entry.is_dir() for entry in entries]
+        lines = [_entry(directory, entry) for entry in entries[:MAX_ENTRIES]]
     except OSError:
         raise FileRefusedError(f"{path} cannot be read.") from None
-    if not names:
+    if not lines:
         return "The folder is empty."
-    shown = names[:MAX_ENTRIES]
-    if len(names) > MAX_ENTRIES:
-        shown.append(f"[{len(names) - MAX_ENTRIES} more are not shown.]")
-    return "\n".join(shown)
+    if len(entries) > MAX_ENTRIES:
+        lines.append(f"[{len(entries) - MAX_ENTRIES} more are not shown.]")
+    return "\n".join(lines)
+
+
+def _entry(directory: Path, entry: Path) -> str:
+    """Name a folder, or a file with its size when that can be read."""
+    if entry.is_dir():
+        return f"{entry.name}/"
+    try:
+        # A link that leads outside says nothing about the file there.
+        if not entry.resolve().is_relative_to(directory.resolve()):
+            return entry.name
+        return f"{entry.name} ({entry.stat().st_size} bytes)"
+    except OSError:
+        return entry.name
 
 
 def _inside(directory: Path, path: str) -> Path:
