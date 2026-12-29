@@ -1095,6 +1095,16 @@ Accepted as a direction, not decided in detail.
       first had written, with the small model and with the strong
       one. An agent with a working copy and commands was not tried
       on the new way.
+- **Idea, 2026-12-29.** An agent knows the time and how long
+  something took. Today the server stores a time for every event, run,
+  thread and note, and the page shows them. No model gets one. An
+  agent knows neither the date nor the hour, and it cannot say how
+  long a run or a step took. Two ways are noted, and they can stand
+  side by side. A tool gives every agent the time. The texts that an
+  agent gets carry times: when a run began, how long it took, how
+  long a tool call took. A time that changes with every request
+  does not belong at the front of a prompt, since the cache of the
+  provider would not apply then. Nothing is built.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until
