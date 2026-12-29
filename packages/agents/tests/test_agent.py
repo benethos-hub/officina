@@ -287,7 +287,7 @@ class ConsoleServer:
         return self._answer
 
 
-CONSOLE_CALLS: list[tuple[Tool, dict[str, str]]] = [
+CONSOLE_CALLS: list[tuple[Tool, dict[str, Any]]] = [
     ("list_threads", {}),
     ("open_thread", {"title": "Count cars", "task": "Count them."}),
     ("add_task", {"thread": "count-cars", "task": "Again."}),
@@ -300,11 +300,12 @@ CONSOLE_CALLS: list[tuple[Tool, dict[str, str]]] = [
     ("read_note", {"name": "goals"}),
     ("write_note", {"name": "goals", "text": "Know the cars."}),
     ("remove_note", {"name": "goals"}),
+    ("read_run", {"run": 3, "part": 2}),
 ]
 
 
 async def _coordinate(
-    server: Any, calls: list[tuple[Tool, dict[str, str]]], directory: Path
+    server: Any, calls: list[tuple[Tool, dict[str, Any]]], directory: Path
 ) -> list[str]:
     """Let a coordinator make calls in one answer. Return what came back."""
 
@@ -421,6 +422,7 @@ async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
         (("open_thread", {"title": "a" * 201, "task": "a"}), "The title is not valid."),
         (("add_task", {"thread": "cars", "task": ""}), "The task is empty."),
         (("read_thread", {"thread": "../cars"}), "The thread is not valid."),
+        (("read_run", {"run": 0}), "The run is not valid."),
         (("write_note", {"name": "My goals", "text": "a"}), "The name is not valid."),
         (
             ("write_note", {"name": "goals", "text": "a" * 8_001}),
@@ -430,7 +432,7 @@ async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
     ids=str,
 )
 async def test_a_request_that_does_not_fit_is_not_sent(
-    call: tuple[Tool, dict[str, str]], said: str, tmp_path: Path
+    call: tuple[Tool, dict[str, Any]], said: str, tmp_path: Path
 ) -> None:
     server = ConsoleServer(Done(text="Done."))
     assert await _coordinate(server, [call], tmp_path) == [f"failed: {said}"]

@@ -78,6 +78,7 @@ These tools are for the coordinator. The server answers each of them at once.
 | `read_note` | returns a note |
 | `write_note` | writes a note, in place of one with the same name |
 | `remove_note` | removes a note |
+| `read_run` | returns an earlier run of the console whole, by its number |
 
 A project with a repository can name papers, which are files and folders there. The
 coordinator reads them with `read_file` and `list_folder`, when its type names these

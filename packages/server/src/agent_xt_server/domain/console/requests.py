@@ -7,6 +7,7 @@ from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
     Done,
+    ReadRun,
     SummarizeRun,
 )
 from agent_xt_common.messaging.tree import NotAllowed
@@ -14,6 +15,7 @@ from agent_xt_common.states import ThreadKind
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes, summarize
+from agent_xt_server.domain.console.earlier import read_run
 from agent_xt_server.domain.console.notes import do_with_notes
 from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
 from agent_xt_server.domain.console.threads import ThreadRequest, do_with_threads
@@ -83,6 +85,8 @@ class Console:
             return await do_with_threads(data, self._catalog, project, call.request)
         if isinstance(call.request, SummarizeRun):
             return await summarize(data, run, call.request, self._summaries)
+        if isinstance(call.request, ReadRun):
+            return await read_run(data, run, call.request)
         return await do_with_notes(data, project, call.request)
 
     async def _tell(self, outcome: Outcome) -> None:

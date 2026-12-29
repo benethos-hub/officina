@@ -12,7 +12,9 @@ from httpx import AsyncClient
 from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
+    ConsoleRequest,
     Done,
+    ReadRun,
     SummarizeRun,
 )
 from agent_xt_common.messaging.tree import NotAllowed
@@ -22,6 +24,7 @@ from agent_xt_common.texts import MAX_LONG_TEXT, MAX_TEXT
 from agent_xt_server.domain.console.conversation import write_conversation
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.shared.records import RunOfConsole
 
 Work = Callable[[UUID], Awaitable[Any]]
@@ -53,12 +56,15 @@ class Talk:
         return briefing.console.conversation
 
     async def summarize(self, text: str, call_id: str = "end") -> ConsoleAnswer:
+        return await self.ask(SummarizeRun(text=text), call_id)
+
+    async def ask(self, request: ConsoleRequest, call_id: str) -> ConsoleAnswer:
         call = AskConsole(
             agent_id=self.family.root,
             turn=2,
             step=2,
             call_id=call_id,
-            request=SummarizeRun(text=text),
+            request=request,
         )
         return await self._requests.ask(call)
 
@@ -134,6 +140,38 @@ async def test_only_a_coordinator_leaves_a_summary(
     assert isinstance(await console_requests.ask(call), NotAllowed)
 
 
+async def test_a_coordinator_reads_an_earlier_run_whole(
+    talk: Talk, messages: Messages, threads: Threads, console: UUID
+) -> None:
+    text, answer = "t" * MAX_TEXT, "a" * 9_000
+    await talk.say(text)
+    await messages.write(talk.family.root, "Use euros.")
+    await talk.answer(answer, "Short.")
+    await talk.say("What was it?")
+    first = await talk.ask(ReadRun(run=1), "first")
+    second = await talk.ask(ReadRun(run=1, part=2), "second")
+    assert isinstance(first, Done)
+    assert isinstance(second, Done)
+    begins = "This is part {} of 2.\n\n"
+    assert first.text.startswith(begins.format(1))
+    whole = first.text.removeprefix(begins.format(1)) + second.text.removeprefix(
+        begins.format(2)
+    )
+    assert whole == (
+        f"Run 1, finished.\n\nA person wrote:\n{text}\n\n"
+        f"You answered:\n{answer}\n\n"
+        "The person wrote, and you did not get it:\nUse euros.\n\n"
+        "Your summary of it:\nShort."
+    )
+    for request, why in (
+        (ReadRun(run=1, part=3), "Run 1 has 2 parts."),
+        (ReadRun(run=2), "Only a run before this one can be read. This is run 2."),
+    ):
+        refused = await talk.ask(request, why[:20])
+        assert isinstance(refused, NotAllowed)
+        assert refused.reason == why
+
+
 def _run(place: int, size: int, summary: str | None = None) -> RunOfConsole:
     return RunOfConsole(
         place,
@@ -152,7 +190,7 @@ def test_what_does_not_fit_is_named_and_not_cut() -> None:
     assert len(text) <= MAX_LONG_TEXT
     told = text.split("\n\n")
     assert told[:4] == [
-        f"Run {place}, finished. It is too long to be told here."
+        f"Run {place}, finished. It is too long to be told here. Use read_run."
         for place in (1, 2, 3, 4)
     ]
     assert ("t" * MAX_TEXT in told[4], "a" * MAX_TEXT in told[5]) == (True, True)

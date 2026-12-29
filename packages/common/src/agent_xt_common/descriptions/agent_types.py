@@ -31,6 +31,7 @@ Tool = Literal[
     "read_note",
     "write_note",
     "remove_note",
+    "read_run",
 ]
 # Those that change something. They need a working copy.
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
@@ -38,8 +39,8 @@ CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
 )
 # Those that work on a repository. An agent of a project without one has none of them.
 REPOSITORY_TOOLS: Final[frozenset[Tool]] = CHANGING_TOOLS | {"read_file", "list_folder"}
-# Those for the threads of a project and the notes of its coordinator. The server
-# refuses them to every agent that does not work in the console.
+# Those for the threads of a project, and for the notes and the earlier runs of its
+# coordinator. The server refuses them to every agent that does not work in the console.
 CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
     {
         "list_threads",
@@ -54,6 +55,7 @@ CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
         "read_note",
         "write_note",
         "remove_note",
+        "read_run",
     }
 )
 # Where an agent works: on the source, which it only reads, in a working copy of

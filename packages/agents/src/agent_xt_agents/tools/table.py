@@ -17,6 +17,7 @@ from agent_xt_agents.tools.notes import (
     remove_note,
     write_note,
 )
+from agent_xt_agents.tools.runs import read_run
 from agent_xt_agents.tools.threads import (
     add_task,
     answer_thread,
@@ -54,6 +55,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "read_note": read_note,
     "write_note": write_note,
     "remove_note": remove_note,
+    "read_run": read_run,
 }
 
 

@@ -49,7 +49,7 @@ def write_conversation(earlier: Sequence[RunOfConsole]) -> str:
         text = "\n\n".join([*told.values(), last]).strip()
         if len(text) <= MAX_LONG_TEXT:
             break
-        told[one.place] = f"{_name(one)} It is too long to be told here."
+        told[one.place] = f"{_name(one)} It is too long to be told here. Use read_run."
     return text
 
 

@@ -76,6 +76,7 @@ class ConsoleBriefing(Message):
 
 
 _GivenText = Annotated[BoundedText, Field(min_length=1)]
+_Place = Annotated[int, Field(ge=1, le=1_000_000)]
 
 
 class ListThreads(Message):
@@ -154,6 +155,15 @@ class RemoveNote(Message):
     name: PlainName
 
 
+class ReadRun(Message):
+    """Asks for an earlier run of the console, whole. A long one has parts."""
+
+    kind: Literal["read_run"] = "read_run"
+    # Its place in the line of the console, counted from 1.
+    run: _Place
+    part: _Place = 1
+
+
 class SummarizeRun(Message):
     """Leaves a summary of the run for the later ones. A second one replaces it.
 
@@ -177,6 +187,7 @@ ConsoleRequest = Annotated[
     | ReadNote
     | WriteNote
     | RemoveNote
+    | ReadRun
     | SummarizeRun,
     Field(discriminator="kind"),
 ]

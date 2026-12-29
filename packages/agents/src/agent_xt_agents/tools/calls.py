@@ -69,7 +69,7 @@ class Tree:
             raise ToolFailed(answer.reason)
         raise ApprovalRequired
 
-    async def ask_console(self, call_id: str, kind: str, **fields: str) -> str:
+    async def ask_console(self, call_id: str, kind: str, **fields: str | int) -> str:
         """Ask for something outside the tree. The server answers at once."""
         asked = {"request": {"kind": kind, **fields}}
         request = self._request(AskConsole, call_id, asked)

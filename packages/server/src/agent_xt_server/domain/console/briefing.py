@@ -68,10 +68,10 @@ def write_notices(notices: Sequence[Notice]) -> str:
     left out last.
     """
     for size in (MAX_NOTICE, 2_000, 1_000, 500, 200):
-        text = "\n\n".join(_written(one, size) for one in notices)
+        text = "\n\n".join(write_notice(one, size) for one in notices)
         if len(text) <= MAX_NOTICES:
             return text
-    left = [_written(one, 200) for one in notices]
+    left = [write_notice(one, 200) for one in notices]
     while len(text := _with_rest(left, len(notices))) > MAX_NOTICES:
         del left[0]
     return text
@@ -81,7 +81,8 @@ def _with_rest(left: list[str], count: int) -> str:
     return "\n\n".join([f"The oldest {count - len(left)} are left out.", *left])
 
 
-def _written(notice: Notice, size: int) -> str:
+def write_notice(notice: Notice, size: int = MAX_NOTICE) -> str:
+    """Write one notice. With the given size nothing of what is stored is cut."""
     by = "you" if notice.opened_by == Author.COORDINATOR else "a person"
     text = (
         f"Thread {notice.short}: {notice.thread}. Opened by {by}."

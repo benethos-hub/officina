@@ -39,6 +39,7 @@ from agent_xt_common.messaging.console import (
     Mode,
     OpenThread,
     ReadNote,
+    ReadRun,
     ReadThread,
     ReleaseThread,
     RemoveNote,
@@ -189,6 +190,7 @@ ASKED: tuple[ConsoleRequest, ...] = (
     ReadNote(name="goals"),
     WriteNote(name="goals", text="Know how many cars there are."),
     RemoveNote(name="goals"),
+    ReadRun(run=3),
     SummarizeRun(text="Cars were counted."),
 )
 REFUSED = Refused(reason="Not at the moment.")
