@@ -14,11 +14,12 @@ The decisions listed below are settled. Everything else is open. The
 ideas collected so far, with the state of each, are in
 [docs/IDEAS.md](docs/IDEAS.md). The design of the slice is in
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md). The second slice is
-designed in [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md). Two of its
+designed in [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md). Three of its
 four parts are built. The server is sorted into its layers. A run
 starts at the server, a free worker takes it, and it survives a lost
-worker. The tree of agents and the client of the HTTP API are not
-built yet.
+worker. Agents spawn others, ask the level above and can be stopped.
+Their types and the workflows are files in the folder `config`. The
+client of the HTTP API is not built yet.
 
 ## Golden rules
 
