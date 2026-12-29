@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Commands, Surroundings
 from agent_xt_common.messaging.events import BranchStoredData
@@ -31,11 +33,14 @@ class CopyOfAgent:
 
 
 class Workplace:
-    """The working directory of the worker, or the working copy of an agent."""
+    """What an agent only reads, or its working copy.
+
+    ``directory`` returns the folder for an agent without a copy.
+    """
 
     def __init__(
         self,
-        directory: Path,
+        directory: Callable[[], Path],
         tree: Tree,
         copy: CopyOfAgent | None = None,
         commands: Commands | None = None,
@@ -49,7 +54,7 @@ class Workplace:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
         one = self._copy
         if one is None:
-            return Surroundings(self._directory, self._tree)
+            return Surroundings(await asyncio.to_thread(self._directory), self._tree)
         # A clone of a large repository takes a while.
         folder = await asyncio.to_thread(
             one.copies.open, one.run_id, one.copy, new=one.own and one.new

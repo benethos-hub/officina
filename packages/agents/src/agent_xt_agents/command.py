@@ -18,6 +18,7 @@ from pydantic_settings import SettingsError
 
 from agent_xt_agents.connection.opening import connect
 from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.models import model_for
 from agent_xt_agents.shared.containers import ContainerError, Containers
 from agent_xt_agents.shared.errors import ServerConnectionError
@@ -53,24 +54,32 @@ def main(
         "--workdir",
         required=True,
         type=_folder,
-        help="the working directory, whose files the agents can read",
+        help="the folder for runs without a project, whose files the agents can read",
+    )
+    work.add_argument(
+        "--repositories",
+        type=_folder,
+        help="the folder that holds the repositories of the projects, each under the"
+        " name that its project gives",
     )
     work.add_argument(
         "--copies",
         type=_folder,
-        help="the folder for the working copies of agents that change files, which"
-        " are made from the working directory",
+        help="the folder for the working copies of agents that change files",
     )
     chosen = parser.parse_args(arguments)
-    if chosen.copies is not None and _overlap(chosen.workdir, chosen.copies):
-        parser.error("--copies and --workdir must not lie in one another")
+    for option in ("workdir", "repositories"):
+        folder = getattr(chosen, option)
+        if None not in (folder, chosen.copies) and _overlap(folder, chosen.copies):
+            parser.error(f"--copies and --{option} must not lie in one another")
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     # It writes a line for each request to a model, with the address.
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         settings = Settings()
-        asyncio.run(_work(settings, chosen.workdir, chosen.copies, build_model))
+        repositories = Repositories(chosen.workdir, chosen.repositories)
+        asyncio.run(_work(settings, repositories, chosen.copies, build_model))
     except ValidationError as error:
         return _refuse(_about_settings(error), 2)
     except SettingsError:
@@ -97,7 +106,10 @@ def containers_for(settings: Settings) -> Containers | None:
 
 
 async def _work(
-    settings: Settings, directory: Path, copies: Path | None, build_model: BuildModel
+    settings: Settings,
+    repositories: Repositories,
+    copies: Path | None,
+    build_model: BuildModel,
 ) -> None:
     @cache
     def model(name: str) -> Model:
@@ -109,9 +121,9 @@ async def _work(
         settings.nats_password.get_secret_value(),
         settings.subject_prefix,
     ) as connection:
-        places = Copies(directory, copies, containers_for(settings))
+        places = Copies(repositories, copies, containers_for(settings))
         _log.info("The worker waits for tasks.")
-        await Worker(connection, model, directory, places).run(_stop_on_a_signal())
+        await Worker(connection, model, places).run(_stop_on_a_signal())
         _log.info("The worker has stopped.")
 
 

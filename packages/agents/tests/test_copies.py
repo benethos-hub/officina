@@ -9,8 +9,10 @@ from uuid import UUID, uuid4
 import pytest
 
 from agent_xt_agents.copies.branches import branch_of
-from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.tools.changes import write_text
 from agent_xt_agents.tools.files import FileRefusedError
 from agent_xt_common.messaging.turns import WorkingCopy
@@ -34,7 +36,7 @@ def folder(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def copies(trial_repository: Path, folder: Path) -> Copies:
-    return Copies(trial_repository, folder)
+    return Copies(Repositories(trial_repository), folder)
 
 
 def _copy(origin: UUID | None = None) -> WorkingCopy:
@@ -137,7 +139,7 @@ def test_a_folder_that_no_copy_can_be_made_from_is_refused(
     part.mkdir()
     for source in (plain, empty, part):
         with pytest.raises(CopyError, match="has to be a Git repository") as refusal:
-            Copies(source, folder).open(RUN, _copy(), new=True)
+            Copies(Repositories(source), folder).open(RUN, _copy(), new=True)
         assert str(tmp_path) not in str(refusal.value)
     assert list(folder.iterdir()) == []
 
@@ -146,7 +148,7 @@ def test_a_worker_without_a_folder_for_copies_makes_none(
     trial_repository: Path,
 ) -> None:
     with pytest.raises(CopyError, match="no folder for working copies"):
-        Copies(trial_repository, None).open(RUN, _copy(), new=True)
+        Copies(Repositories(trial_repository), None).open(RUN, _copy(), new=True)
 
 
 def test_no_setting_and_no_secret_of_the_worker_reaches_git(
@@ -316,7 +318,7 @@ def test_a_copy_that_was_never_made_is_closed_without_a_word(
     trial_repository: Path, folder: Path
 ) -> None:
     for source in (trial_repository, folder / "gone"):
-        copies = Copies(source, folder)
+        copies = Copies(Repositories(source), folder)
         for origin in (None, uuid4()):
             assert copies.store(RUN, _copy(origin)) is None
             copies.remove(_copy(origin))

@@ -8,7 +8,8 @@ from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.models import Model
 
 from agent_xt_agents.commands.check import CommandCheck, Verdict
-from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.shared.containers import ContainerError, Ended
 from agent_xt_agents.turns.reporting import Reporter, checked
 from agent_xt_common.messaging.events import CommandChecked

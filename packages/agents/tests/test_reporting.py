@@ -111,7 +111,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         lambda briefing: build_agent(briefing, model),
         briefing,
         Conversation([], store),
-        Workplace(directory, Tree(NO_TREE, AGENT, 1)),
+        Workplace(lambda: directory, Tree(NO_TREE, AGENT, 1)),
         Reporter(RUN, AGENT, 1, 0, report),
     )
 

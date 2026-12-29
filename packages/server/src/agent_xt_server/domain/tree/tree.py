@@ -10,7 +10,7 @@ from agent_xt_common.messaging.tree import Accepted, NotAllowed, SpawnAgent
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.copies import NoCopyAboveError, copy_for
+from agent_xt_server.domain.copies import NoCopyAboveError, copy_for, fitted
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work, is_known
@@ -55,6 +55,7 @@ class Tree:
             kind = self._catalog.type(request.type)
             if reason is not None or kind is None:
                 return NotAllowed(reason=reason or _unknown(request.type))
+            kind = fitted(kind, await data.projects.of_run(parent.run_id))
             child_id = uuid4()
             try:
                 working_copy = copy_for(kind, child_id, parent)

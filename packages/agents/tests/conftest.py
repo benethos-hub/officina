@@ -23,6 +23,7 @@ from pydantic_ai.models.function import FunctionModel
 
 from agent_xt_agents.connection.opening import WorkerConnection, connect
 from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
@@ -267,6 +268,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         directory: Path,
         copies: Path | None = None,
         containers: Containers | None = None,
+        repositories: Path | None = None,
     ) -> AsyncIterator[asyncio.Event]:
         def model_for(name: str) -> Model:
             return FunctionModel(answer)
@@ -282,8 +284,8 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
             ) as connection,
             asyncio.TaskGroup() as group,
         ):
-            places = Copies(directory, copies, containers)
-            worker = Worker(connection, model_for, directory, places, task_wait=0.2)
+            places = Copies(Repositories(directory, repositories), copies, containers)
+            worker = Worker(connection, model_for, places, task_wait=0.2)
             group.create_task(worker.run(stop))
             yield stop
             stop.set()

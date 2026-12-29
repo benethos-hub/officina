@@ -139,6 +139,8 @@ class StoredTask:
     run_id: UUID
     agent_id: UUID
     working_copy: WorkingCopy | None
+    # The repository of its project.
+    repository: str | None
     # A turn that it began has ended, or none is needed any more.
     ended: bool
 

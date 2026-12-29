@@ -1,4 +1,4 @@
-"""Which working copy an agent works in."""
+"""What an agent works on: a working copy, a folder that it reads, or nothing."""
 
 from __future__ import annotations
 
@@ -6,11 +6,24 @@ from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.turns import WorkingCopy
-from agent_xt_server.shared.records import Agent
+from agent_xt_server.shared.records import Agent, Project
 
 
 class NoCopyAboveError(Exception):
     """An agent is to work in the copy of its parent, and there is none."""
+
+
+def fitted(kind: AgentType, project: Project | None) -> AgentType:
+    """Return a type as an agent of a project gets it.
+
+    Without a repository there is no file to read or to change. Every tool that a
+    type can name works on files.
+    """
+    if project is None or project.repository is not None:
+        return kind
+    return kind.model_copy(
+        update={"tools": (), "working_copy": "none", "network": False, "checks": None}
+    )
 
 
 def copy_for(

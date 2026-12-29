@@ -17,15 +17,13 @@ from agent_xt_agents.copies.branches import (
     stored_commit,
     unpack,
 )
+from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Repository
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
 from agent_xt_common.messaging.events import BranchStoredData
-from agent_xt_common.messaging.turns import WorkingCopy
-
-
-class CopyError(Exception):
-    """Something cannot be done with a copy. The text names no path."""
+from agent_xt_common.messaging.turns import Source, WorkingCopy
 
 
 class _Note(BaseModel):
@@ -47,17 +45,30 @@ def _container_of(owner: UUID) -> str:
 class Copies:
     """The working copies below one folder.
 
-    ``source`` is the repository that the worker was started on. The workers of
-    one machine share both folders. Without ``containers`` no command runs in a
-    copy.
+    ``repositories`` finds what a copy is made from. ``source`` says which
+    repository that is. The workers of one machine share all folders. Without
+    ``containers`` no command runs in a copy.
     """
 
     def __init__(
-        self, source: Path, folder: Path | None, containers: Containers | None = None
+        self,
+        repositories: Repositories,
+        folder: Path | None,
+        containers: Containers | None = None,
+        source: Source | None = None,
     ) -> None:
-        self._source = source
+        self._repositories = repositories
         self._folder = folder
         self._containers = containers
+        self._source = source
+
+    def made_from(self, source: Source | None) -> Copies:
+        """Return the same copies for a run that works on ``source``."""
+        return Copies(self._repositories, self._folder, self._containers, source)
+
+    def directory(self) -> Path:
+        """Return what an agent without a copy reads, or raise ``CopyError``."""
+        return self._repositories.of(self._source)
 
     def open(self, run_id: UUID, copy: WorkingCopy, *, new: bool) -> Path:
         """Return the folder of a copy, or raise ``CopyError``.
@@ -223,7 +234,7 @@ class Copies:
     def _origin(self, copy: WorkingCopy) -> Repository:
         """Return the repository that a copy is made from."""
         if copy.origin is None:
-            return OnMachine(self._source)
+            return OnMachine(self._repositories.of(self._source))
         folder = self._of(copy.origin)
         if self._containers is not None:
             # Another agent can run a command in it at the same time.
@@ -251,7 +262,8 @@ class Copies:
         try:
             branch = branch_of(run_id, copy.owner)
             if copy.origin is None:
-                start = clone(self._source, unfinished, branch, copy.owner)
+                source = self._repositories.of(self._source)
+                start = clone(source, unfinished, branch, copy.owner)
             else:
                 start = unpack(origin, unfinished, branch, copy.owner)
             self._write_note(copy.owner, _Note(origin=copy.origin, start=start))

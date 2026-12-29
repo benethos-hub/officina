@@ -124,7 +124,7 @@ class Server:
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store),
-            Workplace(folder, Tree(self, self.agent_id, number)),
+            Workplace(lambda: folder, Tree(self, self.agent_id, number)),
             Reporter(uuid4(), self.agent_id, number, before, self._report),
         )
         return self.events[before:]

@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.copies import copy_for
+from agent_xt_server.domain.copies import copy_for, fitted
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
@@ -16,7 +16,7 @@ from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import set_state_of_run
 from agent_xt_server.domain.runs.stopping import stop_all
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.shared.records import NewAgent, NewRun
+from agent_xt_server.shared.records import NewAgent, NewRun, Project
 
 
 class UnknownTypeError(Exception):
@@ -86,7 +86,11 @@ class Runs:
 
 
 def first_agent(
-    catalog: Catalog, run_id: UUID, task: str, kind: str | None
+    catalog: Catalog,
+    run_id: UUID,
+    task: str,
+    kind: str | None,
+    project: Project | None = None,
 ) -> NewAgent:
     """Return the first agent of a new run.
 
@@ -97,6 +101,7 @@ def first_agent(
     root_type = catalog.root if kind is None else catalog.type(kind)
     if root_type is None:
         raise UnknownTypeError(str(kind))
+    root_type = fitted(root_type, project)
     agent_id = uuid4()
     return NewAgent(
         id=agent_id,

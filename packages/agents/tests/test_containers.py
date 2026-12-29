@@ -13,7 +13,9 @@ from uuid import UUID, uuid4
 import pytest
 
 from agent_xt_agents.copies.branches import branch_of
-from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import ContainerError, Containers, Ended
 from agent_xt_common.messaging.turns import WorkingCopy
 
@@ -41,7 +43,7 @@ class Place:
         folder.mkdir()
         self.source, self.folder = source, folder
         self.containers = Containers(image)
-        self.copies = Copies(source, folder, self.containers)
+        self.copies = Copies(Repositories(source), folder, self.containers)
         self.made: list[UUID] = []
 
     def copy(self, origin: WorkingCopy | None = None) -> tuple[WorkingCopy, Path]:
@@ -361,4 +363,4 @@ def test_a_worker_without_containers_leaves_such_a_copy_alone(place: Place) -> N
     copy, _ = place.copy()
     asyncio.run(place.works(copy, "echo words > new.txt"))
     with pytest.raises(CopyError):
-        Copies(place.source, place.folder).store(RUN, copy)
+        Copies(Repositories(place.source), place.folder).store(RUN, copy)

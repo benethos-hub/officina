@@ -100,9 +100,10 @@ class Threads:
         ``first_agent`` raises.
         """
         run_id = uuid4()
-        root = first_agent(self._catalog, run_id, task, kind)
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
+            project = await data.projects.one(thread.project_id)
+            root = first_agent(self._catalog, run_id, task, kind, project)
             if thread.state == ThreadState.CLOSED:
                 raise ThreadClosedError(str(thread_id))
             before = await data.runs.of_thread(thread_id)

@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
 from agent_xt_common.messaging.events import CopyKeptData
 from agent_xt_common.messaging.turns import CloseCopy, CopyClosed
 from agent_xt_common.texts import cut_name

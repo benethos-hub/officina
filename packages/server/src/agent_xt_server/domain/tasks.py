@@ -11,7 +11,7 @@ import logging
 from contextlib import suppress
 from typing import Protocol
 
-from agent_xt_common.messaging.turns import AnyTask, CloseCopy, Task
+from agent_xt_common.messaging.turns import AnyTask, CloseCopy, Source, Task
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.shared.records import StoredTask
 
@@ -71,14 +71,19 @@ class Tasks:
 
 def _for_worker(stored: StoredTask) -> AnyTask:
     copy = stored.working_copy
+    source = None
+    if stored.repository is not None:
+        source = Source(
+            repository=stored.repository, branch=None, commit=None, thread_branch=None
+        )
     if stored.kind == "close_copy" and copy is not None:
         return CloseCopy(
-            id=stored.id, run_id=stored.run_id, source=None, working_copy=copy
+            id=stored.id, run_id=stored.run_id, source=source, working_copy=copy
         )
     return Task(
         id=stored.id,
         run_id=stored.run_id,
         agent_id=stored.agent_id,
-        source=None,
+        source=source,
         working_copy=copy,
     )

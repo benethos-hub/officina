@@ -10,7 +10,7 @@ from sqlalchemy import Row, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_server.data.storage.tables import projects, threads
+from agent_xt_server.data.storage.tables import projects, runs, threads
 from agent_xt_server.shared.records import NewProject, Project
 
 
@@ -38,14 +38,16 @@ class ProjectTable:
     async def one(self, project_id: UUID) -> Project | None:
         return await self._one(project_id, lock=False)
 
-    async def of_thread(self, thread_id: UUID) -> Project:
-        """Return the project that a stored thread belongs to."""
+    async def of_run(self, run_id: UUID) -> Project | None:
+        """Return the project of a run, or ``None`` when it has none."""
         rows = await self._connection.execute(
             select(projects)
             .join(threads, threads.c.project_id == projects.c.id)
-            .where(threads.c.id == thread_id)
+            .join(runs, runs.c.thread_id == threads.c.id)
+            .where(runs.c.id == run_id)
         )
-        return _project(rows.one())
+        row = rows.one_or_none()
+        return None if row is None else _project(row)
 
     async def lock(self, project_id: UUID) -> Project | None:
         """Return a project and hold back other writers of it until the end."""

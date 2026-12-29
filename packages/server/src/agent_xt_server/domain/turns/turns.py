@@ -157,6 +157,7 @@ class Turns:
         return StepsPage(steps=tuple(steps))
 
     async def _briefing(self, data: Transaction, run: Run, agent: Agent) -> Briefing:
+        project = await data.projects.of_run(run.id)
         is_first = agent.parent_id is None
         return Briefing.model_validate(
             {
@@ -164,7 +165,7 @@ class Turns:
                 "went_on": agent.went_on,
                 "type": agent.type,
                 "task": agent.task,
-                "instructions": await _instructions_for(data, run),
+                "instructions": (project and project.instructions) or None,
                 "record": await record_for(data, run) if is_first else None,
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
@@ -178,14 +179,6 @@ class Turns:
                 "messages": (),
             }
         )
-
-
-async def _instructions_for(data: Transaction, run: Run) -> str | None:
-    """Return the instructions of the project that a run belongs to."""
-    if run.thread_id is None:
-        return None
-    project = await data.projects.of_thread(run.thread_id)
-    return project.instructions or None
 
 
 def _results(calls: list[StoredCall]) -> CallResults | None:

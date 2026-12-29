@@ -103,7 +103,7 @@ class Server:
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store),
-            Workplace(directory, Tree(NO_TREE, uuid4(), number)),
+            Workplace(lambda: directory, Tree(NO_TREE, uuid4(), number)),
             Reporter(uuid4(), uuid4(), number, before, self._report),
         )
         return [event.kind for event in self.events[before:]]

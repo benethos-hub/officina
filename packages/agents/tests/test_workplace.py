@@ -23,8 +23,10 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from agent_xt_agents.connection.opening import WorkerConnection
-from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
+from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.turns.closing import close_copy
 from agent_xt_common.messaging.turns import CloseCopy, Task, WorkingCopy
@@ -250,7 +252,7 @@ async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
     assert taken is not None
     assert isinstance(taken.task, CloseCopy)
     # It stores the branch and removes the copy, and then it is gone.
-    lost = Copies(trial_repository, copies)
+    lost = Copies(Repositories(trial_repository), copies)
     stored = (await close_copy(lost, taken.task, taken.attempt)).branch
     assert stored is not None
     assert list(copies.iterdir()) == []
@@ -266,7 +268,7 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
 ) -> None:
     copy = WorkingCopy(owner=uuid4(), origin=None)
     task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, working_copy=copy)
-    held = Copies(trial_repository, copies)
+    held = Copies(Repositories(trial_repository), copies)
     (held.open(task.run_id, copy, new=True) / "new.txt").write_text("words")
     remove_folder(trial_repository / ".git")
     for attempt in (1, 2):

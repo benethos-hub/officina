@@ -6,7 +6,6 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
-from pathlib import Path
 from uuid import uuid4
 
 from pydantic_ai.models import Model
@@ -14,7 +13,8 @@ from pydantic_ai.models import Model
 from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.tasks import TakenTask
-from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
@@ -51,24 +51,21 @@ _log = logging.getLogger(__name__)
 class Worker:
     """Works on one task at a time.
 
-    ``model_for`` returns the model behind a logical name. An agent without a
-    working copy reads ``directory``. One request for a task waits
-    ``task_wait`` seconds. The worker looks at the signal to stop between two
-    requests.
+    ``model_for`` returns the model behind a logical name. One request for a task
+    waits ``task_wait`` seconds. The worker looks at the signal to stop between
+    two requests.
     """
 
     def __init__(
         self,
         connection: WorkerConnection,
         model_for: Callable[[str], Model],
-        directory: Path,
         copies: Copies,
         *,
         task_wait: float = 2.0,
     ) -> None:
         self._connection = connection
         self._model_for = model_for
-        self._directory = directory
         self._copies = copies
         self._task_wait = task_wait
 
@@ -153,7 +150,8 @@ class Worker:
         owner = task.working_copy.owner
         try:
             async with _in_progress(taken, _SHORT_INTERVAL):
-                closed = await close_copy(self._copies, task, taken.attempt)
+                copies = self._copies.made_from(task.source)
+                closed = await close_copy(copies, task, taken.attempt)
                 await self._connection.copy_closed(closed)
             await taken.confirm()
             _log.info("The copy of agent %s is closed.", owner)
@@ -179,19 +177,20 @@ class Worker:
         )
         conversation = Conversation(await self._stored_steps(task, briefing), store)
         tree = Tree(self._connection, task.agent_id, briefing.turn)
+        copies = self._copies.made_from(task.source)
         copy = None
         if task.working_copy is not None:
             copy = CopyOfAgent(
-                self._copies,
+                copies,
                 task.run_id,
                 task.working_copy,
                 own=task.working_copy.owner == task.agent_id,
                 new=briefing.last_step == 0,
             )
         commands = commands_for(
-            briefing, self._copies, task.working_copy, self._model_for, reporter
+            briefing, copies, task.working_copy, self._model_for, reporter
         )
-        workplace = Workplace(self._directory, tree, copy, commands)
+        workplace = Workplace(copies.directory, tree, copy, commands)
         await work_turn(self._build, briefing, conversation, workplace, reporter)
 
     def _build(self, briefing: Briefing) -> RunnableAgent:

@@ -148,14 +148,18 @@ def test_a_folder_that_is_not_there_is_refused(
 
 
 def test_the_copies_do_not_lie_in_the_folder_that_they_are_made_from(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     (tmp_path / "inner").mkdir()
-    for workdir, copies in ((tmp_path, tmp_path / "inner"), (tmp_path, tmp_path)):
-        for pair in ((workdir, copies), (copies, workdir)):
+    inner, beside = str(tmp_path / "inner"), str(tmp_path_factory.mktemp("beside"))
+    for one, other in ((str(tmp_path), inner), (inner, inner), (inner, str(tmp_path))):
+        for more in (["--workdir", one], ["--workdir", beside, "--repositories", one]):
             with pytest.raises(SystemExit):
-                main(["work", "--workdir", str(pair[0]), "--copies", str(pair[1])])
-            assert "must not lie in one another" in capsys.readouterr().err
+                main(["work", *more, "--copies", other])
+            error = capsys.readouterr().err
+            assert f"--copies and {more[-2]} must not lie in one another" in error
 
 
 def test_the_command_turns_off_the_check_for_updates(
