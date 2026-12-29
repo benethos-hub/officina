@@ -50,6 +50,7 @@ AGENT = Agent(
     lost_turns=2,
     input_tokens=10,
     output_tokens=1,
+    question=None,
 )
 FRAME: dict[str, Any] = {
     "id": uuid4(),

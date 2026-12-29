@@ -104,6 +104,7 @@ function agent(id: string, state: Agent["state"] = "ready"): Agent {
     turn: 1,
     input_tokens: 12,
     output_tokens: 34,
+    question: null,
     created_at: "2026-01-02T03:04:05Z",
   };
 }

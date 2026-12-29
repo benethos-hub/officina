@@ -18,6 +18,7 @@ from agent_xt_common.turns import BeginTurn, Task
 from agent_xt_server.data.database import Database
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.questions import Questions
 from agent_xt_server.domain.reading import Run, StoredEvent, StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -48,10 +49,14 @@ class System:
 
 @pytest.fixture
 async def system(
-    stored_runs: StoredRuns, runs: Runs, live: Live, events: Events
+    stored_runs: StoredRuns,
+    runs: Runs,
+    questions: Questions,
+    live: Live,
+    events: Events,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
-    app = create_app(stored_runs, runs, live)
+    app = create_app(stored_runs, runs, questions, live)
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())

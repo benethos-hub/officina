@@ -6,12 +6,13 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from agent_xt_common.messages import TurnOver
-from agent_xt_common.tree import Accepted, NotAllowed, SpawnAgent, TreeCall
+from agent_xt_common.tree import Accepted, NotAllowed, SpawnAgent
 from agent_xt_server.data.database import Database, Transaction
 from agent_xt_server.data.records import Agent, AgentState, NewAgent, StoredCall
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.waiting import agent_at_work, is_known
 
 
 @dataclass(frozen=True)
@@ -43,10 +44,10 @@ class Tree:
     async def spawn(self, request: SpawnAgent) -> Accepted | NotAllowed | TurnOver:
         """Store a child and a task for its first turn."""
         async with self._database.transaction() as data:
-            parent = await _agent_at_work(data, request)
+            parent = await agent_at_work(data, request)
             if parent is None:
                 return TurnOver()
-            if await _is_known(data, request):
+            if await is_known(data, request):
                 return Accepted()
             reason = await self._reason_against(data, parent, request.type)
             kind = self._catalog.type(request.type)
@@ -91,22 +92,6 @@ class Tree:
         if _level(parent, agents) >= self._limits.depth:
             return "The tree of agents is at its greatest depth. Do the work yourself."
         return None
-
-
-async def _agent_at_work(data: Transaction, call: TreeCall) -> Agent | None:
-    """Lock an agent and its run, when the call comes from its newest turn."""
-    run_id = await data.agents.run_of(call.agent_id)
-    if run_id is None:
-        return None
-    await data.runs.lock(run_id)
-    agent = await data.agents.lock(call.agent_id)
-    if agent is None or call.turn != agent.turn or not agent.turn_open:
-        return None
-    return agent
-
-
-async def _is_known(data: Transaction, call: TreeCall) -> bool:
-    return await data.calls.one(call.agent_id, call.step, call.call_id) is not None
 
 
 def _unknown(kind: str) -> str:

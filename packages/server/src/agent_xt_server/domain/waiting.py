@@ -1,4 +1,4 @@
-"""When an agent that waits goes on."""
+"""What a call waits for, and when its agent goes on."""
 
 from __future__ import annotations
 
@@ -12,19 +12,35 @@ from agent_xt_common.events import (
     Event,
 )
 from agent_xt_common.texts import MAX_TEXT
-from agent_xt_common.tree import CallOutcome
+from agent_xt_common.tree import CallOutcome, TreeCall
 from agent_xt_server.data.database import Transaction
 from agent_xt_server.data.records import Agent, AgentState, StoredCall
 
 _CUT = "\n[The end is missing. The text was too long.]"
 
 
+async def agent_at_work(data: Transaction, call: TreeCall) -> Agent | None:
+    """Lock an agent and its run, when the call comes from its newest turn."""
+    run_id = await data.agents.run_of(call.agent_id)
+    if run_id is None:
+        return None
+    await data.runs.lock(run_id)
+    agent = await data.agents.lock(call.agent_id)
+    if agent is None or call.turn != agent.turn or not agent.turn_open:
+        return None
+    return agent
+
+
+async def is_known(data: Transaction, call: TreeCall) -> bool:
+    return await data.calls.one(call.agent_id, call.step, call.call_id) is not None
+
+
 async def after_turn(data: Transaction, agent: Agent, event: Event) -> bool:
     """Do what follows from the last event of a turn.
 
-    A child that ends gives its parent a result. An agent that waits goes on
-    at once when every result is there already. Return whether a new task is
-    stored.
+    A child that ends gives its parent a result, and one with a question gives
+    it the question. An agent that waits goes on at once when every result is
+    there already. Return whether a new task is stored.
     """
     match event:
         case AgentFinished(data=finished):
@@ -35,6 +51,8 @@ async def after_turn(data: Transaction, agent: Agent, event: Event) -> bool:
         case AgentFailed(data=failed):
             text = f"{failed.error}: {failed.message.text}"
             return await _give_parent(data, agent, "failed", text)
+        case AgentWaits() if agent.question is not None:
+            return await _give_parent(data, agent, "asks", agent.question)
         case AgentWaits():
             return await _go_on_when_complete(data, agent)
     return False

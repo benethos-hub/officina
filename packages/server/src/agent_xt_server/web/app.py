@@ -9,10 +9,15 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.questions import (
+    NoQuestionError,
+    Questions,
+    UnknownAskerError,
+)
 from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.web.live import After, add_live_routes
-from agent_xt_server.web.models import Agent, Event, NewRun, Run
+from agent_xt_server.web.models import Agent, Answer, Event, NewRun, Run
 from agent_xt_server.web.origin import refuse_other_sites
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
@@ -21,7 +26,12 @@ Limit = Annotated[int, Query(ge=1, le=1000)]
 
 
 def create_app(
-    reader: Reader, runs: Runs, live: Live, *, host: str = "127.0.0.1"
+    reader: Reader,
+    runs: Runs,
+    questions: Questions,
+    live: Live,
+    *,
+    host: str = "127.0.0.1",
 ) -> FastAPI:
     """Build the application. ``host`` is the name it is reached under."""
     app = FastAPI(
@@ -66,6 +76,25 @@ def create_app(
         stored = await reader.events(run_id, after, limit)
         return [Event.of(one) for one in stored]
 
+    @app.post(
+        "/api/agents/{agent_id}/answer",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown agent"},
+            409: {"description": "No question waits for a person"},
+        },
+    )
+    async def answer_agent(agent_id: UUID, answer: Answer) -> None:
+        try:
+            await questions.answer_as_person(agent_id, answer.answer)
+        except UnknownAskerError:
+            raise HTTPException(404, "There is no agent with this id.") from None
+        except NoQuestionError:
+            raise HTTPException(
+                409, "The agent has no question that waits for a person."
+            ) from None
+
     add_live_routes(app, reader, live)
     return app
 
@@ -73,4 +102,6 @@ def create_app(
 def describe() -> dict[str, Any]:
     """Return the OpenAPI description. It needs no database."""
     reader = cast(Reader, None)
-    return create_app(reader, cast(Runs, None), Live(reader)).openapi()
+    return create_app(
+        reader, cast(Runs, None), cast(Questions, None), Live(reader)
+    ).openapi()

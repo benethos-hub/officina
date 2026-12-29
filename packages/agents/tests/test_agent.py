@@ -40,17 +40,21 @@ def _around(directory: Path) -> Surroundings:
     return Surroundings(directory, Tree(no_server, uuid4(), 1))
 
 
-async def _call(tool: Tool, path: str, directory: Path) -> str:
-    """Let an agent call a tool and return what the tool said."""
+HELPER = (TypeChoice(name="helper", description="Helps."),)
+
+
+async def _call(tool: str, arguments: dict[str, str], directory: Path) -> str:
+    """Let an agent with every tool call one and return what it said."""
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        assert [known.name for known in info.function_tools] == [tool]
         last = messages[-1].parts[-1]
         if isinstance(last, ToolReturnPart):
             return ModelResponse([TextPart(f"{last.outcome}: {last.content}")])
-        return ModelResponse([ToolCallPart(tool, {"path": path})])
+        return ModelResponse([ToolCallPart(tool, arguments)])
 
-    agent = build_agent(_type(tool), (), FunctionModel(answer))
+    agent = build_agent(
+        _type("read_file", "list_folder"), HELPER, FunctionModel(answer)
+    )
     return str((await agent.run("Look.", deps=_around(directory))).output)
 
 
@@ -64,17 +68,56 @@ async def _call(tool: Tool, path: str, directory: Path) -> str:
     ],
 )
 async def test_the_tool_of_a_type_answers_the_model(
-    tool: Tool, path: str, said: str, tmp_path: Path
+    tool: str, path: str, said: str, tmp_path: Path
 ) -> None:
     (tmp_path / "notes.txt").write_text("three words here")
-    assert await _call(tool, path, tmp_path) == said
+    assert await _call(tool, {"path": path}, tmp_path) == said
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "said"),
+    [
+        ("spawn_agent", {"type": "helper", "task": " "}, "The task is empty."),
+        (
+            "ask_above",
+            {"question": "a" * 16_001, "tried": "all"},
+            "The question is longer than 16000 characters.",
+        ),
+        (
+            "ask_above",
+            {"question": "Why?", "tried": ""},
+            "The text on what you tried is empty.",
+        ),
+        ("answer_agent", {"agent_id": "a", "answer": ""}, "The answer is empty."),
+        (
+            "answer_agent",
+            {"agent_id": "a", "answer": "So."},
+            "The id of the agent is not valid.",
+        ),
+    ],
+)
+async def test_a_text_that_does_not_fit_is_not_sent(
+    tool: str, arguments: dict[str, str], said: str, tmp_path: Path
+) -> None:
+    assert await _call(tool, arguments, tmp_path) == f"failed: {said}"
+
+
+async def test_an_agent_has_the_tools_of_its_type(tmp_path: Path) -> None:
+    """Every agent can ask the level above."""
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        names = [tool.name for tool in info.function_tools]
+        return ModelResponse([TextPart(" ".join(names))])
+
+    agent = build_agent(_type("list_folder"), (), FunctionModel(answer))
+    result = await agent.run("a task", deps=_around(tmp_path))
+    assert result.output == "list_folder ask_above"
 
 
 async def test_the_model_gets_the_instructions_of_the_type(tmp_path: Path) -> None:
     given: list[str | None] = []
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        assert info.function_tools == []
         given.extend(
             one.instructions for one in messages if isinstance(one, ModelRequest)
         )
@@ -88,10 +131,10 @@ async def test_the_model_gets_the_instructions_of_the_type(tmp_path: Path) -> No
 
 async def test_an_agent_that_may_spawn_sees_what_it_can_choose(tmp_path: Path) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        assert [tool.name for tool in info.function_tools] == ["spawn_agent"]
+        names = [tool.name for tool in info.function_tools]
+        assert names == ["ask_above", "spawn_agent", "answer_agent"]
         assert "- helper: Helps." in str(info.instructions)
         return ModelResponse([TextPart("done")])
 
-    choices = (TypeChoice(name="helper", description="Helps."),)
-    agent = build_agent(_type(), choices, FunctionModel(answer))
+    agent = build_agent(_type(), HELPER, FunctionModel(answer))
     await agent.run("a task", deps=_around(tmp_path))

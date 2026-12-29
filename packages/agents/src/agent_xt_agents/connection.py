@@ -29,7 +29,15 @@ from agent_xt_common.messages import (
     from_bytes,
     to_bytes,
 )
-from agent_xt_common.tree import TREE_ANSWER, Accepted, NotAllowed, SpawnAgent
+from agent_xt_common.tree import (
+    TREE_ANSWER,
+    Accepted,
+    AnswerAgent,
+    AskAbove,
+    NotAllowed,
+    SpawnAgent,
+    TreeCall,
+)
 from agent_xt_common.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
@@ -149,7 +157,17 @@ class WorkerConnection:
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed:
         """Ask for a child of an agent, or raise ``TurnOverError``."""
-        subject = subjects.spawn_agent(self._prefix)
+        return await self._call(subjects.spawn_agent(self._prefix), request)
+
+    async def ask_above(self, request: AskAbove) -> Accepted | NotAllowed:
+        """Send a question up, or raise ``TurnOverError``."""
+        return await self._call(subjects.ask_above(self._prefix), request)
+
+    async def answer_agent(self, request: AnswerAgent) -> Accepted | NotAllowed:
+        """Send an answer to a child, or raise ``TurnOverError``."""
+        return await self._call(subjects.answer_agent(self._prefix), request)
+
+    async def _call(self, subject: str, request: TreeCall) -> Accepted | NotAllowed:
         answer = _accepted(await self._ask(subject, request, TREE_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError

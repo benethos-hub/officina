@@ -55,6 +55,8 @@ agents = Table(
     Column("lost_turns", BigInteger, nullable=False),
     Column("input_tokens", BigInteger, nullable=False),
     Column("output_tokens", BigInteger, nullable=False),
+    # What it asks the level above, until the answer is there.
+    Column("question", Text),
     Column(
         "created_at",
         DateTime(timezone=True),
@@ -109,9 +111,8 @@ calls = Table(
     ),
     Column("step", BigInteger, primary_key=True, autoincrement=False),
     Column("call_id", Text, primary_key=True),
-    Column(
-        "child_id", Uuid, ForeignKey("agents.id", name="calls_child"), nullable=False
-    ),
+    # The child that it waits for. A question waits for the level above.
+    Column("child_id", Uuid, ForeignKey("agents.id", name="calls_child")),
     # Both are missing until the result is there.
     Column("outcome", Text),
     Column("result", Text),

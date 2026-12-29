@@ -37,6 +37,21 @@ class SpawnAgent(TreeCall):
     task: Annotated[BoundedText, Field(min_length=1)]
 
 
+class AskAbove(TreeCall):
+    """An agent asks the level above, which is its parent or a person."""
+
+    question: Annotated[BoundedText, Field(min_length=1)]
+    # What the agent did to find the answer itself.
+    tried: BoundedText
+
+
+class AnswerAgent(TreeCall):
+    """An agent answers the question of its child."""
+
+    child_id: UUID
+    answer: Annotated[BoundedText, Field(min_length=1)]
+
+
 class Accepted(Message):
     """The call is stored. Its result comes later."""
 
@@ -55,8 +70,9 @@ TreeAnswer = Annotated[
 ]
 TREE_ANSWER: TypeAdapter[TreeAnswer] = TypeAdapter(TreeAnswer)
 
-# How the thing ended that a call waited for: a child finished or failed.
-CallOutcome = Literal["finished", "failed"]
+# What ended the wait of a call. A child finished, failed or asks a question,
+# or a question of the agent itself was answered.
+CallOutcome = Literal["finished", "failed", "asks", "answered"]
 
 
 class CallResult(Message):
@@ -64,8 +80,8 @@ class CallResult(Message):
 
     call_id: GivenId
     outcome: CallOutcome
-    # The child that it comes from.
-    agent_id: UUID
+    # The child that it comes from. An answer comes from above and names none.
+    agent_id: UUID | None
     text: BoundedText
 
 

@@ -59,6 +59,8 @@ class Agent(NewAgent):
     lost_turns: int
     input_tokens: int
     output_tokens: int
+    # What it asks the level above, until the answer is there.
+    question: str | None
 
 
 @dataclass(frozen=True)
@@ -74,14 +76,14 @@ class StoredTask:
 
 @dataclass(frozen=True)
 class StoredCall:
-    """A call of a tool that waits for another agent."""
+    """A call of a tool that waits for something outside the turn."""
 
     # The agent that waits, the step with the answer of its model, and the id.
     agent_id: UUID
     step: int
     call_id: str
-    # The agent that it waits for.
-    child_id: UUID
+    # The child that it waits for. A question waits for the level above.
+    child_id: UUID | None
     # Both are missing until the result is there.
     outcome: str | None
     result: str | None

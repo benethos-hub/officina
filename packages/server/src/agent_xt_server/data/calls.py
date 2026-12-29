@@ -63,6 +63,18 @@ class CallTable:
         row = rows.one_or_none()
         return None if row is None else _call(row)
 
+    async def question_of(self, agent_id: UUID) -> StoredCall | None:
+        """Return the question of an agent that has no answer yet."""
+        rows = await self._connection.execute(
+            select(calls).where(
+                calls.c.agent_id == agent_id,
+                calls.c.child_id.is_(None),
+                calls.c.outcome.is_(None),
+            )
+        )
+        row = rows.one_or_none()
+        return None if row is None else _call(row)
+
     async def set_result(self, call: StoredCall, outcome: str, result: str) -> None:
         await self._connection.execute(
             update(calls)

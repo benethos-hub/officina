@@ -22,7 +22,7 @@ def _not_blank(text: str) -> str:
     return text
 
 
-Task = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
+GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
 
 
 class Run(BaseModel):
@@ -41,7 +41,15 @@ class NewRun(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    task: Task
+    task: GivenText
+
+
+class Answer(BaseModel):
+    """What a person answers to the question of an agent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    answer: GivenText
 
 
 class Agent(BaseModel):
@@ -57,6 +65,9 @@ class Agent(BaseModel):
     turn: int
     input_tokens: int
     output_tokens: int
+    # What it asks the level above, until the answer is there. The question of
+    # a root waits for a person.
+    question: str | None
     created_at: datetime
 
     @classmethod
@@ -71,6 +82,7 @@ class Agent(BaseModel):
             turn=agent.turn,
             input_tokens=agent.input_tokens,
             output_tokens=agent.output_tokens,
+            question=agent.question,
             created_at=agent.created_at,
         )
 

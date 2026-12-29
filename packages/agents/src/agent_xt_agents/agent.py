@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import UUID
 
 from pydantic_ai import Agent, DeferredToolRequests, RunContext
 from pydantic_ai.exceptions import ToolFailed
@@ -44,8 +45,10 @@ def build_agent(
     )
     for name in kind.tools:
         agent.tool(_TOOLS[name])
+    agent.tool(ask_above)
     if choices:
         agent.tool(spawn_agent)
+        agent.tool(answer_agent)
     return agent
 
 
@@ -91,11 +94,46 @@ async def spawn_agent(context: _Context, type: str, task: str) -> str:
         type: The type of the new agent.
         task: What the new agent is to do.
     """
-    if not task.strip():
-        raise ToolFailed("The task is empty.")
-    if len(task) > MAX_TEXT:
-        raise ToolFailed(f"The task is longer than {MAX_TEXT} characters.")
+    _refuse_unfit("task", task)
     return await context.deps.tree.spawn(str(context.tool_call_id), type, task)
+
+
+async def ask_above(context: _Context, question: str, tried: str) -> str:
+    """Ask who gave you the task, when you cannot go on without an answer.
+
+    Try to find the answer yourself first. Ask one question at a time.
+
+    Args:
+        question: The question. It must make sense without anything else.
+        tried: What you did to find the answer yourself.
+    """
+    _refuse_unfit("question", question)
+    _refuse_unfit("text on what you tried", tried)
+    return await context.deps.tree.ask(str(context.tool_call_id), question, tried)
+
+
+async def answer_agent(context: _Context, agent_id: str, answer: str) -> str:
+    """Answer the question of an agent that you spawned and get its result.
+
+    When you do not know the answer either, use ask_above first.
+
+    Args:
+        agent_id: The id of the agent that asked.
+        answer: The answer.
+    """
+    _refuse_unfit("answer", answer)
+    try:
+        child_id = UUID(agent_id)
+    except ValueError:
+        raise ToolFailed("The id of the agent is not valid.") from None
+    return await context.deps.tree.answer(str(context.tool_call_id), child_id, answer)
+
+
+def _refuse_unfit(name: str, text: str) -> None:
+    if not text.strip():
+        raise ToolFailed(f"The {name} is empty.")
+    if len(text) > MAX_TEXT:
+        raise ToolFailed(f"The {name} is longer than {MAX_TEXT} characters.")
 
 
 _TOOLS: dict[Tool, Callable[[_Context, str], Awaitable[str]]] = {

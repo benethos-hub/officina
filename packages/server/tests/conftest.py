@@ -37,6 +37,7 @@ from agent_xt_server.data.stream import create_stream, stream_name
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.questions import Questions
 from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -121,6 +122,11 @@ def turns(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tur
 @pytest.fixture
 def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree:
     return Tree(database, live, tasks, catalog, Limits(agents=5, depth=3))
+
+
+@pytest.fixture
+def questions(database: Database, live: Live, tasks: Tasks) -> Questions:
+    return Questions(database, live, tasks)
 
 
 @pytest.fixture

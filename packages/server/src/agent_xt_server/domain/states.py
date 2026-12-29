@@ -50,7 +50,9 @@ def agent_after(agent: Agent, event: Event) -> Agent:
 
 
 def _turn_ended(agent: Agent, state: AgentState) -> Agent:
-    return replace(agent, state=state, turn_open=False, lost_turns=0)
+    # A question ends with its agent.
+    question = None if state in _ENDS else agent.question
+    return replace(agent, state=state, turn_open=False, lost_turns=0, question=question)
 
 
 def state_of_run(root: Agent) -> RunState:

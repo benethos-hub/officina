@@ -19,6 +19,9 @@ after it holds the instructions of the agent, up to 16,000 characters.
 The larger model is being built. The field `adviser` has no effect yet. The
 first agent of a run has the type `reader`.
 
+Every agent can ask the level above a question. That is the agent that
+spawned it, or a person for the first agent of a run.
+
 An agent whose type names others in `spawns` can hand them parts of its task.
 It waits until all of them have ended, and goes on with their results. The
 settings of the server limit how many agents a run has and how deep its tree

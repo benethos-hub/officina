@@ -223,6 +223,55 @@
           }
         }
       }
+    },
+    "/api/agents/{agent_id}/answer": {
+      "post": {
+        "summary": "Answer Agent",
+        "operationId": "answer_agent_api_agents__agent_id__answer_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Answer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown agent"
+          },
+          "409": {
+            "description": "No question waits for a person"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -273,6 +322,17 @@
             "type": "integer",
             "title": "Output Tokens"
           },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -290,6 +350,7 @@
           "turn",
           "input_tokens",
           "output_tokens",
+          "question",
           "created_at"
         ],
         "title": "Agent"
@@ -770,6 +831,23 @@
         ],
         "title": "AgentWentOnData",
         "description": "Why a later turn began: a worker was lost, or results arrived."
+      },
+      "Answer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "Answer",
+        "description": "What a person answers to the question of an agent."
       },
       "Event": {
         "oneOf": [

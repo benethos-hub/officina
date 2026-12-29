@@ -75,6 +75,7 @@ class AgentTable:
                 lost_turns=agent.lost_turns,
                 input_tokens=agent.input_tokens,
                 output_tokens=agent.output_tokens,
+                question=agent.question,
             )
         )
 
@@ -192,6 +193,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         lost_turns=row.lost_turns,
         input_tokens=row.input_tokens,
         output_tokens=row.output_tokens,
+        question=row.question,
     )
 
 

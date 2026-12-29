@@ -78,6 +78,16 @@ def spawn_agent(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.agents.spawn"
 
 
+def ask_above(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of a question for the level above."""
+    return f"{_token(prefix)}.server.agents.ask"
+
+
+def answer_agent(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the answer to a child."""
+    return f"{_token(prefix)}.server.agents.answer"
+
+
 def run_and_agent(subject: str, prefix: str = DEFAULT_PREFIX) -> tuple[UUID, UUID]:
     """Return the run and the agent that a subject of events names."""
     match subject.split("."):

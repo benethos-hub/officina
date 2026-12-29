@@ -20,9 +20,17 @@ from agent_xt_common.events import (
 )
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.texts import MAX_TEXT, cut_text
-from agent_xt_common.tree import Accepted, CallResults, NotAllowed, SpawnAgent
+from agent_xt_common.tree import (
+    Accepted,
+    AnswerAgent,
+    AskAbove,
+    CallResults,
+    NotAllowed,
+    SpawnAgent,
+)
 from agent_xt_common.turns import BeginTurn, Briefing, NothingToDo, Task
 from agent_xt_server.domain.events import Events
+from agent_xt_server.domain.questions import NoQuestionError, Questions
 from agent_xt_server.domain.reading import Agent, AgentState, RunState, StoredRuns
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree import Tree
@@ -39,6 +47,7 @@ class Family:
         root: Task,
         turns: Turns,
         tree: Tree,
+        questions: Questions,
         events: Events,
         tasks: Tasks,
         published: list[Task],
@@ -48,6 +57,7 @@ class Family:
         self.run_id = root.run_id
         self._turns = turns
         self._tree = tree
+        self._questions = questions
         self._events = events
         self._tasks = tasks
         self._published = published
@@ -72,6 +82,34 @@ class Family:
         fields = {"turn": self._turn[parent], "step": 2, "task": f"part {call_id}"}
         return await self._tree.spawn(
             SpawnAgent(agent_id=parent, call_id=call_id, type=kind, **fields | other)
+        )
+
+    def _call(self, agent_id: UUID, call_id: str, step: int) -> dict[str, Any]:
+        turn = self._turn[agent_id]
+        return {"agent_id": agent_id, "turn": turn, "step": step, "call_id": call_id}
+
+    async def ask(
+        self,
+        agent_id: UUID,
+        question: str = "Why?",
+        call_id: str = "ask",
+        step: int = 2,
+    ) -> Accepted | NotAllowed | TurnOver:
+        call = self._call(agent_id, call_id, step)
+        return await self._questions.ask(
+            AskAbove(**call, question=question, tried="Nothing.")
+        )
+
+    async def answer(
+        self,
+        parent_id: UUID,
+        child_id: UUID,
+        answer: str = "So.",
+        call_id: str = "answer",
+    ) -> Accepted | NotAllowed | TurnOver:
+        call = self._call(parent_id, call_id, 4)
+        return await self._questions.answer(
+            AnswerAgent(**call, child_id=child_id, answer=answer)
         )
 
     def _frame(self, agent_id: UUID) -> dict[str, Any]:
@@ -116,12 +154,15 @@ async def family(
     start: Start,
     turns: Turns,
     tree: Tree,
+    questions: Questions,
     events: Events,
     tasks: Tasks,
     published: list[Task],
     stored_runs: StoredRuns,
 ) -> Family:
-    family = Family(await start(), turns, tree, events, tasks, published, stored_runs)
+    family = Family(
+        await start(), turns, tree, questions, events, tasks, published, stored_runs
+    )
     await family.begin(family.root)
     return family
 
@@ -266,3 +307,96 @@ async def test_an_agent_that_is_not_there_spawns_nothing(tree: Tree) -> None:
         agent_id=uuid4(), turn=1, step=1, call_id="a", type="helper", task="x"
     )
     assert await tree.spawn(request) == TurnOver()
+
+
+QUESTION = "Why?\n\nTried so far:\nNothing."
+
+
+async def _child_that_asks(family: Family) -> UUID:
+    """Let a child ask its parent, and the parent go on with the question."""
+    await family.spawn("a")
+    await family.wait("a")
+    (child,) = await family.children()
+    await family.begin(child)
+    assert await family.ask(child) == Accepted()
+    await family.wait("ask", agent_id=child)
+    return child
+
+
+async def test_a_question_goes_to_the_parent_and_the_answer_back(
+    family: Family,
+) -> None:
+    child = await _child_that_asks(family)
+    assert _texts(await family.begin(family.root)) == {"a": ("asks", QUESTION)}
+    assert await family.answer(family.root, child) == Accepted()
+    assert await family.state(child) == AgentState.READY
+    # The parent waits for what the child gives back next.
+    await family.wait("answer")
+    assert await family.state() == AgentState.WAITING
+    assert _texts(await family.begin(child)) == {"ask": ("answered", "So.")}
+    await family.finish(child, "one")
+    assert _texts(await family.begin(family.root)) == {"answer": ("finished", "one")}
+
+
+async def test_a_parent_hears_a_question_only_when_the_child_waits(
+    family: Family,
+) -> None:
+    await family.spawn("a")
+    await family.wait("a")
+    (child,) = await family.children()
+    await family.begin(child)
+    await family.ask(child)
+    assert await family.state() == AgentState.WAITING
+    # The same question again changes nothing, another one is refused.
+    assert await family.ask(child) == Accepted()
+    assert isinstance(await family.ask(child, call_id="more"), NotAllowed)
+    await family.wait("ask", agent_id=child)
+    assert await family.state() == AgentState.READY
+
+
+async def test_a_child_is_answered_once(family: Family) -> None:
+    child = await _child_that_asks(family)
+    await family.begin(family.root)
+    assert await family.answer(family.root, child) == Accepted()
+    # The worker of the parent was lost. The next one makes the call again.
+    await family.begin(family.root)
+    assert await family.answer(family.root, child, "Other.") == Accepted()
+    assert isinstance(
+        await family.answer(family.root, child, call_id="more"), NotAllowed
+    )
+    assert _texts(await family.begin(child)) == {"ask": ("answered", "So.")}
+
+
+async def test_an_agent_answers_only_its_own_child(family: Family) -> None:
+    child = await _child_that_asks(family)
+    await family.begin(family.root)
+    for parent, asked in ((family.root, family.root), (family.root, uuid4())):
+        assert isinstance(await family.answer(parent, asked), NotAllowed)
+    await family.spawn("b", "reader", step=4)
+    other = (await family.children())[-1]
+    await family.begin(other)
+    assert isinstance(await family.answer(other, child), NotAllowed)
+
+
+async def test_a_person_answers_only_a_root(
+    family: Family, questions: Questions
+) -> None:
+    child = await _child_that_asks(family)
+    with pytest.raises(NoQuestionError):
+        await questions.answer_as_person(child, "So.")
+    await family.begin(family.root)
+    await family.ask(family.root, step=4)
+    await family.wait("ask")
+    assert await family.state() == AgentState.WAITING
+    await questions.answer_as_person(family.root, "So.")
+    assert _texts(await family.begin(family.root)) == {"ask": ("answered", "So.")}
+
+
+async def test_a_question_ends_with_its_agent(
+    family: Family, questions: Questions
+) -> None:
+    await family.ask(family.root)
+    await family.fail(family.root)
+    assert (await family.agents())[0].question is None
+    with pytest.raises(NoQuestionError):
+        await questions.answer_as_person(family.root, "So.")

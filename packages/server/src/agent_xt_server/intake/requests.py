@@ -12,8 +12,9 @@ from pydantic import BaseModel
 from agent_xt_common import subjects
 from agent_xt_common.events import ContractError
 from agent_xt_common.messages import Refused, from_bytes, to_bytes
-from agent_xt_common.tree import SpawnAgent
+from agent_xt_common.tree import AnswerAgent, AskAbove, SpawnAgent
 from agent_xt_common.turns import AddStep, BeginTurn, ReadSteps
+from agent_xt_server.domain.questions import Questions
 from agent_xt_server.domain.tree import Tree
 from agent_xt_server.domain.turns import Turns
 
@@ -24,13 +25,17 @@ _log = logging.getLogger(__name__)
 
 
 async def answer_requests(
-    client: Client, prefix: str, turns: Turns, tree: Tree
+    client: Client, prefix: str, turns: Turns, tree: Tree, questions: Questions
 ) -> None:
     """Answer each request of a worker until the connection closes."""
     await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
     await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
     await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
     await _answer_each(client, subjects.spawn_agent(prefix), SpawnAgent, tree.spawn)
+    await _answer_each(client, subjects.ask_above(prefix), AskAbove, questions.ask)
+    await _answer_each(
+        client, subjects.answer_agent(prefix), AnswerAgent, questions.answer
+    )
     # Only then the subscriptions are known to NATS.
     await client.flush()
 

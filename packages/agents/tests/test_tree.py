@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
-from contextlib import AbstractAsyncContextManager
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +56,26 @@ async def _ended(api: httpx.AsyncClient, run_id: str) -> str:
             await asyncio.sleep(0.02)
 
 
+@asynccontextmanager
+async def _workers(
+    run_worker: RunWorker, answer: Answer, folder: Path, count: int
+) -> AsyncIterator[None]:
+    """Let some workers take tasks until the block ends."""
+    done = asyncio.Event()
+
+    async def work() -> None:
+        async with run_worker(answer, folder):
+            await done.wait()
+
+    async with asyncio.TaskGroup() as group:
+        for _ in range(count):
+            group.create_task(work())
+        try:
+            yield
+        finally:
+            done.set()
+
+
 async def _run(
     api: httpx.AsyncClient,
     run_worker: RunWorker,
@@ -66,19 +86,8 @@ async def _run(
     """Run a task with some workers and return its state, agents and events."""
     started = await api.post("/api/runs", json={"task": "the whole"})
     run_id = started.json()["id"]
-    async with asyncio.TaskGroup() as group:
-        done = asyncio.Event()
-
-        async def work() -> None:
-            async with run_worker(answer, folder):
-                await done.wait()
-
-        for _ in range(workers):
-            group.create_task(work())
-        try:
-            state = await _ended(api, run_id)
-        finally:
-            done.set()
+    async with _workers(run_worker, answer, folder, workers):
+        state = await _ended(api, run_id)
     agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
     events = (await api.get(f"/api/runs/{run_id}/events")).json()
     return state, agents, events
@@ -198,3 +207,49 @@ async def test_a_task_for_a_child_that_does_not_fit_is_refused(
     state, agents, events = await _run(api, run_worker, answer, tmp_path, workers=1)
     assert (state, len(agents)) == ("finished", 1)
     assert events[-1]["data"]["result"]["text"] == "failed"
+
+
+async def test_a_question_climbs_three_levels_and_its_answer_comes_back(
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        """Each level asks the one above and hands the answer down."""
+        task = _task(messages)
+        below = {"the whole": "the middle", "the middle": "the part"}.get(task)
+        results = [text for _, text in _results(messages).values()]
+        last = results[-1] if results else ""
+        if last.startswith("The answer to your question:"):
+            known = last.partition("\n")[2]
+            if below is None:
+                return ModelResponse([TextPart(f"It is {known}.")])
+            question = next(text for text in results if "has a question" in text)
+            child = question.split()[2]
+            call = {"agent_id": child, "answer": known}
+            return ModelResponse([ToolCallPart("answer_agent", call)])
+        if "has finished" in last:
+            return ModelResponse([TextPart(last.partition("\n")[2])])
+        if below is not None and not results:
+            kind = "reader" if below == "the middle" else "helper"
+            return ModelResponse([_spawn(below, kind)])
+        call = {"question": f"Which colour, asks {task}?", "tried": "I looked."}
+        return ModelResponse([ToolCallPart("ask_above", call)])
+
+    run_id = (await api.post("/api/runs", json={"task": "the whole"})).json()["id"]
+    async with _workers(run_worker, answer, tmp_path, 2), asyncio.timeout(20):
+        while True:
+            agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
+            root = agents[0]
+            if root["state"] == "waiting" and root["question"]:
+                break
+            await asyncio.sleep(0.02)
+        assert root["question"].startswith("Which colour, asks the whole?")
+        assert [agent["state"] for agent in agents] == ["waiting"] * 3
+        url = f"/api/agents/{root['id']}/answer"
+        assert (await api.post(url, json={"answer": "blue"})).status_code == 204
+        assert await _ended(api, run_id) == "finished"
+    events = (await api.get(f"/api/runs/{run_id}/events")).json()
+    assert events[-1]["agent_id"] == root["id"]
+    assert events[-1]["data"]["result"]["text"] == "It is blue."
+    agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
+    assert [agent["state"] for agent in agents] == ["finished"] * 3
+    assert [agent["question"] for agent in agents] == [None] * 3

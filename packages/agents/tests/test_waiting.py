@@ -23,7 +23,14 @@ from agent_xt_agents.tree import Tree
 from agent_xt_agents.turn import work_turn
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import AgentWaits, Event, ToolReturned
-from agent_xt_common.tree import Accepted, CallResult, CallResults, SpawnAgent
+from agent_xt_common.tree import (
+    Accepted,
+    AnswerAgent,
+    AskAbove,
+    CallResult,
+    CallResults,
+    SpawnAgent,
+)
 from agent_xt_common.turns import Briefing, Step, TypeChoice
 
 LEAD = AgentType(
@@ -58,6 +65,12 @@ class Server:
     async def spawn_agent(self, request: SpawnAgent) -> Accepted:
         self.spawned.add((request.step, request.call_id))
         return Accepted()
+
+    async def ask_above(self, request: AskAbove) -> Accepted:
+        raise NotImplementedError
+
+    async def answer_agent(self, request: AnswerAgent) -> Accepted:
+        raise NotImplementedError
 
     def _answer(self, messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
         if len(messages) == 1:

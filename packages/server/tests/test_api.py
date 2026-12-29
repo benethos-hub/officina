@@ -11,8 +11,10 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from agent_xt_common.events import Event
+from agent_xt_common.tree import AskAbove
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.questions import Questions
 from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.web.app import create_app, describe
@@ -22,9 +24,9 @@ DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
 
 @pytest.fixture
 async def api(
-    stored_runs: StoredRuns, runs: Runs, live: Live
+    stored_runs: StoredRuns, runs: Runs, questions: Questions, live: Live
 ) -> AsyncIterator[AsyncClient]:
-    transport = ASGITransport(app=create_app(stored_runs, runs, live))
+    transport = ASGITransport(app=create_app(stored_runs, runs, questions, live))
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
 
@@ -82,6 +84,45 @@ async def test_the_page_of_another_site_starts_no_run(api: AsyncClient) -> None:
         )
         assert answer.status_code == status, origin
     assert len((await api.get("/api/runs")).json()) == 1
+
+
+async def test_a_person_answers_the_question_of_a_root(
+    api: AsyncClient,
+    working: Callable[..., Awaitable[UUID]],
+    stored_runs: StoredRuns,
+    questions: Questions,
+) -> None:
+    run_id = await working()
+    (root,) = await stored_runs.agents(run_id)
+    url = f"/api/agents/{root.id}/answer"
+    body = {"answer": "The second one."}
+    assert (await api.post(url, json=body)).status_code == 409
+    await questions.ask(
+        AskAbove(
+            agent_id=root.id,
+            turn=1,
+            step=2,
+            call_id="a",
+            question="Which one?",
+            tried="I read both.",
+        )
+    )
+    (agent,) = (await api.get(f"/api/runs/{run_id}/agents")).json()
+    assert agent["question"] == "Which one?\n\nTried so far:\nI read both."
+
+    other = {"Origin": "https://other.example"}
+    assert (await api.post(url, json=body, headers=other)).status_code == 403
+    assert (await api.post(url, json={"answer": " "})).status_code == 422
+    answered = await api.post(url, json=body)
+    assert (answered.status_code, answered.content) == (204, b"")
+    (agent,) = (await api.get(f"/api/runs/{run_id}/agents")).json()
+    assert agent["question"] is None
+    assert (await api.post(url, json=body)).status_code == 409
+
+
+async def test_an_unknown_agent_takes_no_answer(api: AsyncClient) -> None:
+    url = f"/api/agents/{uuid4()}/answer"
+    assert (await api.post(url, json={"answer": "yes"})).status_code == 404
 
 
 async def test_the_events_carry_their_position(
