@@ -24,11 +24,13 @@ from agent_xt_common.messaging.events import (
     Event,
     EventFrame,
     ModelRespondedData,
+    PersonMessageData,
     ToolCalledData,
     ToolReturnedData,
     WaitingCall,
 )
 from agent_xt_common.messaging.tree import CallResult
+from agent_xt_common.messaging.turns import PersonMessage
 from agent_xt_common.texts import MAX_NAMES, cut_name, cut_names, cut_text
 
 Report = Callable[[Event], Awaitable[None]]
@@ -128,6 +130,10 @@ def decided(call: ToolCallPart, *, allowed: bool) -> CommandCheckedData:
         input_tokens=0,
         output_tokens=0,
     )
+
+
+def written(message: PersonMessage) -> PersonMessageData:
+    return PersonMessageData(id=message.id, text=cut_text(message.text))
 
 
 def waits(requests: DeferredToolRequests) -> AgentWaitsData:

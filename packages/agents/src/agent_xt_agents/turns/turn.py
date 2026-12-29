@@ -32,6 +32,7 @@ from agent_xt_agents.turns.reporting import (
     returned,
     returned_later,
     waits,
+    written,
 )
 from agent_xt_agents.turns.workplace import Workplace
 from agent_xt_common.messaging.events import (
@@ -46,6 +47,7 @@ from agent_xt_common.messaging.events import (
     AgentWentOnData,
     BranchStored,
     CommandChecked,
+    MessageTaken,
     ModelRequested,
     ModelRequestedData,
     ModelResponded,
@@ -128,6 +130,9 @@ async def _run(
     surroundings: Surroundings,
     reporter: Reporter,
 ) -> Output:
+    if conversation.has_answered and conversation.prompts:
+        # A person wrote something after the last answer, and the worker was lost.
+        await _next_request(ModelRequest(parts=[]), conversation, reporter)
     before = list(conversation.messages)
     surroundings.tree.step = conversation.last_response
     results = await _results_for(conversation, briefing.results, reporter)
@@ -144,7 +149,7 @@ async def _run(
         node = run.next_node
         while not isinstance(node, End):
             if Agent.is_model_request_node(node):
-                await conversation.add_request(node.request)
+                node.request = await _next_request(node.request, conversation, reporter)
                 number = len(conversation.responses) + 1
                 await reporter.add(ModelRequested, ModelRequestedData(request=number))
                 node = await run.next(node)
@@ -157,6 +162,9 @@ async def _run(
                     async for step in steps:
                         # A tool starts when the next step is asked for.
                         await _report_tool(step, given, decided_on, reporter)
+                if conversation.has_answered:
+                    # The agent would end. It goes on with what a person wrote.
+                    run.enqueue(*conversation.prompts)
                 node = await run.next(node)
             else:
                 node = await run.next(node)
@@ -165,6 +173,16 @@ async def _run(
         if isinstance(last, ModelRequest):
             await conversation.add_request(last)
     return node.data.output
+
+
+async def _next_request(
+    request: ModelRequest, conversation: Conversation, reporter: Reporter
+) -> ModelRequest:
+    """Store the next request with what persons wrote, and return it."""
+    request, taken = await conversation.add_next_request(request)
+    for message in taken:
+        await reporter.add(MessageTaken, written(message))
+    return request
 
 
 async def _report_tool(

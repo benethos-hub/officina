@@ -24,7 +24,7 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.tools.calls import Tree
-from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Report, Reporter, checked
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import Workplace
@@ -88,8 +88,8 @@ def _read(path: str, call_id: str = "call-1") -> ToolCallPart:
 async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
     """Work through a first turn whose steps go nowhere."""
 
-    async def store(step: Step) -> None:
-        pass
+    async def store(step: Step, takes: Messages) -> Messages:
+        return ()
 
     briefing = Briefing(
         turn=1,

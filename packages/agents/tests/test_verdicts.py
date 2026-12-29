@@ -23,7 +23,7 @@ from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
-from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import Workplace
@@ -122,8 +122,9 @@ class Turns:
         """Work through a turn that begins with verdicts and return its events."""
         events: list[Event] = []
 
-        async def store(step: Step) -> None:
+        async def store(step: Step, takes: Messages) -> Messages:
             self.steps.append(step)
+            return ()
 
         async def report(event: Event) -> None:
             events.append(event)

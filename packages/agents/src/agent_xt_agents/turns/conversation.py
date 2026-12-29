@@ -12,11 +12,14 @@ from pydantic_ai.messages import (
     ModelResponse,
     ToolCallPart,
     ToolReturnPart,
+    UserPromptPart,
 )
 
-from agent_xt_common.messaging.turns import MAX_STEP, Step
+from agent_xt_common.messaging.turns import MAX_STEP, PersonMessage, Step
 
-StoreStep = Callable[[Step], Awaitable[None]]
+type Messages = tuple[PersonMessage, ...]
+# Stores a step that holds these messages of persons. Returns those that wait.
+StoreStep = Callable[[Step, Messages], Awaitable[Messages]]
 
 
 class StepTooLargeError(Exception):
@@ -24,15 +27,21 @@ class StepTooLargeError(Exception):
 
 
 class Conversation:
-    """Begins with the stored steps. A message that is added is stored first."""
+    """Begins with the stored steps. A message that is added is stored first.
 
-    def __init__(self, stored: list[Step], store: StoreStep) -> None:
+    ``waiting`` is what persons wrote to the agent and no stored step holds.
+    """
+
+    def __init__(
+        self, stored: list[Step], store: StoreStep, waiting: Messages = ()
+    ) -> None:
         self.messages: list[ModelMessage] = []
         for step in stored:
             self.messages += ModelMessagesTypeAdapter.validate_json(step.message)
         self._store = store
+        self._waiting = waiting
 
-    async def add(self, message: ModelMessage) -> None:
+    async def add(self, message: ModelMessage, takes: Messages = ()) -> None:
         data = ModelMessagesTypeAdapter.dump_json([message])
         if len(data) > MAX_STEP:
             raise StepTooLargeError(
@@ -40,10 +49,11 @@ class Conversation:
             )
         # The run of the library can join two messages to one. The steps are
         # counted here and not there.
-        await self._store(Step(number=len(self.messages) + 1, message=data))
+        step = Step(number=len(self.messages) + 1, message=data)
+        self._waiting = await self._store(step, takes)
         self.messages.append(message)
 
-    async def add_request(self, request: ModelRequest) -> None:
+    async def add_request(self, request: ModelRequest, takes: Messages = ()) -> None:
         """Store what a request holds beside the stored ones before it.
 
         A run that goes on begins with a request that is stored already. The
@@ -53,7 +63,31 @@ class Conversation:
         known = [part for one in stored for part in one.parts]
         new = [part for part in request.parts if part not in known]
         if new or not stored:
-            await self.add(replace(request, parts=new))
+            await self.add(replace(request, parts=new), takes)
+
+    async def add_next_request(
+        self, request: ModelRequest
+    ) -> tuple[ModelRequest, Messages]:
+        """Store a request that goes to the model now, with what persons wrote.
+
+        Return the request with their messages and those that it took. More can
+        arrive while it is stored. It takes them too.
+        """
+        taken: Messages = ()
+        while True:
+            takes = self._waiting
+            parts = [one for one in _prompts(takes) if one not in request.parts]
+            request = replace(request, parts=[*request.parts, *parts])
+            await self.add_request(request, takes)
+            taken += takes
+            # The same ones again would mean that no step was stored.
+            if self._waiting in ((), takes):
+                return request, taken
+
+    @property
+    def prompts(self) -> list[UserPromptPart]:
+        """What persons wrote and no request holds yet, as parts of a request."""
+        return _prompts(self._waiting)
 
     @property
     def responses(self) -> list[ModelResponse]:
@@ -79,12 +113,20 @@ class Conversation:
         return [one for one in calls if one.tool_call_id not in returned]
 
     @property
-    def result(self) -> str | None:
-        """The text of the last answer, when the agent has finished with it."""
+    def has_answered(self) -> bool:
+        """Whether the last message is an answer that calls no tool."""
         last = self.messages[-1] if self.messages else None
-        if isinstance(last, ModelResponse) and not last.tool_calls:
-            return last.text or None
-        return None
+        return isinstance(last, ModelResponse) and not last.tool_calls
+
+    @property
+    def result(self) -> str | None:
+        """The text of the last answer, when the agent has finished with it.
+
+        It goes on when a person wrote something meanwhile.
+        """
+        if self._waiting or not self.has_answered:
+            return None
+        return self.responses[-1].text or None
 
     def _requests_at_the_end(self) -> list[ModelRequest]:
         requests: list[ModelRequest] = []
@@ -93,3 +135,8 @@ class Conversation:
                 break
             requests.insert(0, message)
         return requests
+
+
+def _prompts(messages: Messages) -> list[UserPromptPart]:
+    # The time tells two messages with the same text apart.
+    return [UserPromptPart(one.text, timestamp=one.time) for one in messages]

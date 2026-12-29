@@ -20,7 +20,7 @@ from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
 from agent_xt_agents.turns.commands import commands_for
-from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import CopyOfAgent, Workplace
@@ -178,9 +178,14 @@ class Worker:
             await taken.confirm()
 
     async def _work_turn(self, task: Task, briefing: Briefing) -> None:
-        async def store(step: Step) -> None:
-            await self._connection.add_step(
-                AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step, takes=())
+        async def store(step: Step, takes: Messages) -> Messages:
+            return await self._connection.add_step(
+                AddStep(
+                    agent_id=task.agent_id,
+                    turn=briefing.turn,
+                    step=step,
+                    takes=tuple(one.id for one in takes),
+                )
             )
 
         reporter = Reporter(
@@ -190,7 +195,9 @@ class Worker:
             briefing.last_seq,
             self._connection.report,
         )
-        conversation = Conversation(await self._stored_steps(task, briefing), store)
+        conversation = Conversation(
+            await self._stored_steps(task, briefing), store, briefing.messages
+        )
         tree = Tree(self._connection, task.agent_id, briefing.turn)
         copies = self._copies.made_from(task.source)
         copy = None

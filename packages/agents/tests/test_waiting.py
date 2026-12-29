@@ -20,7 +20,7 @@ from agent_xt_agents.agent import build_agent
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.tools.calls import Tree
-from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import Workplace
@@ -92,9 +92,10 @@ class Server:
         ]
         return ModelResponse([TextPart("done")])
 
-    async def _store(self, step: Step) -> None:
+    async def _store(self, step: Step, takes: Messages) -> Messages:
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
+        return ()
 
     async def _report(self, event: Event) -> None:
         self.events.append(event)

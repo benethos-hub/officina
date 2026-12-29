@@ -44,6 +44,7 @@ from agent_xt_common.messaging.turns import (
     CopyClosed,
     GiveTurnBack,
     NothingToDo,
+    PersonMessage,
     ReadSteps,
     StartFound,
     StepsPage,
@@ -83,12 +84,16 @@ class Requests:
         subject = subjects.copy_closed(self._prefix)
         _accepted(await self._ask(subject, request, COPY_CLOSED_ANSWER))
 
-    async def add_step(self, request: AddStep) -> None:
-        """Store a step, or raise ``TurnOverError``."""
+    async def add_step(self, request: AddStep) -> tuple[PersonMessage, ...]:
+        """Store a step, or raise ``TurnOverError``.
+
+        Return what persons wrote to the agent and no step holds yet.
+        """
         subject = subjects.add_step(self._prefix)
         answer = _accepted(await self._ask(subject, request, ADD_STEP_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError
+        return answer.messages
 
     async def start_found(self, request: StartFound) -> str:
         """Say where a run starts and return the commit that the server keeps.

@@ -115,6 +115,19 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   command can leave a hook or a setting behind that names a program.
 - The containers go with the copy.
 
+## Messages of a person
+
+A person can write to an agent through the API of the server while the agent is not
+at its end.
+
+- The model gets the message with its next request, behind the results of its calls.
+  A request and a command that are under way are not broken off.
+- An agent that waits for another agent or for a person gets the message together
+  with the result, the answer or the verdict.
+- An agent that has just given its last answer goes on when a message came with it.
+  A message that comes later is not taken. An event of the agent says so.
+- Several messages keep their order. A worker that is lost loses none of them.
+
 ## The code
 
 The modules lie in six folders.
