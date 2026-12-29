@@ -158,9 +158,12 @@ The type of an agent says where its agent works. The field is
   They refuse a path below the folder `.git`.
 - `read_file` and `list_folder` of an agent with a copy work on the
   copy.
-- The answer of `run_command` holds the exit code and the output,
-  cut at the limit of a text. A command has a time limit. A command
+- The answer of `run_command` holds the exit code and the output.
+  Of a long output the model gets the beginning and the end. A
+  command has at most 8,000 characters and 300 seconds. A command
   that runs too long is ended, and the answer says so.
+- Tools that change something run one after another, also when the
+  model calls several in one answer.
 
 ## 6. The container for commands
 
@@ -195,6 +198,11 @@ The type of an agent says where its agent works. The field is
 - The worker stops reading the output of a command at a limit.
 - The worker that runs commands runs on Linux. The folder of working
   copies is on a Linux file system.
+- The container takes the user of the worker. A worker that runs as
+  root runs no commands.
+- The runtime would hand its own settings for a proxy on to a
+  container. They can hold a password. The worker replaces them
+  with empty values.
 
 ## 7. The check before a command
 
@@ -221,14 +229,17 @@ The type of an agent says where its agent works. The field is
 - A rule is a pattern for the whole command.
 - A rule of `allow` holds only for a command without an operator of
   the shell, such as a pipe or a second command behind the first.
-  Any other command goes to the judge.
+  Any other command goes to the judge. An operator counts inside
+  quotes too.
 
 ### The judge
 
 - The judge is a request to a model. It gets instructions and no
   tools. It answers in a fixed form, and code acts on the answer.
-- It sees the command, the task of the agent and the type of the
-  agent. It does not see the conversation.
+- It sees the command, the task of the agent, and the name, the
+  description and the network setting of its type. It does not see
+  the conversation or the instructions of the type.
+- It gets one attempt and 60 seconds.
 - The worker makes the request through the gateway. Its tokens are
   reported like those of the agent.
 - The documentation of the framework calls such a check a filter and
@@ -266,6 +277,9 @@ holds:
 - Once a container was started for a copy, the worker runs no Git in
   that copy on its own machine. Every call of Git in the copy runs
   inside the container.
+- In the copy of an agent above, Git runs in a container whenever
+  the worker has a runtime. Another agent could start a container
+  there at any moment.
 - The worker notes the first start of a container beside the copy.
 - A copy that never had a container was changed by the file tools
   alone. They refuse the folder `.git`. The worker may run Git there
@@ -363,6 +377,10 @@ The dispatcher may spawn the engineer.
 - The API gets a route for the verdict of a person on a waiting
   command. The web interface shows the command and the reason, and
   has one button to allow and one to refuse.
+- The server takes a verdict only while the agent waits, and only
+  once for a command.
+- The web interface writes out a character of a command that nobody
+  sees or that turns the order of the others around.
 - The task of a turn names the working copy of the agent and carries
   the check of its type. The worker reads no description file.
 - The stream of tasks carries a second kind of task, to close a
@@ -376,6 +394,10 @@ The dispatcher may spawn the engineer.
 - The workers of a pool run on one machine.
 - A command can leave a process behind that runs on after the
   command ended. It lives until the container is removed.
+- A command whose agent was stopped runs on in the container until
+  its time limit or until the copy is closed.
+- A repository that reaches the network only through a proxy gets no
+  network in a container.
 - A container with a network probably reaches the local network of
   the machine. This was not tried.
 - When a worker is lost before the verdict of the judge is stored,
