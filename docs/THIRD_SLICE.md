@@ -9,8 +9,8 @@ ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is the design for this slice. It is not a decision for the project.
 [Section 12](#12-choices-of-this-design) lists the choices that this
-design made on its own. [Section 13](#13-open-before-building) lists
-what a trial has to show before the design is final.
+design made on its own. [Section 13](#13-what-the-trial-found) says
+what a trial found and what the design took from it.
 
 **Contents**
 
@@ -26,7 +26,7 @@ what a trial has to show before the design is final.
 - [10. Events, requests, the API and the web interface](#10-events-requests-the-api-and-the-web-interface)
 - [11. Known limits](#11-known-limits)
 - [12. Choices of this design](#12-choices-of-this-design)
-- [13. Open before building](#13-open-before-building)
+- [13. What the trial found](#13-what-the-trial-found)
 
 ## 1. What is decided
 
@@ -171,7 +171,8 @@ The type of an agent says where its agent works. The field is
   capabilities and with limits for memory and processes.
 - It has no network. A type with `network: true` gets a second
   container for the same copy that has one. A command of an agent of
-  that type runs there.
+  that type runs there. Such a container is in a network of its own,
+  apart from other containers of the machine.
 - The model never reaches the container runtime. The worker alone
   calls it, with fixed arguments. The command of the model is handed
   on as one argument and is not put together into a line of a shell
@@ -182,6 +183,11 @@ The type of an agent says where its agent works. The field is
   runtime or a sandbox can take its place there.
 - A worker says at its start whether it has a container runtime. A
   worker without one refuses `run_command` with words for the model.
+- The time limit of a command stands inside the container. Ending
+  the call of the runtime does not end the command.
+- The worker stops reading the output of a command at a limit.
+- The worker that runs commands runs on Linux. The folder of working
+  copies is on a Linux file system.
 
 ## 7. The check before a command
 
@@ -241,20 +247,55 @@ that names the tool and no check is refused when the files are read.
 
 ## 8. What an agent leaves behind
 
+### Git in a copy
+
+A command can write hooks and settings into the folder `.git` of its
+copy. Git then runs them for whoever calls it there. So this rule
+holds:
+
+- Once a container was started for a copy, the worker runs no Git in
+  that copy on its own machine. Every call of Git in the copy runs
+  inside the container.
+- The worker notes the first start of a container beside the copy.
+- A copy that never had a container was changed by the file tools
+  alone. They refuse the folder `.git`. The worker may run Git there
+  itself. So a worker without a container runtime can still store a
+  branch.
+
+### The branch
+
 - An agent can commit in its copy with a command. The worker sets a
   name and an address for the commits of the copy. The address is on
   a domain reserved for examples.
-- When an agent with a copy of its own ends, the worker of its last
-  turn commits what is left uncommitted. Then it takes the branch of
-  the copy into the repository that the copy was cloned from. That is
-  the source or the copy of the parent.
-- The worker does this itself, from the side of the repository that
-  takes the branch. No command of the agent touches the source.
-- The branch is taken when the agent finished, and also when it was
-  stopped. Work that was begun is not lost.
-- After that the worker removes the copy and its containers.
+- When an agent with a copy of its own ends, what is left uncommitted
+  is committed. In a copy with a container this happens inside the
+  container, with hooks and the watching of files switched off.
+- The branch leaves the container as one packed file on the output of
+  a command. The worker takes it into the source from that file and
+  has Git check every object. Nothing of the copy runs on the
+  machine of the worker.
+- A copy below a parent with a copy is made from such a packed file
+  of the parent's container. Its branch goes back the same way and
+  is taken inside the container of the parent.
 - Nothing is pushed. A person looks at the branch in the source and
   decides what happens with it.
+
+### Closing a copy
+
+- Closing a copy means: store its branch, then remove the copy and
+  its containers.
+- The worker of the last turn closes the copy of an agent that
+  finished, before it reports the end. So a parent finds the branch
+  of a child when it gets the result.
+- An agent can end without a worker: it was stopped while it waited,
+  its run was stopped, or it failed. Then the server hands out a task
+  to close its copy. A worker of the pool takes it. Such a task is no
+  turn and asks no model.
+- The branch is stored whatever the end was. Work that was begun is
+  not lost.
+- A copy is closed after the copies that were made from it.
+- Closing a copy twice does no harm. A task to close a copy that a
+  dead worker left is handed out again.
 
 ## 9. Agent types, checks and the example
 
@@ -305,6 +346,8 @@ The dispatcher may spawn the engineer.
   has one button to allow and one to refuse.
 - The task of a turn names the working copy of the agent and carries
   the check of its type. The worker reads no description file.
+- The stream of tasks carries a second kind of task, to close a
+  copy.
 - The number of the contract rises.
 - The run view shows for each agent whether it has a copy, and the
   branch once it is stored.
@@ -312,8 +355,12 @@ The dispatcher may spawn the engineer.
 ## 11. Known limits
 
 - The workers of a pool run on one machine.
-- A copy of an agent that failed stays on the disk with its
-  containers. No worker has a last turn for it.
+- A command can leave a process behind that runs on after the
+  command ended. It lives until the container is removed.
+- A container with a network probably reaches the local network of
+  the machine. This was not tried.
+- When a worker is lost before the verdict of the judge is stored,
+  the judge is asked again and can decide otherwise.
 - A tool call can run twice when a worker dies after the call and
   before its step is stored. A file is then written twice with the
   same content. A command runs twice.
@@ -358,24 +405,46 @@ project.
     counts as refused.
 12. The verdict of a person goes to the server directly. No agent
     above is asked to allow a command of an agent below.
-13. The worker stores the branch and commits what is left.
-14. The branch is also stored for an agent that was stopped.
+13. The worker stores the branch and has what is left committed.
+14. The branch is stored whatever the end of the agent was.
 15. The workers of a pool share one machine.
+16. Every call of Git in a copy that had a container runs inside
+    the container. A branch crosses the border as a packed file.
+17. The server hands out a task to close the copy of an agent that
+    ended without a worker.
+18. The worker that runs commands runs on Linux. No code of the
+    project knows the Linux of a Windows machine.
 
-## 13. Open before building
+## 13. What the trial found
 
-A trial comes first. It answers these questions, and the design
-changes with what it finds.
+A trial without product code ran on 2026-12-29, on the machine of
+development. These are its findings and what the design took from
+them.
 
-1. From where the worker reaches the container runtime on the
-   machine of development. The runtime runs inside WSL there. The
-   worker that runs commands probably has to run inside WSL too.
-   This is not tried.
-2. How long the start of a container takes, and how long one command
-   in a running container.
-3. Whether the framework ends a turn for a call that needs the word
-   of a person, and takes the verdict up in a later turn. The
-   installed version has classes for it. They are not tried here.
-4. How the tests that need a container runtime are run, and under
-   which variable they are skipped.
-5. How many real runs the slice may make. No number is set.
+1. Git that the worker ran in a copy ran what a command had left
+   there: a program named in the settings of the copy and three
+   hooks, with the rights of the worker. Section 8 was rewritten for
+   this. A commit inside the container with hooks switched off, and
+   a branch that leaves as a packed file, ran nothing on the machine
+   of the worker.
+2. A copy below a parent that is made from a packed file, and its way
+   back, are not tried yet.
+3. The worker reaches the container runtime when it runs inside the
+   Linux of the machine. The tests of the agents package passed
+   there. The project needs a second environment for that.
+4. A container started in 0.35 seconds. A command in a running
+   container took 0.1 seconds, the removal 0.16.
+5. A container without a network reached no name, no address and not
+   its host. It could write the copy and the temporary folder alone.
+   It had no capability, no socket and no variable of the worker.
+6. Ending the call of the runtime did not end the command. A limit
+   inside the container did, also for a command that ignores the
+   signal.
+7. A command wrote 300 MB of output in under a second.
+8. A clone shares files with its origin unless it is told not to.
+9. The framework ends a turn for a call that needs the word of a
+   person. The request survives in the stored steps. A later turn
+   goes on with the verdict. Every open call needs its verdict
+   before the agent goes on.
+10. The tests that need a container runtime are skipped without the
+    variable `AGENT_XT_CONTAINER_TESTS`. It names the image.
