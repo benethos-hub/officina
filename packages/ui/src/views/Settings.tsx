@@ -4,6 +4,7 @@ import type { SubmitEvent } from "react";
 import type { Mode, Project } from "../api/types";
 import { changeProject } from "../live/projects";
 import { useSending } from "./sending";
+import { startsAt } from "./startsAt";
 
 const WHO: Record<Mode, string> = {
   manual: "a person",
@@ -81,6 +82,8 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
   const [fields, setFields] = useState({
     description: project.description,
     start_branch: project.start_branch ?? "",
+    // A server of an earlier version says nothing about it.
+    remote: project.remote ?? "",
     lasting_branches: project.lasting_branches,
     results: project.results,
     questions: project.questions,
@@ -95,9 +98,11 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
 
   function keep(submitted: SubmitEvent) {
     submitted.preventDefault();
+    const { remote, ...rest } = fields;
     void send(async () => {
       await changeProject(project.id, {
-        ...fields,
+        ...rest,
+        ...(remote.trim() !== (project.remote ?? "") && { remote: orNull(remote) }),
         start_branch: orNull(fields.start_branch),
         coordinator: orNull(fields.coordinator),
         coordinator_model: orNull(fields.coordinator_model),
@@ -113,7 +118,13 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
 
   /** What a field with a text needs. */
   function text(
-    name: "description" | "start_branch" | "coordinator" | "coordinator_model" | "papers",
+    name:
+      | "description"
+      | "start_branch"
+      | "remote"
+      | "coordinator"
+      | "coordinator_model"
+      | "papers",
   ) {
     return {
       id: `setting-${name}`,
@@ -187,7 +198,13 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
             nothing there.
           </p>
           <label htmlFor="setting-start_branch">Threads start at the branch</label>
-          <input {...text("start_branch")} placeholder="what is checked out" />
+          <input {...text("start_branch")} placeholder={startsAt(fields.remote)} />
+          <label htmlFor="setting-remote">Address of the remote</label>
+          <input {...text("remote")} placeholder="none" />
+          <p className="hint">
+            The address of the repository at a Git server, without a name and a password.
+            A run then starts there. Another address needs its credential anew.
+          </p>
           <label>
             <input
               type="checkbox"

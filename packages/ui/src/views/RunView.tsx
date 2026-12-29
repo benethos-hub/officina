@@ -10,6 +10,7 @@ import { AgentTree, nameAgents } from "./AgentTree";
 import { atWork, hasEnded } from "./atWork";
 import { RunChip } from "./Chip";
 import { Commands } from "./Commands";
+import { Commit } from "./Commit";
 import { CommandsOf } from "./CommandsOf";
 import { Connection } from "./Connection";
 import { EventView } from "./EventView";
@@ -37,6 +38,7 @@ export function RunView({ runId }: { runId: string }) {
         <div className="grow">
           <h1>{nameOf(run)}</h1>
           {run !== null && <p className="lead asked">{run.task}</p>}
+          {run !== null && <AtRemote run={run} />}
         </div>
         {run !== null && <RunChip state={run.state} />}
         {root !== undefined && !hasEnded(root) && <StopRun runId={runId} />}
@@ -51,6 +53,21 @@ export function RunView({ runId }: { runId: string }) {
       )}
       {picked === undefined && <Events timeline={timeline} />}
     </section>
+  );
+}
+
+/** What the remote had when the run began. A run without a remote says nothing. */
+function AtRemote({ run }: { run: Run }) {
+  // A server of an earlier version does not give these fields.
+  const { remote_branch: branch, remote_commit: commit } = run;
+  if (!branch || !commit) return null;
+  return (
+    <p className="meta">
+      <span>
+        The remote had <code className="branch">{branch}</code> at <Commit name={commit} />{" "}
+        when the run began
+      </span>
+    </p>
   );
 }
 

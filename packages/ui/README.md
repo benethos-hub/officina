@@ -41,6 +41,10 @@ interface, and `App.tsx` picks the page.
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked |
 
+The card of the repository takes the credential for the remote of a project. A person
+can set it, replace it and remove it. No request returns it, so the page only says
+whether there is one.
+
 Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and
 the server knows none of these addresses.

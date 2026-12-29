@@ -10,6 +10,8 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 export type Project = Schemas["Project"];
 /** What changes in a project. The rest stays as it is. */
+export type NewCredential = Pick<Schemas["NewCredential"], "secret"> &
+  Partial<Schemas["NewCredential"]>;
 export type ProjectChange = Partial<Schemas["ProjectChange"]>;
 /** Who decides on a matter of a project. */
 export type Mode = Schemas["Mode"];

@@ -3,6 +3,7 @@
 import { post } from "../api/post";
 import type {
   Change,
+  NewCredential,
   NewProject,
   Project,
   ProjectChange,
@@ -56,6 +57,15 @@ export const MAX_INSTRUCTIONS = 4_000;
 
 export async function changeProject(id: string, change: ProjectChange) {
   await post(pathOf(id), change, "PATCH");
+}
+
+/** Store the credential for the remote, in place of an older one. */
+export async function setCredential(id: string, credential: NewCredential) {
+  await post(`${pathOf(id)}/credential`, credential, "PUT");
+}
+
+export async function removeCredential(id: string) {
+  await post(`${pathOf(id)}/credential`, undefined, "DELETE");
 }
 
 export async function openThread(projectId: string, title: string): Promise<Thread> {

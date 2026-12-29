@@ -7,6 +7,7 @@ import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
 import { projectAddress } from "./address";
 import { Chip } from "./Chip";
+import { startsAt } from "./startsAt";
 import { useSending } from "./sending";
 
 /** Every project as a tile, and a form to enter one. */
@@ -84,6 +85,7 @@ const EMPTY = {
   description: "",
   instructions: "",
   start_branch: "",
+  remote: "",
   lasting_branches: false,
 };
 
@@ -104,6 +106,7 @@ function EnterProject() {
       project.repository = fields.repository;
       project.lasting_branches = fields.lasting_branches;
       if (fields.start_branch !== "") project.start_branch = fields.start_branch;
+      if (fields.remote !== "") project.remote = fields.remote.trim();
     }
     void send(async () => {
       const entered = await enterProject(project);
@@ -162,8 +165,20 @@ function EnterProject() {
       <input
         {...text("start_branch")}
         disabled={withoutRepository}
-        placeholder="what is checked out"
+        placeholder={startsAt(fields.remote)}
       />
+      <label htmlFor="remote">Address of the remote</label>
+      <input
+        {...text("remote")}
+        className="wide"
+        disabled={withoutRepository}
+        placeholder="none"
+        aria-describedby="remote-hint"
+      />
+      <p id="remote-hint" className="hint">
+        The address of the repository at a Git server, without a name and a password. A
+        run then starts there. The page of the project takes the credential.
+      </p>
       <label>
         <input
           type="checkbox"

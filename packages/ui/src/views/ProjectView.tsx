@@ -12,9 +12,11 @@ import {
 } from "../live/projects";
 import { useWaiting } from "../live/waiting";
 import { PROJECTS, consoleAddress, threadAddress } from "./address";
+import { Credential } from "./Credential";
 import { Path } from "./Path";
 import { Settings } from "./Settings";
 import { useSending } from "./sending";
+import { startsAt } from "./startsAt";
 import { ThreadChip } from "./ThreadChip";
 import { Time } from "./Time";
 
@@ -227,6 +229,8 @@ function Instructions({ project }: { project: Project }) {
 }
 
 function Repository({ project }: { project: Project }) {
+  // A server of an earlier version says nothing about a remote.
+  const remote = project.remote ?? "";
   return (
     <div className="card pad">
       <h2>Repository</h2>
@@ -241,7 +245,7 @@ function Repository({ project }: { project: Project }) {
           <dt>Threads start at</dt>
           <dd>
             {project.start_branch === null ? (
-              "what is checked out"
+              startsAt(remote)
             ) : (
               <code className="branch">{project.start_branch}</code>
             )}
@@ -252,8 +256,19 @@ function Repository({ project }: { project: Project }) {
               ? "each thread has one with a lasting name"
               : "each run leaves its own"}
           </dd>
+          {remote !== "" && (
+            <>
+              <dt>Remote</dt>
+              <dd>
+                <code className="branch">{remote}</code>
+              </dd>
+              <dt>Credential</dt>
+              <dd>{project.has_credential ? "stored" : "none"}</dd>
+            </>
+          )}
         </dl>
       )}
+      {remote !== "" && <Credential key={remote} project={project} />}
     </div>
   );
 }

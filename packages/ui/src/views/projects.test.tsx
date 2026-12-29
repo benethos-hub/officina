@@ -1,11 +1,13 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import type { Project, Run } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
   aProject,
   aQuestion,
+  aRun,
   aRunOf,
   aThread,
   join,
@@ -76,6 +78,7 @@ test("a project is entered and its page opens", async () => {
   expect(lasting.disabled).toBe(false);
   fireEvent.click(lasting);
   fill("Threads start at the branch", "team/next");
+  fill("Address of the remote", " https://git.example.org/one/parking.git ");
   await press("Enter the project");
   expect(server.sent).toEqual([
     {
@@ -88,6 +91,7 @@ test("a project is entered and its page opens", async () => {
         repository: "Parking",
         lasting_branches: true,
         start_branch: "team/next",
+        remote: "https://git.example.org/one/parking.git",
       },
     },
   ]);
@@ -269,6 +273,94 @@ test("the page says on which repository the project works", async () => {
   expect(page().getByText("Parking")).toBeTruthy();
   expect(page().getByText("what is checked out")).toBeTruthy();
   expect(page().getByText("each thread has one with a lasting name")).toBeTruthy();
+});
+
+const REMOTE = "https://git.example.org/one/parking.git";
+
+test("the remote of a project is entered and taken away", async () => {
+  giveProject({ repository: "Parking" });
+  await open("#/projects/parking");
+  expect(page().queryByText("Credential")).toBeNull();
+  await press("Change");
+  fill("Address of the remote", REMOTE);
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).toMatchObject({ remote: REMOTE });
+
+  giveProject({ repository: "Parking", remote: REMOTE });
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByText(REMOTE)).toBeTruthy();
+  expect(page().getByText("the branch that the remote names")).toBeTruthy();
+  await press("Change");
+  // An address that stays is not sent.
+  await press("Keep the settings");
+  expect(server.sent[1]?.body).not.toHaveProperty("remote");
+  await press("Change");
+  fill("Address of the remote", "");
+  await press("Keep the settings");
+  expect(server.sent[2]?.body).toMatchObject({ remote: null });
+});
+
+test("the credential for the remote is set and never shown", async () => {
+  giveProject({ repository: "Parking", remote: REMOTE });
+  await open("#/projects/parking");
+  const path = "/api/projects/parking/credential";
+  expect(page().getByText("none")).toBeTruthy();
+  await press("Enter a credential");
+  const field = page().getByLabelText<HTMLInputElement>("Token or password");
+  expect(field.type).toBe("password");
+  const secret = "made up for this test";
+  fill("Token or password", secret);
+  const detail = "The server has no key to encrypt a credential with.";
+  server.answers.set(path, { status: 409, body: { detail } });
+  await press("Keep the credential");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  server.answers.delete(path);
+  fill("Name of the user", "one");
+  await press("Keep the credential");
+  expect(server.sent).toEqual([
+    { method: "PUT", path, body: { secret } },
+    { method: "PUT", path, body: { secret, user: "one" } },
+  ]);
+
+  giveProject({ repository: "Parking", remote: REMOTE, has_credential: true });
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByText("stored")).toBeTruthy();
+  await press("Replace the credential");
+  expect(page().getByLabelText<HTMLInputElement>("Token or password").value).toBe("");
+  await press("Cancel");
+  await press("Remove it");
+  expect(server.sent[2]).toEqual({ method: "DELETE", path, body: undefined });
+});
+
+test("a server that knows no remote yet breaks no page", async () => {
+  const project: Partial<Project> = aProject("parking", { repository: "Parking" });
+  delete project.remote;
+  delete project.has_credential;
+  giveProject();
+  server.gives.set("/api/projects/parking", project);
+  await open("#/projects/parking");
+  expect(page().getByText("what is checked out")).toBeTruthy();
+  expect(page().queryByText("Remote")).toBeNull();
+  await press("Change");
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).not.toHaveProperty("remote");
+  cleanup();
+  const run: Partial<Run> = aRun("one");
+  delete run.remote_branch;
+  delete run.remote_commit;
+  server.gives.set("/api/runs/one", run);
+  await open("#/runs/one");
+  expect(page().getByText("task one")).toBeTruthy();
+  expect(page().queryByText(/when the run began/)).toBeNull();
+});
+
+test("the page of a run says what the remote had", async () => {
+  const commit = "0123456789".repeat(4);
+  const changes = { remote_branch: "main", remote_commit: commit };
+  server.gives.set("/api/runs/one", aRun("one", changes));
+  await open("#/runs/one");
+  const said = page().getByText(/when the run began/);
+  expect(said.textContent).toBe("The remote had main at 0123456 when the run began");
 });
 
 test("a project that the server does not know is said", async () => {
