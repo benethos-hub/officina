@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
-from agent_xt_common.states import RunState
+from agent_xt_common.states import HeldFor, RunState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.tasks import Tasks
@@ -42,7 +42,7 @@ async def after_end(data: Transaction, run: Run, state: RunState) -> UUID | None
         return None
     if state == RunState.FINISHED:
         return await begin_next(data, run.thread_id)
-    await data.threads.hold(run.thread_id, by=run.id)
+    await data.threads.hold(run.thread_id, run.id, HeldFor.FAILURE)
     return None
 
 

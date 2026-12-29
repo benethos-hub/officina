@@ -10,6 +10,7 @@ from sqlalchemy import Row, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from agent_xt_common.messaging.console import Mode
 from agent_xt_server.data.storage.tables import projects, runs, threads
 from agent_xt_server.shared.records import NewProject, Project
 
@@ -68,4 +69,10 @@ class ProjectTable:
 
 
 def _project(row: Row[*tuple[Any, ...]]) -> Project:
-    return Project(**row._mapping)
+    fields: dict[str, Any] = {
+        **row._mapping,
+        "papers": tuple(row.papers),
+        "results": Mode(row.results),
+        "questions": Mode(row.questions),
+    }
+    return Project(**fields)

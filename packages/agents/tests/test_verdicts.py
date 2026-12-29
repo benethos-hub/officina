@@ -147,6 +147,7 @@ class Turns:
             workflows=(),
             workflow=None,
             results=CallResults(step=2, results=tuple(results)) if results else None,
+            console=None,
         )
         await work_turn(
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),

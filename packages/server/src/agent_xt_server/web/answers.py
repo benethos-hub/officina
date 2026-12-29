@@ -20,7 +20,20 @@ def run_sent(run: reading.Run) -> api.Run:
 
 
 def run_of_thread_sent(run: threads.RunOfThread) -> api.RunOfThread:
-    return api.RunOfThread.model_validate(asdict(run))
+    told = [_notice(one) for one in run.notices]
+    return api.RunOfThread(**asdict(replace(run, notices=())) | {"notices": told})
+
+
+def _notice(notice: threads.Notice) -> api.Notice:
+    return api.Notice(
+        thread_id=notice.thread_id,
+        thread=notice.thread,
+        opened_by=notice.opened_by,
+        run_id=notice.about,
+        reason=notice.reason,
+        text=notice.text,
+        time=notice.time,
+    )
 
 
 def thread_sent(thread: threads.Thread) -> api.Thread:

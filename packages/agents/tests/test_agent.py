@@ -54,6 +54,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         "workflow": None,
         "check": None,
         "results": None,
+        "console": None,
     }
     return Briefing.model_validate(known | fields)
 

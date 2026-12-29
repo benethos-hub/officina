@@ -108,6 +108,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         workflow=None,
         check=None,
         results=None,
+        console=None,
         messages=(),
     )
     copies = Copies(Repositories(directory), None)

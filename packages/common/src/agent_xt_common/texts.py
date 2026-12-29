@@ -27,6 +27,8 @@ MAX_NAMES = 100
 MAX_PLAIN_NAME = 60
 MAX_REPOSITORY_NAME = 100
 MAX_ADDRESS = 2_000
+# What a person or a coordinator writes to an agent that works.
+MAX_MESSAGE = 8_000
 
 _UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
 _REPLACEMENT = "\ufffd"
@@ -61,6 +63,12 @@ def _as_branch(name: str) -> str:
     return name
 
 
+def _as_relative_path(path: str) -> str:
+    if any(part in {"", ".", ".."} for part in path.split("/")):
+        raise ValueError("the path does not lead to one place below the repository")
+    return path
+
+
 BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendable)]
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
@@ -89,6 +97,16 @@ BranchName = Annotated[
     str,
     Field(max_length=MAX_NAME, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"),
     AfterValidator(_as_branch),
+]
+
+
+# A file or a folder of a repository, with "/" between the parts. It begins at the
+# top of the repository and leads to no place outside.
+PaperPath = Annotated[
+    str,
+    Field(max_length=MAX_NAME, pattern=r"^[^\\:\x00-\x1f\x7f]+$"),
+    AfterValidator(_sendable),
+    AfterValidator(_as_relative_path),
 ]
 
 

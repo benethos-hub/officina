@@ -121,6 +121,7 @@ class Server:
             workflow=None,
             check=None,
             results=results,
+            console=None,
             messages=(),
         )
         before = len(self.events)

@@ -34,6 +34,19 @@ projects = Table(
     Column("start_branch", Text),
     # Whether each of its threads gets a branch with a lasting name.
     Column("lasting_branches", Boolean, nullable=False),
+    # The type of the agent in its console and its model. Without them the server
+    # and the type say it.
+    Column("coordinator", Text),
+    Column("coordinator_model", Text),
+    # Whether its console gets notices.
+    Column("notices", Boolean, nullable=False),
+    # How many of its threads work side by side at most.
+    Column("threads_at_work", BigInteger, nullable=False),
+    # The paths that its coordinator reads, as a list.
+    Column("papers", JSONB, nullable=False),
+    # Who confirms a result, and who answers a question of a thread.
+    Column("results", Text, nullable=False),
+    Column("questions", Text, nullable=False),
     Column(
         "created_at",
         DateTime(timezone=True),
@@ -56,10 +69,16 @@ threads = Table(
     Column("title", Text, nullable=False),
     # It is part of the name of its branch.
     Column("short", Text, nullable=False),
+    # Work, or the console of the project.
+    Column("kind", Text, nullable=False),
+    Column("opened_by", Text, nullable=False),
     Column("state", Text, nullable=False),
-    # The run that failed or was stopped, while those behind it wait for a person.
-    # It has no foreign key, since the runs refer to the threads.
+    # The run behind which the others wait until somebody lets the line go on, and
+    # why. It has no foreign key, since the runs refer to the threads.
     Column("held_by", Uuid),
+    Column("held_for", Text),
+    # How many runs of a console notices began since the last text of a person.
+    Column("notice_runs", BigInteger, nullable=False),
     # Its branch with a lasting name, once a run has left work there.
     Column("branch", Text),
     Column(
@@ -69,6 +88,12 @@ threads = Table(
         server_default=func.now(),
     ),
     UniqueConstraint("project_id", "short", name="threads_short_of_project"),
+    Index(
+        "threads_console_of_project",
+        "project_id",
+        unique=True,
+        postgresql_where=Column("kind") == "console",
+    ),
 )
 
 runs = Table(
@@ -77,6 +102,7 @@ runs = Table(
     Column("id", Uuid, primary_key=True),
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
+    Column("entered_by", Text, nullable=False),
     # A run that belongs to no thread has neither.
     Column("thread_id", Uuid, ForeignKey("threads.id", name="runs_thread")),
     Column("place", BigInteger),
@@ -227,6 +253,69 @@ person_messages = Table(
         "position",
         postgresql_where=Column("outcome").is_(None),
     ),
+)
+
+notices = Table(
+    "notices",
+    metadata,
+    # The order in which the coordinator gets them.
+    Column("position", BigInteger, Identity(always=True), primary_key=True),
+    # The run of the console that gets it.
+    Column("run_id", Uuid, ForeignKey("runs.id", name="notices_run"), nullable=False),
+    # The thread that it tells of, and the run that ended there or asks.
+    Column(
+        "thread_id",
+        Uuid,
+        ForeignKey("threads.id", name="notices_thread"),
+        nullable=False,
+    ),
+    Column("about", Uuid, ForeignKey("runs.id", name="notices_about"), nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    Column(
+        "time",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.clock_timestamp(),
+    ),
+    Index("notices_of_run", "run_id", "position"),
+)
+
+notes = Table(
+    "notes",
+    metadata,
+    # The console that the note belongs to.
+    Column(
+        "thread_id",
+        Uuid,
+        ForeignKey("threads.id", name="notes_thread"),
+        primary_key=True,
+    ),
+    Column("name", Text, primary_key=True),
+    Column("text", Text, nullable=False),
+    Column("written_by", Text, nullable=False),
+    Column(
+        "written_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    ),
+)
+
+answered_requests = Table(
+    "answered_requests",
+    metadata,
+    # The three that a call of a tool is known by.
+    Column(
+        "agent_id",
+        Uuid,
+        ForeignKey("agents.id", name="answered_requests_agent"),
+        primary_key=True,
+    ),
+    Column("step", BigInteger, primary_key=True, autoincrement=False),
+    Column("call_id", Text, primary_key=True),
+    # The whole answer. The same request gets it again.
+    Column("answer", JSONB, nullable=False),
 )
 
 events = Table(

@@ -10,9 +10,18 @@ from uuid import UUID
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
+from agent_xt_common.messaging.console import Mode
 from agent_xt_common.messaging.events import Event, WentOn
 from agent_xt_common.messaging.turns import PersonMessage, WorkingCopy
-from agent_xt_common.states import AgentState, RunState, ThreadState
+from agent_xt_common.states import (
+    AgentState,
+    Author,
+    HeldFor,
+    NoticeReason,
+    RunState,
+    ThreadKind,
+    ThreadState,
+)
 
 
 @dataclass(frozen=True)
@@ -31,6 +40,19 @@ class NewProject:
     start_branch: str | None = None
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool = False
+    # The type of the agent in its console, and the logical name of its model.
+    # Without them the server and the type say it.
+    coordinator: str | None = None
+    coordinator_model: str | None = None
+    # Whether its console gets notices.
+    notices: bool = True
+    # How many of its threads work side by side at most.
+    threads_at_work: int = 3
+    # The files and folders of the repository that its coordinator reads.
+    papers: tuple[str, ...] = ()
+    # Who confirms the result of a thread, and who answers its question.
+    results: Mode = Mode.AUTO
+    questions: Mode = Mode.AUTO
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -47,13 +69,19 @@ class NewThread:
     title: str
     # It is unique in its project and part of the name of its branch.
     short: str
+    kind: ThreadKind = ThreadKind.WORK
+    opened_by: Author = Author.PERSON
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Thread(NewThread):
     state: ThreadState
-    # The run that failed or was stopped, while those behind it wait for a person.
+    # The run behind which the others wait until somebody lets the line go on, and
+    # why.
     held_by: UUID | None
+    held_for: HeldFor | None
+    # How many runs of a console notices began since the last text of a person.
+    notice_runs: int
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
     opened_at: datetime
@@ -70,6 +98,7 @@ class NewRun:
     id: UUID
     task: str
     state: RunState
+    entered_by: Author = Author.PERSON
     # The thread that it belongs to and its place there, counted from 1.
     thread_id: UUID | None = None
     place: int | None = None
@@ -98,6 +127,8 @@ class RunOfThread(Run):
     answer: str | None
     # What persons wrote to its agents too late, in the order of the events.
     messages_not_taken: tuple[str, ...]
+    # What the server told a run of a console, in its order.
+    notices: tuple[Notice, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,6 +142,39 @@ class EarlierRun:
     answer: str | None
     # The branches of agents that did not finish. No later run starts at them.
     unfinished: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class NewNotice:
+    """What the server tells a console about a thread, not stored yet."""
+
+    # The run of the console that gets it.
+    run_id: UUID
+    # The thread that it tells of, and the run that ended there or asks.
+    thread_id: UUID
+    about: UUID
+    reason: NoticeReason
+    # The answer of the run, why it failed, or the question.
+    text: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class Notice(NewNotice):
+    time: datetime
+    # The title and the short form of the thread, and who opened it.
+    thread: str
+    short: str
+    opened_by: Author
+
+
+@dataclass(frozen=True)
+class Note:
+    """A text that the coordinator of a project keeps for its later runs."""
+
+    name: str
+    text: str
+    written_by: Author
+    written_at: datetime
 
 
 @dataclass(frozen=True)

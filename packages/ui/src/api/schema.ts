@@ -634,6 +634,12 @@ export interface components {
             /** Answer */
             answer: string;
         };
+        /**
+         * Author
+         * @description Who opened a thread or entered a run.
+         * @enum {string}
+         */
+        Author: "person" | "coordinator" | "server";
         /** BranchStored */
         BranchStored: {
             /** Position */
@@ -821,6 +827,12 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * HeldFor
+         * @description Why the runs of a line wait until somebody lets it go on.
+         * @enum {string}
+         */
+        HeldFor: "failure" | "notices";
         /** MessageNotTaken */
         MessageNotTaken: {
             /** Position */
@@ -903,6 +915,12 @@ export interface components {
             kind: "message_taken";
             data: components["schemas"]["PersonMessageData"];
         };
+        /**
+         * Mode
+         * @description Who decides a matter of a project.
+         * @enum {string}
+         */
+        Mode: "manual" | "auto" | "ai";
         /** ModelRequested */
         ModelRequested: {
             /** Position */
@@ -1036,6 +1054,29 @@ export interface components {
              * @default false
              */
             lasting_branches: boolean;
+            /** Coordinator */
+            coordinator?: string | null;
+            /** Coordinator Model */
+            coordinator_model?: string | null;
+            /**
+             * Notices
+             * @default true
+             */
+            notices: boolean;
+            /**
+             * Threads At Work
+             * @default 3
+             */
+            threads_at_work: number;
+            /**
+             * Papers
+             * @default []
+             */
+            papers: string[];
+            /** @default auto */
+            results: components["schemas"]["Mode"];
+            /** @default auto */
+            questions: components["schemas"]["Mode"];
         };
         /**
          * NewRun
@@ -1073,6 +1114,39 @@ export interface components {
             short?: string | null;
         };
         /**
+         * Notice
+         * @description What the server tells the console about a thread of the project.
+         */
+        Notice: {
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Thread */
+            thread: string;
+            opened_by: components["schemas"]["Author"];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            reason: components["schemas"]["NoticeReason"];
+            /** Text */
+            text: string;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+        };
+        /**
+         * NoticeReason
+         * @description Why the server tells the console about a thread.
+         * @enum {string}
+         */
+        NoticeReason: "finished" | "failed" | "stopped" | "asks";
+        /**
          * PersonMessageData
          * @description What a person wrote to an agent while its run went on.
          */
@@ -1106,6 +1180,18 @@ export interface components {
             start_branch: string | null;
             /** Lasting Branches */
             lasting_branches: boolean;
+            /** Coordinator */
+            coordinator: string | null;
+            /** Coordinator Model */
+            coordinator_model: string | null;
+            /** Notices */
+            notices: boolean;
+            /** Threads At Work */
+            threads_at_work: number;
+            /** Papers */
+            papers: string[];
+            results: components["schemas"]["Mode"];
+            questions: components["schemas"]["Mode"];
             /**
              * Created At
              * Format: date-time
@@ -1134,6 +1220,29 @@ export interface components {
              * @default false
              */
             lasting_branches: boolean;
+            /** Coordinator */
+            coordinator?: string | null;
+            /** Coordinator Model */
+            coordinator_model?: string | null;
+            /**
+             * Notices
+             * @default true
+             */
+            notices: boolean;
+            /**
+             * Threads At Work
+             * @default 3
+             */
+            threads_at_work: number;
+            /**
+             * Papers
+             * @default []
+             */
+            papers: string[];
+            /** @default auto */
+            results: components["schemas"]["Mode"];
+            /** @default auto */
+            questions: components["schemas"]["Mode"];
         };
         /** Run */
         Run: {
@@ -1145,6 +1254,7 @@ export interface components {
             /** Task */
             task: string;
             state: components["schemas"]["RunState"];
+            entered_by: components["schemas"]["Author"];
             /** Thread Id */
             thread_id: string | null;
             /** Place */
@@ -1182,6 +1292,7 @@ export interface components {
             /** Task */
             task: string;
             state: components["schemas"]["RunState"];
+            entered_by: components["schemas"]["Author"];
             /** Thread Id */
             thread_id: string | null;
             /** Place */
@@ -1209,6 +1320,8 @@ export interface components {
             answer: string | null;
             /** Messages Not Taken */
             messages_not_taken: string[];
+            /** Notices */
+            notices: components["schemas"]["Notice"][];
         };
         /**
          * RunState
@@ -1244,9 +1357,12 @@ export interface components {
             title: string;
             /** Short */
             short: string;
+            kind: components["schemas"]["ThreadKind"];
+            opened_by: components["schemas"]["Author"];
             state: components["schemas"]["ThreadState"];
             /** Held By */
             held_by: string | null;
+            held_for: components["schemas"]["HeldFor"] | null;
             /** Branch */
             branch: string | null;
             /**
@@ -1268,6 +1384,11 @@ export interface components {
              */
             outcome: "moved" | "beside" | "in_use";
         };
+        /**
+         * ThreadKind
+         * @enum {string}
+         */
+        ThreadKind: "work" | "console";
         /**
          * ThreadState
          * @enum {string}

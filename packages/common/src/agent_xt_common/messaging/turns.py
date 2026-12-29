@@ -18,6 +18,7 @@ from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
+from agent_xt_common.messaging.console import ConsoleBriefing
 from agent_xt_common.messaging.events import (
     BranchStoredData,
     Commit,
@@ -29,6 +30,7 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.messaging.tree import CallResults
 from agent_xt_common.texts import (
+    MAX_MESSAGE,
     MAX_NAMES,
     BoundedText,
     BranchName,
@@ -44,7 +46,6 @@ MAX_STEP: Final = 700_000
 # In characters. The instructions of a project go to an agent with every turn.
 MAX_INSTRUCTIONS: Final = 4_000
 MAX_RECORD: Final = 6_000
-MAX_MESSAGE: Final = 8_000
 
 Instructions = Annotated[BoundedText, Field(max_length=MAX_INSTRUCTIONS)]
 
@@ -186,6 +187,8 @@ class Briefing(Message):
     check: Check | None
     # The results of the calls that waited last, once all are there.
     results: CallResults | None
+    # What an agent of the console of a project gets.
+    console: ConsoleBriefing | None
     # What waits to be put before the next request to the model.
     messages: PersonMessages
 

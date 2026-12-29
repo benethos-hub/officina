@@ -90,7 +90,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
     with psycopg.connect(tables) as connection:
         connection.execute(
             "TRUNCATE projects, threads, runs, agents, steps, tasks, calls,"
-            " person_messages, events"
+            " person_messages, notices, notes, answered_requests, events"
         )
     database = Database(tables)
     yield database

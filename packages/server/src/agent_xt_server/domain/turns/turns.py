@@ -11,7 +11,6 @@ from agent_xt_common.messages import Refused, TurnOver
 from agent_xt_common.messaging.events import AgentFailed, AgentFailedData
 from agent_xt_common.messaging.tree import CallResult, CallResults
 from agent_xt_common.messaging.turns import (
-    MAX_MESSAGE,
     MAX_STEP,
     AddStep,
     BeginTurn,
@@ -28,7 +27,7 @@ from agent_xt_common.messaging.turns import (
     StepStored,
 )
 from agent_xt_common.states import AgentState
-from agent_xt_common.texts import MAX_NAMES, cut_text
+from agent_xt_common.texts import MAX_MESSAGE, MAX_NAMES, cut_text
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.record import record_for
@@ -213,6 +212,7 @@ class Turns:
                 "workflow": agent.workflow,
                 "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
+                "console": None,
                 "messages": await _waiting(data, agent),
             }
         )

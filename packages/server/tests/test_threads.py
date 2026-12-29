@@ -358,7 +358,11 @@ async def test_the_line_is_used_through_the_api(
     assert (second["state"], second["place"]) == ("waiting", 2)
     (agent,) = (await api.get(f"/api/runs/{second['id']}/agents")).json()
     assert agent["type"] == "reader"
-    unread: dict[str, Any] = {"answer": None, "messages_not_taken": []}
+    unread: dict[str, Any] = {
+        "answer": None,
+        "messages_not_taken": [],
+        "notices": [],
+    }
     assert (await api.get(url)).json() == [first | unread, second | unread]
     alone = await runs.start("c")
     listed = (await api.get("/api/runs")).json()

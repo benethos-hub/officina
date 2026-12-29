@@ -5,7 +5,9 @@ import type { components } from "./schema";
 
 type Schemas = components["schemas"];
 
-export type NewProject = Schemas["NewProject"];
+/** A project to enter. The server fills in what is left out. */
+export type NewProject = Pick<Schemas["NewProject"], "name"> &
+  Partial<Schemas["NewProject"]>;
 export type Project = Schemas["Project"];
 export type Run = Schemas["Run"];
 export type RunOfThread = Schemas["RunOfThread"];

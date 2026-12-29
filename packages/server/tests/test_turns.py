@@ -75,6 +75,7 @@ async def test_the_first_turn_brings_a_briefing(
         workflow=None,
         check=None,
         results=None,
+        console=None,
         messages=(),
     )
     (agent,) = await stored_runs.agents(task.run_id)

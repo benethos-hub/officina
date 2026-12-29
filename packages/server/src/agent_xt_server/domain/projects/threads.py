@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import replace
 from uuid import UUID, uuid4
 
 from agent_xt_common.states import RunState, ThreadState
@@ -14,13 +15,20 @@ from agent_xt_server.domain.runs.line import ENDS, Effect, begin_next, pass_on
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.runs.runs import add_run, first_agent
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.shared.records import NewRun, NewThread, RunOfThread, Thread
+from agent_xt_server.shared.records import (
+    NewRun,
+    NewThread,
+    Notice,
+    RunOfThread,
+    Thread,
+)
 
 # The most characters of a short form that is made from a title.
 _SHORT = 40
 
 # The layers above take this from here and not from the data.
 __all__ = [
+    "Notice",
     "RunOfThread",
     "ShortTakenError",
     "Thread",
@@ -93,7 +101,11 @@ class Threads:
         """Return the runs of a thread with their answers, in the order of its line."""
         async with self._database.transaction() as data:
             _known(await data.threads.one(thread_id), thread_id)
-            return await data.runs.read_in_thread(thread_id)
+            told: dict[UUID, list[Notice]] = {}
+            for one in await data.notices.of_console(thread_id):
+                told.setdefault(one.run_id, []).append(one)
+            found = await data.runs.read_in_thread(thread_id)
+            return [replace(run, notices=tuple(told.get(run.id, ()))) for run in found]
 
     async def enter(
         self,
@@ -175,7 +187,7 @@ async def _locked(data: Transaction, thread_id: UUID) -> Thread:
 
 async def _release(data: Transaction, thread_id: UUID) -> UUID | None:
     """Let a line that is held go on. Return the run that begins."""
-    await data.threads.hold(thread_id, by=None)
+    await data.threads.release(thread_id)
     return await begin_next(data, thread_id)
 
 

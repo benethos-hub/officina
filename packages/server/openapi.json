@@ -1660,6 +1660,16 @@
         "title": "Answer",
         "description": "What a person answers to the question of an agent."
       },
+      "Author": {
+        "type": "string",
+        "enum": [
+          "person",
+          "coordinator",
+          "server"
+        ],
+        "title": "Author",
+        "description": "Who opened a thread or entered a run."
+      },
       "BranchStored": {
         "properties": {
           "position": {
@@ -2094,6 +2104,15 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HeldFor": {
+        "type": "string",
+        "enum": [
+          "failure",
+          "notices"
+        ],
+        "title": "HeldFor",
+        "description": "Why the runs of a line wait until somebody lets it go on."
+      },
       "MessageNotTaken": {
         "properties": {
           "position": {
@@ -2233,6 +2252,16 @@
           "data"
         ],
         "title": "MessageTaken"
+      },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "auto",
+          "ai"
+        ],
+        "title": "Mode",
+        "description": "Who decides a matter of a project."
       },
       "ModelRequested": {
         "properties": {
@@ -2499,6 +2528,63 @@
             "type": "boolean",
             "title": "Lasting Branches",
             "default": false
+          },
+          "coordinator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator"
+          },
+          "coordinator_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator Model"
+          },
+          "notices": {
+            "type": "boolean",
+            "title": "Notices",
+            "default": true
+          },
+          "threads_at_work": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Threads At Work",
+            "default": 3
+          },
+          "papers": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[^\\\\:\\x00-\\x1f\\x7f]+$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Papers",
+            "default": []
+          },
+          "results": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
           }
         },
         "additionalProperties": false,
@@ -2604,6 +2690,62 @@
         "title": "NewThread",
         "description": "What a person gives to open a thread in a project."
       },
+      "Notice": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thread Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "opened_by": {
+            "$ref": "#/components/schemas/Author"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/NoticeReason"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "thread",
+          "opened_by",
+          "run_id",
+          "reason",
+          "text",
+          "time"
+        ],
+        "title": "Notice",
+        "description": "What the server tells the console about a thread of the project."
+      },
+      "NoticeReason": {
+        "type": "string",
+        "enum": [
+          "finished",
+          "failed",
+          "stopped",
+          "asks"
+        ],
+        "title": "NoticeReason",
+        "description": "Why the server tells the console about a thread."
+      },
       "PersonMessageData": {
         "properties": {
           "id": {
@@ -2669,6 +2811,49 @@
             "type": "boolean",
             "title": "Lasting Branches"
           },
+          "coordinator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator"
+          },
+          "coordinator_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator Model"
+          },
+          "notices": {
+            "type": "boolean",
+            "title": "Notices"
+          },
+          "threads_at_work": {
+            "type": "integer",
+            "title": "Threads At Work"
+          },
+          "papers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Papers"
+          },
+          "results": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/Mode"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -2684,6 +2869,13 @@
           "repository",
           "start_branch",
           "lasting_branches",
+          "coordinator",
+          "coordinator_model",
+          "notices",
+          "threads_at_work",
+          "papers",
+          "results",
+          "questions",
           "created_at"
         ],
         "title": "Project",
@@ -2720,6 +2912,63 @@
             "type": "boolean",
             "title": "Lasting Branches",
             "default": false
+          },
+          "coordinator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator"
+          },
+          "coordinator_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator Model"
+          },
+          "notices": {
+            "type": "boolean",
+            "title": "Notices",
+            "default": true
+          },
+          "threads_at_work": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Threads At Work",
+            "default": 3
+          },
+          "papers": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[^\\\\:\\x00-\\x1f\\x7f]+$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Papers",
+            "default": []
+          },
+          "results": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
           }
         },
         "additionalProperties": false,
@@ -2740,6 +2989,9 @@
           },
           "state": {
             "$ref": "#/components/schemas/RunState"
+          },
+          "entered_by": {
+            "$ref": "#/components/schemas/Author"
           },
           "thread_id": {
             "anyOf": [
@@ -2853,6 +3105,7 @@
           "id",
           "task",
           "state",
+          "entered_by",
           "thread_id",
           "place",
           "thread",
@@ -2879,6 +3132,9 @@
           },
           "state": {
             "$ref": "#/components/schemas/RunState"
+          },
+          "entered_by": {
+            "$ref": "#/components/schemas/Author"
           },
           "thread_id": {
             "anyOf": [
@@ -3003,6 +3259,13 @@
             },
             "type": "array",
             "title": "Messages Not Taken"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
           }
         },
         "type": "object",
@@ -3010,6 +3273,7 @@
           "id",
           "task",
           "state",
+          "entered_by",
           "thread_id",
           "place",
           "thread",
@@ -3021,7 +3285,8 @@
           "commit",
           "opened_at",
           "answer",
-          "messages_not_taken"
+          "messages_not_taken",
+          "notices"
         ],
         "title": "RunOfThread",
         "description": "A run with what a person reads of it in its thread."
@@ -3079,6 +3344,12 @@
             "type": "string",
             "title": "Short"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ThreadKind"
+          },
+          "opened_by": {
+            "$ref": "#/components/schemas/Author"
+          },
           "state": {
             "$ref": "#/components/schemas/ThreadState"
           },
@@ -3093,6 +3364,16 @@
               }
             ],
             "title": "Held By"
+          },
+          "held_for": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeldFor"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "branch": {
             "anyOf": [
@@ -3117,8 +3398,11 @@
           "project_id",
           "title",
           "short",
+          "kind",
+          "opened_by",
           "state",
           "held_by",
+          "held_for",
           "branch",
           "opened_at"
         ],
@@ -3150,6 +3434,14 @@
         ],
         "title": "ThreadBranchData",
         "description": "What became of the branch of a thread when an agent left its work."
+      },
+      "ThreadKind": {
+        "type": "string",
+        "enum": [
+          "work",
+          "console"
+        ],
+        "title": "ThreadKind"
       },
       "ThreadState": {
         "type": "string",

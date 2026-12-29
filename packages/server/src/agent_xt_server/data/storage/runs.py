@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.events import Event, event_from_bytes
-from agent_xt_common.states import AgentState, RunState
+from agent_xt_common.states import AgentState, Author, RunState
 from agent_xt_server.data.storage.tables import agents, events, projects, runs, threads
 from agent_xt_server.data.storage.threads import ThreadTable
 from agent_xt_server.shared.records import (
@@ -129,7 +129,7 @@ class RunTable:
         )
         found = []
         for row in rows:
-            fields = {**row._mapping, "state": RunState(row.state)}
+            fields = _fields(row)
             too_late = tuple(fields.pop("not_taken") or ())
             found.append(RunOfThread(**fields, messages_not_taken=too_late))
         return found
@@ -261,8 +261,15 @@ class EventTable:
 
 
 def _run(row: Row[*tuple[Any, ...]]) -> Run:
-    fields: dict[str, Any] = {**row._mapping, "state": RunState(row.state)}
-    return Run(**fields)
+    return Run(**_fields(row))
+
+
+def _fields(row: Row[*tuple[Any, ...]]) -> dict[str, Any]:
+    return {
+        **row._mapping,
+        "state": RunState(row.state),
+        "entered_by": Author(row.entered_by),
+    }
 
 
 def _stored_event(row: Row[*tuple[Any, ...]]) -> StoredEvent:

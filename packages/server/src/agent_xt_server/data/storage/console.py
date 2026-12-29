@@ -1,0 +1,160 @@
+"""Read and write what the console of a project needs."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, delete, func, insert, select
+from sqlalchemy.dialects.postgresql import insert as insert_or_change
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_common.messages import answer_from_bytes, to_bytes
+from agent_xt_common.messaging.console import CONSOLE_ANSWER, ConsoleAnswer
+from agent_xt_common.states import Author, NoticeReason
+from agent_xt_server.data.storage.tables import (
+    answered_requests,
+    notes,
+    notices,
+    runs,
+    threads,
+)
+from agent_xt_server.shared.records import NewNotice, Note, Notice
+
+
+class NoticeTable:
+    """What the server told the consoles, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, notice: NewNotice) -> None:
+        await self._connection.execute(insert(notices).values(asdict(notice)))
+
+    async def of_run(self, run_id: UUID) -> list[Notice]:
+        """Return the notices of a run of a console, in their order."""
+        rows = await self._connection.execute(
+            _NOTICES.where(notices.c.run_id == run_id)
+        )
+        return [_notice(row) for row in rows]
+
+    async def of_console(self, thread_id: UUID) -> list[Notice]:
+        """Return the notices of every run of a console, in their order."""
+        rows = await self._connection.execute(
+            _NOTICES.join(runs, runs.c.id == notices.c.run_id).where(
+                runs.c.thread_id == thread_id
+            )
+        )
+        return [_notice(row) for row in rows]
+
+
+# A notice with what is to be said about its thread.
+_NOTICES = (
+    select(notices, threads.c.title, threads.c.short, threads.c.opened_by)
+    .join(threads, threads.c.id == notices.c.thread_id)
+    .order_by(notices.c.position)
+)
+
+
+class NoteTable:
+    """The notes of the coordinators, inside one transaction.
+
+    They belong to the thread that is the console of the project.
+    """
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def every(self, thread_id: UUID) -> list[Note]:
+        """Return the notes of a console in the order of their names."""
+        rows = await self._connection.execute(
+            select(notes).where(notes.c.thread_id == thread_id).order_by(notes.c.name)
+        )
+        return [_note(row) for row in rows]
+
+    async def one(self, thread_id: UUID, name: str) -> Note | None:
+        rows = await self._connection.execute(
+            select(notes).where(notes.c.thread_id == thread_id, notes.c.name == name)
+        )
+        row = rows.one_or_none()
+        return None if row is None else _note(row)
+
+    async def write(self, thread_id: UUID, name: str, text: str, by: Author) -> None:
+        """Write a note, in place of one with the same name."""
+        what = {"text": text, "written_by": by, "written_at": func.now()}
+        await self._connection.execute(
+            insert_or_change(notes)
+            .values(thread_id=thread_id, name=name, **what)
+            .on_conflict_do_update(index_elements=["thread_id", "name"], set_=what)
+        )
+
+    async def remove(self, thread_id: UUID, name: str) -> bool:
+        """Remove a note. Return ``False`` when there is none."""
+        removed = await self._connection.scalar(
+            delete(notes)
+            .where(notes.c.thread_id == thread_id, notes.c.name == name)
+            .returning(notes.c.name)
+        )
+        return removed is not None
+
+
+class AnsweredTable:
+    """The answers to requests that are answered at once, inside one transaction.
+
+    A request is known by its agent, the step with the answer of the model, and the
+    id of the call.
+    """
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def one(
+        self, agent_id: UUID, step: int, call_id: str
+    ) -> ConsoleAnswer | None:
+        answer = await self._connection.scalar(
+            select(answered_requests.c.answer).where(
+                answered_requests.c.agent_id == agent_id,
+                answered_requests.c.step == step,
+                answered_requests.c.call_id == call_id,
+            )
+        )
+        if answer is None:
+            return None
+        return answer_from_bytes(CONSOLE_ANSWER, json.dumps(answer).encode())
+
+    async def add(
+        self, agent_id: UUID, step: int, call_id: str, answer: ConsoleAnswer
+    ) -> None:
+        await self._connection.execute(
+            insert(answered_requests).values(
+                agent_id=agent_id,
+                step=step,
+                call_id=call_id,
+                answer=json.loads(to_bytes(answer)),
+            )
+        )
+
+
+def _notice(row: Row[*tuple[Any, ...]]) -> Notice:
+    return Notice(
+        run_id=row.run_id,
+        thread_id=row.thread_id,
+        about=row.about,
+        reason=NoticeReason(row.reason),
+        text=row.text,
+        time=row.time,
+        thread=row.title,
+        short=row.short,
+        opened_by=Author(row.opened_by),
+    )
+
+
+def _note(row: Row[*tuple[Any, ...]]) -> Note:
+    return Note(
+        name=row.name,
+        text=row.text,
+        written_by=Author(row.written_by),
+        written_at=row.written_at,
+    )

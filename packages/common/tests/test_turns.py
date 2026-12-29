@@ -21,6 +21,29 @@ from agent_xt_common.messages import (
     from_bytes,
     to_bytes,
 )
+from agent_xt_common.messaging.console import (
+    CONSOLE_ANSWER,
+    MAX_NOTE,
+    MAX_NOTICES,
+    MAX_OVERVIEW,
+    AddTask,
+    AnswerThread,
+    AskConsole,
+    CloseThread,
+    ConsoleBriefing,
+    ConsoleRequest,
+    Done,
+    ListNotes,
+    ListThreads,
+    MessageThread,
+    Mode,
+    OpenThread,
+    ReadNote,
+    ReadThread,
+    ReleaseThread,
+    RemoveNote,
+    WriteNote,
+)
 from agent_xt_common.messaging.events import (
     BranchStoredData,
     CopyKeptData,
@@ -44,7 +67,6 @@ from agent_xt_common.messaging.turns import (
     BEGIN_TURN_ANSWER,
     COPY_CLOSED_ANSWER,
     MAX_INSTRUCTIONS,
-    MAX_MESSAGE,
     MAX_RECORD,
     MAX_STEP,
     READ_STEPS_ANSWER,
@@ -72,6 +94,7 @@ from agent_xt_common.messaging.turns import (
     WorkflowChoice,
     WorkingCopy,
 )
+from agent_xt_common.texts import MAX_MESSAGE
 
 COPY = WorkingCopy(owner=uuid4(), origin=uuid4())
 COMMIT = "0a" * 20
@@ -130,6 +153,13 @@ BRIEFING = Briefing(
             CallResult(call_id="a", outcome="finished", agent_id=uuid4(), text="done"),
         ),
     ),
+    console=ConsoleBriefing(
+        notices="The thread cars has finished.",
+        overview="No thread is open.",
+        papers=("docs/plan", "README.md"),
+        results=Mode.AI,
+        questions=Mode.MANUAL,
+    ),
     messages=(MESSAGE,),
 )
 SPAWN = SpawnAgent(
@@ -142,6 +172,20 @@ SPAWN = SpawnAgent(
     workflow=None,
 )
 CALL: dict[str, Any] = {"agent_id": uuid4(), "turn": 1, "step": 2, "call_id": "a"}
+ASKED: tuple[ConsoleRequest, ...] = (
+    ListThreads(),
+    OpenThread(title="Count cars", task="Count them."),
+    AddTask(thread="count-cars", task="Count them again."),
+    ReadThread(thread="count-cars"),
+    MessageThread(thread="count-cars", text="Bicycles too."),
+    AnswerThread(thread="count-cars", answer="All of them."),
+    ReleaseThread(thread="count-cars"),
+    CloseThread(thread="count-cars"),
+    ListNotes(),
+    ReadNote(name="goals"),
+    WriteNote(name="goals", text="Know how many cars there are."),
+    RemoveNote(name="goals"),
+)
 REFUSED = Refused(reason="Not at the moment.")
 
 
@@ -180,6 +224,7 @@ REFUSED = Refused(reason="Not at the moment.")
         SendMessage(**CALL, message=Question(text="Why?", tried="All.")),
         SendMessage(**CALL, message=Answer(to=uuid4(), text="So.")),
         AskVerdict(**CALL, command="make", reason="Who knows?"),
+        *(AskConsole(**CALL, request=one) for one in ASKED),
     ],
     ids=lambda message: type(message).__name__,
 )
@@ -215,6 +260,9 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (TREE_ANSWER, Accepted()),
         (TREE_ANSWER, NotAllowed(reason="Too many.")),
         (TREE_ANSWER, TurnOver()),
+        (CONSOLE_ANSWER, Done(text="The thread cars is open.")),
+        (CONSOLE_ANSWER, NotAllowed(reason="There is no such thread.")),
+        (CONSOLE_ANSWER, TurnOver()),
     ],
 )
 def test_an_answer_survives_the_way_to_bytes_and_back(
@@ -307,3 +355,38 @@ def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:
     fields = READER.model_dump(exclude={"working_copy", "network", "checks"})
     kind = AgentType(**fields)
     assert (kind.working_copy, kind.network, kind.checks) == ("none", False, None)
+
+
+@pytest.mark.parametrize(
+    ("form", "fields"),
+    [
+        (OpenThread, {"title": "", "task": "Count."}),
+        (OpenThread, {"title": "Cars", "task": ""}),
+        (AddTask, {"thread": "Two words", "task": "Count."}),
+        (MessageThread, {"thread": "cars", "text": "a" * (MAX_MESSAGE + 1)}),
+        (WriteNote, {"name": "../goals", "text": "One."}),
+        (WriteNote, {"name": "goals", "text": "a" * (MAX_NOTE + 1)}),
+    ],
+)
+def test_a_request_of_a_coordinator_has_limits(
+    form: type[Message], fields: dict[str, Any]
+) -> None:
+    with pytest.raises(ValidationError):
+        form(**fields)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"notices": "a" * (MAX_NOTICES + 1)},
+        {"overview": "a" * (MAX_OVERVIEW + 1)},
+        {"papers": ("../other",)},
+        {"papers": ("docs",) * 21},
+        {"results": "never"},
+    ],
+    ids=str,
+)
+def test_what_a_console_adds_has_limits(fields: dict[str, Any]) -> None:
+    known = dict(BRIEFING.console or ())
+    with pytest.raises(ValidationError):
+        ConsoleBriefing(**known | fields)

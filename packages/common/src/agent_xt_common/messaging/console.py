@@ -1,0 +1,181 @@
+"""What the coordinator of a project gets, and what it asks of the server.
+
+The console of a project is a thread of its own kind. The agent that works there
+asks for something outside its own tree: the other threads of the project, and
+the notes that it keeps for its later runs.
+
+The server answers at once, so no such call ends a turn. A call that is made
+again gets the answer of the first one and does nothing a second time.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated, Final, Literal
+
+from pydantic import Field, TypeAdapter
+
+from agent_xt_common.messages import Message, Refused, TurnOver
+from agent_xt_common.messaging.tree import NotAllowed, TreeCall
+from agent_xt_common.texts import (
+    MAX_MESSAGE,
+    BoundedText,
+    Name,
+    PaperPath,
+    PlainName,
+)
+
+# In characters. A run of the console reads the notes that it needs.
+MAX_NOTE: Final = 8_000
+MAX_NOTES: Final = 30
+# What the notes of one console have together.
+MAX_ALL_NOTES: Final = 60_000
+MAX_PAPERS: Final = 20
+# What the server says to a coordinator at the begin of a run.
+MAX_NOTICES: Final = 12_000
+MAX_OVERVIEW: Final = 8_000
+
+
+class Mode(StrEnum):
+    """Who decides a matter of a project."""
+
+    # A person, in every case.
+    MANUAL = "manual"
+    # The coordinator. It asks a person when it is unsure.
+    AUTO = "auto"
+    # The coordinator, in every case.
+    AI = "ai"
+
+
+Papers = Annotated[tuple[PaperPath, ...], Field(max_length=MAX_PAPERS)]
+
+
+class ConsoleBriefing(Message):
+    """What an agent of the console gets beside what every agent gets."""
+
+    # What the server tells of the threads that came to rest or ask something, in
+    # the order in which it happened. A run that a person began has none.
+    notices: Annotated[BoundedText, Field(max_length=MAX_NOTICES)] | None
+    # The threads of the project with their state, and the notes that there are.
+    overview: Annotated[BoundedText, Field(max_length=MAX_OVERVIEW)]
+    # The agent reads what lies below these in the repository, and nothing else.
+    papers: Papers
+    # Who confirms the result of a thread.
+    results: Mode
+    # Who answers a question of a thread.
+    questions: Mode
+
+
+_GivenText = Annotated[BoundedText, Field(min_length=1)]
+
+
+class ListThreads(Message):
+    kind: Literal["list_threads"] = "list_threads"
+
+
+class OpenThread(Message):
+    """Opens a thread and enters its first task."""
+
+    kind: Literal["open_thread"] = "open_thread"
+    title: Annotated[Name, Field(min_length=1)]
+    task: _GivenText
+
+
+class _OfThread(Message):
+    # The short form of its name, which is unique in the project.
+    thread: PlainName
+
+
+class AddTask(_OfThread):
+    """Enters a task at the end of the line of a thread."""
+
+    kind: Literal["add_task"] = "add_task"
+    task: _GivenText
+
+
+class ReadThread(_OfThread):
+    """Asks for the state of a thread and the record of its runs."""
+
+    kind: Literal["read_thread"] = "read_thread"
+
+
+class MessageThread(_OfThread):
+    """Writes to the first agent of the run that is at work in a thread."""
+
+    kind: Literal["message_thread"] = "message_thread"
+    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_MESSAGE)]
+
+
+class AnswerThread(_OfThread):
+    """Answers the question that the first agent of a thread asks."""
+
+    kind: Literal["answer_thread"] = "answer_thread"
+    answer: _GivenText
+
+
+class ReleaseThread(_OfThread):
+    """Lets the line of a held thread go on."""
+
+    kind: Literal["release_thread"] = "release_thread"
+
+
+class CloseThread(_OfThread):
+    kind: Literal["close_thread"] = "close_thread"
+
+
+class ListNotes(Message):
+    kind: Literal["list_notes"] = "list_notes"
+
+
+class ReadNote(Message):
+    kind: Literal["read_note"] = "read_note"
+    name: PlainName
+
+
+class WriteNote(Message):
+    """Writes a note anew. One with the same name is replaced."""
+
+    kind: Literal["write_note"] = "write_note"
+    name: PlainName
+    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_NOTE)]
+
+
+class RemoveNote(Message):
+    kind: Literal["remove_note"] = "remove_note"
+    name: PlainName
+
+
+ConsoleRequest = Annotated[
+    ListThreads
+    | OpenThread
+    | AddTask
+    | ReadThread
+    | MessageThread
+    | AnswerThread
+    | ReleaseThread
+    | CloseThread
+    | ListNotes
+    | ReadNote
+    | WriteNote
+    | RemoveNote,
+    Field(discriminator="kind"),
+]
+
+
+class AskConsole(TreeCall):
+    """The coordinator asks for something. It does not wait for a thread."""
+
+    request: ConsoleRequest
+
+
+class Done(Message):
+    """The server did what was asked. The text is meant for the model."""
+
+    outcome: Literal["done"] = "done"
+    text: BoundedText
+
+
+ConsoleAnswer = Annotated[
+    Done | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")
+]
+CONSOLE_ANSWER: TypeAdapter[ConsoleAnswer] = TypeAdapter(ConsoleAnswer)

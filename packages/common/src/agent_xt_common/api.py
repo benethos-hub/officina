@@ -13,10 +13,20 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 
 from agent_xt_common.messaging import events
+from agent_xt_common.messaging.console import Mode, Papers
 from agent_xt_common.messaging.events import Number
-from agent_xt_common.messaging.turns import MAX_MESSAGE, Instructions
-from agent_xt_common.states import AgentState, RunState, ThreadState
+from agent_xt_common.messaging.turns import Instructions
+from agent_xt_common.states import (
+    AgentState,
+    Author,
+    HeldFor,
+    NoticeReason,
+    RunState,
+    ThreadKind,
+    ThreadState,
+)
 from agent_xt_common.texts import (
+    MAX_MESSAGE,
     BoundedText,
     BranchName,
     GivenId,
@@ -35,6 +45,8 @@ def _not_blank(text: str) -> str:
     return text
 
 
+# Each one needs a worker.
+ThreadsAtWork = Annotated[int, Field(ge=1, le=20)]
 GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
 
 
@@ -53,6 +65,21 @@ class Project(BaseModel):
     start_branch: str | None
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool
+    # The type of the agent in its console. Without one the server takes its own
+    # choice.
+    coordinator: str | None
+    # The logical name of the model of that agent, in place of the one of its type.
+    coordinator_model: str | None
+    # Whether the console hears of a thread that came to rest or asks something.
+    notices: bool
+    # How many of its threads work side by side at most.
+    threads_at_work: int
+    # What the coordinator reads in the repository: files, or folders with all that
+    # is in them.
+    papers: list[str]
+    # Who confirms the result of a thread, and who answers its question.
+    results: Mode
+    questions: Mode
     created_at: datetime
 
 
@@ -67,6 +94,13 @@ class NewProject(BaseModel):
     repository: RepositoryName | None = None
     start_branch: BranchName | None = None
     lasting_branches: bool = False
+    coordinator: GivenId | None = None
+    coordinator_model: GivenId | None = None
+    notices: bool = True
+    threads_at_work: ThreadsAtWork = 3
+    papers: Papers = ()
+    results: Mode = Mode.AUTO
+    questions: Mode = Mode.AUTO
 
 
 class ProjectChange(BaseModel):
@@ -78,6 +112,13 @@ class ProjectChange(BaseModel):
     instructions: Instructions = ""
     start_branch: BranchName | None = None
     lasting_branches: bool = False
+    coordinator: GivenId | None = None
+    coordinator_model: GivenId | None = None
+    notices: bool = True
+    threads_at_work: ThreadsAtWork = 3
+    papers: Papers = ()
+    results: Mode = Mode.AUTO
+    questions: Mode = Mode.AUTO
 
 
 class Thread(BaseModel):
@@ -88,10 +129,13 @@ class Thread(BaseModel):
     title: str
     # It is part of the name of its branch.
     short: str
+    kind: ThreadKind
+    opened_by: Author
     state: ThreadState
-    # The run that failed or was stopped. Those behind it wait until a person lets
-    # the line go on. Nothing holds the line when it is missing.
+    # The run behind which the others wait until somebody lets the line go on, and
+    # why. Nothing holds the line when they are missing.
     held_by: UUID | None
+    held_for: HeldFor | None
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
     opened_at: datetime
@@ -119,6 +163,7 @@ class Run(BaseModel):
     id: UUID
     task: str
     state: RunState
+    entered_by: Author
     # The thread that it belongs to and its place there, counted from 1.
     thread_id: UUID | None
     place: int | None
@@ -135,6 +180,21 @@ class Run(BaseModel):
     opened_at: datetime
 
 
+class Notice(BaseModel):
+    """What the server tells the console about a thread of the project."""
+
+    # The thread with its title, and who opened it.
+    thread_id: UUID
+    thread: str
+    opened_by: Author
+    # The run that came to its end or whose agent asks.
+    run_id: UUID
+    reason: NoticeReason
+    # The answer of the run or the question. It is empty for a run that was stopped.
+    text: str
+    time: datetime
+
+
 class RunOfThread(Run):
     """A run with what a person reads of it in its thread."""
 
@@ -142,6 +202,8 @@ class RunOfThread(Run):
     answer: str | None
     # What persons wrote to its agents too late. No model has read it.
     messages_not_taken: list[str]
+    # What the server told a run of the console. Other runs have none.
+    notices: list[Notice]
 
 
 class NewRun(BaseModel):

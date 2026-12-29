@@ -37,8 +37,11 @@ def test_an_empty_database_gets_the_tables(
     assert tables == {
         "agents",
         "alembic_version",
+        "answered_requests",
         "calls",
         "events",
+        "notes",
+        "notices",
         "person_messages",
         "projects",
         "runs",
@@ -58,8 +61,8 @@ def test_a_second_upgrade_changes_nothing(
     with engine.begin() as connection:
         connection.execute(
             text(
-                "INSERT INTO runs (id, task, state)"
-                " VALUES (gen_random_uuid(), 'a task', 'opened')"
+                "INSERT INTO runs (id, task, state, entered_by)"
+                " VALUES (gen_random_uuid(), 'a task', 'opened', 'person')"
             )
         )
     upgrade(empty_postgres_url)
@@ -230,11 +233,14 @@ def test_a_line_from_before_names_the_run_that_holds_it(
     with engine.connect() as connection:
         held = connection.execute(
             text(
-                "SELECT threads.title, runs.state FROM threads"
+                "SELECT threads.title, runs.state, held_for FROM threads"
                 " LEFT JOIN runs ON runs.id = threads.held_by ORDER BY title"
             )
         ).all()
-    assert [tuple(one) for one in held] == [("false", None), ("true", "failed")]
+    assert [tuple(one) for one in held] == [
+        ("false", None, None),
+        ("true", "failed", "failure"),
+    ]
 
 
 def test_an_event_from_before_threads_is_still_valid(
@@ -269,3 +275,32 @@ def test_an_event_from_before_threads_is_still_valid(
         first, second = (json.dumps(row) for row in rows)
     assert AgentStartedData.model_validate_json(first).record is None
     assert BranchStoredData.model_validate_json(second).thread is None
+
+
+def test_a_project_from_before_consoles_gets_the_settings(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0020")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH project AS (INSERT INTO projects (id, name, description,"
+                " instructions, lasting_branches) VALUES (gen_random_uuid(), 'cars',"
+                " '', '', false) RETURNING id)"
+                " INSERT INTO threads (id, project_id, title, short, state)"
+                " SELECT gen_random_uuid(), id, 'One', 'one', 'open' FROM project"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        project = connection.execute(
+            text(
+                "SELECT coordinator, coordinator_model, notices, threads_at_work,"
+                " papers, results, questions FROM projects"
+            )
+        ).one()
+        thread = connection.execute(
+            text("SELECT kind, opened_by, held_for, notice_runs FROM threads")
+        ).one()
+    assert tuple(project) == (None, None, True, 3, [], "auto", "auto")
+    assert tuple(thread) == ("work", "person", None, 0)

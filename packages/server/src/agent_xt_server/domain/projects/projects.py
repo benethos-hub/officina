@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
+from agent_xt_common.messaging.console import Mode
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.shared.records import NewProject, Project
@@ -34,6 +35,13 @@ class ProjectFields(TypedDict, total=False):
     instructions: str
     start_branch: str | None
     lasting_branches: bool
+    coordinator: str | None
+    coordinator_model: str | None
+    notices: bool
+    threads_at_work: int
+    papers: tuple[str, ...]
+    results: Mode
+    questions: Mode
 
 
 class Projects:

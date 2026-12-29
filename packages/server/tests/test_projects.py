@@ -28,6 +28,13 @@ async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
         "repository": "Parking_lot.2",
         "start_branch": "team/main",
         "lasting_branches": True,
+        "coordinator": "planner",
+        "coordinator_model": "strong",
+        "notices": False,
+        "threads_at_work": 5,
+        "papers": ["docs/plan", "README.md"],
+        "results": "manual",
+        "questions": "ai",
     }
     entered = await _enter(api, **fields)
     assert {name: entered[name] for name in fields} == fields
@@ -39,6 +46,10 @@ async def test_a_project_needs_no_more_than_a_name(api: AsyncClient) -> None:
     assert (entered["repository"], entered["start_branch"]) == (None, None)
     assert (entered["description"], entered["instructions"]) == ("", "")
     assert entered["lasting_branches"] is False
+    assert (entered["coordinator"], entered["coordinator_model"]) == (None, None)
+    assert (entered["notices"], entered["threads_at_work"]) == (True, 3)
+    assert entered["papers"] == []
+    assert (entered["results"], entered["questions"]) == ("auto", "auto")
 
 
 async def test_the_projects_are_listed_by_name(api: AsyncClient) -> None:
@@ -62,6 +73,12 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         {"name": "a", "more": 1},
         {"name": "a", "instructions": "a" * 4_001},
         {"name": "a", "start_branch": "--force"},
+        {"name": "a", "coordinator": ""},
+        {"name": "a", "threads_at_work": 0},
+        {"name": "a", "threads_at_work": 21},
+        {"name": "a", "papers": ["../other"]},
+        {"name": "a", "papers": ["/etc"]},
+        {"name": "a", "results": "never"},
         # The name of a repository leads into no other folder.
         {"name": "a", "repository": ""},
         {"name": "a", "repository": ".."},
@@ -93,6 +110,10 @@ async def test_a_change_leaves_the_other_fields(api: AsyncClient) -> None:
         {"instructions": "Write English."},
         {"description": "Counts bicycles.", "lasting_branches": True},
         {"start_branch": None},
+        {"papers": ["docs"], "threads_at_work": 1},
+        {"notices": False, "results": "ai", "questions": "manual"},
+        {"coordinator": "planner", "coordinator_model": "strong"},
+        {"coordinator": None, "papers": []},
         {},
     ):
         after = await api.patch(url, json=change)

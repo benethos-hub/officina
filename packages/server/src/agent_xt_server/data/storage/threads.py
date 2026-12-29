@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import Row, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_common.states import ThreadState
+from agent_xt_common.states import Author, HeldFor, ThreadKind, ThreadState
 from agent_xt_server.data.storage.tables import projects, threads
 from agent_xt_server.shared.records import NewThread, Thread
 
@@ -22,7 +22,9 @@ class ThreadTable:
 
     async def add(self, thread: NewThread) -> None:
         await self._connection.execute(
-            insert(threads).values(**asdict(thread), state=ThreadState.OPEN)
+            insert(threads).values(
+                **asdict(thread), state=ThreadState.OPEN, notice_runs=0
+            )
         )
 
     async def of_project(self, project_id: UUID) -> list[Thread]:
@@ -54,9 +56,13 @@ class ThreadTable:
     async def close(self, thread_id: UUID) -> None:
         await self._change(thread_id, state=ThreadState.CLOSED)
 
-    async def hold(self, thread_id: UUID, by: UUID | None) -> None:
-        """Hold the line behind a run. Without one the line is free."""
-        await self._change(thread_id, held_by=by)
+    async def hold(self, thread_id: UUID, by: UUID, why: HeldFor) -> None:
+        """Hold the line behind a run."""
+        await self._change(thread_id, held_by=by, held_for=why)
+
+    async def release(self, thread_id: UUID) -> None:
+        """Let a line go on that is held."""
+        await self._change(thread_id, held_by=None, held_for=None)
 
     async def set_branch(self, thread_id: UUID, branch: str) -> None:
         await self._change(thread_id, branch=branch)
@@ -76,5 +82,11 @@ class ThreadTable:
 
 
 def _thread(row: Row[*tuple[Any, ...]]) -> Thread:
-    fields: dict[str, Any] = {**row._mapping, "state": ThreadState(row.state)}
+    fields: dict[str, Any] = {
+        **row._mapping,
+        "kind": ThreadKind(row.kind),
+        "opened_by": Author(row.opened_by),
+        "state": ThreadState(row.state),
+        "held_for": None if row.held_for is None else HeldFor(row.held_for),
+    }
     return Thread(**fields)
