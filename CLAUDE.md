@@ -317,6 +317,9 @@ Decided 2026-12-28, unless a section names another date.
   takes its place is open. Two ways are noted in docs/IDEAS.md: a
   container that reaches the sources of packages alone, and a
   fixed step that adds a package.
+- An agent reaches a Claude model with the protocol of Anthropic,
+  through the gateway as before. The cache of the provider is
+  switched on for these requests.
 
 ## Not decided
 

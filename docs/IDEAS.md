@@ -1027,8 +1027,11 @@ Accepted as a direction, not decided in detail.
       real model. Then the framework knows its context window and
       what it can do. Compacting by the provider should apply
       there. That was read and not tried.
-    - Open and with the user: whether the Claude models change to
-      the protocol of Anthropic.
+    - **Decided 2026-12-29.** An agent reaches a Claude model with
+      the protocol of Anthropic, through the gateway as before,
+      and with the cache of the provider switched on. Also listed
+      in CLAUDE.md. Open stay a setting for thinking for each
+      type and a largest output for one answer.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until
