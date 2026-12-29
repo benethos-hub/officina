@@ -28,12 +28,13 @@ a container. A command passes fixed rules, a judging model and a
 person. The work comes back as a branch. One run of it against a
 real model was made on 2026-12-29.
 
-A fourth slice is proposed in
+The fourth slice is designed in
 [docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md). It gives the server
-projects and lines of runs that build on each other.
+projects and lines of runs that build on each other. It was ordered
+to be built on 2026-12-29 and is not built yet.
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
-picture of a project and proposes where its parts end. Nothing of
-either is confirmed or built. A draft of the web interface for it
+picture of a project and proposes where its parts end. It is a
+proposal. A draft of the web interface for it
 is in the folder `docs/ui-draft`. It is one page with made-up data.
 
 ## Golden rules
@@ -286,5 +287,6 @@ the first slice. It is not a decision for the project. The same holds
 for docs/SECOND_SLICE.md and the second slice.
 docs/THIRD_SLICE.md beyond its first section is the design of the
 third slice. It is not a decision for the project either.
-docs/FOURTH_SLICE.md and docs/PROJECT_LEVEL.md are proposals as a
-whole.
+docs/FOURTH_SLICE.md beyond its first section is the design of the
+fourth slice. It is not a decision for the project either.
+docs/PROJECT_LEVEL.md is a proposal as a whole.

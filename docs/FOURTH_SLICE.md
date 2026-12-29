@@ -1,13 +1,13 @@
 # The fourth slice
 
 Written 2026-12-29. This file is the design of the fourth slice of
-agent-xt. It is a proposal. Nothing of it is confirmed and nothing of
-it is built. The third slice is described in
+agent-xt. The slice was ordered to be built on 2026-12-29. It is not
+built yet. The third slice is described in
 [THIRD_SLICE.md](THIRD_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
-it is a proposal for this slice. It is not a decision for the project.
+it is the design for this slice. It is not a decision for the project.
 [Section 11](#11-choices-of-this-design) lists the choices that this
 design made on its own. [Section 12](#12-open-points) lists what has
 to be settled before the slice is built.
