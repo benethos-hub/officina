@@ -629,6 +629,27 @@ dd {
   border-radius: 11px;
 }
 
+.entry {
+  margin-bottom: 14px;
+}
+
+.entry .meta {
+  margin: 0;
+}
+
+.entry .meta a {
+  color: var(--soft);
+  font-weight: 600;
+}
+
+.entry .meta a:hover {
+  color: var(--accent);
+}
+
+.entry .question {
+  margin: 12px 0 0;
+}
+
 .question h3,
 .question p,
 .question pre {

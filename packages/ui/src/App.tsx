@@ -8,6 +8,7 @@ import { ProjectView } from "./views/ProjectView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { ThreadView } from "./views/ThreadView";
+import { WaitingList } from "./views/WaitingList";
 import { SideBar } from "./views/SideBar";
 
 function onAddressChange(changed: () => void) {
@@ -34,6 +35,8 @@ export function App() {
 
 function show(page: Page) {
   switch (page.name) {
+    case "waiting":
+      return <WaitingList />;
     case "projects":
       return <ProjectList />;
     case "project":

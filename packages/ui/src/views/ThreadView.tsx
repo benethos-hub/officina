@@ -67,10 +67,12 @@ function Known({ thread }: { thread: Thread }) {
           {project !== null && project.repository !== null && (
             <>
               <Work thread={thread} runs={runs ?? []} />
-              <p className="note">
-                Nothing is pushed. Fetch the branch from the repository to look at the
-                work.
-              </p>
+              {runs?.some((run) => run.branch !== null) && (
+                <p className="note">
+                  Nothing is pushed. Fetch the branch from the repository to look at the
+                  work.
+                </p>
+              )}
             </>
           )}
         </div>

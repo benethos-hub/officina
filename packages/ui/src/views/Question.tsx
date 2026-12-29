@@ -1,35 +1,39 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { SubmitEvent } from "react";
 
 import { post } from "../api/post";
-import type { Agent } from "../api/types";
+import { useSending } from "./sending";
+
+interface Props {
+  agentId: string;
+  /** The name of the agent, when it does not stand beside. */
+  name?: string;
+  question: string;
+}
 
 /** The question of the first agent of a run, with a field for the answer. */
-export function Question({ agent }: { agent: Agent }) {
+export function Question({ agentId, name, question }: Props) {
+  const id = useId();
   const [answer, setAnswer] = useState("");
-  const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // The question goes away when the server says that the agent changed.
+  const [sent, setSent] = useState(false);
+  const { sending, failed, send } = useSending();
 
-  async function send(submitted: SubmitEvent) {
+  function give(submitted: SubmitEvent) {
     submitted.preventDefault();
-    setSending(true);
-    setFailed(false);
-    try {
-      // The question goes away when the server says that the agent changed.
-      await post(`/api/agents/${encodeURIComponent(agent.id)}/answer`, { answer });
-    } catch {
-      setFailed(true);
-      setSending(false);
-    }
+    void send(async () => {
+      await post(`/api/agents/${encodeURIComponent(agentId)}/answer`, { answer });
+      setSent(true);
+    });
   }
 
   return (
-    <form className="form question" onSubmit={(submitted) => void send(submitted)}>
-      <h3>The agent asks you</h3>
-      <pre>{agent.question}</pre>
-      <label htmlFor="answer">Answer</label>
+    <form className="form question" onSubmit={give}>
+      <h3>{name === undefined ? "The agent asks you" : `The agent ${name} asks you`}</h3>
+      <pre>{question}</pre>
+      <label htmlFor={id}>Answer</label>
       <textarea
-        id="answer"
+        id={id}
         rows={3}
         // The limit of a text in the contract of the server.
         maxLength={16_000}
@@ -38,10 +42,10 @@ export function Question({ agent }: { agent: Agent }) {
           setAnswer(changed.target.value);
         }}
       />
-      <button type="submit" disabled={sending || answer.trim() === ""}>
+      <button type="submit" disabled={sending || sent || answer.trim() === ""}>
         Send the answer
       </button>
-      {failed && <p role="alert">The answer could not be sent.</p>}
+      {failed !== null && <p role="alert">The answer could not be sent. {failed}</p>}
     </form>
   );
 }

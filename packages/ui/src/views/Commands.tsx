@@ -3,6 +3,7 @@ import { useState } from "react";
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
 import { showHidden } from "./hidden";
+import { useSending } from "./sending";
 
 type Command = Agent["commands"][number];
 
@@ -10,13 +11,17 @@ type Command = Agent["commands"][number];
 export function Commands({ agent, name }: { agent: Agent; name: string }) {
   return agent.commands.map((command) => (
     <WaitingCommand
-      // An id can come again in a later answer of the model.
-      key={`${String(command.step)} ${command.call_id}`}
+      key={keyOf(command)}
       agentId={agent.id}
       name={name}
       command={command}
     />
   ));
+}
+
+/** An id can come again in a later answer of the model. */
+export function keyOf(command: Command): string {
+  return `${String(command.step)} ${command.call_id}`;
 }
 
 interface Props {
@@ -25,24 +30,21 @@ interface Props {
   command: Command;
 }
 
-function WaitingCommand({ agentId, name, command }: Props) {
-  const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+/** One command, with the choice to allow or refuse it. */
+export function WaitingCommand({ agentId, name, command }: Props) {
+  // The command goes away when the server says that the agent changed.
+  const [sent, setSent] = useState(false);
+  const { sending, failed, send } = useSending();
 
-  async function decide(verdict: "allow" | "refuse") {
-    setSending(true);
-    setFailed(false);
-    try {
-      // The command goes away when the server says that the agent changed.
+  function decide(verdict: "allow" | "refuse") {
+    void send(async () => {
       await post(`/api/agents/${encodeURIComponent(agentId)}/verdict`, {
         step: command.step,
         call_id: command.call_id,
         verdict,
       });
-    } catch {
-      setFailed(true);
-      setSending(false);
-    }
+      setSent(true);
+    });
   }
 
   return (
@@ -51,15 +53,21 @@ function WaitingCommand({ agentId, name, command }: Props) {
       <pre>{showHidden(command.command)}</pre>
       <p>The judge is unsure:</p>
       <pre>{showHidden(command.reason)}</pre>
-      <p>
-        <button type="button" disabled={sending} onClick={() => void decide("allow")}>
-          Allow
-        </button>{" "}
-        <button type="button" disabled={sending} onClick={() => void decide("refuse")}>
-          Refuse
-        </button>
-      </p>
-      {failed && <p role="alert">The verdict could not be sent.</p>}
+      <span className="marks">
+        {(["allow", "refuse"] as const).map((verdict) => (
+          <button
+            key={verdict}
+            type="button"
+            disabled={sending || sent}
+            onClick={() => {
+              decide(verdict);
+            }}
+          >
+            {verdict === "allow" ? "Allow" : "Refuse"}
+          </button>
+        ))}
+      </span>
+      {failed !== null && <p role="alert">The verdict could not be sent. {failed}</p>}
     </section>
   );
 }

@@ -75,7 +75,11 @@ function Parts({ timeline, picked, pick }: PartsProps) {
       <div className="middle">
         {root !== undefined && root.question !== null && (
           // The key empties the field for the next question.
-          <Question key={root.question} agent={root} />
+          <Question
+            key={root.question}
+            agentId={root.id}
+            question={root.question}
+          />
         )}
         {agents.map((agent) => (
           <Commands key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
