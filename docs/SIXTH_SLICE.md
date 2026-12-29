@@ -343,3 +343,7 @@ differently.
 4. Whether the limit of 20 megabytes for a file holds.
 5. Whether the name of a folder and the place where it lies are to
    be parted, as for a repository.
+6. Whether an agent with a repository gets a place beside it for
+   preparations and files in between. A workplace without a
+   repository is such a place as a whole. With a repository,
+   everything in the copy becomes part of the branch today.
