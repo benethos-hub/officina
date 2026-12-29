@@ -224,6 +224,9 @@ restart are stored by the server.
   the web. As an agent type it names them like any other type. A
   tool for a web search does not exist yet. **Open:** which search
   it uses and how its foreign text is kept from giving instructions.
+- **Decided 2026-12-29.** An agent can search the web. A
+  provisional tool for it is built first. How the search works in
+  the end is open.
 - **Idea.** Strong disagreement among the advisers is a reason to hand
   the matter up.
 - **Idea.** Consultation is possible on every level and graded by
@@ -290,8 +293,14 @@ models is a small part of its own.
   server.
 - **Idea.** No secret is stored in the memory.
 - **Idea.** The server shows every entry with its origin. A person can
-  delete or block it. What enters the memory of the project needs the
-  approval of a person at the start.
+  delete or block it.
+- **Direction given 2026-12-29.** The coordinator decides in most
+  cases what enters the memory of a project. A person decides
+  seldom.
+- **Direction given 2026-12-29.** The agents of one run read the
+  points of each other at once. Each agent has a part of its own, so
+  that no agent writes over what another one marked.
+- **Decided 2026-12-29.** Skills follow the format of Agent Skills.
 
 The harness has a memory part with a store on PostgreSQL. It knows two
 levels, a namespace and the name of the agent. Its documentation says
@@ -346,6 +355,8 @@ attacks.
   to be explored.
 - **Decided 2026-12-29.** For now the image for commands does not
   get the tools of many languages.
+- **Decided 2026-12-29.** The image for commands gets libraries
+  that make documents, tables and charts.
 - **Idea.** A step loads the packages of a project before the agent
   gives its first command. It runs with a network. The commands
   of the agent run without one after it.
@@ -771,6 +782,9 @@ Read on 2026-12-28.
 - Read on 2026-12-29. Steps before the coding agent of GitHub Copilot
   starts:
   <https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-environment>
+- Read on 2026-12-29. The specification of Agent Skills, a format
+  for skills as folders with a file `SKILL.md`:
+  <https://agentskills.io/specification>
 
 ## 18. Open questions
 

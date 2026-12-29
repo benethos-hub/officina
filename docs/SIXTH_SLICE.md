@@ -10,8 +10,8 @@ ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
-[Section 11](#11-choices-of-this-design) lists the choices that this
-design made on its own. [Section 12](#12-open-points) lists what is
+[Section 13](#13-choices-of-this-design) lists the choices that this
+design made on its own. [Section 14](#14-open-points) lists what is
 open.
 
 **Contents**
@@ -24,10 +24,12 @@ open.
 - [6. A workplace without a repository](#6-a-workplace-without-a-repository)
 - [7. How an agent uses the files](#7-how-an-agent-uses-the-files)
 - [8. Folders and links](#8-folders-and-links)
-- [9. Requests, the API and the web interface](#9-requests-the-api-and-the-web-interface)
-- [10. Known limits](#10-known-limits)
-- [11. Choices of this design](#11-choices-of-this-design)
-- [12. Open points](#12-open-points)
+- [9. Documents, tables and charts](#9-documents-tables-and-charts)
+- [10. A provisional search of the web](#10-a-provisional-search-of-the-web)
+- [11. Requests, the API and the web interface](#11-requests-the-api-and-the-web-interface)
+- [12. Known limits](#12-known-limits)
+- [13. Choices of this design](#13-choices-of-this-design)
+- [14. Open points](#14-open-points)
 
 ## 1. What is decided
 
@@ -47,9 +49,13 @@ Decided on 2026-12-29:
   a person.
 - For now the image for commands does not get the tools of many
   languages.
+- The image for commands gets libraries that make documents,
+  tables and charts.
+- An agent can search the web. A provisional tool for it is built
+  first. How the search works in the end is open.
 
-No decision names the files of a project or context from outside.
-Both are ideas in [IDEAS.md](IDEAS.md), section 10.
+No decision names the files of a project or folders and links as
+context. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
 
 ## 2. Where the system stands
 
@@ -75,15 +81,19 @@ Both are ideas in [IDEAS.md](IDEAS.md), section 10.
    result out, both in the web interface.
 5. A project names folders. Its agents read them.
 6. A project names links. Its agents read what lies behind them.
+7. An agent makes a document, a table or a chart with a command
+   and saves it to the files of its project.
+8. An agent whose type allows it searches the web with a
+   provisional tool.
 
 ## 4. What it leaves out
 
-- Documents and tables of an office program, and pictures that a
-  library draws. The image for commands holds no library for them.
-  Section 12 names this as an open point.
 - A command that sees a folder of the project. A folder is read with
   the tools for reading alone.
-- A search on the web, and a link that an agent picks by itself.
+- An address that an agent makes up. It reads the links of its
+  project and what a search returned.
+- A tool that reads a document or a table of an office program as
+  text. An agent reads one with a command.
 - A project with several repositories.
 - A check of a file for secrets or for harmful content.
 - Files that are kept in step with a store outside agent-xt.
@@ -173,8 +183,9 @@ The place is a setting of the project. There are two places.
 
 - A project names links. Each has a name and an address.
 - One tool reads a link. It takes the name of the link and returns
-  the text behind it, in parts. An agent cannot give an address of
-  its own.
+  the text behind it, in parts. It also takes an address that a
+  search of the run returned, as section 10 says. An agent cannot
+  give another address.
 - The worker fetches the address, not a container. A command still
   has no network.
 - A fetch has a limit of time and of size. A page is turned into
@@ -184,7 +195,66 @@ The place is a setting of the project. There are two places.
 - The root README says under what reaches other machines that a
   worker fetches the links that a project names.
 
-## 9. Requests, the API and the web interface
+## 9. Documents, tables and charts
+
+- The image for commands gets libraries for Python that write and
+  read documents and tables of an office program and that draw
+  charts. They are installed when the image is built, each in a
+  fixed version. A command still has no network.
+- An agent makes such a file with a command in its workplace: it
+  writes a short program and runs it. Then it saves the file with
+  `save_result`.
+- An agent reads such a file in the same way. It copies the file
+  into its workplace and runs a program that prints what it needs.
+- So a type that makes documents needs a workplace and the tool
+  for commands. The check before a command holds as for every
+  command.
+- Which libraries come in is settled when the slice is built. The
+  first ones are one for documents, one for tables and one for
+  charts.
+
+## 10. A provisional search of the web
+
+This section is provisional as a whole. How the search works in the
+end is open.
+
+### What the framework brings
+
+Read in the installed version 2.85.0 of Pydantic AI on 2026-12-29:
+
+- A search that runs at the provider of the model. The list of
+  providers that support it names Anthropic. The worker then
+  contacts no further machine. Whether the gateway passes it on was
+  not tried.
+- Tools that ask a search service from the machine of the worker.
+  Each needs a package that is not installed, and some need a key.
+- A tool that fetches a page and turns it into text. It needs
+  packages that are not installed. It refuses addresses inside the
+  network unless told otherwise, and it takes a list of hosts and
+  limits of time and size.
+
+### The tool
+
+- One tool searches the web. It takes a question and returns a
+  few results, each with a title, an address and a short text.
+- A type names the tool, as every tool. A type without it does not
+  search. A setting of the worker switches the search on and says
+  which way it uses. Without the setting no agent searches.
+- The first way to try is the search at the provider, since no new
+  package comes in and the worker contacts no new machine. A trial
+  shows whether it works through the gateway. If it does not, a
+  search service that the settings name is the other way.
+- An agent reads a page that a search of its run returned, with
+  the tool that reads a link. It reads no other address.
+- An agent has a limit of searches for each turn.
+- Every search shows in the timeline with its question, so a
+  person sees what left the system.
+- What a search returns counts as information and is marked as
+  text from outside.
+- The root README says under what reaches other machines who is
+  asked in a search.
+
+## 11. Requests, the API and the web interface
 
 ### Between server and worker
 
@@ -211,11 +281,15 @@ The place is a setting of the project. There are two places.
 - A file is handed to the browser as a download. It is not shown as
   a page. A file that an agent made could hold a script.
 
-## 10. Known limits
+## 12. Known limits
 
-- An agent makes what Python alone can make: text, tables as text
-  with separators, drawings as text. It makes no document of an
-  office program.
+- An agent makes a document by writing a program for it. A small
+  model can fail at that where it would fill in a form.
+- The question of a search leaves the system. An agent that was
+  led astray can put into it what it read. The limit of searches
+  and the timeline make that visible and do not prevent it.
+- A search costs money at the provider or at a search service. What
+  it costs was not read.
 - A file can hold a secret that an agent found, and nothing checks
   for that. A person can remove the file.
 - A link returns text from outside. An instruction in it can reach
@@ -232,7 +306,7 @@ The place is a setting of the project. There are two places.
 - An agent chooses what it saves. A result that it did not save is
   gone with its workplace.
 
-## 11. Choices of this design
+## 13. Choices of this design
 
 This design made these choices on its own. Each can be made
 differently.
@@ -251,16 +325,21 @@ differently.
 9. A file reaches the browser as a download and is not shown as a
    page.
 10. With a disk as the place, the server keeps the list alone.
+11. An agent makes a document with a command and a library, not
+    with a tool of its own.
+12. The search is off unless a setting of the worker and the type
+    of the agent both allow it.
+13. An agent reads the pages that a search of its run returned and
+    no other address.
 
-## 12. Open points
+## 14. Open points
 
-1. Whether the image for commands gets libraries for documents,
-   tables and charts. Without them an agent makes text formats
-   alone. The decision that the image stays narrow speaks of the
-   tools of many languages and not of such libraries.
+1. How the search of the web works in the end: who is asked, what
+   a question may hold, and whether it passes a check as a command
+   does.
 2. Whether it is enough that the web interface hands no file out
    when the place is a disk.
-3. Whether an agent reads only the links that a project names, or
-   also searches the web.
-4. Whether a command is to see a folder of the project.
-5. Whether the limit of 20 megabytes for a file holds.
+3. Whether a command is to see a folder of the project.
+4. Whether the limit of 20 megabytes for a file holds.
+5. Whether the name of a folder and the place where it lies are to
+   be parted, as for a repository.

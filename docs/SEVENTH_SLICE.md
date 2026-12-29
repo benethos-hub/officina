@@ -43,12 +43,24 @@ Decided on 2026-12-28:
 - A worker reaches the system through NATS alone. The server alone
   writes to PostgreSQL.
 
-The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. Two
-ideas shaped this design and are no fixed rule:
+Decided on 2026-12-29:
 
-- The coordinator or a role of its own takes points into the memory
-  of a project, and a person takes part in that.
-- A point from below is data and no instruction.
+- Skills follow the format of Agent Skills.
+- A shell command of an agent runs in a container. Before it runs,
+  it passes fixed rules, then a judge, then a person when the
+  judge is unsure.
+
+Settled for this design on 2026-12-29, each for now:
+
+- The coordinator decides in most cases what enters the memory of
+  a project. A person decides seldom.
+- The agents of one run read the points of each other at once. Each
+  agent has a part of its own, so that no agent writes over what
+  another one marked.
+
+The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. One
+of them shaped this design and is no fixed rule: a point from below
+is data and no instruction.
 
 ## 2. Where the system stands
 
@@ -76,18 +88,21 @@ ideas shaped this design and are no fixed rule:
 4. The points of the first agent are the points of the run. They are
    kept with the thread.
 5. The points of a thread are offered to the memory of the project.
-   The coordinator proposes which to take in, and a person decides.
+   The coordinator decides which to take in and asks a person when
+   it is unsure.
 6. Every agent of the project reads the memory: a short part with
    each task, the rest through a tool.
-7. A skill is a procedure in a folder. An agent gets the list of the
-   skills it may use and loads one when its task calls for it.
+7. A skill is a folder in the format of Agent Skills. An agent gets
+   the list of the skills it may use and loads one when its task
+   calls for it. A skill can bring programs.
 
 ## 4. What it leaves out
 
 - A memory above the projects, and levels below a run.
 - A search by meaning. The search of this slice is by words.
 - A model that checks a point before it is read.
-- A skill that brings a program to run.
+- A skill that widens what an agent may do.
+- A skill that is fetched from another machine.
 - MCP servers.
 - A role of its own that keeps the memory. The coordinator does that
   step.
@@ -109,10 +124,16 @@ ideas shaped this design and are no fixed rule:
 
 ### The memory of a tree
 
-- The agents of one run read the points of that run with a tool. So
-  an agent learns what another branch of its tree found.
-- They are shown as points of other agents and marked as
-  information.
+- The agents of one run read the points of that run with a tool,
+  as soon as they are marked. So an agent learns what another
+  branch of its tree found.
+- Each agent has a part of its own in this memory. It adds points
+  there, and it can change or take back a point of its own. No
+  tool changes a point of another agent.
+- A point that was changed keeps its earlier wording at the
+  server.
+- The points of others are shown with the agent that marked them
+  and are marked as information.
 - No agent of another run reads them at this stage.
 
 ## 6. The way up
@@ -147,13 +168,14 @@ record. They have a limit of their own.
 - When a thread comes to rest, its points that were not offered yet
   are offered to the project.
 - The coordinator gets them with the notice of that thread. It
-  proposes for each one to take it in or to drop it, with a reason.
-  It also says when an entry of the memory is out of date by a new
-  point.
-- A person decides. The proposals show in the console and in the
-  list of what waits for a person.
-- A project can say that the coordinator decides by itself and asks
-  a person when it is unsure. At the start a person decides.
+  takes each one in or drops it, with a reason. It also marks an
+  entry of the memory as out of date when a new point replaces it.
+- When the coordinator is unsure about a point, it asks a person.
+  The question shows in the console and in the list of what waits
+  for a person.
+- A project can say that a person decides on every point.
+- Every decision shows in the web interface with its reason. A
+  person can undo it.
 - A person can also write an entry by hand, change one and block
   one.
 
@@ -191,12 +213,25 @@ record. They have a limit of their own.
 
 ### What a skill is
 
-- A skill is a folder in the folder `config`. It holds one file with
-  a name, a description and the procedure as text. It can hold more
-  files of text that the procedure names.
-- A skill is written by the people who keep the configuration. Its
-  text counts as instructions, as the text of a type does.
-- A skill brings no program in this slice.
+The specification of Agent Skills was read on 2026-12-29. Its
+address is in [IDEAS.md](IDEAS.md), section 17.
+
+- A skill is a folder. It holds a file `SKILL.md` with a head and
+  the instructions as text. The head names the skill and describes
+  what it does and when to use it.
+- The name has at most 64 characters: small letters, digits and
+  hyphens. It is the name of the folder. The description has at
+  most 1024 characters.
+- A skill can hold more: a folder `scripts` with programs, a folder
+  `references` with texts and a folder `assets` with templates and
+  data.
+- The skills of agent-xt lie in a folder of the folder `config`. A
+  skill that was written for another agent system can be put
+  there as it is.
+- A person puts a skill there. Its text counts as instructions, as
+  the text of a type does.
+- The server reads the skills and refuses one whose head breaks the
+  format.
 
 ### Who may use which
 
@@ -208,14 +243,34 @@ record. They have a limit of their own.
 
 ### How an agent loads one
 
+The format names three stages, and this design follows them.
+
 - An agent gets the list of its skills with its task: the name and
   the description of each. It does not get their text.
-- A tool loads a skill. It returns the procedure. Another tool reads
-  a file of the skill.
+- A tool loads a skill. It returns the instructions. Another tool
+  reads a file of the skill.
 - A skill that was loaded stays in the stored steps of the agent, so
   a later turn has it without loading it again.
 - The web interface shows in the timeline which skill an agent
   loaded.
+
+### The programs of a skill
+
+- A program of a skill runs as a command of the agent, in the
+  container of its workplace. So it passes the check before a
+  command and has no network, as every command.
+- When an agent with a workplace loads a skill, the files of the
+  skill are copied into a folder of the workplace. The worker gets
+  them from the server. A container still sees one folder from
+  outside.
+- An agent without the tool for commands reads a program of a
+  skill and cannot run it.
+- A program runs with what the image for commands holds. The head
+  of a skill can say what it needs. The agent gets that sentence
+  with the instructions. Nothing is installed for a skill.
+- The head of a skill can name tools that are allowed in advance.
+  The specification marks that field as experimental. This design
+  does not act on it. A skill does not widen what an agent may do.
 
 ## 10. Known limits
 
@@ -229,12 +284,18 @@ record. They have a limit of their own.
   secret that has another form.
 - The search is by words. It misses an entry that says the same in
   other words.
-- A person decides on every point at the start. A project with many
-  threads makes that a lot of work.
+- The coordinator decides on most points, and it is a model. A
+  point that was led astray and convinces it reaches every agent of
+  the project. A person sees each entry with its origin and can
+  block it.
+- A skill from elsewhere brings instructions and programs that
+  nobody of this project wrote. The check before a command and the
+  container hold for its programs. Nothing checks its text.
+- A program of a skill that needs a tool the image does not hold
+  fails.
 - An agent names the points it hands on. What it does not name is
   not seen by the level above.
-- A skill is text. What it can do is what the tools of the agent
-  can do.
+- A skill can do what the tools of its agent can do, and no more.
 
 ## 11. Choices of this design
 
@@ -247,24 +308,25 @@ differently.
    agents of the run read it at once.
 3. An agent names what it hands on. Everything else is dropped and
    stays stored.
-4. The coordinator proposes and a person decides on what enters the
-   memory of a project.
+4. An agent can change and take back a point of its own. The
+   earlier wording stays stored.
 5. Pinned entries go to every agent. All others are found with a
    tool.
 6. The search is by words.
 7. An entry does not turn into an instruction by itself.
-8. A skill is text and brings no program.
+8. The files of a skill are copied into the workplace, and a
+   program of a skill runs as a command.
 9. An agent may use the skills that its type and its project both
    allow.
 10. There are five kinds of points.
+11. The field of a skill that allows tools in advance is not acted
+    on.
 
 ## 12. Open points
 
-1. Whether a person decides on every point, or the coordinator does
-   and asks a person when it is unsure.
-2. Whether the agents of a run are to read the points of each other
-   before the run has ended.
-3. Whether a skill is to bring a program. That needs a place where
-   it runs and ties in with what the image for commands holds.
-4. Whether the five kinds of points are the right ones.
-5. Whether a search by meaning belongs to this slice.
+1. What makes a coordinator unsure about a point, so that it asks
+   a person.
+2. Whether the five kinds of points are the right ones.
+3. Whether a search by meaning belongs to this slice.
+4. What a skill may ask of the image for commands, and who adds
+   that to the image.

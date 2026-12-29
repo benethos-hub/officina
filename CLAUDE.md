@@ -284,6 +284,11 @@ Decided 2026-12-28, unless a section names another date.
   is made from scratch.
 - For now the image for commands does not get the tools of many
   languages.
+- The image for commands gets libraries that make documents,
+  tables and charts.
+- An agent can search the web. A provisional tool for it is built
+  first. How the search works in the end is open.
+- Skills follow the format of Agent Skills.
 
 ## Not decided
 
