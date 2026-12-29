@@ -21,7 +21,18 @@ The text holds the instructions of the agent.
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `adviser` | the logical name of a larger model that it may ask. May be left out. |
 
-The larger model is being built. The field `adviser` has no effect yet.
+### A larger model as adviser
+
+An agent whose type names an adviser can ask that model a question. The model
+sees the question alone. It has no tools and does not see the work of the agent.
+No type of the example names one, since a larger model costs more.
+
+1. Write the logical name into the head of the type, for example
+   `adviser: larger`.
+2. Enter the same name in the settings of every worker, in the variable
+   `AGENT_XT_WORKER_MODELS`, next to the name `default`. The file `.env.example`
+   shows its form. A worker that does not know the name fails the agent.
+3. Start the server and the workers again.
 
 The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one.

@@ -20,6 +20,7 @@ from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection import ServerConnectionError, connect
 from agent_xt_agents.models import model_for
 from agent_xt_agents.settings import Settings
+from agent_xt_agents.turn import BuildAgent
 from agent_xt_agents.worker import Worker
 from agent_xt_common.turns import Briefing
 
@@ -72,14 +73,22 @@ def main(
     return 0
 
 
-async def _work(settings: Settings, directory: Path, build_model: BuildModel) -> None:
+def agent_builder(settings: Settings, build_model: BuildModel) -> BuildAgent:
+    """Return what builds an agent with the models that its type names."""
+
     @cache
     def model(name: str) -> Model:
         return build_model(name, settings)
 
     def build(briefing: Briefing) -> RunnableAgent:
-        return build_agent(briefing, model(briefing.type.model))
+        kind = briefing.type
+        adviser = None if kind.adviser is None else model(kind.adviser)
+        return build_agent(briefing, model(kind.model), adviser)
 
+    return build
+
+
+async def _work(settings: Settings, directory: Path, build_model: BuildModel) -> None:
     async with connect(
         settings.nats_address,
         settings.nats_user,
@@ -87,6 +96,7 @@ async def _work(settings: Settings, directory: Path, build_model: BuildModel) ->
         settings.subject_prefix,
     ) as connection:
         _log.info("The worker waits for tasks.")
+        build = agent_builder(settings, build_model)
         await Worker(connection, build, directory).run(_stop_on_a_signal())
         _log.info("The worker has stopped.")
 
