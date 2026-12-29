@@ -57,6 +57,7 @@ from agent_xt_server.data.messaging.stream import create_stream, stream_name
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Agent, AgentState, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
@@ -85,7 +86,9 @@ def tables(postgres_url: str) -> str:
 async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
-        connection.execute("TRUNCATE runs, agents, steps, tasks, calls, events")
+        connection.execute(
+            "TRUNCATE projects, runs, agents, steps, tasks, calls, events"
+        )
     database = Database(tables)
     yield database
     await database.close()
@@ -173,6 +176,11 @@ def catalog() -> Catalog:
             )
         ],
     )
+
+
+@pytest.fixture
+def projects(database: Database) -> Projects:
+    return Projects(database)
 
 
 @pytest.fixture
@@ -443,12 +451,13 @@ async def family(
 @pytest.fixture
 async def api(
     stored_runs: StoredRuns,
+    projects: Projects,
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
     live: Live,
 ) -> AsyncIterator[AsyncClient]:
-    app = create_app(stored_runs, runs, messages, verdicts, live)
+    app = create_app(stored_runs, projects, runs, messages, verdicts, live)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client

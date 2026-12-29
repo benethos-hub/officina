@@ -10,6 +10,9 @@ The class `Client` has one method for each request of the API:
 
 | Method | What it does |
 |---|---|
+| `enter_project` | enters a project |
+| `projects`, `project` | read every project or one of them |
+| `change_project` | changes the description, the instructions or the settings of a project |
 | `start_run` | starts a run for a task |
 | `runs`, `run` | read every run or one of them |
 | `agents` | reads the agents of a run with their state and their tokens |

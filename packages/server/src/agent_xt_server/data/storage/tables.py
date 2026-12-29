@@ -22,6 +22,27 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = MetaData()
 
+projects = Table(
+    "projects",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("description", Text, nullable=False),
+    Column("instructions", Text, nullable=False),
+    # The name of a folder that every worker knows, and no path.
+    Column("repository", Text),
+    Column("start_branch", Text),
+    # Whether each of its threads gets a branch with a lasting name.
+    Column("lasting_branches", Boolean, nullable=False),
+    Column(
+        "created_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    ),
+    UniqueConstraint("name", name="projects_name"),
+)
+
 runs = Table(
     "runs",
     metadata,

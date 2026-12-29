@@ -16,6 +16,7 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 from agent_xt_common.messaging.events import Event
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Run, StoredEvent, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
@@ -51,6 +52,7 @@ class System:
 @pytest.fixture
 async def system(
     stored_runs: StoredRuns,
+    projects: Projects,
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
@@ -58,7 +60,7 @@ async def system(
     events: Events,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
-    app = create_app(stored_runs, runs, messages, verdicts, live)
+    app = create_app(stored_runs, projects, runs, messages, verdicts, live)
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())

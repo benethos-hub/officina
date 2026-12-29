@@ -16,6 +16,29 @@ from agent_xt_common.states import AgentState, RunState
 
 
 @dataclass(frozen=True)
+class NewProject:
+    """A project that is not stored yet."""
+
+    id: UUID
+    name: str
+    # The name of the repository that its agents work on.
+    repository: str | None = None
+    description: str = ""
+    # Every agent of the project gets them, behind the instructions of its type.
+    instructions: str = ""
+    # The branch that its threads start from. Without one that is what is checked
+    # out.
+    start_branch: str | None = None
+    # Whether each of its threads gets a branch with a lasting name.
+    lasting_branches: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class Project(NewProject):
+    created_at: datetime
+
+
+@dataclass(frozen=True)
 class Run:
     id: UUID
     task: str

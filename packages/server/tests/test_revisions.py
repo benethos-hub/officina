@@ -39,6 +39,7 @@ def test_an_empty_database_gets_the_tables(
         "alembic_version",
         "calls",
         "events",
+        "projects",
         "runs",
         "steps",
         "tasks",

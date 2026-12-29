@@ -13,13 +13,17 @@ from agent_xt_common.api import (
     Agent,
     Answer,
     Event,
+    NewProject,
     NewRun,
+    Project,
+    ProjectChange,
     Run,
     StoredEvent,
     Verdict,
     WaitingCommand,
 )
 
+_PROJECTS = TypeAdapter(list[Project])
 _RUNS = TypeAdapter(list[Run])
 _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
@@ -69,6 +73,26 @@ class Client:
         trace: TracebackType | None,
     ) -> None:
         await self._http.aclose()
+
+    async def enter_project(self, new: NewProject) -> Project:
+        """Enter a project. Its name must be free."""
+        answer = await self._ask("POST", "/api/projects", _sent(new))
+        return Project.model_validate_json(answer)
+
+    async def projects(self) -> list[Project]:
+        """Return every project in the order of their names."""
+        return _PROJECTS.validate_json(await self._ask("GET", "/api/projects"))
+
+    async def project(self, project_id: UUID) -> Project:
+        answer = await self._ask("GET", f"/api/projects/{project_id}")
+        return Project.model_validate_json(answer)
+
+    async def change_project(self, project_id: UUID, change: ProjectChange) -> Project:
+        """Change a project. A field that ``change`` was not given stays."""
+        path = f"/api/projects/{project_id}"
+        return Project.model_validate_json(
+            await self._ask("PATCH", path, _sent(change))
+        )
 
     async def start_run(self, task: str, type: str | None = None) -> Run:
         """Start a run. ``type`` is the type of its first agent.
@@ -149,10 +173,15 @@ class Client:
         return answer.content
 
 
+def _sent(form: BaseModel) -> bytes:
+    """Write a form. A field that it was not given is left out."""
+    return form.model_dump_json(exclude_unset=True).encode()
+
+
 def _body(form: type[BaseModel], **fields: str | int | None) -> bytes:
     """Build the body of a request. What the API refuses is not sent."""
     try:
-        return form.model_validate(fields).model_dump_json().encode()
+        return _sent(form.model_validate(fields))
     except ValidationError as error:
         first = error.errors(include_input=False, include_url=False)[0]
         reason = f"The field {first['loc'][0]} is not valid: {first['msg']}."

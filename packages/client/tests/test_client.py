@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from agent_xt_client import Client, RefusedError, ServerAwayError
-from agent_xt_common.api import AgentStarted
+from agent_xt_common.api import AgentStarted, NewProject, ProjectChange
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.messaging.events import AgentStarted as Reported
@@ -27,6 +27,7 @@ from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
@@ -78,7 +79,9 @@ class Server:
         )
         runs = Runs(database, live, self._tasks, catalog)
         self._app = httpx.ASGITransport(
-            app=create_app(reader, runs, self._messages, self._verdicts, live)
+            app=create_app(
+                reader, Projects(database), runs, self._messages, self._verdicts, live
+            )
         )
 
     async def publish(self, task: Task) -> None:
@@ -165,6 +168,15 @@ async def client(server: Server) -> AsyncIterator[Client]:
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
+    project = await client.enter_project(
+        NewProject(name="parking", description="Lots.")
+    )
+    assert await client.projects() == [project]
+    change = ProjectChange(instructions="Write English.")
+    project = await client.change_project(project.id, change)
+    assert (project.description, project.instructions) == ("Lots.", "Write English.")
+    assert await client.project(project.id) == project
+
     run = await client.start_run("a task")
     assert (run.task, run.state) == ("a task", RunState.OPENED)
     assert await client.run(run.id) == run
@@ -195,7 +207,11 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
         await client.decide_on_command(agent_id, command, "refuse")
     assert (await client.stop_run(run.id)).state == RunState.STOPPED
 
-    ids = {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
+    ids = {
+        str(project.id): "{project_id}",
+        str(run.id): "{run_id}",
+        str(agent_id): "{agent_id}",
+    }
     asked = set()
     for method, path in server.asked:
         for one, name in ids.items():

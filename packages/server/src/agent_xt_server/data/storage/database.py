@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.agents import AgentTable, StepTable, TaskTable
 from agent_xt_server.data.storage.calls import CallTable
+from agent_xt_server.data.storage.projects import ProjectTable
 from agent_xt_server.data.storage.runs import EventTable, RunTable
 
 
@@ -17,6 +18,7 @@ class Transaction:
     """The tables inside one transaction."""
 
     def __init__(self, connection: AsyncConnection) -> None:
+        self.projects = ProjectTable(connection)
         self.runs = RunTable(connection)
         self.events = EventTable(connection)
         self.agents = AgentTable(connection)

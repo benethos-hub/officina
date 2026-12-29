@@ -30,7 +30,12 @@ CALLS = {
 # The folders inside a layer, and which of their neighbours each may import.
 # The modules beside the folders import none of them.
 FOLDERS: dict[str, dict[str, set[str]]] = {
-    "domain": {"runs": set(), "tree": {"runs"}, "turns": {"runs", "tree"}},
+    "domain": {
+        "projects": set(),
+        "runs": set(),
+        "tree": {"runs"},
+        "turns": {"runs", "tree"},
+    },
     "data": {"storage": set(), "messaging": set()},
 }
 # The modules above the layers.

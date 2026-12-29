@@ -1,0 +1,124 @@
+"""A person enters projects, reads them and changes them."""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from httpx import AsyncClient
+
+URL = "/api/projects"
+OTHER_SITE = {"Origin": "https://other.example"}
+
+
+async def _enter(api: AsyncClient, **fields: Any) -> dict[str, Any]:
+    answer = await api.post(URL, json=fields)
+    assert answer.status_code == 201, answer.text
+    entered: dict[str, Any] = answer.json()
+    return entered
+
+
+async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
+    assert (await api.get(URL)).json() == []
+    fields = {
+        "name": "parking",
+        "description": "Counts cars.",
+        "instructions": "Write English.",
+        "repository": "parking-lot",
+        "start_branch": "team/main",
+        "lasting_branches": True,
+    }
+    entered = await _enter(api, **fields)
+    assert {name: entered[name] for name in fields} == fields
+    assert (await api.get(f"{URL}/{entered['id']}")).json() == entered
+
+
+async def test_a_project_needs_no_more_than_a_name(api: AsyncClient) -> None:
+    entered = await _enter(api, name="reading")
+    assert (entered["repository"], entered["start_branch"]) == (None, None)
+    assert (entered["description"], entered["instructions"]) == ("", "")
+    assert entered["lasting_branches"] is False
+
+
+async def test_the_projects_are_listed_by_name(api: AsyncClient) -> None:
+    for name in ("b", "c", "a"):
+        await _enter(api, name=name)
+    assert [one["name"] for one in (await api.get(URL)).json()] == ["a", "b", "c"]
+
+
+async def test_a_name_is_given_once(api: AsyncClient) -> None:
+    first = await _enter(api, name="parking")
+    answer = await api.post(URL, json={"name": "parking", "description": "Another."})
+    assert answer.status_code == 409
+    assert (await api.get(URL)).json() == [first]
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"name": ""},
+        {"name": "Two words"},
+        {"name": "a", "more": 1},
+        {"name": "a", "instructions": "a" * 4_001},
+        {"name": "a", "start_branch": "--force"},
+        # The name of a repository leads into no other folder.
+        {"name": "a", "repository": ""},
+        {"name": "a", "repository": ".."},
+        {"name": "a", "repository": "../other"},
+        {"name": "a", "repository": "one/two"},
+        {"name": "a", "repository": "one\\two"},
+        {"name": "a", "repository": "/srv/one"},
+        {"name": "a", "repository": "c:one"},
+        {"name": "a", "repository": "one\n"},
+    ],
+    ids=repr,
+)
+async def test_what_does_not_fit_is_refused(
+    fields: dict[str, Any], api: AsyncClient
+) -> None:
+    assert (await api.post(URL, json=fields)).status_code == 422
+    assert (await api.get(URL)).json() == []
+
+
+async def test_a_change_leaves_the_other_fields(api: AsyncClient) -> None:
+    before = await _enter(
+        api, name="parking", description="Counts cars.", start_branch="main"
+    )
+    url = f"{URL}/{before['id']}"
+    for change in (
+        {"instructions": "Write English."},
+        {"description": "Counts bicycles.", "lasting_branches": True},
+        {"start_branch": None},
+        {},
+    ):
+        after = await api.patch(url, json=change)
+        assert after.status_code == 200
+        assert after.json() == before | change
+        before = after.json()
+    assert (await api.get(url)).json() == before
+
+
+async def test_name_and_repository_of_a_project_stay(api: AsyncClient) -> None:
+    before = await _enter(api, name="parking", repository="parking")
+    url = f"{URL}/{before['id']}"
+    for change in ({"name": "other"}, {"repository": "other"}):
+        assert (await api.patch(url, json=change)).status_code == 422
+    assert (await api.get(url)).json() == before
+
+
+async def test_an_unknown_project_is_said_to_be(api: AsyncClient) -> None:
+    url = f"{URL}/{uuid4()}"
+    assert (await api.get(url)).status_code == 404
+    assert (await api.patch(url, json={"description": "a"})).status_code == 404
+    assert (await api.patch(url, json={})).status_code == 404
+
+
+async def test_the_page_of_another_site_changes_no_project(api: AsyncClient) -> None:
+    answer = await api.post(URL, json={"name": "parking"}, headers=OTHER_SITE)
+    assert answer.status_code == 403
+    entered = await _enter(api, name="parking")
+    url = f"{URL}/{entered['id']}"
+    answer = await api.patch(url, json={"description": "a"}, headers=OTHER_SITE)
+    assert answer.status_code == 403
+    assert (await api.get(URL)).json() == [entered]

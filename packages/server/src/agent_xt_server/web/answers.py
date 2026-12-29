@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Literal
 
 from agent_xt_common import api
+from agent_xt_server.domain.projects import projects
 from agent_xt_server.domain.runs import reading
+
+
+def project_sent(project: projects.Project) -> api.Project:
+    return api.Project(**asdict(project))
 
 
 def run_sent(run: reading.Run) -> api.Run:

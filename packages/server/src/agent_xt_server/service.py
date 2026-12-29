@@ -15,6 +15,7 @@ from agent_xt_server.data.messaging.queue import TaskQueue
 from agent_xt_server.data.messaging.stream import create_stream
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog, read_catalog
+from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
@@ -97,9 +98,18 @@ async def _serve(
         messages = Messages(database, live, tasks)
         verdicts = Verdicts(database, live, tasks)
         intake = Intake(client, prefix, Events(database, live, tasks).take)
+        app = create_app(
+            reader,
+            Projects(database),
+            runs,
+            messages,
+            verdicts,
+            live,
+            host=settings.host,
+        )
         web = _WebServer(
             uvicorn.Config(
-                create_app(reader, runs, messages, verdicts, live, host=settings.host),
+                app,
                 host=settings.host,
                 port=settings.port,
                 log_config=None,
