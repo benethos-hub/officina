@@ -13,6 +13,7 @@ from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tree.messages import Messages
+from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.web.actions import add_action_routes
 from agent_xt_server.web.answers import agent_sent, event_sent, run_sent
 from agent_xt_server.web.live import After, add_live_routes
@@ -26,6 +27,7 @@ def create_app(
     reader: Reader,
     runs: Runs,
     messages: Messages,
+    verdicts: Verdicts,
     live: Live,
     *,
     host: str = "127.0.0.1",
@@ -69,7 +71,7 @@ def create_app(
         stored = await reader.events(run_id, after, limit)
         return [event_sent(one) for one in stored]
 
-    add_action_routes(app, reader, runs, messages)
+    add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app
 
@@ -78,5 +80,9 @@ def describe() -> dict[str, Any]:
     """Return the OpenAPI description. It needs no database."""
     reader = cast(Reader, None)
     return create_app(
-        reader, cast(Runs, None), cast(Messages, None), Live(reader)
+        reader,
+        cast(Runs, None),
+        cast(Messages, None),
+        cast(Verdicts, None),
+        Live(reader),
     ).openapi()

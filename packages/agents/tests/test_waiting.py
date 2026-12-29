@@ -26,6 +26,7 @@ from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.events import AgentWaits, Event, ToolReturned
 from agent_xt_common.messaging.tree import (
     Accepted,
+    AskVerdict,
     CallResult,
     CallResults,
     SendMessage,
@@ -59,6 +60,7 @@ class Server:
         self.events: list[Event] = []
         self.spawned: set[tuple[int, str]] = set()
         self.returned: list[ToolReturnPart] = []
+        self.asked: list[AskVerdict] = []
         self.agent_id: UUID = uuid4()
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted:
@@ -67,6 +69,10 @@ class Server:
 
     async def send_message(self, request: SendMessage) -> Accepted:
         raise NotImplementedError
+
+    async def ask_verdict(self, request: AskVerdict) -> Accepted:
+        self.asked.append(request)
+        return Accepted()
 
     def _answer(self, messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
         if len(messages) == 1:

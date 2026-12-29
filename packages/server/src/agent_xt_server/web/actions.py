@@ -1,4 +1,4 @@
-"""What a person can do: start a run, stop it and answer a question."""
+"""What a person can do: start a run, stop it, answer and decide."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from agent_xt_common.api import Answer, NewRun, Run
+from agent_xt_common.api import Answer, NewRun, Run, Verdict
 from agent_xt_common.messaging.tree import Answer as AnswerToAgent
 from agent_xt_server.domain.copies import NoCopyAboveError
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
@@ -16,12 +16,13 @@ from agent_xt_server.domain.tree.messages import (
     Messages,
     UnknownReceiverError,
 )
+from agent_xt_server.domain.tree.verdicts import NoSuchCommandError, Verdicts
 from agent_xt_server.web.answers import run_sent
 from agent_xt_server.web.origin import refuse_other_sites
 
 
 def add_action_routes(
-    app: FastAPI, reader: Reader, runs: Runs, messages: Messages
+    app: FastAPI, reader: Reader, runs: Runs, messages: Messages, verdicts: Verdicts
 ) -> None:
     """Add the requests that change something."""
 
@@ -50,6 +51,10 @@ def add_action_routes(
             raise HTTPException(404, "There is no run with this id.") from None
         return run_sent(await reader.run(run_id))
 
+    _add_routes_to_agents(app, messages, verdicts)
+
+
+def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) -> None:
     @app.post(
         "/api/agents/{agent_id}/answer",
         status_code=204,
@@ -69,4 +74,29 @@ def add_action_routes(
         except MessageRefusedError:
             raise HTTPException(
                 409, "The agent has no question that waits for a person."
+            ) from None
+
+    @app.post(
+        "/api/agents/{agent_id}/verdict",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown agent"},
+            409: {"description": "No such command waits for a person"},
+        },
+    )
+    async def decide_on_command(agent_id: UUID, verdict: Verdict) -> None:
+        """Allow or refuse a command that waits."""
+        try:
+            await verdicts.decide(
+                agent_id,
+                verdict.step,
+                verdict.call_id,
+                allowed=verdict.verdict == "allow",
+            )
+        except UnknownReceiverError:
+            raise HTTPException(404, "There is no agent with this id.") from None
+        except NoSuchCommandError:
+            raise HTTPException(
+                409, "No such command waits for a person any more."
             ) from None

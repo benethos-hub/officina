@@ -21,6 +21,7 @@ from agent_xt_server.domain.runs.reading import Run, StoredEvent, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.messages import Messages
+from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.web.app import create_app
@@ -52,11 +53,12 @@ async def system(
     stored_runs: StoredRuns,
     runs: Runs,
     messages: Messages,
+    verdicts: Verdicts,
     live: Live,
     events: Events,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
-    app = create_app(stored_runs, runs, messages, live)
+    app = create_app(stored_runs, runs, messages, verdicts, live)
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve())

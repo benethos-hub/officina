@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from httpx import ASGITransport, AsyncClient
 from nats.aio.client import Client
 from nats.js.errors import NotFoundError
 
@@ -62,9 +63,11 @@ from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Limits, Tree
+from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
+from agent_xt_server.web.app import create_app
 
 MakeEvent = Callable[..., Event]
 Start = Callable[..., Awaitable[Task]]
@@ -190,6 +193,11 @@ def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree
 @pytest.fixture
 def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
     return Messages(database, live, tasks)
+
+
+@pytest.fixture
+def verdicts(database: Database, live: Live, tasks: Tasks) -> Verdicts:
+    return Verdicts(database, live, tasks)
 
 
 @pytest.fixture
@@ -430,3 +438,17 @@ async def family(
     family = Family(root, turns, tree, messages, events, tasks, published, stored_runs)
     await family.begin(family.root)
     return family
+
+
+@pytest.fixture
+async def api(
+    stored_runs: StoredRuns,
+    runs: Runs,
+    messages: Messages,
+    verdicts: Verdicts,
+    live: Live,
+) -> AsyncIterator[AsyncClient]:
+    app = create_app(stored_runs, runs, messages, verdicts, live)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+        yield client

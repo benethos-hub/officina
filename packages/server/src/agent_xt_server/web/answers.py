@@ -22,6 +22,15 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         input_tokens=agent.input_tokens,
         output_tokens=agent.output_tokens,
         question=agent.question,
+        commands=[
+            api.WaitingCommand(
+                step=one.step,
+                call_id=one.call_id,
+                command=one.command or "",
+                reason=one.reason or "",
+            )
+            for one in agent.commands
+        ],
         created_at=agent.created_at,
     )
 

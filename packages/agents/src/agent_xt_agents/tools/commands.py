@@ -5,7 +5,7 @@ from __future__ import annotations
 from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.shared.containers import Ended
-from agent_xt_agents.tools.surroundings import Context
+from agent_xt_agents.tools.surroundings import Commands, Context
 
 # A longer command could not be shown as a whole to a person or to the judge.
 MAX_COMMAND = 8_000
@@ -16,7 +16,8 @@ async def run_command(context: Context, command: str) -> str:
 
     It runs in a container that sees nothing but the working directory. Every call
     begins a new shell. What it leaves in the files stays. A command is checked
-    before it runs and can be refused. It is ended when it takes too long.
+    before it runs and can be refused. A person can be asked first. It is ended when
+    it takes too long.
 
     Args:
         command: The command as you would type it in the shell.
@@ -36,11 +37,20 @@ async def run_command(context: Context, command: str) -> str:
         )
     if "\x00" in command or not command.isascii() and not _can_be_sent(command):
         raise ToolFailed("The command holds a character that is not valid.")
-    verdict = await commands.check(context.tool_call_id or "", command)
-    if verdict.decision != "allow":
-        # Nobody is asked yet when the judge is unsure.
-        raise ToolFailed(f"The command was refused and did not run. {verdict.reason}")
+    if not context.tool_call_approved:
+        await _pass_check(context, commands, command)
     return in_words(await commands.run(command), commands.within)
+
+
+async def _pass_check(context: Context, commands: Commands, command: str) -> None:
+    """Return when a command may run now. Otherwise raise what ends the call."""
+    call_id = context.tool_call_id or ""
+    verdict = await commands.check(call_id, command)
+    if verdict.decision == "unsure" and commands.asks_person:
+        # The same call comes again in a later turn, once a person allowed it.
+        await context.deps.tree.ask_verdict(call_id, command, verdict.reason)
+    if verdict.decision != "allow":
+        raise ToolFailed(f"The command was refused and did not run. {verdict.reason}")
 
 
 def _can_be_sent(command: str) -> bool:

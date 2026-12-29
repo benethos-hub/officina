@@ -1,0 +1,235 @@
+"""An agent waits for a person when the judge is unsure of a command."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent_xt_agents.agent import build_agent
+from agent_xt_agents.commands.check import Verdict
+from agent_xt_agents.shared.containers import Ended
+from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.reporting import Reporter
+from agent_xt_agents.turns.turn import work_turn
+from agent_xt_agents.turns.workplace import Workplace
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.events import (
+    AgentWaits,
+    CommandChecked,
+    Event,
+    ToolReturned,
+)
+from agent_xt_common.messaging.tree import (
+    Accepted,
+    AskVerdict,
+    CallResult,
+    CallResults,
+    NotAllowed,
+    SendMessage,
+    SpawnAgent,
+)
+from agent_xt_common.messaging.turns import Briefing, Step
+
+ENGINEER = AgentType(
+    name="engineer",
+    description="Changes files.",
+    model="default",
+    tools=("run_command",),
+    spawns=(),
+    working_copy="own",
+    checks="careful",
+    instructions="Work.",
+)
+
+
+class Place(Workplace):
+    """Stands in for the copy, the check and the container of an agent."""
+
+    within = 300.0
+
+    def __init__(self, folder: Path, *, asks_person: bool = True) -> None:
+        super().__init__(folder, Tree(self, uuid4(), 1))
+        self.asks_person = asks_person
+        self.checked: list[str] = []
+        self.ran: list[str] = []
+        self.asked: list[AskVerdict] = []
+        self.answer: Accepted | NotAllowed = Accepted()
+
+    async def open(self) -> Surroundings:
+        return Surroundings(self._directory, self._tree, True, self)
+
+    async def check(self, call_id: str, command: str) -> Verdict:
+        self.checked.append(command)
+        return Verdict("judge", "allow" if command == "ls" else "unsure", "Who knows?")
+
+    async def run(self, command: str) -> Ended:
+        self.ran.append(command)
+        return Ended(0, "words")
+
+    async def ask_verdict(self, request: AskVerdict) -> Accepted | NotAllowed:
+        self.asked.append(request)
+        return self.answer
+
+    async def spawn_agent(self, request: SpawnAgent) -> Accepted:
+        raise NotImplementedError
+
+    async def send_message(self, request: SendMessage) -> Accepted:
+        raise NotImplementedError
+
+
+class Turns:
+    """The turns of one agent that runs some commands in its first answer."""
+
+    def __init__(self, place: Place, *commands: str) -> None:
+        self._place = place
+        self._commands = commands
+        self.steps: list[Step] = []
+        self.said: dict[str, Any] = {}
+        self._last_seq = 0
+
+    def _answer(self, messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+        if len(messages) == 1:
+            return ModelResponse(
+                [
+                    ToolCallPart("run_command", {"command": one}, tool_call_id=one)
+                    for one in self._commands
+                ]
+            )
+        for message in messages:
+            for part in message.parts:
+                if isinstance(part, ToolReturnPart):
+                    self.said[part.tool_call_id] = part.content
+        return ModelResponse([TextPart("done")])
+
+    async def turn(self, number: int = 1, **outcomes: Any) -> list[Event]:
+        """Work through a turn that begins with verdicts and return its events."""
+        events: list[Event] = []
+
+        async def store(step: Step) -> None:
+            self.steps.append(step)
+
+        async def report(event: Event) -> None:
+            events.append(event)
+
+        results = [
+            CallResult(call_id=one, outcome=outcome, agent_id=None, text="")
+            for one, outcome in outcomes.items()
+        ]
+        briefing = Briefing.model_construct(
+            turn=number,
+            went_on="results" if results else None,
+            type=ENGINEER,
+            task="Work.",
+            max_requests=50,
+            spawns=(),
+            workflows=(),
+            workflow=None,
+            results=CallResults(step=2, results=tuple(results)) if results else None,
+        )
+        await work_turn(
+            lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
+            briefing,
+            Conversation(list(self.steps), store),
+            self._place,
+            Reporter(uuid4(), uuid4(), number, self._last_seq, report),
+        )
+        self._last_seq += len(events)
+        return events
+
+
+async def test_an_agent_waits_when_the_judge_is_unsure(tmp_path: Path) -> None:
+    place = Place(tmp_path)
+    turns = Turns(place, "make", "ls")
+    *_, last = await turns.turn()
+    assert isinstance(last, AgentWaits)
+    assert [(one.call_id, one.waits_for) for one in last.data.calls] == [
+        ("make", "verdict")
+    ]
+    assert [(one.step, one.command, one.reason) for one in place.asked] == [
+        (2, "make", "Who knows?")
+    ]
+    assert place.ran == ["ls"]
+
+
+async def test_a_command_that_a_person_allows_runs_without_another_check(
+    tmp_path: Path,
+) -> None:
+    place = Place(tmp_path)
+    turns = Turns(place, "make", "ls")
+    await turns.turn()
+    events = await turns.turn(2, make="allowed")
+    assert [event.kind for event in events] == [
+        "agent_went_on",
+        "command_checked",
+        "tool_returned",
+        "model_requested",
+        "model_responded",
+        "agent_finished",
+    ]
+    checked, returned = events[1], events[2]
+    assert isinstance(checked, CommandChecked)
+    assert (checked.data.stage, checked.data.verdict) == ("person", "allow")
+    assert isinstance(returned, ToolReturned)
+    assert returned.data.succeeded
+    assert place.checked == ["make", "ls"]
+    assert place.ran == ["ls", "make"]
+    assert turns.said["make"] == "The command ended with exit code 0.\nwords"
+
+
+async def test_a_command_that_a_person_refuses_does_not_run(tmp_path: Path) -> None:
+    place = Place(tmp_path)
+    turns = Turns(place, "make", "ls")
+    await turns.turn()
+    events = await turns.turn(2, make="refused")
+    checked, returned = events[1], events[2]
+    assert isinstance(checked, CommandChecked)
+    assert (checked.data.stage, checked.data.verdict) == ("person", "refuse")
+    assert isinstance(returned, ToolReturned)
+    assert not returned.data.succeeded
+    assert place.ran == ["ls"]
+    assert "A person refused the command." in turns.said["make"]
+
+
+async def test_a_person_decides_on_each_command_by_itself(tmp_path: Path) -> None:
+    place = Place(tmp_path)
+    turns = Turns(place, "one", "two")
+    await turns.turn()
+    assert [one.command for one in place.asked] == ["one", "two"]
+    await turns.turn(2, one="refused", two="allowed")
+    assert place.ran == ["two"]
+
+
+async def test_a_command_waits_again_when_its_verdict_was_lost(tmp_path: Path) -> None:
+    place = Place(tmp_path)
+    turns = Turns(place, "make")
+    await turns.turn()
+    *_, last = await turns.turn(2)
+    assert isinstance(last, AgentWaits)
+    assert place.ran == []
+
+
+@pytest.mark.parametrize("asks_person", [True, False])
+async def test_a_command_is_refused_when_nobody_can_be_asked(
+    asks_person: bool, tmp_path: Path
+) -> None:
+    place = Place(tmp_path, asks_person=asks_person)
+    place.answer = NotAllowed(reason="Not here.")
+    turns = Turns(place, "make")
+    events = await turns.turn()
+    assert events[-1].kind == "agent_finished"
+    assert len(place.asked) == asks_person
+    assert place.ran == []
+    assert ("Not here." if asks_person else "did not run") in turns.said["make"]

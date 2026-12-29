@@ -3,32 +3,22 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 
 from agent_xt_common.messaging.events import Event
 from agent_xt_common.messaging.tree import Question, SendMessage
-from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.web.app import create_app, describe
+from agent_xt_server.web.app import describe
 
 DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
-
-
-@pytest.fixture
-async def api(
-    stored_runs: StoredRuns, runs: Runs, messages: Messages, live: Live
-) -> AsyncIterator[AsyncClient]:
-    transport = ASGITransport(app=create_app(stored_runs, runs, messages, live))
-    async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
-        yield client
 
 
 async def test_the_runs_are_listed_newest_first(api: AsyncClient, runs: Runs) -> None:

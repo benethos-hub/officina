@@ -110,6 +110,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/{agent_id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide On Command
+         * @description Allow or refuse a command that waits.
+         */
+        post: operations["decide_on_command_api_agents__agent_id__verdict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -138,6 +158,8 @@ export interface components {
             output_tokens: number;
             /** Question */
             question: string | null;
+            /** Commands */
+            commands: components["schemas"]["WaitingCommand"][];
             /**
              * Created At
              * Format: date-time
@@ -783,6 +805,21 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * Verdict
+         * @description What a person says about a command that waits.
+         */
+        Verdict: {
+            /** Step */
+            step: number;
+            /** Call Id */
+            call_id: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "allow" | "refuse";
+        };
+        /**
          * WaitingCall
          * @description A call of a tool whose result comes from outside the turn.
          */
@@ -796,6 +833,20 @@ export interface components {
              * @enum {string}
              */
             waits_for: "result" | "verdict";
+        };
+        /**
+         * WaitingCommand
+         * @description A command that runs only when a person allows it.
+         */
+        WaitingCommand: {
+            /** Step */
+            step: number;
+            /** Call Id */
+            call_id: string;
+            /** Command */
+            command: string;
+            /** Reason */
+            reason: string;
         };
     };
     responses: never;
@@ -1044,6 +1095,53 @@ export interface operations {
                 content?: never;
             };
             /** @description No question waits for a person */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_on_command_api_agents__agent_id__verdict_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Verdict"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown agent */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such command waits for a person */
             409: {
                 headers: {
                     [name: string]: unknown;

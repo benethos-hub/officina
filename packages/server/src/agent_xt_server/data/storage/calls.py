@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_server.data.storage.tables import calls
+from agent_xt_server.data.storage.tables import agents, calls
 from agent_xt_server.shared.records import StoredCall
 
 
@@ -27,6 +27,8 @@ class CallTable:
                 child_id=call.child_id,
                 outcome=call.outcome,
                 result=call.result,
+                command=call.command,
+                reason=call.reason,
             )
         )
 
@@ -69,11 +71,26 @@ class CallTable:
             select(calls).where(
                 calls.c.agent_id == agent_id,
                 calls.c.child_id.is_(None),
+                calls.c.command.is_(None),
                 calls.c.outcome.is_(None),
             )
         )
         row = rows.one_or_none()
         return None if row is None else _call(row)
+
+    async def commands_of(self, run_id: UUID) -> list[StoredCall]:
+        """Return the commands of a run without a verdict, in a fixed order."""
+        rows = await self._connection.execute(
+            select(calls)
+            .join(agents, agents.c.id == calls.c.agent_id)
+            .where(
+                agents.c.run_id == run_id,
+                calls.c.command.is_not(None),
+                calls.c.outcome.is_(None),
+            )
+            .order_by(calls.c.step, calls.c.call_id)
+        )
+        return [_call(row) for row in rows]
 
     async def set_result(self, call: StoredCall, outcome: str, result: str) -> None:
         await self._connection.execute(
@@ -95,4 +112,6 @@ def _call(row: Row[*tuple[Any, ...]]) -> StoredCall:
         child_id=row.child_id,
         outcome=row.outcome,
         result=row.result,
+        command=row.command,
+        reason=row.reason,
     )

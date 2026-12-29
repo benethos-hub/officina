@@ -25,6 +25,7 @@ from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
+    AskVerdict,
     NotAllowed,
     SendMessage,
     SpawnAgent,
@@ -98,6 +99,10 @@ class Requests:
     async def send_message(self, request: SendMessage) -> Accepted | NotAllowed:
         """Send a message to another agent, or raise ``TurnOverError``."""
         return await self._call(subjects.send_message(self._prefix), request)
+
+    async def ask_verdict(self, request: AskVerdict) -> Accepted | NotAllowed:
+        """Let a person decide on a command, or raise ``TurnOverError``."""
+        return await self._call(subjects.ask_verdict(self._prefix), request)
 
     async def _call(self, subject: str, request: TreeCall) -> Accepted | NotAllowed:
         answer = _accepted(await self._ask(subject, request, TREE_ANSWER))

@@ -17,6 +17,7 @@ function agent(id: string, parent: string | null, changes: Partial<Agent> = {}):
     input_tokens: 12,
     output_tokens: 34,
     question: null,
+    commands: [],
     created_at: "2026-01-02T03:04:05Z",
     ...changes,
   };

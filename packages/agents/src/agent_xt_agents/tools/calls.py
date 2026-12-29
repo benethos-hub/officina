@@ -6,17 +6,18 @@ from typing import Any, Protocol
 from uuid import UUID
 
 from pydantic import ValidationError
-from pydantic_ai.exceptions import CallDeferred, ToolFailed
+from pydantic_ai.exceptions import ApprovalRequired, CallDeferred, ToolFailed
 
 from agent_xt_common.messaging.tree import (
     Accepted,
+    AskVerdict,
     CallResult,
     NotAllowed,
     SendMessage,
     SpawnAgent,
     TreeCall,
 )
-from agent_xt_common.texts import cut_name
+from agent_xt_common.texts import cut_name, cut_text
 
 
 class TreeServer(Protocol):
@@ -25,6 +26,8 @@ class TreeServer(Protocol):
     async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed: ...
 
     async def send_message(self, request: SendMessage) -> Accepted | NotAllowed: ...
+
+    async def ask_verdict(self, request: AskVerdict) -> Accepted | NotAllowed: ...
 
 
 class Tree:
@@ -40,7 +43,7 @@ class Tree:
         self._agent_id = agent_id
         self._turn = turn
 
-    # Neither of these returns. The result comes in a later turn.
+    # None of these returns. The result comes in a later turn.
 
     async def spawn(
         self, call_id: str, kind: str, task: str, workflow: str | None
@@ -53,6 +56,15 @@ class Tree:
         """Send a message of any kind to the level above or below."""
         request = self._request(SendMessage, call_id, {"message": message})
         return _wait(await self._server.send_message(request))
+
+    async def ask_verdict(self, call_id: str, command: str, reason: str) -> str:
+        """Let a person decide on a command of the shell."""
+        fields = {"command": command, "reason": cut_text(reason).text}
+        request = self._request(AskVerdict, call_id, fields)
+        answer = await self._server.ask_verdict(request)
+        if isinstance(answer, NotAllowed):
+            raise ToolFailed(answer.reason)
+        raise ApprovalRequired
 
     def _request[Request: TreeCall](
         self, form: type[Request], call_id: str, fields: dict[str, Any]
@@ -92,6 +104,10 @@ def in_words(result: CallResult) -> str:
             )
         case "answered":
             return f"The answer to your question:\n{result.text}"
+        case "allowed":
+            return "A person allowed the command."
+        case "refused":
+            return "A person refused the command. It did not run."
 
 
 def given_id(given: str) -> str:

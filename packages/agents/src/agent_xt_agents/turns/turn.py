@@ -7,9 +7,14 @@ another worker can go on after the last stored step.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
-from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults
+from pydantic_ai import (
+    Agent,
+    DeferredToolRequests,
+    DeferredToolResults,
+    ToolApproved,
+    ToolDenied,
+)
 from pydantic_ai.messages import ModelRequest, ToolCallEvent, ToolResultEvent
 from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
@@ -22,6 +27,7 @@ from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import (
     Reporter,
     called,
+    decided,
     responded,
     returned,
     returned_later,
@@ -39,6 +45,7 @@ from agent_xt_common.messaging.events import (
     AgentWentOn,
     AgentWentOnData,
     BranchStored,
+    CommandChecked,
     ModelRequested,
     ModelRequestedData,
     ModelResponded,
@@ -83,7 +90,7 @@ async def work_turn(
         await reporter.add(AgentFailed, failed)
         return
     if isinstance(output, DeferredToolRequests):
-        await reporter.add(AgentWaits, waits(output.calls))
+        await reporter.add(AgentWaits, waits(output))
         return
     # The agent above finds the branch when it gets the result. The copy goes
     # last, so a worker that is lost on the way leaves something to go on with.
@@ -123,8 +130,9 @@ async def _run(
     before = list(conversation.messages)
     surroundings.tree.step = conversation.last_response
     results = await _results_for(conversation, briefing.results, reporter)
-    # These calls and their results are reported already.
-    known = set(results.calls) if results is not None else set()
+    given, decided_on = set[str](), set[str]()
+    if results is not None:
+        given, decided_on = set(results.calls), set(results.approvals)
     async with agent.iter(
         None if before else briefing.task,
         message_history=before or None,
@@ -147,7 +155,7 @@ async def _run(
                 async with node.stream(run.ctx) as steps:
                     async for step in steps:
                         # A tool starts when the next step is asked for.
-                        await _report_tool(step, known, reporter)
+                        await _report_tool(step, given, decided_on, reporter)
                 node = await run.next(node)
             else:
                 node = await run.next(node)
@@ -158,10 +166,18 @@ async def _run(
     return node.data.output
 
 
-async def _report_tool(step: object, known: set[str], reporter: Reporter) -> None:
-    if isinstance(step, ToolCallEvent) and step.part.tool_call_id not in known:
-        await reporter.add(ToolCalled, called(step.part))
-    elif isinstance(step, ToolResultEvent) and step.part.tool_call_id not in known:
+async def _report_tool(
+    step: object, given: set[str], decided_on: set[str], reporter: Reporter
+) -> None:
+    """Report a call or its result, unless an earlier turn did so.
+
+    Of a call with a given result both are reported. Of a call on which a person
+    decided only the call is.
+    """
+    if isinstance(step, ToolCallEvent):
+        if step.part.tool_call_id not in given | decided_on:
+            await reporter.add(ToolCalled, called(step.part))
+    elif isinstance(step, ToolResultEvent) and step.part.tool_call_id not in given:
         await reporter.add(ToolReturned, returned(step.part))
 
 
@@ -180,9 +196,16 @@ async def _results_for(
     by_id = {result.call_id: result for result in given.results}
     if any(given_id(call.tool_call_id) not in by_id for call in open_calls):
         return None
-    texts: dict[str, Any] = {}
+    results = DeferredToolResults()
     for call in open_calls:
         result = by_id[given_id(call.tool_call_id)]
-        texts[call.tool_call_id] = in_words(result)
-        await reporter.add(ToolReturned, returned_later(call, result))
-    return DeferredToolResults(calls=texts)
+        if result.outcome in {"allowed", "refused"}:
+            allowed = result.outcome == "allowed"
+            results.approvals[call.tool_call_id] = (
+                ToolApproved() if allowed else ToolDenied(in_words(result))
+            )
+            await reporter.add(CommandChecked, decided(call, allowed=allowed))
+        else:
+            results.calls[call.tool_call_id] = in_words(result)
+            await reporter.add(ToolReturned, returned_later(call, result))
+    return results

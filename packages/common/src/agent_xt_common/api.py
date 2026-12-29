@@ -13,6 +13,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 
 from agent_xt_common.messaging import events
+from agent_xt_common.messaging.events import Number
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_common.texts import BoundedText, GivenId
 
@@ -54,6 +55,27 @@ class Answer(BaseModel):
     answer: GivenText
 
 
+class Verdict(BaseModel):
+    """What a person says about a command that waits."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    step: Number
+    call_id: GivenId
+    verdict: Literal["allow", "refuse"]
+
+
+class WaitingCommand(BaseModel):
+    """A command that runs only when a person allows it."""
+
+    # These two name the call. A verdict gives them back.
+    step: int
+    call_id: str
+    command: str
+    # Why the judge was unsure.
+    reason: str
+
+
 class Agent(BaseModel):
     id: UUID
     # The agent that spawned it. The root of a run has none.
@@ -70,6 +92,8 @@ class Agent(BaseModel):
     # What it asks the level above, until the answer is there. The question of
     # a root waits for a person.
     question: str | None
+    # They wait for the verdict of a person.
+    commands: list[WaitingCommand]
     created_at: datetime
 
 

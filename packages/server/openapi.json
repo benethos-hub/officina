@@ -316,6 +316,56 @@
           }
         }
       }
+    },
+    "/api/agents/{agent_id}/verdict": {
+      "post": {
+        "summary": "Decide On Command",
+        "description": "Allow or refuse a command that waits.",
+        "operationId": "decide_on_command_api_agents__agent_id__verdict_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Verdict"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown agent"
+          },
+          "409": {
+            "description": "No such command waits for a person"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -377,6 +427,13 @@
             ],
             "title": "Question"
           },
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingCommand"
+            },
+            "type": "array",
+            "title": "Commands"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -395,6 +452,7 @@
           "input_tokens",
           "output_tokens",
           "question",
+          "commands",
           "created_at"
         ],
         "title": "Agent"
@@ -1719,6 +1777,39 @@
         ],
         "title": "ValidationError"
       },
+      "Verdict": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Step"
+          },
+          "call_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Call Id"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "refuse"
+            ],
+            "title": "Verdict"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "step",
+          "call_id",
+          "verdict"
+        ],
+        "title": "Verdict",
+        "description": "What a person says about a command that waits."
+      },
       "WaitingCall": {
         "properties": {
           "call_id": {
@@ -1750,6 +1841,35 @@
         ],
         "title": "WaitingCall",
         "description": "A call of a tool whose result comes from outside the turn."
+      },
+      "WaitingCommand": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "title": "Step"
+          },
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "call_id",
+          "command",
+          "reason"
+        ],
+        "title": "WaitingCommand",
+        "description": "A command that runs only when a person allows it."
       }
     }
   }

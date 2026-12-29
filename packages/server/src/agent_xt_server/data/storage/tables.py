@@ -130,6 +130,9 @@ calls = Table(
     # Both are missing until the result is there.
     Column("outcome", Text),
     Column("result", Text),
+    # A command that waits for a person, and what the judge said about it.
+    Column("command", Text),
+    Column("reason", Text),
     # At most one call waits for an agent.
     Index(
         "calls_waiting_for_child",

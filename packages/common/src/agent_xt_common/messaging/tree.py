@@ -65,6 +65,17 @@ class SendMessage(TreeCall):
     message: AgentMessage
 
 
+class AskVerdict(TreeCall):
+    """An agent asks whether a command may run that the judge is unsure of.
+
+    A person decides. The agent waits for the verdict.
+    """
+
+    command: Annotated[BoundedText, Field(min_length=1)]
+    # What the judge said.
+    reason: BoundedText
+
+
 class Accepted(Message):
     """The call is stored. Its result comes later."""
 
@@ -84,8 +95,9 @@ TreeAnswer = Annotated[
 TREE_ANSWER: TypeAdapter[TreeAnswer] = TypeAdapter(TreeAnswer)
 
 # What ended the wait of a call. A child finished, failed or asks a question,
-# or a question of the agent itself was answered.
-CallOutcome = Literal["finished", "failed", "asks", "answered"]
+# or a question of the agent itself was answered. A person allowed or refused a
+# command.
+CallOutcome = Literal["finished", "failed", "asks", "answered", "allowed", "refused"]
 
 
 class CallResult(Message):

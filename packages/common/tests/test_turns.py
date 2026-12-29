@@ -25,6 +25,7 @@ from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
     Answer,
+    AskVerdict,
     CallResult,
     CallResults,
     NotAllowed,
@@ -133,6 +134,7 @@ REFUSED = Refused(reason="Not at the moment.")
         SPAWN,
         SendMessage(**CALL, message=Question(text="Why?", tried="All.")),
         SendMessage(**CALL, message=Answer(to=uuid4(), text="So.")),
+        AskVerdict(**CALL, command="make", reason="Who knows?"),
     ],
     ids=lambda message: type(message).__name__,
 )

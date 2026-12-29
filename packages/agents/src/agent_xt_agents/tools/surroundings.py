@@ -18,6 +18,8 @@ class Commands(Protocol):
 
     # How long a command may take, in seconds.
     within: float
+    # Whether a person decides when the judge is unsure.
+    asks_person: bool
 
     async def check(self, call_id: str, command: str) -> Verdict:
         """Return the verdict on a command. It is reported already."""

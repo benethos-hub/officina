@@ -13,6 +13,7 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
+from pydantic_ai import DeferredToolRequests
 from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
 
 from agent_xt_agents.commands.check import Verdict
@@ -117,13 +118,25 @@ def checked(call_id: str, verdict: Verdict) -> CommandCheckedData:
     )
 
 
-def waits(calls: list[ToolCallPart]) -> AgentWaitsData:
+def decided(call: ToolCallPart, *, allowed: bool) -> CommandCheckedData:
+    """Describe the verdict of a person."""
+    return CommandCheckedData(
+        call_id=given_id(call.tool_call_id),
+        stage="person",
+        verdict="allow" if allowed else "refuse",
+        reason=cut_text(""),
+        input_tokens=0,
+        output_tokens=0,
+    )
+
+
+def waits(requests: DeferredToolRequests) -> AgentWaitsData:
     waiting = [
         WaitingCall(
             call_id=given_id(one.tool_call_id),
             tool=cut_name(one.tool_name),
-            waits_for="result",
+            waits_for="verdict" if one in requests.approvals else "result",
         )
-        for one in calls[:MAX_NAMES]
+        for one in [*requests.approvals, *requests.calls][:MAX_NAMES]
     ]
     return AgentWaitsData(calls=tuple(waiting))

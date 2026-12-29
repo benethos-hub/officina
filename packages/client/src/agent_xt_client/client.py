@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 from types import TracebackType
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 
 import httpx
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from agent_xt_common.api import Agent, Answer, Event, NewRun, Run, StoredEvent
+from agent_xt_common.api import (
+    Agent,
+    Answer,
+    Event,
+    NewRun,
+    Run,
+    StoredEvent,
+    Verdict,
+    WaitingCommand,
+)
 
 _RUNS = TypeAdapter(list[Run])
 _AGENTS = TypeAdapter(list[Agent])
@@ -105,6 +114,21 @@ class Client:
         body = _body(Answer, answer=answer)
         await self._ask("POST", f"/api/agents/{agent_id}/answer", body)
 
+    async def decide_on_command(
+        self,
+        agent_id: UUID,
+        command: WaitingCommand,
+        verdict: Literal["allow", "refuse"],
+    ) -> None:
+        """Allow or refuse a command that waits for a person.
+
+        ``command`` is one of ``commands`` of the agent.
+        """
+        body = _body(
+            Verdict, step=command.step, call_id=command.call_id, verdict=verdict
+        )
+        await self._ask("POST", f"/api/agents/{agent_id}/verdict", body)
+
     async def _ask(
         self, method: str, path: str, body: bytes | None = None, **query: int
     ) -> bytes:
@@ -125,7 +149,7 @@ class Client:
         return answer.content
 
 
-def _body(form: type[NewRun] | type[Answer], **fields: str | None) -> bytes:
+def _body(form: type[BaseModel], **fields: str | int | None) -> bytes:
     """Build the body of a request. What the API refuses is not sent."""
     try:
         return form.model_validate(fields).model_dump_json().encode()

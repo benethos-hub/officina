@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from agent_xt_common.messages import ContractError, Refused, from_bytes, to_bytes
 from agent_xt_common.messaging import subjects
-from agent_xt_common.messaging.tree import SendMessage, SpawnAgent
+from agent_xt_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
 from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
@@ -21,6 +21,7 @@ from agent_xt_common.messaging.turns import (
 )
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
+from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.turns import Turns
 
@@ -37,6 +38,7 @@ async def answer_requests(
     closing: Closing,
     tree: Tree,
     messages: Messages,
+    verdicts: Verdicts,
 ) -> None:
     """Answer each request of a worker until the connection closes."""
     await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
@@ -50,6 +52,7 @@ async def answer_requests(
     await _answer_each(
         client, subjects.send_message(prefix), SendMessage, messages.send
     )
+    await _answer_each(client, subjects.ask_verdict(prefix), AskVerdict, verdicts.ask)
     # The subscriptions are known to NATS after the second round trip. The
     # client can send the first one before them.
     await client.flush()

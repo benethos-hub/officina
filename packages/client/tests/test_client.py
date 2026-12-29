@@ -12,9 +12,15 @@ import pytest
 from agent_xt_client import Client, RefusedError, ServerAwayError
 from agent_xt_common.api import AgentStarted
 from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.messaging.events import AgentStarted as Reported
-from agent_xt_common.messaging.events import AgentStartedData
-from agent_xt_common.messaging.tree import Question, SendMessage
+from agent_xt_common.messaging.events import (
+    AgentStartedData,
+    AgentWaits,
+    AgentWaitsData,
+    WaitingCall,
+)
+from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_common.texts import cut_text
@@ -26,6 +32,7 @@ from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.messages import Messages
+from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.web.app import create_app, describe
@@ -45,21 +52,33 @@ class Server:
                 name=name,
                 description="Reads.",
                 model="default",
-                tools=(),
+                tools=("run_command",),
                 spawns=(),
+                working_copy="own",
+                checks="careful",
                 instructions="Read.",
             )
             for name in ("dispatcher", "reader")
         ]
-        catalog = Catalog(types)
+        check = Check(
+            name="careful",
+            description="Asks a person.",
+            allow=(),
+            refuse=(),
+            judge="default",
+            person=True,
+            instructions="Judge.",
+        )
+        catalog = Catalog(types, checks=[check])
         self._messages = Messages(database, live, self._tasks)
+        self._verdicts = Verdicts(database, live, self._tasks)
         self._events = Events(database, live, self._tasks)
         self._turns = Turns(
             database, live, self._tasks, catalog, confirm_within=30, max_requests=5
         )
         runs = Runs(database, live, self._tasks, catalog)
         self._app = httpx.ASGITransport(
-            app=create_app(reader, runs, self._messages, live)
+            app=create_app(reader, runs, self._messages, self._verdicts, live)
         )
 
     async def publish(self, task: Task) -> None:
@@ -92,6 +111,30 @@ class Server:
         await self._messages.send(
             SendMessage(
                 agent_id=task.agent_id, turn=1, step=2, call_id="a", message=question
+            )
+        )
+        await self._verdicts.ask(
+            AskVerdict(
+                agent_id=task.agent_id,
+                turn=1,
+                step=2,
+                call_id="b",
+                command="make",
+                reason="Who knows?",
+            )
+        )
+        waiting = tuple(
+            WaitingCall(call_id=one, tool="a_tool", waits_for="result") for one in "ab"
+        )
+        await self._events.take(
+            AgentWaits(
+                id=uuid4(),
+                run_id=run_id,
+                agent_id=task.agent_id,
+                turn=1,
+                seq=2,
+                time=datetime.now(UTC),
+                data=AgentWaitsData(calls=waiting),
             )
         )
         return task.agent_id
@@ -132,17 +175,24 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (agent.id, agent.type, agent.state) == (
         agent_id,
         "dispatcher",
-        AgentState.WORKING,
+        AgentState.WAITING,
     )
     assert agent.question == "Which one?\n\nTried so far:\nAll."
-    (event,) = await client.events(run.id)
+    (command,) = agent.commands
+    assert (command.command, command.reason) == ("make", "Who knows?")
+    event, _ = await client.events(run.id)
     assert isinstance(event, AgentStarted)
     assert event.data.task.text == "a task"
-    assert await client.events(run.id, after=event.position) == []
+    assert len(await client.events(run.id, after=event.position)) == 1
 
     await client.answer_agent(agent_id, "The first.")
     (agent,) = await client.agents(run.id)
     assert agent.question is None
+    await client.decide_on_command(agent_id, command, "allow")
+    (agent,) = await client.agents(run.id)
+    assert (agent.commands, agent.state) == ([], AgentState.READY)
+    with pytest.raises(RefusedError, match="No such command"):
+        await client.decide_on_command(agent_id, command, "refuse")
     assert (await client.stop_run(run.id)).state == RunState.STOPPED
 
     ids = {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}

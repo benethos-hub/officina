@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Protocol
 from uuid import UUID
 
@@ -65,7 +66,15 @@ class StoredRuns:
 
     async def agents(self, run_id: UUID) -> list[Agent]:
         async with self._database.transaction() as data:
-            return await data.agents.of_run(run_id)
+            agents = await data.agents.of_run(run_id)
+            waiting = await data.calls.commands_of(run_id)
+        return [
+            # One that was stopped waits for nobody any more.
+            replace(one, commands=tuple(c for c in waiting if c.agent_id == one.id))
+            if one.state == AgentState.WAITING
+            else one
+            for one in agents
+        ]
 
     async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         async with self._database.transaction() as data:

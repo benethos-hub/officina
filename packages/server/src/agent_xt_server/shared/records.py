@@ -59,6 +59,8 @@ class Agent(NewAgent):
     question: str | None
     # The branch with the work that it did in a copy of its own.
     branch: str | None
+    # The commands that wait for a person. They are filled in for a reader.
+    commands: tuple[StoredCall, ...] = ()
 
 
 TaskKind = Literal["turn", "close_copy"]
@@ -90,6 +92,9 @@ class StoredCall:
     # Both are missing until the result is there.
     outcome: str | None
     result: str | None
+    # A command that waits for a person, and what the judge said about it.
+    command: str | None = None
+    reason: str | None = None
 
 
 @dataclass(frozen=True)

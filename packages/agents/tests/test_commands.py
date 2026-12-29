@@ -33,6 +33,7 @@ class Commands:
     """Stands in for the check and the container."""
 
     within = 300.0
+    asks_person = False
 
     def __init__(self, decision: Any = "allow") -> None:
         self._decision = decision

@@ -30,7 +30,10 @@ class CommandsOfAgent:
         network: bool,
         check: CommandCheck,
         reporter: Reporter,
+        *,
+        asks_person: bool,
     ) -> None:
+        self.asks_person = asks_person
         self._copies = copies
         self._copy = copy
         self._network = network
@@ -63,4 +66,11 @@ def commands_for(
     if briefing.check is None or copy is None or not copies.take_commands:
         return None
     check = CommandCheck(briefing.check, briefing.type, briefing.task, model_for)
-    return CommandsOfAgent(copies, copy, briefing.type.network, check, reporter)
+    return CommandsOfAgent(
+        copies,
+        copy,
+        briefing.type.network,
+        check,
+        reporter,
+        asks_person=briefing.check.person,
+    )

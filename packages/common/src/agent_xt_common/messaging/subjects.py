@@ -93,6 +93,11 @@ def send_message(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.agents.message"
 
 
+def ask_verdict(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request for a verdict on a command."""
+    return f"{_token(prefix)}.server.verdicts.ask"
+
+
 def run_and_agent(subject: str, prefix: str = DEFAULT_PREFIX) -> tuple[UUID, UUID]:
     """Return the run and the agent that a subject of events names."""
     match subject.split("."):

@@ -72,7 +72,7 @@ async def _give_parent(
 
 
 async def give_result(
-    data: Transaction, call: StoredCall, outcome: CallOutcome, text: str
+    data: Transaction, call: StoredCall, outcome: CallOutcome, text: str = ""
 ) -> bool:
     """Store the result of a call. Return whether its agent goes on now."""
     await data.calls.set_result(call, outcome, shortened(text, MAX_TEXT))

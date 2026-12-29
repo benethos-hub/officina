@@ -57,8 +57,10 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   image. Its log says at the start whether it runs commands.
 - A worker that runs none refuses each command and says so to the model.
 - A command passes the check of the agent type first. The
-  [README of the folder config](../../config/README.md) describes checks. A command
-  of which the judge is unsure is refused for now.
+  [README of the folder config](../../config/README.md) describes checks. When the
+  judge is unsure and the check asks a person, the turn ends and the agent waits. A
+  person allows or refuses the command through the API of the server. Otherwise
+  such a command is refused.
 - A working copy has one container. It sees the copy as its only folder and has no
   network. Its file system is read-only apart from the copy and `/tmp`. It gets no
   variable and no file of the worker.
