@@ -1,0 +1,73 @@
+// Something that the server gives, loaded again each time it changed.
+
+import { useEffect, useEffectEvent, useState } from "react";
+
+import type { Change } from "../api/types";
+import { useChanges } from "./changes";
+
+const WAIT_AFTER_FAILURE = 3_000;
+
+export interface Loaded<Data> {
+  /** What was loaded last, or null before the first time. */
+  data: Data | null;
+  /** The server knows no such thing. */
+  unknown: boolean;
+}
+
+/**
+ * Load a path of the API and keep it current.
+ *
+ * `concerns` says which changes make it out of date. A component stays with one
+ * path. After a lost connection everything is loaded again, since a change can
+ * have been missed.
+ */
+export function useLoaded<Data>(
+  path: string,
+  concerns: (change: Change) => boolean,
+): Loaded<Data> {
+  const { connected, listen } = useChanges();
+  const [data, setData] = useState<Data | null>(null);
+  const [unknown, setUnknown] = useState(false);
+  const isConcerned = useEffectEvent(concerns);
+
+  useEffect(() => {
+    if (!connected) return;
+    const ended = new AbortController();
+    const loading = { now: false, again: false };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function load() {
+      // A change during a load can be missing in what comes back.
+      loading.again = loading.now;
+      if (loading.now) return;
+      loading.now = true;
+      try {
+        const answer = await fetch(path, { signal: ended.signal });
+        if (answer.status === 404) setUnknown(true);
+        else if (!answer.ok) throw new Error("The server did not give it.");
+        else setData((await answer.json()) as Data);
+      } catch {
+        if (!ended.signal.aborted) timer = setTimeout(reload, WAIT_AFTER_FAILURE);
+      }
+      loading.now = false;
+      if (loading.again && !ended.signal.aborted) reload();
+    }
+
+    function reload() {
+      clearTimeout(timer);
+      void load();
+    }
+
+    const end = listen((change) => {
+      if (isConcerned(change)) reload();
+    });
+    reload();
+    return () => {
+      end();
+      clearTimeout(timer);
+      ended.abort();
+    };
+  }, [connected, listen, path]);
+
+  return { data, unknown };
+}

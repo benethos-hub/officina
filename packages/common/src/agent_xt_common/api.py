@@ -122,6 +122,10 @@ class Run(BaseModel):
     # The thread that it belongs to and its place there, counted from 1.
     thread_id: UUID | None
     place: int | None
+    # The title of the thread, and its project with the name.
+    thread: str | None
+    project_id: UUID | None
+    project: str | None
     # The branch and the commit at which it started in the repository of its project.
     start_branch: str | None
     start_commit: str | None
@@ -226,6 +230,21 @@ class AgentChanged(BaseModel):
 
     kind: Literal["agent_changed"] = "agent_changed"
     agent: Agent
+
+
+class Change(BaseModel):
+    """Something is new or changed that a list shows.
+
+    Only the live connection sends this. It names what changed. The rest is read
+    with a request.
+    """
+
+    what: Literal["run", "thread", "project", "waiting"]
+    # A run names its thread and its project, and a thread its project. The list of
+    # what waits for a person names nothing.
+    run_id: UUID | None
+    thread_id: UUID | None
+    project_id: UUID | None
 
 
 class _Stored(BaseModel):

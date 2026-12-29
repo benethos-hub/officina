@@ -1,0 +1,78 @@
+import type { ReactNode } from "react";
+
+import type { Run } from "../api/types";
+import { useChanges } from "../live/changes";
+import { useProjects, useWaiting } from "../live/lists";
+import { useRunsAtWork } from "../live/runs";
+import { PROJECTS, RUNS, WAITING, projectAddress, runAddress } from "./address";
+import { Chip, RunChip } from "./Chip";
+import { Colours } from "./Colours";
+
+/** The bar at the side: the lists, what works now and what waits for a person. */
+export function SideBar({ address }: { address: string }) {
+  const { connected } = useChanges();
+  const projects = useProjects() ?? [];
+  const atWork = useRunsAtWork() ?? [];
+  const waiting = useWaiting() ?? [];
+  const asking = new Set(waiting.map((one) => one.run_id));
+
+  function link(to: string, content: ReactNode, sub = false) {
+    return (
+      <a
+        key={to}
+        href={to}
+        className={sub ? "sub" : undefined}
+        aria-current={to === address ? "page" : undefined}
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <aside className="side">
+      <div className="brand">
+        agent-xt<small>command and control</small>
+      </div>
+      <nav className="nav" aria-label="Pages">
+        {link(
+          WAITING,
+          <>
+            Waiting for you
+            {waiting.length > 0 && <span className="count">{waiting.length}</span>}
+          </>,
+        )}
+        {link(PROJECTS, "Projects")}
+        {projects.map((one) => link(projectAddress(one.id), one.name, true))}
+        {link(RUNS, "Runs without a project")}
+        {atWork.length > 0 && <h2>Working now</h2>}
+        {atWork.map((run) =>
+          link(
+            runAddress(run.id),
+            <>
+              {asking.has(run.id) ? (
+                <Chip look="wait">asks</Chip>
+              ) : (
+                <RunChip state={run.state} />
+              )}
+              <span className="short">{nameOf(run)}</span>
+            </>,
+          ),
+        )}
+      </nav>
+      <div className="foot">
+        <span role="status">
+          <Chip look={connected ? "ok" : "bad"}>
+            {connected ? "connected" : "not connected"}
+          </Chip>
+        </span>
+        <Colours />
+      </div>
+    </aside>
+  );
+}
+
+/** A run of a thread is known by the title of the thread. */
+function nameOf(run: Run): string {
+  return run.thread ?? run.task;
+}

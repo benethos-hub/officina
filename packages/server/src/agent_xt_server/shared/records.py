@@ -80,6 +80,10 @@ class Run(NewRun):
     branch: str | None
     commit: str | None
     opened_at: datetime
+    # The title of its thread, and the project with its name.
+    thread: str | None
+    project_id: UUID | None
+    project: str | None
 
 
 @dataclass(frozen=True)

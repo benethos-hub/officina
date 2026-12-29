@@ -11,6 +11,13 @@ export class FakeSocket {
     return last;
   }
 
+  /** The newest one to an address that ends in this way. */
+  static to(path: string): FakeSocket {
+    const found = FakeSocket.all.findLast((one) => one.url.endsWith(path));
+    if (found === undefined) throw new Error(`No WebSocket was opened to ${path}.`);
+    return found;
+  }
+
   onopen: (() => void) | null = null;
   onmessage: ((message: { data: string }) => void) | null = null;
   onclose: ((closed: { code: number }) => void) | null = null;

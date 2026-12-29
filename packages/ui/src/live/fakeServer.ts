@@ -1,0 +1,131 @@
+// A stand-in for the HTTP API of the server, for the tests.
+
+import { act } from "@testing-library/react";
+import { vi } from "vitest";
+
+import type { Change, Project, Run, WaitingForPerson } from "../api/types";
+import { FakeSocket, installFakeSocket } from "./fakeSocket";
+
+interface Sent {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+/** Gives what a test put under a path, and keeps what was sent. */
+export class FakeServer {
+  /** What a path gives. A path that is missing here does not exist. */
+  readonly gives = new Map<string, unknown>([
+    ["/api/projects", []],
+    ["/api/runs?at_work=true", []],
+    ["/api/runs?alone=true", []],
+    ["/api/waiting", []],
+  ]);
+  /** The answers to the requests that change something, by their path. */
+  readonly answers = new Map<string, { status: number; body?: unknown }>();
+  readonly sent: Sent[] = [];
+  readonly asked: string[] = [];
+
+  constructor() {
+    installFakeSocket();
+    vi.stubGlobal("fetch", (path: string, request?: RequestInit) =>
+      Promise.resolve(this.answer(path, request)),
+    );
+  }
+
+  private answer(path: string, request?: RequestInit): Response {
+    const method = request?.method ?? "GET";
+    if (method === "GET") {
+      this.asked.push(path);
+      if (!this.gives.has(path)) return new Response(null, { status: 404 });
+      return Response.json(this.gives.get(path));
+    }
+    const body: unknown =
+      typeof request?.body === "string" ? JSON.parse(request.body) : undefined;
+    this.sent.push({ method, path, body });
+    const answer = this.answers.get(path) ?? { status: 204 };
+    return new Response(
+      answer.body === undefined ? null : JSON.stringify(answer.body),
+      { status: answer.status },
+    );
+  }
+}
+
+/** Let everything end that a test has begun. */
+export async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/** The live connection of the lists stands. They load. */
+export async function join() {
+  act(() => FakeSocket.to("/api/live/changes").onopen?.());
+  await settle();
+}
+
+export async function tell(change: Partial<Change> & Pick<Change, "what">) {
+  act(() => {
+    FakeSocket.to("/api/live/changes").send({
+      run_id: null,
+      thread_id: null,
+      project_id: null,
+      ...change,
+    });
+  });
+  await settle();
+}
+
+export function aRun(id: string, changes: Partial<Run> = {}): Run {
+  return {
+    id,
+    task: `task ${id}`,
+    state: "opened",
+    thread_id: null,
+    place: null,
+    thread: null,
+    project_id: null,
+    project: null,
+    start_branch: null,
+    start_commit: null,
+    branch: null,
+    commit: null,
+    opened_at: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
+export function aProject(name: string, changes: Partial<Project> = {}): Project {
+  return {
+    id: name,
+    name,
+    repository: null,
+    description: "",
+    instructions: "",
+    start_branch: null,
+    lasting_branches: false,
+    created_at: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
+export function aQuestion(
+  runId: string,
+  changes: Partial<WaitingForPerson> = {},
+): WaitingForPerson {
+  return {
+    agent_id: `agent of ${runId}`,
+    agent: "dispatcher",
+    question: "Which one?",
+    command: null,
+    since: "2026-01-02T03:04:05Z",
+    run_id: runId,
+    task: `task ${runId}`,
+    place: null,
+    thread_id: null,
+    thread: null,
+    project_id: null,
+    project: null,
+    ...changes,
+  };
+}

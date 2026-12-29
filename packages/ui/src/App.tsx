@@ -1,7 +1,11 @@
 import { useSyncExternalStore } from "react";
 
+import { ChangesProvider } from "./live/changes";
+import { RUNS, pageOf } from "./views/address";
+import type { Page } from "./views/address";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
+import { SideBar } from "./views/SideBar";
 
 function onAddressChange(changed: () => void) {
   window.addEventListener("hashchange", changed);
@@ -10,14 +14,28 @@ function onAddressChange(changed: () => void) {
   };
 }
 
+/** The frame of every page: the bar at the side and the page itself. */
 export function App() {
   const hash = useSyncExternalStore(onAddressChange, () => window.location.hash);
-  const runId = /^#\/runs\/([\w-]+)$/.exec(hash)?.[1];
+  const address = hash === "" || hash === "#/" ? RUNS : hash;
   return (
-    <main>
-      <h1>agent-xt</h1>
-      {/* The key gives each run a view of its own. */}
-      {runId === undefined ? <RunList /> : <RunView key={runId} runId={runId} />}
-    </main>
+    <ChangesProvider>
+      <div className="frame">
+        <SideBar address={address} />
+        {/* The key begins each page anew, at its top. */}
+        <main key={address}>{show(pageOf(address))}</main>
+      </div>
+    </ChangesProvider>
   );
+}
+
+function show(page: Page) {
+  switch (page.name) {
+    case "runs":
+      return <RunList />;
+    case "run":
+      return <RunView runId={page.id} />;
+    default:
+      return <p role="alert">There is no page with this address.</p>;
+  }
 }

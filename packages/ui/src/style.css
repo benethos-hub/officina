@@ -1,38 +1,358 @@
 :root {
   color-scheme: light dark;
-  --quiet: color-mix(in srgb, currentColor 60%, transparent);
-  --line: color-mix(in srgb, currentColor 20%, transparent);
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --bg: light-dark(#f6f7f9, #12151b);
+  --panel: light-dark(#ffffff, #1a1e26);
+  --line: light-dark(#e3e6eb, #2a303b);
+  --text: light-dark(#1b1f27, #e7eaf0);
+  --soft: light-dark(#5c6675, #a3acba);
+  --faint: light-dark(#6b7482, #8a94a3);
+  --accent: light-dark(#3b5bdb, #8aa2ff);
+  --accent-soft: light-dark(#e7ecfd, #232c4d);
+  --on-accent: light-dark(#ffffff, #10131a);
+  --hover: light-dark(#f0f2f6, #212631);
+  --ok: light-dark(#1f7a45, #57c886);
+  --ok-soft: light-dark(#e2f4ea, #173326);
+  --bad: light-dark(#c9302c, #f0807a);
+  --bad-soft: light-dark(#fbe6e5, #3a1c1b);
+  --wait: light-dark(#9a5b00, #f0b458);
+  --wait-soft: light-dark(#fdf0d9, #3a2c12);
+  --run: light-dark(#2563c9, #7fb0ff);
+  --run-soft: light-dark(#e3eefc, #172a45);
+  --code: light-dark(#f1f3f6, #222733);
+  --shadow: 0 1px 2px light-dark(rgb(20 28 45 / 8%), rgb(0 0 0 / 40%));
+}
+
+/* The choice of a person counts more than the system. */
+:root[data-colours="light"] {
+  color-scheme: light;
+}
+
+:root[data-colours="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-}
-
-td.task {
+h1,
+h2,
+h3 {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
+h1 {
+  font-size: 20px;
+}
+
+h2,
+h3 {
+  font-size: 15px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  color: var(--text);
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The frame */
+.frame {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  height: 100vh;
+}
+
+main {
+  min-height: 0;
+  overflow: auto;
+  padding: 22px 28px 40px;
+}
+
+main > section {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* The bar at the side */
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.brand {
+  padding: 16px 18px 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.brand small {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.nav {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 10px;
+}
+
+.nav h2 {
+  margin: 16px 8px 6px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  color: var(--soft);
+}
+
+.nav a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.nav a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.nav .sub {
+  padding-left: 26px;
+  font-size: 13px;
+}
+
+.nav .count {
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--wait);
+  color: var(--panel);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.short {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+/* The parts of a page */
+.path {
+  margin-bottom: 6px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.path a:hover {
+  color: var(--accent);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.lead {
+  margin: 2px 0 0;
+  color: var(--soft);
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+button,
+.button {
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+  background: var(--hover);
+}
+
+button[type="submit"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+input,
+select,
+textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* A mark that says how something stands */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 1px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentcolor;
+  content: "";
+}
+
+.chip.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.chip.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.chip.wait {
+  background: var(--wait-soft);
+  color: var(--wait);
+}
+
+.chip.run {
+  background: var(--run-soft);
+  color: var(--run);
+}
+
+.chip.idle {
+  background: var(--hover);
+  color: var(--soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip.run::before {
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* A list whose rows lead somewhere */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.rows a {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.rows a:hover {
+  background: var(--hover);
+}
+
+.runs a {
+  grid-template-columns: minmax(0, 1fr) 100px 170px;
+}
+
+.title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A run */
 .state.running,
 .state.working {
   font-weight: bold;
@@ -40,8 +360,8 @@ td.task {
 
 .state.failed,
 .connection,
-.form [role="alert"] {
-  color: light-dark(#b00020, #ff8a80);
+[role="alert"] {
+  color: var(--bad);
 }
 
 .form {
@@ -52,9 +372,7 @@ td.task {
 }
 
 .form textarea {
-  box-sizing: border-box;
   width: 100%;
-  font: inherit;
 }
 
 .agents,
@@ -76,12 +394,13 @@ td.task {
 }
 
 .copy {
-  color: var(--quiet);
+  color: var(--faint);
 }
 
 .question {
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--wait);
+  border-radius: 11px;
 }
 
 .question h3,
@@ -97,7 +416,7 @@ td.task {
 }
 
 .event.agent_failed {
-  border-color: light-dark(#b00020, #ff8a80);
+  border-color: var(--bad);
 }
 
 .event p {
@@ -109,7 +428,7 @@ td.task {
 .tokens,
 .waiting,
 .cut {
-  color: var(--quiet);
+  color: var(--faint);
   font-size: 0.875rem;
 }
 
@@ -120,7 +439,35 @@ td.task {
 pre {
   max-height: 24rem;
   margin: 0.25rem 0;
+  padding: 8px 10px;
   overflow: auto;
+  border-radius: 7px;
+  background: var(--code);
+  font:
+    12.5px/1.5 ui-monospace,
+    "Cascadia Code",
+    Consolas,
+    monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+@media (width < 980px) {
+  .frame {
+    display: block;
+    height: auto;
+  }
+
+  .side {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  main {
+    padding: 16px;
+  }
+
+  .runs a {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

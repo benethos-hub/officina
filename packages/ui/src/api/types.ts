@@ -5,14 +5,24 @@ import type { components } from "./schema";
 
 type Schemas = components["schemas"];
 
+export type Project = Schemas["Project"];
 export type Run = Schemas["Run"];
 export type RunState = Schemas["RunState"];
 export type Agent = Schemas["Agent"];
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
+export type WaitingForPerson = Schemas["WaitingForPerson"];
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {
   kind: "agent_changed";
   agent: Agent;
+}
+
+/** Something in the lists is new or changed. Sent by a live connection alone. */
+export interface Change {
+  what: "run" | "thread" | "project" | "waiting";
+  run_id: string | null;
+  thread_id: string | null;
+  project_id: string | null;
 }

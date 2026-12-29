@@ -194,8 +194,8 @@ def catalog() -> Catalog:
 
 
 @pytest.fixture
-def projects(database: Database) -> Projects:
-    return Projects(database)
+def projects(database: Database, live: Live) -> Projects:
+    return Projects(database, live)
 
 
 @pytest.fixture

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event } from "../api/types";
-import { App } from "../App";
+import { RunView } from "./RunView";
 import { FakeSocket, installFakeSocket } from "../live/fakeSocket";
 
 function agent(id: string, parent: string | null, changes: Partial<Agent> = {}): Agent {
@@ -55,15 +55,13 @@ beforeEach(() => {
         }),
     ),
   );
-  window.location.hash = "#/runs/run";
-  render(<App />);
+  render(<RunView runId="run" />);
   act(() => FakeSocket.last.onopen?.());
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  window.location.hash = "";
 });
 
 function change(...agents: Agent[]) {

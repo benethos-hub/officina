@@ -25,11 +25,19 @@ that file `npm run types` writes it anew.
 | Folder in `src` | What it holds |
 |---|---|
 | `api` | the types of the API, and the requests that change something |
-| `live` | the lists of runs, agents and events, kept up to date over WebSockets |
-| `views` | the parts of a page |
+| `live` | what the pages show, kept up to date over WebSockets |
+| `views` | the pages and their parts |
 
 `views` uses `live` and `api`, and `live` uses `api`. `main.tsx` starts the
 interface, and `App.tsx` picks the page.
+
+Each page has an address behind the `#`, such as `#/runs`. The module
+`views/address.ts` holds them all. A reload and a link lead to the same page, and
+the server knows none of these addresses.
+
+One connection tells the open page what changed in the lists. `live/loaded.ts`
+then loads what the change concerns. The page of a run has a connection of its own
+for its events.
 
 The name of the folder is a placeholder. It is not a Python package and not
 a member of the Python workspace.

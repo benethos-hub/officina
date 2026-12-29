@@ -6,6 +6,7 @@ from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
 from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.shared.records import NewProject, Project
 
 # The layers above take this from here and not from the data.
@@ -38,8 +39,9 @@ class ProjectFields(TypedDict, total=False):
 class Projects:
     """What a person does with the projects."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(self, database: Database, live: Live) -> None:
         self._database = database
+        self._live = live
 
     async def enter(
         self, name: str, repository: str | None = None, **fields: Unpack[ProjectFields]
@@ -49,7 +51,9 @@ class Projects:
         async with self._database.transaction() as data:
             if not await data.projects.add(new):
                 raise NameTakenError(name)
-            return _known(await data.projects.one(new.id), new.id)
+            project = _known(await data.projects.one(new.id), new.id)
+        self._live.put(Change("project", project_id=project.id))
+        return project
 
     async def every(self) -> list[Project]:
         """Return every project in the order of their names."""
@@ -71,7 +75,9 @@ class Projects:
         async with self._database.transaction() as data:
             if fields:
                 await data.projects.change(project_id, dict(fields))
-            return _known(await data.projects.one(project_id), project_id)
+            project = _known(await data.projects.one(project_id), project_id)
+        self._live.put(Change("project", project_id=project.id))
+        return project
 
 
 def _known(project: Project | None, project_id: UUID) -> Project:

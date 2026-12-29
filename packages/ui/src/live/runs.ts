@@ -1,64 +1,37 @@
-// The list of runs, loaded once and then kept current.
-
-import { useEffect, useState } from "react";
+// The runs of the server.
 
 import { post } from "../api/post";
-import type { Run } from "../api/types";
-import { connect } from "./live";
+import type { Change, Run } from "../api/types";
+import { useLoaded } from "./loaded";
 
-/** Put a changed run into the list. A new run goes on top. */
-export function mergeRun(runs: Run[], changed: Run): Run[] {
-  if (runs.some((run) => run.id === changed.id)) {
-    return runs.map((run) => (run.id === changed.id ? changed : run));
-  }
-  return [changed, ...runs];
-}
-
-async function loadRuns(signal: AbortSignal): Promise<Run[]> {
-  const answer = await fetch("/api/runs", { signal });
-  if (!answer.ok) throw new Error("The runs could not be loaded.");
-  return (await answer.json()) as Run[];
-}
-
-/** Ask the server to start a run for a task. */
+/** Ask the server to start a run for a task, without a project. */
 export async function startRun(task: string): Promise<Run> {
   const answer = await post("/api/runs", { task });
   return (await answer.json()) as Run;
 }
 
-export interface Runs {
-  /** The runs, the newest first, or null before the first load. */
-  runs: Run[] | null;
-  connected: boolean;
+function isRun(change: Change): boolean {
+  return change.what === "run";
 }
 
-export function useRuns(): Runs {
-  const [runs, setRuns] = useState<Run[] | null>(null);
-  const [connected, setConnected] = useState(false);
+function isRunAlone(change: Change): boolean {
+  return isRun(change) && change.project_id === null;
+}
 
-  useEffect(() => {
-    // What changes while the list is loading. It is newer than the list or
-    // followed by something newer, so it goes on top of the list.
-    let changedMeanwhile: Run[] | null = [];
+/** The runs without a project, the newest first, or null before the first load. */
+export function useRunsAlone(): Run[] | null {
+  return useLoaded<Run[]>("/api/runs?alone=true", isRunAlone).data;
+}
 
-    return connect(() => "/api/live/runs", {
-      async opened(signal) {
-        changedMeanwhile = [];
-        const loaded = await loadRuns(signal);
-        setRuns(changedMeanwhile.reduce(mergeRun, loaded));
-        changedMeanwhile = null;
-        setConnected(true);
-      },
-      message(data) {
-        const changed = data as Run;
-        if (changedMeanwhile !== null) changedMeanwhile.push(changed);
-        else setRuns((known) => mergeRun(known ?? [], changed));
-      },
-      lost() {
-        setConnected(false);
-      },
-    });
-  }, []);
+/** The runs that work now, or begin next, from all projects. */
+export function useRunsAtWork(): Run[] | null {
+  return useLoaded<Run[]>("/api/runs?at_work=true", isRun).data;
+}
 
-  return { runs, connected };
+/** One run, or null before the first load. */
+export function useRun(id: string): Run | null {
+  return useLoaded<Run>(
+    `/api/runs/${encodeURIComponent(id)}`,
+    (change) => change.run_id === id,
+  ).data;
 }

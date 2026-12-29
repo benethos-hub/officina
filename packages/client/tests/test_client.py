@@ -82,7 +82,7 @@ class Server:
         self._app = httpx.ASGITransport(
             app=create_app(
                 reader,
-                Projects(database),
+                Projects(database, live),
                 Threads(database, live, self._tasks, catalog),
                 runs,
                 self._messages,
@@ -189,6 +189,8 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     waits = await client.enter_run(thread.id, "Count again.", type="reader")
     assert [begun.state, waits.state] == [RunState.OPENED, RunState.WAITING]
     assert await client.runs_of_thread(thread.id) == [begun, waits]
+    assert await client.runs(project.id) == [waits, begun]
+    assert (begun.thread, begun.project) == ("Count cars", "parking")
     assert (await client.take_run_out(waits.id)).state == RunState.STOPPED
     assert (await client.stop_run(begun.id)).state == RunState.STOPPED
     assert (await client.thread(thread.id)).held
@@ -209,7 +211,9 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     run = await client.start_run("a task")
     assert (run.task, run.state) == ("a task", RunState.OPENED)
     assert await client.run(run.id) == run
-    assert run in await client.runs()
+    assert (run.thread, run.project_id, run.project) == (None, None, None)
+    assert await client.runs(alone=True, at_work=True) == [run]
+    assert len(await client.runs()) == 3
 
     agent_id = await server.ask_a_person(run.id)
     (agent,) = await client.agents(run.id)

@@ -8,18 +8,68 @@
     "/api/runs": {
       "get": {
         "summary": "List Runs",
+        "description": "List the runs, the newest first.\n\n`project` leaves those of a project, and `alone` those without one.\n`at_work` leaves out those that wait in a line or have ended.",
         "operationId": "list_runs_api_runs_get",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          },
+          {
+            "name": "alone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Alone"
+            }
+          },
+          {
+            "name": "at_work",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "At Work"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Run"
                   },
-                  "type": "array",
                   "title": "Response List Runs Api Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -30,14 +80,14 @@
         "summary": "Start Run",
         "operationId": "start_run_api_runs_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewRun"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -2644,6 +2694,40 @@
             ],
             "title": "Place"
           },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
           "start_branch": {
             "anyOf": [
               {
@@ -2701,6 +2785,9 @@
           "state",
           "thread_id",
           "place",
+          "thread",
+          "project_id",
+          "project",
           "start_branch",
           "start_commit",
           "branch",

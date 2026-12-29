@@ -1,11 +1,14 @@
 import { useState } from "react";
 
-import type { Event } from "../api/types";
+import type { Event, Run } from "../api/types";
 import { pairChecks, pairResults, useTimeline } from "../live/events";
+import { useRun } from "../live/runs";
+import { PROJECTS, RUNS, projectAddress, threadAddress } from "./address";
 import { AgentTree, nameAgents } from "./AgentTree";
 import { Commands } from "./Commands";
 import { Connection } from "./Connection";
 import { EventView } from "./EventView";
+import { Path } from "./Path";
 import { Question } from "./Question";
 import { StopRun } from "./StopRun";
 
@@ -14,6 +17,7 @@ const ENDS = new Set(["finished", "failed", "stopped"]);
 /** Shows the agents of a run and a timeline that grows while they work. */
 export function RunView({ runId }: { runId: string }) {
   const { events, agents, connected, unknown } = useTimeline(runId);
+  const run = useRun(runId);
   const [chosen, setChosen] = useState<string | null>(null);
   const results = pairResults(events);
   const checks = pairChecks(events);
@@ -36,10 +40,8 @@ export function RunView({ runId }: { runId: string }) {
 
   return (
     <section>
-      <p>
-        <a href="#/">All runs</a>
-      </p>
-      <h2>Run {runId}</h2>
+      <Path steps={run === null ? [{ label: "Run" }] : stepsTo(run)} />
+      <h1>Run {runId}</h1>
       {unknown ? (
         <p role="alert">The server knows no run with this id.</p>
       ) : (
@@ -83,4 +85,17 @@ export function RunView({ runId }: { runId: string }) {
       </ol>
     </section>
   );
+}
+
+/** The way to a run, through its project and its thread when it has them. */
+function stepsTo(run: Run) {
+  if (run.project_id === null || run.thread_id === null) {
+    return [{ label: "Runs without a project", address: RUNS }, { label: "Run" }];
+  }
+  return [
+    { label: "Projects", address: PROJECTS },
+    { label: run.project ?? "", address: projectAddress(run.project_id) },
+    { label: run.thread ?? "", address: threadAddress(run.thread_id) },
+    { label: `Run ${String(run.place)}` },
+  ];
 }

@@ -11,7 +11,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Runs */
+        /**
+         * List Runs
+         * @description List the runs, the newest first.
+         *
+         *     `project` leaves those of a project, and `alone` those without one.
+         *     `at_work` leaves out those that wait in a line or have ended.
+         */
         get: operations["list_runs_api_runs_get"];
         put?: never;
         /** Start Run */
@@ -1114,6 +1120,12 @@ export interface components {
             thread_id: string | null;
             /** Place */
             place: number | null;
+            /** Thread */
+            thread: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Project */
+            project: string | null;
             /** Start Branch */
             start_branch: string | null;
             /** Start Commit */
@@ -1399,7 +1411,11 @@ export type $defs = Record<string, never>;
 export interface operations {
     list_runs_api_runs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+                alone?: boolean;
+                at_work?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1413,6 +1429,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Run"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

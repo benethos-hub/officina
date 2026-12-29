@@ -15,8 +15,21 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.states import AgentState, RunState
-from agent_xt_server.data.storage.tables import agents, events, runs, threads
+from agent_xt_server.data.storage.tables import agents, events, projects, runs, threads
 from agent_xt_server.shared.records import EarlierRun, NewRun, Run, StoredEvent
+
+# A run with the title of its thread and the name of its project.
+_RUNS = (
+    select(
+        runs,
+        threads.c.title.label("thread"),
+        threads.c.project_id,
+        projects.c.name.label("project"),
+    )
+    .outerjoin(threads, threads.c.id == runs.c.thread_id)
+    .outerjoin(projects, projects.c.id == threads.c.project_id)
+)
+_AT_WORK = (RunState.OPENED, RunState.RUNNING)
 
 
 class NumberTakenError(Exception):
@@ -63,17 +76,28 @@ class RunTable:
             update(runs).where(runs.c.id == run_id).values(branch=branch, commit=commit)
         )
 
-    async def every(self) -> list[Run]:
-        """Return every run, the newest first."""
-        rows = await self._connection.execute(
-            select(runs).order_by(runs.c.opened_at.desc(), runs.c.id)
-        )
+    async def every(
+        self, project_id: UUID | None = None, *, alone: bool, at_work: bool
+    ) -> list[Run]:
+        """Return every run, the newest first.
+
+        A project leaves those of the project, ``alone`` those without one and
+        ``at_work`` those that have begun and not ended, or begin next.
+        """
+        query = _RUNS.order_by(runs.c.opened_at.desc(), runs.c.id)
+        if project_id is not None:
+            query = query.where(threads.c.project_id == project_id)
+        if alone:
+            query = query.where(runs.c.thread_id.is_(None))
+        if at_work:
+            query = query.where(runs.c.state.in_(_AT_WORK))
+        rows = await self._connection.execute(query)
         return [_run(row) for row in rows]
 
     async def of_thread(self, thread_id: UUID) -> list[Run]:
         """Return the runs of a thread in the order of its line."""
         rows = await self._connection.execute(
-            select(runs).where(runs.c.thread_id == thread_id).order_by(runs.c.place)
+            _RUNS.where(runs.c.thread_id == thread_id).order_by(runs.c.place)
         )
         return [_run(row) for row in rows]
 
@@ -127,9 +151,9 @@ class RunTable:
         return await self._one(run_id, lock=False)
 
     async def _one(self, run_id: UUID, *, lock: bool) -> Run | None:
-        query = select(runs).where(runs.c.id == run_id)
+        query = _RUNS.where(runs.c.id == run_id)
         rows = await self._connection.execute(
-            query.with_for_update() if lock else query
+            query.with_for_update(of=runs) if lock else query
         )
         row = rows.one_or_none()
         return None if row is None else _run(row)

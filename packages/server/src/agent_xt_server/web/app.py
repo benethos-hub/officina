@@ -54,8 +54,16 @@ def create_app(
     )
 
     @app.get("/api/runs")
-    async def list_runs() -> list[Run]:
-        return [run_sent(run) for run in await reader.runs()]
+    async def list_runs(
+        project: UUID | None = None, alone: bool = False, at_work: bool = False
+    ) -> list[Run]:
+        """List the runs, the newest first.
+
+        `project` leaves those of a project, and `alone` those without one.
+        `at_work` leaves out those that wait in a line or have ended.
+        """
+        runs = await reader.runs(project, alone=alone, at_work=at_work)
+        return [run_sent(run) for run in runs]
 
     @app.get("/api/runs/{run_id}", responses=_UNKNOWN_RUN)
     async def read_run(run_id: UUID) -> Run:

@@ -11,7 +11,7 @@ from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.runs.line import ENDS, Effect, begin_next, pass_on
-from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.runs.runs import add_run, first_agent
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import NewRun, NewThread, Run, Thread
@@ -72,7 +72,9 @@ class Threads:
                 short=short or _short_form(title, taken),
             )
             await data.threads.add(new)
-            return _known(await data.threads.one(new.id), new.id)
+            thread = _known(await data.threads.one(new.id), new.id)
+        self._tell(thread)
+        return thread
 
     async def of_project(self, project_id: UUID) -> list[Thread]:
         """Return the threads of a project, the newest first."""
@@ -135,6 +137,7 @@ class Threads:
         if next_run is not None:
             effect = Effect(run_changed=True, task_added=True)
             await pass_on(effect, next_run, self._tasks, self._live)
+        self._tell(thread)
         return thread
 
     async def close(self, thread_id: UUID) -> Thread:
@@ -142,7 +145,13 @@ class Threads:
         async with self._database.transaction() as data:
             await _locked(data, thread_id)
             await data.threads.close(thread_id)
-            return _known(await data.threads.one(thread_id), thread_id)
+            thread = _known(await data.threads.one(thread_id), thread_id)
+        self._tell(thread)
+        return thread
+
+    def _tell(self, thread: Thread) -> None:
+        change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
+        self._live.put(change)
 
 
 async def _locked(data: Transaction, thread_id: UUID) -> Thread:

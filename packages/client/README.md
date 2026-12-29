@@ -20,7 +20,7 @@ The class `Client` has one method for each request of the API:
 | `take_run_out` | takes a run that waits out of its line |
 | `let_line_go_on` | lets the line go on after a run that failed or was stopped |
 | `start_run` | starts a run without a thread |
-| `runs`, `run` | read every run or one of them |
+| `runs`, `run` | read every run, those of a project or those at work, and one of them |
 | `agents` | reads the agents of a run with their state and their tokens |
 | `events` | reads what the agents of a run reported, page by page |
 | `waiting` | reads every question and every command that waits for a person |

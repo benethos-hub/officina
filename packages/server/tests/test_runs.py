@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from typing import Any
 from uuid import uuid4
 
 import pytest
+from httpx import AsyncClient
 
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.reading import AgentState, StoredRuns, UnknownRunError
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.shared.records import NewAgent, RunState
@@ -56,3 +60,28 @@ async def test_an_unknown_run_is_an_error(stored_runs: StoredRuns) -> None:
     with pytest.raises(UnknownRunError):
         await stored_runs.run(uuid4())
     assert await stored_runs.agents(uuid4()) == []
+
+
+async def test_the_list_of_runs_can_be_narrowed(
+    api: AsyncClient, projects: Projects, threads: Threads, runs: Runs
+) -> None:
+    async def listed(**query: Any) -> list[str]:
+        answer = await api.get("/api/runs", params=query)
+        return [one["task"] for one in answer.json()]
+
+    ids = []
+    for name in ("one", "two"):
+        project = await projects.enter(name)
+        thread = await threads.open(project.id, "Count", None)
+        for task in ("first", "second"):
+            await threads.enter(thread.id, f"{task} of {name}")
+        ids.append(str(project.id))
+    await runs.stop(await runs.start("ended"))
+    await runs.start("alone")
+    assert await listed(project=ids[0]) == ["second of one", "first of one"]
+    assert await listed(alone=True) == ["alone", "ended"]
+    # The second run of each thread waits in the line.
+    assert await listed(at_work=True) == ["alone", "first of two", "first of one"]
+    assert await listed(project=ids[1], at_work=True) == ["first of two"]
+    assert len(await listed()) == 6
+    assert (await api.get("/api/runs", params={"project": "one"})).status_code == 422

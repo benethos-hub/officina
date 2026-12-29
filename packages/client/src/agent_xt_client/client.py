@@ -162,9 +162,22 @@ class Client:
         body = _body(NewRun, task=task, type=type)
         return Run.model_validate_json(await self._ask("POST", "/api/runs", body))
 
-    async def runs(self) -> list[Run]:
-        """Return every run, the newest first."""
-        return _RUNS.validate_json(await self._ask("GET", "/api/runs"))
+    async def runs(
+        self,
+        project_id: UUID | None = None,
+        *,
+        alone: bool = False,
+        at_work: bool = False,
+    ) -> list[Run]:
+        """Return every run, the newest first.
+
+        A project leaves those of the project, and ``alone`` those without one.
+        ``at_work`` leaves out those that wait in a line or have ended.
+        """
+        query: dict[str, str | bool] = {"alone": alone, "at_work": at_work}
+        if project_id is not None:
+            query["project"] = str(project_id)
+        return _RUNS.validate_json(await self._ask("GET", "/api/runs", None, **query))
 
     async def run(self, run_id: UUID) -> Run:
         return Run.model_validate_json(await self._ask("GET", f"/api/runs/{run_id}"))
@@ -223,7 +236,7 @@ class Client:
         await self._ask("POST", f"/api/agents/{agent_id}/verdict", body)
 
     async def _ask(
-        self, method: str, path: str, body: bytes | None = None, **query: int
+        self, method: str, path: str, body: bytes | None = None, **query: str | int
     ) -> bytes:
         try:
             answer = await self._http.request(

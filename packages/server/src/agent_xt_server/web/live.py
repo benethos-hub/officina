@@ -1,9 +1,9 @@
 """The WebSockets that keep the web interface current.
 
-Each message for the list of runs is a ``Run``. Each message for one run is
-an ``Event`` or ``AgentChanged``, which its ``kind`` tells apart. OpenAPI
-describes no WebSocket. The types ``Run``, ``Event`` and ``Agent`` are part of
-it, since the HTTP API sends them too.
+Each message about the lists is a ``Change``. Each message for one run is an
+``Event`` or ``AgentChanged``, which its ``kind`` tells apart. OpenAPI describes
+no WebSocket. The types ``Event`` and ``Agent`` are part of it, since the HTTP API
+sends them too.
 """
 
 from __future__ import annotations
@@ -11,17 +11,18 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Coroutine
 from contextlib import aclosing
+from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
-from agent_xt_common.api import AgentChanged
+from agent_xt_common.api import AgentChanged, Change
 from agent_xt_common.messaging.events import MAX_NUMBER
 from agent_xt_server.domain.runs import reading
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
-from agent_xt_server.web.answers import agent_sent, event_sent, run_sent
+from agent_xt_server.web.answers import agent_sent, event_sent
 from agent_xt_server.web.origin import is_own_page
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
@@ -31,19 +32,20 @@ UNKNOWN_RUN = 4404
 
 
 def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
-    @app.websocket("/api/live/runs")
-    async def watch_runs(websocket: WebSocket) -> None:
+    @app.websocket("/api/live/changes")
+    async def watch_changes(websocket: WebSocket) -> None:
         async def send() -> None:
             while True:
-                run = await changed.next()
-                await websocket.send_text(run_sent(run).model_dump_json())
+                change = Change(**asdict(await changes.next()))
+                await websocket.send_text(change.model_dump_json())
 
         if not is_own_page(websocket):
             await websocket.close()
             return
         # Collected before the connection is accepted. The other side can
-        # then load the list and misses no change in between.
-        with live.changed_runs() as changed:
+        # then load the lists and misses no change in between.
+        with live.changes() as changes:
+            await changes.begin()
             await websocket.accept()
             await _until_closed(websocket, send())
 

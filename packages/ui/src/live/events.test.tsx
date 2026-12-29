@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event, Text } from "../api/types";
-import { App } from "../App";
+import { RunView } from "../views/RunView";
 import { mergeAgent, mergeEvents, pairResults } from "./events";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
@@ -152,17 +152,15 @@ test("a changed agent stays in its place and a new one goes to the end", () => {
 
 beforeEach(() => {
   installFakeSocket();
-  window.location.hash = "#/runs/run";
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  window.location.hash = "";
 });
 
 function show(...events: Event[]) {
-  render(<App />);
+  render(<RunView runId="run" />);
   act(() => {
     FakeSocket.last.onopen?.();
     for (const event of events) FakeSocket.last.send(event);

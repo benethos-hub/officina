@@ -31,8 +31,18 @@ class UnknownRunError(Exception):
 class Reader(Protocol):
     """What reads the runs."""
 
-    async def runs(self) -> list[Run]:
-        """Return every run, the newest first."""
+    async def runs(
+        self,
+        project_id: UUID | None = None,
+        *,
+        alone: bool = False,
+        at_work: bool = False,
+    ) -> list[Run]:
+        """Return every run, the newest first.
+
+        A project leaves those of the project, ``alone`` those without one and
+        ``at_work`` those that have begun and not ended, or begin next.
+        """
         ...
 
     async def run(self, run_id: UUID) -> Run:
@@ -58,9 +68,15 @@ class StoredRuns:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def runs(self) -> list[Run]:
+    async def runs(
+        self,
+        project_id: UUID | None = None,
+        *,
+        alone: bool = False,
+        at_work: bool = False,
+    ) -> list[Run]:
         async with self._database.transaction() as data:
-            return await data.runs.every()
+            return await data.runs.every(project_id, alone=alone, at_work=at_work)
 
     async def run(self, run_id: UUID) -> Run:
         async with self._database.transaction() as data:
