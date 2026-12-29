@@ -3,6 +3,7 @@ import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
 import { Chip, RunChip } from "./Chip";
 import { Commit } from "./Commit";
+import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
 import { useSending } from "./sending";
 import { Time } from "./Time";
@@ -35,7 +36,11 @@ export function Turn({ run, asks, offer }: Props) {
           </a>
           {run.state === "waiting" && <TakeOut runId={run.id} />}
         </div>
-        {run.answer !== null && <p className="quoted answer">{run.answer}</p>}
+        {run.answer !== null && (
+          <div className="answer">
+            <Formatted text={run.answer} />
+          </div>
+        )}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.branch !== null && (
           <p className="meta">

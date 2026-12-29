@@ -60,12 +60,12 @@ The console shows the newest 20 runs until a person asks for older ones. It load
 events of each run that it shows, to say what the coordinator did there. The page
 stays at its end while it grows, until a person scrolls up.
 
-The answers of a coordinator are shown as Markdown, with the library `react-markdown`
-and its extension `remark-gfm` for tables. HTML in an answer is shown as text. A
-picture is not loaded, since the browser would then ask an address that a model
-chose. Its address is shown in its place. Only an address that begins with `http` or
-`https` becomes a link. It opens in a new tab. All other texts of agents are shown as
-they are.
+The answers on the pages of a console and of a thread are shown as Markdown, with the
+library `react-markdown` and its extension `remark-gfm` for tables. HTML in an answer
+is shown as text. A picture is not loaded, since the browser would then ask an address
+that a model chose. Its address is shown in its place. Only an address that begins with
+`http` or `https` becomes a link. It opens in a new tab. All other texts of agents are
+shown as they are.
 
 The colours follow the system until a person picks light or dark. The browser keeps
 that choice.

@@ -63,7 +63,7 @@ async function press(name: string) {
 
 const FIRST = aRunOf("cars", 1, {
   state: "finished",
-  answer: "There are nine cars.",
+  answer: "There are **nine** cars.",
   start_branch: "main",
   start_commit: "1111111aaaa",
   branch: "agent-xt/first/agent",
@@ -83,7 +83,8 @@ test("the runs stand in their order with state, answer and branch", async () => 
     "waiting",
   ]);
   expect(turns[0]?.textContent).toContain("task cars-1");
-  expect(turn(1).getByText("There are nine cars.")).toBeTruthy();
+  expect(turns[0]?.querySelector(".answer")?.textContent).toBe("There are nine cars.");
+  expect(turn(1).getByText("nine").tagName).toBe("STRONG");
   expect(turn(1).getByText("agent-xt/first/agent")).toBeTruthy();
   expect(turn(1).getByText("2222222").title).toBe("2222222bbbb");
   expect(turn(1).getByRole("link", { name: "Run 1" }).getAttribute("href")).toBe(
