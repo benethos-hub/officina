@@ -1,0 +1,65 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+
+import { PageHead } from "./PageHead";
+import type { Tab } from "./PageHead";
+import { useTabTitle } from "./tabTitle";
+
+afterEach(cleanup);
+
+const TABS: Tab[] = [
+  { label: "Console", address: "#/projects/p", icon: "console" },
+  { label: "Threads", address: "#/projects/p/threads", icon: "threads", count: 4 },
+];
+
+function Frame({ children }: { children: React.ReactNode }) {
+  useTabTitle((within) => (within === "p" ? 2 : 5));
+  return children;
+}
+
+test("the head names the way to its page and links each page above it", () => {
+  const steps = [
+    { label: "Overview", address: "#/overview" },
+    { label: "parking", address: "#/projects/p" },
+    { label: "Count cars" },
+  ];
+  render(<PageHead steps={steps} title="Count cars" lead="The coordinator opened it." />);
+  const path = screen.getByRole("navigation", { name: "Path" });
+  expect(path.textContent).toBe("Overview / parking / Count cars");
+  const ways = within(path)
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
+  expect(ways).toEqual(["#/overview", "#/projects/p"]);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Count cars");
+  expect(screen.getByText("The coordinator opened it.").className).toBe("lead");
+});
+
+test("the tab that is open is marked, and a count stands at its tab", () => {
+  render(
+    <PageHead title="parking" tabs={TABS} open="#/projects/p/threads">
+      <button type="button">New thread</button>
+    </PageHead>,
+  );
+  const tabs = within(screen.getByRole("navigation", { name: "Pages of parking" }));
+  const [console, threads] = tabs.getAllByRole("link");
+  expect(console?.getAttribute("aria-current")).toBeNull();
+  expect(threads?.getAttribute("aria-current")).toBe("page");
+  expect(threads?.textContent).toBe("Threads4");
+  expect(screen.getByRole("button", { name: "New thread" })).toBeTruthy();
+  expect(screen.queryByRole("navigation", { name: "Path" })).toBeNull();
+});
+
+test("the head names its page in the tab of the browser", () => {
+  const { rerender } = render(
+    <Frame>
+      <PageHead title="Run 2" tabName="Run 2 - Count cars" within="p" />
+    </Frame>,
+  );
+  expect(document.title).toBe("(2) Run 2 - Count cars - agent-xt");
+  rerender(
+    <Frame>
+      <PageHead title="Overview" />
+    </Frame>,
+  );
+  expect(document.title).toBe("(5) Overview - agent-xt");
+});

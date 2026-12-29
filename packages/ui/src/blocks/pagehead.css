@@ -1,0 +1,85 @@
+/* The head of a page. It does not scroll. */
+.pagehead {
+  flex: none;
+  padding: 14px 28px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.pagehead.flat {
+  padding-bottom: 14px;
+}
+
+.pagehead .path {
+  margin: 0;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* A link in a text has the accent colour. The mouse underlines it. */
+.pagehead .path a {
+  color: var(--accent);
+}
+
+.pagehead .path a:hover {
+  text-decoration: underline;
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.headline > .name {
+  flex: 1;
+  min-width: 0;
+}
+
+.headline .lead {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 7px 7px 0 0;
+  color: var(--soft);
+}
+
+.tabs a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* The tab that is open has the soft accent, as everything that is picked. */
+.tabs a[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--hover);
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
