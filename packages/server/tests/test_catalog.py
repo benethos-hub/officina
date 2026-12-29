@@ -236,10 +236,12 @@ def test_a_check_that_is_wrong_is_named(
 def test_the_files_of_the_repository_can_be_read() -> None:
     """The first agent sees the workflow, and its lead every type it names."""
     catalog = read_catalog(SHIPPED)
-    (workflow,) = catalog.workflows_led_by(catalog.root.spawns)
-    lead = catalog.type(workflow.lead)
-    assert lead is not None
-    assert lead.spawns == ("reader", "reviewer")
+    workflows = catalog.workflows_led_by(catalog.root.spawns)
+    leads = [catalog.type(one.lead) for one in workflows]
+    assert {(lead.name, lead.spawns) for lead in leads if lead} == {
+        ("researcher", ("reader", "reviewer")),
+        ("engineer", ("change-reviewer",)),
+    }
 
 
 def test_no_type_of_the_repository_spawns_the_larger_model() -> None:

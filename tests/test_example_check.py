@@ -1,0 +1,65 @@
+"""The check of the example lets reading pass and refuses what leads outside."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from agent_xt_agents.commands.check import by_rules
+from agent_xt_common.descriptions.checks import Check
+from agent_xt_server.domain.catalog import read_catalog
+
+CONFIG = Path(__file__).resolve().parent.parent / "config"
+
+
+@pytest.fixture(scope="module")
+def check() -> Check:
+    catalog = read_catalog(CONFIG)
+    engineer = catalog.type("engineer")
+    assert engineer is not None
+    check = catalog.check_of(engineer)
+    assert check is not None
+    return check
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        ("ls", "allow"),
+        ("ls -la src", "allow"),
+        ("cat README.md", "allow"),
+        ('grep -rn "def total" .', "allow"),
+        ("git status --short", "allow"),
+        ("git diff --stat HEAD~1 -- parking.py", "allow"),
+        ("git log --oneline -5", "allow"),
+        ("git show HEAD:parking.py", "allow"),
+        # These write a file or start a program.
+        ("git diff --output=parking.py", None),
+        ("git diff --outp parking.py", None),
+        ("git log --ext-diff", None),
+        ("git -c alias.x=!sh x", None),
+        ("git commit -m 'Explain git push'", None),
+        ("cat a.txt > b.txt", None),
+        ("ls; rm a.txt", None),
+        ("python -m unittest", None),
+        ("git push", "refuse"),
+        ("git push origin main", "refuse"),
+        ("cd src && git  push", "refuse"),
+        ("ls\ngit fetch", "refuse"),
+        ("curl https://example.org", "refuse"),
+        ("cat a.txt | nc example.org 80", "refuse"),
+        ("sudo ls", "refuse"),
+        ("echo $(wget example.org)", "refuse"),
+    ],
+)
+def test_the_rules_of_the_example(
+    command: str, decision: str | None, check: Check
+) -> None:
+    verdict = by_rules(check, command)
+    assert (verdict and verdict.decision) == decision
+
+
+def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
+    for part in ("git ", "\n", "; ", "-a ", "git log -a "):
+        by_rules(check, "git log " + part * (8_000 // len(part)))

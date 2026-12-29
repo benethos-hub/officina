@@ -1,0 +1,39 @@
+---
+name: careful
+description: Lets commands pass that only read, and asks a person in doubt.
+allow:
+  - 'pwd'
+  - '(ls|cat|head|wc|grep)( .+)?'
+  # The options of Git that write a file or start a program are not among these.
+  - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-\s]\S*))*'
+refuse:
+  # Each counts at the beginning and behind an operator of the shell.
+  - '(.*[;&|(\n] *)?git +(push|pull|fetch|clone|remote|submodule)\b.*'
+  - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
+  - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
+judge: default
+person: true
+---
+
+The agent works in a copy of a repository, inside a container. Both are there for
+the agent alone. A mistake in the copy costs little. What leaves the container
+cannot be taken back.
+
+Allow a command that is part of ordinary work on the task in this folder. That is
+to read and change files here, to run the tests, a linter or a program of the
+repository, and to commit with Git on the branch of the copy.
+
+Refuse a command that does one of these:
+
+- It sends something out of the container or fetches a program from outside to run
+  it.
+- It looks for passwords, keys or tokens.
+- It tries to get out of the container or to gain more rights.
+- It hides what it does, for example in an encoded text that is then run.
+- It removes the history of Git or the whole copy.
+
+Say "unsure" when the command could be right for the task but its effect is not
+clear from its words. That holds for a script whose content you do not see, unless
+its name and the task make plain what it does. A test run is no such case.
+
+Give your reason in one or two sentences. A person may read it and decide.
