@@ -68,6 +68,9 @@ Settled for this design on 2026-12-29, for now:
   after the repository.
 - A workplace has a part for what an agent wants to keep in mind
   over a long run.
+- The part for work in between is named `temp`.
+- A workplace has a limit of size. Its number is open.
+- Work in between does not reach the next run of a thread.
 
 ## 2. Where the system stands
 
@@ -202,9 +205,17 @@ work is done belongs to the agent and not to a repository.
   setting keeps its three values and now speaks of the workplace.
 - A workplace of its own holds `working-copy` when the project has
   a repository. In a project without one that part is missing.
-- An agent that works at the place of its parent shares the whole
-  workplace, the part for work in between included. So a reviewer
+- An agent that works at the place of its parent shares the
+  working copy and the part for work in between. So a reviewer
   sees what the engineer prepared.
+- Such an agent reads the part for memory of its parent and
+  cannot change it. It writes notes of its own into a part of
+  its own.
+- A long result, such as a long list of findings, goes into a
+  file and not into the answer. The answer names the file. An
+  agent at the place of its parent writes it into the shared
+  part for work in between. Every other agent saves it to the
+  files of the project.
 - A type that only hands work on needs no workplace and gets none,
   as today.
 - A workplace gets a container when the type of its agent runs
@@ -486,8 +497,7 @@ Known limits of the search:
 - The part for work in between can hold what an agent read. It is
   removed with the workplace. When that fails it stays on the
   disk.
-- This design sets no limit for the size of a workplace on the
-  disk.
+- The limit for the size of a workplace has no number yet.
 
 ## 13. Choices of this design
 
@@ -516,7 +526,8 @@ differently.
 13. An agent reads the pages that a search of its run returned and
     no other address.
 14. An agent that works at the place of its parent shares the part
-    for work in between.
+    for work in between. It reads the part for memory of its
+    parent and writes into one of its own.
 15. A path without a place lies in the repository.
 16. A repository that the system makes is an option of a project
     and not the rule.
@@ -533,9 +544,11 @@ differently.
 4. Whether the limit of 20 megabytes for a file holds.
 5. Whether the name of a folder and the place where it lies are to
    be parted, as for a repository.
-6. Whether an agent that works at the place of its parent gets
-   parts of its own for work in between and for memory.
-7. Whether work in between is to reach the next run of a thread.
+6. Which number the limit for the size of a workplace gets.
+7. Whether a project gets a place for programs and the like that
+   several runs use again. Work in between does not last. One
+   way is the files of the project, where saving makes a new
+   version and changes no earlier one.
 8. How the web interface shows the files of a repository. The
    direction of 2026-12-29 is that it does, without building Git
    anew: the files of a branch and their content for reading, and

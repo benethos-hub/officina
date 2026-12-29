@@ -579,6 +579,17 @@ documentation calls each of them a filter, not a security boundary.
   and no credential, and all agents of a run see the same commit.
   Today the copy for reading holds the files without their
   history. An agent that reads with Git would need the history.
+- **Idea, 2026-12-29.** A reviewer spawns further agents, one for
+  each package of points or each angle, such as bugs, security
+  and the structure of the code. It could follow a skill for
+  reviews that says how the work is cut and how findings are
+  checked. Its findings come back as a file when the list is
+  long.
+- **Idea, 2026-12-29.** A project has a place for programs and
+  the like that agents wrote and that later runs use again.
+  **Open:** what happens when someone changes such a file while
+  another uses it. One answer is a place where a file is never
+  changed and saving makes a new version.
 - **Idea, 2026-12-29.** An engineer has workers below it, to do
   parts of a change side by side when that is needed. The example
   flow in section 4 says the same: the engineer cuts work packages
