@@ -54,6 +54,11 @@ Decided on 2026-12-29:
 Not decided, and named here because this design touches it: how an
 agent gets a credential for a Git remote.
 
+Settled for this design on 2026-12-29, for now:
+
+- An agent names the branch that it pushes. It takes the name from
+  its task.
+
 ## 2. Where the system stands
 
 - A project names a repository. It is a folder at the worker. No
@@ -142,9 +147,16 @@ avoids both.
   change, before it passes anything on. It refuses the whole push
   when one of them is not allowed. The agent sees the refusal as an
   answer of the remote.
-- Unless a project says otherwise, an agent may push a new commit to
-  every branch except the one that the project starts from. It may
-  remove no branch and push no tag.
+- An agent names the branch that it pushes, from its task and from
+  what the instructions of the project say about names. The
+  system gives no name at the remote.
+- Unless a project says otherwise, an agent may push a branch that
+  the remote does not have yet, and a branch that an agent of the
+  same thread pushed before. It may not push to a branch that
+  someone else made, and not to the one that the project starts
+  from. It may remove no branch and push no tag.
+- The gate sees whether a branch is new at the remote. The server
+  tells it which branches the thread pushed before.
 - The gate reports every push that went through: the branch and the
   commit. It writes no header and no credential into a log.
 - Whether the gate is a part of the worker or a container of its
@@ -265,8 +277,8 @@ differently.
 4. A run starts at the state of the remote, not at that of the
    folder at the worker.
 5. A run fails when the remote cannot be reached.
-6. An agent may push to every branch except the one that the
-   project starts from.
+6. An agent may push a branch that is new at the remote or that
+   its thread pushed before, and no other.
 7. Nothing pushes by itself at the end of a run.
 8. A check is a list of parts, not a check that builds on another.
 9. A type names exactly one part for Git.
@@ -281,7 +293,11 @@ differently.
    own.
 2. Whether a type that only fetches gets a credential of its own
    that cannot write.
-3. Which branches an agent may push to, when a project does not say.
+3. How a project says which names its branches get, and whether
+   the gate holds a pattern for them. Today the worker stores the
+   work of an agent under a name of the system. What it stores
+   when the agent made a branch of its own in its copy is for the
+   trial.
 4. Whether a run may start from the last state that was fetched,
    when the remote cannot be reached.
 5. Whether the branch of a run is pushed by fixed code at its end,
