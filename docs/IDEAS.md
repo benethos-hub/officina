@@ -639,7 +639,8 @@ documentation calls each of them a filter, not a security boundary.
   and workers build them. The type named `engineer` in the folder
   `config` today changes the files itself and spawns a reviewer
   alone. It is the worker of that flow, and no type cuts work
-  packages yet. No type for the architect exists either. Workers with a copy of their own each
+  packages yet. No type for the architect exists either.
+  [TENTH_SLICE.md](TENTH_SLICE.md) proposes these types. Workers with a copy of their own each
   leave a branch, so this needs the bringing together of branches
   named above. Workers in one shared copy would change the same
   files at the same time.
