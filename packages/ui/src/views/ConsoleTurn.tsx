@@ -5,7 +5,7 @@ import { Chip, RunChip } from "./Chip";
 import type { Look } from "./Chip";
 import { MessageToRun } from "./MessageToRun";
 import { Time } from "./Time";
-import { TakeOut, TooLate } from "./Turn";
+import { TakeOut, TooLate, WhyFailed } from "./Turn";
 
 interface Props {
   run: RunOfThread;
@@ -43,6 +43,7 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
         </div>
         {run.answer !== null && <p className="answer asked">{run.answer}</p>}
         <Acts run={run} threads={threads} />
+        {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
         ))}

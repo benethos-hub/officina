@@ -859,6 +859,16 @@ export interface components {
          */
         Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
+         * Failure
+         * @description Why the first agent of a run failed.
+         */
+        Failure: {
+            /** Error */
+            error: string;
+            /** Message */
+            message: string;
+        };
+        /**
          * FoundPage
          * @description A page that a search of the web returned.
          */
@@ -1388,6 +1398,7 @@ export interface components {
             opened_at: string;
             /** Answer */
             answer: string | null;
+            failure: components["schemas"]["Failure"] | null;
             /** Messages Not Taken */
             messages_not_taken: string[];
             /** Notices */

@@ -198,11 +198,22 @@ async def test_the_runs_of_a_thread_come_with_their_answers(
     await family.begin(family.root)
     await family.finish(family.root, "There are nine cars.")
     family = await work(second)
+    await family.spawn("call-1")
+    (child,) = await family.children()
+    # The failure of a child is not the one of the run either.
+    await family.begin(child)
+    await family.fail(child)
+    (_, running) = (await api.get(f"/api/threads/{thread}/runs")).json()
+    assert (running["state"], running["failure"]) == ("running", None)
     await family.fail(family.root)
     read = (await api.get(f"/api/threads/{thread}/runs")).json()
     assert [(one["answer"], one["messages_not_taken"]) for one in read] == [
         ("There are nine cars.", ["Use euros.", "And cents."]),
         (None, []),
+    ]
+    assert [one["failure"] for one in read] == [
+        None,
+        {"error": "Error", "message": "broken"},
     ]
 
 
@@ -407,6 +418,7 @@ async def test_the_line_is_used_through_the_api(
     assert agent["type"] == "reader"
     unread: dict[str, Any] = {
         "answer": None,
+        "failure": None,
         "messages_not_taken": [],
         "notices": [],
     }

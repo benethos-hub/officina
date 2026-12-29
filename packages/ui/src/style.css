@@ -471,8 +471,14 @@ dd {
   color: var(--faint);
 }
 
-.answer {
+.answer,
+.failure {
   margin: 10px 0;
+}
+
+.failure > p:first-child {
+  margin: 0 0 6px;
+  color: var(--bad);
 }
 
 .marks > button {

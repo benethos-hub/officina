@@ -17,6 +17,7 @@ export type Note = Schemas["Note"];
 export type Notice = Schemas["Notice"];
 export type Run = Schemas["Run"];
 export type RunOfThread = Schemas["RunOfThread"];
+export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 export type Agent = Schemas["Agent"];
 export type Event = Schemas["Event"];

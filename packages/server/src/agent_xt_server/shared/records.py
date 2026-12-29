@@ -120,11 +120,21 @@ class Run(NewRun):
 
 
 @dataclass(frozen=True)
+class Failure:
+    """Why an agent failed: the name of the error and what it said."""
+
+    error: str
+    message: str
+
+
+@dataclass(frozen=True)
 class RunOfThread(Run):
     """A run with what a person reads of it in its thread."""
 
     # The result of its first agent. One that failed or was stopped has none.
     answer: str | None
+    # Why its first agent failed.
+    failure: Failure | None
     # What persons wrote to its agents too late, in the order of the events.
     messages_not_taken: tuple[str, ...]
     # What the server told a run of a console, in its order.

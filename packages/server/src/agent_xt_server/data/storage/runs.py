@@ -19,6 +19,7 @@ from agent_xt_server.data.storage.tables import agents, events, projects, runs, 
 from agent_xt_server.data.storage.threads import ThreadTable
 from agent_xt_server.shared.records import (
     EarlierRun,
+    Failure,
     NewRun,
     Run,
     RunOfThread,
@@ -126,14 +127,14 @@ class RunTable:
         return [_run(row) for row in rows]
 
     async def read_in_thread(self, thread_id: UUID) -> list[RunOfThread]:
-        """Return the runs of a thread with their answers, in the order of its line."""
-        answer = (
-            select(events.c.data["result"]["text"].astext)
+        """Return the runs of a thread with how they ended, in the order of its line."""
+        end = (
+            select(events.c.data)
             .join(agents, agents.c.id == events.c.agent_id)
-            .where(events.c.run_id == runs.c.id, events.c.kind == "agent_finished")
-            .where(agents.c.parent_id.is_(None))
-            .scalar_subquery()
+            .where(events.c.run_id == runs.c.id, agents.c.parent_id.is_(None))
         )
+        finished = end.where(events.c.kind == "agent_finished").scalar_subquery()
+        failed = end.where(events.c.kind == "agent_failed").scalar_subquery()
         message = events.c.data["text"]["text"].astext
         not_taken = (
             select(func.array_agg(aggregate_order_by(message, events.c.position)))
@@ -141,7 +142,11 @@ class RunTable:
             .scalar_subquery()
         )
         rows = await self._connection.execute(
-            _RUNS.add_columns(answer.label("answer"), not_taken.label("not_taken"))
+            _RUNS.add_columns(
+                finished["result"]["text"].astext.label("answer"),
+                failed.label("failed"),
+                not_taken.label("not_taken"),
+            )
             .where(runs.c.thread_id == thread_id)
             .order_by(runs.c.place)
         )
@@ -149,7 +154,11 @@ class RunTable:
         for row in rows:
             fields = _fields(row)
             too_late = tuple(fields.pop("not_taken") or ())
-            found.append(RunOfThread(**fields, messages_not_taken=too_late))
+            why = fields.pop("failed")
+            failure = why and Failure(why["error"], why["message"]["text"])
+            found.append(
+                RunOfThread(**fields, failure=failure, messages_not_taken=too_late)
+            )
         return found
 
     async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:

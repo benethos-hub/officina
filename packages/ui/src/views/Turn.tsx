@@ -1,4 +1,4 @@
-import type { RunOfThread } from "../api/types";
+import type { Failure, RunOfThread } from "../api/types";
 import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
 import { Chip, RunChip } from "./Chip";
@@ -36,6 +36,7 @@ export function Turn({ run, asks, offer }: Props) {
           {run.state === "waiting" && <TakeOut runId={run.id} />}
         </div>
         {run.answer !== null && <p className="quoted answer">{run.answer}</p>}
+        {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.branch !== null && (
           <p className="meta">
             <span>
@@ -50,6 +51,16 @@ export function Turn({ run, asks, offer }: Props) {
         {run.state === "running" && <MessageToRun runId={run.id} />}
       </div>
     </article>
+  );
+}
+
+/** The reason of a run that failed, as the server has it. */
+export function WhyFailed({ failure }: { failure: Failure }) {
+  return (
+    <div className="failure">
+      <p>The agent failed with {failure.error}</p>
+      {failure.message !== "" && <p className="quoted">{failure.message}</p>}
+    </div>
   );
 }
 

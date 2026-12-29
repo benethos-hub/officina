@@ -180,6 +180,17 @@ test.each([
   ]);
 });
 
+test("a run that failed says why", async () => {
+  const failure = {
+    error: "CopyError",
+    message: "This worker has no repository with the name cars.",
+  };
+  await open([FIRST, aRunOf("cars", 2, { state: "failed", failure })]);
+  expect(turn(2).getByText("The agent failed with CopyError")).toBeTruthy();
+  expect(turn(2).getByText(failure.message)).toBeTruthy();
+  expect(turn(1).queryByText(/The agent failed/)).toBeNull();
+});
+
 test("a message that came too late is offered as the next task", async () => {
   await open([{ ...FIRST, messages_not_taken: ["Use euros."] }]);
   expect(turn(1).getByText("Use euros.")).toBeTruthy();

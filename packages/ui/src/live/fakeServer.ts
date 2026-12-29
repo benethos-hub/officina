@@ -177,6 +177,7 @@ export function aRunOf(
     project_id: "parking",
     project: "parking",
     answer: null,
+    failure: null,
     messages_not_taken: [],
     notices: [],
     ...changes,

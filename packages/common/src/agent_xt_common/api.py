@@ -212,11 +212,21 @@ class NoteText(BaseModel):
     text: Annotated[GivenText, Field(max_length=MAX_NOTE)]
 
 
+class Failure(BaseModel):
+    """Why the first agent of a run failed."""
+
+    # The name of the error.
+    error: str
+    message: str
+
+
 class RunOfThread(Run):
     """A run with what a person reads of it in its thread."""
 
     # The result of its first agent. One that failed or was stopped has none.
     answer: str | None
+    # Only a run that failed has one.
+    failure: Failure | None
     # What persons wrote to its agents too late. No model has read it.
     messages_not_taken: list[str]
     # What the server told a run of the console. Other runs have none.

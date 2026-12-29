@@ -241,12 +241,18 @@ test("a text to the coordinator lets a held console go on", async () => {
 });
 
 test("a console that failed says so", async () => {
-  give([aRunOf("talk", 1, { state: "failed" })], {
+  const failure = {
+    error: "CopyError",
+    message: "This worker has no repository with the name cars.",
+  };
+  give([aRunOf("talk", 1, { state: "failed", failure })], {
     held_by: "talk-1",
     held_for: "failure",
   });
   await open();
   expect(page().getByText(/^Run 1 failed\. The line is held/)).toBeTruthy();
+  expect(turn(1).getByText("The agent failed with CopyError")).toBeTruthy();
+  expect(turn(1).getByText(failure.message)).toBeTruthy();
   await press("Let the line go on");
   expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/talk/go-on"]);
 });
