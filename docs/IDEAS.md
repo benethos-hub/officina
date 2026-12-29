@@ -908,6 +908,13 @@ tasks, the memory of earlier runs and findings, search in the server,
 and search in large repositories. In a small repository a text search
 is enough.
 
+- **Built 2026-12-29.** The development gateway also offers models
+  of a second provider, four for chat and one for embeddings. They
+  speak the protocol of OpenAI. No type of agent names one of them
+  yet. Their prices are in euros and count as US dollars at the
+  gateway. A trial of agents and of a console with such a model is
+  ordered.
+
 ## 13. Monitoring and costs
 
 - **Decided.** The server shows the domain: runs, agents and costs.
