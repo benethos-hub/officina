@@ -200,6 +200,11 @@ The type of an agent says where its agent works. The field is
 - The time limit of a command stands inside the container. Ending
   the call of the runtime does not end the command.
 - The worker stops reading the output of a command at a limit.
+- The shell runs with the option `pipefail`. A pipe ends with the code
+  of its last part that failed. A chain with `;` ends with the code of
+  its last part, and the description of `run_command` says so.
+- A pipe into `head` can end with the code 141, since `head` stops
+  reading before the program in front of it is done.
 - The worker that runs commands runs on Linux. The folder of working
   copies is on a Linux file system.
 - The container takes the user of the worker. A worker that runs as

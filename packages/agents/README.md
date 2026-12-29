@@ -72,6 +72,10 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   until the container is removed.
 - The model gets the exit code and the output. The middle of a long output is left
   out. After 10 million bytes the worker stops reading.
+- A pipe ends with the code of its last part that failed, so a failed test shows
+  behind `| tail` too. A program can end with the code 141 when `head` stops reading
+  early. That is no fault of the program. A chain with `;` ends with the code of its
+  last part.
 - Once a container was started for a copy, Git runs in the container for it. A
   command can leave a hook or a setting behind that names a program.
 - The containers go with the copy.

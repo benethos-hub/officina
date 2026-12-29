@@ -17,7 +17,8 @@ async def run_command(context: Context, command: str) -> str:
     It runs in a container that sees nothing but the working directory. Every call
     begins a new shell. What it leaves in the files stays. A command is checked
     before it runs and can be refused. A person can be asked first. It is ended when
-    it takes too long.
+    it takes too long. A pipe ends with the exit code of its last part that failed,
+    but a chain with `;` ends with the code of its last part alone.
 
     Args:
         command: The command as you would type it in the shell.

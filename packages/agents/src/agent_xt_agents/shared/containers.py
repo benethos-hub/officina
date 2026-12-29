@@ -80,6 +80,11 @@ class Ended:
     too_much: bool = False
 
 
+# A pipe ends with the code of its last part that failed. Otherwise tests that fail
+# would look well in front of ``tail``. A command can begin with a dash.
+_SHELL = ("sh", "-o", "pipefail", "-c", "--")
+
+
 class Containers:
     """The containers that are made from one image."""
 
@@ -109,8 +114,7 @@ class Containers:
         self.start(box)
         begin = time.monotonic()
         code, output, too_much = call.read(
-            # A command can begin with a dash.
-            ["exec", box.full_name, *_limited(within), "sh", "-c", "--", command],
+            ["exec", box.full_name, *_limited(within), *_SHELL, command],
             within + _LEEWAY,
         )
         too_long = not too_much and time.monotonic() - begin >= within and code != 0

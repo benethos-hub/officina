@@ -20,7 +20,7 @@ The image does not run as root. It holds no credential.
 A worker takes the image when the variable `AGENT_XT_WORKER_COMMAND_IMAGE` names
 it. The [README of the repository](../../README.md) says how to start such a
 worker. An image of your own needs the commands `sh`, `sleep`, `timeout`, `chmod`,
-`dd` and `rm`, and Git.
+`dd` and `rm`, and Git. Its `sh` has to know the option `pipefail`.
 
 A container of a worker carries the label `agent-xt=commands`. It goes with the
 working copy that it was started for. This lists what is left when a worker was

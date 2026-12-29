@@ -123,9 +123,10 @@ async def test_a_command_sees_neither_the_source_nor_another_copy(
     (folder / "private.txt").write_text("private")
     for path in (folder, folder.parent, place.source):
         assert (await place.run(first, f"ls {path}")).code != 0
-    found = "find / -name private.txt -not -path '/proc/*' 2>/dev/null | wc -l"
-    assert await place.works(first, found) == "0"
-    assert await place.works(second, found) == "1"
+    # It fails at the folders that it may not read, and lists nothing.
+    find = "find / -name private.txt -not -path '/proc/*' 2>/dev/null"
+    assert (await place.run(first, find)).output == ""
+    assert (await place.run(second, find)).output == "/copy/private.txt\n"
 
 
 async def test_no_credential_of_the_worker_reaches_a_command(
@@ -183,8 +184,28 @@ async def test_a_command_ends_at_its_time_limit(place: Place) -> None:
     # Also one that does not listen, and nothing runs on.
     ended = await place.run(copy, "trap '' TERM; while :; do :; done", within=1)
     assert ended.too_long
+    # The limit counts for a pipe as a whole.
+    assert (await place.run(copy, "sleep 60 | cat", within=1)).too_long
     running = "cat /proc/[0-9]*/cmdline | tr '\\0' ' ' | grep -c 'while :' || true"
     assert int(await place.works(copy, running)) <= 1
+
+
+@pytest.mark.parametrize(
+    ("command", "code"),
+    [
+        ("false | cat", 1),
+        ("true | cat", 0),
+        ("exit 3 | exit 4 | cat", 4),
+        ("false; true", 0),
+        # A program whose reader has gone is ended by a signal.
+        ("seq 100000 | head -1", 141),
+    ],
+)
+async def test_a_pipe_ends_with_the_code_of_the_part_that_failed(
+    command: str, code: int, place: Place
+) -> None:
+    copy, _ = place.copy()
+    assert (await place.run(copy, command)).code == code
 
 
 async def test_the_middle_of_a_long_output_is_left_out(place: Place) -> None:
