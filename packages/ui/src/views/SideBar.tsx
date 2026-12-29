@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Run } from "../api/types";
+import { ICON } from "../brand";
 import { useChanges } from "../live/changes";
 import { useProjects } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
@@ -40,7 +41,10 @@ export function SideBar({ address }: { address: string }) {
   return (
     <aside className="side">
       <div className="brand">
-        agent-xt<small>command and control</small>
+        <img src={ICON} alt="" />
+        <span>
+          agent-xt<small>command and control</small>
+        </span>
       </div>
       <nav className="nav" aria-label="Pages">
         {link(
