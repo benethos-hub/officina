@@ -1041,8 +1041,18 @@ Accepted as a direction, not decided in detail.
     from a list of known models. A name of ours such as `haiku` is
     not in it, so the size has to be set. Without a size the part
     that asks does nothing and warns. The history of an agent is
-    stored between its turns, so the compacted one has to be
-    stored in its place. Where the whole one stays is open.
+    stored between its turns.
+  - **Direction given 2026-12-29, not decided.** A compacted
+    history does not take the place of the whole one. A mark of
+    the compaction is stored in the history and holds the
+    summary. Everything before the mark stays stored and stays
+    visible on the page. The model gets the content of the mark
+    and what came after it. The page shows the mark as a line of
+    its own, with the summary to open. The framework has a part
+    of a message for such a mark, and its result of a compaction
+    says from which message on the history was kept as it was.
+    It names a store that keeps the whole conversation as a use
+    of that. Read in its code, not tried.
 - **Plan mode.** Plan first, get the approval, then change.
 - **Undo.** Rewind files to an earlier step, and branch a run off from
   a step.
