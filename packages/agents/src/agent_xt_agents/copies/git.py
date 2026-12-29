@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Protocol
 
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers
+from agent_xt_agents.shared.signing_in import SignIn
 
 # The most seconds that one call may take. A large repository takes a while.
 _TIME_LIMIT = 600
@@ -30,6 +31,10 @@ _ALWAYS = (
     # Nothing goes on in the background after the call.
     *("-c", "gc.auto=0"),
     *("-c", "maintenance.auto=false"),
+    # A credential goes to no other address, and a remote that stops to answer
+    # holds nobody up.
+    *("-c", "http.followRedirects=false"),
+    *("-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=60"),
 )
 # Bring commits in and change nothing but the branches that the call names. A
 # repository inside of this one would be fetched from another machine.
@@ -48,6 +53,14 @@ _log = logging.getLogger(__name__)
 class GitError(Exception):
     """A call of Git failed. The reason stands in the log of the worker."""
 
+    def __init__(self, what: str, said: str = "") -> None:
+        super().__init__(what)
+        self._said = said
+
+    def is_about(self, *words: str) -> bool:
+        """Say whether Git named one of these as the reason."""
+        return any(one in self._said for one in words)
+
 
 class Repository(Protocol):
     """A repository in which Git can be run."""
@@ -65,10 +78,14 @@ class Repository(Protocol):
 
 
 class OnMachine:
-    """A repository that no command of an agent has ever touched."""
+    """A repository that no command of an agent has ever touched.
 
-    def __init__(self, folder: Path) -> None:
+    With ``sign_in`` Git can reach the remote that it is for.
+    """
+
+    def __init__(self, folder: Path, sign_in: SignIn | None = None) -> None:
         self._folder = folder
+        self._sign_in = sign_in
 
     def git(self, *arguments: str, target: Path | None = None) -> str:
         environment = {
@@ -78,7 +95,7 @@ class OnMachine:
             done = subprocess.run(
                 ["git", *_ALWAYS, *arguments],
                 cwd=self._folder,
-                env=environment | _SETTINGS,
+                env=environment | _SETTINGS | self._signed_in(),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 timeout=_TIME_LIMIT,
@@ -90,11 +107,20 @@ class OnMachine:
         except subprocess.CalledProcessError as error:
             reason = error.stderr.decode(errors="replace").strip()
             _log.warning("Git failed with %s: %s", error.returncode, reason)
-            raise GitError(arguments[0]) from None
+            raise GitError(arguments[0], reason) from None
         except (OSError, subprocess.TimeoutExpired) as error:
             _log.warning("Git did not run: %s", type(error).__name__)
             raise GitError(arguments[0]) from None
         return done.stdout.decode(errors="replace").strip()
+
+    def _signed_in(self) -> dict[str, str]:
+        """Return the credential as variables. A list of processes shows no value."""
+        settings = {} if self._sign_in is None else self._sign_in.settings
+        variables = {"GIT_CONFIG_COUNT": str(len(settings))}
+        for number, (name, value) in enumerate(settings.items()):
+            variables[f"GIT_CONFIG_KEY_{number}"] = name
+            variables[f"GIT_CONFIG_VALUE_{number}"] = value
+        return variables
 
     def take(self, packed: Path, *references: str) -> None:
         self.git(*_TAKE, str(packed), *references)

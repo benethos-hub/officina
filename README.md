@@ -302,6 +302,9 @@ as said here.
 The Git server for the tests is told to load nothing from other machines and not to
 look for a newer release. Its traffic was not measured.
 
+A project can name a Git remote. The worker then fetches from that address before a
+run.
+
 The switch for Pydantic AI holds for that command alone. Another
 program on the same machine that uses Pydantic AI still makes the
 request. Set `PYDANTIC_AI_NO_VERSION_CHECK=1` for the user account to

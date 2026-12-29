@@ -5,16 +5,18 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import secrets
 import socket
 import subprocess
 import threading
+from base64 import b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 from uuid import uuid4
 
 import httpx
@@ -22,6 +24,7 @@ import nats
 import pytest
 from nats.aio.client import Client
 from nats.js.api import ConsumerConfig, RetentionPolicy
+from pydantic import SecretStr
 from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.function import FunctionModel
 
@@ -33,6 +36,7 @@ from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
 from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS
+from agent_xt_common.messaging.credentials import Credential
 from agent_xt_common.messaging.events import Event, ModelRequested, ModelRequestedData
 from agent_xt_common.messaging.subjects import (
     TASK_CONSUMER,
@@ -166,6 +170,136 @@ def provider() -> Iterator[Provider]:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         yield standing
         server.shutdown()
+
+
+class GitRemote:
+    """A Git server on this machine that asks for a credential.
+
+    Git itself answers. This only checks who asks. ``repository`` is a bare one with
+    the address ``address``.
+    """
+
+    def __init__(self, folder: Path, host: str = "127.0.0.1") -> None:
+        self.user, self.secret = "one", secrets.token_urlsafe(24)
+        self.repository = folder / "parking.git"
+        self.repository.mkdir()
+        subprocess.run(
+            [
+                "git",
+                "init",
+                "--quiet",
+                "--bare",
+                "--initial-branch=main",
+                "parking.git",
+            ],
+            cwd=folder,
+            check=True,
+        )
+        # How many requests came with the credential and without it.
+        self.signed_in = self.refused = 0
+        self._folder = folder
+        self._server = ThreadingHTTPServer((host, 0), self._handler())
+        self.host = f"{host}:{self._server.server_port}"
+        self.address = f"http://{self.host}/parking.git"
+
+    def __enter__(self) -> Self:
+        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._server.shutdown()
+        self._server.server_close()
+
+    @property
+    def credential(self) -> Credential:
+        return Credential(user=self.user, secret=SecretStr(self.secret))
+
+    def git(self, *arguments: str) -> str:
+        """Run Git in the bare repository."""
+        done = subprocess.run(
+            ["git", *arguments],
+            cwd=self.repository,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return done.stdout.strip()
+
+    def take(self, folder: Path, *branches: str) -> None:
+        """Take branches from a repository of the test, as if somebody pushed them."""
+        self.git("fetch", "--quiet", str(folder), *(f"+{b}:{b}" for b in branches))
+
+    def _handler(self) -> type[BaseHTTPRequestHandler]:
+        remote = self
+        pair = b64encode(f"{self.user}:{self.secret}".encode()).decode()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                if self.headers["Authorization"] != f"Basic {pair}":
+                    remote.refused += 1
+                    self.send_response(401)
+                    self.send_header("WWW-Authenticate", "Basic")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                remote.signed_in += 1
+                self._ask_git()
+
+            def do_POST(self) -> None:
+                self.do_GET()
+
+            def _ask_git(self) -> None:
+                path, _, query = self.path.partition("?")
+                size = int(self.headers["Content-Length"] or 0)
+                done = subprocess.run(
+                    ["git", "http-backend"],
+                    env=os.environ
+                    | {
+                        "GIT_PROJECT_ROOT": str(remote._folder),
+                        "GIT_HTTP_EXPORT_ALL": "1",
+                        "REQUEST_METHOD": self.command,
+                        "PATH_INFO": path,
+                        "QUERY_STRING": query,
+                        "REMOTE_USER": remote.user,
+                        "CONTENT_TYPE": self.headers["Content-Type"] or "",
+                        "CONTENT_LENGTH": str(size),
+                        "HTTP_CONTENT_ENCODING": self.headers["Content-Encoding"] or "",
+                        "GIT_PROTOCOL": self.headers["Git-Protocol"] or "",
+                    },
+                    input=self.rfile.read(size),
+                    capture_output=True,
+                    check=False,
+                )
+                head, _, body = done.stdout.partition(b"\r\n\r\n")
+                fields = dict(
+                    line.split(": ", 1) for line in head.decode().split("\r\n")
+                )
+                self.send_response(int(fields.pop("Status", "200").split()[0]))
+                for name, value in fields.items():
+                    self.send_header(name, value)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *arguments: Any) -> None:
+                pass
+
+        return Handler
+
+
+@pytest.fixture
+def git_remote(tmp_path: Path) -> Iterator[GitRemote]:
+    """An empty repository at a Git server that asks for a credential."""
+    folder = tmp_path / "remotes"
+    folder.mkdir()
+    with GitRemote(folder) as remote:
+        yield remote
+
+
+@pytest.fixture
+def without_tls() -> list[str]:
+    """The hosts whose remotes the server takes without TLS. A test can name some."""
+    return []
 
 
 @pytest.fixture
@@ -343,6 +477,8 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
 @pytest.fixture
 async def whole_server(
     config_folder: Path,
+    without_tls: list[str],
+    tmp_path_factory: pytest.TempPathFactory,
     empty_postgres_url: str,
     nats_address: str,
     nats_server: tuple[str, str],
@@ -353,6 +489,8 @@ async def whole_server(
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
     user, password = nats_server
+    key_file = tmp_path_factory.mktemp("key") / "key"
+    key_file.write_text(secrets.token_hex(32))
     settings = ServerSettings.model_validate(
         {
             "database_url": empty_postgres_url,
@@ -363,6 +501,8 @@ async def whole_server(
             "stream_max_bytes": 1024 * 1024,
             "task_confirm_within": 1,
             "config_folder": config_folder,
+            "credentials_key_file": key_file,
+            "remotes_without_tls": without_tls,
             "port": port,
         }
     )

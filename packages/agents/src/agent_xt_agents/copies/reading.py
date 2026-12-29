@@ -15,15 +15,20 @@ from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError
 
 
-def files_of(run_id: UUID, folder: Path, source: Path, commit: str) -> Path:
-    """Return the folder with the files of a run. Make it when it is not there."""
+def files_of(
+    run_id: UUID, folder: Path, source: Path, commit: str, place: str | None = None
+) -> Path:
+    """Return the folder with the files of a run. Make it when it is not there.
+
+    ``place`` is where the branches of a remote lie in ``source``.
+    """
     files = _place(folder, run_id)
     if files.is_dir():
         return files
     # A worker that is lost in the middle leaves nothing that looks whole.
     unfinished = files.with_name(f"{files.name}.{uuid4().hex}")
     try:
-        clone_files(source, unfinished, commit)
+        clone_files(source, unfinished, commit, place)
         unfinished.rename(files)
     except CommitGoneError as error:
         raise CopyError(str(error)) from None

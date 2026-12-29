@@ -13,6 +13,7 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Commands, Surroundings, Web
+from agent_xt_agents.turns.remote import SignIns
 from agent_xt_common.messaging.console import Papers
 from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.turns import WorkingCopy
@@ -38,7 +39,8 @@ class Workplace:
     """What an agent only reads, or its working copy.
 
     ``keep_start`` tells the server where the run starts and returns the commit
-    that holds for all its agents. ``papers`` is what a coordinator reads of the
+    that holds for all its agents. ``sign_ins`` gives what signs in at the remote of
+    the project. ``papers`` is what a coordinator reads of the
     files.
     """
 
@@ -52,6 +54,7 @@ class Workplace:
         keep_start: KeepStart | None = None,
         web: Web | None = None,
         papers: Papers | None = None,
+        sign_ins: SignIns | None = None,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -61,10 +64,14 @@ class Workplace:
         self._commands = commands
         self._web = web
         self._papers = papers
+        self._sign_ins = sign_ins
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
-        start = await asyncio.to_thread(self._copies.start)
+        remote, sign_in = self._copies.remote_to_fetch, None
+        if remote is not None and self._sign_ins is not None:
+            sign_in = await self._sign_ins.ask(remote.address, "fetch")
+        start = await asyncio.to_thread(self._copies.start, sign_in)
         if start is not None and self._keep_start is not None:
             self._copies = self._copies.started_at(await self._keep_start(start))
         one = self._copy

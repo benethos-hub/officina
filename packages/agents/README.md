@@ -44,6 +44,26 @@ agent-xt-agents work --workdir path/to/folder --repositories path/to/repositorie
   gives them no tool for files, no command and no working copy, whatever their
   type says. The tools for the web stay.
 
+## The remote of a project
+
+A project can also name the address of its repository at a Git server. The folder at
+the worker is still needed. The remote comes on top of it.
+
+- The first worker of a run fetches every branch of the remote before the run starts.
+  It does so itself, and not in a container. What it fetched lies in the folder below
+  `refs/agent-xt/remotes`, so no branch of a person moves.
+- The run starts at the branch of the remote that the project names, or at the one
+  that the remote names itself. When the thread has left work, the run starts at that
+  work in the folder. The server keeps what the remote pointed to at that time.
+- The worker asks the server for the credential of the remote and keeps it in memory.
+  Git gets it through its environment, so no list of processes shows it.
+- A run fails with a reason when the remote does not answer, when it refuses the
+  credential or when it lacks the branch. Git follows no address that the remote
+  sends it to instead.
+- When somebody rewrites a branch of the remote while a run goes on, the commit at
+  which the run started can be gone. An agent that begins later then fails and says
+  so.
+
 ## Working copies
 
 An agent whose type asks for a working copy changes files. The worker makes the
@@ -281,6 +301,7 @@ The modules lie in seven folders.
 | `copies/copies` | makes the working copies, stores the work in them and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/repositories` | finds the repository of a run and the commit at which the run starts |
+| `copies/remotes` | fetches from the remote of a project into its folder |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
 | `copies/errors` | the error for what cannot be done with a copy |
 | `copies/folders` | removes a folder with everything in it |
@@ -293,6 +314,7 @@ The modules lie in seven folders.
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/workplace` | gives an agent the working directory or its copy |
+| `turns/remote` | asks the server for the credential of a remote |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |
@@ -301,6 +323,7 @@ The modules lie in seven folders.
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
+| `shared/signing_in` | the credential for a remote, in the form that Git takes |
 | `shared/settings` | the settings of a worker, read from environment variables |
 | `shared/marks` | the ids that a request through the gateway carries |
 | `shared/caller` | how this system names itself to those it asks |

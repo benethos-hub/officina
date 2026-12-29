@@ -23,6 +23,11 @@ from agent_xt_common.messages import (
 )
 from agent_xt_common.messaging import subjects
 from agent_xt_common.messaging.console import CONSOLE_ANSWER, AskConsole, Done
+from agent_xt_common.messaging.credentials import (
+    CREDENTIAL_ANSWER,
+    AskCredential,
+    CredentialGiven,
+)
 from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
 from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.messaging.tree import (
@@ -122,6 +127,16 @@ class Requests:
         if isinstance(answer, TurnOver):
             raise TurnOverError
         return answer.found
+
+    async def ask_credential(
+        self, request: AskCredential
+    ) -> CredentialGiven | NotAllowed:
+        """Ask for the credential of a remote, or raise ``TurnOverError``."""
+        subject = subjects.ask_credential(self._prefix)
+        answer = _accepted(await self._ask(subject, request, CREDENTIAL_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed:
         """Ask for a child of an agent, or raise ``TurnOverError``."""

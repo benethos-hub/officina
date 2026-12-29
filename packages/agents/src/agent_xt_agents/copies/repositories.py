@@ -8,7 +8,9 @@ from pathlib import Path
 from agent_xt_agents.copies.branches import stored_commit
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.git import GitError, OnMachine
-from agent_xt_common.messaging.turns import Source
+from agent_xt_agents.copies.remotes import fetch
+from agent_xt_agents.shared.signing_in import SignIn
+from agent_xt_common.messaging.turns import RemoteState, Source
 
 
 @dataclass(frozen=True)
@@ -17,6 +19,9 @@ class Start:
 
     branch: str | None
     commit: str
+    # What was fetched before. Missing when the project has no remote, or a remote
+    # without the branch that the project names.
+    remote: RemoteState | None = None
 
 
 class Repositories:
@@ -52,9 +57,15 @@ class Repositories:
             )
         return folder
 
-    def start_of(self, source: Source) -> Start:
-        """Look up where a run starts, or raise ``CopyError``."""
-        repository = OnMachine(self.of(source))
+    def start_of(self, source: Source, sign_in: SignIn | None = None) -> Start:
+        """Look up where a run starts, or raise ``CopyError``.
+
+        For a project with a remote it fetches first.
+        """
+        folder = self.of(source)
+        repository, remote = OnMachine(folder), None
+        if source.remote is not None:
+            remote = fetch(folder, source.remote, sign_in)
         if source.branch is not None:
             commit = stored_commit(repository, source.branch)
             if commit is None:
@@ -62,7 +73,13 @@ class Repositories:
                     f"The run starts at the branch {source.branch}. The repository"
                     f" {source.repository} has no such branch."
                 )
-            return Start(source.branch, commit)
+            return Start(source.branch, commit, remote)
+        if source.remote is not None:
+            if remote is None:
+                named = source.remote.branch
+                what = "branch to start from" if named is None else f"branch {named}"
+                raise CopyError(f"The remote of the project has no {what}.")
+            return Start(remote.branch, remote.commit, remote)
         try:
             branch = repository.git("rev-parse", "--abbrev-ref", "HEAD")
             commit = repository.git("rev-parse", "HEAD")

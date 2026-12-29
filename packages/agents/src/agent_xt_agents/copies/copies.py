@@ -23,10 +23,12 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Repository
 from agent_xt_agents.copies.reading import files_of, remove_files_of
+from agent_xt_agents.copies.remotes import place_of
 from agent_xt_agents.copies.repositories import Repositories, Start
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
+from agent_xt_agents.shared.signing_in import SignIn
 from agent_xt_common.messaging.events import BranchStoredData, ThreadBranchData
-from agent_xt_common.messaging.turns import Source, WorkingCopy
+from agent_xt_common.messaging.turns import Remote, Source, WorkingCopy
 
 
 class _Note(BaseModel):
@@ -69,7 +71,13 @@ class Copies:
         """Return the same copies for a run that works on ``source``."""
         return Copies(self._repositories, self._folder, self._containers, source)
 
-    def start(self) -> Start | None:
+    @property
+    def remote_to_fetch(self) -> Remote | None:
+        """The remote that is fetched before the run starts, if there is one."""
+        source = self._source
+        return None if source is None or source.commit is not None else source.remote
+
+    def start(self, sign_in: SignIn | None = None) -> Start | None:
         """Look up where the run starts, unless that is known already.
 
         Return ``None`` for a run without a project. Raise ``CopyError``.
@@ -77,7 +85,7 @@ class Copies:
         source = self._source
         if source is None or source.commit is not None:
             return None
-        return self._repositories.start_of(source)
+        return self._repositories.start_of(source, sign_in)
 
     def started_at(self, commit: str) -> Copies:
         """Return the same copies for a run that starts at a commit."""
@@ -94,7 +102,14 @@ class Copies:
         folder = self._repositories.of(self._source)
         if self._source is None or self._source.commit is None:
             return folder
-        return files_of(run_id, self._below(), folder, self._source.commit)
+        commit = self._source.commit
+        return files_of(run_id, self._below(), folder, commit, self._place)
+
+    @property
+    def _place(self) -> str | None:
+        """Where the branches of the remote lie in the repository of the run."""
+        remote = None if self._source is None else self._source.remote
+        return None if remote is None else place_of(remote.address)
 
     def remove_for_reading(self, run_id: UUID) -> None:
         """Remove the files that a run was given to read.
@@ -314,7 +329,12 @@ class Copies:
                 source = self._repositories.of(self._source)
                 of_run = None if self._source is None else self._source.commit
                 start = clone(
-                    source, unfinished, branch, copy.owner, copy.start or of_run
+                    source,
+                    unfinished,
+                    branch,
+                    copy.owner,
+                    copy.start or of_run,
+                    self._place,
                 )
             else:
                 start = unpack(origin, unfinished, branch, copy.owner)

@@ -22,6 +22,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
 from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation, Messages
+from agent_xt_agents.turns.remote import SignIns
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.signs import Signs, Watched
 from agent_xt_agents.turns.turn import work_turn
@@ -241,7 +242,7 @@ class Worker:
                     turn=briefing.turn,
                     branch=start.branch,
                     commit=start.commit,
-                    remote=None,
+                    remote=start.remote,
                 )
             )
 
@@ -255,7 +256,15 @@ class Worker:
             web = WebOfAgent(self._searcher(marks), reporter, find_page)
         papers = None if briefing.console is None else briefing.console.papers
         workplace = Workplace(
-            copies, task.run_id, tree, copy, commands, keep_start, web, papers
+            copies,
+            task.run_id,
+            tree,
+            copy,
+            commands,
+            keep_start,
+            web,
+            papers,
+            SignIns(self._connection, task.agent_id, briefing.turn),
         )
 
         def build(briefing: Briefing) -> RunnableAgent:
