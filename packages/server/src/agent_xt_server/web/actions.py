@@ -6,10 +6,11 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from agent_xt_server.domain.questions import (
-    NoQuestionError,
-    Questions,
-    UnknownAskerError,
+from agent_xt_common.tree import Answer as AnswerToAgent
+from agent_xt_server.domain.messages import (
+    MessageRefusedError,
+    Messages,
+    UnknownReceiverError,
 )
 from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs import Runs, UnknownTypeError
@@ -18,7 +19,7 @@ from agent_xt_server.web.origin import refuse_other_sites
 
 
 def add_action_routes(
-    app: FastAPI, reader: Reader, runs: Runs, questions: Questions
+    app: FastAPI, reader: Reader, runs: Runs, messages: Messages
 ) -> None:
     """Add the requests that change something."""
 
@@ -54,10 +55,12 @@ def add_action_routes(
     )
     async def answer_agent(agent_id: UUID, answer: Answer) -> None:
         try:
-            await questions.answer_as_person(agent_id, answer.answer)
-        except UnknownAskerError:
+            await messages.send_as_person(
+                AnswerToAgent(to=agent_id, text=answer.answer)
+            )
+        except UnknownReceiverError:
             raise HTTPException(404, "There is no agent with this id.") from None
-        except NoQuestionError:
+        except MessageRefusedError:
             raise HTTPException(
                 409, "The agent has no question that waits for a person."
             ) from None

@@ -11,12 +11,13 @@ from agent_xt_common.messages import TurnOver
 from agent_xt_common.texts import MAX_TEXT
 from agent_xt_common.tree import (
     Accepted,
+    Answer,
     CallResults,
     NotAllowed,
     SpawnAgent,
 )
 from agent_xt_common.turns import Briefing, NothingToDo
-from agent_xt_server.domain.questions import NoQuestionError, Questions
+from agent_xt_server.domain.messages import MessageRefusedError, Messages
 from agent_xt_server.domain.reading import AgentState, RunState, StoredRuns
 from agent_xt_server.domain.tree import Tree
 
@@ -268,23 +269,21 @@ async def test_an_agent_answers_only_its_own_child(family: Any) -> None:
     assert isinstance(await family.answer(other, child), NotAllowed)
 
 
-async def test_a_person_answers_only_a_root(family: Any, questions: Questions) -> None:
+async def test_a_person_answers_only_a_root(family: Any, messages: Messages) -> None:
     child = await _child_that_asks(family)
-    with pytest.raises(NoQuestionError):
-        await questions.answer_as_person(child, "So.")
+    with pytest.raises(MessageRefusedError):
+        await messages.send_as_person(Answer(to=child, text="So."))
     await family.begin(family.root)
     await family.ask(family.root, step=4)
     await family.wait("ask")
     assert await family.state() == AgentState.WAITING
-    await questions.answer_as_person(family.root, "So.")
+    await messages.send_as_person(Answer(to=family.root, text="So."))
     assert _texts(await family.begin(family.root)) == {"ask": ("answered", "So.")}
 
 
-async def test_a_question_ends_with_its_agent(
-    family: Any, questions: Questions
-) -> None:
+async def test_a_question_ends_with_its_agent(family: Any, messages: Messages) -> None:
     await family.ask(family.root)
     await family.fail(family.root)
     assert (await family.agents())[0].question is None
-    with pytest.raises(NoQuestionError):
-        await questions.answer_as_person(family.root, "So.")
+    with pytest.raises(MessageRefusedError):
+        await messages.send_as_person(Answer(to=family.root, text="So."))

@@ -11,10 +11,9 @@ from pydantic_ai.exceptions import CallDeferred, ToolFailed
 from agent_xt_agents.reporting import given_id
 from agent_xt_common.tree import (
     Accepted,
-    AnswerAgent,
-    AskAbove,
     CallResult,
     NotAllowed,
+    SendMessage,
     SpawnAgent,
     TreeCall,
 )
@@ -25,9 +24,7 @@ class TreeServer(Protocol):
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed: ...
 
-    async def ask_above(self, request: AskAbove) -> Accepted | NotAllowed: ...
-
-    async def answer_agent(self, request: AnswerAgent) -> Accepted | NotAllowed: ...
+    async def send_message(self, request: SendMessage) -> Accepted | NotAllowed: ...
 
 
 class Tree:
@@ -43,7 +40,7 @@ class Tree:
         self._agent_id = agent_id
         self._turn = turn
 
-    # None of these returns. The result comes in a later turn.
+    # Neither of these returns. The result comes in a later turn.
 
     async def spawn(
         self, call_id: str, kind: str, task: str, workflow: str | None
@@ -52,15 +49,10 @@ class Tree:
         request = self._request(SpawnAgent, call_id, fields)
         return _wait(await self._server.spawn_agent(request))
 
-    async def ask(self, call_id: str, question: str, tried: str) -> str:
-        fields = {"question": question, "tried": tried}
-        request = self._request(AskAbove, call_id, fields)
-        return _wait(await self._server.ask_above(request))
-
-    async def answer(self, call_id: str, child_id: UUID, answer: str) -> str:
-        fields = {"child_id": child_id, "answer": answer}
-        request = self._request(AnswerAgent, call_id, fields)
-        return _wait(await self._server.answer_agent(request))
+    async def send(self, call_id: str, message: dict[str, Any]) -> str:
+        """Send a message of any kind to the level above or below."""
+        request = self._request(SendMessage, call_id, {"message": message})
+        return _wait(await self._server.send_message(request))
 
     def _request[Request: TreeCall](
         self, form: type[Request], call_id: str, fields: dict[str, Any]
@@ -76,7 +68,7 @@ class Tree:
             return form.model_validate(call | fields)
         except ValidationError as error:
             first = error.errors(include_input=False, include_url=False)[0]
-            raise ToolFailed(f"The {first['loc'][0]} is not valid.") from None
+            raise ToolFailed(f"The {first['loc'][-1]} is not valid.") from None
 
 
 def _wait(answer: Accepted | NotAllowed) -> str:

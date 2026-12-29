@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.questions import Questions
+from agent_xt_server.domain.messages import Messages
 from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.web.actions import add_action_routes
@@ -24,7 +24,7 @@ Limit = Annotated[int, Query(ge=1, le=1000)]
 def create_app(
     reader: Reader,
     runs: Runs,
-    questions: Questions,
+    messages: Messages,
     live: Live,
     *,
     host: str = "127.0.0.1",
@@ -68,7 +68,7 @@ def create_app(
         stored = await reader.events(run_id, after, limit)
         return [Event.of(one) for one in stored]
 
-    add_action_routes(app, reader, runs, questions)
+    add_action_routes(app, reader, runs, messages)
     add_live_routes(app, reader, live)
     return app
 
@@ -77,5 +77,5 @@ def describe() -> dict[str, Any]:
     """Return the OpenAPI description. It needs no database."""
     reader = cast(Reader, None)
     return create_app(
-        reader, cast(Runs, None), cast(Questions, None), Live(reader)
+        reader, cast(Runs, None), cast(Messages, None), Live(reader)
     ).openapi()

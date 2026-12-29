@@ -39,19 +39,30 @@ class SpawnAgent(TreeCall):
     workflow: GivenId | None
 
 
-class AskAbove(TreeCall):
-    """An agent asks the level above, which is its parent or a person."""
+class Question(Message):
+    """Asks the level above, which is the parent of an agent or a person."""
 
-    question: Annotated[BoundedText, Field(min_length=1)]
+    kind: Literal["question"] = "question"
+    text: Annotated[BoundedText, Field(min_length=1)]
     # What the agent did to find the answer itself.
     tried: BoundedText
 
 
-class AnswerAgent(TreeCall):
-    """An agent answers the question of its child."""
+class Answer(Message):
+    """Answers the question of an agent one level below."""
 
-    child_id: UUID
-    answer: Annotated[BoundedText, Field(min_length=1)]
+    kind: Literal["answer"] = "answer"
+    to: UUID
+    text: Annotated[BoundedText, Field(min_length=1)]
+
+
+AgentMessage = Annotated[Question | Answer, Field(discriminator="kind")]
+
+
+class SendMessage(TreeCall):
+    """An agent writes to another one. What comes back is the result."""
+
+    message: AgentMessage
 
 
 class Accepted(Message):

@@ -32,9 +32,8 @@ from agent_xt_common.messages import (
 from agent_xt_common.tree import (
     TREE_ANSWER,
     Accepted,
-    AnswerAgent,
-    AskAbove,
     NotAllowed,
+    SendMessage,
     SpawnAgent,
     TreeCall,
 )
@@ -159,13 +158,9 @@ class WorkerConnection:
         """Ask for a child of an agent, or raise ``TurnOverError``."""
         return await self._call(subjects.spawn_agent(self._prefix), request)
 
-    async def ask_above(self, request: AskAbove) -> Accepted | NotAllowed:
-        """Send a question up, or raise ``TurnOverError``."""
-        return await self._call(subjects.ask_above(self._prefix), request)
-
-    async def answer_agent(self, request: AnswerAgent) -> Accepted | NotAllowed:
-        """Send an answer to a child, or raise ``TurnOverError``."""
-        return await self._call(subjects.answer_agent(self._prefix), request)
+    async def send_message(self, request: SendMessage) -> Accepted | NotAllowed:
+        """Send a message to another agent, or raise ``TurnOverError``."""
+        return await self._call(subjects.send_message(self._prefix), request)
 
     async def _call(self, subject: str, request: TreeCall) -> Accepted | NotAllowed:
         answer = _accepted(await self._ask(subject, request, TREE_ANSWER))

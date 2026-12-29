@@ -33,7 +33,14 @@ from agent_xt_common.events import (
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.subjects import tasks_stream
 from agent_xt_common.texts import cut_text
-from agent_xt_common.tree import Accepted, AnswerAgent, AskAbove, NotAllowed, SpawnAgent
+from agent_xt_common.tree import (
+    Accepted,
+    Answer,
+    NotAllowed,
+    Question,
+    SendMessage,
+    SpawnAgent,
+)
 from agent_xt_common.turns import BeginTurn, Briefing, NothingToDo, Task
 from agent_xt_common.workflows import Workflow
 from agent_xt_server.data.connection import connect
@@ -43,7 +50,7 @@ from agent_xt_server.data.stream import create_stream, stream_name
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.questions import Questions
+from agent_xt_server.domain.messages import Messages
 from agent_xt_server.domain.reading import Agent, AgentState, StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -120,7 +127,7 @@ def catalog() -> Catalog:
         [
             Workflow(
                 name="read-twice",
-                description="For hard questions.",
+                description="For hard messages.",
                 lead="reader",
                 instructions="Read everything twice.",
             )
@@ -144,8 +151,8 @@ def tree(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Tree
 
 
 @pytest.fixture
-def questions(database: Database, live: Live, tasks: Tasks) -> Questions:
-    return Questions(database, live, tasks)
+def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
+    return Messages(database, live, tasks)
 
 
 @pytest.fixture
@@ -251,7 +258,7 @@ class Family:
         root: Task,
         turns: Turns,
         tree: Tree,
-        questions: Questions,
+        messages: Messages,
         events: Events,
         tasks: Tasks,
         published: list[Task],
@@ -261,7 +268,7 @@ class Family:
         self.run_id = root.run_id
         self._turns = turns
         self._tree = tree
-        self._questions = questions
+        self._messages = messages
         self._events = events
         self._tasks = tasks
         self._published = published
@@ -308,8 +315,8 @@ class Family:
         step: int = 2,
     ) -> Accepted | NotAllowed | TurnOver:
         call = self._call(agent_id, call_id, step)
-        return await self._questions.ask(
-            AskAbove(**call, question=question, tried="Nothing.")
+        return await self._messages.send(
+            SendMessage(**call, message=Question(text=question, tried="Nothing."))
         )
 
     async def answer(
@@ -320,8 +327,8 @@ class Family:
         call_id: str = "answer",
     ) -> Accepted | NotAllowed | TurnOver:
         call = self._call(parent_id, call_id, 4)
-        return await self._questions.answer(
-            AnswerAgent(**call, child_id=child_id, answer=answer)
+        return await self._messages.send(
+            SendMessage(**call, message=Answer(to=child_id, text=answer))
         )
 
     def _frame(self, agent_id: UUID) -> dict[str, Any]:
@@ -366,14 +373,14 @@ async def family(
     start: Start,
     turns: Turns,
     tree: Tree,
-    questions: Questions,
+    messages: Messages,
     events: Events,
     tasks: Tasks,
     published: list[Task],
     stored_runs: StoredRuns,
 ) -> Family:
     family = Family(
-        await start(), turns, tree, questions, events, tasks, published, stored_runs
+        await start(), turns, tree, messages, events, tasks, published, stored_runs
     )
     await family.begin(family.root)
     return family

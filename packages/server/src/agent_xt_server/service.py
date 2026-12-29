@@ -17,7 +17,7 @@ from agent_xt_server.data.stream import create_stream
 from agent_xt_server.domain.catalog import Catalog, read_catalog
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.questions import Questions
+from agent_xt_server.domain.messages import Messages
 from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -91,11 +91,11 @@ async def _serve(
         )
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
         tree = Tree(database, live, tasks, catalog, limits)
-        questions = Questions(database, live, tasks)
+        messages = Messages(database, live, tasks)
         intake = Intake(client, prefix, Events(database, live, tasks).take)
         web = _WebServer(
             uvicorn.Config(
-                create_app(reader, runs, questions, live, host=settings.host),
+                create_app(reader, runs, messages, live, host=settings.host),
                 host=settings.host,
                 port=settings.port,
                 log_config=None,
@@ -118,6 +118,6 @@ async def _serve(
             group.create_task(take_events())
             group.create_task(tasks.run(stop))
             group.create_task(stop_web())
-            await answer_requests(client, prefix, turns, tree, questions)
+            await answer_requests(client, prefix, turns, tree, messages)
             await web.serve()
             stop.set()

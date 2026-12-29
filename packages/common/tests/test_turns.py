@@ -21,9 +21,12 @@ from agent_xt_common.messages import (
 from agent_xt_common.tree import (
     TREE_ANSWER,
     Accepted,
+    Answer,
     CallResult,
     CallResults,
     NotAllowed,
+    Question,
+    SendMessage,
     SpawnAgent,
 )
 from agent_xt_common.turns import (
@@ -86,6 +89,7 @@ SPAWN = SpawnAgent(
     task="Help.",
     workflow=None,
 )
+CALL: dict[str, Any] = {"agent_id": uuid4(), "turn": 1, "step": 2, "call_id": "a"}
 REFUSED = Refused(reason="Not at the moment.")
 
 
@@ -97,6 +101,8 @@ REFUSED = Refused(reason="Not at the moment.")
         AddStep(agent_id=uuid4(), turn=1, step=STEP),
         ReadSteps(agent_id=uuid4(), after=0),
         SPAWN,
+        SendMessage(**CALL, message=Question(text="Why?", tried="All.")),
+        SendMessage(**CALL, message=Answer(to=uuid4(), text="So.")),
     ],
     ids=lambda message: type(message).__name__,
 )

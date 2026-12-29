@@ -11,10 +11,10 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from agent_xt_common.events import Event
-from agent_xt_common.tree import AskAbove
+from agent_xt_common.tree import Question, SendMessage
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.questions import Questions
+from agent_xt_server.domain.messages import Messages
 from agent_xt_server.domain.reading import StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.web.app import create_app, describe
@@ -24,9 +24,9 @@ DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
 
 @pytest.fixture
 async def api(
-    stored_runs: StoredRuns, runs: Runs, questions: Questions, live: Live
+    stored_runs: StoredRuns, runs: Runs, messages: Messages, live: Live
 ) -> AsyncIterator[AsyncClient]:
-    transport = ASGITransport(app=create_app(stored_runs, runs, questions, live))
+    transport = ASGITransport(app=create_app(stored_runs, runs, messages, live))
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
 
@@ -107,21 +107,20 @@ async def test_a_person_answers_the_question_of_a_root(
     api: AsyncClient,
     working: Callable[..., Awaitable[UUID]],
     stored_runs: StoredRuns,
-    questions: Questions,
+    messages: Messages,
 ) -> None:
     run_id = await working()
     (root,) = await stored_runs.agents(run_id)
     url = f"/api/agents/{root.id}/answer"
     body = {"answer": "The second one."}
     assert (await api.post(url, json=body)).status_code == 409
-    await questions.ask(
-        AskAbove(
+    await messages.send(
+        SendMessage(
             agent_id=root.id,
             turn=1,
             step=2,
             call_id="a",
-            question="Which one?",
-            tried="I read both.",
+            message=Question(text="Which one?", tried="I read both."),
         )
     )
     (agent,) = (await api.get(f"/api/runs/{run_id}/agents")).json()

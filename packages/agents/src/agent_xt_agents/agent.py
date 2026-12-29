@@ -120,7 +120,8 @@ async def ask_above(context: _Context, question: str, tried: str) -> str:
     """
     _refuse_unfit("question", question)
     _refuse_unfit("text on what you tried", tried)
-    return await context.deps.tree.ask(str(context.tool_call_id), question, tried)
+    message = {"kind": "question", "text": question, "tried": tried}
+    return await context.deps.tree.send(str(context.tool_call_id), message)
 
 
 async def answer_agent(context: _Context, agent_id: str, answer: str) -> str:
@@ -137,7 +138,8 @@ async def answer_agent(context: _Context, agent_id: str, answer: str) -> str:
         child_id = UUID(agent_id)
     except ValueError:
         raise ToolFailed("The id of the agent is not valid.") from None
-    return await context.deps.tree.answer(str(context.tool_call_id), child_id, answer)
+    message = {"kind": "answer", "to": child_id, "text": answer}
+    return await context.deps.tree.send(str(context.tool_call_id), message)
 
 
 def _refuse_unfit(name: str, text: str) -> None:
