@@ -114,9 +114,10 @@ npm run dev --prefix packages/ui
 ```
 
 An agent needs a language model. Copy `.env.example` to `.env`, which Git
-ignores, and enter in the part of the worker what stands behind the name
-`default`. All agents of the example use that name. The file explains the
-two ways to reach a model. The folder
+ignores, and enter in the part of the worker what stands behind the names
+`default` and `opus`. The coordinator of a project uses the second one, and
+the agents of the workflows use the first. The file explains
+the two ways to reach a model. The folder
 [containers/development/gateway](containers/development/gateway/README.md)
 holds a gateway to the Claude API. It refuses requests once 30 US dollars
 have been spent, and its README says how to change or reset that.
@@ -222,6 +223,38 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 - A run starts at what is committed. The branch lies in the repository of the
   project, and nothing is pushed.
 
+### The coordinator of a project
+
+Every project has a console. A person gives a goal there instead of single tasks. An
+agent that is called the coordinator splits the goal, opens threads and hands out the
+tasks. The button "Open the console" on the page of the project leads to it.
+
+1. Write a goal, such as "We need a receipt for each stay, and a table of the fees for
+   one week". The coordinator answers with what it began.
+2. When a thread comes to rest, the server tells the coordinator, and that begins a run
+   of the console. The coordinator compares the result with what was asked. It closes the
+   thread or gives it another task.
+3. What needs a person stands on the same page: the questions of the coordinator, and the
+   questions and commands of all threads of the project.
+
+- The coordinator works with a stronger model than the other agents. Every text of a
+  person and every notice of the server is a run of its own with several requests. The
+  settings of a project name another model or switch the notices off. The threads can be
+  used by hand as before.
+- The settings also say who confirms a result and who answers the question of a thread:
+  a person, the coordinator, or the coordinator with a person when it is unsure. The last
+  one holds unless the project says otherwise.
+- After ten runs in a row that notices began, the console is held. It goes on when a
+  person writes to the coordinator.
+- A worker does one turn at a time. For threads that work side by side, start as many
+  workers as threads are to work. A project lets three of them work at a time unless its
+  settings say otherwise.
+- The coordinator changes no file and runs no command. It reads the files and folders of
+  the repository that the settings name as papers, and nothing else there.
+- The branches of several threads are not brought together. A person does that.
+
+The [README of the folder config](config/README.md) names the tools of the coordinator.
+
 ### What an agent can see
 
 An agent can read every file below the folder after `--workdir`. In a project it
@@ -235,8 +268,10 @@ The server has no login. It listens on the loopback address only.
 ## What reaches other machines
 
 A running system is to reach only what its settings name: the model
-gateway or the provider of a model. The one exception is the search of
-the web, which is off until a setting names a model for it. Two parts
+gateway or the provider of a model. What the coordinator of a project reads,
+its notes and the answers of the threads go to the model behind its name. The
+one exception is the search of the web, which is off until a setting names a
+model for it. Two parts
 would reach more by themselves, and the repository turns that off as far
 as said here.
 
@@ -306,7 +341,7 @@ turns each group on:
 | `AGENT_XT_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
 
 The tests of a whole change in a repository and of a thread with several tasks need
-all three.
+all three. The test of a coordinator that leads two threads needs the first two.
 
 The web interface has checks of its own. They run in `packages/ui`:
 

@@ -25,6 +25,11 @@ it faces.
   `data`.
 - A decision that needs several writes opens one transaction of `data` and
   calls its reads and writes inside.
+- A transaction holds back other writers in one order: the project first, then
+  the thread, then the run. To lock a thread locks its project too, and to lock
+  a run locks both. This holds for every event that is stored as well. So the
+  writes of one project follow each other, and two of them never wait for each
+  other.
 
 Two layers have folders of their own. `web` and `intake` are flat.
 
