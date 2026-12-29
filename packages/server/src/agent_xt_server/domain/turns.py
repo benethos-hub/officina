@@ -40,7 +40,8 @@ class Turns:
     """Answers what a worker asks in a turn.
 
     ``confirm_within`` is the time in seconds after which a task that is not
-    reported as in progress goes to another worker.
+    reported as in progress goes to another worker. ``max_requests`` is the
+    most requests to a model in one turn.
     """
 
     def __init__(
@@ -51,12 +52,14 @@ class Turns:
         catalog: Catalog,
         *,
         confirm_within: float,
+        max_requests: int,
     ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
         self._confirm_within = confirm_within
+        self._max_requests = max_requests
 
     async def begin(self, request: BeginTurn) -> Briefing | NothingToDo:
         """Begin the next turn of an agent, when its task still needs one.
@@ -139,6 +142,7 @@ class Turns:
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
+                "max_requests": self._max_requests,
                 "spawns": self._catalog.choices(agent.type.spawns),
                 "workflows": self._catalog.workflows_led_by(agent.type.spawns),
                 "workflow": agent.workflow,

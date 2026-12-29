@@ -107,6 +107,7 @@ class Server:
             last_step=len(self.steps),
             last_seq=len(self.events),
             confirm_within=30,
+            max_requests=50,
             spawns=HELPER,
             workflows=(),
             workflow=None,

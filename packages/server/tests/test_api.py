@@ -93,6 +93,16 @@ async def test_the_page_of_another_site_starts_no_run(api: AsyncClient) -> None:
     assert len((await api.get("/api/runs")).json()) == 1
 
 
+async def test_a_run_is_stopped(api: AsyncClient, runs: Runs) -> None:
+    url = f"/api/runs/{await runs.start('a task')}/stop"
+    other = {"Origin": "https://other.example"}
+    assert (await api.post(url, headers=other)).status_code == 403
+    answer = await api.post(url)
+    assert (answer.status_code, answer.json()["state"]) == (200, "stopped")
+    assert (await api.post(url)).json()["state"] == "stopped"
+    assert (await api.post(f"/api/runs/{uuid4()}/stop")).status_code == 404
+
+
 async def test_a_person_answers_the_question_of_a_root(
     api: AsyncClient,
     working: Callable[..., Awaitable[UUID]],

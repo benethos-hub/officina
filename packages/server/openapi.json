@@ -224,6 +224,50 @@
         }
       }
     },
+    "/api/runs/{run_id}/stop": {
+      "post": {
+        "summary": "Stop Run",
+        "description": "Stop a run. One that has ended stays as it is.",
+        "operationId": "stop_run_api_runs__run_id__stop_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown run"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agents/{agent_id}/answer": {
       "post": {
         "summary": "Answer Agent",
@@ -650,7 +694,8 @@
           "working",
           "waiting",
           "finished",
-          "failed"
+          "failed",
+          "stopped"
         ],
         "title": "AgentState"
       },
@@ -1172,7 +1217,8 @@
           "opened",
           "running",
           "finished",
-          "failed"
+          "failed",
+          "stopped"
         ],
         "title": "RunState"
       },

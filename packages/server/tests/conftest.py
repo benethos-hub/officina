@@ -23,13 +23,18 @@ from agent_xt_common.events import (
     AgentFinishedData,
     AgentStarted,
     AgentStartedData,
+    AgentWaits,
+    AgentWaitsData,
     Event,
     ModelRequested,
     ModelRequestedData,
+    WaitingCall,
 )
+from agent_xt_common.messages import TurnOver
 from agent_xt_common.subjects import tasks_stream
 from agent_xt_common.texts import cut_text
-from agent_xt_common.turns import BeginTurn, Task
+from agent_xt_common.tree import Accepted, AnswerAgent, AskAbove, NotAllowed, SpawnAgent
+from agent_xt_common.turns import BeginTurn, Briefing, NothingToDo, Task
 from agent_xt_common.workflows import Workflow
 from agent_xt_server.data.connection import connect
 from agent_xt_server.data.database import Database
@@ -39,7 +44,7 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.questions import Questions
-from agent_xt_server.domain.reading import StoredRuns
+from agent_xt_server.domain.reading import Agent, AgentState, StoredRuns
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree import Limits, Tree
@@ -131,7 +136,7 @@ def runs(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Runs
 
 @pytest.fixture
 def turns(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Turns:
-    return Turns(database, live, tasks, catalog, confirm_within=30)
+    return Turns(database, live, tasks, catalog, confirm_within=30, max_requests=50)
 
 
 @pytest.fixture
@@ -237,3 +242,139 @@ def make_event(published: list[Task]) -> MakeEvent:
         return ModelRequested(**frame, data=ModelRequestedData(request=seq))
 
     return make
+
+
+class Family:
+    """The agents of one run, moved by hand as their workers would."""
+
+    def __init__(
+        self,
+        root: Task,
+        turns: Turns,
+        tree: Tree,
+        questions: Questions,
+        events: Events,
+        tasks: Tasks,
+        published: list[Task],
+        reader: StoredRuns,
+    ) -> None:
+        self.root = root.agent_id
+        self.run_id = root.run_id
+        self._turns = turns
+        self._tree = tree
+        self._questions = questions
+        self._events = events
+        self._tasks = tasks
+        self._published = published
+        self._reader = reader
+        self._turn: dict[UUID, int] = {}
+        self._seq: dict[UUID, int] = {}
+
+    async def begin(self, agent_id: UUID) -> Briefing | NothingToDo:
+        """Begin a turn with the newest task of an agent."""
+        await self._tasks.publish()
+        task = [one for one in self._published if one.agent_id == agent_id][-1]
+        briefing = await self._turns.begin(BeginTurn(id=uuid4(), task=task))
+        if isinstance(briefing, Briefing):
+            self._turn[agent_id] = briefing.turn
+            self._seq[agent_id] = briefing.last_seq
+        return briefing
+
+    async def new_tasks(self) -> set[UUID]:
+        """Publish what is stored. Return the agents that got a task by it."""
+        before = len(self._published)
+        await self._tasks.publish()
+        return {task.agent_id for task in self._published[before:]}
+
+    async def spawn(
+        self, call_id: str, kind: str = "helper", by: UUID | None = None, **other: Any
+    ) -> Accepted | NotAllowed | TurnOver:
+        parent = by or self.root
+        fields = self._call(parent, call_id, 2) | {
+            "type": kind,
+            "task": f"part {call_id}",
+            "workflow": None,
+        }
+        return await self._tree.spawn(SpawnAgent(**fields | other))
+
+    def _call(self, agent_id: UUID, call_id: str, step: int) -> dict[str, Any]:
+        turn = self._turn[agent_id]
+        return {"agent_id": agent_id, "turn": turn, "step": step, "call_id": call_id}
+
+    async def ask(
+        self,
+        agent_id: UUID,
+        question: str = "Why?",
+        call_id: str = "ask",
+        step: int = 2,
+    ) -> Accepted | NotAllowed | TurnOver:
+        call = self._call(agent_id, call_id, step)
+        return await self._questions.ask(
+            AskAbove(**call, question=question, tried="Nothing.")
+        )
+
+    async def answer(
+        self,
+        parent_id: UUID,
+        child_id: UUID,
+        answer: str = "So.",
+        call_id: str = "answer",
+    ) -> Accepted | NotAllowed | TurnOver:
+        call = self._call(parent_id, call_id, 4)
+        return await self._questions.answer(
+            AnswerAgent(**call, child_id=child_id, answer=answer)
+        )
+
+    def _frame(self, agent_id: UUID) -> dict[str, Any]:
+        self._seq[agent_id] += 1
+        return {
+            "id": uuid4(),
+            "run_id": self.run_id,
+            "agent_id": agent_id,
+            "turn": self._turn[agent_id],
+            "seq": self._seq[agent_id],
+            "time": datetime.now(UTC),
+        }
+
+    async def wait(self, *call_ids: str, agent_id: UUID | None = None) -> None:
+        calls = tuple(WaitingCall(call_id=one, tool="a_tool") for one in call_ids)
+        frame = self._frame(agent_id or self.root)
+        await self._events.take(AgentWaits(**frame, data=AgentWaitsData(calls=calls)))
+
+    async def finish(self, agent_id: UUID, result: str = "done") -> None:
+        data = AgentFinishedData(
+            result=cut_text(result), requests=1, input_tokens=2, output_tokens=3
+        )
+        await self._events.take(AgentFinished(**self._frame(agent_id), data=data))
+
+    async def fail(self, agent_id: UUID) -> None:
+        data = AgentFailedData(error="Error", message=cut_text("broken"))
+        await self._events.take(AgentFailed(**self._frame(agent_id), data=data))
+
+    async def agents(self) -> list[Agent]:
+        return await self._reader.agents(self.run_id)
+
+    async def children(self) -> list[UUID]:
+        return [one.id for one in await self.agents() if one.parent_id is not None]
+
+    async def state(self, agent_id: UUID | None = None) -> AgentState:
+        wanted = agent_id or self.root
+        return next(one.state for one in await self.agents() if one.id == wanted)
+
+
+@pytest.fixture
+async def family(
+    start: Start,
+    turns: Turns,
+    tree: Tree,
+    questions: Questions,
+    events: Events,
+    tasks: Tasks,
+    published: list[Task],
+    stored_runs: StoredRuns,
+) -> Family:
+    family = Family(
+        await start(), turns, tree, questions, events, tasks, published, stored_runs
+    )
+    await family.begin(family.root)
+    return family

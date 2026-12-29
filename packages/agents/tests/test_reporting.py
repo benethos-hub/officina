@@ -96,6 +96,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         last_step=0,
         last_seq=0,
         confirm_within=30,
+        max_requests=50,
         spawns=(),
         workflows=(),
         workflow=None,

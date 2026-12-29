@@ -76,7 +76,9 @@ class Server:
     async def _report(self, event: Event) -> None:
         self.events.append(event)
 
-    async def turn(self, directory: Path, number: int = 1) -> list[str]:
+    async def turn(
+        self, directory: Path, number: int = 1, max_requests: int = 50
+    ) -> list[str]:
         """Work through a turn and return the kinds of its events."""
         briefing = Briefing(
             turn=number,
@@ -86,6 +88,7 @@ class Server:
             last_step=len(self.steps),
             last_seq=len(self.events),
             confirm_within=30,
+            max_requests=max_requests,
             spawns=(),
             workflows=(),
             workflow=None,
@@ -168,6 +171,15 @@ async def test_a_step_that_is_not_stored_ends_the_work_without_an_event(
         await server.turn(folder)
     assert len(server.steps) == at - 1
     assert server.events[-1].kind not in ("agent_finished", "agent_failed")
+
+
+async def test_a_turn_has_a_largest_number_of_requests(folder: Path) -> None:
+    server = Server()
+    await server.turn(folder, max_requests=1)
+    last = server.events[-1]
+    assert isinstance(last, AgentFailed)
+    assert last.data.error == "UsageLimitExceeded"
+    assert len(server.asked_with) == 1
 
 
 async def test_a_message_that_is_too_large_fails_the_agent(folder: Path) -> None:

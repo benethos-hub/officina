@@ -51,7 +51,7 @@ async def _ended(api: httpx.AsyncClient, run_id: str) -> str:
     async with asyncio.timeout(20):
         while True:
             state = (await api.get(f"/api/runs/{run_id}")).json()["state"]
-            if state in ("finished", "failed"):
+            if state in ("finished", "failed", "stopped"):
                 return str(state)
             await asyncio.sleep(0.02)
 
@@ -274,3 +274,33 @@ async def test_a_question_climbs_three_levels_and_its_answer_comes_back(
     agents = (await api.get(f"/api/runs/{run_id}/agents")).json()
     assert [agent["state"] for agent in agents] == ["finished"] * 3
     assert [agent["question"] for agent in agents] == [None] * 3
+
+
+async def test_a_worker_drops_a_stopped_run_and_takes_the_next_one(
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    asked, stopped = asyncio.Event(), asyncio.Event()
+    requests: list[str] = []
+
+    async def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        task = _task(messages)
+        requests.append(task)
+        if task == "the next":
+            return ModelResponse([TextPart("done")])
+        asked.set()
+        await stopped.wait()
+        # After this answer the turn ends, so the child is never spawned.
+        return ModelResponse([_spawn("a part")])
+
+    async def start(task: str) -> str:
+        return str((await api.post("/api/runs", json={"task": task})).json()["id"])
+
+    first = await start("the whole")
+    async with _workers(run_worker, answer, tmp_path, 1), asyncio.timeout(20):
+        await asked.wait()
+        await api.post(f"/api/runs/{first}/stop")
+        stopped.set()
+        assert await _ended(api, await start("the next")) == "finished"
+    assert await _ended(api, first) == "stopped"
+    assert len((await api.get(f"/api/runs/{first}/agents")).json()) == 1
+    assert requests == ["the whole", "the next"]

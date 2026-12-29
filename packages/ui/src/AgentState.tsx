@@ -6,6 +6,7 @@ const MEANING: Record<Agent["state"], string> = {
   waiting: "waits for a result",
   finished: "has finished",
   failed: "has failed",
+  stopped: "was stopped",
 };
 
 /** Says in one line what an agent is doing and what it has used. */

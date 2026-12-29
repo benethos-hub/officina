@@ -65,6 +65,7 @@ BRIEFING = Briefing(
     last_step=3,
     last_seq=9,
     confirm_within=30,
+    max_requests=50,
     spawns=(TypeChoice(name="helper", description="Helps."),),
     workflows=(WorkflowChoice(name="help", description="Helps.", lead="helper"),),
     workflow=Workflow(

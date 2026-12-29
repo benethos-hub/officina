@@ -120,7 +120,9 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
         async def read_steps(self, request: ReadSteps) -> StepsPage:
             raise RuntimeError("private words")
 
-    turns = BrokenTurns(database, live, tasks, catalog, confirm_within=30)
+    turns = BrokenTurns(
+        database, live, tasks, catalog, confirm_within=30, max_requests=50
+    )
     await answer_requests(nats_client, subject_prefix, turns, tree, questions)
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):

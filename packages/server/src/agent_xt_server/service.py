@@ -82,7 +82,12 @@ async def _serve(
         tasks = Tasks(database, queue)
         runs = Runs(database, live, tasks, catalog)
         turns = Turns(
-            database, live, tasks, catalog, confirm_within=settings.task_confirm_within
+            database,
+            live,
+            tasks,
+            catalog,
+            confirm_within=settings.task_confirm_within,
+            max_requests=settings.requests_per_turn,
         )
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
         tree = Tree(database, live, tasks, catalog, limits)

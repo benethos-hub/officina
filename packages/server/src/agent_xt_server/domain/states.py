@@ -16,7 +16,7 @@ from agent_xt_server.data.records import Agent, AgentState, RunState
 # After so many turns in a row that began and never ended an agent fails.
 MAX_LOST_TURNS = 3
 
-_ENDS = {AgentState.FINISHED, AgentState.FAILED}
+_ENDS = {AgentState.FINISHED, AgentState.FAILED, AgentState.STOPPED}
 
 
 def is_at_end(agent: Agent) -> bool:
@@ -49,6 +49,11 @@ def agent_after(agent: Agent, event: Event) -> Agent:
             return agent
 
 
+def stopped(agent: Agent) -> Agent:
+    """Return an agent as it is once it was stopped."""
+    return _turn_ended(agent, AgentState.STOPPED)
+
+
 def _turn_ended(agent: Agent, state: AgentState) -> Agent:
     # A question ends with its agent.
     question = None if state in _ENDS else agent.question
@@ -62,6 +67,8 @@ def state_of_run(root: Agent) -> RunState:
             return RunState.FINISHED
         case AgentState.FAILED:
             return RunState.FAILED
+        case AgentState.STOPPED:
+            return RunState.STOPPED
         case AgentState.READY if root.turn == 0:
             return RunState.OPENED
         case _:

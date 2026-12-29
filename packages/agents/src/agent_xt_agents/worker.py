@@ -104,8 +104,9 @@ class Worker:
                 _log.info("Agent %s ended turn %s.", agent_id, briefing.turn)
             await taken.confirm()
         except TurnOverError:
-            # Another worker has the agent, and with it the task.
-            _log.warning("Agent %s was taken over by another worker.", agent_id)
+            # Another worker has the agent, or it was stopped. When its task
+            # comes again, the server says that it needs no turn.
+            _log.warning("The turn of agent %s is over.", agent_id)
         except ServerConnectionError as error:
             # The task comes again, here or at another worker.
             _log.warning("Agent %s was let go. %s", agent_id, error)

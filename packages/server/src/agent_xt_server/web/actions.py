@@ -1,4 +1,4 @@
-"""What a person can do: start a run and answer a question."""
+"""What a person can do: start a run, stop it and answer a question."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from agent_xt_server.domain.questions import (
     Questions,
     UnknownAskerError,
 )
-from agent_xt_server.domain.reading import Reader
+from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs import Runs, UnknownTypeError
 from agent_xt_server.web.models import Answer, NewRun, Run
 from agent_xt_server.web.origin import refuse_other_sites
@@ -28,6 +28,19 @@ def add_action_routes(
             run_id = await runs.start(new.task, new.type)
         except UnknownTypeError:
             raise HTTPException(422, "There is no such agent type.") from None
+        return Run.of(await reader.run(run_id))
+
+    @app.post(
+        "/api/runs/{run_id}/stop",
+        dependencies=[Depends(refuse_other_sites)],
+        responses={404: {"description": "Unknown run"}},
+    )
+    async def stop_run(run_id: UUID) -> Run:
+        """Stop a run. One that has ended stays as it is."""
+        try:
+            await runs.stop(run_id)
+        except UnknownRunError:
+            raise HTTPException(404, "There is no run with this id.") from None
         return Run.of(await reader.run(run_id))
 
     @app.post(

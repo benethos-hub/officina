@@ -9,7 +9,8 @@ from agent_xt_server.data.database import Database, Transaction
 from agent_xt_server.data.records import Agent, Run
 from agent_xt_server.data.runs import NumberTakenError
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.states import agent_after, state_of_run
+from agent_xt_server.domain.states import agent_after, is_at_end, state_of_run
+from agent_xt_server.domain.stopping import stop_below
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.waiting import after_turn
 
@@ -84,6 +85,8 @@ async def store_event(
     task_added = False
     if not after.turn_open:
         await data.tasks.end(agent.id)
+        if is_at_end(after):
+            await stop_below(data, after)
         task_added = await after_turn(data, after, event)
     run_changed = await set_state_of_run(data, run, after)
     return Effect(run_changed, task_added)

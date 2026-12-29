@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults
 from pydantic_ai.messages import ModelRequest, ToolCallEvent, ToolResultEvent
+from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
 
 from agent_xt_agents.agent import Output, RunnableAgent, Surroundings
@@ -120,6 +121,7 @@ async def _run(
         message_history=before or None,
         deferred_tool_results=results,
         deps=surroundings,
+        usage_limits=UsageLimits(request_limit=briefing.max_requests),
     ) as run:
         node = run.next_node
         while not isinstance(node, End):

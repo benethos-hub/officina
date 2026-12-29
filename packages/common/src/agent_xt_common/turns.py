@@ -78,6 +78,8 @@ class Briefing(Message):
     # A task that is not reported as in progress for this many seconds goes
     # to another worker.
     confirm_within: Annotated[float, Field(gt=0)]
+    # The most requests to a model in this turn.
+    max_requests: Annotated[int, Field(ge=1)]
     # The types that the agent may spawn.
     spawns: tuple[TypeChoice, ...]
     # The workflows that the agent may name when it spawns.

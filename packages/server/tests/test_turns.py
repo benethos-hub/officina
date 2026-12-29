@@ -52,6 +52,7 @@ async def test_the_first_turn_brings_a_briefing(
         last_step=0,
         last_seq=0,
         confirm_within=30,
+        max_requests=50,
         spawns=catalog.choices(("helper", "reader")),
         workflows=catalog.workflows_led_by(("reader",)),
         workflow=None,

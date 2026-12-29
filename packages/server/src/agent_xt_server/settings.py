@@ -43,5 +43,7 @@ class Settings(BaseSettings):
     # The most agents of one run, and the most levels of its tree.
     agents_per_run: Annotated[int, Field(ge=1)] = 20
     tree_depth: Annotated[int, Field(ge=1)] = 4
+    # The most requests to a model in one turn of an agent.
+    requests_per_turn: Annotated[int, Field(ge=1)] = 50
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400

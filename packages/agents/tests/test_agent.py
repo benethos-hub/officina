@@ -44,6 +44,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         "last_step": 0,
         "last_seq": 0,
         "confirm_within": 30,
+        "max_requests": 50,
         "spawns": (),
         "workflows": (),
         "workflow": None,

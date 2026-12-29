@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.exceptions import ModelHTTPError, UsageLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -19,6 +19,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.usage import UsageLimits
 
 from agent_xt_agents.agent import Surroundings, build_agent
 from agent_xt_agents.command import agent_builder
@@ -46,6 +47,7 @@ BRIEFING = Briefing(
     last_step=0,
     last_seq=0,
     confirm_within=30,
+    max_requests=50,
     spawns=(),
     workflows=(),
     workflow=None,
@@ -57,7 +59,9 @@ BRIEFING = Briefing(
 def ask(tmp_path: Path) -> Ask:
     """Let an agent ask a larger model. Return what the tool said."""
 
-    async def ask(question: str, larger: Callable[..., ModelResponse]) -> str:
+    async def ask(
+        question: str, larger: Callable[..., ModelResponse], limit: int = 50
+    ) -> str:
         def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
             assert "ask_model" in [tool.name for tool in info.function_tools]
             last = messages[-1].parts[-1]
@@ -68,7 +72,9 @@ def ask(tmp_path: Path) -> Ask:
         agent = build_agent(BRIEFING, FunctionModel(answer), FunctionModel(larger))
         no_server: Any = None
         around = Surroundings(tmp_path, Tree(no_server, uuid4(), 1))
-        return str((await agent.run(BRIEFING.task, deps=around)).output)
+        limits = UsageLimits(request_limit=limit)
+        result = await agent.run(BRIEFING.task, deps=around, usage_limits=limits)
+        return str(result.output)
 
     return ask
 
@@ -107,6 +113,22 @@ async def test_an_empty_question_is_not_sent(ask: Ask) -> None:
         raise AssertionError("asked")
 
     assert await ask(" ", larger) == "failed: The question is empty."
+
+
+@pytest.mark.parametrize(("limit", "asked"), [(1, 0), (2, 1)])
+async def test_a_question_counts_as_a_request_of_the_turn(
+    limit: int, asked: int, ask: Ask
+) -> None:
+    questions: list[ModelMessage] = []
+
+    def larger(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        questions.extend(messages)
+        return ModelResponse([TextPart("Yes.")])
+
+    # The agent has no request left for what it would do with the answer.
+    with pytest.raises(UsageLimitExceeded):
+        await ask("Which one?", larger, limit)
+    assert len(questions) == asked
 
 
 async def test_the_type_says_which_model_is_the_adviser(

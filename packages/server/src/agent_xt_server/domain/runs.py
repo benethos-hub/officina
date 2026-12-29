@@ -7,7 +7,10 @@ from uuid import UUID, uuid4
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.records import AgentState, NewAgent, RunState
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.events import set_state_of_run
 from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.reading import UnknownRunError
+from agent_xt_server.domain.stopping import stop_all
 from agent_xt_server.domain.tasks import Tasks
 
 
@@ -51,3 +54,18 @@ class Runs:
         self._tasks.wake()
         await self._live.tell(run_id, run_changed=True)
         return run_id
+
+    async def stop(self, run_id: UUID) -> None:
+        """Stop every agent of a run that is not at an end.
+
+        A run that has ended stays as it is. Raise ``UnknownRunError`` when
+        there is no such run.
+        """
+        async with self._database.transaction() as data:
+            run = await data.runs.lock(run_id)
+            if run is None:
+                raise UnknownRunError(str(run_id))
+            await stop_all(data, await data.agents.of_run(run_id))
+            root, *_ = await data.agents.of_run(run_id)
+            run_changed = await set_state_of_run(data, run, root)
+        await self._live.tell(run_id, run_changed=run_changed)
