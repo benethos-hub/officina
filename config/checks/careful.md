@@ -5,10 +5,12 @@ allow:
   - 'pwd'
   - '(ls|cat|head|wc|grep)( .+)?'
   # The options of Git that write a file or start a program are not among these.
-  - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-\s]\S*))*'
+  # A word with a quote or a backslash is not either. The shell could turn it
+  # into such an option.
+  - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-\s"''\\][^\s"''\\]*))*'
   # The tests of a Python project. An option that names a program or a file of
   # settings is not among these.
-  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-\s]\S*))*'
+  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-\s"''\\][^\s"''\\]*))*'
 refuse:
   # Each counts at the beginning and behind an operator of the shell.
   - '(.*[;&|(\n] *)?git +(push|pull|fetch|clone|remote|submodule)\b.*'

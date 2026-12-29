@@ -37,6 +37,11 @@ def check() -> Check:
         # These write a file or start a program.
         ("git diff --output=parking.py", None),
         ("git diff --outp parking.py", None),
+        # The shell takes the quotes and the backslash away.
+        ('git diff "--output=parking.py"', None),
+        ("git diff '--output=parking.py'", None),
+        ("git diff \\--output=parking.py", None),
+        ('git log "--ext-diff"', None),
         ("git log --ext-diff", None),
         ("git -c alias.x=!sh x", None),
         ("git commit -m 'Explain git push'", None),
@@ -50,6 +55,8 @@ def check() -> Check:
         ("python -m unittest; git status", None),
         ("python -m unittest 2>&1", None),
         ("python -m pytest -p other", None),
+        ('python -m pytest "-p" other', None),
+        ('pytest "--rootdir=/tmp"', None),
         ("pytest --rootdir=/tmp", None),
         ("python -m http.server", None),
         ("python make.py", None),
