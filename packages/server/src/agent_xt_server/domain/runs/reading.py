@@ -8,7 +8,7 @@ from uuid import UUID
 
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Database
-from agent_xt_server.shared.records import Agent, Run, StoredEvent
+from agent_xt_server.shared.records import Agent, Run, StoredEvent, WaitingForPerson
 
 # The layers above take these from here and not from the data.
 __all__ = [
@@ -20,6 +20,7 @@ __all__ = [
     "StoredEvent",
     "StoredRuns",
     "UnknownRunError",
+    "WaitingForPerson",
 ]
 
 
@@ -44,6 +45,10 @@ class Reader(Protocol):
 
     async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         """Return the events of a run after a position, in their order."""
+        ...
+
+    async def waiting(self) -> list[WaitingForPerson]:
+        """Return what waits for a person, from all runs, the oldest first."""
         ...
 
 
@@ -79,3 +84,7 @@ class StoredRuns:
     async def events(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         async with self._database.transaction() as data:
             return await data.events.of_run(run_id, after, limit)
+
+    async def waiting(self) -> list[WaitingForPerson]:
+        async with self._database.transaction() as data:
+            return await data.waiting.every()

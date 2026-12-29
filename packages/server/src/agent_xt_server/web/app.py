@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from agent_xt_common.api import Agent, Event, Run
+from agent_xt_common.api import Agent, Event, Run, WaitingForPerson
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -17,7 +17,7 @@ from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.web.actions import add_action_routes
-from agent_xt_server.web.answers import agent_sent, event_sent, run_sent
+from agent_xt_server.web.answers import agent_sent, event_sent, run_sent, waiting_sent
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.projects import add_project_routes
 from agent_xt_server.web.threads import add_thread_routes
@@ -76,6 +76,11 @@ def create_app(
         await read_run(run_id)
         stored = await reader.events(run_id, after, limit)
         return [event_sent(one) for one in stored]
+
+    @app.get("/api/waiting")
+    async def list_what_waits() -> list[WaitingForPerson]:
+        """List every question and every command that waits for a person."""
+        return [waiting_sent(one) for one in await reader.waiting()]
 
     add_project_routes(app, projects)
     add_thread_routes(app, reader, threads)

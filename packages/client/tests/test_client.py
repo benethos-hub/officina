@@ -172,9 +172,8 @@ async def client(server: Server) -> AsyncIterator[Client]:
         yield client
 
 
-async def test_the_client_has_a_method_for_each_request_of_the_api(
-    client: Client, server: Server
-) -> None:
+async def _use_a_project(client: Client) -> dict[str, str]:
+    """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
         NewProject(name="parking", description="Lots.")
     )
@@ -195,7 +194,18 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (await client.thread(thread.id)).held
     assert not (await client.let_line_go_on(thread.id)).held
     assert (await client.close_thread(thread.id)).state == ThreadState.CLOSED
+    return {
+        str(project.id): "{project_id}",
+        str(thread.id): "{thread_id}",
+        str(begun.id): "{run_id}",
+        str(waits.id): "{run_id}",
+    }
 
+
+async def test_the_client_has_a_method_for_each_request_of_the_api(
+    client: Client, server: Server
+) -> None:
+    ids = await _use_a_project(client)
     run = await client.start_run("a task")
     assert (run.task, run.state) == ("a task", RunState.OPENED)
     assert await client.run(run.id) == run
@@ -211,6 +221,10 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert agent.question == "Which one?\n\nTried so far:\nAll."
     (command,) = agent.commands
     assert (command.command, command.reason) == ("make", "Who knows?")
+    # What waits since the same time comes in a fixed order.
+    of_command, of_question = await client.waiting()
+    assert (of_command.command, of_question.command) == (command, None)
+    assert (of_question.question, of_question.run_id) == (agent.question, run.id)
     event, _ = await client.events(run.id)
     assert isinstance(event, AgentStarted)
     assert event.data.task.text == "a task"
@@ -229,14 +243,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     with pytest.raises(RefusedError, match="at its end"):
         await client.write_to_agent(agent_id, "Look at c.txt.")
 
-    ids = {
-        str(project.id): "{project_id}",
-        str(thread.id): "{thread_id}",
-        str(begun.id): "{run_id}",
-        str(waits.id): "{run_id}",
-        str(run.id): "{run_id}",
-        str(agent_id): "{agent_id}",
-    }
+    ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
     asked = set()
     for method, path in server.asked:
         for one, name in ids.items():

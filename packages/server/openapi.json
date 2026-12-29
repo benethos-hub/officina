@@ -224,6 +224,29 @@
         }
       }
     },
+    "/api/waiting": {
+      "get": {
+        "summary": "List What Waits",
+        "description": "List every question and every command that waits for a person.",
+        "operationId": "list_what_waits_api_waiting_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WaitingForPerson"
+                  },
+                  "type": "array",
+                  "title": "Response List What Waits Api Waiting Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects": {
       "get": {
         "summary": "List Projects",
@@ -3141,6 +3164,128 @@
         ],
         "title": "WaitingCommand",
         "description": "A command that runs only when a person allows it."
+      },
+      "WaitingForPerson": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaitingCommand"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_id",
+          "agent",
+          "question",
+          "command",
+          "since",
+          "run_id",
+          "task",
+          "place",
+          "thread_id",
+          "thread",
+          "project_id",
+          "project"
+        ],
+        "title": "WaitingForPerson",
+        "description": "A question or a command on which a person has to decide.\n\nOne of the two is there."
       }
     }
   }

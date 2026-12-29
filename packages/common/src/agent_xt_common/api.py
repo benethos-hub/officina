@@ -170,6 +170,31 @@ class WaitingCommand(BaseModel):
     reason: str
 
 
+class WaitingForPerson(BaseModel):
+    """A question or a command on which a person has to decide.
+
+    One of the two is there.
+    """
+
+    agent_id: UUID
+    # The name of its type.
+    agent: str
+    question: str | None
+    command: WaitingCommand | None
+    # When the agent began to wait.
+    since: datetime
+    run_id: UUID
+    # The task of the run.
+    task: str
+    # The place in the thread, the thread and the project. They are missing for a
+    # run without a thread.
+    place: int | None
+    thread_id: UUID | None
+    thread: str | None
+    project_id: UUID | None
+    project: str | None
+
+
 class Agent(BaseModel):
     id: UUID
     # The agent that spawned it. The root of a run has none.

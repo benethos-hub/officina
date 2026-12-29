@@ -14,6 +14,7 @@ from agent_xt_server.data.storage.messages import PersonMessageTable
 from agent_xt_server.data.storage.projects import ProjectTable
 from agent_xt_server.data.storage.runs import EventTable, RunTable
 from agent_xt_server.data.storage.threads import ThreadTable
+from agent_xt_server.data.storage.waiting import WaitingTable
 
 
 class Transaction:
@@ -29,6 +30,7 @@ class Transaction:
         self.tasks = TaskTable(connection)
         self.calls = CallTable(connection)
         self.person_messages = PersonMessageTable(connection)
+        self.waiting = WaitingTable(connection)
 
 
 class Database:

@@ -24,6 +24,7 @@ from agent_xt_common.api import (
     Thread,
     Verdict,
     WaitingCommand,
+    WaitingForPerson,
 )
 
 _PROJECTS = TypeAdapter(list[Project])
@@ -31,6 +32,7 @@ _THREADS = TypeAdapter(list[Thread])
 _RUNS = TypeAdapter(list[Run])
 _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
+_WAITING = TypeAdapter(list[WaitingForPerson])
 
 
 class ServerError(Exception):
@@ -190,6 +192,10 @@ class Client:
             "GET", f"/api/runs/{run_id}/events", after=after, limit=limit
         )
         return [event.root for event in _EVENTS.validate_json(answer)]
+
+    async def waiting(self) -> list[WaitingForPerson]:
+        """Return what waits for a person, from all runs, the oldest first."""
+        return _WAITING.validate_json(await self._ask("GET", "/api/waiting"))
 
     async def answer_agent(self, agent_id: UUID, answer: str) -> None:
         """Answer the question of the first agent of a run."""

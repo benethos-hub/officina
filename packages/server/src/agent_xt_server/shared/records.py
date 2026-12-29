@@ -174,6 +174,31 @@ class StoredCall:
 
 
 @dataclass(frozen=True)
+class WaitingForPerson:
+    """A question or a command on which a person has to decide.
+
+    One of the two is there.
+    """
+
+    agent_id: UUID
+    # The name of its type.
+    agent: str
+    question: str | None
+    command: StoredCall | None
+    # When the agent began to wait.
+    since: datetime
+    run_id: UUID
+    # The task of the run.
+    task: str
+    # These are missing for a run without a thread.
+    place: int | None
+    thread_id: UUID | None
+    thread: str | None
+    project_id: UUID | None
+    project: str | None
+
+
+@dataclass(frozen=True)
 class StoredEvent:
     """An event and its place in the order in which the server stored them."""
 

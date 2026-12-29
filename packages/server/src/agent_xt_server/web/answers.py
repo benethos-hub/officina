@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Literal
 
 from agent_xt_common import api
 from agent_xt_server.domain.projects import projects, threads
 from agent_xt_server.domain.runs import reading
+from agent_xt_server.shared.records import StoredCall
 
 
 def project_sent(project: projects.Project) -> api.Project:
@@ -34,18 +35,26 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         input_tokens=agent.input_tokens,
         output_tokens=agent.output_tokens,
         question=agent.question,
-        commands=[
-            api.WaitingCommand(
-                step=one.step,
-                call_id=one.call_id,
-                command=one.command or "",
-                reason=one.reason or "",
-            )
-            for one in agent.commands
-        ],
+        commands=[_command(one) for one in agent.commands],
         working_copy=_working_copy(agent),
         branch=agent.branch,
         created_at=agent.created_at,
+    )
+
+
+def _command(call: StoredCall) -> api.WaitingCommand:
+    return api.WaitingCommand(
+        step=call.step,
+        call_id=call.call_id,
+        command=call.command or "",
+        reason=call.reason or "",
+    )
+
+
+def waiting_sent(one: reading.WaitingForPerson) -> api.WaitingForPerson:
+    command = None if one.command is None else _command(one.command)
+    return api.WaitingForPerson(
+        **asdict(replace(one, command=None)) | {"command": command}
     )
 
 

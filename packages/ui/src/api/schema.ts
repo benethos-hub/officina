@@ -73,6 +73,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List What Waits
+         * @description List every question and every command that waits for a person.
+         */
+        get: operations["list_what_waits_api_waiting_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -1328,6 +1348,46 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * WaitingForPerson
+         * @description A question or a command on which a person has to decide.
+         *
+         *     One of the two is there.
+         */
+        WaitingForPerson: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Agent */
+            agent: string;
+            /** Question */
+            question: string | null;
+            command: components["schemas"]["WaitingCommand"] | null;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Task */
+            task: string;
+            /** Place */
+            place: number | null;
+            /** Thread Id */
+            thread_id: string | null;
+            /** Thread */
+            thread: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Project */
+            project: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1503,6 +1563,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_what_waits_api_waiting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingForPerson"][];
                 };
             };
         };
