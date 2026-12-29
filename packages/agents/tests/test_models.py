@@ -18,6 +18,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
 
 from agent_xt_agents.models import ModelNameError, marked, model_for, searcher_for
+from agent_xt_agents.shared.caller import CALLER
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.web.search import search
@@ -185,6 +186,7 @@ async def test_a_request_through_the_gateway_carries_the_ids(
     ]
     assert carried == [known, known | {"agent": str(MARKS.run)}]
     for _, headers, body in provider.requests:
+        assert headers["user-agent"] == CALLER
         # The ids stand in that one header. LiteLLM hands on to the provider what the
         # body says about a user.
         del headers["x-litellm-spend-logs-metadata"]
@@ -202,6 +204,7 @@ async def test_a_request_to_a_provider_carries_no_id(
     with override_allow_model_requests(True):
         await model_request(model, QUESTION)
     [request] = provider.requests
+    assert CALLER not in json.dumps(request)
     assert not [one for one in IDS.values() if str(one) in json.dumps(request)]
 
 

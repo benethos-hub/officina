@@ -27,6 +27,7 @@ from pydantic_ai.providers.litellm import LiteLLMProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
 
+from agent_xt_agents.shared.caller import CALLER
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import ModelEntry, Settings
 
@@ -52,11 +53,14 @@ class ModelNameError(Exception):
 
 
 class _ThroughGateway(WrapperModel):
-    """A model behind the gateway. Each request says for whom it is made."""
+    """A model behind the gateway. Each request says who asks, and for whom."""
 
     def __init__(self, wrapped: Model, marks: Marks | None = None) -> None:
         super().__init__(wrapped)
-        self._headers = {} if marks is None else {_MARKS_HEADER: _as_json(marks)}
+        # The gateway counts what was spent by this name too.
+        self._headers = {"User-Agent": CALLER}
+        if marks is not None:
+            self._headers[_MARKS_HEADER] = _as_json(marks)
 
     async def request(
         self,

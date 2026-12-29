@@ -130,8 +130,9 @@ as a table in JSON. An entry has one of two ways:
 
 - `gateway` asks the gateway that the settings name, with the key of the gateway.
   Each request carries the ids of its run, its agent and its project in a header. The
-  gateway stores them with what the request cost and does not pass them on. A request
-  that goes to a provider directly carries none.
+  gateway stores them with what the request cost and does not pass them on. The
+  header `User-Agent` names this system and its version. A request that goes to a
+  provider directly carries neither.
 - `direct` asks a provider. The name begins with `anthropic`, `openai`,
   `openai-responses` or `openai-chat`. Every other provider is refused. `openai` and
   `openai-responses` mean the newer protocol of OpenAI, `openai-chat` the older one,

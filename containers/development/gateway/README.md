@@ -101,7 +101,12 @@ SQL
 - The newest requests are missing for some seconds.
 - Requests from before 2026-12-29 carry no ids.
 
-LiteLLM keeps this header to itself. That holds as long as the setting
+A worker also names this system and its version in the header `User-Agent`.
+LiteLLM counts requests, tokens and cost for each value of it, once with the
+version and once without. Requests from before 2026-12-29 stand under the name
+of the framework, `pydantic-ai`.
+
+LiteLLM keeps the header with the ids to itself. That holds as long as the setting
 `forward_client_headers_to_llm_api` stays off, as it is here. With it LiteLLM
 hands every header that begins with `x-` on to the provider, the ids among
 them. A test holds that the setting is missing. This was read in the source of
