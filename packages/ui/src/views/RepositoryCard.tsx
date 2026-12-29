@@ -75,6 +75,14 @@ export function RepositoryCard({ project }: { project: Project }) {
               </>
             )}
           </Facts>
+          {project.makes_repository && (
+            <p className="hint">
+              The system makes this repository. A worker creates it when the first run
+              begins, in the folder of repositories of the workers and under the name
+              above.
+              {remote === "" && " It has no remote, so the work lies in that folder alone."}
+            </p>
+          )}
           {remote !== "" && <Credential key={remote} project={project} />}
         </>
       )}
