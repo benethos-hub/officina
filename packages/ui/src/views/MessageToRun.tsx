@@ -17,6 +17,7 @@ export function MessageToRun({ agents }: { agents: Agent[] }) {
     <>
       {working.length > 1 && (
         <select
+          className="field small"
           aria-label="Agent"
           value={agent.id}
           onChange={(changed) => {

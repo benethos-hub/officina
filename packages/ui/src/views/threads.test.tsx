@@ -91,25 +91,42 @@ test("the runs stand in their order with state, answer and branch", async () => 
     "#/runs/cars-1",
   );
   const path = page().getByRole("navigation", { name: "Path" });
-  expect(path.textContent).toBe("Projects / parking / thread cars");
+  expect(path.textContent).toBe("Overview / parking / Threads / thread cars");
+  const ways = within(path)
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
+  expect(ways).toEqual(["#/overview", "#/projects/parking", "#/projects/parking/threads"]);
+  // Each run stands beside the history too, with its state.
+  const beside = within(page().getByRole("region", { name: "Runs" }));
+  expect(beside.getAllByRole("link").map((row) => row.textContent)).toEqual([
+    "Run 1finished",
+    "Run 2running",
+    "Run 3waiting",
+  ]);
 });
 
 test("the card at the side shows branch, last commit and start", async () => {
   const branch = "agent-xt/parking/cars";
   const second = aRunOf("cars", 2, { state: "failed", start_commit: "2222222bbbb" });
   await open([FIRST, second], { branch });
-  const card = page().getByRole("heading", { name: "Thread" }).parentElement;
-  expect(card?.textContent).toBe(
-    `ThreadBranch${branch}Last commit2222222Started atmain 1111111`,
+  const work = page().getByRole("region", { name: "Work of the thread" });
+  const facts = within(work)
+    .getAllByRole("definition")
+    .map((fact) => fact.textContent.trim());
+  expect(facts).toEqual([branch, "2222222", "main 1111111"]);
+  expect(within(work).getByRole("button", { name: "Copy the name of the branch" })).toBeTruthy();
+  expect(within(work).getByText(/Nothing is pushed/)).toBeTruthy();
+  // The branch of the thread stands once, beside the runs. A run names its commit.
+  expect(turn(1).getByText(/^Left its work/).textContent).toBe(
+    "Left its work in agent-xt/first/agent at the commit 2222222",
   );
-  expect(page().getByText(/Nothing is pushed/)).toBeTruthy();
 });
 
 test("a thread without a repository has no branch", async () => {
   server.gives.set("/api/projects/parking", aProject("parking"));
   await open([]);
   expect(page().getByText(/work on text alone/)).toBeTruthy();
-  expect(page().queryByRole("heading", { name: "Thread" })).toBeNull();
+  expect(page().queryByRole("region", { name: "Work of the thread" })).toBeNull();
 });
 
 test("a task is entered and shows up", async () => {
@@ -214,6 +231,40 @@ test("a run that asks a person says so", async () => {
   server.gives.set("/api/waiting", [aQuestion("cars-1", { thread_id: "cars" })]);
   await open([aRunOf("cars", 1, { state: "running" })]);
   expect(turn(1).getByText("asks")).toBeTruthy();
+});
+
+test("what waits in the thread is answered on its page", async () => {
+  server.gives.set("/api/waiting", [
+    aQuestion("cars-1", { thread_id: "cars", place: 1, project_id: "parking" }),
+    aQuestion("other-1", { thread_id: "other" }),
+  ]);
+  await open([aRunOf("cars", 1, { state: "running" })]);
+  const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
+  expect(waiting.getAllByRole("article")).toHaveLength(1);
+  // On the page of the thread the way to the question is its run alone.
+  expect(waiting.getAllByRole("link").map((link) => link.textContent)).toEqual(["Run 1"]);
+  fireEvent.change(waiting.getByLabelText("Answer"), { target: { value: "Both." } });
+  fireEvent.click(waiting.getByRole("button", { name: "Send the answer" }));
+  await settle();
+  expect(server.sent.map((one) => one.path)).toEqual([
+    "/api/agents/agent%20of%20cars-1/answer",
+  ]);
+});
+
+test("a run on the branch of the thread names its commit alone", async () => {
+  const branch = "agent-xt/parking/cars";
+  await open([{ ...FIRST, branch }], { branch });
+  expect(turn(1).getByText(/^Left its work/).textContent).toBe(
+    "Left its work at the commit 2222222",
+  );
+});
+
+test("a thread of an archived project takes no task", async () => {
+  const archived = aProject("parking", { archived_at: "2026-01-03T03:04:05Z" });
+  server.gives.set("/api/projects/parking", archived);
+  await open([FIRST]);
+  expect(page().queryByLabelText("The next task")).toBeNull();
+  expect(page().getByText("The project is archived. It takes no task.")).toBeTruthy();
 });
 
 test("a thread that the server does not know is said", async () => {

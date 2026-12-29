@@ -1,13 +1,17 @@
 import type { Notice, RunOfThread, Thread } from "../api/types";
+import { Chip } from "../blocks/Chip";
+import type { Look } from "../blocks/Chip";
+import { Fold } from "../blocks/Fold";
+import { Said } from "../blocks/History";
+import { Link } from "../blocks/Link";
 import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
-import { Chip } from "../blocks/Chip";
-import { RunChip } from "./RunChip";
-import type { Look } from "../blocks/Chip";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
+import { RunChip } from "./RunChip";
 import { Time } from "./Time";
-import { TakeOut, TooLate, WhyFailed } from "./Turn";
+import { RunHead, TooLate, WhyFailed } from "./Turn";
+import "./turn.css";
 
 interface Props {
   run: RunOfThread;
@@ -22,39 +26,35 @@ interface Props {
 /** One run of the console: what was said to the coordinator and what it did. */
 export function ConsoleTurn({ run, threads, asks, offer }: Props) {
   const name = `Run ${String(run.place)}`;
-  if (run.folds_to != null)
-    return <Fold run={run} name={name} to={run.folds_to} />;
+  if (run.folds_to != null) return <Folding run={run} name={name} to={run.folds_to} />;
+  const mine = run.entered_by === "person";
   return (
     <article className="turn" aria-label={name}>
       {run.notices.length === 0 ? (
-        <div className={run.entered_by === "person" ? "task me" : "task"}>
-          <small>
-            {run.entered_by === "person" ? "You" : "The server"},{" "}
-            <Time value={run.opened_at} />
-          </small>
+        <Said
+          side={mine ? "mine" : "theirs"}
+          who={
+            <>
+              {mine ? "You" : "The server"}, <Time value={run.opened_at} />
+            </>
+          }
+        >
           {run.task}
-        </div>
+        </Said>
       ) : (
         <Notices notices={run.notices} />
       )}
-      <div className="card pad said">
-        <div className="marks">
-          {asks ? <Chip look="wait">asks</Chip> : <RunChip state={run.state} />}
-          <a className="title" href={runAddress(run.id)}>
-            {name}
-          </a>
-          {run.state === "waiting" && <TakeOut runId={run.id} />}
-        </div>
+      <div className="card pad outcome">
+        <RunHead run={run} asks={asks} />
         {run.answer !== null && (
           <div className="answer">
             <Formatted text={run.answer} />
           </div>
         )}
         {run.summary != null && (
-          <details>
-            <summary>What later runs know of this one</summary>
+          <Fold summary="What later runs know of this one">
             <p className="quoted">{run.summary}</p>
-          </details>
+          </Fold>
         )}
         <Acts run={run} threads={threads} />
         {run.failure !== null && <WhyFailed failure={run.failure} />}
@@ -67,7 +67,7 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
   );
 }
 
-interface FoldProps {
+interface FoldingProps {
   run: RunOfThread;
   name: string;
   /** The last run that is folded. */
@@ -75,32 +75,27 @@ interface FoldProps {
 }
 
 /** A run that folds the summaries of older ones into the summary of the conversation. */
-function Fold({ run, name, to }: FoldProps) {
+function Folding({ run, name, to }: FoldingProps) {
   const runs = `the runs up to ${String(to)}`;
   const written = run.state === "finished" ? run.conversation : null;
   const atWork = run.state === "opened" || run.state === "running";
   return (
     <article className="turn" aria-label={name}>
-      <div className="card pad">
-        <div className="marks">
+      <div className="card pad outcome">
+        <div className="runhead">
           <RunChip state={run.state} />
-          <a className="title" href={runAddress(run.id)}>
-            {name}
-          </a>
-          <span className="meta">
+          <Link href={runAddress(run.id)}>{name}</Link>
+          <small>
             {atWork && `The coordinator sums up ${runs}.`}
             {!atWork && written != null && `The coordinator summed up ${runs}.`}
-            {!atWork &&
-              written == null &&
-              `It did not sum up ${runs}. It tries again.`}
-          </span>
+            {!atWork && written == null && `It did not sum up ${runs}. It tries again.`}
+          </small>
         </div>
         {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
         {written != null && (
-          <details>
-            <summary>The conversation so far</summary>
+          <Fold summary="The conversation so far">
             <p className="quoted">{written}</p>
-          </details>
+          </Fold>
         )}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>
@@ -118,28 +113,22 @@ const REASONS: Record<Notice["reason"], [Look, string]> = {
 /** What the server told the coordinator about threads. */
 function Notices({ notices }: { notices: Notice[] }) {
   return (
-    <ul className="card pad told" aria-label="From the server">
+    <ul className="card told" aria-label="From the server">
       {notices.map((notice, index) => {
         const [look, word] = REASONS[notice.reason];
         return (
           <li key={index}>
             <span className="marks">
               <Chip look={look}>{word}</Chip>
-              <a className="title" href={threadAddress(notice.thread_id)}>
-                {notice.thread}
-              </a>
-              <span className="meta">
-                <a href={runAddress(notice.run_id)}>its run</a>
-                <Time value={notice.time} />
-              </span>
+              <Link href={threadAddress(notice.thread_id)}>{notice.thread}</Link>
+              <small>
+                <a href={runAddress(notice.run_id)}>its run</a>, <Time value={notice.time} />
+              </small>
             </span>
             {notice.text !== "" && (
-              <details>
-                <summary>
-                  {notice.reason === "asks" ? "Question" : "Result"}
-                </summary>
+              <Fold summary={notice.reason === "asks" ? "Question" : "Result"}>
                 <p className="quoted">{notice.text}</p>
-              </details>
+              </Fold>
             )}
           </li>
         );

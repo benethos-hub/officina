@@ -1,105 +1,149 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import type { RunOfThread, Thread } from "../api/types";
+import { Button } from "../blocks/Button";
+import { Chip } from "../blocks/Chip";
+import { Fact, Facts } from "../blocks/Card";
+import { History, NoField, Pinned, Talk } from "../blocks/History";
+import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
+import { PageHead } from "../blocks/PageHead";
 import { useProject } from "../live/projects";
 import { closeThread, useRunsOfThread, useThread } from "../live/threads";
 import { useWaiting } from "../live/waiting";
-import { OVERVIEW, threadsAddress } from "./address";
+import { OVERVIEW, projectAddress, runAddress, threadsAddress } from "./address";
+import { Branch } from "./Branch";
 import { useProjectOfPage } from "./chosen";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
-import { Path } from "./Path";
+import { RunChip } from "./RunChip";
 import { useSending } from "./sending";
 import { ThreadChip } from "./ThreadChip";
 import { Turn } from "./Turn";
+import { Unknown } from "./Unknown";
+import { WaitingEntry, nameOf } from "./WaitingEntry";
 
 /** One thread: its runs in their order and a field for the next task. */
 export function ThreadView({ id }: { id: string }) {
   const { data: thread, unknown } = useThread(id);
   useProjectOfPage(thread?.project_id ?? null);
   if (thread?.kind === "console") return <ConsoleView projectId={thread.project_id} />;
-  return (
-    <section>
-      {unknown && <p role="alert">The server knows no thread with this id.</p>}
-      {thread !== null && <Known thread={thread} />}
-    </section>
-  );
+  if (unknown) return <Unknown what="thread" />;
+  return thread === null ? null : <Known thread={thread} />;
 }
 
 function Known({ thread }: { thread: Thread }) {
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id);
-  const asking = new Set(useWaiting()?.map((one) => one.run_id));
+  const waiting = (useWaiting() ?? []).filter((one) => one.thread_id === thread.id);
+  const asking = new Set(waiting.map((one) => one.run_id));
   const [task, setTask] = useState("");
   const steps = [
-    { label: "Projects", address: OVERVIEW },
-    { label: project?.name ?? "Project", address: threadsAddress(thread.project_id) },
+    { label: "Overview", address: OVERVIEW },
+    { label: project?.name ?? "Project", address: projectAddress(thread.project_id) },
+    { label: "Threads", address: threadsAddress(thread.project_id) },
     { label: thread.title },
   ];
   return (
-    <>
-      <Path steps={steps} />
-      <div className="head">
-        <div className="grow">
-          <h1>{thread.title}</h1>
-          {thread.opened_by === "coordinator" && (
-            <p className="lead">The coordinator opened it.</p>
-          )}
-        </div>
-        <ThreadChip
-          thread={thread}
-          runs={runs ?? []}
-          asks={runs?.some((run) => asking.has(run.id)) ?? false}
-        />
+    <Page>
+      <PageHead
+        steps={steps}
+        title={thread.title}
+        lead={thread.opened_by === "coordinator" ? "The coordinator opened it." : undefined}
+        within={thread.project_id}
+      >
+        <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} />
         {thread.state === "open" && <CloseThread id={thread.id} />}
-      </div>
-      <div className="two">
-        <div>
-          {runs === null && <p className="lead">The runs are loading.</p>}
-          {runs?.map((run) => (
-            <Turn key={run.id} run={run} asks={asking.has(run.id)} offer={setTask} />
-          ))}
-          {thread.held_by !== null && <Held thread={thread} runs={runs ?? []} />}
-          {thread.state === "open" ? (
-            <NextTask thread={thread} task={task} setTask={setTask} />
-          ) : (
-            <p className="lead">The thread is closed. It takes no more tasks.</p>
+      </PageHead>
+      <Columns>
+        <Talk>
+          <History label="The runs of the thread">
+            {runs === null && <None>The runs are loading.</None>}
+            {runs?.length === 0 && <None>No task was entered yet.</None>}
+            {runs?.map((run) => (
+              <Turn
+                key={run.id}
+                run={run}
+                asks={asking.has(run.id)}
+                ofThread={thread.branch}
+                offer={setTask}
+              />
+            ))}
+          </History>
+          {waiting.length > 0 && (
+            <Pinned label="Waiting for you">
+              {waiting.map((one) => (
+                <WaitingEntry key={nameOf(one)} one={one} from="thread" />
+              ))}
+            </Pinned>
           )}
-        </div>
-        <div className="stack">
+          {thread.held_by !== null && (
+            <Pinned label="The line is held">
+              <Held thread={thread} runs={runs ?? []} />
+            </Pinned>
+          )}
+          <Field thread={thread} archived={project?.archived_at != null}>
+            <NextTask thread={thread} task={task} setTask={setTask} />
+          </Field>
+        </Talk>
+        <Beside label="Beside the thread">
           {project !== null && project.repository === null && (
-            <p className="lead">The agents of this thread work on text alone.</p>
+            <p className="none">The agents of this thread work on text alone.</p>
           )}
           {project !== null && project.repository !== null && (
-            <>
-              <Work thread={thread} runs={runs ?? []} />
-              {runs?.some((run) => run.branch !== null) && (
-                <p className="note">
-                  Nothing is pushed. Fetch the branch from the repository to look at the
-                  work.
-                </p>
-              )}
-            </>
+            <Work thread={thread} runs={runs ?? []} />
           )}
-        </div>
-      </div>
-    </>
+          {runs !== null && runs.length > 0 && (
+            <section aria-label="Runs">
+              <h2>Runs</h2>
+              {runs.map((run) => (
+                <BesideRow
+                  key={run.id}
+                  href={runAddress(run.id)}
+                  title={`Run ${String(run.place)}`}
+                  state={
+                    asking.has(run.id) ? (
+                      <Chip look="wait">asks</Chip>
+                    ) : (
+                      <RunChip state={run.state} />
+                    )
+                  }
+                />
+              ))}
+            </section>
+          )}
+          {/* The files that the runs of the thread saved come here in a later step. */}
+        </Beside>
+      </Columns>
+    </Page>
   );
+}
+
+interface FieldProps {
+  thread: Thread;
+  /** The project of the thread is in the archive. */
+  archived: boolean;
+  children: ReactNode;
+}
+
+/** The field for the next task, or the reason why the thread takes none. */
+function Field({ thread, archived, children }: FieldProps) {
+  if (thread.state !== "open") {
+    return <NoField>The thread is closed. It takes no more tasks.</NoField>;
+  }
+  if (archived) return <NoField>The project is archived. It takes no task.</NoField>;
+  return children;
 }
 
 function CloseThread({ id }: { id: string }) {
   const { sending, failed, send } = useSending();
   return (
     <>
-      <button
-        type="button"
-        disabled={sending}
-        onClick={() => void send(() => closeThread(id))}
-      >
+      <Button disabled={sending} onClick={() => void send(() => closeThread(id))}>
         Close the thread
-      </button>
+      </Button>
       {failed !== null && <p role="alert">{failed}</p>}
     </>
   );
@@ -108,40 +152,32 @@ function CloseThread({ id }: { id: string }) {
 /** Where the work of the thread stands in the repository. */
 function Work({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) {
   const last = runs.findLast((run) => run.branch !== null);
-  const branch = thread.branch ?? last?.branch;
+  const branch = thread.branch ?? last?.branch ?? null;
   const first = runs.find((run) => run.start_commit !== null);
   return (
-    <div className="card pad">
-      <h2>Thread</h2>
-      <dl>
-        <dt>Branch</dt>
-        <dd>
-          {branch === undefined || branch === null ? (
-            "none yet"
-          ) : (
-            <code className="branch">{branch}</code>
-          )}
-        </dd>
+    <section aria-label="Work of the thread">
+      <h2>Work of the thread</h2>
+      <Facts>
+        <Fact name="Branch">{branch === null ? "none yet" : <Branch name={branch} />}</Fact>
         {last !== undefined && last.commit !== null && (
-          <>
-            <dt>Last commit</dt>
-            <dd>
-              <Commit name={last.commit} />
-            </dd>
-          </>
+          <Fact name="Last commit">
+            <Commit name={last.commit} />
+          </Fact>
         )}
         {first !== undefined && first.start_commit !== null && (
-          <>
-            <dt>Started at</dt>
-            <dd>
-              {first.start_branch !== null && (
-                <code className="branch">{first.start_branch}</code>
-              )}{" "}
-              <Commit name={first.start_commit} />
-            </dd>
-          </>
+          <Fact name="Started at">
+            {first.start_branch !== null && (
+              <code className="branch">{first.start_branch}</code>
+            )}{" "}
+            <Commit name={first.start_commit} />
+          </Fact>
         )}
-      </dl>
-    </div>
+      </Facts>
+      {last !== undefined && (
+        <p className="hint">
+          Nothing is pushed. Fetch the branch from the repository to look at the work.
+        </p>
+      )}
+    </section>
   );
 }

@@ -1,42 +1,46 @@
 import type { Failure, RunOfThread } from "../api/types";
+import { Button } from "../blocks/Button";
+import { Chip } from "../blocks/Chip";
+import { Said } from "../blocks/History";
+import { Link } from "../blocks/Link";
 import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
-import { Chip } from "../blocks/Chip";
-import { RunChip } from "./RunChip";
 import { Commit } from "./Commit";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
+import { RunChip } from "./RunChip";
 import { useSending } from "./sending";
 import { Time } from "./Time";
+import "./turn.css";
 
 interface Props {
   run: RunOfThread;
   /** One of its agents waits for a person. */
   asks: boolean;
+  /** The branch of the thread. It stands beside the runs, not in each of them. */
+  ofThread: string | null;
   /** Put a text into the field for the next task. */
   offer: (task: string) => void;
 }
 
 /** One run of a thread: what was asked for and what came of it. */
-export function Turn({ run, asks, offer }: Props) {
+export function Turn({ run, asks, ofThread, offer }: Props) {
   return (
     <article className="turn" aria-label={`Run ${String(run.place)}`}>
-      <div className="task">
-        <small>
-          Task {run.place}
-          {run.entered_by === "coordinator" && " from the coordinator"},{" "}
-          <Time value={run.opened_at} />
-        </small>
+      <Said
+        side={run.entered_by === "person" ? "mine" : "theirs"}
+        who={
+          <>
+            Task {run.place}
+            {run.entered_by === "coordinator" && " from the coordinator"},{" "}
+            <Time value={run.opened_at} />
+          </>
+        }
+      >
         {run.task}
-      </div>
-      <div className="card pad">
-        <div className="marks">
-          {asks ? <Chip look="wait">asks</Chip> : <RunChip state={run.state} />}
-          <a className="title" href={runAddress(run.id)}>
-            Run {run.place}
-          </a>
-          {run.state === "waiting" && <TakeOut runId={run.id} />}
-        </div>
+      </Said>
+      <div className="card pad outcome">
+        <RunHead run={run} asks={asks} />
         {run.answer !== null && (
           <div className="answer">
             <Formatted text={run.answer} />
@@ -45,10 +49,17 @@ export function Turn({ run, asks, offer }: Props) {
         {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.branch !== null && (
           <p className="meta">
-            <span>
-              Left its work in <code className="branch">{run.branch}</code>{" "}
-              {run.commit !== null && <Commit name={run.commit} />}
-            </span>
+            Left its work{" "}
+            {run.branch !== ofThread && (
+              <>
+                in <code className="branch">{run.branch}</code>{" "}
+              </>
+            )}
+            {run.commit !== null && (
+              <>
+                at the commit <Commit name={run.commit} />
+              </>
+            )}
           </p>
         )}
         {run.messages_not_taken.map((message, index) => (
@@ -57,6 +68,17 @@ export function Turn({ run, asks, offer }: Props) {
         {run.state === "running" && <Progress runId={run.id} />}
       </div>
     </article>
+  );
+}
+
+/** The first line of the card of a run: its state, the way to it and what can be done. */
+export function RunHead({ run, asks }: { run: RunOfThread; asks: boolean }) {
+  return (
+    <div className="runhead">
+      {asks ? <Chip look="wait">asks</Chip> : <RunChip state={run.state} />}
+      <Link href={runAddress(run.id)}>Run {run.place}</Link>
+      {run.state === "waiting" && <TakeOut runId={run.id} />}
+    </div>
   );
 }
 
@@ -74,13 +96,9 @@ export function TakeOut({ runId }: { runId: string }) {
   const { sending, failed, send } = useSending();
   return (
     <>
-      <button
-        type="button"
-        disabled={sending}
-        onClick={() => void send(() => takeOut(runId))}
-      >
+      <Button small disabled={sending} onClick={() => void send(() => takeOut(runId))}>
         Take out
-      </button>
+      </Button>
       {failed !== null && <p role="alert">{failed}</p>}
     </>
   );
@@ -97,14 +115,14 @@ export function TooLate({ message, offer }: TooLateProps) {
     <div className="note">
       <p>This message came too late for the run.</p>
       <p className="quoted">{message}</p>
-      <button
-        type="button"
+      <Button
+        small
         onClick={() => {
           offer(message);
         }}
       >
         Use it as the next task
-      </button>
+      </Button>
     </div>
   );
 }

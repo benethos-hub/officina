@@ -5,6 +5,9 @@ import { useTimeline } from "../live/events";
 import { threadAddress } from "./address";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
+import { Fold } from "../blocks/Fold";
+import { Link } from "../blocks/Link";
+import "./turn.css";
 
 interface Props {
   run: RunOfThread;
@@ -69,17 +72,16 @@ function One({ act, thread }: { act: Act; thread: Thread | undefined }) {
           <Chip look="bad">{`not done: ${word}`}</Chip>
         )}
         {thread !== undefined ? (
-          <a href={threadAddress(thread.id)}>{thread.title}</a>
+          <Link href={threadAddress(thread.id)}>{thread.title}</Link>
         ) : (
           (act.note ?? nameIn(act))
         )}
       </span>
       {act.refused !== null && <p className="hint">{act.refused}</p>}
       {act.text !== null && (
-        <details>
-          <summary>What it wrote</summary>
+        <Fold summary="What it wrote">
           <p className="quoted">{act.text}</p>
-        </details>
+        </Fold>
       )}
       {act.answer !== null && <p className="quoted">{act.answer}</p>}
     </li>

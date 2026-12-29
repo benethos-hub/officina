@@ -245,9 +245,7 @@ test("a fold is one line with the summary of the conversation", async () => {
 
 test("the page stays at its end until a person scrolls up", async () => {
   await open();
-  const part = screen.getByRole("main").firstElementChild;
-  if (!(part instanceof HTMLElement)) throw new Error("The page is missing.");
-  const main = part;
+  const main = screen.getByRole("log", { name: "The talk with the coordinator" });
   const size = vi.spyOn(main, "scrollHeight", "get");
   function grow(height: number) {
     size.mockReturnValue(height);
@@ -479,15 +477,18 @@ test("the threads that are open stand beside the talk", async () => {
     aRunOf("cars", 1, { state: "running" }),
   ]);
   await open();
-  const threads = page().getByRole("region", {
-    name: "Threads of this project",
-  });
-  expect(
-    within(threads)
-      .getAllByRole("listitem")
-      .map((one) => one.textContent),
-  ).toEqual(["runningCount cars1 in line"]);
-  expect(within(threads).getByRole("link", { name: "1 closed" })).toBeTruthy();
+  const threads = within(page().getByRole("region", { name: "Threads at work" }));
+  // The thread works, so it stands under that word.
+  const working = within(threads.getByRole("group", { name: "Working" }));
+  const [row] = working.getAllByRole("link");
+  expect([row?.getAttribute("href"), row?.textContent]).toEqual([
+    "#/threads/cars",
+    "Count cars1 in linerunning",
+  ]);
+  expect(threads.queryByRole("group", { name: "Open" })).toBeNull();
+  const all = threads.getByRole("link", { name: "All threads" });
+  expect(all.getAttribute("href")).toBe("#/projects/parking/threads");
+  expect(all.parentElement?.textContent).toBe("All threads, 1 is closed");
 });
 
 const NOTE = {
@@ -543,13 +544,37 @@ test("the console is reached from the project, the bar and its thread", async ()
   cleanup();
   server.gives.set("/api/projects", [aProject("parking"), aProject("trains")]);
   await open("#/threads/talk");
-  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("Console");
+  // The thread of the console shows the console of its project.
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("parking");
+  expect(page().getByRole("link", { name: "Console" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
   cleanup();
   await open();
   const bar = within(screen.getByRole("navigation", { name: "Pages" }));
   expect(bar.getByRole("link", { name: "Console" }).getAttribute("aria-current")).toBe(
     "page",
   );
+});
+
+test("a server that knows no archive leaves the console as it is", async () => {
+  const older: Partial<Project> = aProject("parking");
+  delete older.archived_at;
+  server.gives.set("/api/projects/parking", older);
+  await open();
+  expect(page().getByLabelText("To the coordinator")).toBeTruthy();
+  expect(page().getByText("at rest").className).toBe("chip idle");
+});
+
+test("the console of an archived project shows the talk and takes no text", async () => {
+  const archived = aProject("parking", { archived_at: "2026-01-03T03:04:05Z" });
+  server.gives.set("/api/projects/parking", archived);
+  give([aRunOf("talk", 1, { state: "finished", answer: "Done." })]);
+  await open();
+  expect(turn(1).getByText("Done.")).toBeTruthy();
+  expect(page().queryByLabelText("To the coordinator")).toBeNull();
+  expect(page().getByText("The project is archived. It takes no task.")).toBeTruthy();
+  expect(page().getByText("archived").className).toBe("chip idle");
 });
 
 test("a project that the server does not know is said", async () => {

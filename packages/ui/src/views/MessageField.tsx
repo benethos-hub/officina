@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { SubmitEvent } from "react";
 
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
+import { TextField } from "../blocks/TextField";
 import { OnTheWay } from "./OnTheWay";
 import { useSending } from "./sending";
 
@@ -17,8 +17,7 @@ export function MessageField({ agent, name }: Props) {
   const [text, setText] = useState("");
   const { sending, failed, send } = useSending();
 
-  function write(submitted: SubmitEvent) {
-    submitted.preventDefault();
+  function write() {
     void send(async () => {
       await post(`/api/agents/${encodeURIComponent(agent.id)}/messages`, { text });
       setText("");
@@ -26,26 +25,23 @@ export function MessageField({ agent, name }: Props) {
   }
 
   return (
-    <form className="message" onSubmit={write}>
+    <div className="message">
       <OnTheWay messages={agent.messages} />
-      <span className="sendbar">
-        <input
-          aria-label={`Message to ${name}`}
-          placeholder={`Message to ${name}`}
-          // The limit of a message in the contract of the server.
-          maxLength={8_000}
-          value={text}
-          onChange={(changed) => {
-            setText(changed.target.value);
-          }}
-        />
-        <button type="submit" disabled={sending || text.trim() === ""}>
-          Send
-        </button>
-      </span>
+      <TextField
+        inCard
+        label={`Message to ${name}`}
+        placeholder={`Message to ${name}`}
+        text={text}
+        change={setText}
+        send={write}
+        button="Send"
+        sending={sending}
+        // The limit of a message in the contract of the server.
+        most={8_000}
+        failed={failed}
+      />
       <p className="hint">{whenItArrives(agent)}</p>
-      {failed !== null && <p role="alert">{failed}</p>}
-    </form>
+    </div>
   );
 }
 

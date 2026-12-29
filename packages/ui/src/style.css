@@ -208,22 +208,6 @@ textarea {
   margin: 10px 0 0;
 }
 
-.marks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.quoted {
-  margin: 0 0 10px;
-  padding-left: 12px;
-  border-left: 3px solid var(--line);
-  color: var(--soft);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
 .hint {
   margin: 6px 0 0;
   color: var(--faint);
@@ -307,31 +291,6 @@ dd {
   overflow-wrap: anywhere;
 }
 
-/* The line of a thread */
-.turn {
-  margin-bottom: 14px;
-}
-
-.task {
-  max-width: 78%;
-  margin-bottom: 8px;
-  padding: 10px 14px;
-  border-radius: 11px 11px 11px 3px;
-  background: var(--accent-soft);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.task small {
-  display: block;
-  color: var(--faint);
-}
-
-.answer,
-.failure {
-  margin: 10px 0;
-}
-
 /* A text in Markdown */
 .formatted {
   overflow-wrap: anywhere;
@@ -388,140 +347,13 @@ dd {
   background: var(--code);
 }
 
-.failure > p:first-child {
-  margin: 0 0 6px;
-  color: var(--bad);
-}
-
-.marks > button {
-  margin-left: auto;
-}
-
-.compose textarea {
-  width: 100%;
-  margin-bottom: 8px;
-  resize: vertical;
-}
-
-.compose .hint,
-.message .hint {
-  margin: 0;
-}
-
-.sendbar {
-  display: flex;
-  gap: 8px;
-  margin: 10px 0 4px;
-}
-
-.sendbar input {
-  flex: 1;
-  min-width: 0;
-}
-
-.note {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: var(--wait-soft);
-  color: var(--wait);
-  font-size: 13px;
-}
-
-.note p {
-  margin: 0 0 8px;
-}
-
-.turn .note {
-  margin-top: 10px;
-}
-
-.held {
-  margin-bottom: 14px;
-}
-
-/* The console of a project */
-.console > .stack {
-  position: sticky;
-  top: 0;
-  max-height: calc(100vh - 62px);
-  overflow: auto;
-}
-
-.task.me {
-  margin-left: auto;
-  border-radius: 11px 11px 3px;
-}
-
 .said {
   max-width: 86%;
-}
-
-.told,
-.acts,
-.list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
-}
-
-.acts,
-.list {
-  padding: 0;
-}
-
-.told {
-  max-width: 86%;
-  margin-bottom: 8px;
-  background: var(--hover);
-}
-
-.acts > li {
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-}
-
-.told a:hover,
-.acts a:hover,
-.list a:hover {
-  color: var(--accent);
-}
-
-.list {
-  margin-bottom: 8px;
-  font-size: 13px;
-}
-
-.list > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.list .marks > button {
-  margin-left: 0;
-}
-
-.list details,
-.list .form {
-  width: 100%;
 }
 
 details > summary {
   color: var(--soft);
   cursor: pointer;
-}
-
-.above {
-  margin-bottom: 8px;
-}
-
-.older {
-  display: block;
-  margin: 0 auto 14px;
 }
 
 .below {
@@ -630,10 +462,6 @@ details > summary {
   border-top: 1px solid var(--line);
 }
 
-.ontheway {
-  padding-top: 10px;
-}
-
 .event {
   padding: 9px 14px;
 }
@@ -697,11 +525,6 @@ pre {
 
   .old {
     padding: 16px;
-  }
-
-  .console > .stack {
-    position: static;
-    max-height: none;
   }
 
   .two,

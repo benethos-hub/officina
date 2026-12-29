@@ -1,0 +1,126 @@
+/* One run in a history: what was asked for, then what came of it. */
+.turn > * + * {
+  margin-top: 8px;
+}
+
+.turn .said {
+  margin-bottom: 0;
+}
+
+/* The card of the run */
+.outcome > * + * {
+  margin-top: 8px;
+}
+
+.runhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.runhead small {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.runhead .btn {
+  margin-left: auto;
+}
+
+.outcome .meta {
+  margin: 8px 0 0;
+}
+
+.outcome .field.small {
+  margin-top: 8px;
+}
+
+/* What the server told the coordinator stands on the left, as all that is not of a person. */
+.told {
+  display: grid;
+  gap: 8px;
+  width: fit-content;
+  max-width: 86%;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--hover);
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/* What the coordinator did, one line each */
+.acts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.acts > li {
+  padding: 5px 0;
+  border-top: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.quoted {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+  color: var(--soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.failure > p:first-child {
+  margin: 0 0 4px;
+  color: var(--bad);
+}
+
+/* A note in a card or above the field */
+.note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--wait-soft);
+  color: var(--wait);
+  font-size: 13px;
+}
+
+.note p {
+  margin: 0 0 6px;
+}
+
+.note.held {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.note.held p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+
+.ontheway {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The button that shows older runs stands in the middle. */
+.older {
+  text-align: center;
+}

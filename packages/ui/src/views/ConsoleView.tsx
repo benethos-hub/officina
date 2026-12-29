@@ -1,19 +1,23 @@
 import { useState } from "react";
-import type { SubmitEvent } from "react";
 
-import type { Project, Thread } from "../api/types";
+import type { Project, Run, Thread } from "../api/types";
+import { Button } from "../blocks/Button";
+import { Chip } from "../blocks/Chip";
+import { History, NoField, Pinned, Talk } from "../blocks/History";
+import { Link } from "../blocks/Link";
+import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
+import { TextField } from "../blocks/TextField";
 import { useProject, useRunsOfProject, useThreads } from "../live/projects";
 import { enterTask, useRunsOfThread } from "../live/threads";
 import { useWaitingIn } from "../live/waiting";
-import { OVERVIEW, threadAddress, threadsAddress } from "./address";
-import { Chip } from "../blocks/Chip";
+import { threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
 import { Held } from "./Held";
 import { Notes } from "./Notes";
-import { Path } from "./Path";
+import { ProjectHead } from "./ProjectHead";
 import { useSending } from "./sending";
-import { useStayAtEnd } from "./stayAtEnd";
 import { ThreadChip } from "./ThreadChip";
+import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 import { whoHas } from "./whoHas";
 
@@ -25,17 +29,19 @@ export function ConsoleView({ projectId }: { projectId: string }) {
   const { data: project, unknown } = useProject(projectId);
   const threads = useThreads(projectId);
   const console = threads?.find((one) => one.kind === "console");
+  if (unknown) return <Unknown what="project" />;
+  if (project === null) return null;
   return (
-    <section>
-      {unknown && <p role="alert">The server knows no project with this id.</p>}
-      {project !== null && threads !== null && console !== undefined && (
+    <Page>
+      <ProjectHead project={project} open="console" />
+      {threads !== null && console !== undefined && (
         <Known
           project={project}
           console={console}
           threads={threads.filter((one) => one.kind === "work")}
         />
       )}
-    </section>
+    </Page>
   );
 }
 
@@ -48,49 +54,29 @@ interface KnownProps {
 
 function Known({ project, console, threads }: KnownProps) {
   const runs = useRunsOfThread(console.id);
-  const waiting = useWaitingIn(project.id);
+  const waiting = useWaitingIn(project.id) ?? [];
   const [shown, setShown] = useState(NEWEST);
   const [text, setText] = useState("");
-  const asking = new Set(waiting?.map((one) => one.run_id));
-  const talk = useStayAtEnd();
-  const steps = [
-    { label: "Projects", address: OVERVIEW },
-    { label: project.name, address: threadsAddress(project.id) },
-    { label: "Console" },
-  ];
+  const asking = new Set(waiting.map((one) => one.run_id));
   return (
-    <>
-      <Path steps={steps} />
-      <div className="head">
-        <div className="grow">
-          <h1>Console</h1>
-          <p className="lead">
-            Talk to the coordinator of {project.name}. It opens threads and hands out the
-            work.
-          </p>
-        </div>
-        <ThreadChip
-          thread={console}
-          runs={runs ?? []}
-          asks={runs?.some((run) => asking.has(run.id)) ?? false}
-        />
-      </div>
-      <div className="two console">
-        <div ref={talk}>
-          {runs === null && <p className="lead">The talk is loading.</p>}
+    <Columns>
+      <Talk>
+        <History label="The talk with the coordinator">
+          {runs === null && <None>The talk is loading.</None>}
           {runs?.length === 0 && (
-            <p className="lead">Nothing was said yet. Tell the coordinator a goal.</p>
+            <None>Nothing was said yet. Tell the coordinator a goal.</None>
           )}
           {runs !== null && runs.length > shown && (
-            <button
-              type="button"
-              className="older"
-              onClick={() => {
-                setShown(shown + NEWEST);
-              }}
-            >
-              Show older ones
-            </button>
+            <p className="older">
+              <Button
+                small
+                onClick={() => {
+                  setShown(shown + NEWEST);
+                }}
+              >
+                Show older ones
+              </Button>
+            </p>
           )}
           {runs?.slice(-shown).map((run) => (
             <ConsoleTurn
@@ -101,27 +87,34 @@ function Known({ project, console, threads }: KnownProps) {
               offer={setText}
             />
           ))}
-          {waiting !== null && waiting.length > 0 && (
-            <section aria-label="Waiting for you">
-              <h2 className="above">Waiting for you</h2>
-              {waiting.map((one) => (
-                <WaitingEntry
-                  key={nameOf(one)}
-                  one={one}
-                  note={whoHas(one, project, console, runs ?? [])}
-                />
-              ))}
-            </section>
-          )}
-          {console.held_by !== null && <Held thread={console} runs={runs ?? []} />}
+        </History>
+        {waiting.length > 0 && (
+          <Pinned label="Waiting for you">
+            {waiting.map((one) => (
+              <WaitingEntry
+                key={nameOf(one)}
+                one={one}
+                note={whoHas(one, project, console, runs ?? [])}
+              />
+            ))}
+          </Pinned>
+        )}
+        {console.held_by !== null && (
+          <Pinned label="The line is held">
+            <Held thread={console} runs={runs ?? []} />
+          </Pinned>
+        )}
+        {project.archived_at == null ? (
           <ToCoordinator id={console.id} text={text} setText={setText} />
-        </div>
-        <div className="stack">
-          <ThreadsAside project={project} threads={threads} asking={asking} />
-          <Notes projectId={project.id} />
-        </div>
-      </div>
-    </>
+        ) : (
+          <NoField>The project is archived. It takes no task.</NoField>
+        )}
+      </Talk>
+      <Beside label="Beside the console">
+        <ThreadsAside project={project} threads={threads} asking={asking} />
+        <Notes projectId={project.id} />
+      </Beside>
+    </Columns>
   );
 }
 
@@ -135,8 +128,7 @@ interface ToCoordinatorProps {
 function ToCoordinator({ id, text, setText }: ToCoordinatorProps) {
   const { sending, failed, send } = useSending();
 
-  function enter(submitted: SubmitEvent) {
-    submitted.preventDefault();
+  function enter() {
     void send(async () => {
       await enterTask(id, text, true);
       setText("");
@@ -144,28 +136,19 @@ function ToCoordinator({ id, text, setText }: ToCoordinatorProps) {
   }
 
   return (
-    <form className="card pad compose" onSubmit={enter}>
-      <textarea
-        aria-label="To the coordinator"
-        placeholder="Tell the coordinator what the project needs next."
-        rows={3}
-        // The limit of a text in the contract of the server.
-        maxLength={16_000}
-        value={text}
-        onChange={(changed) => {
-          setText(changed.target.value);
-        }}
-      />
-      <div className="marks">
-        <span className="hint grow">
-          The coordinator hands work to threads. It changes no file itself.
-        </span>
-        <button type="submit" disabled={sending || text.trim() === ""}>
-          Send
-        </button>
-      </div>
-      {failed !== null && <p role="alert">{failed}</p>}
-    </form>
+    <TextField
+      label="To the coordinator"
+      placeholder="Tell the coordinator what the project needs next."
+      text={text}
+      change={setText}
+      send={enter}
+      button="Send"
+      sending={sending}
+      // The limit of a text in the contract of the server.
+      most={16_000}
+      hint="The coordinator hands work to threads. It changes no file itself."
+      failed={failed}
+    />
   );
 }
 
@@ -176,37 +159,60 @@ interface ThreadsAsideProps {
   asking: Set<string>;
 }
 
-/** The threads that are open, with their state. */
+const GROUPS = ["Waiting for you", "Working", "Open"] as const;
+
+/** The threads that are open, those first that need a person. */
 function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
   const runs = useRunsOfProject(project.id) ?? [];
-  const open = threads.filter((one) => one.state === "open");
+  const open = threads
+    .filter((one) => one.state === "open")
+    .map((thread) => {
+      const own = runs.filter((run) => run.thread_id === thread.id);
+      const asks = own.some((run) => asking.has(run.id));
+      return { thread, own, asks, group: groupOf(own, asks) };
+    });
   const closed = threads.length - open.length;
   return (
-    <section className="card pad" aria-label="Threads of this project">
-      <h2>Threads of this project</h2>
-      {open.length === 0 && <p className="lead">None is open.</p>}
-      <ul className="list">
-        {open.map((thread) => {
-          const own = runs.filter((run) => run.thread_id === thread.id);
-          const inLine = own.filter((run) => run.state === "waiting").length;
-          return (
-            <li key={thread.id}>
-              <ThreadChip
-                thread={thread}
-                runs={own}
-                asks={own.some((run) => asking.has(run.id))}
+    <section aria-label="Threads at work">
+      <h2>Threads at work</h2>
+      {open.length === 0 && <p className="none">None is open.</p>}
+      {GROUPS.map((group) => {
+        const ofGroup = open.filter((one) => one.group === group);
+        if (ofGroup.length === 0) return null;
+        return (
+          <div key={group} role="group" aria-label={group}>
+            <h3>{group}</h3>
+            {ofGroup.map(({ thread, own, asks }) => (
+              <BesideRow
+                key={thread.id}
+                href={threadAddress(thread.id)}
+                title={thread.title}
+                state={
+                  <>
+                    <InLine runs={own} />
+                    <ThreadChip thread={thread} runs={own} asks={asks} />
+                  </>
+                }
               />
-              <a href={threadAddress(thread.id)}>{thread.title}</a>
-              {inLine > 0 && <Chip look="idle">{inLine} in line</Chip>}
-            </li>
-          );
-        })}
-      </ul>
-      {closed > 0 && (
-        <p className="hint">
-          <a href={threadsAddress(project.id)}>{closed} closed</a>
-        </p>
-      )}
+            ))}
+          </div>
+        );
+      })}
+      <p className="hint">
+        <Link href={threadsAddress(project.id)}>All threads</Link>
+        {closed > 0 && `, ${String(closed)} ${closed === 1 ? "is" : "are"} closed`}
+      </p>
     </section>
   );
+}
+
+function groupOf(runs: Run[], asks: boolean): (typeof GROUPS)[number] {
+  if (asks) return "Waiting for you";
+  const works = runs.some((run) => run.state === "running" || run.state === "opened");
+  return works ? "Working" : "Open";
+}
+
+function InLine({ runs }: { runs: Run[] }) {
+  const inLine = runs.filter((run) => run.state === "waiting").length;
+  return inLine > 0 && <Chip look="idle">{inLine} in line</Chip>;
 }

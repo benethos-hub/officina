@@ -8,7 +8,12 @@ type Schemas = components["schemas"];
 /** A project to enter. The server fills in what is left out. */
 export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
-export type Project = Schemas["Project"];
+/**
+ * A project. The page can be newer than the server. A server that
+ * knows no archive leaves the time of the archive out.
+ */
+export type Project = Omit<Schemas["Project"], "archived_at"> &
+  Partial<Pick<Schemas["Project"], "archived_at">>;
 /** What changes in a project. The rest stays as it is. */
 export type NewCredential = Pick<Schemas["NewCredential"], "secret"> &
   Partial<Schemas["NewCredential"]>;

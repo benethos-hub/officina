@@ -1,6 +1,8 @@
 import type { RunOfThread, Thread } from "../api/types";
+import { Button } from "../blocks/Button";
 import { letLineGoOn } from "../live/threads";
 import { useSending } from "./sending";
+import "./turn.css";
 
 /** Says why the line of a thread is held, and lets it go on. */
 export function Held({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) {
@@ -12,13 +14,9 @@ export function Held({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) 
         {reasonOf(thread, runs)}
         {waiting > 0 && ` ${String(waiting)} in line.`}
       </p>
-      <button
-        type="button"
-        disabled={sending}
-        onClick={() => void send(() => letLineGoOn(thread.id))}
-      >
+      <Button small disabled={sending} onClick={() => void send(() => letLineGoOn(thread.id))}>
         Let the line go on
-      </button>
+      </Button>
       {failed !== null && <p role="alert">{failed}</p>}
     </div>
   );

@@ -48,12 +48,16 @@ function show(page: Page) {
     case "working":
       return <Working />;
     case "console":
-      return <OfProject id={page.id}>{old(<ConsoleView projectId={page.id} />)}</OfProject>;
+      return (
+        <OfProject id={page.id}>
+          <ConsoleView projectId={page.id} />
+        </OfProject>
+      );
     case "threads":
     case "settings":
       return <OfProject id={page.id}>{old(<ProjectView id={page.id} />)}</OfProject>;
     case "thread":
-      return old(<ThreadView id={page.id} />);
+      return <ThreadView id={page.id} />;
     case "runs":
       return <RunList />;
     case "run":

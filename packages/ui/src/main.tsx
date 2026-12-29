@@ -1,9 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+// The base rules come first, so that the rules of a building block count more.
+import "./style.css";
 import { App } from "./App";
 import { showIcon } from "./brand";
-import "./style.css";
 import { applyColours } from "./views/colours";
 
 applyColours();

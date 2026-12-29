@@ -18,9 +18,10 @@ function sayRun(one: WaitingForPerson): string {
 }
 
 /** The way to what waits: its project, its thread and its run. */
-function wayTo(one: WaitingForPerson): Step[] {
+function wayTo(one: WaitingForPerson, from: From): Step[] | undefined {
+  if (from === "run") return undefined;
   const run = { label: sayRun(one), address: runAddress(one.run_id) };
-  if (one.project_id === null || one.thread_id === null) return [run];
+  if (from === "thread" || one.project_id === null || one.thread_id === null) return [run];
   return [
     { label: one.project ?? "", address: projectAddress(one.project_id) },
     { label: one.thread ?? "", address: threadAddress(one.thread_id) },
@@ -28,16 +29,20 @@ function wayTo(one: WaitingForPerson): Step[] {
   ];
 }
 
+/** The page that shows the entry. The way begins below it. */
+type From = "all" | "thread" | "run";
+
 interface Props {
   one: WaitingForPerson;
   /** Who else can answer the question. */
   note?: string | undefined;
+  from?: From;
 }
 
 /** A question or a command, with the way to its run and what a person can do. */
-export function WaitingEntry({ one, note }: Props) {
+export function WaitingEntry({ one, note, from = "all" }: Props) {
   const asked = {
-    way: wayTo(one),
+    way: wayTo(one, from),
     since: (
       <>
         {one.agent} asks, since <Time value={one.since} />

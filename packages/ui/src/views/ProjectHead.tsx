@@ -1,0 +1,72 @@
+import type { ReactNode } from "react";
+
+import type { Project } from "../api/types";
+import { Chip } from "../blocks/Chip";
+import { PageHead } from "../blocks/PageHead";
+import type { Tab } from "../blocks/PageHead";
+import { useRunsAtWork } from "../live/runs";
+import { useWaiting } from "../live/waiting";
+import { OVERVIEW, projectAddress, settingsAddress, threadsAddress } from "./address";
+import { standingOf } from "./standing";
+import type { Standing } from "./standing";
+
+type Open = "console" | "threads" | "settings";
+
+const NAMES: Record<Open, string> = {
+  console: "Console",
+  threads: "Threads",
+  settings: "Settings",
+};
+
+interface Props {
+  project: Project;
+  /** The page of the project that is open. */
+  open: Open;
+  /** The buttons of the page. */
+  children?: ReactNode;
+}
+
+/** The head of the three pages of a project: its name, how it stands and its tabs. */
+export function ProjectHead({ project, open, children }: Props) {
+  const waiting = useWaiting() ?? [];
+  const atWork = useRunsAtWork() ?? [];
+  const addresses: Record<Open, string> = {
+    console: projectAddress(project.id),
+    threads: threadsAddress(project.id),
+    settings: settingsAddress(project.id),
+  };
+  const tabs: Tab[] = (["console", "threads", "settings"] as const).map((one) => ({
+    label: NAMES[one],
+    address: addresses[one],
+    icon: one,
+  }));
+  return (
+    <PageHead
+      steps={[{ label: "Overview", address: OVERVIEW }, { label: project.name }]}
+      title={project.name}
+      tabs={tabs}
+      open={addresses[open]}
+      tabName={`${NAMES[open]} of ${project.name}`}
+      within={project.id}
+    >
+      <ProjectChip
+        project={project}
+        standing={standingOf(project, { waiting, atWork })}
+      />
+      {children}
+    </PageHead>
+  );
+}
+
+interface ChipProps {
+  project: Project;
+  standing: Standing;
+}
+
+/** How a project stands. What needs a person comes first. */
+export function ProjectChip({ project, standing }: ChipProps) {
+  if (project.archived_at != null) return <Chip look="idle">archived</Chip>;
+  if (standing.waiting > 0) return <Chip look="wait">needs you</Chip>;
+  if (standing.working > 0) return <Chip look="run">working</Chip>;
+  return <Chip look="idle">at rest</Chip>;
+}
