@@ -948,6 +948,25 @@ is enough.
     and no largest output for one answer exists.
   - The gateway uses the price for cached tokens when the provider
     reports them. One of the models reported none.
+- **Found in a look on 2026-12-29**, in the pages of the provider,
+  the code of the gateway and of the framework, and small requests.
+  Nothing was changed.
+  - The long thinking has a likely cause. No request names a level
+    of effort, and the largest model then takes its highest one.
+  - The service takes a level of effort on the protocol of OpenAI,
+    and the gateway passes it on. The levels differ from model to
+    model. One model turns a level that it lacks into its highest
+    without a word, another refuses it.
+  - With a low level the thinking of the largest model fell from
+    about 900 to 1,700 tokens to about 30 for a small repair of
+    code. For a harder question it stayed high in one try. A low
+    level is no guarantee.
+  - The service takes a largest output for an answer. Thinking
+    counts into it. An answer that reaches it inside a call of a
+    tool makes the agent fail. So it is a net and no steering.
+  - Proposed and not built: an entry of the table of models names
+    the levels that its model takes and the level for a type that
+    names none. An entry can name a largest output. Not decided.
 
 ## 13. Monitoring and costs
 
