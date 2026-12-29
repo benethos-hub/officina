@@ -168,7 +168,7 @@ async def test_an_unknown_push_is_a_line_in_the_log(
 async def test_the_credential_is_in_the_copy_for_the_turn_alone(
     turn: Turn, git_remote: Any, tmp_path: Path
 ) -> None:
-    folder = turn.copies.open(RUN, turn.copy, new=False)
+    folder = turn.copies.open(RUN, turn.copy, new=False).working_copy
     secret = git_remote.secret
     pair = b64encode(f"{git_remote.user}:{secret}".encode()).decode()
     assert not (folder / SETTING).exists()
@@ -196,7 +196,9 @@ async def test_the_credential_is_in_the_copy_for_the_turn_alone(
     assert (folder / SETTING).exists()
     await turn.run("three", "echo words > new.txt")
     assert turn.copies.store(RUN, turn.copy) is not None
-    assert not folder.with_name(f"{folder.name}.closing").joinpath(SETTING).exists()
+    closing = folder.parent.with_suffix(".closing") / folder.name
+    assert closing.is_dir()
+    assert not (closing / SETTING).exists()
     await turn.remote.end()  # The copy is closed. Nothing is left to take out.
 
 
@@ -222,7 +224,7 @@ async def test_no_list_of_processes_shows_the_credential(
 async def test_a_turn_that_is_cancelled_leaves_no_credential(
     turn: Turn,
 ) -> None:
-    folder = turn.copies.open(RUN, turn.copy, new=False)
+    folder = turn.copies.open(RUN, turn.copy, new=False).working_copy
     putting = asyncio.create_task(turn.remote.put_in())
     await asyncio.sleep(0.1)
     putting.cancel()

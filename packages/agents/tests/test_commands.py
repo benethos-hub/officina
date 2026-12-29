@@ -22,6 +22,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from agent_xt_agents.agent import build_agent
 from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.shared.containers import Ended
+from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.commands import MAX_COMMAND, in_words, run_command
 from agent_xt_agents.tools.surroundings import Surroundings
@@ -90,9 +91,7 @@ async def _call(commands: Commands | None, *lines: str) -> list[str]:
         console=None,
     )
     no_server: Any = None
-    around = Surroundings(
-        Path(), Tree(no_server, uuid4(), 1), may_change=True, commands=commands
-    )
+    around = Surroundings(Parts(Path()), Tree(no_server, uuid4(), 1), commands=commands)
     await build_agent(briefing, FunctionModel(answer)).run("Look.", deps=around)
     return told
 

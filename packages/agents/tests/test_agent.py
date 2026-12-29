@@ -21,6 +21,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 
 from agent_xt_agents.agent import build_agent, first_prompt
+from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_common.descriptions.agent_types import AgentType, Tool
@@ -70,7 +71,7 @@ def _around(directory: Path, *, may_change: bool = False) -> Surroundings:
     no_server: Any = None
     tree = Tree(no_server, uuid4(), 1)
     tree.step = 2
-    return Surroundings(directory, tree, may_change)
+    return Surroundings(Parts(directory.parent) if may_change else directory, tree)
 
 
 async def _call(
@@ -120,16 +121,18 @@ async def test_the_tool_of_a_type_answers_the_model(
 async def test_a_tool_changes_files_in_a_working_copy_alone(
     tool: str, arguments: dict[str, str], said: str, tmp_path: Path
 ) -> None:
-    notes = tmp_path / "notes.txt"
+    folder = tmp_path / "working-copy"
+    folder.mkdir()
+    notes = folder / "notes.txt"
     notes.write_text("three words here")
-    refused = await _call(tool, arguments, tmp_path)
+    refused = await _call(tool, arguments, folder)
     assert refused == "failed: You have no working copy, so you can change nothing."
-    assert [notes] == list(tmp_path.iterdir())
+    assert [notes] == list(folder.iterdir())
     assert notes.read_text() == "three words here"
-    done = await _call(tool, arguments, tmp_path, may_change=True)
+    done = await _call(tool, arguments, folder, may_change=True)
     assert done == f"success: {said}"
     outside = arguments | {"path": "../x"}
-    refused = await _call(tool, outside, tmp_path, may_change=True)
+    refused = await _call(tool, outside, folder, may_change=True)
     assert refused == "failed: ../x is outside the working directory."
 
 

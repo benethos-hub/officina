@@ -17,6 +17,7 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import ContainerError, Containers, Ended
+from agent_xt_agents.shared.parts import PartGoneError, Parts
 from agent_xt_common.messaging.turns import WorkingCopy
 
 RUN = uuid4()
@@ -49,7 +50,7 @@ class Place:
     def copy(self, origin: WorkingCopy | None = None) -> tuple[WorkingCopy, Path]:
         copy = WorkingCopy(owner=uuid4(), origin=origin and origin.owner)
         self.made.append(copy.owner)
-        return copy, self.copies.open(RUN, copy, new=True)
+        return copy, self.copies.open(RUN, copy, new=True).working_copy
 
     async def run(
         self,
@@ -88,7 +89,7 @@ def _left(copy: WorkingCopy) -> str:
 async def test_a_command_works_on_the_files_of_the_copy(place: Place) -> None:
     copy, folder = place.copy()
     assert await place.works(copy, "echo words > new.txt; pwd; id -u") == (
-        f"/copy\n{os.getuid()}"
+        f"/workplace/working-copy\n{os.getuid()}"
     )
     # The worker reads and removes what a command wrote.
     assert (folder / "new.txt").read_text() == "words\n"
@@ -106,15 +107,50 @@ async def test_a_command_reaches_the_shell_as_it_is(place: Place) -> None:
     assert (ended.code, "not found" in ended.output) == (127, True)
 
 
-async def test_a_command_writes_nowhere_but_in_the_copy(place: Place) -> None:
+async def test_a_command_writes_nowhere_but_in_the_workplace(place: Place) -> None:
     copy, _ = place.copy()
-    for target in ("/file", "/etc/file", "/var/file", "/copy/../file"):
+    for target in ("/file", "/etc/file", "/var/file", "/workplace/../file"):
         ended = await place.run(copy, f"echo words > {target}")
         assert ended.code != 0, target
     await place.works(copy, "echo words > /tmp/file")
     assert await place.works(copy, "grep CapEff /proc/self/status") == (
         "CapEff:\t0000000000000000"
     )
+
+
+async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
+    copy, folder = place.copy()
+    assert await place.works(copy, "ls ..") == "skills\ntemp\nworking-copy"
+    await place.works(copy, "echo words > ../temp/notes.txt")
+    assert Parts(folder.parent).temp.joinpath("notes.txt").read_text() == "words\n"
+    # An agent that tidies up gets the part back, and work goes on.
+    await place.works(copy, "rm -r ../temp && echo words > new.txt")
+    assert await place.works(copy, "ls -A ../temp; ls new.txt") == "new.txt"
+    stored = place.copies.store(RUN, copy)
+    assert stored is not None
+    changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
+    assert changed == "new.txt"
+
+
+@pytest.mark.parametrize("name", ["working-copy", "temp", "skills"])
+async def test_a_part_that_a_command_makes_a_link_is_not_followed(
+    place: Place, tmp_path: Path, name: str
+) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    copy, folder = place.copy()
+    await place.works(copy, f"cd .. && rm -rf {name} && ln -s {outside} {name}")
+    parts = Parts(folder.parent)
+    with pytest.raises(PartGoneError, match=name):
+        getattr(parts, name.replace("-", "_"))
+    if name == "working-copy":
+        with pytest.raises(CopyError, match="could not be stored"):
+            place.copies.store(RUN, copy)
+        place.copies.give_up(copy)
+    else:
+        assert place.copies.store(RUN, copy) is None
+        place.copies.remove(copy)
+    assert list(outside.iterdir()) == []
 
 
 async def test_a_command_sees_neither_the_source_nor_another_copy(
@@ -128,7 +164,8 @@ async def test_a_command_sees_neither_the_source_nor_another_copy(
     # It fails at the folders that it may not read, and lists nothing.
     find = "find / -name private.txt -not -path '/proc/*' 2>/dev/null"
     assert (await place.run(first, find)).output == ""
-    assert (await place.run(second, find)).output == "/copy/private.txt\n"
+    found = "/workplace/working-copy/private.txt\n"
+    assert (await place.run(second, find)).output == found
 
 
 async def test_no_credential_of_the_worker_reaches_a_command(
@@ -324,7 +361,7 @@ async def test_what_a_command_left_running_ends_before_the_work_is_stored(
     # A closed copy takes no command any more.
     with pytest.raises(CopyError):
         await place.run(copy, "true")
-    folder = place.folder / f"{copy.owner}.closing"
+    folder = place.folder / f"{copy.owner}.closing" / "working-copy"
     assert _git(folder, "status", "--short") == ""
 
 
@@ -350,7 +387,7 @@ async def test_a_copy_that_is_given_up_keeps_its_folder_alone(place: Place) -> N
     await place.works(copy, "echo words > new.txt")
     place.copies.give_up(copy)
     assert _left(copy) == ""
-    assert [one.name for one in place.folder.iterdir()] == [folder.name]
+    assert list(place.folder.iterdir()) == [folder.parent]
 
 
 def test_a_worker_finds_out_whether_it_can_run_commands(place: Place) -> None:

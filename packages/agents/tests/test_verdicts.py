@@ -21,6 +21,7 @@ from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Ended
+from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation, Messages
@@ -73,7 +74,7 @@ class Place(Workplace):
         self.answer: Accepted | NotAllowed = Accepted()
 
     async def open(self) -> Surroundings:
-        return Surroundings(self._folder, self._tree, True, self)
+        return Surroundings(Parts(self._folder), self._tree, self)
 
     async def check(self, call_id: str, command: str) -> Verdict:
         self.checked.append(command)

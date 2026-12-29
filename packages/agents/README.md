@@ -93,15 +93,31 @@ This has limits.
 - When two agents share a copy at the same time, the end of one turn takes the
   credential away from the other.
 
-## Working copies
+## Workplaces and working copies
 
-An agent whose type asks for a working copy changes files. The worker makes the
-copy as a clone of the repository of the run, which needs a commit then. The
-option `--copies` names the folder in which the copies lie:
+An agent whose type asks for a working copy changes files. The worker makes a
+workplace for it, which is one folder with a fixed set of parts:
+
+| Part | What lies there |
+|---|---|
+| `working-copy` | The copy. It is a clone of the repository of the run, which needs a commit then. What lies here becomes the branch. |
+| `temp` | Work in between. Nothing of it becomes part of a branch. |
+| `skills` | Empty for now. It is meant for the files of skills. |
+
+The option `--copies` names the folder in which the workplaces lie:
 
 ```
 agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 ```
+
+- A workplace lasts as long as its agent and is removed after the work is stored. An
+  agent that works in the copy of the agent above shares the whole workplace.
+- A command can put a link in the place of a part. The worker looks at a part before
+  each use and refuses a link. A command that does so at the very moment of the use can
+  still lead the worker out. The same holds for a folder inside of the copy.
+- Nothing limits the size of a workplace.
+- A worker does not open a copy that an older worker made without a workplace. Update
+  the workers while no run is at work. Such a copy stays on the disk.
 
 - A copy holds what is committed. Changes that a person did not commit are not
   in it. The same holds for the copy of an agent below another one: it is made
@@ -127,7 +143,7 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   a name that does not fit. Only an agent without a copy can name one. Two agents can
   begin with the same work. Each then has a copy and a branch of its own.
 - An agent that changed nothing leaves no branch.
-- Work that cannot be stored stays in its folder, whose name then ends with
+- Work that cannot be stored stays in its workplace, whose name then ends with
   `.closing`. The log of the worker says so.
 - An agent can fail or be stopped while no worker has it. The server then hands
   out a task to close its copy. A worker stores the work as a branch in the same
@@ -154,10 +170,11 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   judge is unsure and the check asks a person, the turn ends and the agent waits. A
   person allows or refuses the command through the API of the server. Otherwise
   such a command is refused.
-- A working copy has one container. It sees the copy as its only folder and has no
-  network. Its file system is read-only apart from the copy and `/tmp`. It gets no
-  variable and no file of the worker.
-- For a type with `network: true` the copy gets a second container with a network
+- A workplace has one container. It sees the workplace as its only folder, at
+  `/workplace`, and has no network. A command begins in the copy. The file system is
+  read-only apart from the workplace and `/tmp`. The container gets no variable and no
+  file of the worker.
+- For a type with `network: true` the workplace gets a second container with a network
   of its own. It can reach the internet, but no other container of an agent.
   Whether it reaches the local network of the machine was not tried.
 - A command ends after 300 seconds. What it left running in the background runs on
@@ -170,7 +187,7 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   last part.
 - Once a container was started for a copy, Git runs in the container for it. A
   command can leave a hook or a setting behind that names a program.
-- The containers go with the copy.
+- The containers go with the workplace.
 
 ## Models
 
@@ -347,7 +364,7 @@ The modules lie in seven folders.
 | `tools/striking` | strikes the credential for the remote from what the tools give back |
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
-| `copies/copies` | makes the working copies, stores the work in them and removes them |
+| `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/repositories` | finds the repository of a run and the commit at which the run starts |
 | `copies/remotes` | fetches from the remote of a project into its folder |
@@ -373,6 +390,7 @@ The modules lie in seven folders.
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
+| `shared/parts` | the parts of a workplace, each looked at before it is used |
 | `shared/signing_in` | the credential for a remote, in the form that Git takes |
 | `shared/settings` | the settings of a worker, read from environment variables |
 | `shared/marks` | the ids that a request through the gateway carries |

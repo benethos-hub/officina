@@ -1,0 +1,138 @@
+"""The parts of a workplace, and what becomes of each of them."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import pytest
+
+from agent_xt_agents.copies.copies import Copies
+from agent_xt_agents.copies.errors import CopyError
+from agent_xt_agents.copies.repositories import Repositories
+from agent_xt_agents.shared.parts import PartGoneError, Parts
+from agent_xt_common.messaging.turns import WorkingCopy
+
+RUN = uuid4()
+NAMES = {"working-copy", "temp", "skills"}
+
+
+def _git(folder: Path, *arguments: str) -> str:
+    done = subprocess.run(
+        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
+    )
+    return done.stdout.strip()
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    folder = tmp_path / "copies"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
+def copies(trial_repository: Path, folder: Path) -> Copies:
+    return Copies(Repositories(trial_repository), folder)
+
+
+def _copy(origin: UUID | None = None) -> WorkingCopy:
+    return WorkingCopy(owner=uuid4(), origin=origin)
+
+
+def _part(parts: Parts, name: str) -> Path:
+    part = getattr(parts, name.replace("-", "_"))
+    assert isinstance(part, Path)
+    return part
+
+
+def test_a_workplace_has_three_parts(copies: Copies, folder: Path) -> None:
+    copy = _copy()
+    parts = copies.open(RUN, copy, new=True)
+    assert parts.folder == folder / str(copy.owner)
+    assert {one.name for one in parts.folder.iterdir()} == NAMES
+    assert (parts.working_copy / ".git").is_dir()
+    assert list(parts.temp.iterdir()) == list(parts.skills.iterdir()) == []
+
+
+def test_nothing_beside_the_copy_reaches_a_branch(
+    copies: Copies, trial_repository: Path, folder: Path
+) -> None:
+    copy = _copy()
+    parts = copies.open(RUN, copy, new=True)
+    (parts.temp / "notes.txt").write_text("words")
+    (parts.skills / "skill.txt").write_text("words")
+    assert copies.store(RUN, copy) is None
+    copies.remove(copy)
+    assert _git(trial_repository, "branch", "--list", "agent-xt/*") == ""
+    # Beside a change in the copy they stay out as well.
+    copy = _copy()
+    parts = copies.open(RUN, copy, new=True)
+    for part in (parts.temp, parts.skills, parts.working_copy):
+        (part / f"{part.name}.txt").write_text("words")
+    stored = copies.store(RUN, copy)
+    assert stored is not None
+    changed = _git(trial_repository, "diff", "--name-only", f"HEAD..{stored.branch}")
+    assert changed == "working-copy.txt"
+    copies.remove(copy)
+    assert list(folder.iterdir()) == []
+
+
+def test_an_agent_below_with_a_copy_of_its_own_gets_empty_parts(copies: Copies) -> None:
+    above = _copy()
+    (copies.open(RUN, above, new=True).temp / "notes.txt").write_text("words")
+    # One that works in the copy of the agent above gets the same workplace.
+    assert (copies.open(RUN, above, new=False).temp / "notes.txt").exists()
+    below = copies.open(RUN, _copy(origin=above.owner), new=True)
+    assert list(below.temp.iterdir()) == []
+
+
+@pytest.mark.parametrize("name", sorted(NAMES))
+def test_a_part_that_is_a_link_is_refused(
+    copies: Copies, tmp_path: Path, name: str
+) -> None:
+    parts = copies.open(RUN, _copy(), new=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (parts.folder / name).rename(tmp_path / "before")
+    try:
+        (parts.folder / name).symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("this machine makes no links")
+    with pytest.raises(PartGoneError, match=name):
+        _part(parts, name)
+
+
+def test_an_empty_part_comes_back_and_the_copy_does_not(copies: Copies) -> None:
+    parts = copies.open(RUN, _copy(), new=True)
+    for name in ("temp", "skills"):
+        (parts.folder / name).rmdir()
+        assert _part(parts, name).is_dir()
+    parts.working_copy.rename(parts.folder / "away")
+    with pytest.raises(PartGoneError, match="working-copy"):
+        _ = parts.working_copy
+    # Nothing is made again in a workplace that is closed.
+    parts.folder.rename(parts.folder.with_suffix(".closing"))
+    with pytest.raises(PartGoneError, match="temp"):
+        _ = parts.temp
+    assert not parts.folder.exists()
+
+
+def test_the_copy_of_an_older_worker_is_left_as_it_is(
+    copies: Copies, folder: Path
+) -> None:
+    copy = _copy()
+    old = folder / str(copy.owner)
+    old.mkdir()
+    (old / "new.txt").write_text("words")
+    note = {"origin": None, "start": "0a" * 20, "container": False}
+    old.with_suffix(".json").write_text(json.dumps(note))
+    with pytest.raises(CopyError, match="an older worker"):
+        copies.open(RUN, copy, new=False)
+    with pytest.raises(CopyError, match="could not be stored"):
+        copies.store(RUN, copy)
+    kept = copies.give_up(copy)
+    assert kept == old.with_suffix(".closing")
+    assert (kept / "new.txt").read_text() == "words"

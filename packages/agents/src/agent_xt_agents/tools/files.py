@@ -10,6 +10,7 @@ from typing import TextIO
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.shared.parts import PartGoneError
 from agent_xt_agents.tools.parts import numbered_part
 from agent_xt_agents.tools.surroundings import Context
 from agent_xt_common.messaging.console import Papers
@@ -48,7 +49,7 @@ async def read_file(
         # A large file takes a while. The worker does other things meanwhile.
         return await asyncio.to_thread(
             read_text,
-            context.deps.directory,
+            directory_of(context),
             path,
             first_line,
             most_lines,
@@ -68,9 +69,17 @@ async def list_folder(context: Context, path: str = ".") -> str:
         path: The path of the folder, relative to the working directory.
     """
     try:
-        return names_in(context.deps.directory, path, context.deps.papers)
+        return names_in(directory_of(context), path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
+
+
+def directory_of(context: Context) -> Path:
+    """Return the working directory, or raise ``FileRefusedError``."""
+    try:
+        return context.deps.directory()
+    except PartGoneError as error:
+        raise FileRefusedError(str(error)) from None
 
 
 def read_text(

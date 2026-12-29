@@ -269,7 +269,8 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     copy = WorkingCopy(owner=uuid4(), origin=None)
     task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, working_copy=copy)
     held = Copies(Repositories(trial_repository), copies)
-    (held.open(task.run_id, copy, new=True) / "new.txt").write_text("words")
+    opened = held.open(task.run_id, copy, new=True).working_copy
+    (opened / "new.txt").write_text("words")
     remove_folder(trial_repository / ".git")
     for attempt in (1, 2):
         with pytest.raises(CopyError):
@@ -281,7 +282,7 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     assert closed.kept.folder == kept.name
     # The whole path stands in the log alone.
     assert str(kept) in caplog.text
-    assert (kept / "new.txt").read_text() == "words"
+    assert (kept / "working-copy" / "new.txt").read_text() == "words"
 
 
 async def test_commands_pass_the_check_and_run_in_the_copy(

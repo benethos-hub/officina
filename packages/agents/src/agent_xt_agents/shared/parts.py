@@ -1,0 +1,60 @@
+"""The parts of the workplace of an agent, each a folder of its own.
+
+A container sees the whole workplace. So a command can take a part away or put a link
+in its place that leads out. The folder of a part is therefore looked at each time
+before the worker uses it.
+"""
+
+from __future__ import annotations
+
+from contextlib import suppress
+from pathlib import Path
+from typing import Final
+
+# The copy of the repository. What lies here becomes the branch.
+WORKING_COPY: Final = "working-copy"
+# Work in between.
+TEMP: Final = "temp"
+# The files of the skills that the agent loaded.
+SKILLS: Final = "skills"
+
+
+class PartGoneError(Exception):
+    """A part of a workplace is no folder of it any more."""
+
+
+class Parts:
+    """The parts of the workplace that lies in ``folder``."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+
+    @property
+    def working_copy(self) -> Path:
+        return self._looked_at(WORKING_COPY)
+
+    @property
+    def temp(self) -> Path:
+        self._make(TEMP)
+        return self._looked_at(TEMP)
+
+    @property
+    def skills(self) -> Path:
+        self._make(SKILLS)
+        return self._looked_at(SKILLS)
+
+    def make(self) -> None:
+        """Make the parts that begin empty, unless they are there."""
+        self._make(TEMP)
+        self._make(SKILLS)
+
+    def _make(self, name: str) -> None:
+        # An agent that tidies up can remove them. A closed workplace stays closed.
+        with suppress(OSError):
+            (self.folder / name).mkdir()
+
+    def _looked_at(self, name: str) -> Path:
+        part = self.folder / name
+        if part.is_symlink() or part.is_junction() or not part.is_dir():
+            raise PartGoneError(f"The part {name} of the workplace is no folder there.")
+        return part

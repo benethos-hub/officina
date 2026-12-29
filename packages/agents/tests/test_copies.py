@@ -49,7 +49,7 @@ def test_a_copy_holds_what_is_committed_in_the_source(
     (trial_repository / "README.md").write_text("not committed")
     (trial_repository / "new.txt").write_text("not committed")
     copy = _copy()
-    folder = copies.open(RUN, copy, new=True)
+    folder = copies.open(RUN, copy, new=True).working_copy
     assert not (folder / "new.txt").exists()
     assert _git(folder, "status", "--short") == ""
     assert _git(folder, "rev-parse", "HEAD") == _git(
@@ -63,7 +63,7 @@ def test_a_copy_holds_what_is_committed_in_the_source(
 def test_nothing_in_a_copy_leads_back_to_its_origin(
     copies: Copies, trial_repository: Path
 ) -> None:
-    folder = copies.open(RUN, _copy(), new=True)
+    folder = copies.open(RUN, _copy(), new=True).working_copy
     assert _git(folder, "remote") == ""
     name = trial_repository.parent.name
     files = [file for file in (folder / ".git").rglob("*") if file.is_file()]
@@ -78,12 +78,12 @@ def test_a_copy_is_made_from_the_copy_above(
     copies: Copies, trial_repository: Path
 ) -> None:
     above = _copy()
-    folder = copies.open(RUN, above, new=True)
+    folder = copies.open(RUN, above, new=True).working_copy
     (folder / "above.txt").write_text("words")
     _git(folder, "add", "above.txt")
     _git(folder, "commit", "--quiet", "--message", "Add a file")
     below = _copy(origin=above.owner)
-    second = copies.open(RUN, below, new=True)
+    second = copies.open(RUN, below, new=True).working_copy
     assert (second / "above.txt").read_text() == "words"
     assert _git(second, "branch", "--show-current") == branch_of(RUN, below.owner)
     (second / "above.txt").write_text("other words")
@@ -95,11 +95,11 @@ def test_a_copy_begins_with_the_work_of_another_agent(
     copies: Copies, trial_repository: Path
 ) -> None:
     first = _copy()
-    (copies.open(RUN, first, new=True) / "first.txt").write_text("words")
+    (copies.open(RUN, first, new=True).working_copy / "first.txt").write_text("words")
     work = copies.store(RUN, first)
     assert work is not None
     second = first.model_copy(update={"owner": uuid4(), "start": work.commit})
-    folder = copies.open(RUN, second, new=True)
+    folder = copies.open(RUN, second, new=True).working_copy
     assert (folder / "first.txt").read_text() == "words"
     # Without a change of its own it leaves no branch.
     assert copies.store(RUN, second) is None
@@ -110,10 +110,10 @@ def test_a_copy_begins_with_the_work_of_another_agent(
 
 def test_a_copy_that_is_there_is_opened_as_it_is(copies: Copies) -> None:
     copy = _copy()
-    folder = copies.open(RUN, copy, new=True)
+    folder = copies.open(RUN, copy, new=True).working_copy
     (folder / "new.txt").write_text("words")
     for new in (True, False):
-        assert copies.open(RUN, copy, new=new) == folder
+        assert copies.open(RUN, copy, new=new).working_copy == folder
     assert (folder / "new.txt").read_text() == "words"
 
 
@@ -127,13 +127,13 @@ def test_two_workers_make_a_copy_at_the_same_time(
     def after_another(self: Path, target: Path) -> Path:
         monkeypatch.setattr(Path, "rename", rename)
         copies.open(RUN, copy, new=True)
-        (target / "new.txt").write_text("words")
+        (target / "working-copy" / "new.txt").write_text("words")
         return rename(self, target)
 
     monkeypatch.setattr(Path, "rename", after_another)
-    opened = copies.open(RUN, copy, new=True)
+    opened = copies.open(RUN, copy, new=True).working_copy
     assert (opened / "new.txt").read_text() == "words"
-    assert [entry for entry in folder.iterdir() if entry.is_dir()] == [opened]
+    assert [entry for entry in folder.iterdir() if entry.is_dir()] == [opened.parent]
 
 
 def test_a_copy_that_is_lost_is_not_made_again(copies: Copies) -> None:
@@ -176,7 +176,7 @@ def test_no_setting_and_no_secret_of_the_worker_reaches_git(
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(settings))
     # With this variable Git would work in another folder.
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "elsewhere"))
-    folder = copies.open(RUN, _copy(), new=True)
+    folder = copies.open(RUN, _copy(), new=True).working_copy
     monkeypatch.delenv("GIT_DIR")
     assert b"\r\n" not in (folder / "parking.py").read_bytes()
     assert _git(folder, "config", "--local", "user.name") == "An agent of agent-xt"
@@ -187,7 +187,7 @@ def test_the_work_comes_back_as_a_branch(
 ) -> None:
     before = _git(trial_repository, "rev-parse", "HEAD")
     copy = _copy()
-    opened = copies.open(RUN, copy, new=True)
+    opened = copies.open(RUN, copy, new=True).working_copy
     (opened / "first.txt").write_text("one")
     _git(opened, "add", "first.txt")
     _git(opened, "commit", "--quiet", "--message", "Add the first file")
@@ -215,7 +215,7 @@ def test_the_work_comes_back_as_a_branch(
 
 def test_to_store_and_to_remove_a_copy_twice_does_no_harm(copies: Copies) -> None:
     copy = _copy()
-    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    (copies.open(RUN, copy, new=True).working_copy / "new.txt").write_text("words")
     first = copies.store(RUN, copy)
     # The worker was lost before it could report the branch, or after.
     assert copies.store(RUN, copy) == first
@@ -228,7 +228,7 @@ def test_an_agent_that_changed_nothing_leaves_no_branch(
     copies: Copies, trial_repository: Path, folder: Path
 ) -> None:
     copy = _copy()
-    opened = copies.open(RUN, copy, new=True)
+    opened = copies.open(RUN, copy, new=True).working_copy
     (opened / "README.md").write_bytes((opened / "README.md").read_bytes())
     assert copies.store(RUN, copy) is None
     copies.remove(copy)
@@ -241,7 +241,7 @@ def test_a_name_that_is_taken_is_left_alone(
     copies: Copies, trial_repository: Path
 ) -> None:
     copy = _copy()
-    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    (copies.open(RUN, copy, new=True).working_copy / "new.txt").write_text("words")
     name = branch_of(RUN, copy.owner)
     _git(trial_repository, "branch", name)
     _git(trial_repository, "branch", f"{name}-2")
@@ -257,9 +257,9 @@ def test_the_work_below_goes_into_the_copy_above(
     copies: Copies, trial_repository: Path
 ) -> None:
     above = _copy()
-    opened = copies.open(RUN, above, new=True)
+    opened = copies.open(RUN, above, new=True).working_copy
     below = _copy(origin=above.owner)
-    (copies.open(RUN, below, new=True) / "new.txt").write_text("words")
+    (copies.open(RUN, below, new=True).working_copy / "new.txt").write_text("words")
     # The other way round the work below would have nowhere to go.
     with pytest.raises(CopyError, match="made from this one is still there"):
         copies.store(RUN, above)
@@ -276,17 +276,17 @@ def test_work_that_cannot_be_stored_stays(
     copies: Copies, trial_repository: Path, folder: Path
 ) -> None:
     copy = _copy()
-    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    (copies.open(RUN, copy, new=True).working_copy / "new.txt").write_text("words")
     remove_folder(trial_repository / ".git")
     with pytest.raises(CopyError, match="could not be stored"):
         copies.store(RUN, copy)
     (kept,) = (entry for entry in folder.iterdir() if entry.is_dir())
-    assert (kept / "new.txt").read_text() == "words"
+    assert (kept / "working-copy" / "new.txt").read_text() == "words"
 
 
 def test_a_copy_that_is_stored_is_not_opened_again(copies: Copies) -> None:
     copy = _copy()
-    opened = copies.open(RUN, copy, new=True)
+    opened = copies.open(RUN, copy, new=True).working_copy
     copies.store(RUN, copy)
     with pytest.raises(CopyError, match="not on this machine"):
         copies.open(RUN, copy, new=False)
@@ -300,11 +300,11 @@ def test_a_worker_that_is_lost_while_it_removes_a_copy_leaves_no_trace(
     copies: Copies, folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     copy = _copy()
-    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    (copies.open(RUN, copy, new=True).working_copy / "new.txt").write_text("words")
     stored = copies.store(RUN, copy)
 
     def lost(path: Path) -> None:
-        (path / "new.txt").unlink()
+        (path / "working-copy" / "new.txt").unlink()
         raise KeyboardInterrupt
 
     with monkeypatch.context() as patch:
@@ -323,12 +323,12 @@ def test_a_copy_that_is_let_go_holds_back_no_other_one(
     above = _copy()
     copies.open(RUN, above, new=True)
     below = _copy(origin=above.owner)
-    (copies.open(RUN, below, new=True) / "new.txt").write_text("words")
+    (copies.open(RUN, below, new=True).working_copy / "new.txt").write_text("words")
     copies.let_go(below)
     assert copies.store(RUN, above) is None
     copies.remove(above)
     (kept,) = folder.iterdir()
-    assert (kept / "new.txt").read_text() == "words"
+    assert (kept / "working-copy" / "new.txt").read_text() == "words"
 
 
 def test_a_copy_that_was_never_made_is_closed_without_a_word(

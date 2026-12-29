@@ -12,6 +12,7 @@ import csv
 import io
 import logging
 import os
+import posixpath
 import subprocess
 import sys
 import threading
@@ -22,7 +23,7 @@ from pathlib import Path
 from typing import IO, cast
 
 # Where the folder lies inside of a container.
-_INSIDE = "/copy"
+_INSIDE = "/workplace"
 _LIMITS = (
     *("--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=256m"),
     *("--cap-drop", "ALL", "--security-opt", "no-new-privileges"),
@@ -62,6 +63,13 @@ class Box:
     name: str
     folder: Path
     network: bool = False
+    # The folder in it where a program begins. Without one it is the folder itself.
+    begins: str = ""
+
+    @property
+    def begins_at(self) -> str:
+        """Return the place inside of the container where a program begins."""
+        return posixpath.join(_INSIDE, self.begins)
 
     @property
     def full_name(self) -> str:
@@ -114,7 +122,10 @@ class Containers:
         self.start(box)
         begin = time.monotonic()
         code, output, too_much = call.read(
-            ["exec", box.full_name, *_limited(within), *_SHELL, command],
+            [
+                *("exec", "--workdir", box.begins_at, box.full_name),
+                *(*_limited(within), *_SHELL, command),
+            ],
             within + _LEEWAY,
         )
         too_long = not too_much and time.monotonic() - begin >= within and code != 0
@@ -139,7 +150,8 @@ class Containers:
         settings = [
             f"--env={name}={value}" for name, value in (variables or {}).items()
         ]
-        words = ["docker", "exec", "--interactive", *settings, box.full_name]
+        place = f"--workdir={box.begins_at}"
+        words = ["docker", "exec", "--interactive", place, *settings, box.full_name]
         with (
             (source or Path(os.devnull)).open("rb") as read,
             target.open("wb") if target else io.BytesIO() as written,

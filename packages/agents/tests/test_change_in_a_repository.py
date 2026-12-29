@@ -312,7 +312,7 @@ def _began(agent: dict[str, Any]) -> bool:
     # The type of the agent allows the network, and the container says so.
     name = f"{_container(agent)}-network"
     done = subprocess.run(
-        ["docker", "exec", name, "test", "-s", "/copy/began.txt"],
+        ["docker", "exec", name, "test", "-s", "/workplace/working-copy/began.txt"],
         capture_output=True,
         check=False,
     )

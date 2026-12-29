@@ -11,6 +11,7 @@ from pydantic_ai import RunContext
 
 from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.shared.containers import Ended
+from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
@@ -48,10 +49,9 @@ class Web(Protocol):
 
 @dataclass(frozen=True)
 class Surroundings:
-    directory: Path
+    # The workplace of the agent. Without one it is a folder that is only read.
+    works_in: Path | Parts
     tree: Tree
-    # Whether the directory is a working copy. Otherwise it is only read.
-    may_change: bool = False
     # Missing when the worker can run no command for the agent.
     commands: Commands | None = None
     # Missing when the worker does not search.
@@ -62,6 +62,19 @@ class Surroundings:
     # Takes the credential for the remote out of a text. Missing when the agent does
     # not work with a remote or the project has no credential for it.
     strike: Callable[[str], str] | None = None
+
+    @property
+    def may_change(self) -> bool:
+        return isinstance(self.works_in, Parts)
+
+    def directory(self) -> Path:
+        """Return the working directory, or raise ``PartGoneError``.
+
+        Ask for it with every use. A command can have changed the workplace.
+        """
+        if isinstance(self.works_in, Parts):
+            return self.works_in.working_copy
+        return self.works_in
 
 
 Context = RunContext[Surroundings]

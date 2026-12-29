@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic_ai.exceptions import ToolFailed
 
-from agent_xt_agents.tools.files import FileRefusedError, inside
+from agent_xt_agents.tools.files import FileRefusedError, directory_of, inside
 from agent_xt_agents.tools.surroundings import Context
 
 
@@ -22,7 +22,7 @@ async def write_file(context: Context, path: str, text: str) -> str:
     """
     _refuse_without_copy(context)
     try:
-        return await asyncio.to_thread(write_text, context.deps.directory, path, text)
+        return await asyncio.to_thread(write_text, directory_of(context), path, text)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
@@ -42,7 +42,7 @@ async def change_file(context: Context, path: str, passage: str, new: str) -> st
     _refuse_without_copy(context)
     try:
         return await asyncio.to_thread(
-            change_text, context.deps.directory, path, passage, new
+            change_text, directory_of(context), path, passage, new
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None

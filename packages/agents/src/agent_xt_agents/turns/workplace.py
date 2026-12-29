@@ -81,15 +81,14 @@ class Workplace:
         if one is None:
             folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
             return Surroundings(folder, self._tree, web=self._web, papers=self._papers)
-        folder = await asyncio.to_thread(
+        parts = await asyncio.to_thread(
             self._copies.open, self._run_id, one.copy, new=one.own and one.new
         )
         if self._remote is not None:
             await self._remote.begin()
         return Surroundings(
-            folder,
+            parts,
             self._tree,
-            may_change=True,
             commands=self._commands,
             web=self._web,
             papers=self._papers,
