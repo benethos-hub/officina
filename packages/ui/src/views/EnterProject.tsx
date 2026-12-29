@@ -1,7 +1,9 @@
 import { useState } from "react";
-import type { SubmitEvent } from "react";
 
 import type { NewProject } from "../api/types";
+import { Button, Buttons } from "../blocks/Button";
+import { Card } from "../blocks/Card";
+import { Area, Check, Form, Input } from "../blocks/Form";
 import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { projectAddress } from "./address";
 import { startsAt } from "./startsAt";
@@ -9,119 +11,133 @@ import { useSending } from "./sending";
 
 const EMPTY = {
   name: "",
-  repository: "",
   description: "",
   instructions: "",
+  makes_repository: false,
+  repository: "",
   start_branch: "",
   remote: "",
   lasting_branches: false,
 };
+
+type Fields = typeof EMPTY;
+
+/** Leave out what the form does not ask for. The server fills in the rest. */
+function projectOf(fields: Fields): NewProject {
+  const project: NewProject = {
+    name: fields.name,
+    description: fields.description,
+    instructions: fields.instructions,
+    lasting_branches: false,
+  };
+  if (fields.makes_repository) {
+    // The server refuses a name, a branch and a remote beside this.
+    project.makes_repository = true;
+    project.lasting_branches = fields.lasting_branches;
+  } else if (fields.repository !== "") {
+    project.repository = fields.repository;
+    project.lasting_branches = fields.lasting_branches;
+    if (fields.start_branch !== "") project.start_branch = fields.start_branch;
+    if (fields.remote !== "") project.remote = fields.remote.trim();
+  }
+  return project;
+}
 
 /** The form for a new project. The page of the project opens. */
 export function EnterProject() {
   const [fields, setFields] = useState(EMPTY);
   const { sending, failed, send } = useSending();
 
-  function enter(submitted: SubmitEvent) {
-    submitted.preventDefault();
-    const project: NewProject = {
-      name: fields.name,
-      description: fields.description,
-      instructions: fields.instructions,
-      lasting_branches: false,
-    };
-    if (fields.repository !== "") {
-      project.repository = fields.repository;
-      project.lasting_branches = fields.lasting_branches;
-      if (fields.start_branch !== "") project.start_branch = fields.start_branch;
-      if (fields.remote !== "") project.remote = fields.remote.trim();
-    }
+  function enter() {
     void send(async () => {
-      const entered = await enterProject(project);
+      const entered = await enterProject(projectOf(fields));
       window.location.hash = projectAddress(entered.id);
     });
   }
 
-  function text(name: Exclude<keyof typeof EMPTY, "lasting_branches">) {
+  function text(name: Exclude<keyof Fields, "lasting_branches" | "makes_repository">) {
     return {
-      id: name,
       value: fields[name],
-      onChange(changed: { target: { value: string } }) {
-        setFields({ ...fields, [name]: changed.target.value });
+      change(value: string) {
+        setFields({ ...fields, [name]: value });
       },
     };
   }
 
-  const withoutRepository = fields.repository === "";
+  const named = fields.repository !== "";
   return (
-    <form className="card pad form" onSubmit={enter}>
-      <label htmlFor="name">Name</label>
-      <input
-        {...text("name")}
-        required
-        maxLength={60}
-        pattern="[a-z0-9]+(-[a-z0-9]+)*"
-        title="Small letters and digits, with single hyphens between them."
-        aria-describedby="name-hint"
-      />
-      <p id="name-hint" className="hint">
-        Small letters, digits and hyphens. It cannot be changed later.
-      </p>
-      <label htmlFor="description">Description</label>
-      <input {...text("description")} className="wide" />
-      <label htmlFor="instructions">Instructions</label>
-      <textarea
-        {...text("instructions")}
-        rows={5}
-        maxLength={MAX_INSTRUCTIONS}
-        aria-describedby="instructions-hint"
-      />
-      <p id="instructions-hint" className="hint">
-        Every agent of this project gets them. They can be changed later.
-      </p>
-      <label htmlFor="repository">Repository</label>
-      <input
-        {...text("repository")}
-        maxLength={100}
-        aria-describedby="repository-hint"
-      />
-      <p id="repository-hint" className="hint">
-        The name of a folder below the folder of repositories of the workers. Without
-        one the agents work on text alone. It cannot be changed later.
-      </p>
-      <label htmlFor="start_branch">Threads start at the branch</label>
-      <input
-        {...text("start_branch")}
-        disabled={withoutRepository}
-        placeholder={startsAt(fields.remote)}
-      />
-      <label htmlFor="remote">Address of the remote</label>
-      <input
-        {...text("remote")}
-        className="wide"
-        disabled={withoutRepository}
-        placeholder="none"
-        aria-describedby="remote-hint"
-      />
-      <p id="remote-hint" className="hint">
-        The address of the repository at a Git server, without a name and a password. A
-        run then starts there. The page of the project takes the credential.
-      </p>
-      <label>
-        <input
-          type="checkbox"
-          checked={fields.lasting_branches}
-          disabled={withoutRepository}
-          onChange={(changed) => {
-            setFields({ ...fields, lasting_branches: changed.target.checked });
+    <Card title="New project">
+      <Form label="New project" send={enter}>
+        <Input
+          label="Name"
+          {...text("name")}
+          short
+          required
+          maxLength={60}
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          title="Small letters and digits, with single hyphens between them."
+          hint="Small letters, digits and hyphens. It cannot be changed later."
+        />
+        <Input label="Description" {...text("description")} />
+        <Area
+          label="Instructions"
+          {...text("instructions")}
+          rows={5}
+          maxLength={MAX_INSTRUCTIONS}
+          hint="Every agent of this project gets them. They can be changed later."
+        />
+        <Check
+          label="The system makes the repository"
+          checked={fields.makes_repository}
+          change={(makes) => {
+            setFields({ ...fields, makes_repository: makes });
           }}
-        />{" "}
-        Each thread gets a branch with a lasting name
-      </label>
-      <button type="submit" disabled={sending || fields.name === ""}>
-        Enter the project
-      </button>
-      {failed !== null && <p role="alert">{failed}</p>}
-    </form>
+        />
+        {fields.makes_repository ? (
+          <p className="hint">
+            The server gives the repository a name. A worker makes it when the first run
+            begins.
+          </p>
+        ) : (
+          <>
+            <Input
+              label="Repository"
+              {...text("repository")}
+              short
+              maxLength={100}
+              hint="The name of a folder below the folder of repositories of the workers. Without one the agents work on text alone. It cannot be changed later."
+            />
+            <Input
+              label="Threads start at the branch"
+              {...text("start_branch")}
+              short
+              disabled={!named}
+              placeholder={startsAt(fields.remote)}
+            />
+            <Input
+              label="Address of the remote"
+              {...text("remote")}
+              disabled={!named}
+              placeholder="none"
+              hint="The address of the repository at a Git server, without a name and a password. A run then starts there. The settings of the project take the credential."
+            />
+          </>
+        )}
+        <Check
+          label="Each thread gets a branch with a lasting name"
+          checked={fields.lasting_branches}
+          disabled={!named && !fields.makes_repository}
+          change={(lasting) => {
+            setFields({ ...fields, lasting_branches: lasting });
+          }}
+        />
+        <Buttons>
+          <Button look="main" type="submit" disabled={sending || fields.name === ""}>
+            Enter the project
+          </Button>
+        </Buttons>
+        {failed !== null && <p role="alert">{failed}</p>}
+      </Form>
+    </Card>
   );
 }

@@ -97,6 +97,31 @@ test("a project is entered and its page opens", async () => {
   expect(window.location.hash).toBe("#/projects/parking");
 });
 
+test("a project can ask for a repository that the system makes", async () => {
+  await open("#/overview/new");
+  fill("Name", "parking");
+  fill("Repository", "Parking");
+  fireEvent.click(page().getByLabelText("The system makes the repository"));
+  // The server refuses a name, a branch and a remote beside it.
+  for (const label of ["Repository", "Threads start at the branch", "Address of the remote"]) {
+    expect(page().queryByLabelText(label)).toBeNull();
+  }
+  const lasting = page().getByLabelText<HTMLInputElement>(/lasting name/);
+  expect(lasting.disabled).toBe(false);
+  fireEvent.click(lasting);
+  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
+  await press("Enter the project");
+  expect(server.sent.map((one) => one.body)).toEqual([
+    {
+      name: "parking",
+      description: "",
+      instructions: "",
+      makes_repository: true,
+      lasting_branches: true,
+    },
+  ]);
+});
+
 test("the reason of the server is shown when a project is refused", async () => {
   await open("#/projects");
   await press("New project");
