@@ -595,6 +595,17 @@ documentation calls each of them a filter, not a security boundary.
   and no credential, and all agents of a run see the same commit.
   Today the copy for reading holds the files without their
   history. An agent that reads with Git would need the history.
+- **Open, found 2026-12-29.** A later agent of a run does not get
+  the work of an earlier one. Every agent of a run starts at the
+  commit at which the run began. Its copy holds the commits of the
+  other branches, but not their names. In one run a second engineer
+  found the work of the first only by a search for objects without
+  a name. Three ways are noted. The copy keeps the names of the
+  branches that earlier agents of the run left. Or a later copy
+  starts at the newest branch of the run. Or the agent that spawns
+  names the agent whose work the child begins from, and the server
+  checks the name. None of them is chosen. All three need the
+  branch in the repository of the worker that makes the copy.
 - **Open, found 2026-12-29.** A worker that lacks the repository of
   a project takes a task of that project and fails it. The task is
   not left for a worker that has the repository. With workers on
@@ -1032,6 +1043,15 @@ Accepted as a direction, not decided in detail.
       and with the cache of the provider switched on. Also listed
       in CLAUDE.md. Open stay a setting for thinking for each
       type and a largest output for one answer.
+    - **Built 2026-12-29.** An entry of a model names the protocol
+      and the real name of the model. The cache lasts five minutes
+      unless an entry says one hour. An answer stores how many
+      tokens were read from the cache, written to it and used for
+      thinking. The page does not show them yet. In one real run
+      the second request of an agent read from the cache what the
+      first had written, with the small model and with the strong
+      one. An agent with a working copy and commands was not tried
+      on the new way.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until

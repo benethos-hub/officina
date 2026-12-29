@@ -577,3 +577,43 @@ A run of the console gets these parts, in this order:
    for it at a share of the context window, and a hook that does it
    with the way of a provider or with a model that summarizes.
    Nothing of it was tried.
+
+### What the build and a real run showed
+
+Built on 2026-12-29. The build made these choices where the design
+was silent.
+
+- A run without a summary is told whole: the text of the person and
+  the answer, or why it failed.
+- Above 100,000 characters in all, the oldest runs are named and
+  not told. The briefing points to the tool that reads a run.
+- A fold is entered only after an ordinary run that finished, and
+  only when nothing waits. So one run leads to at most one try.
+- A fold has the tools for notes and the tool that reads a run. It
+  cannot ask a person.
+- A model has four tries for a valid summary. After the last one
+  the answer is kept without a summary.
+- Notices and the overview of the threads are shortened as before.
+
+One trial against a real model was made on 2026-12-29, in a project
+without a repository. For a part of it the server ran with lowered
+limits, so that a fold came early. The stored runs were read at the
+server afterwards.
+
+- A run ended with an offer. The person answered with four
+  characters. The next run did what was offered.
+- A text of 9,321 characters reached its run whole.
+- The server entered a run after the third one. It read the notes
+  and an earlier run, wrote a note and folded the first two runs
+  into a summary of 1,154 characters.
+- The runs after the fold read the notes and earlier runs with the
+  tool and worked on from there.
+- By the count of the gateway the trial cost 0.46 US dollars.
+
+One thing went wrong. The run after the fold gave itself the number
+of the fold, in its summary and in a note. A run is not told which
+run it is. A line in the briefing that says so is ordered.
+
+The page shows the answer of a coordinator as plain characters. The
+marks of Markdown stand in the text as they were written. Nothing
+is ordered for that.
