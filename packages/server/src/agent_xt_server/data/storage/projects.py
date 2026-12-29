@@ -6,8 +6,9 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, exists, select, update
+from sqlalchemy import Row, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.console import Mode
@@ -33,14 +34,22 @@ class ProjectTable:
         added = await self._connection.scalar(
             insert_or_skip(projects)
             .values(asdict(project))
-            .on_conflict_do_nothing(constraint="projects_name")
+            .on_conflict_do_nothing(
+                index_elements=["name"], index_where=projects.c.archived_at.is_(None)
+            )
             .returning(projects.c.id)
         )
         return added is not None
 
-    async def every(self) -> list[Project]:
-        """Return every project in the order of the names."""
-        rows = await self._connection.execute(_PROJECTS.order_by("name"))
+    async def every(self, *, archived: bool) -> list[Project]:
+        """Return the projects in the order of the names.
+
+        ``archived`` says whether those in the archive are among them.
+        """
+        query = _PROJECTS.order_by(projects.c.name, projects.c.created_at)
+        if not archived:
+            query = query.where(projects.c.archived_at.is_(None))
+        rows = await self._connection.execute(query)
         return [_project(row) for row in rows]
 
     async def one(self, project_id: UUID) -> Project | None:
@@ -72,6 +81,20 @@ class ProjectTable:
         await self._connection.execute(
             update(projects).where(projects.c.id == project_id).values(fields)
         )
+
+    async def archive(self, project_id: UUID) -> None:
+        await self.change(project_id, {"archived_at": func.now()})
+
+    async def take_back(self, project_id: UUID, name: str) -> bool:
+        """Take a project out of the archive under a name.
+
+        Return ``False`` when the name is taken. The transaction is of no use then.
+        """
+        try:
+            await self.change(project_id, {"archived_at": None, "name": name})
+        except IntegrityError:
+            return False
+        return True
 
 
 def _project(row: Row[*tuple[Any, ...]]) -> Project:

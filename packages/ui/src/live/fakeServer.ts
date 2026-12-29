@@ -126,6 +126,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     results: "auto",
     questions: "auto",
     created_at: "2026-01-02T03:04:05Z",
+    archived_at: null,
     ...changes,
   };
 }

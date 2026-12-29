@@ -217,7 +217,7 @@ async def test_the_branch_of_a_thread_moves_with_every_run(
     copies: Path,
 ) -> None:
     line = await open_line(name="parking", repository="parking", lasting_branches=True)
-    lasting = "agent-xt/parking/count"
+    lasting = line.branch
     async with run_worker(_plays, copies, copies, repositories=source.parent):
         for name in ("one.txt", "two.txt"):
             await line.enter(f"write {name} words", "engineer")
@@ -260,7 +260,7 @@ async def test_the_second_agent_of_a_run_leaves_its_work_beside_the_branch(
         )
 
     line = await open_line(name="parking", repository="parking", lasting_branches=True)
-    lasting = "agent-xt/parking/count"
+    lasting = line.branch
     await line.enter("hand on", "lead")
     async with run_worker(answer, copies, copies, repositories=source.parent):
         assert await line.ended() == ["finished"]
@@ -294,7 +294,7 @@ async def test_a_second_engineer_goes_on_with_the_work_of_the_first(
         return ModelResponse([ToolCallPart("spawn_agent", call)])
 
     line = await open_line(name="parking", repository="parking", lasting_branches=True)
-    lasting = "agent-xt/parking/count"
+    lasting = line.branch
     await line.enter("hand on", "lead")
     async with run_worker(answer, copies, copies, repositories=source.parent):
         assert await line.ended() == ["finished"]
@@ -318,7 +318,7 @@ async def test_a_branch_of_a_thread_that_a_person_works_on_stays(
     open_line: OpenLine, run_worker: RunWorker, source: Path, copies: Path
 ) -> None:
     line = await open_line(name="parking", repository="parking", lasting_branches=True)
-    lasting = "agent-xt/parking/count"
+    lasting = line.branch
     async with run_worker(_plays, copies, copies, repositories=source.parent):
         await line.enter("write one.txt words", "engineer")
         assert await line.ended() == ["finished"]

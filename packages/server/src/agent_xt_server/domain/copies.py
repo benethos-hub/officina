@@ -73,13 +73,17 @@ async def _is_in_console(data: Transaction, run: Run) -> bool:
 async def _branch_of_thread(
     data: Transaction, project: Project, run: Run
 ) -> str | None:
-    """Return the lasting name of the branch of a thread, when it gets one."""
+    """Return the lasting name of the branch of a thread, when it gets one.
+
+    A person reads the names. The ids keep two projects or threads apart whose names
+    are the same at different times.
+    """
     if not project.lasting_branches or run.thread_id is None:
         return None
     thread = await data.threads.one(run.thread_id)
     if thread is None or await _is_in_console(data, run):
         return None
-    return f"agent-xt/{project.name}/{thread.short}"
+    return f"agent-xt/{project.name}_{project.id}/{thread.short}_{thread.id}"
 
 
 async def _left_in_thread(data: Transaction, project: Project, run: Run) -> str | None:

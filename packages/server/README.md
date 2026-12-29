@@ -78,6 +78,21 @@ that is wrong stops the start with a sentence that names it.
 
 The name of the package is a placeholder.
 
+## The archive
+
+`POST /api/projects/{id}/archive` puts a project into the archive.
+
+- Nothing is removed, and all of it can still be read. The project takes no thread, no
+  task and no message, and the same holds for its console.
+- It is refused while a run works or waits in a line, or while something waits for a
+  person. The answer counts what is open.
+- `GET /api/projects` leaves archived projects out. With `archived=true` they are among
+  the others.
+- The name is free for another project. `POST /api/projects/{id}/take-back` takes the
+  project out again. When its name is taken by then, the request has to give another one.
+- The settings, the files and the credential of an archived project can still be
+  changed.
+
 ## The files of a project
 
 A project has files beside its repository, such as a paper that a person gives or a

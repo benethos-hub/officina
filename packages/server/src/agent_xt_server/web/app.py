@@ -28,7 +28,7 @@ from agent_xt_server.web.credentials import add_credential_routes
 from agent_xt_server.web.files import add_file_routes
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.notes import add_note_routes
-from agent_xt_server.web.projects import add_project_routes
+from agent_xt_server.web.projects import add_archive_routes, add_project_routes
 from agent_xt_server.web.threads import add_thread_routes
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
@@ -114,6 +114,7 @@ def create_app(
         return [waiting_sent(one) for one in await reader.waiting(project)]
 
     add_project_routes(app, projects)
+    add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
     add_thread_routes(app, reader, threads)

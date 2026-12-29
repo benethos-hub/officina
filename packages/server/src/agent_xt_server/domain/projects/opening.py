@@ -35,6 +35,10 @@ class ShortTakenError(Exception):
     """Another thread of the project has this short form."""
 
 
+class ProjectArchivedError(Exception):
+    """An archived project takes no thread and no run."""
+
+
 class ThreadClosedError(Exception):
     """A closed thread takes no run."""
 
@@ -65,8 +69,9 @@ async def open_thread(
     """Open a thread in a locked project.
 
     Without a short form it gets one from its title. Raise ``ShortTakenError`` when
-    the short form is not free.
+    the short form is not free, and ``ProjectArchivedError``.
     """
+    await _refuse_archived(data, project_id)
     taken = {one.short for one in await data.threads.of_project(project_id)}
     if short in taken:
         raise ShortTakenError(short)
@@ -89,9 +94,10 @@ async def enter_run(
     In a console it goes before the notices that wait.
     Return its id and the runs that begin now. It is one of them when it need not
     wait. Raise ``ThreadClosedError`` when the thread is closed, ``ConsoleError``
-    when a type is named for a run of the console, and what ``first_type`` and
-    ``first_agent`` raise.
+    when a type is named for a run of the console, ``ProjectArchivedError``, and what
+    ``first_type`` and ``first_agent`` raise.
     """
+    await _refuse_archived(data, thread.project_id)
     run_id = uuid4()
     project = await data.projects.one(thread.project_id)
     kind = _type(catalog, thread, project, task.kind)
@@ -114,6 +120,12 @@ async def enter_run(
     )
     await add_run(data, run, root)
     return run_id, await begin_waiting(data, thread.project_id)
+
+
+async def _refuse_archived(data: Transaction, project_id: UUID) -> None:
+    project = await data.projects.one(project_id)
+    if project is not None and project.archived_at is not None:
+        raise ProjectArchivedError(str(project_id))
 
 
 async def release_line(data: Transaction, thread: Thread) -> tuple[UUID, ...]:

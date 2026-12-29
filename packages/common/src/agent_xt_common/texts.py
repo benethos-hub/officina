@@ -28,6 +28,8 @@ MAX_TEXT = 16_000
 MAX_LONG_TEXT = 100_000
 MAX_NAME = 200
 MAX_NAMES = 100
+# The branch of a thread holds the names of its project and of itself, each with an id.
+MAX_BRANCH = 250
 MAX_PLAIN_NAME = 60
 MAX_REPOSITORY_NAME = 100
 MAX_FILE_NAME = 100
@@ -101,6 +103,8 @@ def _no_device(name: str) -> str:
 
 
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_sendable)]
+# A branch as Git names it.
+AnyBranch = Annotated[str, Field(max_length=MAX_BRANCH), AfterValidator(_sendable)]
 # The id that a model gives something, such as a call of a tool.
 GivenId = Annotated[Name, Field(min_length=1), AfterValidator(_without_outer_space)]
 Names = Annotated[tuple[Name, ...], Field(max_length=MAX_NAMES)]
@@ -134,7 +138,7 @@ FileName = Annotated[
 # option or leads elsewhere.
 BranchName = Annotated[
     str,
-    Field(max_length=MAX_NAME, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"),
+    Field(max_length=MAX_BRANCH, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_./+-]*$"),
     AfterValidator(_as_branch),
 ]
 # The address of a repository at a Git server. It holds no user and no password, so
@@ -197,10 +201,10 @@ def cut_text(text: str) -> Text:
     )
 
 
-def cut_name(name: str) -> str:
-    """Cut a name at ``MAX_NAME`` characters. A cut name ends with an ellipsis."""
-    if len(name) > MAX_NAME:
-        name = name[: MAX_NAME - 1] + _CUT_NAME_END
+def cut_name(name: str, most: int = MAX_NAME) -> str:
+    """Cut a name at ``most`` characters. A cut name ends with an ellipsis."""
+    if len(name) > most:
+        name = name[: most - 1] + _CUT_NAME_END
     return _UNSENDABLE.sub(_REPLACEMENT, name)
 
 

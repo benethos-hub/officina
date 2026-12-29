@@ -20,7 +20,7 @@ from agent_xt_common.messaging.credentials import AskCredential, CredentialGiven
 from agent_xt_common.messaging.events import BranchPushed, BranchPushedData
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import Briefing, Source, Workplace
-from agent_xt_common.texts import cut_name
+from agent_xt_common.texts import MAX_BRANCH, cut_name
 
 _log = logging.getLogger(__name__)
 
@@ -138,7 +138,9 @@ class RemoteOfAgent:
         for branch, commit in new.items():
             if there.get(branch) == commit:
                 pushed = BranchPushedData(
-                    call_id=given_id(call_id), branch=cut_name(branch), commit=commit
+                    call_id=given_id(call_id),
+                    branch=cut_name(branch, MAX_BRANCH),
+                    commit=commit,
                 )
                 await self._reporter.add(BranchPushed, pushed)
 

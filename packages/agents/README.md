@@ -151,11 +151,13 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   first. The name of the branch begins with `agent-xt/`. The worker pushes nothing, and
   the branch that a person works on stays as it is. Then the copy is removed.
 - A project can give each of its threads a branch with a lasting name:
-  `agent-xt/`, the name of the project and the short form of the thread. The worker
-  moves it to the work of a run, forward only. It stays where it is when it holds a
-  commit that the work does not, and when it is checked out somewhere. The work then
-  lies in its own branch, and an event says so. Every agent of the run is told the
-  name of this branch, so that it makes none of its own.
+  `agent-xt/<project>_<id>/<thread>_<id>`, with the name of the project, the short form
+  of the thread and the whole id of each. The worker moves it to the work of a run,
+  forward only. It stays where it is when it holds a commit that the work does not, and
+  when it is checked out somewhere. The work then lies in its own branch, and an event
+  says so. Every agent of the run is told the name of this branch, so that it makes none
+  of its own. On Windows, Git needs the setting `core.longPaths` for the longest of
+  these names. The worker sets it for its own calls.
 - Every copy begins at the start of the run, whatever other agents changed since. An
   agent that spawns another one can name an agent that has finished. The new copy
   then begins with the last commit of that one. The server knows the commit and refuses

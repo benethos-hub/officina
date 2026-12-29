@@ -85,7 +85,7 @@ def test_a_name_that_could_be_a_path_or_an_option_is_refused(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["main", "release/1.2", "agent-xt/parking-fees/a", "A_b"]
+    "name", ["main", "release/1.2", "agent-xt/parking-fees_1/a", "A_b", "a" * 250]
 )
 def test_the_name_of_a_branch_is_taken(name: str) -> None:
     assert TypeAdapter(BranchName).validate_python(name) == name

@@ -187,7 +187,7 @@ async def test_three_tasks_of_a_thread_build_on_each_other(
                 await asyncio.sleep(0.05)
 
     # The branch of the thread holds the work of all three, in their order.
-    branch = "agent-xt/parking/count"
+    branch = line.branch
     log = _git(source, "log", "--reverse", "--format=%s", f"{before}..{branch}")
     assert log.splitlines() == list(TASKS)
     assert _git(source, "show", f"{branch}:notes.md").endswith(MESSAGE)

@@ -17,6 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -57,7 +58,14 @@ projects = Table(
         nullable=False,
         server_default=func.now(),
     ),
-    UniqueConstraint("name", name="projects_name"),
+    # An archived project takes no task, and its name is free.
+    Column("archived_at", DateTime(timezone=True)),
+    Index(
+        "projects_name",
+        "name",
+        unique=True,
+        postgresql_where=text("archived_at IS NULL"),
+    ),
 )
 
 credentials = Table(

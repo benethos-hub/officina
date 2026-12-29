@@ -7,7 +7,8 @@ from typing import TypedDict, Unpack
 from uuid import UUID, uuid4
 
 from agent_xt_common.messaging.console import Mode
-from agent_xt_server.data.storage.database import Database
+from agent_xt_common.states import RunState
+from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.console import new_console
 from agent_xt_server.domain.runs.first_agents import coordinator_of
@@ -20,6 +21,7 @@ from agent_xt_server.shared.records import NewProject, Project
 __all__ = [
     "NameTakenError",
     "Project",
+    "ProjectAtWorkError",
     "ProjectFields",
     "Projects",
     "RemoteRefusedError",
@@ -33,6 +35,10 @@ class UnknownProjectError(Exception):
 
 class NameTakenError(Exception):
     """Another project has this name."""
+
+
+class ProjectAtWorkError(Exception):
+    """A project cannot be archived. The text says what is open."""
 
 
 class RemoteRefusedError(Exception):
@@ -110,10 +116,46 @@ class Projects:
         self._live.put(Change("project", project_id=project.id))
         return project
 
-    async def every(self) -> list[Project]:
-        """Return every project in the order of their names."""
+    async def every(self, *, archived: bool = False) -> list[Project]:
+        """Return the projects in the order of their names.
+
+        ``archived`` says whether those in the archive are among them.
+        """
         async with self._database.transaction() as data:
-            return await data.projects.every()
+            return await data.projects.every(archived=archived)
+
+    async def archive(self, project_id: UUID) -> Project:
+        """Put a project into the archive. Everything in it stays and can be read.
+
+        One that is there already stays as it is. Raise ``UnknownProjectError``, or
+        ``ProjectAtWorkError`` when something in it works or waits.
+        """
+        async with self._database.transaction() as data:
+            # No run is entered until this is done.
+            project = _known(await data.projects.lock(project_id), project_id)
+            if project.archived_at is None:
+                if open_yet := await _open_in(data, project_id):
+                    raise ProjectAtWorkError(open_yet)
+                await data.projects.archive(project_id)
+            project = _known(await data.projects.one(project_id), project_id)
+        self._live.put(Change("project", project_id=project.id))
+        return project
+
+    async def take_back(self, project_id: UUID, name: str | None = None) -> Project:
+        """Take a project out of the archive, under another name when one is given.
+
+        One that is not there stays as it is. Raise ``UnknownProjectError``, or
+        ``NameTakenError`` when another project has the name.
+        """
+        async with self._database.transaction() as data:
+            project = _known(await data.projects.lock(project_id), project_id)
+            if project.archived_at is not None:
+                name = name or project.name
+                if not await data.projects.take_back(project_id, name):
+                    raise NameTakenError(name)
+            project = _known(await data.projects.one(project_id), project_id)
+        self._live.put(Change("project", project_id=project.id))
+        return project
 
     async def one(self, project_id: UUID) -> Project:
         """Return one project or raise ``UnknownProjectError``."""
@@ -162,6 +204,21 @@ class Projects:
                 "The address of a remote begins with https://. The server names no"
                 " other host that is reached without it."
             )
+
+
+async def _open_in(data: Transaction, project_id: UUID) -> str | None:
+    """Say what works or waits in a project, or return ``None``."""
+    unfinished = await data.runs.unfinished(project_id)
+    in_line = sum(one.state == RunState.WAITING for one in unfinished)
+    counts = {
+        "Runs at work": len(unfinished) - in_line,
+        "Runs waiting in a line": in_line,
+        "Questions and commands for a person": len(
+            await data.waiting.every(project_id)
+        ),
+    }
+    parts = [f"{what}: {number}." for what, number in counts.items() if number]
+    return " ".join(["The project has open work.", *parts]) if parts else None
 
 
 def _known(project: Project | None, project_id: UUID) -> Project:

@@ -11,6 +11,7 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.opening import (
     ConsoleError,
     NewTask,
+    ProjectArchivedError,
     ShortTakenError,
     ThreadClosedError,
     UnknownThreadError,
@@ -36,6 +37,7 @@ __all__ = [
     "RunOfThread",
     "ShortTakenError",
     "Thread",
+    "ProjectArchivedError",
     "ThreadClosedError",
     "Threads",
     "UnknownThreadError",
@@ -56,8 +58,8 @@ class Threads:
     async def open(self, project_id: UUID, title: str, short: str | None) -> Thread:
         """Open a thread. Without a short form it gets one from its title.
 
-        Raise ``UnknownProjectError`` when there is no such project, and
-        ``ShortTakenError`` when the short form is not free.
+        Raise ``UnknownProjectError`` when there is no such project, and what
+        ``open_thread`` raises.
         """
         async with self._database.transaction() as data:
             # Two threads that are opened at once do not take the same short form.

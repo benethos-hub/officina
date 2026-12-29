@@ -25,6 +25,9 @@ _SETTINGS = {
     "LC_ALL": "C",
 }
 _ALWAYS = (
+    # The name of a branch is a path below the repository, and Windows ends a path at
+    # 260 characters otherwise.
+    *("-c", "core.longPaths=true"),
     # No hook runs, and no program that watches the files.
     *("-c", "core.hooksPath=/dev/null"),
     *("-c", "core.fsmonitor=false"),
