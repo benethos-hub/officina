@@ -111,3 +111,32 @@ test("the address of a new project opens the form, and the button closes it", as
   fireEvent.click(button);
   expect(screen.getByLabelText("Name")).toBeTruthy();
 });
+
+test("the overview shows the archived projects under a filter of their own", async () => {
+  server.gives.set("/api/projects", [aProject("parking")]);
+  server.gives.set("/api/projects?archived=true", [
+    aProject("parking"),
+    aProject("trial", { archived_at: "2026-01-03T03:04:05Z" }),
+  ]);
+  await open();
+  const projects = part("Projects");
+  expect(projects.getAllByRole("link").map((tile) => tile.textContent)).toEqual([
+    "parkingat restWithout a repository",
+  ]);
+  expect(projects.getByRole("button", { name: /^All/ }).textContent).toBe("All 1");
+  fireEvent.click(projects.getByRole("button", { name: "Archived 1" }));
+  const [trial] = projects.getAllByRole("link");
+  expect(trial?.className).toBe("card tile quiet");
+  expect(trial?.getAttribute("href")).toBe("#/projects/trial");
+  expect(trial?.textContent).toContain("trialarchivedIn the archive since");
+});
+
+test("the overview has no filter for the archive when nothing is archived", async () => {
+  server.gives.set("/api/projects", [aProject("parking")]);
+  // A server of an earlier version knows no archive and lists every project.
+  server.gives.set("/api/projects?archived=true", [aProject("parking")]);
+  await open();
+  const projects = part("Projects");
+  expect(projects.queryByRole("button", { name: /^Archived/ })).toBeNull();
+  expect(projects.getAllByRole("link")).toHaveLength(1);
+});
