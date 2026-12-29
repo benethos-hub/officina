@@ -40,6 +40,13 @@ A project holds these parts in the end:
 
 The levels from top to bottom are project, thread, run and agent.
 
+One thought holds the picture together. Every role in it is the
+same building block: an agent of a type. A coordinator, a
+dispatcher, an engineer and an adviser differ in what their type
+gives them: the model, the tools, the place to work and the check.
+What keeps order is code of the server and no agent: the line of a
+thread, the record and the queue of tasks.
+
 ## 2. A possible order
 
 1. Projects with instructions and a repository that is optional,
