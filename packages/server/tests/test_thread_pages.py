@@ -104,8 +104,14 @@ async def test_each_thread_says_how_it_stands(
     last = works["last_run"]
     assert (last["place"], last["state"]) == (2, "waiting")
     assert (found["new"]["runs"], found["new"]["last_run"]) == (0, None)
-    assert (found["asks"]["questions"], found["asks"]["commands"]) == (1, 0)
-    assert (found["confirms"]["questions"], found["confirms"]["commands"]) == (0, 1)
+    assert (found["asks"]["questions_waiting"], found["asks"]["commands_waiting"]) == (
+        1,
+        0,
+    )
+    assert (
+        found["confirms"]["questions_waiting"],
+        found["confirms"]["commands_waiting"],
+    ) == (0, 1)
     assert whole["by_state"] == {
         "every": 8,
         "open": 7,

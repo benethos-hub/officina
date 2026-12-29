@@ -33,8 +33,8 @@ from agent_xt_common.api import (
     WaitingCommand,
     WaitingForPerson,
 )
-from agent_xt_common.lists import Opener, ThreadPage
-from agent_xt_common.states import ThreadFilter
+from agent_xt_common.lists import Opener, ProjectList, ThreadPage
+from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 
 _PROJECTS = TypeAdapter(list[Project])
@@ -105,6 +105,19 @@ class Client:
         """
         query = {"archived": True} if archived else {}
         return _PROJECTS.validate_json(await self._ask("GET", "/api/projects", **query))
+
+    async def list_of_projects(
+        self, state: ProjectFilter | None = None, text: str = ""
+    ) -> ProjectList:
+        """Return projects with how each one stands, in the order of their names.
+
+        Without a state those in the archive are left out. ``text`` is a part of the
+        name or of the description.
+        """
+        query = {"text": text} | ({} if state is None else {"state": str(state)})
+        return ProjectList.model_validate_json(
+            await self._ask("GET", "/api/overview/projects", None, **query)
+        )
 
     async def archive_project(self, project_id: UUID) -> Project:
         """Put a project into the archive. Nothing in it may work or wait."""

@@ -380,6 +380,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Standing Projects
+         * @description List projects with how each one stands, in the order of their names.
+         *
+         *     Without `state` the archive is left out. `text` is a part of the name or of
+         *     the description.
+         */
+        get: operations["list_standing_projects_api_overview_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/page": {
         parameters: {
             query?: never;
@@ -1629,12 +1652,104 @@ export interface components {
             thread: string | null;
         };
         /**
+         * ProjectFilter
+         * @description Which projects a list holds. One can need a person and work at once.
+         * @enum {string}
+         */
+        ProjectFilter: "needs_person" | "working" | "at_rest" | "archived";
+        /**
+         * ProjectInList
+         * @description A project with what a list of projects says about it.
+         */
+        ProjectInList: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Instructions */
+            instructions: string;
+            /** Repository */
+            repository: string | null;
+            /** Makes Repository */
+            makes_repository: boolean;
+            /** Start Branch */
+            start_branch: string | null;
+            /** Remote */
+            remote: string | null;
+            /** Has Credential */
+            has_credential: boolean;
+            /** Lasting Branches */
+            lasting_branches: boolean;
+            /** Coordinator */
+            coordinator: string | null;
+            /** Coordinator Model */
+            coordinator_model: string | null;
+            /** Notices */
+            notices: boolean;
+            /** Threads At Work */
+            threads_at_work: number;
+            /** Papers */
+            papers: string[];
+            results: components["schemas"]["Mode"];
+            questions: components["schemas"]["Mode"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Archived At */
+            archived_at: string | null;
+            standing: components["schemas"]["ProjectFilter"];
+            /** Questions Waiting */
+            questions_waiting: number;
+            /** Commands Waiting */
+            commands_waiting: number;
+            /** Threads Waiting */
+            threads_waiting: number;
+            /** Runs Working */
+            runs_working: number;
+            /** Threads Working */
+            threads_working: number;
+            /** Last Run At */
+            last_run_at: string | null;
+        };
+        /**
+         * ProjectList
+         * @description The projects that fit, in the order of their names.
+         */
+        ProjectList: {
+            /** Projects */
+            projects: components["schemas"]["ProjectInList"][];
+            by_state: components["schemas"]["ProjectsByState"];
+        };
+        /**
          * ProjectReturn
          * @description What a person gives to take a project out of the archive.
          */
         ProjectReturn: {
             /** Name */
             name?: string | null;
+        };
+        /**
+         * ProjectsByState
+         * @description How many projects each filter would show.
+         */
+        ProjectsByState: {
+            /** Every */
+            every: number;
+            /** Needs Person */
+            needs_person: number;
+            /** Working */
+            working: number;
+            /** At Rest */
+            at_rest: number;
+            /** Archived */
+            archived: number;
         };
         /** Run */
         Run: {
@@ -1837,10 +1952,10 @@ export interface components {
             /** Working */
             working: boolean;
             last_run: components["schemas"]["LastRun"] | null;
-            /** Questions */
-            questions: number;
-            /** Commands */
-            commands: number;
+            /** Questions Waiting */
+            questions_waiting: number;
+            /** Commands Waiting */
+            commands_waiting: number;
             /** Work Branch */
             work_branch: string | null;
         };
@@ -3223,6 +3338,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_standing_projects_api_overview_projects_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ProjectFilter"] | null;
+                text?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectList"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -20,6 +20,19 @@ class ThreadState(StrEnum):
     CLOSED = "closed"
 
 
+class ProjectFilter(StrEnum):
+    """Which projects a list holds. One can need a person and work at once."""
+
+    # A question or a command of one of its runs waits for a person.
+    NEEDS_PERSON = "needs_person"
+    # One of its runs is at work.
+    WORKING = "working"
+    # Neither of the two.
+    AT_REST = "at_rest"
+    # It is in the archive. The other filters leave such projects out.
+    ARCHIVED = "archived"
+
+
 class ThreadFilter(StrEnum):
     """Which threads a list holds. A thread can fit more than one of them."""
 

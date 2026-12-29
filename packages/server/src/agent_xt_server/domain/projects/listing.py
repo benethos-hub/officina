@@ -1,18 +1,43 @@
-"""Read the threads of a project page by page, with how each one stands."""
+"""Read the projects, and the threads of one in pages, with how each stands."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID
 
-from agent_xt_common.states import RunState, ThreadStanding, ThreadState
+from agent_xt_common.states import ProjectFilter, RunState, ThreadStanding, ThreadState
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.projects.opening import UnknownThreadError
 from agent_xt_server.domain.projects.projects import UnknownProjectError
-from agent_xt_server.shared.records import ListedThread, ThreadCounts, WantedThreads
+from agent_xt_server.shared.records import (
+    ListedProject,
+    ListedThread,
+    ThreadCounts,
+    WantedProjects,
+    WantedThreads,
+)
 
 # The layers above take this from here and not from the data.
-__all__ = ["Lists", "ListedThread", "ThreadPage", "WantedThreads", "standing_of"]
+__all__ = [
+    "ListedProject",
+    "ListedThread",
+    "Lists",
+    "ProjectList",
+    "ThreadPage",
+    "WantedProjects",
+    "WantedThreads",
+    "standing_of",
+    "standing_of_project",
+]
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProjectList:
+    """The projects that fit."""
+
+    projects: list[ListedProject]
+    by_state: Mapping[str, int]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -30,6 +55,14 @@ class Lists:
 
     def __init__(self, database: Database) -> None:
         self._database = database
+
+    async def projects(self, wanted: WantedProjects) -> ProjectList:
+        """Return the projects that are wanted, in the order of the names."""
+        async with self._database.transaction() as data:
+            return ProjectList(
+                projects=await data.project_lists.every(wanted),
+                by_state=await data.project_lists.counts(wanted.text),
+            )
 
     async def threads(
         self,
@@ -57,9 +90,18 @@ class Lists:
         return ThreadPage(threads=found[:most], older=len(found) > most, counts=counts)
 
 
+def standing_of_project(one: ListedProject) -> ProjectFilter:
+    """Say how a project stands. What needs a person comes first."""
+    if one.project.archived_at is not None:
+        return ProjectFilter.ARCHIVED
+    if one.questions_waiting or one.commands_waiting:
+        return ProjectFilter.NEEDS_PERSON
+    return ProjectFilter.WORKING if one.runs_working else ProjectFilter.AT_REST
+
+
 def standing_of(one: ListedThread) -> ThreadStanding:
     """Say how a thread stands. What needs a person comes first."""
-    if one.questions or one.commands:
+    if one.questions_waiting or one.commands_waiting:
         return ThreadStanding.ASKS
     if one.thread.held:
         return ThreadStanding.HELD

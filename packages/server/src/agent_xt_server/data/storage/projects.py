@@ -17,7 +17,7 @@ from agent_xt_server.shared.records import NewProject, Project
 
 # A project and whether a credential for its remote is stored. The credential itself is
 # never read with it.
-_PROJECTS = select(
+PROJECTS = select(
     projects,
     exists().where(credentials.c.project_id == projects.c.id).label("has_credential"),
 )
@@ -46,11 +46,11 @@ class ProjectTable:
 
         ``archived`` says whether those in the archive are among them.
         """
-        query = _PROJECTS.order_by(projects.c.name, projects.c.created_at)
+        query = PROJECTS.order_by(projects.c.name, projects.c.created_at)
         if not archived:
             query = query.where(projects.c.archived_at.is_(None))
         rows = await self._connection.execute(query)
-        return [_project(row) for row in rows]
+        return [project_of(row) for row in rows]
 
     async def one(self, project_id: UUID) -> Project | None:
         return await self._one(project_id, lock=False)
@@ -58,24 +58,24 @@ class ProjectTable:
     async def of_run(self, run_id: UUID) -> Project | None:
         """Return the project of a run, or ``None`` when it has none."""
         rows = await self._connection.execute(
-            _PROJECTS.join(threads, threads.c.project_id == projects.c.id)
+            PROJECTS.join(threads, threads.c.project_id == projects.c.id)
             .join(runs, runs.c.thread_id == threads.c.id)
             .where(runs.c.id == run_id)
         )
         row = rows.one_or_none()
-        return None if row is None else _project(row)
+        return None if row is None else project_of(row)
 
     async def lock(self, project_id: UUID) -> Project | None:
         """Return a project and hold back other writers of it until the end."""
         return await self._one(project_id, lock=True)
 
     async def _one(self, project_id: UUID, *, lock: bool) -> Project | None:
-        query = _PROJECTS.where(projects.c.id == project_id)
+        query = PROJECTS.where(projects.c.id == project_id)
         rows = await self._connection.execute(
             query.with_for_update(of=projects) if lock else query
         )
         row = rows.one_or_none()
-        return None if row is None else _project(row)
+        return None if row is None else project_of(row)
 
     async def change(self, project_id: UUID, fields: dict[str, Any]) -> None:
         await self._connection.execute(
@@ -97,9 +97,11 @@ class ProjectTable:
         return True
 
 
-def _project(row: Row[*tuple[Any, ...]]) -> Project:
+def project_of(row: Row[*tuple[Any, ...]]) -> Project:
+    """Make a project of a row that holds its columns, and maybe others."""
+    names = [*projects.c.keys(), "has_credential"]
     fields: dict[str, Any] = {
-        **row._mapping,
+        **{name: row._mapping[name] for name in names},
         "papers": tuple(row.papers),
         "results": Mode(row.results),
         "questions": Mode(row.questions),

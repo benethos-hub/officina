@@ -123,8 +123,8 @@ def _counted(project_id: UUID, title: str) -> Subquery:
     of_waits = (
         select(
             waits.c.thread_id,
-            func.count(waits.c.question).label("questions"),
-            func.count(waits.c.command).label("commands"),
+            func.count(waits.c.question).label("questions_waiting"),
+            func.count(waits.c.command).label("commands_waiting"),
         )
         .group_by(waits.c.thread_id)
         .subquery()
@@ -138,8 +138,8 @@ def _counted(project_id: UUID, title: str) -> Subquery:
                     of_runs.c.runs,
                     of_runs.c.in_line,
                     of_runs.c.at_work,
-                    of_waits.c.questions,
-                    of_waits.c.commands,
+                    of_waits.c.questions_waiting,
+                    of_waits.c.commands_waiting,
                 )
             ),
         )
@@ -170,7 +170,7 @@ def _in_state(every: Subquery, state: ThreadFilter | None) -> ColumnElement[bool
         case ThreadFilter.WORKING:
             return every.c.at_work > 0
         case ThreadFilter.WAITING:
-            return every.c.questions + every.c.commands > 0
+            return every.c.questions_waiting + every.c.commands_waiting > 0
         case ThreadFilter.OPEN | ThreadFilter.CLOSED:
             return every.c.state == state
 
@@ -193,8 +193,8 @@ def _listed(row: Row[*tuple[Any, ...]]) -> ListedThread:
         runs=row.runs,
         in_line=row.in_line,
         at_work=row.at_work,
-        questions=row.questions,
-        commands=row.commands,
+        questions_waiting=row.questions_waiting,
+        commands_waiting=row.commands_waiting,
         last_run=last,
         last_state=None if row.last_state is None else RunState(row.last_state),
         last_branch=row.last_branch,

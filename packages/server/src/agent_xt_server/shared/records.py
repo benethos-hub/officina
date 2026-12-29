@@ -19,6 +19,7 @@ from agent_xt_common.states import (
     Author,
     HeldFor,
     NoticeReason,
+    ProjectFilter,
     RunState,
     ThreadFilter,
     ThreadKind,
@@ -68,6 +69,31 @@ class Project(NewProject):
     created_at: datetime
     # Missing unless it is archived.
     archived_at: datetime | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class ListedProject:
+    """A project with what is counted of it."""
+
+    project: Project
+    # How many of each wait for a person, and in how many threads.
+    questions_waiting: int
+    commands_waiting: int
+    threads_waiting: int
+    # How many runs are at work, and in how many threads.
+    runs_working: int
+    threads_working: int
+    # When a run was entered last.
+    last_run_at: datetime | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class WantedProjects:
+    """Which projects a list holds. Without a state it leaves out the archive."""
+
+    state: ProjectFilter | None = None
+    # A part of the name or of the description. Small and large letters are the same.
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -144,8 +170,8 @@ class ListedThread:
     in_line: int
     at_work: int
     # How many of each wait for a person.
-    questions: int
-    commands: int
+    questions_waiting: int
+    commands_waiting: int
     last_run: LastRun | None
     # The state of the last run that does not wait in the line.
     last_state: RunState | None

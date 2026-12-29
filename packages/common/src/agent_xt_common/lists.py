@@ -8,8 +8,48 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from agent_xt_common.api import Thread
-from agent_xt_common.states import Author, RunState, ThreadStanding
+from agent_xt_common.api import Project, Thread
+from agent_xt_common.states import (
+    Author,
+    ProjectFilter,
+    RunState,
+    ThreadStanding,
+)
+
+
+class ProjectInList(Project):
+    """A project with what a list of projects says about it."""
+
+    # The first filter that it fits. What needs a person comes first.
+    standing: ProjectFilter
+    # How many questions and commands wait for a person, and in how many threads.
+    questions_waiting: int
+    commands_waiting: int
+    threads_waiting: int
+    # How many runs are at work, and in how many threads. The console is one too.
+    runs_working: int
+    threads_working: int
+    # When a run was entered last. Missing when it has none.
+    last_run_at: datetime | None
+
+
+class ProjectsByState(BaseModel):
+    """How many projects each filter would show."""
+
+    # Those that are not in the archive.
+    every: int
+    needs_person: int
+    working: int
+    at_rest: int
+    archived: int
+
+
+class ProjectList(BaseModel):
+    """The projects that fit, in the order of their names."""
+
+    projects: list[ProjectInList]
+    # They count under the text that was given, and not under the state.
+    by_state: ProjectsByState
 
 
 class LastRun(BaseModel):
@@ -32,8 +72,8 @@ class ThreadInPage(Thread):
     working: bool
     last_run: LastRun | None
     # How many questions and commands wait for a person.
-    questions: int
-    commands: int
+    questions_waiting: int
+    commands_waiting: int
     # Its branch with a lasting name, or the last one that a run of it left.
     work_branch: str | None
 

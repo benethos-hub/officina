@@ -93,6 +93,21 @@ The name of the package is a placeholder.
 - The settings, the files and the credential of an archived project can still be
   changed.
 
+## The list of projects with their state
+
+`GET /api/overview/projects` lists projects with how each one stands.
+
+- A project needs a person when a question or a command waits for one. It works when a run
+  is at work, and it is at rest when neither holds. One that needs a person can work too.
+  Its `standing` names the first of them.
+- `state` is `needs_person`, `working`, `at_rest` or `archived`. Without it the list holds
+  all projects that are not in the archive.
+- `text` is a part of the name or of the description.
+- Each project comes with the numbers behind its state. They count its console too.
+- `by_state` says how many projects each filter would show under the same text.
+
+`GET /api/projects` lists the projects without all this, as before.
+
 ## Threads in pages
 
 `GET /api/projects/{id}/threads/page` lists the threads of a project without its console,

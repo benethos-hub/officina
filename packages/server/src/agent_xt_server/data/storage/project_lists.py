@@ -1,0 +1,122 @@
+"""Read the list of projects with what is counted of each one."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from sqlalchemy import ColumnElement, Subquery, and_, func, not_, or_, select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_common.states import ProjectFilter, RunState
+from agent_xt_server.data.storage.projects import PROJECTS, project_of
+from agent_xt_server.data.storage.tables import runs, threads
+from agent_xt_server.data.storage.waiting import every_waiting
+from agent_xt_server.shared.records import ListedProject, WantedProjects
+
+
+class ProjectListTable:
+    """The projects for a list, with the numbers of their threads and runs."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def every(self, wanted: WantedProjects) -> list[ListedProject]:
+        """Return the projects that are wanted, in the order of the names."""
+        every = _counted(wanted.text)
+        rows = await self._connection.execute(
+            select(every)
+            .where(_in_state(every, wanted.state))
+            .order_by(every.c.name, every.c.created_at)
+        )
+        return [
+            ListedProject(
+                project=project_of(row),
+                questions_waiting=row.questions_waiting,
+                commands_waiting=row.commands_waiting,
+                threads_waiting=row.threads_waiting,
+                runs_working=row.runs_working,
+                threads_working=row.threads_working,
+                last_run_at=row.last_run_at,
+            )
+            for row in rows
+        ]
+
+    async def counts(self, text: str) -> Mapping[str, int]:
+        """Count what each filter for the state would show under a text."""
+        every, number = _counted(text), func.count()
+        states = [None, *ProjectFilter]
+        rows = await self._connection.execute(
+            select(*(number.filter(_in_state(every, one)) for one in states))
+        )
+        found = zip(states, rows.one(), strict=True)
+        return {one or "every": count for one, count in found}
+
+
+def _counted(text: str) -> Subquery:
+    """Select the projects with the numbers of their runs and what waits."""
+    at_work = runs.c.state.in_((RunState.OPENED, RunState.RUNNING))
+    of_runs = (
+        select(
+            threads.c.project_id,
+            func.count().filter(at_work).label("runs_working"),
+            func.count(threads.c.id.distinct())
+            .filter(at_work)
+            .label("threads_working"),
+            func.max(runs.c.opened_at).label("last_run_at"),
+        )
+        .join(threads, threads.c.id == runs.c.thread_id)
+        .group_by(threads.c.project_id)
+        .subquery()
+    )
+    waits = every_waiting()
+    of_waits = (
+        select(
+            waits.c.project_id,
+            func.count(waits.c.question).label("questions_waiting"),
+            func.count(waits.c.command).label("commands_waiting"),
+            func.count(waits.c.thread_id.distinct()).label("threads_waiting"),
+        )
+        .group_by(waits.c.project_id)
+        .subquery()
+    )
+    numbers = (
+        of_waits.c.questions_waiting,
+        of_waits.c.commands_waiting,
+        of_waits.c.threads_waiting,
+        of_runs.c.runs_working,
+        of_runs.c.threads_working,
+    )
+    projects = PROJECTS.subquery()
+    query = (
+        select(
+            projects,
+            *(func.coalesce(one, 0).label(one.name) for one in numbers),
+            of_runs.c.last_run_at,
+        )
+        .outerjoin(of_runs, of_runs.c.project_id == projects.c.id)
+        .outerjoin(of_waits, of_waits.c.project_id == projects.c.id)
+    )
+    if text:
+        in_text = (
+            one.icontains(text, autoescape=True)
+            for one in (projects.c.name, projects.c.description)
+        )
+        query = query.where(or_(*in_text))
+    return query.subquery()
+
+
+def _in_state(every: Subquery, state: ProjectFilter | None) -> ColumnElement[bool]:
+    live = every.c.archived_at.is_(None)
+    waits = every.c.questions_waiting + every.c.commands_waiting > 0
+    works = every.c.runs_working > 0
+    match state:
+        case None:
+            return live
+        case ProjectFilter.NEEDS_PERSON:
+            return and_(live, waits)
+        case ProjectFilter.WORKING:
+            return and_(live, works)
+        case ProjectFilter.AT_REST:
+            return and_(live, not_(waits), not_(works))
+        case ProjectFilter.ARCHIVED:
+            return not_(live)

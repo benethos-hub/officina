@@ -56,6 +56,22 @@ def thread_sent(thread: threads.Thread) -> api.Thread:
     return api.Thread(**asdict(thread))
 
 
+def project_list_sent(found: listing.ProjectList) -> lists.ProjectList:
+    return lists.ProjectList(
+        projects=[_listed_project(one) for one in found.projects],
+        by_state=lists.ProjectsByState(**found.by_state),
+    )
+
+
+def _listed_project(one: listing.ListedProject) -> lists.ProjectInList:
+    counted = asdict(one)
+    return lists.ProjectInList(
+        **counted.pop("project"),
+        **counted,
+        standing=listing.standing_of_project(one),
+    )
+
+
 def thread_page_sent(page: listing.ThreadPage) -> lists.ThreadPage:
     return lists.ThreadPage(
         threads=[_listed(one) for one in page.threads],
@@ -74,8 +90,8 @@ def _listed(one: listing.ListedThread) -> lists.ThreadInPage:
         in_line=one.in_line,
         working=one.at_work > 0,
         last_run=None if last is None else lists.LastRun(**asdict(last)),
-        questions=one.questions,
-        commands=one.commands,
+        questions_waiting=one.questions_waiting,
+        commands_waiting=one.commands_waiting,
         work_branch=one.thread.branch or one.last_branch,
     )
 

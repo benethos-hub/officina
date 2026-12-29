@@ -1,4 +1,4 @@
-"""The requests for lists that come in pages."""
+"""The requests for lists with filters."""
 
 from __future__ import annotations
 
@@ -7,18 +7,30 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Query
 
-from agent_xt_common.lists import Opener, ThreadPage, ThreadsInPage
-from agent_xt_common.states import ThreadFilter
+from agent_xt_common.lists import Opener, ProjectList, ThreadPage, ThreadsInPage
+from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.texts import Name
-from agent_xt_server.domain.projects.listing import Lists, WantedThreads
+from agent_xt_server.domain.projects.listing import Lists, WantedProjects, WantedThreads
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.projects.threads import UnknownThreadError
-from agent_xt_server.web.answers import thread_page_sent
+from agent_xt_server.web.answers import project_list_sent, thread_page_sent
 from agent_xt_server.web.projects import unknown_project
 
 
 def add_list_routes(app: FastAPI, lists: Lists) -> None:
-    """Add the requests that read a list in pages and with filters."""
+    """Add the requests that read a list with filters."""
+
+    @app.get("/api/overview/projects")
+    async def list_standing_projects(
+        state: ProjectFilter | None = None, text: Annotated[Name, Query()] = ""
+    ) -> ProjectList:
+        """List projects with how each one stands, in the order of their names.
+
+        Without `state` the archive is left out. `text` is a part of the name or of
+        the description.
+        """
+        wanted = WantedProjects(state=state, text=text.strip())
+        return project_list_sent(await lists.projects(wanted))
 
     @app.get(
         "/api/projects/{project_id}/threads/page",
