@@ -1,42 +1,30 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Project } from "../api/types";
+import type { ProjectInList } from "../api/types";
 import { Button } from "../blocks/Button";
-import { Count } from "../blocks/Chip";
-import { Picks, SearchField, holds } from "../blocks/Filters";
+import { Chip, Count } from "../blocks/Chip";
+import type { Look } from "../blocks/Chip";
+import { Picks, SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
 import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows, Tile, Tiles } from "../blocks/Rows";
-import { useProjects, useProjectsWithArchive } from "../live/projects";
-import { useRunsAlone, useRunsAtWork } from "../live/runs";
+import { useProjectList } from "../live/projects";
+import { useRunsAlone } from "../live/runs";
 import { useWaiting } from "../live/waiting";
 import { NEW_PROJECT, OVERVIEW, RUNS, WAITING, projectAddress, runAddress } from "./address";
 import { EnterProject } from "./EnterProject";
-import { ProjectChip } from "./ProjectHead";
 import { RunChip } from "./RunChip";
 import { shortOf } from "./short";
-import { sayStanding, standingOf } from "./standing";
-import type { Standing } from "./standing";
+import { sayStanding } from "./standing";
 import { Time } from "./Time";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 
 /** How much of a list the overview shows. The page of the list shows all. */
 const FIRST = 3;
 
-type State = "all" | "needs" | "working" | "rest" | "archived";
-
-function isIn(state: State, project: Project, standing: Standing): boolean {
-  const { waiting, working } = standing;
-  // An archived project stands under its own filter alone.
-  if (project.archived_at != null || state === "archived") {
-    return project.archived_at != null && state === "archived";
-  }
-  if (state === "needs") return waiting > 0;
-  if (state === "working") return working > 0;
-  return state === "all" || (waiting === 0 && working === 0);
-}
+type State = "all" | ProjectInList["standing"];
 
 /**
  * The first page: what waits for a person, every project with how it stands, and
@@ -83,49 +71,40 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
             <WaitingEntry key={nameOf(one)} one={one} />
           ))}
         </Section>
-        <Projects asks={asks} />
+        <Projects />
         <RunsAlone />
       </Sheet>
     </Page>
   );
 }
 
-/** Every project as a tile. The filters work on what the page has loaded. */
-function Projects({ asks }: { asks: NonNullable<ReturnType<typeof useWaiting>> }) {
-  const projects = useProjects();
-  const archived = (useProjectsWithArchive() ?? []).filter(
-    (project) => project.archived_at != null,
-  );
-  const atWork = useRunsAtWork() ?? [];
+/** Every project as a tile. The server filters and counts. */
+function Projects() {
   const [words, setWords] = useState("");
   const [state, setState] = useState<State>("all");
-  const all = [...(projects ?? []), ...archived].map((project) => ({
-    project,
-    standing: standingOf(project, { waiting: asks, atWork }),
-  }));
-  const count = (of: State) =>
-    all.filter((one) => isIn(of, one.project, one.standing)).length;
-  const shown = all.filter(
-    ({ project, standing }) =>
-      isIn(state, project, standing) && holds(project.name, words),
-  );
-  const none = wordsWithout(projects, shown.length, state);
+  const text = words.trim();
+  const list = useProjectList(state === "all" ? null : state, text);
+  const counts = list?.by_state;
+  // Without a project there is nothing to filter.
+  const some =
+    counts !== undefined && (text !== "" || counts.every > 0 || counts.archived > 0);
   return (
     <Section
       title="Projects"
       tools={
-        all.length > 0 && (
+        some && (
           <>
             <SearchField label="Find a project" words={words} change={setWords} />
             <Picks
               label="State"
               choices={[
-                { value: "all", label: "All", count: count("all") },
-                { value: "needs", label: "Needs you", count: count("needs") },
-                { value: "working", label: "Working", count: count("working") },
-                { value: "rest", label: "At rest", count: count("rest") },
-                ...(archived.length > 0
-                  ? [{ value: "archived", label: "Archived", count: archived.length } as const]
+                { value: "all", label: "All", count: counts.every },
+                { value: "needs_person", label: "Needs you", count: counts.needs_person },
+                { value: "working", label: "Working", count: counts.working },
+                { value: "at_rest", label: "At rest", count: counts.at_rest },
+                // The archive has a filter once something is in it.
+                ...(counts.archived > 0 || state === "archived"
+                  ? [{ value: "archived", label: "Archived", count: counts.archived } as const]
                   : []),
               ]}
               picked={state}
@@ -135,17 +114,20 @@ function Projects({ asks }: { asks: NonNullable<ReturnType<typeof useWaiting>> }
         )
       }
     >
-      {none !== null && <None>{none}</None>}
+      {list === null && <None>The projects are loading.</None>}
+      {list?.projects.length === 0 && (
+        <None>{some ? "No project fits." : "There is no project yet."}</None>
+      )}
       <Tiles>
-        {shown.map(({ project, standing }) => (
+        {list?.projects.map((project) => (
           <Tile
             key={project.id}
             href={projectAddress(project.id)}
             title={project.name}
-            state={<ProjectChip project={project} standing={standing} />}
+            state={<StateChip standing={project.standing} />}
             about={project.description === "" ? undefined : project.description}
-            foot={footOf(project, standing)}
-            quiet={project.archived_at != null}
+            foot={footOf(project)}
+            quiet={project.standing === "archived"}
           />
         ))}
       </Tiles>
@@ -153,26 +135,37 @@ function Projects({ asks }: { asks: NonNullable<ReturnType<typeof useWaiting>> }
   );
 }
 
-/** What the part says in place of its tiles, or null when it shows some. */
-function wordsWithout(projects: Project[] | null, shown: number, state: State) {
-  if (projects === null) return "The projects are loading.";
-  if (shown > 0) return null;
-  if (projects.length === 0 && state !== "archived") return "There is no project yet.";
-  return "No project fits.";
+const STATES: Record<ProjectInList["standing"], [Look, string]> = {
+  needs_person: ["wait", "needs you"],
+  working: ["run", "working"],
+  at_rest: ["idle", "at rest"],
+  archived: ["idle", "archived"],
+};
+
+/** How a project stands, as the server says it. What needs a person comes first. */
+function StateChip({ standing }: { standing: ProjectInList["standing"] }) {
+  const [look, words] = STATES[standing];
+  return <Chip look={look}>{words}</Chip>;
 }
 
-function footOf(project: Project, standing: Standing): ReactNode {
-  if (project.archived_at != null) {
+/** The last line of a tile: what goes on in the project, or when it last worked. */
+function footOf(project: ProjectInList): ReactNode {
+  if (project.archived_at !== null) {
     return (
       <>
         In the archive since <Time value={project.archived_at} />
       </>
     );
   }
-  if (standing.waiting > 0 || standing.working > 0) return sayStanding(standing);
-  return project.repository === null
-    ? "Without a repository"
-    : `Repository ${project.repository}`;
+  const asked = project.questions_waiting + project.commands_waiting;
+  const standing = { waiting: asked, working: project.runs_working };
+  if (asked > 0 || project.runs_working > 0) return sayStanding(standing);
+  if (project.last_run_at === null) return "No work yet";
+  return (
+    <>
+      Last work <Time value={project.last_run_at} />
+    </>
+  );
 }
 
 /** The newest runs that belong to no project. Without one the part is left out. */

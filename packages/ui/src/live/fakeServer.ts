@@ -7,6 +7,8 @@ import type {
   Agent,
   Change,
   Project,
+  ProjectInList,
+  ProjectList,
   Run,
   RunOfThread,
   Thread,
@@ -27,6 +29,7 @@ export class FakeServer {
   /** What a path gives. A path that is missing here does not exist. */
   readonly gives = new Map<string, unknown>([
     ["/api/projects", []],
+    ["/api/overview/projects", aProjectList([])],
     ["/api/runs?at_work=true", []],
     ["/api/runs?alone=true", []],
     ["/api/waiting", []],
@@ -131,6 +134,44 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     archived_at: null,
     files_at: "server",
     ...changes,
+  };
+}
+
+/** A project as the list of projects gives it, with how it stands. */
+export function aProjectInList(
+  name: string,
+  changes: Partial<ProjectInList> = {},
+): ProjectInList {
+  return {
+    ...aProject(name),
+    archived_at: null,
+    standing: "at_rest",
+    questions_waiting: 0,
+    commands_waiting: 0,
+    threads_waiting: 0,
+    runs_working: 0,
+    threads_working: 0,
+    last_run_at: null,
+    ...changes,
+  };
+}
+
+/** A list of projects. Without counts of its own every project in it is at rest. */
+export function aProjectList(
+  projects: ProjectInList[],
+  counts: Partial<ProjectList["by_state"]> = {},
+): ProjectList {
+  const every = projects.length;
+  return {
+    projects,
+    by_state: {
+      every,
+      needs_person: 0,
+      working: 0,
+      at_rest: every,
+      archived: 0,
+      ...counts,
+    },
   };
 }
 

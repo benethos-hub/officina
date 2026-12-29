@@ -2,7 +2,16 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import { FakeServer, aProject, aQuestion, aRun, join, tell } from "../live/fakeServer";
+import {
+  FakeServer,
+  aProjectInList,
+  aProjectList,
+  aQuestion,
+  aRun,
+  join,
+  settle,
+  tell,
+} from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -55,33 +64,73 @@ test("what waits is answered on the overview, and a link leads to the rest", asy
   expect(waiting.queryByRole("link", { name: /Show all/ })).toBeNull();
 });
 
-test("the filters narrow the projects by their state and their name", async () => {
-  server.gives.set("/api/projects", ["parking", "trains", "planes"].map((id) => aProject(id)));
-  server.gives.set("/api/runs?at_work=true", [
-    aRun("a", { project_id: "parking" }),
-    aRun("b", { project_id: "trains" }),
-  ]);
-  server.gives.set("/api/waiting", [aQuestion("a", { project_id: "parking" })]);
+const LIST = "/api/overview/projects";
+
+test("a tile shows how its project stands, as the server says it", async () => {
+  const counts = { every: 4, needs_person: 1, working: 2, at_rest: 1, archived: 0 };
+  const projects = [
+    aProjectInList("parking", {
+      description: "Lots.",
+      standing: "needs_person",
+      questions_waiting: 1,
+      commands_waiting: 1,
+      runs_working: 1,
+    }),
+    aProjectInList("trains", { standing: "working", runs_working: 2 }),
+    aProjectInList("planes", { last_run_at: "2026-01-04T03:04:05Z" }),
+    aProjectInList("ships"),
+  ];
+  server.gives.set(LIST, aProjectList(projects, counts));
   await open();
-  const projects = part("Projects");
-  const states = within(projects.getByRole("group", { name: "State" }));
+  const tiles = part("Projects").getAllByRole("link");
+  expect(tiles.map((tile) => tile.getAttribute("href"))).toEqual(
+    ["parking", "trains", "planes", "ships"].map((id) => `#/projects/${id}`),
+  );
+  const [parking, trains, planes, ships] = tiles.map((tile) => tile.textContent);
+  expect(parking).toBe("parkingneeds youLots.2 wait for you, 1 works");
+  expect(trains).toBe("trainsworking2 work");
+  expect(planes).toContain("planesat restLast work ");
+  expect(tiles[2]?.querySelector("time")?.dateTime).toBe("2026-01-04T03:04:05Z");
+  expect(ships).toBe("shipsat restNo work yet");
+  // The numbers are those of the server. Nothing is archived, so no filter for it.
+  const states = within(part("Projects").getByRole("group", { name: "State" }));
   expect(names(states, "button")).toEqual([
-    "All 3",
+    "All 4",
     "Needs you 1",
     "Working 2",
     "At rest 1",
   ]);
-  expect(names(projects, "link")).toEqual([
-    "parkingneeds you1 waits for you, 1 works",
-    "trainsworking1 works",
-    "planesat restWithout a repository",
-  ]);
-  fireEvent.click(states.getByRole("button", { name: "Working 2" }));
-  expect(names(projects, "heading")).toEqual(["Projects", "parking", "trains"]);
-  fireEvent.change(projects.getByLabelText("Find a project"), { target: { value: "TRA" } });
-  expect(names(projects, "heading")).toEqual(["Projects", "trains"]);
-  fireEvent.click(states.getByRole("button", { name: "At rest 1" }));
+});
+
+test("the server narrows the projects by their state and by a text", async () => {
+  const one = (name: string) => aProjectList([aProjectInList(name)]);
+  server.gives.set(LIST, one("all"));
+  server.gives.set(`${LIST}?state=working`, one("working"));
+  server.gives.set(`${LIST}?state=working&text=car+park`, aProjectList([]));
+  server.gives.set(`${LIST}?state=needs_person&text=car+park`, one("needs"));
+  await open();
+  const projects = part("Projects");
+  const shown = () => names(projects, "heading").slice(1);
+  expect(shown()).toEqual(["all"]);
+  fireEvent.click(projects.getByRole("button", { name: /^Working/ }));
+  await settle();
+  expect(shown()).toEqual(["working"]);
+  fireEvent.change(projects.getByLabelText("Find a project"), {
+    target: { value: " car park " },
+  });
+  await settle();
   expect(projects.getByText("No project fits.")).toBeTruthy();
+  fireEvent.click(projects.getByRole("button", { name: /^Needs you/ }));
+  await settle();
+  expect(shown()).toEqual(["needs"]);
+});
+
+test("the list of projects stays current with what goes on", async () => {
+  await open();
+  expect(part("Projects").getByText("There is no project yet.")).toBeTruthy();
+  server.gives.set(LIST, aProjectList([aProjectInList("parking")]));
+  await tell({ what: "run", project_id: "parking" });
+  expect(names(part("Projects"), "heading")).toEqual(["Projects", "parking"]);
 });
 
 test("the newest runs without a project stand on the overview", async () => {
@@ -112,31 +161,32 @@ test("the address of a new project opens the form, and the button closes it", as
   expect(screen.getByLabelText("Name")).toBeTruthy();
 });
 
-test("the overview shows the archived projects under a filter of their own", async () => {
-  server.gives.set("/api/projects", [aProject("parking")]);
-  server.gives.set("/api/projects?archived=true", [
-    aProject("parking"),
-    aProject("trial", { archived_at: "2026-01-03T03:04:05Z" }),
-  ]);
+test("the archived projects stand under a filter of their own", async () => {
+  server.gives.set(LIST, aProjectList([aProjectInList("parking")], { archived: 1 }));
+  const archived = aProjectInList("trial", {
+    standing: "archived",
+    archived_at: "2026-01-03T03:04:05Z",
+  });
+  server.gives.set(
+    `${LIST}?state=archived`,
+    aProjectList([archived], { every: 1, at_rest: 1, archived: 1 }),
+  );
   await open();
   const projects = part("Projects");
-  expect(projects.getAllByRole("link").map((tile) => tile.textContent)).toEqual([
-    "parkingat restWithout a repository",
-  ]);
+  expect(names(projects, "link")).toEqual(["parkingat restNo work yet"]);
   expect(projects.getByRole("button", { name: /^All/ }).textContent).toBe("All 1");
   fireEvent.click(projects.getByRole("button", { name: "Archived 1" }));
+  await settle();
   const [trial] = projects.getAllByRole("link");
   expect(trial?.className).toBe("card tile quiet");
   expect(trial?.getAttribute("href")).toBe("#/projects/trial");
   expect(trial?.textContent).toContain("trialarchivedIn the archive since");
 });
 
-test("the overview has no filter for the archive when nothing is archived", async () => {
-  server.gives.set("/api/projects", [aProject("parking")]);
-  // A server of an earlier version knows no archive and lists every project.
-  server.gives.set("/api/projects?archived=true", [aProject("parking")]);
+test("a project in the archive alone still shows the filters", async () => {
+  server.gives.set(LIST, aProjectList([], { archived: 1 }));
   await open();
   const projects = part("Projects");
-  expect(projects.queryByRole("button", { name: /^Archived/ })).toBeNull();
-  expect(projects.getAllByRole("link")).toHaveLength(1);
+  expect(projects.getByText("No project fits.")).toBeTruthy();
+  expect(projects.getByRole("button", { name: "Archived 1" })).toBeTruthy();
 });

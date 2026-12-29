@@ -14,6 +14,11 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  */
 export type Project = Omit<Schemas["Project"], "archived_at"> &
   Partial<Pick<Schemas["Project"], "archived_at">>;
+/** The projects with how each one stands, and how many each filter would show. */
+export type ProjectList = Schemas["ProjectList"];
+export type ProjectInList = Schemas["ProjectInList"];
+/** What the small search found, in groups. */
+export type Found = Schemas["Found"];
 /** What changes in a project. The rest stays as it is. */
 export type NewCredential = Pick<Schemas["NewCredential"], "secret"> &
   Partial<Schemas["NewCredential"]>;

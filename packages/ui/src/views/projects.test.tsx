@@ -6,9 +6,7 @@ import { App } from "../App";
 import {
   FakeServer,
   aProject,
-  aQuestion,
   aRun,
-  aRunOf,
   aThread,
   aThreadInPage,
   aThreadPage,
@@ -47,21 +45,6 @@ async function press(name: string | RegExp) {
   fireEvent.click(page().getByRole("button", { name }));
   await settle();
 }
-
-test("a tile shows what works in a project and what waits for a person", async () => {
-  server.gives.set("/api/projects", [
-    aProject("parking", { description: "Lots.", repository: "Parking" }),
-    aProject("trains"),
-  ]);
-  server.gives.set("/api/runs?at_work=true", [aRunOf("a", 1), aRunOf("b", 1)]);
-  server.gives.set("/api/waiting", [aQuestion("a-1", { project_id: "parking" })]);
-  await open("");
-  const projects = within(page().getByRole("region", { name: "Projects" }));
-  const [parking, trains] = projects.getAllByRole("link");
-  expect(parking?.getAttribute("href")).toBe("#/projects/parking");
-  expect(parking?.textContent).toBe("parkingneeds youLots.1 waits for you, 2 work");
-  expect(trains?.textContent).toBe("trainsat restWithout a repository");
-});
 
 test("a project is entered and its page opens", async () => {
   await open("#/projects");

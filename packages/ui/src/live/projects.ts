@@ -7,6 +7,8 @@ import type {
   NewProject,
   Project,
   ProjectChange,
+  ProjectInList,
+  ProjectList,
   Run,
   Thread,
   ThreadPage,
@@ -25,13 +27,23 @@ export function useProjects(): Project[] | null {
 }
 
 /**
- * Every project with the archived ones among them, or null before the first
- * load and at a server that knows no archive.
+ * The projects with how each one stands, in the order of their names, or null
+ * before the first load. The server filters by state and by a part of the name
+ * or the description, and it counts what each state would show. Without a state
+ * the archived projects are left out.
  */
-export function useProjectsWithArchive(): Project[] | null {
-  return useLoaded<Project[]>(
-    "/api/projects?archived=true",
-    (change) => change.what === "project",
+export function useProjectList(
+  state: ProjectInList["standing"] | null,
+  text: string,
+): ProjectList | null {
+  const asked = new URLSearchParams();
+  if (state !== null) asked.set("state", state);
+  if (text !== "") asked.set("text", text);
+  const query = asked.toString();
+  // A run, a question and a command all change how a project stands.
+  return useLoaded<ProjectList>(
+    `/api/overview/projects${query === "" ? "" : `?${query}`}`,
+    () => true,
   ).data;
 }
 
