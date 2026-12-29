@@ -30,8 +30,8 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/projects` | enter a project, read the projects and change one | none |
-| `domain/runs` | start and stop a run, read the runs, the rules of the states, and the news for open connections | none |
+| `domain/projects` | enter a project, read the projects and change one, open a thread in it, and enter runs in the line of a thread | `runs` |
+| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, and the news for open connections | none |
 | `domain/tree` | spawn an agent, pass on a question, an answer or a verdict of a person on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `runs`, `tree` |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |

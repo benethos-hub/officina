@@ -12,7 +12,7 @@ from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.events import Event, WentOn
 from agent_xt_common.messaging.turns import WorkingCopy
-from agent_xt_common.states import AgentState, RunState
+from agent_xt_common.states import AgentState, RunState, ThreadState
 
 
 @dataclass(frozen=True)
@@ -39,10 +39,40 @@ class Project(NewProject):
 
 
 @dataclass(frozen=True)
-class Run:
+class NewThread:
+    """A thread that is not stored yet."""
+
+    id: UUID
+    project_id: UUID
+    title: str
+    # It is unique in its project and part of the name of its branch.
+    short: str
+
+
+@dataclass(frozen=True)
+class Thread(NewThread):
+    state: ThreadState
+    # A run failed or was stopped, and those behind it wait for a person.
+    held: bool
+    # Its branch with a lasting name, once a run has left work there.
+    branch: str | None
+    opened_at: datetime
+
+
+@dataclass(frozen=True, kw_only=True)
+class NewRun:
+    """A run that is not stored yet."""
+
     id: UUID
     task: str
     state: RunState
+    # The thread that it belongs to and its place there, counted from 1.
+    thread_id: UUID | None = None
+    place: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Run(NewRun):
     opened_at: datetime
 
 

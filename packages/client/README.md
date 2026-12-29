@@ -13,7 +13,13 @@ The class `Client` has one method for each request of the API:
 | `enter_project` | enters a project |
 | `projects`, `project` | read every project or one of them |
 | `change_project` | changes the description, the instructions or the settings of a project |
-| `start_run` | starts a run for a task |
+| `open_thread`, `close_thread` | open a thread in a project and close it |
+| `threads`, `thread` | read every thread of a project or one thread |
+| `enter_run` | enters a run at the end of the line of a thread |
+| `runs_of_thread` | reads the runs of a thread in their order |
+| `take_run_out` | takes a run that waits out of its line |
+| `let_line_go_on` | lets the line go on after a run that failed or was stopped |
+| `start_run` | starts a run without a thread |
 | `runs`, `run` | read every run or one of them |
 | `agents` | reads the agents of a run with their state and their tokens |
 | `events` | reads what the agents of a run reported, page by page |

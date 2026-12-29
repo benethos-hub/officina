@@ -58,6 +58,7 @@ from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Agent, AgentState, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
@@ -87,7 +88,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
         connection.execute(
-            "TRUNCATE projects, runs, agents, steps, tasks, calls, events"
+            "TRUNCATE projects, threads, runs, agents, steps, tasks, calls, events"
         )
     database = Database(tables)
     yield database
@@ -181,6 +182,11 @@ def catalog() -> Catalog:
 @pytest.fixture
 def projects(database: Database) -> Projects:
     return Projects(database)
+
+
+@pytest.fixture
+def threads(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Threads:
+    return Threads(database, live, tasks, catalog)
 
 
 @pytest.fixture
@@ -429,10 +435,11 @@ class Family:
         return next(one.state for one in await self.agents() if one.id == wanted)
 
 
+Work = Callable[[UUID], Awaitable[Family]]
+
+
 @pytest.fixture
-async def family(
-    request: pytest.FixtureRequest,
-    start: Start,
+def work(
     turns: Turns,
     tree: Tree,
     messages: Messages,
@@ -440,24 +447,38 @@ async def family(
     tasks: Tasks,
     published: list[Task],
     stored_runs: StoredRuns,
-) -> Family:
+) -> Work:
+    """Begin the first turn of a run, as the worker does that got its task."""
+
+    async def begin(run_id: UUID) -> Family:
+        await tasks.publish()
+        root, *_ = [one for one in published if one.run_id == run_id]
+        family = Family(
+            root, turns, tree, messages, events, tasks, published, stored_runs
+        )
+        await family.begin(family.root)
+        return family
+
+    return begin
+
+
+@pytest.fixture
+async def family(request: pytest.FixtureRequest, start: Start, work: Work) -> Family:
     """A run whose root began. A test can name the type of the root."""
-    root = await start(kind=getattr(request, "param", None))
-    family = Family(root, turns, tree, messages, events, tasks, published, stored_runs)
-    await family.begin(family.root)
-    return family
+    return await work((await start(kind=getattr(request, "param", None))).run_id)
 
 
 @pytest.fixture
 async def api(
     stored_runs: StoredRuns,
     projects: Projects,
+    threads: Threads,
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
     live: Live,
 ) -> AsyncIterator[AsyncClient]:
-    app = create_app(stored_runs, projects, runs, messages, verdicts, live)
+    app = create_app(stored_runs, projects, threads, runs, messages, verdicts, live)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client

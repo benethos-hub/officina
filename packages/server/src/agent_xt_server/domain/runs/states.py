@@ -15,6 +15,7 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.runs.line import ENDS, Effect, after_end
 from agent_xt_server.shared.records import Agent, Run
 
 # After so many turns in a row that began and never ended an agent fails.
@@ -93,12 +94,16 @@ def state_of_run(root: Agent) -> RunState:
             return RunState.RUNNING
 
 
-async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> bool:
-    """Let a run follow its root agent. Return whether its state changed."""
+async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> Effect:
+    """Let a run follow its root agent, and the line of its thread follow the run.
+
+    The run is locked.
+    """
     if agent.parent_id is not None:
-        return False
+        return Effect()
     state = state_of_run(agent)
     if state == run.state:
-        return False
+        return Effect()
     await data.runs.set_state(run.id, state)
-    return True
+    next_run = await after_end(data, run, state) if state in ENDS else None
+    return Effect(run_changed=True, next_run=next_run)

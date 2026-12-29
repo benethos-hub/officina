@@ -7,7 +7,14 @@ import { FakeSocket, installFakeSocket } from "./fakeSocket";
 import { mergeRun } from "./runs";
 
 function run(id: string, state: RunState = "opened"): Run {
-  return { id, task: `task ${id}`, state, opened_at: "2026-01-02T03:04:05Z" };
+  return {
+    id,
+    task: `task ${id}`,
+    state,
+    thread_id: null,
+    place: null,
+    opened_at: "2026-01-02T03:04:05Z",
+  };
 }
 
 test("a new run goes on top", () => {

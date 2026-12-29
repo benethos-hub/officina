@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import replace
 
 from agent_xt_common.messaging.events import Event
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.data.storage.runs import NumberTakenError
 from agent_xt_server.domain.runs.closing import close_copies
+from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import agent_after, is_at_end, set_state_of_run
 from agent_xt_server.domain.runs.stopping import stop_below
@@ -54,19 +55,7 @@ class Events:
             if event.turn != agent.turn or not agent.turn_open:
                 raise TurnOverError(str(event.id))
             effect = await store_event(data, run, agent, event)
-        if effect.task_added:
-            self._tasks.wake()
-        await self._live.tell(run.id, run_changed=effect.run_changed)
-
-
-@dataclass(frozen=True)
-class Effect:
-    """What an event changed beside its agent."""
-
-    # The run has another state.
-    run_changed: bool
-    # A task is stored, for another turn or to close a copy.
-    task_added: bool
+        await pass_on(effect, run.id, self._tasks, self._live)
 
 
 async def store_event(
@@ -90,5 +79,5 @@ async def store_event(
             await stop_below(data, after)
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)
-    run_changed = await set_state_of_run(data, run, after)
-    return Effect(run_changed, task_added)
+    effect = await set_state_of_run(data, run, after)
+    return replace(effect, task_added=task_added)

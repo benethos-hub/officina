@@ -17,7 +17,9 @@ from agent_xt_server.domain.projects.projects import (
 from agent_xt_server.web.answers import project_sent
 from agent_xt_server.web.origin import refuse_other_sites
 
-_UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown project"}}
+UNKNOWN_PROJECT: dict[int | str, dict[str, Any]] = {
+    404: {"description": "Unknown project"}
+}
 
 
 def add_project_routes(app: FastAPI, projects: Projects) -> None:
@@ -39,7 +41,7 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         except NameTakenError:
             raise HTTPException(409, "Another project has this name.") from None
 
-    @app.get("/api/projects/{project_id}", responses=_UNKNOWN)
+    @app.get("/api/projects/{project_id}", responses=UNKNOWN_PROJECT)
     async def read_project(project_id: UUID) -> Project:
         try:
             return project_sent(await projects.one(project_id))
@@ -49,7 +51,7 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     @app.patch(
         "/api/projects/{project_id}",
         dependencies=[Depends(refuse_other_sites)],
-        responses=_UNKNOWN,
+        responses=UNKNOWN_PROJECT,
     )
     async def change_project(project_id: UUID, change: ProjectChange) -> Project:
         """Change a project. A field that is left out stays as it is."""

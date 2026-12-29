@@ -1,0 +1,66 @@
+"""Read and write the threads of the projects."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_common.states import ThreadState
+from agent_xt_server.data.storage.tables import threads
+from agent_xt_server.shared.records import NewThread, Thread
+
+
+class ThreadTable:
+    """The threads, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, thread: NewThread) -> None:
+        await self._connection.execute(
+            insert(threads).values(**asdict(thread), state=ThreadState.OPEN, held=False)
+        )
+
+    async def of_project(self, project_id: UUID) -> list[Thread]:
+        """Return the threads of a project, the newest first."""
+        rows = await self._connection.execute(
+            select(threads)
+            .where(threads.c.project_id == project_id)
+            .order_by(threads.c.opened_at.desc(), threads.c.id)
+        )
+        return [_thread(row) for row in rows]
+
+    async def one(self, thread_id: UUID) -> Thread | None:
+        return await self._one(thread_id, lock=False)
+
+    async def lock(self, thread_id: UUID) -> Thread | None:
+        """Return a thread and hold back other writers of its line until the end."""
+        return await self._one(thread_id, lock=True)
+
+    async def close(self, thread_id: UUID) -> None:
+        await self._change(thread_id, state=ThreadState.CLOSED)
+
+    async def hold(self, thread_id: UUID, *, held: bool) -> None:
+        await self._change(thread_id, held=held)
+
+    async def _change(self, thread_id: UUID, **fields: object) -> None:
+        await self._connection.execute(
+            update(threads).where(threads.c.id == thread_id).values(fields)
+        )
+
+    async def _one(self, thread_id: UUID, *, lock: bool) -> Thread | None:
+        query = select(threads).where(threads.c.id == thread_id)
+        rows = await self._connection.execute(
+            query.with_for_update() if lock else query
+        )
+        row = rows.one_or_none()
+        return None if row is None else _thread(row)
+
+
+def _thread(row: Row[*tuple[Any, ...]]) -> Thread:
+    fields: dict[str, Any] = {**row._mapping, "state": ThreadState(row.state)}
+    return Thread(**fields)

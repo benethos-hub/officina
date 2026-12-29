@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -10,7 +12,7 @@ from agent_xt_common.api import Answer, NewRun, Run, Verdict
 from agent_xt_common.messaging.tree import Answer as AnswerToAgent
 from agent_xt_server.domain.copies import NoCopyAboveError
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
-from agent_xt_server.domain.runs.runs import Runs, UnknownTypeError
+from agent_xt_server.domain.runs.runs import NotWaitingError, Runs, UnknownTypeError
 from agent_xt_server.domain.tree.messages import (
     MessageRefusedError,
     Messages,
@@ -28,14 +30,8 @@ def add_action_routes(
 
     @app.post("/api/runs", status_code=201, dependencies=[Depends(refuse_other_sites)])
     async def start_run(new: NewRun) -> Run:
-        try:
+        with refuse_unknown_type():
             run_id = await runs.start(new.task, new.type)
-        except UnknownTypeError:
-            raise HTTPException(422, "There is no such agent type.") from None
-        except NoCopyAboveError:
-            raise HTTPException(
-                422, "An agent of this type works in the working copy of its parent."
-            ) from None
         return run_sent(await reader.run(run_id))
 
     @app.post(
@@ -51,7 +47,38 @@ def add_action_routes(
             raise HTTPException(404, "There is no run with this id.") from None
         return run_sent(await reader.run(run_id))
 
+    @app.post(
+        "/api/runs/{run_id}/take-out",
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown run"},
+            409: {"description": "The run does not wait"},
+        },
+    )
+    async def take_run_out(run_id: UUID) -> Run:
+        """Take a run that waits out of the line of its thread."""
+        try:
+            await runs.take_out(run_id)
+        except UnknownRunError:
+            raise HTTPException(404, "There is no run with this id.") from None
+        except NotWaitingError:
+            raise HTTPException(409, "The run does not wait any more.") from None
+        return run_sent(await reader.run(run_id))
+
     _add_routes_to_agents(app, messages, verdicts)
+
+
+@contextmanager
+def refuse_unknown_type() -> Iterator[None]:
+    """Refuse a run whose first agent cannot have the type that was named."""
+    try:
+        yield
+    except UnknownTypeError:
+        raise HTTPException(422, "There is no such agent type.") from None
+    except NoCopyAboveError:
+        raise HTTPException(
+            422, "An agent of this type works in the working copy of its parent."
+        ) from None
 
 
 def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) -> None:

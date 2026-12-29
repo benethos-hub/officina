@@ -36,8 +36,16 @@ class ProjectTable:
         return [_project(row) for row in rows]
 
     async def one(self, project_id: UUID) -> Project | None:
+        return await self._one(project_id, lock=False)
+
+    async def lock(self, project_id: UUID) -> Project | None:
+        """Return a project and hold back other writers of it until the end."""
+        return await self._one(project_id, lock=True)
+
+    async def _one(self, project_id: UUID, *, lock: bool) -> Project | None:
+        query = select(projects).where(projects.c.id == project_id)
         rows = await self._connection.execute(
-            select(projects).where(projects.c.id == project_id)
+            query.with_for_update() if lock else query
         )
         row = rows.one_or_none()
         return None if row is None else _project(row)

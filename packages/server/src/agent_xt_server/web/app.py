@@ -10,6 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent_xt_common.api import Agent, Event, Run
 from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs.runs import Runs
@@ -19,6 +20,7 @@ from agent_xt_server.web.actions import add_action_routes
 from agent_xt_server.web.answers import agent_sent, event_sent, run_sent
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.projects import add_project_routes
+from agent_xt_server.web.threads import add_thread_routes
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
@@ -28,6 +30,7 @@ Limit = Annotated[int, Query(ge=1, le=1000)]
 def create_app(
     reader: Reader,
     projects: Projects,
+    threads: Threads,
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
@@ -75,6 +78,7 @@ def create_app(
         return [event_sent(one) for one in stored]
 
     add_project_routes(app, projects)
+    add_thread_routes(app, reader, threads)
     add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app
@@ -86,6 +90,7 @@ def describe() -> dict[str, Any]:
     return create_app(
         reader,
         cast(Projects, None),
+        cast(Threads, None),
         cast(Runs, None),
         cast(Messages, None),
         cast(Verdicts, None),

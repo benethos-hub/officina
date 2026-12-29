@@ -6,7 +6,7 @@ from dataclasses import asdict
 from typing import Literal
 
 from agent_xt_common import api
-from agent_xt_server.domain.projects import projects
+from agent_xt_server.domain.projects import projects, threads
 from agent_xt_server.domain.runs import reading
 
 
@@ -15,7 +15,11 @@ def project_sent(project: projects.Project) -> api.Project:
 
 
 def run_sent(run: reading.Run) -> api.Run:
-    return api.Run(id=run.id, task=run.task, state=run.state, opened_at=run.opened_at)
+    return api.Run(**asdict(run))
+
+
+def thread_sent(thread: threads.Thread) -> api.Thread:
+    return api.Thread(**asdict(thread))
 
 
 def agent_sent(agent: reading.Agent) -> api.Agent:

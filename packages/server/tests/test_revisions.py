@@ -43,6 +43,7 @@ def test_an_empty_database_gets_the_tables(
         "runs",
         "steps",
         "tasks",
+        "threads",
     }
     with engine.connect() as connection:
         difference = compare_metadata(MigrationContext.configure(connection), metadata)

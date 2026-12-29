@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
@@ -13,8 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.states import RunState
-from agent_xt_server.data.storage.tables import events, runs
-from agent_xt_server.shared.records import Run, StoredEvent
+from agent_xt_server.data.storage.tables import events, runs, threads
+from agent_xt_server.shared.records import NewRun, Run, StoredEvent
 
 
 class NumberTakenError(Exception):
@@ -27,13 +28,21 @@ class RunTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def add(self, run_id: UUID, task: str, state: RunState) -> None:
-        await self._connection.execute(
-            insert(runs).values(id=run_id, task=task, state=state)
-        )
+    async def add(self, run: NewRun) -> None:
+        await self._connection.execute(insert(runs).values(asdict(run)))
 
     async def lock(self, run_id: UUID) -> Run | None:
-        """Return a run and hold back other writers of it until the end."""
+        """Return a run and hold back other writers of it until the end.
+
+        Its thread is held too, and always before the run. Two that need both
+        never wait for each other then.
+        """
+        thread_id = select(runs.c.thread_id).where(runs.c.id == run_id)
+        await self._connection.execute(
+            select(threads.c.id)
+            .where(threads.c.id == thread_id.scalar_subquery())
+            .with_for_update()
+        )
         return await self._one(run_id, lock=True)
 
     async def set_state(self, run_id: UUID, state: RunState) -> None:
@@ -45,6 +54,13 @@ class RunTable:
         """Return every run, the newest first."""
         rows = await self._connection.execute(
             select(runs).order_by(runs.c.opened_at.desc(), runs.c.id)
+        )
+        return [_run(row) for row in rows]
+
+    async def of_thread(self, thread_id: UUID) -> list[Run]:
+        """Return the runs of a thread in the order of its line."""
+        rows = await self._connection.execute(
+            select(runs).where(runs.c.thread_id == thread_id).order_by(runs.c.place)
         )
         return [_run(row) for row in rows]
 
@@ -120,9 +136,8 @@ class EventTable:
 
 
 def _run(row: Row[*tuple[Any, ...]]) -> Run:
-    return Run(
-        id=row.id, task=row.task, state=RunState(row.state), opened_at=row.opened_at
-    )
+    fields: dict[str, Any] = {**row._mapping, "state": RunState(row.state)}
+    return Run(**fields)
 
 
 def _stored_event(row: Row[*tuple[Any, ...]]) -> StoredEvent:

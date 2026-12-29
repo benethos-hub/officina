@@ -1,4 +1,4 @@
-"""The projects: enter one, read them and change them.
+"""The projects and their threads: enter, read, change, and enter runs.
 
-This folder imports no other folder of the domain.
+This folder imports neither ``tree`` nor ``turns``.
 """

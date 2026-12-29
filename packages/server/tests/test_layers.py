@@ -31,7 +31,7 @@ CALLS = {
 # The modules beside the folders import none of them.
 FOLDERS: dict[str, dict[str, set[str]]] = {
     "domain": {
-        "projects": set(),
+        "projects": {"runs"},
         "runs": set(),
         "tree": {"runs"},
         "turns": {"runs", "tree"},

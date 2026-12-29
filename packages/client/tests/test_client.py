@@ -22,12 +22,13 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
-from agent_xt_common.states import AgentState, RunState
+from agent_xt_common.states import AgentState, RunState, ThreadState
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
@@ -80,7 +81,13 @@ class Server:
         runs = Runs(database, live, self._tasks, catalog)
         self._app = httpx.ASGITransport(
             app=create_app(
-                reader, Projects(database), runs, self._messages, self._verdicts, live
+                reader,
+                Projects(database),
+                Threads(database, live, self._tasks, catalog),
+                runs,
+                self._messages,
+                self._verdicts,
+                live,
             )
         )
 
@@ -177,10 +184,22 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (project.description, project.instructions) == ("Lots.", "Write English.")
     assert await client.project(project.id) == project
 
+    thread = await client.open_thread(project.id, "Count cars")
+    assert await client.threads(project.id) == [thread]
+    begun = await client.enter_run(thread.id, "Count.")
+    waits = await client.enter_run(thread.id, "Count again.", type="reader")
+    assert [begun.state, waits.state] == [RunState.OPENED, RunState.WAITING]
+    assert await client.runs_of_thread(thread.id) == [begun, waits]
+    assert (await client.take_run_out(waits.id)).state == RunState.STOPPED
+    assert (await client.stop_run(begun.id)).state == RunState.STOPPED
+    assert (await client.thread(thread.id)).held
+    assert not (await client.let_line_go_on(thread.id)).held
+    assert (await client.close_thread(thread.id)).state == ThreadState.CLOSED
+
     run = await client.start_run("a task")
     assert (run.task, run.state) == ("a task", RunState.OPENED)
     assert await client.run(run.id) == run
-    assert await client.runs() == [run]
+    assert run in await client.runs()
 
     agent_id = await server.ask_a_person(run.id)
     (agent,) = await client.agents(run.id)
@@ -209,6 +228,9 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
 
     ids = {
         str(project.id): "{project_id}",
+        str(thread.id): "{thread_id}",
+        str(begun.id): "{run_id}",
+        str(waits.id): "{run_id}",
         str(run.id): "{run_id}",
         str(agent_id): "{agent_id}",
     }

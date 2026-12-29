@@ -88,6 +88,9 @@ class Thread(BaseModel):
     # It is part of the name of its branch.
     short: str
     state: ThreadState
+    # A run failed or was stopped. Those behind it wait until a person lets the
+    # line go on.
+    held: bool
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
     opened_at: datetime
@@ -115,6 +118,9 @@ class Run(BaseModel):
     id: UUID
     task: str
     state: RunState
+    # The thread that it belongs to and its place there, counted from 1.
+    thread_id: UUID | None
+    place: int | None
     opened_at: datetime
 
 

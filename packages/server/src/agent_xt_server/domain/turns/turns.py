@@ -24,6 +24,7 @@ from agent_xt_common.states import AgentState
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import (
     MAX_LOST_TURNS,
@@ -33,7 +34,7 @@ from agent_xt_server.domain.runs.states import (
 )
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import shortened
-from agent_xt_server.domain.turns.events import Effect, store_event
+from agent_xt_server.domain.turns.events import store_event
 from agent_xt_server.shared.records import Agent, Run, StoredCall
 
 # The most steps in one answer. Each adds a little to the size of its message.
@@ -104,12 +105,9 @@ class Turns:
                     turn_request=request.id,
                 )
                 await data.agents.change(agent)
-                run_changed = await set_state_of_run(data, run, agent)
-                effect = Effect(run_changed, task_added=False)
+                effect = await set_state_of_run(data, run, agent)
                 answer = await self._briefing(data, agent)
-        if effect.task_added:
-            self._tasks.wake()
-        await self._live.tell(run.id, run_changed=effect.run_changed)
+        await pass_on(effect, run.id, self._tasks, self._live)
         return answer
 
     async def give_back(self, request: GiveTurnBack) -> TurnOver:

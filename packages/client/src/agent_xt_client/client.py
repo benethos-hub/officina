@@ -15,15 +15,18 @@ from agent_xt_common.api import (
     Event,
     NewProject,
     NewRun,
+    NewThread,
     Project,
     ProjectChange,
     Run,
     StoredEvent,
+    Thread,
     Verdict,
     WaitingCommand,
 )
 
 _PROJECTS = TypeAdapter(list[Project])
+_THREADS = TypeAdapter(list[Thread])
 _RUNS = TypeAdapter(list[Run])
 _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
@@ -94,8 +97,62 @@ class Client:
             await self._ask("PATCH", path, _sent(change))
         )
 
+    async def open_thread(
+        self, project_id: UUID, title: str, short: str | None = None
+    ) -> Thread:
+        """Open a thread in a project.
+
+        ``short`` is a plain word that no other thread of the project has. The
+        server makes one from the title when it is missing.
+        """
+        body = _body(NewThread, title=title, short=short)
+        answer = await self._ask("POST", f"/api/projects/{project_id}/threads", body)
+        return Thread.model_validate_json(answer)
+
+    async def threads(self, project_id: UUID) -> list[Thread]:
+        """Return the threads of a project, the newest first."""
+        return _THREADS.validate_json(
+            await self._ask("GET", f"/api/projects/{project_id}/threads")
+        )
+
+    async def thread(self, thread_id: UUID) -> Thread:
+        answer = await self._ask("GET", f"/api/threads/{thread_id}")
+        return Thread.model_validate_json(answer)
+
+    async def close_thread(self, thread_id: UUID) -> Thread:
+        """Close a thread. The runs that wait in it still have their turn."""
+        answer = await self._ask("POST", f"/api/threads/{thread_id}/close")
+        return Thread.model_validate_json(answer)
+
+    async def let_line_go_on(self, thread_id: UUID) -> Thread:
+        """Let the runs go on behind one that failed or was stopped."""
+        answer = await self._ask("POST", f"/api/threads/{thread_id}/go-on")
+        return Thread.model_validate_json(answer)
+
+    async def runs_of_thread(self, thread_id: UUID) -> list[Run]:
+        """Return the runs of a thread in the order of its line."""
+        return _RUNS.validate_json(
+            await self._ask("GET", f"/api/threads/{thread_id}/runs")
+        )
+
+    async def enter_run(
+        self, thread_id: UUID, task: str, type: str | None = None
+    ) -> Run:
+        """Enter a run at the end of the line of a thread.
+
+        It waits when another one works or the line is held.
+        """
+        body = _body(NewRun, task=task, type=type)
+        answer = await self._ask("POST", f"/api/threads/{thread_id}/runs", body)
+        return Run.model_validate_json(answer)
+
+    async def take_run_out(self, run_id: UUID) -> Run:
+        """Take a run that waits out of the line of its thread."""
+        answer = await self._ask("POST", f"/api/runs/{run_id}/take-out")
+        return Run.model_validate_json(answer)
+
     async def start_run(self, task: str, type: str | None = None) -> Run:
-        """Start a run. ``type`` is the type of its first agent.
+        """Start a run without a thread. ``type`` is the type of its first agent.
 
         Without a type the server takes its own choice.
         """

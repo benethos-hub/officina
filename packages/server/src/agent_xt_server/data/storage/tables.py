@@ -43,18 +43,49 @@ projects = Table(
     UniqueConstraint("name", name="projects_name"),
 )
 
-runs = Table(
-    "runs",
+threads = Table(
+    "threads",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("task", Text, nullable=False),
+    Column(
+        "project_id",
+        Uuid,
+        ForeignKey("projects.id", name="threads_project"),
+        nullable=False,
+    ),
+    Column("title", Text, nullable=False),
+    # It is part of the name of its branch.
+    Column("short", Text, nullable=False),
     Column("state", Text, nullable=False),
+    # A run failed or was stopped, and those behind it wait for a person.
+    Column("held", Boolean, nullable=False),
+    # Its branch with a lasting name, once a run has left work there.
+    Column("branch", Text),
     Column(
         "opened_at",
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
     ),
+    UniqueConstraint("project_id", "short", name="threads_short_of_project"),
+)
+
+runs = Table(
+    "runs",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("task", Text, nullable=False),
+    Column("state", Text, nullable=False),
+    # A run that belongs to no thread has neither.
+    Column("thread_id", Uuid, ForeignKey("threads.id", name="runs_thread")),
+    Column("place", BigInteger),
+    Column(
+        "opened_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    ),
+    UniqueConstraint("thread_id", "place", name="runs_place_in_thread"),
 )
 
 agents = Table(
