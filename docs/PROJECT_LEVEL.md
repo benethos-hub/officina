@@ -54,6 +54,7 @@ thread, the record and the queue of tasks.
    agent that works. This is the fourth slice.
 2. The console of the coordinator: an agent with tools for threads,
    and the notice that wakes it when a thread has ended.
+   [FIFTH_SLICE.md](FIFTH_SLICE.md) proposes its design.
 3. The place for files, and folders and links as context.
 4. The memory and the skills of a project.
 

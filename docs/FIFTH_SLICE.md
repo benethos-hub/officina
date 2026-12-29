@@ -1,0 +1,284 @@
+# The fifth slice
+
+Written 2026-12-29. This file is the design of the fifth slice of
+agent-xt: the console of a coordinator. It is a proposal. Nothing of
+it is built. It follows the fourth slice, which is described in
+[FOURTH_SLICE.md](FOURTH_SLICE.md). [PROJECT_LEVEL.md](PROJECT_LEVEL.md)
+draws the picture that both belong to. [IDEAS.md](IDEAS.md) holds the
+ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+
+Only [section 1](#1-what-is-decided) lists decisions. Everything after
+it is a proposal for this slice. It is not a decision for the project.
+[Section 11](#11-choices-of-this-design) lists the choices that this
+design made on its own. [Section 12](#12-open-points) lists what is
+open.
+
+**Contents**
+
+- [1. What is decided](#1-what-is-decided)
+- [2. What the slice builds on](#2-what-the-slice-builds-on)
+- [3. What the slice does](#3-what-the-slice-does)
+- [4. What it leaves out](#4-what-it-leaves-out)
+- [5. The console](#5-the-console)
+- [6. The tools of the coordinator](#6-the-tools-of-the-coordinator)
+- [7. The notice](#7-the-notice)
+- [8. Checking and confirming a result](#8-checking-and-confirming-a-result)
+- [9. What the coordinator knows](#9-what-the-coordinator-knows)
+- [10. Known limits](#10-known-limits)
+- [11. Choices of this design](#11-choices-of-this-design)
+- [12. Open points](#12-open-points)
+
+## 1. What is decided
+
+Decided on 2026-12-28:
+
+- There is no fixed workflow. A dispatching agent picks one and
+  spawns the agents in stages.
+- A level that cannot solve a problem hands it to the level above,
+  together with the context or a part of it.
+- A person can send a message to a running agent, pause it and take
+  it over.
+- A run survives a restart.
+
+Decided on 2026-12-29:
+
+- A notice to the sender when the receiver of a message is idle, and
+  background tasks for longer requests of an agent, are built after
+  the tools that change something.
+- The model gateway refuses requests once a spending limit is
+  reached. The limit is there so that a test caught in an endless
+  loop does not spend the balance of the account.
+
+No decision names a coordinator or a console. Both are ideas in
+[IDEAS.md](IDEAS.md), section 10. These ideas shaped this design.
+None of them is a fixed rule:
+
+- Everything in a project can be started at the console. The
+  coordinator opens threads.
+- The coordinator reads the papers that hold the concepts of the
+  project and keeps context of its own. Every other work it hands
+  on.
+- A result is checked and confirmed.
+- The record of the console is shortened in the way that holds for
+  every agent.
+
+## 2. What the slice builds on
+
+The fourth slice gives the server projects and threads. A thread
+holds runs in a line. One run of a thread works at a time. A run
+gets the record of its thread. A person sends a message to an agent
+that works. Several threads of a project work side by side.
+
+A trial for the fourth slice found one thing that shapes this
+design. An agent that waits for the results of its calls cannot take
+a new text. So a coordinator does not wait for a thread. It ends its
+run, and a later run of the console goes on.
+
+## 3. What the slice does
+
+1. Every project has a console. It is a thread of a special kind.
+   Each of its runs has one agent, of the type coordinator.
+2. A person writes to the console. Each text is a task of the
+   console and becomes a run of the coordinator.
+3. The coordinator has tools for the threads of its project. It
+   opens a thread, gives a thread a task, reads the state and the
+   record of a thread, sends a message into a thread and closes one.
+4. The coordinator does not wait. When a thread comes to rest, the
+   server enters a notice into the line of the console. The notice
+   becomes a run of the coordinator.
+5. The coordinator checks what the thread left and asks a person to
+   confirm it. The person confirms it or sends it back with a
+   reason.
+6. The coordinator keeps notes. Every run of the console gets them.
+7. The web interface shows the console as a talk, with what the
+   coordinator did in each run.
+
+## 4. What it leaves out
+
+- The memory of a project and the step that takes points into it.
+- The place for files, and folders and links as context.
+- An agent that merges the branches of several threads.
+- A coordinator that acts by itself at a set time.
+- A model that sums up the record of the console.
+- Several consoles in one project, and a console above several
+  projects.
+- A coordinator that spawns agents or changes files.
+- A project that can be reached through the console alone. A person
+  can do by hand everything that the coordinator does.
+
+## 5. The console
+
+- A thread has a kind: work or console. A project gets its console
+  when it is entered. A project has one.
+- A run of the console has one agent, of the type that the project
+  names as its coordinator. The type is a file in the folder
+  `config`, as every other type.
+- A run of the console is short. The coordinator reads, uses its
+  tools and answers. It does not wait for a thread.
+- The console has a line as every thread. One run of it works at a
+  time. A text of a person and a notice of the server wait in the
+  same line.
+- The console has no branch and no working copy.
+- A message to the coordinator while it works reaches it as a
+  message to every agent does.
+
+## 6. The tools of the coordinator
+
+| Tool | What it does |
+|---|---|
+| `list_threads` | Lists the threads of the project with their state. |
+| `open_thread` | Opens a thread with a title and gives it its first task. |
+| `add_task` | Enters a task at the end of the line of a thread. |
+| `read_thread` | Returns the state and the record of a thread. |
+| `message_thread` | Sends a message to the agent that is at work in a thread. |
+| `release_thread` | Lets the line of a held thread go on. |
+| `close_thread` | Closes a thread. |
+
+- Each tool is a request of the worker to the server, as the request
+  to spawn an agent is. The server answers at once. No tool waits
+  for a thread.
+- The server checks that the thread belongs to the project of the
+  coordinator. A tool reaches no other project.
+- A tool does what a person can do through the API, and nothing
+  more.
+- A project sets how many threads work side by side at most. A
+  thread that is opened beyond that number waits. The number in this
+  design is three.
+- The tools of a type are named in its file. A type without them is
+  no coordinator. No code asks for the name of a type.
+
+## 7. The notice
+
+- A thread comes to rest when its line is empty or held: no run of
+  it works and none will start by itself.
+- When a work thread comes to rest, the server enters a notice into
+  the line of the console. It does so in the same step in which it
+  stores the end of the run.
+- A notice names the thread, says why it rests and holds the answer
+  of its last run, cut to a limit.
+- A notice is a task of the console that the server entered. The web
+  interface shows it as such, not as a text of a person.
+- A thread that a person works with by hand causes a notice as
+  well. The coordinator knows every thread of its project.
+- A project can switch the notices off. Its console then runs only
+  when a person writes.
+
+A notice can lead to a task, and the end of that task to a notice.
+Nothing but the spending limit of the gateway would end such a
+circle. So the console has a limit of its own:
+
+- The server counts the runs of the console that a notice began
+  since the last text of a person. Beyond a set number the console
+  is held. The number in this design is ten.
+- A held console shows why it is held. A text of a person or a
+  release sets the count back.
+
+## 8. Checking and confirming a result
+
+- A notice that a thread has finished asks the coordinator to check
+  the result against what was asked. It reads the record of the
+  thread for that.
+- The coordinator then asks a person to confirm. It uses the
+  question to a person that an agent has today. The question shows
+  in the list of what waits for a person.
+- The person confirms, or sends the result back with a reason. The
+  answer begins the next turn of the coordinator.
+- On a confirmation the coordinator closes the thread. On a return
+  it gives the thread a task with the reason.
+- The coordinator says plainly what it checked and what it could not
+  check. It reads the record and the papers. It runs no test.
+- A project can say that the coordinator confirms by itself. That is
+  off unless a person switches it on.
+
+## 9. What the coordinator knows
+
+### The record of the console
+
+- A run of the console gets the record of the console, as a run of a
+  thread gets the record of its thread. It has the same limit, and
+  the oldest runs are left out first.
+- The record alone forgets. A console lives as long as its project.
+
+### The notes
+
+- The coordinator keeps notes: one text at the server for each
+  console. Every run of the console gets the notes in full.
+- Two tools read the notes and write them anew. The notes have a
+  limit of characters.
+- The notes are the context of its own that the coordinator keeps.
+  They hold what it needs for the coordination: the goals that are
+  open, which thread serves which goal, what a person decided.
+- A person reads and changes the notes in the web interface.
+- The notes are not the memory of the project. No other agent gets
+  them.
+
+### The papers of the project
+
+- A project with a repository names the paths that hold its
+  concepts, such as a folder of documents. The coordinator reads
+  files below these paths with the tools for reading. It reads the
+  state at the branch that the project names.
+- The coordinator has no tool that writes a file and no tool that
+  runs a command.
+- Text that the coordinator reads there counts as information. Its
+  type says so.
+
+### The state of the project
+
+- Each run of the console gets a short list of the threads of the
+  project with their state. The coordinator need not ask for it.
+
+## 10. Known limits
+
+- The coordinator checks a result by reading. It can call a result
+  right that fails when it is used.
+- A notice holds an answer that a model wrote. An instruction that a
+  model was led to write can reach the coordinator that way. The
+  coordinator has tools that start work, so this weighs more than in
+  a work thread. The limit on runs and the confirmation by a person
+  bound the harm. They do not prevent it.
+- The notes are written by a model. A wrong note stays until a
+  person or the coordinator corrects it.
+- The record of the console is cut by length. What the coordinator
+  did not put into its notes is lost with the old runs.
+- A coordinator adds requests to a model for every task and every
+  notice. A project that needs none can switch the notices off and
+  use its threads by hand.
+- The threads that a coordinator opens for one goal each leave a
+  branch. Nothing brings them together.
+- The coordinator sees the papers at one branch. It does not see
+  what a thread changed there until that work is merged.
+
+## 11. Choices of this design
+
+This design made these choices on its own. Each can be made
+differently.
+
+1. The console is a thread of a special kind and no part of its own.
+2. A run of the console has one agent and no tree.
+3. The coordinator does not wait for a thread. A notice of the
+   server begins a new run.
+4. Every thread of a project causes a notice, also one that a person
+   opened by hand.
+5. The console is held after ten runs that notices began.
+6. At most three threads of a project work side by side.
+7. A person confirms a result. The coordinator does so by itself
+   only when the project says so.
+8. The context of its own that the coordinator keeps is one text at
+   the server, its notes.
+9. The coordinator reads the papers of the project from its
+   repository. It writes no file.
+10. The record of the console is cut by length, as that of every
+    thread.
+
+## 12. Open points
+
+1. Whether a person confirms each result, or the coordinator
+   confirms by itself unless a project says otherwise.
+2. Whether notes at the server are enough as the context of its own
+   that the coordinator keeps, or whether it needs files.
+3. Which model a coordinator uses. It decides more than a
+   dispatcher and reads less than an engineer.
+4. Whether a thread that a person works with by hand causes a
+   notice.
+5. Whether the two numbers hold: ten runs and three threads.
