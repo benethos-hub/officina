@@ -560,6 +560,21 @@ documentation calls each of them a filter, not a security boundary.
   goes on at its branch, and when the branch is gone its next run
   fails and holds the line. A person then closes the thread and
   opens a new one.
+- **Idea, 2026-12-29.** A person can merge as well as an agent. So
+  the system does not conclude from its own acts that work is
+  merged. It looks: whether the target branch holds the commit of
+  a task, and at a remote whether the request to merge is marked
+  as merged. The second is needed when a merge squashes the
+  commits into one. **Open:** when it looks, and what a thread
+  does with the answer.
+- **Idea, 2026-12-29.** A release is a workflow of its own. What it
+  holds: what goes into the release, whether it is ready, the
+  version and the list of changes, the tag, the build, the
+  publishing and a check afterwards. **Open:** who does which part
+  and where. The roles in question are the product owner, the
+  architect and the engineer, or the engineer after agreeing with
+  both. Open too is which step a person has to confirm, and what
+  the pipeline of a remote does of it by itself.
 - **Direction, 2026-12-29.** An agent can talk to a Git remote. Not
   every agent does. Which types do is open. The type that changes
   code is the first that comes to mind. It then has to be more
