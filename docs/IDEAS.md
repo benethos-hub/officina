@@ -552,6 +552,21 @@ documentation calls each of them a filter, not a security boundary.
   when there is a conflict, runs the tests and leaves a branch.
   The result is confirmed as any other. Not built. The slices
   built so far leave out the agent that merges.
+  **What a run showed, 2026-12-30.** A project had a repository
+  that the system made, without a remote. A first thread built a
+  program and was closed as confirmed. Its work stayed on its
+  branch, and the branch that every thread starts at stayed empty.
+  A second thread was to change the program, found nothing and
+  gave up. Four gaps showed:
+  1. Nothing moves the start of a project forward when a result is
+     confirmed, also when that goes without a conflict.
+  2. The coordinator cannot name a start for a thread, such as the
+     branch of another thread.
+  3. The coordinator is not told what kind of repository the
+     project has. It advised commands for a remote that does not
+     exist.
+  4. The repository lies in a folder of the worker. A person
+     reaches the work there alone, and no page says where.
 - **Idea, 2026-12-29.** At a remote such as GitLab or GitHub the
   work does not end with a branch. A protected branch takes no
   push, so the work goes up as a branch with a request to merge
