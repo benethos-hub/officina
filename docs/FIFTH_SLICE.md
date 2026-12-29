@@ -74,6 +74,9 @@ Settled for this design on 2026-12-29, each for now:
   overview.
 - The two numbers of this design hold for now: ten runs and three
   threads.
+- What waits for a person in a thread of the project shows on the
+  page of the console. A person acts on it there and can go to
+  the thread for more context.
 
 ## 2. What the slice builds on
 
@@ -137,6 +140,22 @@ run, and a later run of the console goes on.
 - The console has no branch and no working copy.
 - A message to the coordinator while it works reaches it as a
   message to every agent does.
+
+### One place to work from
+
+- The page of the console is the place from which a person works
+  with a project. Beside the talk with the coordinator it shows
+  the threads of the project with their state.
+- A question of an agent and a command that waits for a verdict
+  show there, from every thread of the project. A person answers
+  and decides on that page.
+- Each of them leads to its thread and its run, for the case that
+  a person needs more context.
+- The list of what waits for a person over all projects stays.
+  The page of the console shows the part of it that belongs to
+  the project.
+- A question of a work thread goes to a person, as today. The
+  coordinator does not answer it in this design.
 
 ## 6. The tools of the coordinator
 
@@ -303,3 +322,8 @@ differently.
    a person.
 2. Whether the two numbers stay: ten runs and three threads. They
    hold for now.
+3. Whether a question of a work thread goes to the coordinator
+   first and to a person only when the coordinator cannot answer
+   it. A decision of the project says that a level hands a
+   problem to the level above. Whether the coordinator is that
+   level for a thread it opened is not settled.
