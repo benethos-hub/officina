@@ -964,9 +964,12 @@ is enough.
   - The service takes a largest output for an answer. Thinking
     counts into it. An answer that reaches it inside a call of a
     tool makes the agent fail. So it is a net and no steering.
-  - Proposed and not built: an entry of the table of models names
-    the levels that its model takes and the level for a type that
-    names none. An entry can name a largest output. Not decided.
+  - **Decided 2026-12-29.** An entry of the table of models can
+    name the levels of effort that its model takes and the level
+    for a type that names none. An entry can name a largest output
+    for one answer. Neither has a value unless an entry names one.
+    The largest of the other models gets the level high, and it
+    is not used for now.
 
 ## 13. Monitoring and costs
 
