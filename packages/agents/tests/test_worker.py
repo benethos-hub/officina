@@ -145,7 +145,10 @@ async def test_a_worker_that_is_told_to_stop_gives_its_task_back(
 
 
 async def test_a_run_goes_on_when_the_server_restarts(
-    whole_server: Any, run_worker: RunWorker, folder: Path
+    whole_server: Any,
+    worker: WorkerConnection,
+    run_worker: RunWorker,
+    folder: Path,
 ) -> None:
     api = whole_server.api
     thinking, answer_now = asyncio.Event(), asyncio.Event()
@@ -162,8 +165,8 @@ async def test_a_run_goes_on_when_the_server_restarts(
             await thinking.wait()
         await whole_server.stop()
         answer_now.set()
-        # Longer than a task may stay silent. The worker holds it all the same.
-        await asyncio.sleep(1.5)
+        # Longer than a task may stay silent. Another worker does not get it.
+        assert await worker.next_task(1.5) is None
         await whole_server.start()
         await _wait_for(api, run_id, "agent_finished", 1)
     events = await _events(api, run_id)
