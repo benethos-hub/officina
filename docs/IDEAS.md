@@ -350,6 +350,32 @@ attacks.
   were loaded before, so that a new container does not load them
   all again. The design of the third slice gives a container one
   folder from outside. Such a store would be a second one.
+- **Idea.** The documentation of three coding agents that run in a
+  cloud says how packages reach the place where the agent works. It
+  was read on 2026-12-29. The sources are in section 17.
+  - Two of them start every task from one image that holds the tools
+    of many languages. Neither describes an image for each kind of
+    project. A project adds what it needs with a script.
+  - All three run steps that install the packages before the agent
+    starts. One says that an agent which installs them itself by
+    trial and error is slow and unreliable.
+  - Two keep the files that this script left and start later tasks
+    from them. One keeps them for up to 12 hours, the other for about
+    two days. Both run the script again when it changes.
+  - One gives the script the network and blocks it for the agent
+    unless it is switched on. It can then be limited to a list of
+    domains and to requests that only read. It has a list of its own
+    for the sources of packages. The page that says this is marked as
+    the description of an older version.
+  - The other gives a new environment a list of package sources and
+    some other domains. Its levels are none, a list and everything.
+  - Both send all traffic to the outside through a proxy.
+  - One names the risks of a network for the agent: instructions
+    hidden in text from outside, code or secrets that leave, harmful
+    or weak packages, and content under a licence that restricts.
+  - None of the pages describes a store of packages that is given to
+    a running environment. The kept files after the script serve
+    that purpose.
 - **Open.** How a worker without a container is secured beyond that.
 - **Open.** Who gets which token and for how long. MCP servers, Git and
   the gateway all need one.
@@ -703,6 +729,18 @@ Read on 2026-12-28.
 - LiteLLM, agent gateway, from a search summary:
   <https://docs.litellm.ai/docs/a2a>
 - NATS at the CNCF: <https://www.cncf.io/projects/nats/>
+- Read on 2026-12-29. Cloud environments of Claude Code, with the
+  levels of network access, scripts and kept files:
+  <https://code.claude.com/docs/en/cloud-environments>
+- Read on 2026-12-29. Cloud environments of Codex, with the image,
+  scripts and kept containers:
+  <https://learn.chatgpt.com/docs/environments/cloud-environment>
+- Read on 2026-12-29. Access to the internet for an agent of Codex,
+  marked there as the description of an older version:
+  <https://learn.chatgpt.com/docs/cloud/internet-access>
+- Read on 2026-12-29. Steps before the coding agent of GitHub Copilot
+  starts:
+  <https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-environment>
 
 ## 18. Open questions
 
