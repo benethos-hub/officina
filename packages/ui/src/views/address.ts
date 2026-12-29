@@ -2,41 +2,70 @@
 // interface, so the server needs to know none of them.
 
 export type Page =
-  | { name: "waiting" | "projects" | "runs" | "unknown" }
-  // A console is known by the id of its project.
-  | { name: "project" | "console" | "thread" | "run"; id: string };
+  | { name: "overview" | "waiting" | "runs" | "unknown" }
+  // The pages of a project are known by the id of the project.
+  | { name: "console" | "threads" | "settings" | "thread" | "run"; id: string };
 
+type Single = Extract<Page, { id: string }>["name"];
+
+// A project was a list of its own once. Its address still leads somewhere.
 const LISTS = new Map<string, Page>([
+  ["overview", { name: "overview" }],
+  ["projects", { name: "overview" }],
   ["waiting", { name: "waiting" }],
-  ["projects", { name: "projects" }],
   ["runs", { name: "runs" }],
 ]);
-const SINGLE = new Map([
-  ["projects", "project"],
+// A project opens with its console. The console had an address of its own once.
+const SINGLE = new Map<string, Single>([
+  ["projects", "console"],
   ["consoles", "console"],
   ["threads", "thread"],
   ["runs", "run"],
-] as const);
+]);
+const OF_PROJECT = new Map<string, Single>([
+  ["threads", "threads"],
+  ["settings", "settings"],
+]);
 
 /** Return the page that an address names. The empty one names the first page. */
 export function pageOf(hash: string): Page {
-  const [, folder = "", id] = /^#?\/?([a-z]*)(?:\/([\w-]+))?$/.exec(hash) ?? [];
-  if (folder === "" && id === undefined) return { name: hash.length > 2 ? "unknown" : "projects" };
+  const [, folder = "", id, part] =
+    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+))?$/.exec(hash) ?? [];
+  if (folder === "" && id === undefined) {
+    return { name: hash.length > 2 ? "unknown" : "overview" };
+  }
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
-  const name = SINGLE.get(folder as "projects" | "consoles" | "threads" | "runs");
+  const name =
+    part === undefined
+      ? SINGLE.get(folder)
+      : folder === "projects"
+        ? OF_PROJECT.get(part)
+        : undefined;
   return name === undefined ? { name: "unknown" } : { name, id };
 }
 
+/** Say whether two addresses name the same page. A page can have an older one. */
+export function isSamePage(one: string, other: string): boolean {
+  const [first, second] = [pageOf(one), pageOf(other)];
+  if (first.name === "unknown" || first.name !== second.name) return false;
+  return !("id" in first) || !("id" in second) || first.id === second.id;
+}
+
+export const OVERVIEW = "#/overview";
 export const WAITING = "#/waiting";
-export const PROJECTS = "#/projects";
 export const RUNS = "#/runs";
 
+/** The first page of a project, which is its console. */
 export function projectAddress(id: string): string {
   return `#/projects/${id}`;
 }
 
-export function consoleAddress(projectId: string): string {
-  return `#/consoles/${projectId}`;
+export function threadsAddress(projectId: string): string {
+  return `#/projects/${projectId}/threads`;
+}
+
+export function settingsAddress(projectId: string): string {
+  return `#/projects/${projectId}/settings`;
 }
 
 export function threadAddress(id: string): string {

@@ -8,12 +8,13 @@ import { useProjects } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
 import {
-  PROJECTS,
+  OVERVIEW,
   RUNS,
   WAITING,
-  consoleAddress,
+  isSamePage,
   projectAddress,
   runAddress,
+  threadsAddress,
 } from "./address";
 import { Chip } from "../blocks/Chip";
 import { RunChip } from "./RunChip";
@@ -36,7 +37,7 @@ export function SideBar({ address }: { address: string }) {
         key={to}
         href={to}
         className={look}
-        aria-current={to === address ? "page" : undefined}
+        aria-current={isSamePage(to, address) ? "page" : undefined}
       >
         {content}
       </a>
@@ -59,10 +60,10 @@ export function SideBar({ address }: { address: string }) {
             {waiting.length > 0 && <span className="count">{waiting.length}</span>}
           </>,
         )}
-        {link(PROJECTS, "Projects")}
+        {link(OVERVIEW, "Projects")}
         {projects.map((one) => {
-          const [page, ofConsole] = [projectAddress(one.id), consoleAddress(one.id)];
-          const isOpen = address === page || address === ofConsole;
+          const [page, ofConsole] = [threadsAddress(one.id), projectAddress(one.id)];
+          const isOpen = isSamePage(address, page) || isSamePage(address, ofConsole);
           return [
             link(page, one.name, "sub"),
             isOpen && link(ofConsole, "Console", "deep"),

@@ -533,9 +533,9 @@ test("a person writes a new note, and a refusal keeps the text", async () => {
 });
 
 test("the console is reached from the project, the bar and its thread", async () => {
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   const way = page().getByRole("link", { name: "Open the console" });
-  expect(way.getAttribute("href")).toBe("#/consoles/parking");
+  expect(way.getAttribute("href")).toBe("#/projects/parking");
   // The console is no thread to work in.
   expect(page().getByText(/There is no thread yet/)).toBeTruthy();
   cleanup();

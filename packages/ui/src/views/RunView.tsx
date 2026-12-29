@@ -4,7 +4,7 @@ import type { Agent, Event, Run } from "../api/types";
 import { pairChecks, pairResults, useTimeline } from "../live/events";
 import type { Timeline } from "../live/events";
 import { useRun } from "../live/runs";
-import { PROJECTS, RUNS, projectAddress, threadAddress } from "./address";
+import { OVERVIEW, RUNS, projectAddress, threadAddress } from "./address";
 import { AgentCard } from "./AgentCard";
 import { AgentTree, nameAgents } from "./AgentTree";
 import { atWork, hasEnded } from "./atWork";
@@ -201,7 +201,7 @@ function stepsTo(run: Run) {
     return [{ label: "Runs without a project", address: RUNS }, { label: "Run" }];
   }
   return [
-    { label: "Projects", address: PROJECTS },
+    { label: "Projects", address: OVERVIEW },
     { label: run.project ?? "", address: projectAddress(run.project_id) },
     { label: run.thread ?? "", address: threadAddress(run.thread_id) },
     { label: nameOf(run) },

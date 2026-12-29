@@ -4,7 +4,7 @@ import type { RunOfThread, Thread } from "../api/types";
 import { useProject } from "../live/projects";
 import { closeThread, useRunsOfThread, useThread } from "../live/threads";
 import { useWaiting } from "../live/waiting";
-import { PROJECTS, projectAddress } from "./address";
+import { OVERVIEW, threadsAddress } from "./address";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
@@ -32,8 +32,8 @@ function Known({ thread }: { thread: Thread }) {
   const asking = new Set(useWaiting()?.map((one) => one.run_id));
   const [task, setTask] = useState("");
   const steps = [
-    { label: "Projects", address: PROJECTS },
-    { label: project?.name ?? "Project", address: projectAddress(thread.project_id) },
+    { label: "Projects", address: OVERVIEW },
+    { label: project?.name ?? "Project", address: threadsAddress(thread.project_id) },
     { label: thread.title },
   ];
   return (

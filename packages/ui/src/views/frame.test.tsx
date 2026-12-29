@@ -12,7 +12,7 @@ import {
   tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
-import { pageOf } from "./address";
+import { isSamePage, pageOf } from "./address";
 
 let server: FakeServer;
 
@@ -45,15 +45,26 @@ function page() {
 test("each address leads to one page", () => {
   expect(pageOf("#/runs/a-1")).toEqual({ name: "run", id: "a-1" });
   expect(pageOf("#/threads/a")).toEqual({ name: "thread", id: "a" });
-  expect(pageOf("#/projects/a")).toEqual({ name: "project", id: "a" });
-  expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
-  expect(pageOf("#/projects")).toEqual({ name: "projects" });
+  expect(pageOf("#/projects/a")).toEqual({ name: "console", id: "a" });
+  expect(pageOf("#/projects/a/threads")).toEqual({ name: "threads", id: "a" });
+  expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
+  expect(pageOf("#/overview")).toEqual({ name: "overview" });
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
-  for (const wrong of ["#/other", "#/runs/a/b", "#/waiting/a", "#/runs/<a>", "#/threads"]) {
-    expect(pageOf(wrong)).toEqual({ name: "unknown" });
+  const wrong = ["#/other", "#/runs/a/b", "#/waiting/a", "#/runs/<a>", "#/threads"];
+  for (const address of [...wrong, "#/projects/a/other", "#/threads/a/settings"]) {
+    expect(pageOf(address)).toEqual({ name: "unknown" });
   }
-  expect(pageOf("")).toEqual({ name: "projects" });
-  expect(pageOf("#/")).toEqual({ name: "projects" });
+  expect(pageOf("")).toEqual({ name: "overview" });
+  expect(pageOf("#/")).toEqual({ name: "overview" });
+});
+
+test("an address of before the rework still leads to its page", () => {
+  expect(pageOf("#/projects")).toEqual({ name: "overview" });
+  expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
+  expect(isSamePage("#/consoles/a", "#/projects/a")).toBe(true);
+  expect(isSamePage("#/projects/a", "#/projects/b")).toBe(false);
+  expect(isSamePage("#/projects/a", "#/projects/a/threads")).toBe(false);
+  expect(isSamePage("#/other", "#/other")).toBe(false);
 });
 
 test("the bar shows the projects, what works and the count of what waits", async () => {
@@ -69,8 +80,8 @@ test("the bar shows the projects, what works and the count of what waits", async
     .map((link) => [link.textContent, link.getAttribute("href")]);
   expect(links).toEqual([
     ["Waiting for you1", "#/waiting"],
-    ["Projects", "#/projects"],
-    ["parking", "#/projects/parking"],
+    ["Projects", "#/overview"],
+    ["parking", "#/projects/parking/threads"],
     ["Runs without a project", "#/runs"],
     ["runningCount cars, parking", "#/runs/a"],
     ["askstask b", "#/runs/b"],
@@ -142,7 +153,7 @@ test("a run of a thread names the way to it", async () => {
   const ways = within(path)
     .getAllByRole("link")
     .map((link) => link.getAttribute("href"));
-  expect(ways).toEqual(["#/projects", "#/projects/p", "#/threads/t"]);
+  expect(ways).toEqual(["#/overview", "#/projects/p", "#/threads/t"]);
 });
 
 test("the choice of the colours is kept in the browser", async () => {

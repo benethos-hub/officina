@@ -5,7 +5,7 @@ import type { Project, Thread } from "../api/types";
 import { useProject, useRunsOfProject, useThreads } from "../live/projects";
 import { enterTask, useRunsOfThread } from "../live/threads";
 import { useWaitingIn } from "../live/waiting";
-import { PROJECTS, projectAddress, threadAddress } from "./address";
+import { OVERVIEW, threadAddress, threadsAddress } from "./address";
 import { Chip } from "../blocks/Chip";
 import { ConsoleTurn } from "./ConsoleTurn";
 import { Held } from "./Held";
@@ -54,8 +54,8 @@ function Known({ project, console, threads }: KnownProps) {
   const asking = new Set(waiting?.map((one) => one.run_id));
   const talk = useStayAtEnd();
   const steps = [
-    { label: "Projects", address: PROJECTS },
-    { label: project.name, address: projectAddress(project.id) },
+    { label: "Projects", address: OVERVIEW },
+    { label: project.name, address: threadsAddress(project.id) },
     { label: "Console" },
   ];
   return (
@@ -204,7 +204,7 @@ function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
       </ul>
       {closed > 0 && (
         <p className="hint">
-          <a href={projectAddress(project.id)}>{closed} closed</a>
+          <a href={threadsAddress(project.id)}>{closed} closed</a>
         </p>
       )}
     </section>

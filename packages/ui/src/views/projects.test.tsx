@@ -141,7 +141,7 @@ test("each thread shows how it stands, with its branch and its last run", async 
     aRunOf("failed", 1, { state: "failed" }),
   ]);
   server.gives.set("/api/waiting", [aQuestion("asks-1", { thread_id: "asks" })]);
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   const rows = page()
     .getAllByRole("listitem")
     .map((row) => [
@@ -172,7 +172,7 @@ test("each thread shows how it stands, with its branch and its last run", async 
 
 test("a thread is opened and its page opens", async () => {
   giveProject();
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   await press("New thread");
   fill("Title of the thread", "Count cars");
   const path = "/api/projects/parking/threads";
@@ -186,7 +186,7 @@ test("a thread is opened and its page opens", async () => {
 
 test("the instructions of a project are changed", async () => {
   giveProject({ instructions: "Write English." });
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   expect(page().getByText("Write English.")).toBeTruthy();
   await press("Edit");
   fill("Instructions", "Write German.");
@@ -205,7 +205,7 @@ test("the instructions of a project are changed", async () => {
 
 test("a draft of the instructions can be dropped", async () => {
   giveProject();
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   await press("Edit");
   fill("Instructions", "Write German.");
   await press("Cancel");
@@ -215,7 +215,7 @@ test("a draft of the instructions can be dropped", async () => {
 
 test("the settings of a project are shown and changed", async () => {
   giveProject({ repository: "Parking", papers: ["docs"], threads_at_work: 1 });
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   const card = page().getByRole("region", { name: "Settings" });
   expect(card.textContent).toContain(
     "answered by the coordinator, a person when it is unsure",
@@ -252,7 +252,7 @@ test("the settings of a project are shown and changed", async () => {
 
 test("settings that the server refuses stay in the form", async () => {
   giveProject({ notices: false });
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   expect(page().getByText("the coordinator hears of nothing")).toBeTruthy();
   await press("Change");
   // Without a repository there is nothing to read and no branch.
@@ -269,7 +269,7 @@ test("settings that the server refuses stay in the form", async () => {
 
 test("the page says on which repository the project works", async () => {
   giveProject({ repository: "Parking", lasting_branches: true });
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   expect(page().getByText("Parking")).toBeTruthy();
   expect(page().getByText("what is checked out")).toBeTruthy();
   expect(page().getByText("each thread has one with a lasting name")).toBeTruthy();
@@ -279,7 +279,7 @@ const REMOTE = "https://git.example.org/one/parking.git";
 
 test("the remote of a project is entered and taken away", async () => {
   giveProject({ repository: "Parking" });
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   expect(page().queryByText("Credential")).toBeNull();
   await press("Change");
   fill("Address of the remote", REMOTE);
@@ -302,7 +302,7 @@ test("the remote of a project is entered and taken away", async () => {
 
 test("the credential for the remote is set and never shown", async () => {
   giveProject({ repository: "Parking", remote: REMOTE });
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   const path = "/api/projects/parking/credential";
   expect(page().getByText("none")).toBeTruthy();
   await press("Enter a credential");
@@ -338,7 +338,7 @@ test("a server that knows no remote yet breaks no page", async () => {
   delete project.has_credential;
   giveProject();
   server.gives.set("/api/projects/parking", project);
-  await open("#/projects/parking");
+  await open("#/projects/parking/threads");
   expect(page().getByText("what is checked out")).toBeTruthy();
   expect(page().queryByText("Remote")).toBeNull();
   await press("Change");
@@ -364,6 +364,6 @@ test("the page of a run says what the remote had", async () => {
 });
 
 test("a project that the server does not know is said", async () => {
-  await open("#/projects/other");
+  await open("#/projects/other/threads");
   expect(page().getByRole("alert").textContent).toContain("no project with this id");
 });

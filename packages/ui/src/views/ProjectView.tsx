@@ -11,7 +11,7 @@ import {
   useThreads,
 } from "../live/projects";
 import { useWaiting } from "../live/waiting";
-import { PROJECTS, consoleAddress, threadAddress } from "./address";
+import { OVERVIEW, projectAddress, threadAddress } from "./address";
 import { Credential } from "./Credential";
 import { Path } from "./Path";
 import { Settings } from "./Settings";
@@ -25,7 +25,7 @@ export function ProjectView({ id }: { id: string }) {
   const { data: project, unknown } = useProject(id);
   const [opening, setOpening] = useState(false);
   const steps = [
-    { label: "Projects", address: PROJECTS },
+    { label: "Projects", address: OVERVIEW },
     { label: project?.name ?? "Project" },
   ];
   return (
@@ -41,7 +41,7 @@ export function ProjectView({ id }: { id: string }) {
                 <p className="lead">{project.description}</p>
               )}
             </div>
-            <a className="button" href={consoleAddress(id)}>
+            <a className="button" href={projectAddress(id)}>
               Open the console
             </a>
             <button
