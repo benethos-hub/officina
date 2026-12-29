@@ -8,12 +8,13 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Row, and_, func, insert, select, update
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.events import Event, event_from_bytes
-from agent_xt_common.states import RunState
+from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.tables import agents, events, runs, threads
 from agent_xt_server.shared.records import EarlierRun, NewRun, Run, StoredEvent
 
@@ -78,12 +79,24 @@ class RunTable:
 
     async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:
         """Return the runs before a place that began, in the order of the line."""
+        below = agents.alias()
+        ended = (AgentState.FAILED, AgentState.STOPPED)
+        unfinished = (
+            select(
+                func.array_agg(aggregate_order_by(below.c.branch, below.c.created_at))
+            )
+            .where(below.c.run_id == runs.c.id, below.c.state.in_(ended))
+            # The others went into the copy of another agent.
+            .where(below.c.branch.is_not(None), below.c.copy_origin.is_(None))
+            .scalar_subquery()
+        )
         rows = await self._connection.execute(
             select(
                 runs.c.place,
                 runs.c.task,
                 runs.c.state,
                 events.c.data["result"]["text"].astext.label("answer"),
+                unfinished.label("unfinished"),
             )
             .join(agents, agents.c.run_id == runs.c.id)
             .outerjoin(
@@ -100,7 +113,13 @@ class RunTable:
             .order_by(runs.c.place)
         )
         return [
-            EarlierRun(row.place, row.task, RunState(row.state), row.answer)
+            EarlierRun(
+                row.place,
+                row.task,
+                RunState(row.state),
+                row.answer,
+                tuple(row.unfinished or ()),
+            )
             for row in rows
         ]
 

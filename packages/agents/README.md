@@ -74,7 +74,9 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   `.closing`. The log of the worker says so.
 - An agent can fail or be stopped while no worker has it. The server then hands
   out a task to close its copy. A worker stores the work as a branch in the same
-  way and removes the copy. A copy is closed after the copies made from it.
+  way and removes the copy. A copy is closed after the copies made from it. Such
+  work does not move the branch of a thread, and no later run starts at it. The
+  record that the next run gets names its branch.
 - A worker tries three times to close a copy. After that the work stays in its
   folder. An event of the agent names the folder, and
   the log of the worker gives its whole path.

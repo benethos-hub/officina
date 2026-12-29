@@ -76,7 +76,7 @@ class Run(NewRun):
     # Where it started in the repository of its project.
     start_branch: str | None
     start_commit: str | None
-    # The first branch with work that it left there.
+    # The first branch with work that an agent of it finished there.
     branch: str | None
     commit: str | None
     opened_at: datetime
@@ -91,6 +91,8 @@ class EarlierRun:
     state: RunState
     # The result of its first agent. One that failed or was stopped has none.
     answer: str | None
+    # The branches of agents that did not finish. No later run starts at them.
+    unfinished: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

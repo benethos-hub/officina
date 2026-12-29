@@ -9,6 +9,7 @@ from agent_xt_common.messaging.events import (
     CopyKept,
 )
 from agent_xt_common.messaging.turns import CopyClosed, Noted
+from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.ending import add_event
@@ -47,7 +48,10 @@ class Closing:
                 # The last turn of the agent did not bring it.
                 await add_event(data, agent, BranchStored, request.branch)
                 await data.agents.change(replace(agent, branch=request.branch.branch))
-                run_changed = await keep_branch(data, run, request.branch)
+                # The next run can have begun by now. It does not go on from
+                # what an agent left that did not finish.
+                if agent.state == AgentState.FINISHED:
+                    run_changed = await keep_branch(data, run, request.branch)
             if request.kept is not None:
                 await add_event(data, agent, CopyKept, request.kept)
             await data.tasks.end_one(task.id)

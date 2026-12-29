@@ -12,6 +12,7 @@ from agent_xt_server.shared.records import EarlierRun, Run
 
 _MAX_TASK = 1_000
 _MAX_ANSWER = 1_500
+_MAX_BRANCHES = 10
 
 
 async def record_for(data: Transaction, run: Run) -> str | None:
@@ -53,4 +54,9 @@ def _part(run: EarlierRun) -> str:
     text = f"Run {run.place}, {run.state}.\nIts task: {shortened(run.task, _MAX_TASK)}"
     if run.answer is not None:
         text += f"\nIts answer: {shortened(run.answer, _MAX_ANSWER)}"
+    if run.unfinished:
+        named = ", ".join(run.unfinished[:_MAX_BRANCHES])
+        more = len(run.unfinished) - _MAX_BRANCHES
+        text += f"\nWork of agents that did not finish lies in: {named}"
+        text += f" and {more} more" if more > 0 else ""
     return text

@@ -125,7 +125,7 @@ class Run(BaseModel):
     # The branch and the commit at which it started in the repository of its project.
     start_branch: str | None
     start_commit: str | None
-    # The first branch with work that it left there.
+    # The first branch with work that an agent of it finished there.
     branch: str | None
     commit: str | None
     opened_at: datetime

@@ -82,7 +82,7 @@ runs = Table(
     # Where it started in the repository of its project.
     Column("start_branch", Text),
     Column("start_commit", Text),
-    # The first branch with work that it left there.
+    # The first branch with work that an agent of it finished there.
     Column("branch", Text),
     Column("commit", Text),
     Column(

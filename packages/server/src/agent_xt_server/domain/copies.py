@@ -6,6 +6,7 @@ from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.turns import Source, WorkingCopy
+from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
 
@@ -13,17 +14,18 @@ from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
 async def source_for(data: Transaction, task: StoredTask) -> Source | None:
     """Return what the worker of a task gets of the repository of the run.
 
-    An agent that has reported its branch has moved the branch of the thread, or
-    said why not. The task to close its copy comes after that and must not move
-    it again, since the next run can have begun.
+    The task to close a copy moves the branch of the thread only for an agent that
+    finished and has not reported its branch. Work of one that failed or was
+    stopped stays in a branch of its own.
     """
     source = await source_of(data, task.run_id)
     if source is None or task.kind != "close_copy":
         return source
     agents = await data.agents.of_run(task.run_id)
-    if any(one.id == task.agent_id and one.branch is not None for one in agents):
-        return source.model_copy(update={"thread_branch": None})
-    return source
+    agent = next(one for one in agents if one.id == task.agent_id)
+    if agent.state == AgentState.FINISHED and agent.branch is None:
+        return source
+    return source.model_copy(update={"thread_branch": None})
 
 
 async def source_of(data: Transaction, run_id: UUID) -> Source | None:

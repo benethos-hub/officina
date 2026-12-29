@@ -207,8 +207,17 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
         assert await source_of(data, third) == _source("two")
 
 
+@pytest.fixture
+async def lasting(projects: Projects, threads: Threads) -> UUID:
+    """A thread whose branch has a lasting name."""
+    project = await projects.enter("parking", "Parking", lasting_branches=True)
+    return (await threads.open(project.id, "Count", None)).id
+
+
+@pytest.mark.parametrize("reported", [True, False])
 async def test_a_task_to_close_a_copy_moves_the_branch_only_for_new_work(
-    projects: Projects,
+    reported: bool,
+    lasting: UUID,
     threads: Threads,
     work: Work,
     left: Callable[..., Awaitable[None]],
@@ -216,29 +225,67 @@ async def test_a_task_to_close_a_copy_moves_the_branch_only_for_new_work(
     to_close: list[CloseCopy],
     closing: Closing,
 ) -> None:
-    project = await projects.enter("parking", "Parking", lasting_branches=True)
-    thread = (await threads.open(project.id, "Count", None)).id
-    lasting = "agent-xt/parking/count"
-    in_use = ThreadBranchData(branch=lasting, outcome="in_use")
-    first, second = [await threads.enter(thread, one, "engineer") for one in "ab"]
-    family = await work(first)
-    await left(family, "one", ONE, thread=in_use)
+    name = "agent-xt/parking/count"
+    family = await work(await threads.enter(lasting, "a", "engineer"))
+    if reported:
+        in_use = ThreadBranchData(branch=name, outcome="in_use")
+        await left(family, "one", ONE, thread=in_use)
     await family.finish(family.root)
-    family = await work(second)
-    await family.fail(family.root)
     await tasks.publish()
-    reported, new = to_close
-    assert reported.source is not None
-    assert reported.source.thread_branch is None
-    # The agent that failed has not brought its work yet.
-    assert new.source is not None
-    assert new.source.thread_branch == lasting
-    moved = BranchStoredData(
-        branch="two",
-        commit=TWO,
-        origin=None,
-        thread=ThreadBranchData(branch=lasting, outcome="moved"),
+    (task,) = to_close
+    assert task.source is not None
+    assert task.source.thread_branch == (None if reported else name)
+    if not reported:
+        moved = ThreadBranchData(branch=name, outcome="moved")
+        data = BranchStoredData(branch="one", commit=ONE, origin=None, thread=moved)
+        await closing.closed(
+            CopyClosed(task=task.id, owner=family.root, branch=data, kept=None)
+        )
+        assert (await threads.one(lasting)).branch == name
+
+
+@pytest.mark.parametrize("end", ["fail", "stop"])
+async def test_no_run_starts_at_the_work_of_an_agent_that_did_not_finish(
+    end: str,
+    lasting: UUID,
+    threads: Threads,
+    runs: Runs,
+    work: Work,
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    closing: Closing,
+    database: Database,
+    stored_runs: StoredRuns,
+) -> None:
+    first, second, third = [
+        await threads.enter(lasting, one, "engineer") for one in "abc"
+    ]
+    family = await work(first)
+    if end == "stop":
+        await runs.stop(first)
+    else:
+        await family.fail(family.root)
+    await tasks.publish()
+    (task,) = to_close
+    assert task.source is not None
+    assert task.source.thread_branch is None
+    # The next run begins before the copy is closed.
+    await threads.go_on(lasting)
+    next_one = await work(second)
+    data = BranchStoredData(branch="leftover", commit=TWO, origin=None, thread=None)
+    await closing.closed(
+        CopyClosed(task=task.id, owner=family.root, branch=data, kept=None)
     )
-    closed = CopyClosed(task=new.id, owner=family.root, branch=moved, kept=None)
-    await closing.closed(closed)
-    assert (await threads.one(thread)).branch == lasting
+    await next_one.finish(next_one.root)
+    assert (await stored_runs.run(first)).branch is None
+    assert (await threads.one(lasting)).branch is None
+    async with database.transaction() as opened:
+        source = await source_of(opened, third)
+    assert source is not None
+    assert source.branch is None
+    # Its branch is not forgotten.
+    (agent,) = await stored_runs.agents(first)
+    assert agent.branch == "leftover"
+    last = await work(third)
+    briefing = await last.begin(last.root)
+    assert "did not finish lies in: leftover\n" in briefing.record

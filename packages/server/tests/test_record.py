@@ -116,3 +116,11 @@ def test_the_oldest_runs_are_left_out_of_a_long_record() -> None:
     # Six of these fit, and a seventh does not.
     assert "left out" not in write_record("t", _earlier(6, 450))
     assert "The oldest run is left out." in write_record("t", _earlier(7, 450))
+
+
+def test_the_branches_of_unfinished_work_are_named_up_to_a_number() -> None:
+    names = tuple(f"branch-{number}" for number in range(12))
+    record = write_record("t", [EarlierRun(1, "a", RunState.FAILED, None, names)])
+    assert record.endswith(
+        "did not finish lies in: " + ", ".join(names[:10]) + " and 2 more"
+    )
