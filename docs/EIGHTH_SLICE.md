@@ -58,6 +58,8 @@ Settled for this design on 2026-12-29, for now:
 
 - An agent names the branch that it pushes. It takes the name from
   its task.
+- The server holds the credential for a remote. It hands it out
+  when an agent needs it.
 
 ## 2. Where the system stands
 
@@ -110,12 +112,21 @@ Settled for this design on 2026-12-29, for now:
 ## 5. The remote of a project
 
 - A project with a repository can name a remote. It gives an address
-  that begins with `https://` and the name of a credential.
-- The name is not the secret. The secret lies at the worker, in a
-  file below a folder that its settings name, one file for each
-  name. The server stores the name alone.
-- A worker without that credential cannot work for the project. It
-  says so, as it does for a repository that it does not have.
+  that begins with `https://` and a credential for it.
+- The server holds the credential. A person enters it through the
+  web interface. The server stores it encrypted, with a key from
+  its settings. No response of the API returns it. The API says
+  only whether one is set.
+- A worker asks the server for the credential when it needs it,
+  with a request over NATS that is answered at once. The server
+  gives it to a worker that holds a task of that project, and to
+  no other. For an agent it gives it only when the type of the
+  agent has the remote.
+- The credential travels in a request and its answer. It is in no
+  event and no task, so nothing keeps it on the way.
+- A worker keeps the credential in memory, for the fetch before a
+  run and for the gate. It writes it to no file. It does not
+  hand it into a container.
 - The folder at the worker stays the place that copies are made from
   and that the branches of agents come back to. The remote comes on
   top of it.
@@ -222,7 +233,8 @@ parts.
 ## 9. What the server and the web interface show
 
 - The form for a project takes the address of the remote and the
-  name of the credential. Both can be changed later.
+  credential. Both can be changed later. The credential can be
+  set anew and removed. It is never shown.
 - A run shows the state of the remote that it started at.
 - Every push shows in the timeline of its agent, with the branch and
   the commit. A push that the gate refused shows too, with the
@@ -245,6 +257,12 @@ parts.
 - A person enters an address that points into the network of the
   worker. The worker then fetches from there. The server has no
   sign-in today, so whoever reaches its API can do that.
+- The credential crosses the connection between server and
+  worker. That connection has no encryption in the set-up for
+  development. A worker on another machine needs one before this
+  is used there.
+- The server has no sign-in today. Whoever reaches its API can
+  set a credential anew, and cannot read one.
 - The credential can do more than the gate lets through. A token
   that is limited to one repository keeps that small.
 
@@ -256,8 +274,8 @@ parts.
 - The system does not learn that a branch was merged or removed at
   the remote. A thread whose branch is gone fails at its next run,
   as today.
-- Every worker that works for a project needs the credential under
-  the same name.
+- A credential belongs to one project. Two projects with the same
+  remote each hold their own.
 - The gate reads the names of the branches of a push. It does not
   look into the commits.
 - A pattern for a command stays a pattern. The gate holds what must
@@ -269,7 +287,8 @@ parts.
 This design made these choices on its own. Each can be made
 differently.
 
-1. No credential enters a container. A gate adds it.
+1. No credential enters a container. A gate adds it. The worker
+   gets it from the server and keeps it in memory alone.
 2. The gate, not a pattern for commands, decides which branches a
    push may change.
 3. The worker fetches before a run. An agent that only reads gets no
@@ -307,3 +326,8 @@ differently.
    that they can read with Git at all.
 8. Whether choice 11 holds once a Git server stands beside the
    server and is a part of the system.
+9. How the server keeps the key that encrypts the credentials, and
+   whether a store for secrets outside of PostgreSQL takes that
+   place later.
+10. Whether a credential belongs to a project or stands for
+    itself, so that several projects name the same one.

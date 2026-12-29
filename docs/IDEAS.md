@@ -630,6 +630,10 @@ documentation calls each of them a filter, not a security boundary.
   third slice does not allow. With the other two it stays at the
   worker. **Open:** which way, how narrow the credential is, and
   what the check of commands says to a push.
+- **Direction, 2026-12-29.** The server holds the credentials for
+  Git and hands them out when an agent needs one. The design of
+  the eighth slice follows this: a worker asks the server, keeps
+  the credential in memory and hands it into no container.
 - **Idea, 2026-12-29.** A project says how its agents work with the
   repository: a branch for each run, a lasting branch for each
   thread, or commits straight onto the branch that threads start
