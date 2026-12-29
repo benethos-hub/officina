@@ -132,7 +132,7 @@ def test_a_link_is_no_file_of_the_project(
     assert files.save("secret.txt", b"new") == 2
     assert (outside / "secret.txt").read_bytes() == b"outside"
     # A link in place of the folder of a project is not taken either.
-    with pytest.raises(DiskError):
+    with pytest.raises(DiskError, match="A link lies"):
         Disk(tmp_path).of(f"linked_{other}", other).save("a.txt", b"a")
     assert _names(outside) == ["secret.txt"]
 

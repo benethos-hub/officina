@@ -377,7 +377,7 @@ at its end.
 
 ## The code
 
-The modules lie in seven folders.
+The modules lie in eight folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
@@ -387,7 +387,7 @@ The modules lie in seven folders.
 | `copies` | the working copies and the calls of Git | `shared` |
 | `files` | the files of a project on a disk | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other six, and `agent` |
+| `turns` | the work on a turn, from the task to the last event | the other seven, and `agent` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test

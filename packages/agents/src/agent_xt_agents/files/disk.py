@@ -58,7 +58,7 @@ class Disk:
         """Return the files of a project, whose folder is made when it is missing.
 
         One that ends with the id of the project is taken, also when the project had
-        another name then.
+        another name then. Raise ``DiskError``.
         """
         with _said():
             for one in sorted(self._folder.iterdir()):
@@ -66,6 +66,11 @@ class Disk:
                     return FilesOnDisk(one)
             path = self._folder / folder
             path.mkdir(exist_ok=True)
+            if not _is_folder(path):
+                # It would lead out of the folder of all files.
+                raise DiskError(
+                    "A link lies where the folder of the project should be."
+                )
         return FilesOnDisk(path)
 
 
