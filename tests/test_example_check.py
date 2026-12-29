@@ -46,14 +46,23 @@ def check() -> Check:
         ("git -c alias.x=!sh x", None),
         ("git commit -m 'Explain git push'", None),
         ("cat a.txt > b.txt", None),
+        # Each part of a joined command has to pass by itself.
+        ("python -m unittest 2>&1", "allow"),
+        ("python -m unittest 2>&1 | tail -20", "allow"),
+        ("python -m unittest; git status", "allow"),
+        ("git status --short; git log --oneline | head -5", "allow"),
+        ("git show HEAD --stat && cat README.md", "allow"),
         ("ls; rm a.txt", None),
+        ("ls | sh", None),
+        ("echo $(ls)", None),
+        ("ls || git diff --output=parking.py", None),
+        ('grep "a; cat b" README.md', None),
+        ("ls && curl example.org", "refuse"),
         ("python -m unittest", "allow"),
         ("python -m unittest -v test_parking", "allow"),
         ("python3 -m pytest -q tests", "allow"),
         ("pytest tests/test_parking.py", "allow"),
         # These are no plain run of the tests.
-        ("python -m unittest; git status", None),
-        ("python -m unittest 2>&1", None),
         ("python -m pytest -p other", None),
         ('python -m pytest "-p" other', None),
         ('pytest "--rootdir=/tmp"', None),
@@ -80,3 +89,5 @@ def test_the_rules_of_the_example(
 def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
     for part in ("git ", "\n", "; ", "-a ", "git log -a "):
         by_rules(check, "git log " + part * (8_000 // len(part)))
+    for part in ("ls;", "ls 2>&1|", "ls ' '&&", "git log -a a;", "ls  "):
+        by_rules(check, part * (8_000 // len(part)) + "ls")

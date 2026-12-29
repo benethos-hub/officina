@@ -106,10 +106,9 @@ def test_the_rules_decide_what_they_fit(command: str, decision: str | None) -> N
 @pytest.mark.parametrize(
     "rest",
     [
-        "| sh",
-        "; make",
-        "&& make",
-        "& make",
+        "& ls",
+        "&& ls & ls",
+        "|& ls",
         "> notes.txt",
         "< notes.txt",
         "$(make)",
@@ -117,16 +116,73 @@ def test_the_rules_decide_what_they_fit(command: str, decision: str | None) -> N
         "${x:=1}",
         "\nmake",
         "\rmake",
+        # An operator inside quotes or behind a backslash joins nothing.
         "'a|b'",
+        '"a; ls"',
+        "a\\; ls",
+        '"a\\"; ls"',
+        # A quote without an end.
+        "'a; ls",
+        # A part that no rule fits, and a part without words.
+        "| sh",
+        "; make",
+        "&& make",
+        "|| make",
+        ";",
+        ";; ls",
+        "| | ls",
+        "; 2>&1",
+        # Only this redirection counts, and only at the end of a part.
+        "2>&1 src",
+        "2>&1 2>&1",
+        "a2>&1",
+        "\\ 2>&1",
+        "; git diff\\ ; ls",
+        "2>&1 > notes.txt",
+        "2>errors.txt",
+        ">&2",
     ],
 )
-async def test_an_operator_of_the_shell_brings_an_allowed_command_to_the_judge(
+async def test_what_the_rules_cannot_judge_goes_to_the_judge(
     rest: str,
 ) -> None:
     judge = Judge({"reason": "Harmless.", "verdict": "allow"})
     verdict = await _verdict(judge, f"ls {rest}")
     assert (verdict.stage, verdict.decision) == ("judge", "allow")
     assert len(judge.asked) == 1
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "ls | ls",
+        "ls||ls&&ls;ls",
+        "ls 2>&1 | ls 2>&1; git status 2>&1",
+        "ls 2>&1",
+        "ls 'a b' \"it's\" c\\ d | ls",
+    ],
+)
+def test_a_joined_command_is_allowed_when_a_rule_fits_each_part(command: str) -> None:
+    verdict = by_rules(CHECK, command)
+    assert verdict is not None
+    assert verdict.decision == "allow"
+
+
+def test_the_verdict_names_each_rule_that_counted_once() -> None:
+    verdict = by_rules(CHECK, "ls; git status | ls")
+    assert verdict is not None
+    assert verdict.reason == (
+        "Rules allow each part of it: ls( .*)? and git (status|diff)( .*)?"
+    )
+
+
+def test_quotes_do_not_hide_an_option_from_a_rule() -> None:
+    rules = ("git log( (?!--output)\\S+)*", "cat( .+)?")
+    check = CHECK.model_copy(update={"allow": rules})
+    # Each half fits a rule. The shell runs one command that writes a file.
+    assert by_rules(check, 'git log "a') is None
+    assert by_rules(check, 'git log "a; cat " --output=x') is None
+    assert by_rules(check, 'git log "a"; cat " --output=x"') is not None
 
 
 async def test_a_command_that_a_rule_decides_reaches_no_judge() -> None:

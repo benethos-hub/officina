@@ -77,11 +77,17 @@ the model that judges.
 | `person` | `true` when a person is asked where the judge is unsure |
 
 A pattern is a regular expression of Python. It has to fit the whole command.
-A pattern of `refuse` goes before one of `allow`. A pattern of `allow` counts only
-for a command without an operator of the shell, such as a pipe, a redirection or
-a second command. Any other command goes to the judge. The judge sees the
-command, the task of the agent and its type. When it fails or gives no clear
-answer, it counts as unsure.
+A pattern of `refuse` goes before one of `allow`.
+
+A command can join others with `|`, `||`, `&&` or `;`. It is allowed when each part
+fits a pattern of `allow` by itself. The words `2>&1` at the end of a part do not
+count. A pattern of `allow` therefore has to be safe behind a pipe too, where the
+command reads what the part before it wrote.
+
+Any other command goes to the judge. So does one with another operator of the shell,
+such as a redirection to a file or a variable, and one with an operator inside
+quotes. The judge sees the command, the task of the agent and its type. When it
+fails or gives no clear answer, it counts as unsure.
 
 ## Workflows
 

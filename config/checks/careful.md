@@ -3,7 +3,7 @@ name: careful
 description: Lets reading and the tests of Python pass, and asks a person in doubt.
 allow:
   - 'pwd'
-  - '(ls|cat|head|wc|grep)( .+)?'
+  - '(ls|cat|head|tail|wc|grep)( .+)?'
   # The options of Git that write a file or start a program are not among these.
   # A word with a quote or a backslash is not either. The shell could turn it
   # into such an option.

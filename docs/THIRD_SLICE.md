@@ -230,11 +230,16 @@ The type of an agent says where its agent works. The field is
 
 ### The rules
 
-- A rule is a pattern for the whole command.
-- A rule of `allow` holds only for a command without an operator of
-  the shell, such as a pipe or a second command behind the first.
-  Any other command goes to the judge. An operator counts inside
-  quotes too.
+- A rule of `refuse` is a pattern for the whole command. These rules
+  come first.
+- A command is cut at `|`, `||`, `&&` and `;`. It is allowed when
+  every part fits a rule of `allow` on its own. The words `2>&1` at
+  the end of a part are left out before that.
+- A command with any other operator goes to the judge. These are `<`,
+  `>`, parentheses, `$`, a backtick, a single `&` and a line break.
+- An operator inside quotes or behind a backslash sends the command to
+  the judge too. A cut there would take one command for two, and each
+  half could fit a rule although the whole does harm.
 
 ### The judge
 
@@ -451,8 +456,8 @@ project.
    is no agent of the tree.
 9. A check is a description file of its own, and a type refers to it
    by name.
-10. A rule of `allow` does not hold for a command with an operator of
-    the shell.
+10. A rule of `allow` holds for each part of a joined command. Any
+    other operator of the shell sends the command to the judge.
 11. A judge that fails counts as unsure, and unsure without a person
     counts as refused.
 12. The verdict of a person goes to the server directly. No agent
@@ -524,8 +529,9 @@ The server stored this about the run:
 4. All five commands went to the judge, and the judge allowed each.
    Four of them joined several commands with an operator of the
    shell, so no allow rule counted for them. The fifth ran the tests,
-   which no allow rule of the example check named. The check
-   allows a plain run of the tests since 2026-12-29.
+   which no allow rule of the example check named. Since 2026-12-29
+   the check allows a plain run of the tests, and an allow rule
+   counts for each part of a joined command.
 5. No command was refused and none was unsure. The stage of the
    person and a refusal are proven with stand-ins only.
 6. A joined command ended with exit code 0 although a test in it had

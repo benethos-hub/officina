@@ -24,9 +24,23 @@ from agent_xt_common.descriptions.checks import Check
 
 Decision = Literal["allow", "refuse", "unsure"]
 
-# With one of these a command can do more than its first words say. They count
-# inside quotes too. Such a command goes to the judge.
-_OPERATORS = re.compile(r"[;&|<>()$`\r\n]")
+# The next piece of a command, read as the shell reads it. No piece is found at an
+# operator that does not only join commands, at an operator inside quotes or behind
+# a backslash, and at a quote without an end.
+_PIECE = re.compile(
+    r"""
+    (?P<joint> \|\|? | && | ; )
+    # What does not count at the end of a part: the space there, and that errors go
+    # where the output goes.
+    | (?P<ending> [ \t]+ (?: 2>&1 [ \t]* )? (?= [|;] | && | \Z ) )
+    | [ \t]+
+    | [^;&|<>()$`\r\n\\'" \t]+
+    | \\ [^;&|<>()$`\r\n]
+    | ' [^;&|<>()$`\r\n']* '
+    | " (?: [^;&|<>()$`\r\n\\"] | \\ [^;&|<>()$`\r\n] )* "
+    """,
+    re.VERBOSE,
+)
 # How long the judge may take, in seconds.
 _JUDGE_WITHIN = 60.0
 
@@ -130,16 +144,44 @@ class CommandCheck:
 def by_rules(check: Check, command: str) -> Verdict | None:
     """Return the verdict of the fixed rules, if one of them fits.
 
-    A rule fits the whole command, without the space around it.
+    A rule that refuses fits the whole command, without the space around it. A
+    command is allowed when a rule fits each of the parts that the shell joins.
     """
     bare = command.strip(" \t\r\n")
     for pattern in check.refuse:
         # Here a dot also fits the end of a line. A second line is no way out.
         if re.fullmatch(pattern, bare, re.DOTALL):
             return Verdict("rules", "refuse", f"A rule refuses it: {pattern}")
-    if _OPERATORS.search(bare):
-        return None
-    for pattern in check.allow:
-        if re.fullmatch(pattern, bare):
-            return Verdict("rules", "allow", f"A rule allows it: {pattern}")
-    return None
+    rules = []
+    for part in _parts(bare):
+        rule = next((rule for rule in check.allow if re.fullmatch(rule, part)), None)
+        if not part or rule is None:
+            return None
+        rules.append(rule)
+    if len(rules) > 1:
+        # Each rule is named once.
+        named = " and ".join(dict.fromkeys(rules))
+        return Verdict("rules", "allow", f"Rules allow each part of it: {named}")
+    return Verdict("rules", "allow", f"A rule allows it: {rules[0]}") if rules else None
+
+
+def _parts(command: str) -> list[str]:
+    """Return the commands that ``|``, ``||``, ``&&`` and ``;`` join.
+
+    There are none when the command holds anything else that a rule cannot judge
+    by its words. Among that is an operator inside quotes. To cut there would take
+    one command for two. In ``git log "a; cat " --output=x`` a rule could fit
+    ``git log "a`` and another one ``cat " --output=x``, but Git gets the option.
+    """
+    parts, at = [""], 0
+    while at < len(command):
+        piece = _PIECE.match(command, at)
+        if piece is None:
+            return []
+        if piece["joint"]:
+            parts.append("")
+        elif not piece["ending"]:
+            # The space at the beginning of a part does not count either.
+            parts[-1] += piece[0] if parts[-1] else piece[0].lstrip(" \t")
+        at = piece.end()
+    return parts

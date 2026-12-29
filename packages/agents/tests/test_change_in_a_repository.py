@@ -250,10 +250,10 @@ async def test_a_task_becomes_a_branch_that_solves_it(
 
     checked = await _events(api, run_id, "command_checked")
     assert [one["stage"] for one in checked] == [
-        *("rules", "judge", "judge", "judge"),
-        *("rules", "judge"),
+        *("rules", "rules", "rules", "judge"),
+        *("rules", "rules"),
     ]
-    assert len(team.judged) == 4
+    assert len(team.judged) == 1
     assert not _is_running(engineer)
 
 
