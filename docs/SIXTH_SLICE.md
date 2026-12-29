@@ -248,6 +248,9 @@ work is done belongs to the agent and not to a repository.
 - The part belongs to one agent and ends with it. It is not the
   memory of the project, and it is not the points that an agent
   hands up in the seventh slice.
+- The seventh slice gives each agent a memory at the server, as
+  one level of a memory with levels. Whether this part and that
+  memory become one is an open point there.
 
 ### How long it lasts
 

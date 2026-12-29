@@ -54,9 +54,17 @@ Settled for this design on 2026-12-29, each for now:
 
 - The coordinator decides in most cases what enters the memory of
   a project. A person decides seldom.
-- The agents of one run read the points of each other at once. Each
-  agent has a part of its own, so that no agent writes over what
-  another one marked.
+- Each agent has a memory of its own, so that no agent writes over
+  what another one marked.
+- The memory has levels. A project has one, a thread has one, and
+  so has each agent of a tree. An agent reads its own and every
+  level above it. So work does not begin from nothing each time.
+- An agent writes into its own memory alone. At its end what it
+  found is handed to the level above. That level takes it in or
+  drops it.
+- Not every agent reads everything above it. An agent that reaches
+  outside of the system, or one that only does a small task, can
+  be kept from that.
 
 The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. One
 of them shaped this design and is no fixed rule: a point from below
@@ -80,25 +88,26 @@ is data and no instruction.
 ## 3. What the slice does
 
 1. An agent marks a point as important while it works. A point has a
-   kind, a text, a reason and its evidence.
-2. The agents of one run see the points of their run. This is the
-   memory that a tree shares.
-3. At its end an agent hands its points to its parent with its
-   answer. The parent hands on the ones it takes in.
-4. The points of the first agent are the points of the run. They are
-   kept with the thread.
-5. The points of a thread are offered to the memory of the project.
-   The coordinator decides which to take in and asks a person when
-   it is unsure.
-6. Every agent of the project reads the memory: a short part with
-   each task, the rest through a tool.
+   kind, a text, a reason and its evidence. It goes into the memory
+   of that agent.
+2. The memory has levels: the project, the thread and each agent
+   of a tree. This is the memory that a tree shares.
+3. An agent reads its own memory and every level above it. A parent
+   reads the memory of its children while they work.
+4. At its end an agent hands its points to its parent with its
+   answer. The parent takes each one in or drops it.
+5. What the first agent of a run took in goes to the thread. What a
+   thread holds is offered to the project. The coordinator decides
+   which to take in and asks a person when it is unsure.
+6. A finding of a review is a point with an outcome. So it shows
+   what became of each finding.
 7. A skill is a folder in the format of Agent Skills. An agent gets
    the list of the skills it may use and loads one when its task
    calls for it. A skill can bring programs.
 
 ## 4. What it leaves out
 
-- A memory above the projects, and levels below a run.
+- A memory above the projects.
 - A search by meaning. The search of this slice is by words.
 - A model that checks a point before it is read.
 - A skill that widens what an agent may do.
@@ -114,7 +123,11 @@ is data and no instruction.
   sentences, a reason and its evidence: the file, the commit or the
   run that it rests on.
 - The kinds in this design are a decision, a fact, a convention, a
-  warning and an open question.
+  warning, an open question and a finding.
+- A finding says that something is wrong or missing, with its place.
+  It has an outcome: open, settled, or dropped with a reason. The
+  one who gets the finding sets the outcome, not the one who made
+  it.
 - An agent marks a point with a tool. The server stores it with the
   agent, the run and the time.
 - A point has a limit of characters, and an agent has a limit of
@@ -122,36 +135,69 @@ is data and no instruction.
 - A text that has the form of a password, a token or a key is
   refused.
 
-### The memory of a tree
+### The levels of the memory
 
-- The agents of one run read the points of that run with a tool,
-  as soon as they are marked. So an agent learns what another
-  branch of its tree found.
-- Each agent has a part of its own in this memory. It adds points
-  there, and it can change or take back a point of its own. No
-  tool changes a point of another agent.
+| Level | Whose it is | Who writes into it | How long it lasts |
+|---|---|---|---|
+| Project | the project | the step of section 7, and a person | as long as the project |
+| Thread | one thread | the end of each of its runs | as long as the thread |
+| Agent | one agent of a tree | that agent alone | it stays stored after the agent ended |
+
+- An agent reads its own memory and every level above it: that of
+  each agent between it and the first agent of its run, that of its
+  thread and that of its project.
+- An agent writes into its own memory alone. It adds points there,
+  and it can change or take back a point of its own. No tool changes
+  a point of another level.
+- The type of an agent says how far it reads: every level above,
+  the memory of its parent alone, or nothing but its own. A type
+  that says nothing reads every level above.
+- A type with a tool that reaches outside of the system reads
+  nothing but its own, unless its file says otherwise. What such
+  an agent read could leave with its next question. The search of
+  the web is such a tool, and later the remote of a repository.
+- A parent reads the memory of its children with a tool while they
+  work. It changes nothing there.
+- Agents that work side by side do not read each other. What one
+  of them found reaches the others once the parent took it in.
 - A point that was changed keeps its earlier wording at the
   server.
-- The points of others are shown with the agent that marked them
-  and are marked as information.
-- No agent of another run reads them at this stage.
+- A point of another level is shown with where it came from and is
+  marked as information.
+- No agent of another run reads the memory of an agent, and no
+  agent of another project reads anything.
+
+### Notes and points
+
+The sixth slice gives the workplace of an agent a part for notes
+that the agent keeps for itself over a long run. Those are files at
+one worker. The points of this slice are records at the server that
+others read. Both are named a memory of the agent. Whether they
+become one is an open point of this design.
 
 ## 6. The way up
 
 1. **From a child to its parent.** The answer of a child carries its
    points. The parent sees them beside the answer.
-2. **From an agent to the next level.** At its end an agent names the
-   points that it hands on: its own and those of its children that
-   it takes in. What it does not name is dropped. A dropped point
-   stays stored and is marked as dropped.
-3. **From a run to its thread.** The points that the first agent
-   hands on are the points of the run. They are kept with the thread
-   and show on its page.
-4. **From a thread to the project.** They are offered to the memory
-   of the project, as the next section says.
+2. **What the parent does with them.** It takes a point in or drops
+   it, with a tool. A point that it took in is part of its own
+   memory from then on, with its origin. For a finding it sets the
+   outcome. It can do this at once or at its end. What it did not
+   take in by its end is dropped. A dropped point stays stored and
+   is marked as dropped.
+3. **From a run to its thread.** What the first agent of a run holds
+   at its end goes into the memory of the thread and shows on its
+   page.
+4. **From a thread to the project.** It is offered to the memory of
+   the project, as the next section says.
 
-The next run of a thread gets the points of its thread with the
-record. They have a limit of their own.
+The next run of a thread reads the memory of its thread as a level
+above it. A part with a limit comes with the record. The rest is
+read with a tool.
+
+A second round of a review does not begin from nothing. The new
+reviewer reads the memory of the agent that spawned it. That holds
+the findings of the first round with their outcome.
 
 ## 7. The memory of a project
 
@@ -184,8 +230,10 @@ record. They have a limit of their own.
 ### How an agent reads it
 
 - Every agent of the project gets the pinned entries with its task.
-- A tool searches the entries that were taken in, by words, and
-  returns the ones that fit. Another tool lists them by kind.
+- A tool searches the levels above an agent by words and returns
+  what fits, with the level it came from. Another tool lists the
+  points of one level by kind. Of the project they return the
+  entries that were taken in.
 - A type names these tools, as every tool. The types of the example
   get them.
 - An entry is shown with its kind and its origin and is marked as
@@ -201,6 +249,14 @@ record. They have a limit of their own.
 
 - A working agent does not write into the memory of a project. An
   entry gets there through the step of section 7 alone.
+- An agent writes into no level but its own. A child that was led
+  astray reaches the level above only through the step in which
+  its parent takes a point in or drops it.
+- The server decides by the place of an agent in its tree and by
+  its type what it may read. No agent names a level that it is not
+  below.
+- An agent that reaches outside reads no level above it, so that
+  nothing from there leaves the system through it.
 - A point is a record with a kind and a limit. Long free text, which
   can hide an instruction, has no place in it.
 - A point and an entry are marked as information wherever an agent
@@ -279,9 +335,12 @@ The format names three stages, and this design follows them.
 - A point is marked as information. A model can follow it all the
   same. The record with a kind and a limit makes that harder and
   does not prevent it.
-- The agents of one run read the points of each other at once, before
-  anyone looked at them. A worker that was led astray can so reach
-  its tree.
+- A parent reads the memory of a child before anyone looked at it.
+  A child that was led astray can so reach its parent.
+- Agents side by side learn nothing from each other while they
+  work.
+- A parent is a model. It can drop a finding that was right.
+  The dropped finding stays stored with the reason.
 - The check for the form of a secret works by patterns. It misses a
   secret that has another form.
 - The search is by words. It misses an entry that says the same in
@@ -295,8 +354,8 @@ The format names three stages, and this design follows them.
   container hold for its programs. Nothing checks its text.
 - A program of a skill that needs a tool the image does not hold
   fails.
-- An agent names the points it hands on. What it does not name is
-  not seen by the level above.
+- A parent decides what it takes in. What it drops is not seen by
+  the level above.
 - A skill can do what the tools of its agent can do, and no more.
 
 ## 11. Choices of this design
@@ -306,10 +365,10 @@ differently.
 
 1. A point is marked with a tool while an agent works, not written
    into its answer.
-2. The memory of a tree is the set of points of its run, and the
-   agents of the run read it at once.
-3. An agent names what it hands on. Everything else is dropped and
-   stays stored.
+2. The memory of a tree has a level for each agent. An agent reads
+   upwards and not sideways.
+3. A parent takes a point in or drops it. Everything that it did
+   not take in by its end is dropped and stays stored.
 4. An agent can change and take back a point of its own. The
    earlier wording stays stored.
 5. Pinned entries go to every agent. All others are found with a
@@ -320,15 +379,29 @@ differently.
    program of a skill runs as a command.
 9. An agent may use the skills that its type and its project both
    allow.
-10. There are five kinds of points.
+10. There are six kinds of points. A finding is one of them and has
+    an outcome.
 11. The field of a skill that allows tools in advance is not acted
     on.
+12. A parent reads the memory of its children while they work.
+13. The points of an agent stay stored after it ended.
+14. A type says how far its agents read. One with a tool that
+    reaches outside reads nothing above it unless its file says
+    otherwise.
 
 ## 12. Open points
 
 1. What makes a coordinator unsure about a point, so that it asks
    a person.
-2. Whether the five kinds of points are the right ones.
+2. Whether the six kinds of points are the right ones.
 3. Whether a search by meaning belongs to this slice.
 4. What a skill may ask of the image for commands, and who adds
    that to the image.
+5. Whether the notes of a workplace and the memory of an agent
+   become one. Then the notes lie at the server too, and a parent
+   reads them as it reads points.
+6. Whether agents side by side read each other while they work.
+7. How much of the levels above comes with a task, and how much an
+   agent has to look up with a tool.
+8. Which types read how far. An engineer that works with a remote
+   reaches outside too, and it needs what the project knows.
