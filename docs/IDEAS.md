@@ -605,6 +605,7 @@ fit addressing by tree or a question with its answer. NATS fits best
 through its subjects in a hierarchy, its request and reply and its
 rights per subject **(to verify)**. It became a graduated project of
 the CNCF in November 2026 and is licensed under Apache 2.0.
+
 - **Idea, 2026-12-29.** The server knows which workers are there and
   shows it. Today it does not, so a task that no worker takes looks
   like one that is about to begin.
