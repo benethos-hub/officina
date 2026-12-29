@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from uuid import UUID, uuid4
 
+from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
@@ -41,10 +42,10 @@ class Runs:
     async def start(self, task: str, kind: str | None = None) -> UUID:
         """Start a run that belongs to no thread and return its id.
 
-        Raise what ``first_agent`` raises.
+        Raise what ``first_type`` and ``first_agent`` raise.
         """
         run_id = uuid4()
-        root = first_agent(self._catalog, run_id, task, kind)
+        root = first_agent(self._catalog, run_id, task, first_type(self._catalog, kind))
         async with self._database.transaction() as data:
             await add_run(
                 data, NewRun(id=run_id, task=task, state=RunState.OPENED), root
@@ -84,23 +85,28 @@ class Runs:
         await pass_on(effect, run_id, self._tasks, self._live)
 
 
+def first_type(
+    catalog: Catalog, name: str | None, project: Project | None = None
+) -> AgentType:
+    """Return the type of the first agent of a run.
+
+    Without a name it is the type for that. Raise ``UnknownTypeError`` when there
+    is no such type.
+    """
+    root_type = catalog.root if name is None else catalog.type(name)
+    if root_type is None:
+        raise UnknownTypeError(str(name))
+    return fitted(root_type, project)
+
+
 def first_agent(
-    catalog: Catalog,
-    run_id: UUID,
-    task: str,
-    kind: str | None,
-    project: Project | None = None,
+    catalog: Catalog, run_id: UUID, task: str, root_type: AgentType
 ) -> NewAgent:
     """Return the first agent of a new run.
 
-    It has the type for that, unless ``kind`` names another one. Raise
-    ``UnknownTypeError`` when there is no such type, and ``NoCopyAboveError``
-    when its agents work in the copy of a parent.
+    Raise ``NoCopyAboveError`` when agents of its type work in the copy of a
+    parent.
     """
-    root_type = catalog.root if kind is None else catalog.type(kind)
-    if root_type is None:
-        raise UnknownTypeError(str(kind))
-    root_type = fitted(root_type, project)
     agent_id = uuid4()
     return NewAgent(
         id=agent_id,

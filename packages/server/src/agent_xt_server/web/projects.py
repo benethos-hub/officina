@@ -14,6 +14,7 @@ from agent_xt_server.domain.projects.projects import (
     Projects,
     UnknownProjectError,
 )
+from agent_xt_server.web.actions import refuse_unknown_type
 from agent_xt_server.web.answers import project_sent
 from agent_xt_server.web.origin import refuse_other_sites
 
@@ -37,7 +38,8 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     )
     async def enter_project(new: NewProject) -> Project:
         try:
-            return project_sent(await projects.enter(**new.model_dump()))
+            with refuse_unknown_type():
+                return project_sent(await projects.enter(**new.model_dump()))
         except NameTakenError:
             raise HTTPException(409, "Another project has this name.") from None
 
@@ -57,7 +59,8 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         """Change a project. A field that is left out stays as it is."""
         fields = cast(ProjectFields, change.model_dump(exclude_unset=True))
         try:
-            return project_sent(await projects.change(project_id, **fields))
+            with refuse_unknown_type():
+                return project_sent(await projects.change(project_id, **fields))
         except UnknownProjectError:
             raise unknown_project() from None
 

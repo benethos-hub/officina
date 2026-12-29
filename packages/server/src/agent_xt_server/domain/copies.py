@@ -6,7 +6,7 @@ from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import REPOSITORY_TOOLS, AgentType
 from agent_xt_common.messaging.turns import Source, WorkingCopy
-from agent_xt_common.states import AgentState
+from agent_xt_common.states import AgentState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
 
@@ -53,7 +53,9 @@ async def _branch_of_thread(
     if not project.lasting_branches or run.thread_id is None:
         return None
     thread = await data.threads.one(run.thread_id)
-    return None if thread is None else f"agent-xt/{project.name}/{thread.short}"
+    if thread is None or thread.kind == ThreadKind.CONSOLE:
+        return None
+    return f"agent-xt/{project.name}/{thread.short}"
 
 
 async def _start_of(data: Transaction, project: Project, run: Run) -> str | None:

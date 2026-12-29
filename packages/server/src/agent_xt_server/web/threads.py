@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from agent_xt_common.api import NewRunOfThread, NewThread, Run, RunOfThread, Thread
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.projects.threads import (
+    ConsoleError,
     ShortTakenError,
     ThreadClosedError,
     Threads,
@@ -51,10 +52,15 @@ def add_thread_routes(app: FastAPI, reader: Reader, threads: Threads) -> None:
             return thread_sent(await threads.one(thread_id))
 
     @app.post(
-        "/api/threads/{thread_id}/close", dependencies=_CHANGES, responses=_UNKNOWN
+        "/api/threads/{thread_id}/close",
+        dependencies=_CHANGES,
+        responses=_UNKNOWN | {409: {"description": "The thread is the console"}},
     )
     async def close_thread(thread_id: UUID) -> Thread:
-        """Close a thread. The runs that wait in it still have their turn."""
+        """Close a thread. The runs that wait in it still have their turn.
+
+        The console of a project stays open.
+        """
         with _refuse():
             return thread_sent(await threads.close(thread_id))
 
@@ -79,12 +85,13 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
         "/api/threads/{thread_id}/runs",
         status_code=201,
         dependencies=_CHANGES,
-        responses=_UNKNOWN | {409: {"description": "The thread is closed"}},
+        responses=_UNKNOWN | {409: {"description": "The thread takes no such run"}},
     )
     async def enter_run(thread_id: UUID, new: NewRunOfThread) -> Run:
         """Enter a run at the end of the line. It waits when another one works.
 
-        It also waits when the line is held, unless the line goes on with it.
+        It also waits when the line is held, unless the line goes on with it. The
+        console always goes on, and it takes no type.
         """
         with _refuse(), refuse_unknown_type():
             run_id = await threads.enter(
@@ -108,3 +115,5 @@ def _refuse() -> Iterator[None]:
         ) from None
     except ThreadClosedError:
         raise HTTPException(409, "The thread is closed.") from None
+    except ConsoleError as error:
+        raise HTTPException(409, str(error)) from None

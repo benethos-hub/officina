@@ -7,6 +7,8 @@ from uuid import UUID, uuid4
 
 from agent_xt_common.messaging.console import Mode
 from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.projects.console import coordinator_of, new_console
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.shared.records import NewProject, Project
 
@@ -47,19 +49,25 @@ class ProjectFields(TypedDict, total=False):
 class Projects:
     """What a person does with the projects."""
 
-    def __init__(self, database: Database, live: Live) -> None:
+    def __init__(self, database: Database, live: Live, catalog: Catalog) -> None:
         self._database = database
         self._live = live
+        self._catalog = catalog
 
     async def enter(
         self, name: str, repository: str | None = None, **fields: Unpack[ProjectFields]
     ) -> Project:
-        """Store a project. Raise ``NameTakenError`` when its name is not free."""
+        """Store a project with its console.
+
+        Raise ``NameTakenError`` when its name is not free, and ``UnknownTypeError``
+        when it names an unknown type for its coordinator.
+        """
         new = NewProject(id=uuid4(), name=name, repository=repository, **fields)
         async with self._database.transaction() as data:
             if not await data.projects.add(new):
                 raise NameTakenError(name)
-            project = _known(await data.projects.one(new.id), new.id)
+            await data.threads.add(new_console(new.id))
+            project = self._usable(await data.projects.one(new.id), new.id)
         self._live.put(Change("project", project_id=project.id))
         return project
 
@@ -78,14 +86,22 @@ class Projects:
     ) -> Project:
         """Change a project. Raise ``UnknownProjectError`` when there is none.
 
+        Raise ``UnknownTypeError`` when it names an unknown type for its coordinator.
         What was handed to an agent before stays as it was.
         """
         async with self._database.transaction() as data:
             if fields:
                 await data.projects.change(project_id, dict(fields))
-            project = _known(await data.projects.one(project_id), project_id)
+            project = self._usable(await data.projects.one(project_id), project_id)
         self._live.put(Change("project", project_id=project.id))
         return project
+
+    def _usable(self, project: Project | None, project_id: UUID) -> Project:
+        """Return a project whose coordinator can work. A wrong one is not stored."""
+        found = _known(project, project_id)
+        if found.coordinator is not None:
+            coordinator_of(self._catalog, found)
+        return found
 
 
 def _known(project: Project | None, project_id: UUID) -> Project:

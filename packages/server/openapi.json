@@ -600,7 +600,7 @@
     "/api/threads/{thread_id}/close": {
       "post": {
         "summary": "Close Thread",
-        "description": "Close a thread. The runs that wait in it still have their turn.",
+        "description": "Close a thread. The runs that wait in it still have their turn.\n\nThe console of a project stays open.",
         "operationId": "close_thread_api_threads__thread_id__close_post",
         "parameters": [
           {
@@ -627,6 +627,9 @@
           },
           "404": {
             "description": "Unknown thread"
+          },
+          "409": {
+            "description": "The thread is the console"
           },
           "422": {
             "description": "Validation Error",
@@ -733,7 +736,7 @@
       },
       "post": {
         "summary": "Enter Run",
-        "description": "Enter a run at the end of the line. It waits when another one works.\n\nIt also waits when the line is held, unless the line goes on with it.",
+        "description": "Enter a run at the end of the line. It waits when another one works.\n\nIt also waits when the line is held, unless the line goes on with it. The\nconsole always goes on, and it takes no type.",
         "operationId": "enter_run_api_threads__thread_id__runs_post",
         "parameters": [
           {
@@ -772,7 +775,7 @@
             "description": "Unknown thread"
           },
           "409": {
-            "description": "The thread is closed"
+            "description": "The thread takes no such run"
           },
           "422": {
             "description": "Validation Error",

@@ -1,0 +1,112 @@
+"""A person writes to the console of a project, and its coordinator answers."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from uuid import UUID, uuid4
+
+import pytest
+from httpx import AsyncClient
+
+from agent_xt_common.messaging.turns import BeginTurn, Briefing, Task
+from agent_xt_common.states import RunState, ThreadKind
+from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.threads import (
+    ConsoleError,
+    Threads,
+)
+from agent_xt_server.domain.runs.runs import Runs
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.turns.turns import Turns
+
+OPENED, WAITING, STOPPED = (
+    RunState.OPENED,
+    RunState.WAITING,
+    RunState.STOPPED,
+)
+
+Begin = Callable[[UUID], Awaitable[Briefing]]
+
+
+@pytest.fixture
+def begin(turns: Turns, tasks: Tasks, published: list[Task]) -> Begin:
+    """Begin the first turn of the first agent of a run."""
+
+    async def begin(run_id: UUID) -> Briefing:
+        await tasks.publish()
+        (task,) = [one for one in published if one.run_id == run_id]
+        briefing = await turns.begin(BeginTurn(id=uuid4(), task=task))
+        assert isinstance(briefing, Briefing)
+        return briefing
+
+    return begin
+
+
+async def test_a_text_becomes_a_run_of_the_coordinator(
+    console: UUID, threads: Threads, begin: Begin, published: list[Task]
+) -> None:
+    briefing = await begin(await threads.enter(console, "Count the cars."))
+    kind = briefing.type
+    assert (kind.name, briefing.task) == ("coordinator", "Count the cars.")
+    assert kind.model == "strong"
+    # It works alone, has no copy and reads no file.
+    assert (kind.tools, kind.spawns, kind.working_copy) == ((), (), "none")
+    assert (kind.network, kind.checks) == (False, None)
+    assert published[0].source is not None
+    assert published[0].source.thread_branch is None
+
+
+async def test_a_project_names_its_coordinator_and_the_model(
+    console: UUID, threads: Threads, projects: Projects, begin: Begin
+) -> None:
+    project = (await threads.one(console)).project_id
+    await projects.change(project, coordinator="helper", coordinator_model="small")
+    kind = (await begin(await threads.enter(console, "a"))).type
+    assert (kind.name, kind.model) == ("helper", "small")
+
+
+async def test_the_console_of_a_project_with_lasting_branches_gets_none(
+    projects: Projects, threads: Threads, begin: Begin, published: list[Task]
+) -> None:
+    project = await projects.enter("parking", "Parking", lasting_branches=True)
+    (console,) = await threads.of_project(project.id)
+    await begin(await threads.enter(console.id, "a"))
+    assert published[0].source is not None
+    assert published[0].source.thread_branch is None
+
+
+async def test_a_text_lets_a_held_console_go_on(
+    console: UUID, threads: Threads, runs: Runs
+) -> None:
+    first = await threads.enter(console, "a")
+    await threads.enter(console, "b")
+    await runs.stop(first)
+    assert (await threads.one(console)).held
+    await threads.enter(console, "c")
+    assert not (await threads.one(console)).held
+    states = [one.state for one in await threads.runs(console)]
+    assert states == [STOPPED, OPENED, WAITING]
+
+
+async def test_the_console_stays_open_and_takes_no_type(
+    console: UUID, threads: Threads, api: AsyncClient
+) -> None:
+    with pytest.raises(ConsoleError):
+        await threads.enter(console, "a", "reader")
+    url = f"/api/threads/{console}"
+    closed = await api.post(f"{url}/close")
+    assert (closed.status_code, closed.json()) == (
+        409,
+        {"detail": "The console of a project stays open."},
+    )
+    entered = await api.post(f"{url}/runs", json={"task": "a", "type": "reader"})
+    assert entered.status_code == 409
+    assert (await api.get(url)).json()["state"] == "open"
+
+
+async def test_another_thread_does_not_take_the_name_of_the_console(
+    console: UUID, threads: Threads
+) -> None:
+    project = (await threads.one(console)).project_id
+    other = await threads.open(project, "Console", None)
+    assert (other.short, other.kind) == ("console-2", ThreadKind.WORK)

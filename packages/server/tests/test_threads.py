@@ -272,7 +272,7 @@ async def test_what_happens_at_once_leaves_one_run_at_work(
 
 async def test_a_thread_is_opened_and_read(api: AsyncClient, project: UUID) -> None:
     url = f"/api/projects/{project}/threads"
-    assert (await api.get(url)).json() == []
+    (console,) = (await api.get(url)).json()
     answer = await api.post(url, json={"title": "Café: Cars & more!"})
     assert answer.status_code == 201
     thread = answer.json()
@@ -286,7 +286,7 @@ async def test_a_thread_is_opened_and_read(api: AsyncClient, project: UUID) -> N
     assert (await api.get(f"/api/threads/{thread['id']}")).json() == thread
     second = (await api.post(url, json={"title": "b", "short": "cars"})).json()
     assert second["short"] == "cars"
-    assert (await api.get(url)).json() == [second, thread]
+    assert (await api.get(url)).json() == [second, thread, console]
 
 
 async def test_a_short_form_is_given_once_in_a_project(
@@ -325,7 +325,8 @@ async def test_a_thread_that_does_not_fit_is_not_opened(
 ) -> None:
     url = f"/api/projects/{project}/threads"
     assert (await api.post(url, json=body)).status_code == 422
-    assert (await api.get(url)).json() == []
+    (only,) = (await api.get(url)).json()
+    assert only["kind"] == "console"
 
 
 async def test_a_closed_thread_takes_no_run(
@@ -400,5 +401,5 @@ async def test_what_is_unknown_and_who_comes_from_elsewhere_is_refused(
         assert answer.status_code == 403
     for path in ("/api/projects/{}/threads", "/api/threads/{}", "/api/threads/{}/runs"):
         assert (await api.get(path.format(uuid4()))).status_code == 404
-    (only,) = (await api.get(f"/api/projects/{project}/threads")).json()
-    assert (only["id"], only["state"]) == (str(thread), "open")
+    first, _ = (await api.get(f"/api/projects/{project}/threads")).json()
+    assert (first["id"], first["state"]) == (str(thread), "open")

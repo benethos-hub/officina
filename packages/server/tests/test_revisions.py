@@ -229,7 +229,7 @@ def test_a_line_from_before_names_the_run_that_holds_it(
                 " WITH ORDINALITY AS runs (state, place)"
             )
         )
-    upgrade(empty_postgres_url)
+    upgrade(empty_postgres_url, "0021")
     with engine.connect() as connection:
         held = connection.execute(
             text(
@@ -291,7 +291,7 @@ def test_a_project_from_before_consoles_gets_the_settings(
                 " SELECT gen_random_uuid(), id, 'One', 'one', 'open' FROM project"
             )
         )
-    upgrade(empty_postgres_url)
+    upgrade(empty_postgres_url, "0021")
     with engine.connect() as connection:
         project = connection.execute(
             text(
@@ -304,3 +304,38 @@ def test_a_project_from_before_consoles_gets_the_settings(
         ).one()
     assert tuple(project) == (None, None, True, 3, [], "auto", "auto")
     assert tuple(thread) == ("work", "person", None, 0)
+
+
+def test_a_project_from_before_gets_a_console(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    """One of the projects has threads with the names that a console would get."""
+    upgrade(empty_postgres_url, "0021")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH project AS (INSERT INTO projects (id, name, description,"
+                " instructions, lasting_branches, notices, threads_at_work, papers,"
+                " results, questions) SELECT gen_random_uuid(), name, '', '', false,"
+                " true, 3, '[]', 'auto', 'auto' FROM unnest(ARRAY['cars', 'yard'])"
+                " AS name RETURNING id, name)"
+                " INSERT INTO threads (id, project_id, title, short, state, kind,"
+                " opened_by, notice_runs) SELECT gen_random_uuid(), id, short, short,"
+                " 'open', 'work', 'person', 0 FROM project,"
+                " unnest(ARRAY['console', 'console-2', 'works']) AS short"
+                " WHERE name = 'cars'"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        consoles = connection.execute(
+            text(
+                "SELECT projects.name, title, short, opened_by, state FROM threads"
+                " JOIN projects ON projects.id = project_id WHERE kind = 'console'"
+                " ORDER BY projects.name"
+            )
+        ).all()
+    assert [tuple(one) for one in consoles] == [
+        ("cars", "Console", "console-3", "server", "open"),
+        ("yard", "Console", "console", "server", "open"),
+    ]

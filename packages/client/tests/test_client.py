@@ -82,7 +82,7 @@ class Server:
         self._app = httpx.ASGITransport(
             app=create_app(
                 reader,
-                Projects(database, live),
+                Projects(database, live, catalog),
                 Threads(database, live, self._tasks, catalog),
                 runs,
                 self._messages,
@@ -184,7 +184,8 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert await client.project(project.id) == project
 
     thread = await client.open_thread(project.id, "Count cars")
-    assert await client.threads(project.id) == [thread]
+    first, console = await client.threads(project.id)
+    assert (first, console.kind) == (thread, "console")
     begun = await client.enter_run(thread.id, "Count.")
     waits = await client.enter_run(thread.id, "Count again.", type="reader")
     assert [begun.state, waits.state] == [RunState.OPENED, RunState.WAITING]

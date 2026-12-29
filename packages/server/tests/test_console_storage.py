@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from uuid import UUID, uuid4
+from dataclasses import replace
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
@@ -17,40 +18,21 @@ from agent_xt_common.states import (
     ThreadKind,
 )
 from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.console import new_console
 from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.shared.records import NewNotice, NewThread
+from agent_xt_server.shared.records import NewNotice
 
 
-@pytest.fixture
-async def console(database: Database, projects: Projects) -> UUID:
-    return await _console(database, (await projects.enter("parking")).id)
-
-
-async def _console(database: Database, project_id: UUID) -> UUID:
-    thread = NewThread(
-        id=uuid4(),
-        project_id=project_id,
-        title="Console",
-        short="console",
-        kind=ThreadKind.CONSOLE,
-        opened_by=Author.SERVER,
-    )
-    async with database.transaction() as data:
-        await data.threads.add(thread)
-    return thread.id
-
-
-async def test_a_project_has_one_console(
-    database: Database, projects: Projects, console: UUID
-) -> None:
+async def test_a_project_has_one_console(database: Database, console: UUID) -> None:
     async with database.transaction() as data:
         thread = await data.threads.one(console)
     assert thread is not None
     assert (thread.kind, thread.opened_by) == (ThreadKind.CONSOLE, Author.SERVER)
     with pytest.raises(IntegrityError):
-        await _console(database, thread.project_id)
-    await _console(database, (await projects.enter("reading")).id)
+        async with database.transaction() as data:
+            await data.threads.add(
+                replace(new_console(thread.project_id), short="another")
+            )
 
 
 async def test_a_line_says_why_it_is_held(

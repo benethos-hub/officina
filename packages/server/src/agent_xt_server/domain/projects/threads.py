@@ -7,13 +7,15 @@ import unicodedata
 from dataclasses import replace
 from uuid import UUID, uuid4
 
-from agent_xt_common.states import RunState, ThreadState
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.states import RunState, ThreadKind, ThreadState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.projects.console import coordinator_of
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.runs.line import ENDS, Effect, begin_next, pass_on
 from agent_xt_server.domain.runs.live import Change, Live
-from agent_xt_server.domain.runs.runs import add_run, first_agent
+from agent_xt_server.domain.runs.runs import add_run, first_agent, first_type
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import (
     NewRun,
@@ -28,6 +30,7 @@ _SHORT = 40
 
 # The layers above take this from here and not from the data.
 __all__ = [
+    "ConsoleError",
     "Notice",
     "RunOfThread",
     "ShortTakenError",
@@ -48,6 +51,10 @@ class ShortTakenError(Exception):
 
 class ThreadClosedError(Exception):
     """A closed thread takes no run."""
+
+
+class ConsoleError(Exception):
+    """The console of a project does not take this. The text says why."""
 
 
 class Threads:
@@ -119,19 +126,23 @@ class Threads:
 
         It begins at once when no other run works and nothing holds the line.
         With ``go_on`` a line that is held goes on first. The runs that wait in
-        it still come before the new one.
+        it still come before the new one. The console always goes on with a text of
+        a person.
 
-        Raise ``ThreadClosedError`` when the thread is closed, and what
-        ``first_agent`` raises.
+        Raise ``ThreadClosedError`` when the thread is closed, ``ConsoleError`` when
+        a type is named for a run of the console, and what ``first_type`` and
+        ``first_agent`` raise.
         """
         run_id = uuid4()
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
-            project = await data.projects.one(thread.project_id)
-            root = first_agent(self._catalog, run_id, task, kind, project)
+            root = first_agent(
+                self._catalog, run_id, task, await self._type(data, thread, kind)
+            )
             if thread.state == ThreadState.CLOSED:
                 raise ThreadClosedError(str(thread_id))
-            released = thread.held and go_on
+            is_console = thread.kind == ThreadKind.CONSOLE
+            released = thread.held and (go_on or is_console)
             next_run = await _release(data, thread_id) if released else None
             before = await data.runs.of_thread(thread_id)
             held = thread.held and not released
@@ -168,13 +179,29 @@ class Threads:
         return thread
 
     async def close(self, thread_id: UUID) -> Thread:
-        """Close a thread. The runs that wait in it still have their turn."""
+        """Close a thread. The runs that wait in it still have their turn.
+
+        Raise ``ConsoleError`` for the console. A project always has one.
+        """
         async with self._database.transaction() as data:
-            await _locked(data, thread_id)
+            thread = await _locked(data, thread_id)
+            if thread.kind == ThreadKind.CONSOLE:
+                raise ConsoleError("The console of a project stays open.")
             await data.threads.close(thread_id)
             thread = _known(await data.threads.one(thread_id), thread_id)
         self._tell(thread)
         return thread
+
+    async def _type(
+        self, data: Transaction, thread: Thread, name: str | None
+    ) -> AgentType:
+        """Return the type of the first agent of a run in a thread."""
+        project = await data.projects.one(thread.project_id)
+        if thread.kind == ThreadKind.WORK or project is None:
+            return first_type(self._catalog, name, project)
+        if name is not None:
+            raise ConsoleError("The project names the agent of its console.")
+        return coordinator_of(self._catalog, project)
 
     def _tell(self, thread: Thread) -> None:
         change = Change("thread", thread_id=thread.id, project_id=thread.project_id)

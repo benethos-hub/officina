@@ -30,6 +30,8 @@ __all__ = ["Catalog", "DescriptionError", "read_catalog"]
 
 # The type of the first agent of a run that names none.
 ROOT_TYPE = "dispatcher"
+# The type of the agent in the console of a project that names none.
+COORDINATOR_TYPE = "coordinator"
 
 
 class _TypeHead(BaseModel):

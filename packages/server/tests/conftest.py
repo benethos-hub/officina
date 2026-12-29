@@ -164,6 +164,10 @@ def catalog() -> Catalog:
             kind("dispatcher", "helper", "reader"),
             kind("reader", "helper", "reader", "change-reviewer"),
             kind("helper"),
+            # Its type says more than an agent of a console gets.
+            kind("coordinator", "helper").model_copy(
+                update={"model": "strong", "working_copy": "own", "network": True}
+            ),
             kind("engineer", "engineer", "change-reviewer", "reader").model_copy(
                 update={"working_copy": "own", "checks": "careful"}
             ),
@@ -194,13 +198,21 @@ def catalog() -> Catalog:
 
 
 @pytest.fixture
-def projects(database: Database, live: Live) -> Projects:
-    return Projects(database, live)
+def projects(database: Database, live: Live, catalog: Catalog) -> Projects:
+    return Projects(database, live, catalog)
 
 
 @pytest.fixture
 def threads(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Threads:
     return Threads(database, live, tasks, catalog)
+
+
+@pytest.fixture
+async def console(projects: Projects, threads: Threads) -> UUID:
+    """The console of a project that has no other thread."""
+    project = await projects.enter("yard", "Yard")
+    (thread,) = await threads.of_project(project.id)
+    return thread.id
 
 
 @pytest.fixture

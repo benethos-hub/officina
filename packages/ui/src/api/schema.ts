@@ -185,6 +185,8 @@ export interface paths {
         /**
          * Close Thread
          * @description Close a thread. The runs that wait in it still have their turn.
+         *
+         *     The console of a project stays open.
          */
         post: operations["close_thread_api_threads__thread_id__close_post"];
         delete?: never;
@@ -227,7 +229,8 @@ export interface paths {
          * Enter Run
          * @description Enter a run at the end of the line. It waits when another one works.
          *
-         *     It also waits when the line is held, unless the line goes on with it.
+         *     It also waits when the line is held, unless the line goes on with it. The
+         *     console always goes on, and it takes no type.
          */
         post: operations["enter_run_api_threads__thread_id__runs_post"];
         delete?: never;
@@ -2171,6 +2174,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The thread is the console */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2289,7 +2299,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The thread is closed */
+            /** @description The thread takes no such run */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -28,7 +28,7 @@ async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
         "repository": "Parking_lot.2",
         "start_branch": "team/main",
         "lasting_branches": True,
-        "coordinator": "planner",
+        "coordinator": "helper",
         "coordinator_model": "strong",
         "notices": False,
         "threads_at_work": 5,
@@ -74,6 +74,7 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         {"name": "a", "instructions": "a" * 4_001},
         {"name": "a", "start_branch": "--force"},
         {"name": "a", "coordinator": ""},
+        {"name": "a", "coordinator": "unknown"},
         {"name": "a", "threads_at_work": 0},
         {"name": "a", "threads_at_work": 21},
         {"name": "a", "papers": ["../other"]},
@@ -112,7 +113,7 @@ async def test_a_change_leaves_the_other_fields(api: AsyncClient) -> None:
         {"start_branch": None},
         {"papers": ["docs"], "threads_at_work": 1},
         {"notices": False, "results": "ai", "questions": "manual"},
-        {"coordinator": "planner", "coordinator_model": "strong"},
+        {"coordinator": "helper", "coordinator_model": "strong"},
         {"coordinator": None, "papers": []},
         {},
     ):
@@ -120,6 +121,18 @@ async def test_a_change_leaves_the_other_fields(api: AsyncClient) -> None:
         assert after.status_code == 200
         assert after.json() == before | change
         before = after.json()
+    assert (await api.get(url)).json() == before
+
+
+async def test_a_change_to_an_unknown_coordinator_is_refused(api: AsyncClient) -> None:
+    before = await _enter(api, name="parking")
+    url = f"{URL}/{before['id']}"
+    change = {"coordinator": "unknown", "description": "Counts cars."}
+    answer = await api.patch(url, json=change)
+    assert (answer.status_code, answer.json()) == (
+        422,
+        {"detail": "There is no such agent type."},
+    )
     assert (await api.get(url)).json() == before
 
 
