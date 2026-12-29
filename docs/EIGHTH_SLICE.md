@@ -2,7 +2,8 @@
 
 Written 2026-12-29. This file is the design of the eighth slice of
 agent-xt: agents that work with Git and with a remote. It is a
-proposal. Nothing of it is built. It follows the third slice in
+proposal. Nothing of it is built. It is to be built before the
+sixth and the seventh slice. It follows the third slice in
 [THIRD_SLICE.md](THIRD_SLICE.md) and the fourth in
 [FOURTH_SLICE.md](FOURTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
@@ -60,6 +61,10 @@ Settled for this design on 2026-12-29, for now:
   its task.
 - The server holds the credential for a remote. It hands it out
   when an agent needs it.
+- The connection between server and worker has no encryption, and
+  the server has no sign-in. Both are accepted at this stage, on
+  one machine. Both are settled before a worker on another
+  machine gets a credential.
 
 ## 2. Where the system stands
 
