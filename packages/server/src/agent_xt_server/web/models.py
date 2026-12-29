@@ -61,7 +61,18 @@ class Agent(BaseModel):
 
     @classmethod
     def of(cls, agent: reading.Agent) -> Agent:
-        return cls.model_validate(agent, from_attributes=True)
+        return cls(
+            id=agent.id,
+            parent_id=agent.parent_id,
+            type=agent.type.name,
+            model=agent.type.model,
+            task=agent.task,
+            state=agent.state,
+            turn=agent.turn,
+            input_tokens=agent.input_tokens,
+            output_tokens=agent.output_tokens,
+            created_at=agent.created_at,
+        )
 
 
 class AgentChanged(BaseModel):

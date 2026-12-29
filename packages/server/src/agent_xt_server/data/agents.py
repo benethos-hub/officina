@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+import json
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Row, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from agent_xt_common.agent_types import AgentType
 from agent_xt_common.turns import Step
 from agent_xt_server.data.records import Agent, AgentState, NewAgent, StoredTask
 from agent_xt_server.data.tables import agents, steps, tasks
@@ -23,7 +24,11 @@ class AgentTable:
     async def add(self, agent: NewAgent, state: AgentState) -> None:
         await self._connection.execute(
             insert(agents).values(
-                **asdict(agent),
+                id=agent.id,
+                run_id=agent.run_id,
+                parent_id=agent.parent_id,
+                type=agent.type.model_dump(mode="json"),
+                task=agent.task,
                 state=state,
                 turn=0,
                 turn_open=False,
@@ -170,8 +175,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         id=row.id,
         run_id=row.run_id,
         parent_id=row.parent_id,
-        type=row.type,
-        model=row.model,
+        type=AgentType.model_validate_json(json.dumps(row.type)),
         task=row.task,
         created_at=row.created_at,
         state=AgentState(row.state),

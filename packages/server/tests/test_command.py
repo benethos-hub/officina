@@ -18,8 +18,9 @@ from nats.aio.client import Client
 
 from agent_xt_agents.connection import WorkerConnection
 from agent_xt_common.events import Event
+from agent_xt_common.messages import from_bytes
 from agent_xt_common.subjects import TASK_CONSUMER, tasks_stream
-from agent_xt_common.turns import Task, from_bytes
+from agent_xt_common.turns import Task
 from agent_xt_server.command import main
 from agent_xt_server.data.database import Database
 from agent_xt_server.service import serve
@@ -172,6 +173,7 @@ def test_a_missing_variable_is_named(
     [
         ("serve", "PORT", "many", f"The variable {PREFIX}PORT is not valid."),
         ("serve", "NATS_PASSWORD", uuid4().hex, "cannot connect to NATS"),
+        ("serve", "CONFIG_FOLDER", "no-such-folder", "There is no folder"),
         ("migrate", "DATABASE_URL", "nonsense", "address of the database is not"),
         (
             "migrate",

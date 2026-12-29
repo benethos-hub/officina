@@ -6,21 +6,21 @@ from uuid import UUID, uuid4
 
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.records import AgentState, NewAgent, RunState
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.tasks import Tasks
-
-# The one type of agent there is, and the logical name of its model.
-_TYPE = "reader"
-_MODEL = "default"
 
 
 class Runs:
     """What a person does with the runs."""
 
-    def __init__(self, database: Database, live: Live, tasks: Tasks) -> None:
+    def __init__(
+        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
+        self._catalog = catalog
 
     async def start(self, task: str) -> UUID:
         """Store a run with its first agent and a task for a worker."""
@@ -29,8 +29,7 @@ class Runs:
             id=agent_id,
             run_id=run_id,
             parent_id=None,
-            type=_TYPE,
-            model=_MODEL,
+            type=self._catalog.root,
             task=task,
         )
         async with self._database.transaction() as data:

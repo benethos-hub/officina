@@ -1,0 +1,112 @@
+"""The agent types come from files, and a wrong file is named."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from agent_xt_common.agent_types import AgentType
+from agent_xt_server.domain.catalog import DescriptionError, read_catalog
+
+SHIPPED = Path(__file__).resolve().parents[3] / "config"
+READER = """\
+---
+name: reader
+description: Reads files.
+model: default
+tools: [read_file, list_folder]
+---
+
+Read what the task needs.
+
+---
+"""
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    types = tmp_path / "agent-types"
+    types.mkdir()
+    (types / "reader.md").write_text(READER, encoding="utf-8")
+    return tmp_path
+
+
+def _write(folder: Path, name: str, *fields: str, body: str = "Do it.") -> None:
+    text = "\n".join(["---", *fields, "---", body])
+    (folder / "agent-types" / name).write_text(text, encoding="utf-8")
+
+
+def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
+    _write(
+        folder,
+        "lead.md",
+        "name: lead",
+        "description: Leads.",
+        "model: large",
+        "spawns: [reader, lead]",
+        "adviser: larger",
+    )
+    catalog = read_catalog(folder)
+    assert catalog.type("reader") == AgentType(
+        name="reader",
+        description="Reads files.",
+        model="default",
+        tools=("read_file", "list_folder"),
+        spawns=(),
+        adviser=None,
+        # A line in the body does not end it.
+        instructions="Read what the task needs.\n\n---",
+    )
+    lead = catalog.type("lead")
+    assert lead is not None
+    assert (lead.tools, lead.spawns, lead.adviser) == ((), ("reader", "lead"), "larger")
+    assert catalog.root.name == "reader"
+    assert catalog.type("writer") is None
+
+
+HEAD = ["name: other", "description: Another one.", "model: default"]
+
+
+@pytest.mark.parametrize(
+    ("fields", "body", "sentence"),
+    [
+        (HEAD[:2], "x", "The field model of the file agent-types/other.md is wrong"),
+        ([*HEAD, "tools: [shell]"], "x", "The field tools of"),
+        ([*HEAD, "spawns: [writer]"], "x", "names the unknown type writer"),
+        ([*HEAD, "colour: red"], "x", "The field colour of"),
+        (["name: ''", *HEAD[1:]], "x", "The field name of"),
+        (["name: reader", *HEAD[1:]], "x", "have the same name reader"),
+        (HEAD, " ", "has a body that cannot be used"),
+        (["name: [", *HEAD[1:]], "x", "is no YAML"),
+        (["only words"], "x", "holds no fields"),
+        (["!!python/object/apply:os.getcwd []"], "x", "is no YAML"),
+    ],
+)
+def test_a_file_that_is_wrong_is_named(
+    fields: list[str], body: str, sentence: str, folder: Path
+) -> None:
+    _write(folder, "other.md", *fields, body=body)
+    with pytest.raises(DescriptionError) as failure:
+        read_catalog(folder)
+    assert sentence in str(failure.value)
+    assert "other.md" in str(failure.value)
+    assert len(str(failure.value).splitlines()) == 1
+
+
+def test_a_file_without_a_head_is_named(folder: Path) -> None:
+    (folder / "agent-types" / "other.md").write_text("Do it.", encoding="utf-8")
+    with pytest.raises(DescriptionError, match="other.md has no head"):
+        read_catalog(folder)
+
+
+def test_a_folder_without_the_first_type_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(DescriptionError, match="There is no folder"):
+        read_catalog(tmp_path)
+    (tmp_path / "agent-types").mkdir()
+    with pytest.raises(DescriptionError, match="no agent type reader"):
+        read_catalog(tmp_path)
+
+
+def test_the_types_of_the_repository_can_be_read() -> None:
+    assert read_catalog(SHIPPED).root.tools == ("read_file", "list_folder")

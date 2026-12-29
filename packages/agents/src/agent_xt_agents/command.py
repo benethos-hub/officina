@@ -17,7 +17,7 @@ from pydantic_ai import Agent
 from pydantic_ai.models import Model
 from pydantic_settings import SettingsError
 
-from agent_xt_agents.agent import agent_for
+from agent_xt_agents.agent import build_agent
 from agent_xt_agents.connection import ServerConnectionError, connect
 from agent_xt_agents.models import model_for
 from agent_xt_agents.settings import Settings
@@ -79,7 +79,7 @@ async def _work(settings: Settings, directory: Path, build_model: BuildModel) ->
         return build_model(name, settings)
 
     def build(briefing: Briefing) -> Agent[Path, str]:
-        return agent_for(briefing.agent, model(briefing.model))
+        return build_agent(briefing.type, model(briefing.type.model))
 
     async with connect(
         settings.nats_address,

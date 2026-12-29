@@ -12,13 +12,14 @@ from nats.js.api import (
 )
 
 from agent_xt_common.events import ID_HEADER
+from agent_xt_common.messages import to_bytes
 from agent_xt_common.subjects import (
     TASK_CONSUMER,
     all_tasks,
     tasks_of_pool,
     tasks_stream,
 )
-from agent_xt_common.turns import Task, to_bytes
+from agent_xt_common.turns import Task
 from agent_xt_server.data.stream import DUPLICATE_WINDOW, create_when_missing
 
 

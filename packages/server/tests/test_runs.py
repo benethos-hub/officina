@@ -8,12 +8,13 @@ import pytest
 
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.records import NewAgent, RunState
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.reading import AgentState, StoredRuns, UnknownRunError
 from agent_xt_server.domain.runs import Runs
 
 
 async def test_a_started_run_has_one_agent_that_is_ready(
-    runs: Runs, stored_runs: StoredRuns
+    runs: Runs, stored_runs: StoredRuns, catalog: Catalog
 ) -> None:
     run_id = await runs.start("Read a file.")
     run = await stored_runs.run(run_id)
@@ -21,7 +22,7 @@ async def test_a_started_run_has_one_agent_that_is_ready(
     assert run.opened_at.tzinfo is not None
     (agent,) = await stored_runs.agents(run_id)
     assert (agent.run_id, agent.parent_id) == (run_id, None)
-    assert (agent.type, agent.model) == ("reader", "default")
+    assert agent.type == catalog.root
     assert (agent.task, agent.state) == ("Read a file.", AgentState.READY)
     assert (agent.turn, agent.turn_open, agent.lost_turns) == (0, False, 0)
 
@@ -38,7 +39,7 @@ async def test_the_agents_of_a_run_come_in_the_order_they_were_stored(
     await runs.start("another task")
     (root,) = await stored_runs.agents(run_id)
     children = [
-        NewAgent(uuid4(), run_id, root.id, "reader", "default", f"part {number}")
+        NewAgent(uuid4(), run_id, root.id, root.type, f"part {number}")
         for number in range(3)
     ]
     async with database.transaction() as data:

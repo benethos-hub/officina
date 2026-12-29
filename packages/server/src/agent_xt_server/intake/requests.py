@@ -11,14 +11,8 @@ from pydantic import BaseModel
 
 from agent_xt_common import subjects
 from agent_xt_common.events import ContractError
-from agent_xt_common.turns import (
-    AddStep,
-    BeginTurn,
-    ReadSteps,
-    Refused,
-    from_bytes,
-    to_bytes,
-)
+from agent_xt_common.messages import from_bytes, to_bytes
+from agent_xt_common.turns import AddStep, BeginTurn, ReadSteps, Refused
 from agent_xt_server.domain.turns import Turns
 
 # Servers with the same group share the requests. One of them answers each.

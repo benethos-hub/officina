@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 
+from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import (
     AgentFailed,
     AgentFailedData,
@@ -31,8 +32,15 @@ AGENT = Agent(
     id=uuid4(),
     run_id=uuid4(),
     parent_id=None,
-    type="reader",
-    model="default",
+    type=AgentType(
+        name="reader",
+        description="Reads files.",
+        model="default",
+        tools=("read_file",),
+        spawns=(),
+        adviser=None,
+        instructions="Read what the task needs.",
+    ),
     task="a task",
     created_at=datetime.now(UTC),
     state=AgentState.WORKING,

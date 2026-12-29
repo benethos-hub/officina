@@ -8,6 +8,7 @@ import pytest
 
 from agent_xt_common.turns import Task
 from agent_xt_server.data.database import Database
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -35,10 +36,12 @@ class Queue:
                 await self._changed.wait()
 
 
-async def test_each_task_is_published_once(database: Database, live: Live) -> None:
+async def test_each_task_is_published_once(
+    database: Database, live: Live, catalog: Catalog
+) -> None:
     queue = Queue()
     tasks = Tasks(database, queue)
-    runs = Runs(database, live, tasks)
+    runs = Runs(database, live, tasks, catalog)
     started = [await runs.start(f"task {number}") for number in range(3)]
     await tasks.publish()
     await tasks.publish()
@@ -46,11 +49,11 @@ async def test_each_task_is_published_once(database: Database, live: Live) -> No
 
 
 async def test_a_new_task_is_published_without_waiting_for_the_interval(
-    database: Database, live: Live
+    database: Database, live: Live, catalog: Catalog
 ) -> None:
     queue = Queue()
     tasks = Tasks(database, queue)
-    runs = Runs(database, live, tasks)
+    runs = Runs(database, live, tasks, catalog)
     before = await runs.start("before the start")
     stop = asyncio.Event()
     async with asyncio.timeout(10), asyncio.TaskGroup() as group:
@@ -64,11 +67,11 @@ async def test_a_new_task_is_published_without_waiting_for_the_interval(
 
 
 async def test_a_task_that_was_not_published_is_published_later(
-    database: Database, live: Live, caplog: pytest.LogCaptureFixture
+    database: Database, live: Live, catalog: Catalog, caplog: pytest.LogCaptureFixture
 ) -> None:
     queue = Queue(refuse=2)
     tasks = Tasks(database, queue)
-    run_id = await Runs(database, live, tasks).start("a task")
+    run_id = await Runs(database, live, tasks, catalog).start("a task")
     stop = asyncio.Event()
     async with asyncio.timeout(10), asyncio.TaskGroup() as group:
         group.create_task(tasks.run(stop, interval=0.02))

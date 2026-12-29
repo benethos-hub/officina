@@ -21,9 +21,19 @@ from agent_xt_agents.agent import build_agent
 from agent_xt_agents.connection import ServerConnectionError, TurnOverError
 from agent_xt_agents.reporting import Reporter
 from agent_xt_agents.turn import Conversation, work_turn
+from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import AgentFailed, AgentFinished, Event
 from agent_xt_common.turns import MAX_STEP, Briefing, Step
 
+READER = AgentType(
+    name="reader",
+    description="Reads files.",
+    model="small",
+    tools=("read_file",),
+    spawns=(),
+    adviser=None,
+    instructions="Read what the task needs.",
+)
 USAGE = RequestUsage(input_tokens=10, output_tokens=5)
 ANSWERS = [
     ModelResponse(
@@ -66,8 +76,7 @@ class Server:
         briefing = Briefing(
             turn=number,
             went_on="worker_lost" if number > 1 else None,
-            agent="reader",
-            model="small",
+            type=READER,
             task="Read a.txt.",
             last_step=len(self.steps),
             last_seq=len(self.events),
@@ -75,7 +84,7 @@ class Server:
         )
         before = len(self.events)
         await work_turn(
-            lambda _: build_agent(FunctionModel(self._answer)),
+            lambda _: build_agent(READER, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store),
             directory,

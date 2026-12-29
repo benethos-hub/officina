@@ -17,6 +17,7 @@ from agent_xt_agents.connection import (
     connect,
 )
 from agent_xt_common import subjects
+from agent_xt_common.messages import from_bytes, to_bytes
 from agent_xt_common.turns import (
     AddStep,
     BeginTurn,
@@ -28,8 +29,6 @@ from agent_xt_common.turns import (
     StepStored,
     Task,
     TurnOver,
-    from_bytes,
-    to_bytes,
 )
 
 BEGIN = BeginTurn(id=uuid4(), task=Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4()))

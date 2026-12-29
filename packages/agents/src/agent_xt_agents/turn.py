@@ -126,7 +126,9 @@ async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
         await reporter.add(AgentWentOn, AgentWentOnData(reason=briefing.went_on))
         return
     started = AgentStartedData(
-        agent=briefing.agent, model=briefing.model, task=cut_text(briefing.task)
+        agent=briefing.type.name,
+        model=briefing.type.model,
+        task=cut_text(briefing.task),
     )
     await reporter.add(AgentStarted, started)
 

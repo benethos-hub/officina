@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_xt_agents.files import FileRefusedError, read_text
+from agent_xt_agents.files import MAX_ENTRIES, FileRefusedError, list_folder, read_text
 from agent_xt_common.texts import MAX_TEXT
 
 
@@ -93,3 +93,35 @@ def test_a_file_that_is_no_text_is_refused(directory: Path) -> None:
     (directory / "picture").write_bytes(b"\xff\xfe\x00")
     with pytest.raises(FileRefusedError, match="no text file"):
         read_text(directory, "picture")
+
+
+def test_a_folder_is_listed_in_order(directory: Path) -> None:
+    (directory / "b.txt").touch()
+    (directory / "a.txt").touch()
+    assert list_folder(directory, ".") == "a.txt\nb.txt\nfolder/"
+    assert list_folder(directory, "folder") == "notes.txt"
+    (directory / "empty").mkdir()
+    assert list_folder(directory, "empty") == "The folder is empty."
+
+
+def test_a_long_list_is_cut_and_says_so(directory: Path) -> None:
+    for number in range(MAX_ENTRIES + 2):
+        (directory / "folder" / f"{number}.txt").touch()
+    lines = list_folder(directory, "folder").splitlines()
+    assert len(lines) == MAX_ENTRIES + 1
+    assert lines[-1] == "[3 more are not shown.]"
+
+
+@pytest.mark.parametrize(
+    ("path", "reason"),
+    [
+        ("..", "outside the working directory"),
+        ("folder/notes.txt", "is a file"),
+        ("missing", "There is no folder"),
+    ],
+)
+def test_a_folder_that_cannot_be_listed_is_refused(
+    path: str, reason: str, directory: Path
+) -> None:
+    with pytest.raises(FileRefusedError, match=reason):
+        list_folder(directory, path)

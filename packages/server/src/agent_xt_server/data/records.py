@@ -7,6 +7,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
+from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import Event
 
 
@@ -41,9 +42,7 @@ class NewAgent:
     id: UUID
     run_id: UUID
     parent_id: UUID | None
-    type: str
-    # The logical name of its model.
-    model: str
+    type: AgentType
     task: str
 
 

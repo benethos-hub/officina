@@ -15,6 +15,7 @@ from nats.js.errors import NotFoundError
 
 from agent_xt_agents.connection import WorkerConnection
 from agent_xt_agents.connection import connect as connect_worker
+from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import (
     AgentFailed,
     AgentFailedData,
@@ -33,6 +34,7 @@ from agent_xt_server.data.connection import connect
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.revisions import upgrade
 from agent_xt_server.data.stream import create_stream, stream_name
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import StoredRuns
@@ -88,8 +90,26 @@ def tasks(database: Database, published: list[Task]) -> Tasks:
 
 
 @pytest.fixture
-def runs(database: Database, live: Live, tasks: Tasks) -> Runs:
-    return Runs(database, live, tasks)
+def catalog() -> Catalog:
+    """One type of agent with the name that the root of a run has."""
+    return Catalog(
+        [
+            AgentType(
+                name="reader",
+                description="Reads files.",
+                model="default",
+                tools=("read_file",),
+                spawns=(),
+                adviser=None,
+                instructions="Read what the task needs.",
+            )
+        ]
+    )
+
+
+@pytest.fixture
+def runs(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Runs:
+    return Runs(database, live, tasks, catalog)
 
 
 @pytest.fixture

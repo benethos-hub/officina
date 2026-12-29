@@ -12,6 +12,7 @@ from nats.aio.client import Client
 from nats.errors import TimeoutError as NatsTimeoutError
 
 from agent_xt_common import subjects
+from agent_xt_common.messages import answer_from_bytes, to_bytes
 from agent_xt_common.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
@@ -25,8 +26,6 @@ from agent_xt_common.turns import (
     StepsPage,
     StepStored,
     Task,
-    answer_from_bytes,
-    to_bytes,
 )
 from agent_xt_server.data.database import Database
 from agent_xt_server.domain.live import Live

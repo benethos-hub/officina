@@ -8,7 +8,9 @@ from uuid import uuid4
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
+from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import ContractError
+from agent_xt_common.messages import answer_from_bytes, from_bytes, to_bytes
 from agent_xt_common.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
@@ -25,19 +27,24 @@ from agent_xt_common.turns import (
     StepStored,
     Task,
     TurnOver,
-    answer_from_bytes,
-    from_bytes,
-    to_bytes,
 )
 
 TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4())
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
+READER = AgentType(
+    name="reader",
+    description="Reads files.",
+    model="small",
+    tools=("read_file",),
+    spawns=(),
+    adviser=None,
+    instructions="Read what the task needs.",
+)
 BRIEFING = Briefing(
     turn=2,
     went_on="worker_lost",
-    agent="reader",
-    model="default",
+    type=READER,
     task="Read a file.",
     last_step=3,
     last_seq=9,

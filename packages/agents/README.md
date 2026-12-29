@@ -20,8 +20,8 @@ updates, because a worker is to reach only what its settings name.
 | `settings` | the settings of a worker, read from environment variables |
 | `models` | turns the logical name of a model into a model |
 | `connection` | the connection to the server over NATS, a messaging system |
-| `files` | reads a file of the working directory |
-| `agent` | the agent and its tool |
+| `files` | reads the files and lists the folders of the working directory |
+| `agent` | builds an agent from its type |
 | `turn` | works through one turn of an agent and stores each step |
 | `reporting` | turns the steps into events |
 | `worker` | takes the tasks and reports them as in progress |

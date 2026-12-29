@@ -42,9 +42,8 @@ agents = Table(
     Column("id", Uuid, primary_key=True),
     Column("run_id", Uuid, ForeignKey("runs.id", name="agents_run"), nullable=False),
     Column("parent_id", Uuid, ForeignKey("agents.id", name="agents_parent")),
-    Column("type", Text, nullable=False),
-    # The logical name of its model.
-    Column("model", Text, nullable=False),
+    # Everything that makes the type, as its file said it at the time.
+    Column("type", JSONB, nullable=False),
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
     # The number of the newest turn and whether it is still going on.

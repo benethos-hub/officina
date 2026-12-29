@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 import pytest
@@ -9,6 +10,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
+from agent_xt_common.agent_types import AgentType
 from agent_xt_server.data.address import with_driver
 from agent_xt_server.data.revisions import upgrade
 from agent_xt_server.data.tables import metadata
@@ -74,3 +76,25 @@ def test_the_runs_of_the_first_contract_are_removed(
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT count(*) FROM events")) == 0
         assert connection.scalar(text("SELECT count(*) FROM runs")) == 0
+
+
+def test_an_agent_from_before_gets_a_whole_type(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0003")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state) VALUES"
+                " (gen_random_uuid(), 'a task', 'opened') RETURNING id)"
+                " INSERT INTO agents (id, run_id, type, model, task, state, turn,"
+                " turn_open, lost_turns, input_tokens, output_tokens)"
+                " SELECT id, id, 'reader', 'small', 'a task', 'ready', 0, false, 0,"
+                " 0, 0 FROM run"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        stored = connection.scalar(text("SELECT type FROM agents"))
+    kind = AgentType.model_validate_json(json.dumps(stored))
+    assert (kind.name, kind.model, kind.tools) == ("reader", "small", ("read_file",))

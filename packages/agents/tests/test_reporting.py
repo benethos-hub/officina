@@ -21,6 +21,7 @@ from agent_xt_agents.agent import build_agent
 from agent_xt_agents.connection import ServerConnectionError
 from agent_xt_agents.reporting import Report, Reporter
 from agent_xt_agents.turn import Conversation, work_turn
+from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import (
     AgentFailed,
     AgentFinished,
@@ -34,6 +35,15 @@ from agent_xt_common.events import (
 from agent_xt_common.texts import MAX_TEXT
 from agent_xt_common.turns import Briefing, Step
 
+READER = AgentType(
+    name="reader",
+    description="Reads files.",
+    model="small",
+    tools=("read_file",),
+    spawns=(),
+    adviser=None,
+    instructions="Read what the task needs.",
+)
 RUN = uuid4()
 AGENT = uuid4()
 
@@ -76,15 +86,14 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
     briefing = Briefing(
         turn=1,
         went_on=None,
-        agent="reader",
-        model="small",
+        type=READER,
         task="a task",
         last_step=0,
         last_seq=0,
         confirm_within=30,
     )
     await work_turn(
-        lambda _: build_agent(model),
+        lambda _: build_agent(READER, model),
         briefing,
         Conversation([], store),
         directory,

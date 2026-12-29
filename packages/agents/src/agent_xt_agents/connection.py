@@ -22,6 +22,7 @@ from pydantic import BaseModel, TypeAdapter
 
 from agent_xt_common import subjects
 from agent_xt_common.events import ID_HEADER, ContractError, Event, event_to_bytes
+from agent_xt_common.messages import answer_from_bytes, from_bytes, to_bytes
 from agent_xt_common.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
@@ -35,9 +36,6 @@ from agent_xt_common.turns import (
     StepsPage,
     Task,
     TurnOver,
-    answer_from_bytes,
-    from_bytes,
-    to_bytes,
 )
 
 _log = logging.getLogger(__name__)

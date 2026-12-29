@@ -14,6 +14,7 @@ from agent_xt_server.data.connection import connect
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.queue import TaskQueue
 from agent_xt_server.data.stream import create_stream
+from agent_xt_server.domain.catalog import Catalog, read_catalog
 from agent_xt_server.domain.events import Events
 from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.reading import StoredRuns
@@ -48,14 +49,17 @@ class _WebServer(uvicorn.Server):
 
 async def serve(settings: Settings, stop: asyncio.Event | None = None) -> None:
     """Run the server until a signal arrives or ``stop`` is set."""
+    catalog = read_catalog(settings.config_folder)
     database = Database(settings.database_url.get_secret_value())
     try:
-        await _serve(settings, database, stop or asyncio.Event())
+        await _serve(settings, database, catalog, stop or asyncio.Event())
     finally:
         await database.close()
 
 
-async def _serve(settings: Settings, database: Database, stop: asyncio.Event) -> None:
+async def _serve(
+    settings: Settings, database: Database, catalog: Catalog, stop: asyncio.Event
+) -> None:
     reader = StoredRuns(database)
     live = Live(reader)
     prefix = settings.subject_prefix
@@ -74,7 +78,7 @@ async def _serve(settings: Settings, database: Database, stop: asyncio.Event) ->
         queue = TaskQueue(client, prefix)
         await queue.open(settings.task_confirm_within)
         tasks = Tasks(database, queue)
-        runs = Runs(database, live, tasks)
+        runs = Runs(database, live, tasks, catalog)
         turns = Turns(database, live, confirm_within=settings.task_confirm_within)
         intake = Intake(client, prefix, Events(database, live).take)
         web = _WebServer(

@@ -6,6 +6,7 @@ in capital letters.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import AfterValidator, Field, SecretStr
@@ -32,6 +33,8 @@ class Settings(BaseSettings):
     nats_user: str
     nats_password: SecretStr
     subject_prefix: Annotated[str, AfterValidator(_is_token)] = DEFAULT_PREFIX
+    # The folder with the files that describe the agent types.
+    config_folder: Path = Path("config")
     # The stream of the events drops the oldest ones past these limits.
     stream_max_age_hours: Annotated[int, Field(ge=1)] = 7 * 24
     stream_max_bytes: Annotated[int, Field(ge=1024 * 1024)] = 1024 * 1024 * 1024

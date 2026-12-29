@@ -1,4 +1,4 @@
-"""Read a file of the working directory."""
+"""Read the files and list the folders of the working directory."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from agent_xt_common.texts import MAX_TEXT
 
+# The most names in the list of one folder.
+MAX_ENTRIES = 500
 _GOES_ON = f"\n[The file goes on. These are its first {MAX_TEXT} characters.]"
 
 
@@ -28,6 +30,26 @@ def read_text(directory: Path, path: str) -> str:
     except OSError:
         raise FileRefusedError(f"{path} cannot be read.") from None
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + _GOES_ON
+
+
+def list_folder(directory: Path, path: str) -> str:
+    """Return the names in a folder, one in a line. A folder ends with a slash."""
+    folder = _inside(directory, path)
+    if folder.is_file():
+        raise FileRefusedError(f"{path} is a file. Name a folder.")
+    if not folder.is_dir():
+        raise FileRefusedError(f"There is no folder {path}.")
+    try:
+        entries = sorted(folder.iterdir(), key=lambda entry: entry.name)
+        names = [entry.name + "/" * entry.is_dir() for entry in entries]
+    except OSError:
+        raise FileRefusedError(f"{path} cannot be read.") from None
+    if not names:
+        return "The folder is empty."
+    shown = names[:MAX_ENTRIES]
+    if len(names) > MAX_ENTRIES:
+        shown.append(f"[{len(names) - MAX_ENTRIES} more are not shown.]")
+    return "\n".join(shown)
 
 
 def _inside(directory: Path, path: str) -> Path:

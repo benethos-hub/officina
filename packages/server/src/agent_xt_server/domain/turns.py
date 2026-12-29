@@ -117,8 +117,7 @@ class Turns:
             {
                 "turn": agent.turn,
                 "went_on": went_on,
-                "agent": agent.type,
-                "model": agent.model,
+                "type": agent.type,
                 "task": agent.task,
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),

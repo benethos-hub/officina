@@ -20,6 +20,7 @@ which of them are decided.
 | `packages/client` | a Python client of the API of the server |
 | `packages/agents` | the agents, built on Pydantic AI, a Python framework for agents on language models |
 | `packages/ui` | the web interface of the server, in TypeScript with React |
+| `config` | the files that describe the types of agents |
 | `containers` | the definitions of the images and the files for Docker Compose |
 | `docs` | the documentation |
 | `tests` | the tests that hold the layout of the repository |

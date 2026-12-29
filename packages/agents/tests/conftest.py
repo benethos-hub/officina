@@ -22,7 +22,7 @@ from pydantic_ai import Agent
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.function import FunctionModel
 
-from agent_xt_agents.agent import agent_for
+from agent_xt_agents.agent import build_agent
 from agent_xt_agents.connection import WorkerConnection, connect
 from agent_xt_agents.settings import Settings
 from agent_xt_agents.worker import Worker
@@ -223,7 +223,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
     @asynccontextmanager
     async def run(answer: Any, directory: Path) -> AsyncIterator[asyncio.Event]:
         def build(briefing: Briefing) -> Agent[Path, str]:
-            return agent_for(briefing.agent, FunctionModel(answer))
+            return build_agent(briefing.type, FunctionModel(answer))
 
         settings = Settings()
         stop = asyncio.Event()

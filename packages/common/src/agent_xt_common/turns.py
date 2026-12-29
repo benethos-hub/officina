@@ -12,28 +12,19 @@ from __future__ import annotations
 from typing import Annotated, Final, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter
 
-from agent_xt_common.events import ContractError, Count, Number
-from agent_xt_common.texts import BoundedText, Name
+from agent_xt_common.agent_types import AgentType
+from agent_xt_common.events import Count, Number
+from agent_xt_common.messages import Message
+from agent_xt_common.texts import BoundedText
 
 # NATS carries messages of up to 1 MiB. A step travels as base64, which is a
 # third longer.
 MAX_STEP: Final = 700_000
 
 
-class _Message(BaseModel):
-    model_config = ConfigDict(
-        frozen=True,
-        extra="forbid",
-        strict=True,
-        ser_json_bytes="base64",
-        val_json_bytes="base64",
-        hide_input_in_errors=True,
-    )
-
-
-class Task(_Message):
+class Task(Message):
     """The server asks for the next turn of an agent."""
 
     id: UUID
@@ -41,14 +32,14 @@ class Task(_Message):
     agent_id: UUID
 
 
-class Step(_Message):
+class Step(Message):
     """One message of the conversation. The first one has the number 1."""
 
     number: Number
     message: Annotated[bytes, Field(min_length=1, max_length=MAX_STEP)]
 
 
-class BeginTurn(_Message):
+class BeginTurn(Message):
     """A worker that took a task asks for the turn."""
 
     # The worker makes a new one for each task it takes.
@@ -56,15 +47,14 @@ class BeginTurn(_Message):
     task: Task
 
 
-class Briefing(_Message):
+class Briefing(Message):
     """The turn began. This is what the worker needs for it."""
 
     outcome: Literal["begun"] = "begun"
     turn: Number
     # Why the agent goes on. A first turn has no reason.
     went_on: Literal["worker_lost", "results"] | None
-    agent: Name
-    model: Name
+    type: AgentType
     task: Annotated[BoundedText, Field(min_length=1)]
     # The numbers of the last stored step and event of the agent.
     last_step: Count
@@ -74,13 +64,13 @@ class Briefing(_Message):
     confirm_within: Annotated[float, Field(gt=0)]
 
 
-class NothingToDo(_Message):
+class NothingToDo(Message):
     """The task needs no turn any more. The worker drops it."""
 
     outcome: Literal["nothing"] = "nothing"
 
 
-class AddStep(_Message):
+class AddStep(Message):
     """A worker asks to store the next step of its turn."""
 
     agent_id: UUID
@@ -88,31 +78,31 @@ class AddStep(_Message):
     step: Step
 
 
-class StepStored(_Message):
+class StepStored(Message):
     outcome: Literal["stored"] = "stored"
 
 
-class TurnOver(_Message):
+class TurnOver(Message):
     """The turn is not the newest one or has ended. The worker lets go of it."""
 
     outcome: Literal["over"] = "over"
 
 
-class ReadSteps(_Message):
+class ReadSteps(Message):
     """A worker asks for the steps after a number."""
 
     agent_id: UUID
     after: Count
 
 
-class StepsPage(_Message):
+class StepsPage(Message):
     """Steps in their order, as many as one message holds."""
 
     outcome: Literal["page"] = "page"
     steps: tuple[Step, ...]
 
 
-class Refused(_Message):
+class Refused(Message):
     """The server could not do what a request asked."""
 
     outcome: Literal["refused"] = "refused"
@@ -128,24 +118,3 @@ ReadStepsAnswer = Annotated[StepsPage | Refused, _BY_OUTCOME]
 BEGIN_TURN_ANSWER: TypeAdapter[BeginTurnAnswer] = TypeAdapter(BeginTurnAnswer)
 ADD_STEP_ANSWER: TypeAdapter[AddStepAnswer] = TypeAdapter(AddStepAnswer)
 READ_STEPS_ANSWER: TypeAdapter[ReadStepsAnswer] = TypeAdapter(ReadStepsAnswer)
-
-
-def to_bytes(message: BaseModel) -> bytes:
-    """Return a task, a request or an answer as the bytes of a message."""
-    return message.model_dump_json().encode()
-
-
-def from_bytes[Kind: BaseModel](kind: type[Kind], message: bytes) -> Kind:
-    """Return the task or request a message holds, or raise ``ContractError``."""
-    try:
-        return kind.model_validate_json(message)
-    except ValidationError:
-        raise ContractError(f"the message is no {kind.__name__}") from None
-
-
-def answer_from_bytes[Answer](form: TypeAdapter[Answer], message: bytes) -> Answer:
-    """Return the answer a message holds, or raise ``ContractError``."""
-    try:
-        return form.validate_json(message)
-    except ValidationError:
-        raise ContractError("the message is no answer to the request") from None
