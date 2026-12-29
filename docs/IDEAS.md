@@ -391,6 +391,16 @@ attacks.
   get the tools of many languages.
 - **Decided 2026-12-29.** The image for commands gets libraries
   that make documents, tables and charts.
+- **Idea, 2026-12-29.** An agent gets a place for work beside the
+  repository: preparations, notes and files in between. Today a
+  command can write to the folder for temporary files of its
+  container. That folder lies in memory, holds 256 megabytes and is
+  gone with the container. The tools for files do not reach it, and
+  no type is told of it. Everything an agent leaves in its copy
+  becomes part of its branch. One way is a folder inside the copy
+  that Git leaves out by a rule of the copy itself. The tools for
+  files and the commands reach it, and a container still sees one
+  folder from outside.
 - **Idea.** A step loads the packages of a project before the agent
   gives its first command. It runs with a network. The commands
   of the agent run without one after it.
