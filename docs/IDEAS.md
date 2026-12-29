@@ -1278,6 +1278,18 @@ Learning from runs follows five principles:
    decided and is not reported again. They are stored in the memory of
    the project.
 
+- **Idea, 2026-12-29.** Recursive improvement: the system improves
+  what it works with, in rounds. Nothing of it is ordered or
+  designed. **Open:** what it covers. It can mean the types of the
+  agents and their instructions, the workflows, the skills, the
+  checks for commands, the memory, or the code of this system
+  itself. Open too: who starts a round, what a round is measured
+  by, and which change needs a person before it holds. A change to
+  the checks or to the rights of an agent touches the security of
+  the system. The ideas above on a prompt with a version, on
+  approvals for a new workflow and on test tasks with a known
+  result are parts that it could build on.
+
 ## 17. Sources
 
 Read on 2026-12-28.
