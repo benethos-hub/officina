@@ -90,6 +90,21 @@ What an installation is put together from.
   entries.
 - **Idea.** A setting has a default at the agent type. A workflow can
   override it for one instance, within the limits of the project.
+- **Idea, 2026-12-29.** The descriptions live at the server and not
+  only as files that it reads at its start: agent types, workflows,
+  skills and checks. A person adds one, changes one, takes one in
+  from a file and hands one out as a file, in the web interface and
+  through the API. The files in the folder `config` then are what
+  a fresh system starts with.
+- **Idea, 2026-12-29.** The gateway keeps what belongs to models:
+  which ones there are, the keys of the providers and the limits of
+  spending. A description at the server names a model by its
+  logical name and holds no key. So a description that is handed
+  out carries no secret. The server could check a name against the
+  models that are reachable when a description is entered. **Open:**
+  what a changed description means for a run that works, who may
+  change a check for commands, and whether a project gets a key
+  with a limit of its own at the gateway.
 
 Pydantic AI can load an agent from a description file with its model,
 instructions, tools and MCP servers. That file has no field for
