@@ -226,6 +226,9 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 - A run that failed or was stopped holds the line. The page of the thread says so and
   lets it go on.
 - A project can have no repository. Its agents then work on text alone.
+- A project can also name a remote, with the address of its repository at a Git server.
+  A run then starts at what the remote has. The page of the project takes the
+  credential for it. The engineer of the example pushes a branch when the task says so.
 - A run starts at what is committed. The branch lies in the repository of the
   project. The worker does not push it.
 

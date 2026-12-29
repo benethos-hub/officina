@@ -4,8 +4,7 @@ Forgejo is a Git server with a web interface and an API. Here it is the remote f
 trials and tests. It holds nothing that is worth keeping. It listens on port 44300
 of the loopback address, without TLS and without SSH. Nobody can register.
 
-It does not settle which Git server stands beside agent-xt later. No agent uses it
-yet.
+It does not settle which Git server stands beside agent-xt later.
 
 Docker with Compose, `openssl`, Git and `python3` are required. Set it up from the
 root of the repository:
@@ -35,6 +34,36 @@ uv run pytest --cov
 A test that needs the server is skipped when the variable is not set. Each test makes
 private repositories with random names and removes them at its end. The tokens that it
 makes stay until the set-up runs again. Each of them is limited to one repository.
+
+## A trial with an agent
+
+The commands of an agent run in a container, and there the loopback address is another
+one. A trial needs a second port, on the address of Docker's own bridge. Compose takes
+it from a second file that is not versioned:
+
+```
+services:
+  git-server:
+    ports:
+      - "BRIDGE:44300:3000"
+```
+
+`docker network inspect bridge` names the address for `BRIDGE` as `Gateway`. Start the
+server with both files, from this folder:
+
+```
+docker compose --file compose.yaml --file PATH/TO/port.yaml up --detach --wait
+```
+
+- This opens the server to the machine and to every container on it, also to those that
+  have nothing to do with agent-xt. Whether another machine reaches the address depends
+  on the network of this one. It was not tried.
+- The credential then travels without TLS. The server of agent-xt takes such a remote
+  only when `AGENT_XT_SERVER_REMOTES_WITHOUT_TLS` names it as `BRIDGE:44300`.
+- The remote of the project is `http://BRIDGE:44300/trial/parking.git`. Its credential
+  is the token in `secrets/tests.env`.
+- Take the port away after the trial, with `docker compose up --detach --wait`. The data
+  stays.
 
 ## What a token can do
 

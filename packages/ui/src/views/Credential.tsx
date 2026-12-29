@@ -25,7 +25,7 @@ export function Credential({ project }: { project: Project }) {
   }
   return (
     <>
-      <span className="marks">
+      <span className="marks below">
         <button
           type="button"
           onClick={() => {
@@ -66,7 +66,7 @@ function Fields({ projectId, done }: { projectId: string; done: () => void }) {
   }
 
   return (
-    <form className="form" onSubmit={keep} autoComplete="off">
+    <form className="form below" onSubmit={keep} autoComplete="off">
       <label htmlFor="credential-secret">Token or password</label>
       <input
         id="credential-secret"
