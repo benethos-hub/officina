@@ -154,6 +154,11 @@ test("the question of the first agent is answered", async () => {
   expect(screen.queryByLabelText("Answer")).toBeNull();
   // The next question begins with an empty field.
   change({ ...asks, question: "And now?" });
+  const next = screen.getByLabelText<HTMLTextAreaElement>("Answer");
+  expect(next.value).toBe("");
+  // Also when the server has nothing to say between the two.
+  fireEvent.change(next, { target: { value: "Something." } });
+  change({ ...asks, question: "And then?" });
   expect(screen.getByLabelText<HTMLTextAreaElement>("Answer").value).toBe("");
 });
 
