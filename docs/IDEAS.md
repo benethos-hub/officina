@@ -414,6 +414,14 @@ documentation calls each of them a filter, not a security boundary.
   project holds what its runs share, among it the repository and
   the steps that load its packages. Today the server knows runs
   alone. A run has one task, and no run knows of another.
+- **Idea.** A project holds more than its runs: instructions for
+  its agents, a memory, the skills its agents may use and a place
+  for files.
+- **Idea.** A project takes in context from outside, such as a
+  folder or a link. A repository is one kind of such context.
+- **Idea.** A project has a console of a coordinator. Everything in
+  the project is started there. The coordinator opens threads and
+  gives them their tasks.
 - **Idea.** Several tasks of a project that belong together form
   one piece of work that is coordinated as a whole. It serves two
   uses. In the first a person gives a project one task after
@@ -790,4 +798,5 @@ Read on 2026-12-28.
     access to the network, a store of loaded packages, or several
     of these (section 9).
 14. What a project is at the server and what it holds. What joins
-    several tasks of a project into one piece of work (section 10).
+    several tasks of a project into one piece of work. What the
+    coordinator of a project may do (section 10).
