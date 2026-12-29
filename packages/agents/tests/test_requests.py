@@ -1,0 +1,144 @@
+"""A worker asks the server, again while it is away, or gets one sentence."""
+
+from __future__ import annotations
+
+import asyncio
+from uuid import uuid4
+
+import pytest
+from nats.aio.client import Client
+from nats.aio.msg import Msg
+from pydantic import BaseModel
+
+from agent_xt_agents.connection import (
+    ServerConnectionError,
+    TurnOverError,
+    WorkerConnection,
+    connect,
+)
+from agent_xt_common import subjects
+from agent_xt_common.turns import (
+    AddStep,
+    BeginTurn,
+    NothingToDo,
+    ReadSteps,
+    Refused,
+    Step,
+    StepsPage,
+    StepStored,
+    Task,
+    TurnOver,
+    from_bytes,
+    to_bytes,
+)
+
+BEGIN = BeginTurn(id=uuid4(), task=Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4()))
+ADD = AddStep(agent_id=uuid4(), turn=1, step=Step(number=1, message=b"\x00"))
+
+
+async def _answer(
+    server: Client, subject: str, *answers: BaseModel | bytes | None
+) -> list[bytes]:
+    """Give one answer after another. ``None`` stays silent."""
+    asked: list[bytes] = []
+    remaining = list(answers)
+
+    async def respond(message: Msg) -> None:
+        asked.append(message.data)
+        answer = remaining.pop(0)
+        if answer is not None:
+            data = answer if isinstance(answer, bytes) else to_bytes(answer)
+            await message.respond(data)
+
+    await server.subscribe(subject, cb=respond)
+    await server.flush()
+    return asked
+
+
+async def test_the_answers_of_the_server_come_back(
+    worker: WorkerConnection, server: Client, subject_prefix: str
+) -> None:
+    page = StepsPage(steps=(ADD.step,))
+    asked = await _answer(server, subjects.begin_turn(subject_prefix), NothingToDo())
+    await _answer(server, subjects.add_step(subject_prefix), StepStored(), TurnOver())
+    await _answer(server, subjects.read_steps(subject_prefix), page)
+    assert await worker.begin_turn(BEGIN) == NothingToDo()
+    assert from_bytes(BeginTurn, asked[0]) == BEGIN
+    await worker.add_step(ADD)
+    with pytest.raises(TurnOverError):
+        await worker.add_step(ADD)
+    assert await worker.read_steps(ReadSteps(agent_id=uuid4(), after=0)) == page
+
+
+@pytest.mark.parametrize(
+    ("answer", "sentence"),
+    [
+        (Refused(reason="Not now."), "The server refused: Not now."),
+        (b"{}", "is not valid"),
+        (None, "did not answer in time"),
+    ],
+    ids=["refused", "broken", "silent"],
+)
+async def test_an_answer_that_is_no_help_ends_in_one_sentence(
+    answer: BaseModel | bytes | None,
+    sentence: str,
+    worker: WorkerConnection,
+    server: Client,
+    subject_prefix: str,
+) -> None:
+    await _answer(server, subjects.begin_turn(subject_prefix), answer)
+    with pytest.raises(ServerConnectionError, match=sentence):
+        await worker.begin_turn(BEGIN)
+
+
+async def test_no_server_at_all_ends_in_one_sentence(worker: WorkerConnection) -> None:
+    with pytest.raises(ServerConnectionError, match="No server answers"):
+        await worker.begin_turn(BEGIN)
+
+
+async def test_a_worker_asks_again_while_the_server_is_away(
+    nats_address: str,
+    nats_worker: tuple[str, str],
+    server: Client,
+    subject_prefix: str,
+) -> None:
+    async with connect(
+        nats_address, *nats_worker, subject_prefix, timeout=0.2, patience=5
+    ) as worker:
+        asking = asyncio.create_task(worker.begin_turn(BEGIN))
+        await asyncio.sleep(0.15)  # Nobody listens yet.
+        asked = await _answer(
+            server, subjects.begin_turn(subject_prefix), None, NothingToDo()
+        )
+        assert await asking == NothingToDo()
+    # The same request each time, so the server can tell.
+    assert len(asked) == 2
+    assert asked[0] == asked[1]
+
+
+async def test_a_task_is_taken_once_and_comes_again_when_it_is_given_back(
+    worker: WorkerConnection, server: Client, tasks: str, subject_prefix: str
+) -> None:
+    subject = subjects.tasks_of_pool(prefix=subject_prefix)
+    await server.jetstream().publish(subject, b"no task")
+    await server.jetstream().publish(subject, to_bytes(BEGIN.task))
+    assert await worker.next_task(1) is None  # The broken one is dropped.
+
+    taken = await worker.next_task(1)
+    assert taken is not None
+    assert taken.task == BEGIN.task
+    await taken.in_progress()
+    assert await worker.next_task(0.1) is None
+    await taken.give_back()
+    again = await worker.next_task(1)
+    assert again is not None
+    await again.confirm()
+    info = await server.jetstream().stream_info(tasks)
+    assert info.state.messages == 0
+
+
+async def test_a_queue_that_is_not_there_ends_in_one_sentence(
+    worker: WorkerConnection,
+) -> None:
+    with pytest.raises(ServerConnectionError):
+        await worker.next_task(0.2)

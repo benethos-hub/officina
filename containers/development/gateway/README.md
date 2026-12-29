@@ -23,7 +23,19 @@ and passwords and writes `secrets/worker.env`, which holds what a worker needs
 to reach the gateway.
 After a change of the key of the Claude API, call the script again.
 
-## The model of a worker
+## A run
+
+PostgreSQL, NATS and the server must run, as the
+[README of the repository](../../../README.md) says. This starts a worker that
+asks the gateway:
+
+```
+uv run --env-file containers/development/gateway/secrets/worker.env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir docs
+```
+
+A run then starts in the web interface, with a small task such as "Name the
+title of IDEAS.md." Each run costs money, and what the agent reads goes to the
+Claude API.
 
 `secrets/worker.env` sets the variable `AGENT_XT_WORKER_MODELS`, which says
 what stands behind the name `default`:

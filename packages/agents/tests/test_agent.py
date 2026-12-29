@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -12,8 +13,9 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.test import TestModel
 
-from agent_xt_agents.agent import build_agent
+from agent_xt_agents.agent import UnknownTypeError, agent_for, build_agent
 
 
 def _reading(path: str) -> FunctionModel:
@@ -38,3 +40,9 @@ async def test_the_agent_reads_a_file_and_ends_with_a_result(tmp_path: Path) -> 
 async def test_the_model_learns_why_a_file_is_refused(tmp_path: Path) -> None:
     result = await build_agent(_reading("../x")).run("Read it.", deps=tmp_path)
     assert result.output == "failed: ../x is outside the working directory."
+
+
+def test_a_type_that_the_worker_does_not_know_is_an_error() -> None:
+    assert agent_for("reader", TestModel()).name == "reader"
+    with pytest.raises(UnknownTypeError, match="type writer"):
+        agent_for("writer", TestModel())

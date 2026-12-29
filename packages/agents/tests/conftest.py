@@ -2,18 +2,46 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Iterator
+import asyncio
+import json
+import os
+import socket
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
+import httpx
 import nats
 import pytest
 from nats.aio.client import Client
+from nats.js.api import ConsumerConfig, RetentionPolicy
+from pydantic_ai import Agent
 from pydantic_ai.models import override_allow_model_requests
+from pydantic_ai.models.function import FunctionModel
 
+from agent_xt_agents.agent import agent_for
 from agent_xt_agents.connection import WorkerConnection, connect
+from agent_xt_agents.settings import Settings
+from agent_xt_agents.worker import Worker
 from agent_xt_common.events import Event, ModelRequested, ModelRequestedData
-from agent_xt_common.subjects import all_events
+from agent_xt_common.subjects import (
+    TASK_CONSUMER,
+    all_events,
+    all_tasks,
+    tasks_stream,
+)
+from agent_xt_common.turns import Briefing
+from agent_xt_server.data.revisions import upgrade
+from agent_xt_server.service import serve
+from agent_xt_server.settings import Settings as ServerSettings
+
+PREFIX = "AGENT_XT_WORKER_"
+TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")
+MODELS = {"default": {"way": "gateway", "name": "small-model"}}
+RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 
 
 @pytest.fixture(autouse=True)
@@ -28,7 +56,7 @@ async def worker(
 ) -> AsyncIterator[WorkerConnection]:
     """The connection under test, with a short wait."""
     async with connect(
-        nats_address, *nats_worker, subject_prefix, timeout=1
+        nats_address, *nats_worker, subject_prefix, timeout=1, patience=0
     ) as connection:
         yield connection
 
@@ -68,3 +96,149 @@ def event() -> Event:
         time=datetime.now(UTC),
         data=ModelRequestedData(request=1),
     )
+
+
+@pytest.fixture
+async def tasks(server: Client, subject_prefix: str) -> AsyncIterator[str]:
+    """The name of a stream of tasks with the consumer of the workers."""
+    name = tasks_stream(subject_prefix)
+    jetstream = server.jetstream()
+    await jetstream.add_stream(
+        name=name,
+        subjects=[all_tasks(subject_prefix)],
+        retention=RetentionPolicy.WORK_QUEUE,
+    )
+    await jetstream.add_consumer(name, ConsumerConfig(durable_name=TASK_CONSUMER))
+    yield name
+    await jetstream.delete_stream(name)
+
+
+@pytest.fixture
+def variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set the variables of a worker that reaches no server."""
+    for name in list(os.environ):
+        if name.startswith(PREFIX):
+            monkeypatch.delenv(name)
+    for name in TURNED_OFF:
+        # Set first, so that the end of the test removes what the command sets.
+        monkeypatch.setenv(name, "")
+        monkeypatch.delenv(name)
+    monkeypatch.setenv(f"{PREFIX}NATS_ADDRESS", "nats://127.0.0.1:1")
+    monkeypatch.setenv(f"{PREFIX}NATS_USER", "worker")
+    monkeypatch.setenv(f"{PREFIX}NATS_PASSWORD", uuid4().hex)
+    monkeypatch.setenv(f"{PREFIX}MODELS", json.dumps(MODELS))
+
+
+@pytest.fixture
+def worker_of_the_tests(
+    variables: None,
+    nats_address: str,
+    nats_worker: tuple[str, str],
+    subject_prefix: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Point the worker at the NATS server of the tests."""
+    monkeypatch.setenv(f"{PREFIX}NATS_ADDRESS", nats_address)
+    monkeypatch.setenv(f"{PREFIX}NATS_USER", nats_worker[0])
+    monkeypatch.setenv(f"{PREFIX}NATS_PASSWORD", nats_worker[1])
+    monkeypatch.setenv(f"{PREFIX}SUBJECT_PREFIX", subject_prefix)
+
+
+class WholeServer:
+    """A server that runs in the test, with its API."""
+
+    def __init__(self, settings: ServerSettings) -> None:
+        self.api = httpx.AsyncClient(base_url=f"http://127.0.0.1:{settings.port}")
+        self._settings = settings
+        self._stop = asyncio.Event()
+        self._serving: asyncio.Task[None] | None = None
+
+    async def start(self) -> None:
+        self._stop = asyncio.Event()
+        self._serving = asyncio.create_task(serve(self._settings, self._stop))
+        async with asyncio.timeout(15):
+            while True:
+                try:
+                    await self.api.get("/api/runs")
+                    break
+                except httpx.TransportError:
+                    await asyncio.sleep(0.05)
+
+    async def stop(self) -> None:
+        if self._serving is not None:
+            self._stop.set()
+            await self._serving
+            self._serving = None
+
+
+@pytest.fixture
+async def whole_server(
+    empty_postgres_url: str,
+    nats_address: str,
+    nats_server: tuple[str, str],
+    subject_prefix: str,
+) -> AsyncIterator[WholeServer]:
+    await asyncio.to_thread(upgrade, empty_postgres_url)
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    user, password = nats_server
+    settings = ServerSettings.model_validate(
+        {
+            "database_url": empty_postgres_url,
+            "nats_address": nats_address,
+            "nats_user": user,
+            "nats_password": password,
+            "subject_prefix": subject_prefix,
+            "stream_max_bytes": 1024 * 1024,
+            "task_confirm_within": 1,
+            "port": port,
+        }
+    )
+    server = WholeServer(settings)
+    await server.start()
+    yield server
+    await server.stop()
+    await server.api.aclose()
+    bare = await nats.connect(
+        nats_address, user=user, password=password, inbox_prefix="_INBOX_SERVER"
+    )
+    for name in ("EVENTS", "TASKS"):
+        await bare.jetstream().delete_stream(f"{name}_{subject_prefix}")
+    await bare.close()
+
+
+@pytest.fixture
+def api(whole_server: WholeServer) -> httpx.AsyncClient:
+    return whole_server.api
+
+
+@pytest.fixture
+def run_worker(worker_of_the_tests: None) -> RunWorker:
+    """Run a worker beside the server, with a stand-in for its model.
+
+    A model function can wait, so that a test acts in the middle of a turn.
+    """
+
+    @asynccontextmanager
+    async def run(answer: Any, directory: Path) -> AsyncIterator[asyncio.Event]:
+        def build(briefing: Briefing) -> Agent[Path, str]:
+            return agent_for(briefing.agent, FunctionModel(answer))
+
+        settings = Settings()
+        stop = asyncio.Event()
+        async with (
+            connect(
+                settings.nats_address,
+                settings.nats_user,
+                settings.nats_password.get_secret_value(),
+                settings.subject_prefix,
+            ) as connection,
+            asyncio.TaskGroup() as group,
+        ):
+            worker = Worker(connection, build, directory, task_wait=0.2)
+            group.create_task(worker.run(stop))
+            yield stop
+            stop.set()
+
+    return run

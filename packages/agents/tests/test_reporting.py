@@ -18,7 +18,9 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
 from agent_xt_agents.agent import build_agent
-from agent_xt_agents.reporting import ReportFailedError, run_and_report
+from agent_xt_agents.connection import ServerConnectionError
+from agent_xt_agents.reporting import Report, Reporter
+from agent_xt_agents.turn import Conversation, work_turn
 from agent_xt_common.events import (
     AgentFailed,
     AgentFinished,
@@ -30,8 +32,10 @@ from agent_xt_common.events import (
     event_to_bytes,
 )
 from agent_xt_common.texts import MAX_TEXT
+from agent_xt_common.turns import Briefing, Step
 
 RUN = uuid4()
+AGENT = uuid4()
 
 
 def _model(*answers: ModelResponse | Exception) -> FunctionModel:
@@ -63,10 +67,35 @@ def _read(path: str, call_id: str = "call-1") -> ToolCallPart:
     return ToolCallPart("read_file", {"path": path}, tool_call_id=call_id)
 
 
+async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
+    """Work through a first turn whose steps go nowhere."""
+
+    async def store(step: Step) -> None:
+        pass
+
+    briefing = Briefing(
+        turn=1,
+        went_on=None,
+        agent="reader",
+        model="small",
+        task="a task",
+        last_step=0,
+        last_seq=0,
+        confirm_within=30,
+    )
+    await work_turn(
+        lambda _: build_agent(model),
+        briefing,
+        Conversation([], store),
+        directory,
+        Reporter(RUN, AGENT, 1, 0, report),
+    )
+
+
 async def _run(
     model: FunctionModel, directory: Path, watch: Callable[[Event], None] | None = None
 ) -> list[Event]:
-    """Run the agent and return its events. The last one is what it returned."""
+    """Run the agent and return its events."""
     events: list[Event] = []
 
     async def report(event: Event) -> None:
@@ -75,18 +104,10 @@ async def _run(
         # An event has to survive the way it takes later.
         events.append(event_from_bytes(event_to_bytes(event)))
 
-    last = await run_and_report(
-        build_agent(model),
-        "a task",
-        directory,
-        run_id=RUN,
-        model="small",
-        report=report,
-    )
-    assert events[-1] == last
+    await _work(model, directory, report)
     assert [event.seq for event in events] == list(range(1, len(events) + 1))
     assert {event.run_id for event in events} == {RUN}
-    assert len({event.agent_id for event in events}) == 1
+    assert {event.agent_id for event in events} == {AGENT}
     assert len({event.id for event in events}) == len(events)
     return events
 
@@ -226,17 +247,10 @@ async def test_an_event_that_cannot_be_reported_stops_the_run(
     async def report(event: Event) -> None:
         seqs.append(event.seq)
         if event.seq == failing:
-            raise OSError("the server is gone")
+            raise ServerConnectionError("the server is gone")
 
     model = _model(_calls(_read("notes.txt")), _says("Done."))
     async with asyncio.timeout(5):
-        with pytest.raises(ReportFailedError, match="the server is gone"):
-            await run_and_report(
-                build_agent(model),
-                "a task",
-                tmp_path,
-                run_id=RUN,
-                model="small",
-                report=report,
-            )
+        with pytest.raises(ServerConnectionError, match="the server is gone"):
+            await _work(model, tmp_path, report)
     assert seqs == list(range(1, failing + 1))

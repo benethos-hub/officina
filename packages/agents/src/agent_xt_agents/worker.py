@@ -1,0 +1,158 @@
+"""Take tasks from the server and work through them, one after another."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
+from uuid import uuid4
+
+from agent_xt_agents.connection import (
+    ServerConnectionError,
+    TakenTask,
+    TurnOverError,
+    WorkerConnection,
+)
+from agent_xt_agents.reporting import Reporter
+from agent_xt_agents.turn import BuildAgent, Conversation, work_turn
+from agent_xt_common.turns import (
+    AddStep,
+    BeginTurn,
+    Briefing,
+    NothingToDo,
+    ReadSteps,
+    Step,
+    Task,
+)
+
+# How often a task is reported as in progress before the briefing is there.
+_FIRST_INTERVAL = 3.0
+# How long to wait after a failure before the next task is asked for.
+_AFTER_FAILURE = 1.0
+
+_log = logging.getLogger(__name__)
+
+
+class Worker:
+    """Works on one task at a time.
+
+    ``build`` makes the agent that a briefing asks for. One request for a
+    task waits ``task_wait`` seconds. The worker looks at the signal to stop
+    between two requests.
+    """
+
+    def __init__(
+        self,
+        connection: WorkerConnection,
+        build: BuildAgent,
+        directory: Path,
+        *,
+        task_wait: float = 2.0,
+    ) -> None:
+        self._connection = connection
+        self._build = build
+        self._directory = directory
+        self._task_wait = task_wait
+
+    async def run(self, stop: asyncio.Event) -> None:
+        """Work until ``stop`` is set. A task at hand is then given back."""
+        while not stop.is_set():
+            try:
+                taken = await self._connection.next_task(self._task_wait)
+            except ServerConnectionError as error:
+                _log.warning("No task could be asked for. %s", error)
+                await asyncio.sleep(_AFTER_FAILURE)
+                continue
+            if taken is not None:
+                await self._work_or_give_back(taken, stop)
+
+    async def _work_or_give_back(self, taken: TakenTask, stop: asyncio.Event) -> None:
+        working = asyncio.create_task(self._work(taken))
+        stopping = asyncio.create_task(stop.wait())
+        try:
+            await asyncio.wait({working, stopping}, return_when="FIRST_COMPLETED")
+            if working.done():
+                return
+            working.cancel()
+            await asyncio.wait({working})
+            if not working.cancelled():
+                return  # It ended at the last moment.
+            with suppress(ServerConnectionError):
+                await taken.give_back()
+            _log.info("Agent %s goes to another worker.", taken.task.agent_id)
+        finally:
+            stopping.cancel()
+            working.cancel()
+
+    async def _work(self, taken: TakenTask) -> None:
+        agent_id = taken.task.agent_id
+        try:
+            async with _in_progress(taken, _FIRST_INTERVAL):
+                begin = BeginTurn(id=uuid4(), task=taken.task)
+                briefing = await self._connection.begin_turn(begin)
+            if isinstance(briefing, NothingToDo):
+                _log.info("Agent %s needs no turn any more.", agent_id)
+            else:
+                _log.info("Agent %s began turn %s.", agent_id, briefing.turn)
+                async with _in_progress(taken, briefing.confirm_within / 3):
+                    await self._work_turn(taken.task, briefing)
+                _log.info("Agent %s ended turn %s.", agent_id, briefing.turn)
+            await taken.confirm()
+        except TurnOverError:
+            # Another worker has the agent, and with it the task.
+            _log.warning("Agent %s was taken over by another worker.", agent_id)
+        except ServerConnectionError as error:
+            # The task comes again, here or at another worker.
+            _log.warning("Agent %s was let go. %s", agent_id, error)
+        except Exception as error:
+            _log.error("Agent %s was let go: %s", agent_id, type(error).__name__)
+
+    async def _work_turn(self, task: Task, briefing: Briefing) -> None:
+        async def store(step: Step) -> None:
+            await self._connection.add_step(
+                AddStep(agent_id=task.agent_id, turn=briefing.turn, step=step)
+            )
+
+        reporter = Reporter(
+            task.run_id,
+            task.agent_id,
+            briefing.turn,
+            briefing.last_seq,
+            self._connection.report,
+        )
+        conversation = Conversation(await self._stored_steps(task, briefing), store)
+        await work_turn(self._build, briefing, conversation, self._directory, reporter)
+
+    async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
+        steps: list[Step] = []
+        while len(steps) < briefing.last_step:
+            page = await self._connection.read_steps(
+                ReadSteps(agent_id=task.agent_id, after=len(steps))
+            )
+            if not page.steps:
+                raise ServerConnectionError("The server gave fewer steps than it has.")
+            steps += page.steps
+        return steps
+
+
+@asynccontextmanager
+async def _in_progress(taken: TakenTask, interval: float) -> AsyncIterator[None]:
+    """Report a task as in progress until the block ends."""
+
+    async def report() -> None:
+        while True:
+            try:
+                await taken.in_progress()
+            except ServerConnectionError as error:
+                _log.warning("A task was not reported as in progress. %s", error)
+            await asyncio.sleep(interval)
+
+    reporting = asyncio.create_task(report())
+    try:
+        yield
+    finally:
+        reporting.cancel()
+        with suppress(asyncio.CancelledError):
+            await reporting

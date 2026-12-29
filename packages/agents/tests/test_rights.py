@@ -15,7 +15,7 @@ import pytest
 from nats.aio.client import Client
 from nats.aio.msg import Msg
 from nats.errors import TimeoutError as NatsTimeoutError
-from nats.js.api import ConsumerConfig, RetentionPolicy
+from nats.js.api import ConsumerConfig
 from nats.js.errors import NotFoundError
 
 from agent_xt_agents.connection import WorkerConnection
@@ -23,11 +23,9 @@ from agent_xt_common.events import Event, event_to_bytes
 from agent_xt_common.subjects import (
     TASK_CONSUMER,
     all_events,
-    all_tasks,
     begin_turn,
     events_of_agent,
     tasks_of_pool,
-    tasks_stream,
 )
 
 
@@ -59,21 +57,6 @@ async def bare(
     )
     yield BareWorker(client, refusals)
     await client.close()
-
-
-@pytest.fixture
-async def tasks(server: Client, subject_prefix: str) -> AsyncIterator[str]:
-    """The name of a stream of tasks with the consumer of the workers."""
-    name = tasks_stream(subject_prefix)
-    jetstream = server.jetstream()
-    await jetstream.add_stream(
-        name=name,
-        subjects=[all_tasks(subject_prefix)],
-        retention=RetentionPolicy.WORK_QUEUE,
-    )
-    await jetstream.add_consumer(name, ConsumerConfig(durable_name=TASK_CONSUMER))
-    yield name
-    await jetstream.delete_stream(name)
 
 
 async def test_a_worker_reports_an_event_and_asks_the_server(

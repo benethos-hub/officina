@@ -1,0 +1,163 @@
+"""The steps of a turn are stored one by one, and a later turn goes on."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.usage import RequestUsage
+
+from agent_xt_agents.agent import build_agent
+from agent_xt_agents.connection import ServerConnectionError, TurnOverError
+from agent_xt_agents.reporting import Reporter
+from agent_xt_agents.turn import Conversation, work_turn
+from agent_xt_common.events import AgentFailed, AgentFinished, Event
+from agent_xt_common.turns import MAX_STEP, Briefing, Step
+
+USAGE = RequestUsage(input_tokens=10, output_tokens=5)
+ANSWERS = [
+    ModelResponse(
+        [ToolCallPart("read_file", {"path": "a.txt"}, tool_call_id="a")], usage=USAGE
+    ),
+    ModelResponse([TextPart("It says words.")], usage=USAGE),
+]
+
+
+class Server:
+    """Keeps the steps and events of one agent and answers for its model."""
+
+    def __init__(self) -> None:
+        self.steps: list[Step] = []
+        self.events: list[Event] = []
+        self.asked_with: list[int] = []
+        self.answers: list[ModelResponse | Exception] = list(ANSWERS)
+        # Called before a step is stored.
+        self.before_step: Callable[[Step], None] = lambda step: None
+
+    def _answer(self, messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+        # The request is stored before the model is asked.
+        assert len(self.steps) == len(messages)
+        self.asked_with.append(len(messages))
+        answer = self.answers[sum(isinstance(m, ModelResponse) for m in messages)]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    async def _store(self, step: Step) -> None:
+        self.before_step(step)
+        assert step.number == len(self.steps) + 1
+        self.steps.append(step)
+
+    async def _report(self, event: Event) -> None:
+        self.events.append(event)
+
+    async def turn(self, directory: Path, number: int = 1) -> list[str]:
+        """Work through a turn and return the kinds of its events."""
+        briefing = Briefing(
+            turn=number,
+            went_on="worker_lost" if number > 1 else None,
+            agent="reader",
+            model="small",
+            task="Read a.txt.",
+            last_step=len(self.steps),
+            last_seq=len(self.events),
+            confirm_within=30,
+        )
+        before = len(self.events)
+        await work_turn(
+            lambda _: build_agent(FunctionModel(self._answer)),
+            briefing,
+            Conversation(list(self.steps), self._store),
+            directory,
+            Reporter(uuid4(), uuid4(), number, before, self._report),
+        )
+        return [event.kind for event in self.events[before:]]
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    (tmp_path / "a.txt").write_text("words")
+    return tmp_path
+
+
+async def test_every_message_is_stored_as_one_step(folder: Path) -> None:
+    server = Server()
+    await server.turn(folder)
+    messages = Conversation(server.steps, server._store).messages
+    assert [type(message) for message in messages] == [
+        ModelRequest,
+        ModelResponse,
+        ModelRequest,
+        ModelResponse,
+    ]
+    assert [step.number for step in server.steps] == [1, 2, 3, 4]
+
+
+@pytest.mark.parametrize(
+    ("stored", "asked_with", "kinds"),
+    [
+        # A stored request is sent once and not stored again.
+        (1, [1, 3], ["model_requested", "model_responded", "tool_called"]),
+        (2, [3], ["tool_called", "tool_returned", "model_requested"]),
+        (3, [3], ["model_requested", "model_responded", "agent_finished"]),
+        # The answer was there. Only its report was missing.
+        (4, [], ["agent_finished"]),
+    ],
+)
+async def test_a_turn_goes_on_after_the_last_stored_step(
+    stored: int, asked_with: list[int], kinds: list[str], folder: Path
+) -> None:
+    server = Server()
+    await server.turn(folder)
+    every = list(server.steps)
+    server.steps, server.asked_with = every[:stored], []
+
+    went_on = await server.turn(folder, number=2)
+    assert went_on[: len(kinds) + 1] == ["agent_went_on", *kinds]
+    assert server.asked_with == asked_with
+    assert len(server.steps) == len(every)
+    last = server.events[-1]
+    assert isinstance(last, AgentFinished)
+    assert last.data.result.text == "It says words."
+    # Also those of the answers that an earlier turn got.
+    totals = (last.data.requests, last.data.input_tokens, last.data.output_tokens)
+    assert totals == (2, 20, 10)
+
+
+@pytest.mark.parametrize("error", [TurnOverError(), ServerConnectionError("gone")])
+@pytest.mark.parametrize("at", [1, 2, 3, 4])
+async def test_a_step_that_is_not_stored_ends_the_work_without_an_event(
+    at: int, error: Exception, folder: Path
+) -> None:
+    server = Server()
+
+    def refuse(step: Step) -> None:
+        if step.number == at:
+            raise error
+
+    server.before_step = refuse
+    with pytest.raises(type(error)):
+        await server.turn(folder)
+    assert len(server.steps) == at - 1
+    assert server.events[-1].kind not in ("agent_finished", "agent_failed")
+
+
+async def test_a_message_that_is_too_large_fails_the_agent(folder: Path) -> None:
+    server = Server()
+    server.answers = [ModelResponse([TextPart("a" * MAX_STEP)])]
+    await server.turn(folder)
+    last = server.events[-1]
+    assert isinstance(last, AgentFailed)
+    assert last.data.error == "StepTooLargeError"
+    assert "700000" in last.data.message.text
+    assert len(server.steps) == 1
