@@ -539,7 +539,9 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   there so that a test caught in an endless loop does not spend
   the balance of the account.
 - **Decided 2026-12-29.** Runs against a real provider use the
-  cheapest Claude model.
+  cheapest Claude model. The coordinator of a project is the
+  exception. It uses one of the strongest models, for tests Claude
+  Opus 5.6 at first, and a project can set its model.
 - **Decided.** Embedding models are used where they help.
 - **Idea.** Agents and the registry name models by logical names only.
   A mapping in the configuration says which model stands behind a name

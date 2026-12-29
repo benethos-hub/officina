@@ -251,7 +251,10 @@ Decided 2026-12-28, unless a section names another date.
   reached. The limit is about 30 euros. It is there so that a
   test caught in an endless loop does not spend the balance of
   the account.
-- Runs against a real provider use the cheapest Claude model.
+- Runs against a real provider use the cheapest Claude model. The
+  coordinator of a project is the exception. It uses one of the
+  strongest models, for tests Claude Opus 5.6 at first, and a
+  project can set its model.
 - The modules of a package are grouped into folders by subject.
   A package gets a folder named `shared` for what at least two of
   its folders use: settings, errors, forms of data and helper

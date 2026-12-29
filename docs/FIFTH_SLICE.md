@@ -62,6 +62,19 @@ None of them is a fixed rule:
 - The record of the console is shortened in the way that holds for
   every agent.
 
+Settled for this design on 2026-12-29, each for now:
+
+- A person does not confirm every result.
+- The coordinator keeps its context in files. A run then loads
+  what it needs and not everything.
+- A coordinator uses one of the strongest models. For tests that
+  is Claude Opus 5.6 at first. A project can set the model.
+- A thread that a person opened causes a notice as well. The
+  notice says who opened it, so that the coordinator keeps the
+  overview.
+- The two numbers of this design hold for now: ten runs and three
+  threads.
+
 ## 2. What the slice builds on
 
 The fourth slice gives the server projects and threads. A thread
@@ -86,10 +99,11 @@ run, and a later run of the console goes on.
 4. The coordinator does not wait. When a thread comes to rest, the
    server enters a notice into the line of the console. The notice
    becomes a run of the coordinator.
-5. The coordinator checks what the thread left and asks a person to
-   confirm it. The person confirms it or sends it back with a
-   reason.
-6. The coordinator keeps notes. Every run of the console gets them.
+5. The coordinator checks what the thread left. It confirms the
+   result or asks a person to do so. A person confirms it or sends
+   it back with a reason.
+6. The coordinator keeps files of its own. Every run of the console
+   gets their list and reads what it needs.
 7. The web interface shows the console as a talk, with what the
    coordinator did in each run.
 
@@ -113,6 +127,8 @@ run, and a later run of the console goes on.
 - A run of the console has one agent, of the type that the project
   names as its coordinator. The type is a file in the folder
   `config`, as every other type.
+- The type of the example names one of the strongest models. A
+  project can set another model for its coordinator.
 - A run of the console is short. The coordinator reads, uses its
   tools and answers. It does not wait for a thread.
 - The console has a line as every thread. One run of it works at a
@@ -158,8 +174,9 @@ run, and a later run of the console goes on.
   of its last run, cut to a limit.
 - A notice is a task of the console that the server entered. The web
   interface shows it as such, not as a text of a person.
-- A thread that a person works with by hand causes a notice as
-  well. The coordinator knows every thread of its project.
+- A thread that a person opened causes a notice as well. The
+  notice says that a person opened it. The coordinator takes note
+  of it and does not act in that thread unless a person asks.
 - A project can switch the notices off. Its console then runs only
   when a person writes.
 
@@ -178,17 +195,18 @@ circle. So the console has a limit of its own:
 - A notice that a thread has finished asks the coordinator to check
   the result against what was asked. It reads the record of the
   thread for that.
-- The coordinator then asks a person to confirm. It uses the
-  question to a person that an agent has today. The question shows
-  in the list of what waits for a person.
+- Who confirms a result is a setting of the project, with three
+  ways: a person, the coordinator, or the coordinator with a
+  person when it is unsure. The third is the way unless the
+  project says otherwise.
+- To ask a person the coordinator uses the question that an agent
+  has today. It shows in the list of what waits for a person.
 - The person confirms, or sends the result back with a reason. The
   answer begins the next turn of the coordinator.
 - On a confirmation the coordinator closes the thread. On a return
   it gives the thread a task with the reason.
 - The coordinator says plainly what it checked and what it could not
   check. It reads the record and the papers. It runs no test.
-- A project can say that the coordinator confirms by itself. That is
-  off unless a person switches it on.
 
 ## 9. What the coordinator knows
 
@@ -199,18 +217,23 @@ circle. So the console has a limit of its own:
   the oldest runs are left out first.
 - The record alone forgets. A console lives as long as its project.
 
-### The notes
+### The files of the coordinator
 
-- The coordinator keeps notes: one text at the server for each
-  console. Every run of the console gets the notes in full.
-- Two tools read the notes and write them anew. The notes have a
-  limit of characters.
-- The notes are the context of its own that the coordinator keeps.
-  They hold what it needs for the coordination: the goals that are
-  open, which thread serves which goal, what a person decided.
-- A person reads and changes the notes in the web interface.
-- The notes are not the memory of the project. No other agent gets
-  them.
+- The coordinator keeps its context in files of its own. They are
+  named texts at the server that belong to the console.
+- Every run of the console gets the list of these files, with the
+  first line of each. The coordinator reads a file when it needs
+  it. So a run carries what it uses and not everything.
+- Tools list the files, read one, write one and remove one. A file
+  has a limit of characters, and so has the whole set.
+- The files hold what the coordinator needs for the coordination:
+  the goals that are open, which thread serves which goal, what a
+  person decided.
+- A person reads and changes the files in the web interface.
+- The files are not the memory of the project. No other agent
+  gets them.
+- When the place for files of a project exists, these files can
+  move there.
 
 ### The papers of the project
 
@@ -237,10 +260,13 @@ circle. So the console has a limit of its own:
   coordinator has tools that start work, so this weighs more than in
   a work thread. The limit on runs and the confirmation by a person
   bound the harm. They do not prevent it.
-- The notes are written by a model. A wrong note stays until a
-  person or the coordinator corrects it.
+- The files of the coordinator are written by a model. A wrong
+  entry stays until a person or the coordinator corrects it.
 - The record of the console is cut by length. What the coordinator
-  did not put into its notes is lost with the old runs.
+  did not put into its files is lost with the old runs.
+- A request to one of the strongest models costs many times what a
+  request to the cheapest one costs. Every text of a person and
+  every notice is at least one such request.
 - A coordinator adds requests to a model for every task and every
   notice. A project that needs none can switch the notices off and
   use its threads by hand.
@@ -258,14 +284,14 @@ differently.
 2. A run of the console has one agent and no tree.
 3. The coordinator does not wait for a thread. A notice of the
    server begins a new run.
-4. Every thread of a project causes a notice, also one that a person
-   opened by hand.
+4. The coordinator does not act in a thread that a person opened,
+   unless a person asks.
 5. The console is held after ten runs that notices began.
 6. At most three threads of a project work side by side.
-7. A person confirms a result. The coordinator does so by itself
-   only when the project says so.
-8. The context of its own that the coordinator keeps is one text at
-   the server, its notes.
+7. Unless a project says otherwise, the coordinator confirms a
+   result and asks a person when it is unsure.
+8. The files of the coordinator are named texts at the server, not
+   files on a disk.
 9. The coordinator reads the papers of the project from its
    repository. It writes no file.
 10. The record of the console is cut by length, as that of every
@@ -273,12 +299,7 @@ differently.
 
 ## 12. Open points
 
-1. Whether a person confirms each result, or the coordinator
-   confirms by itself unless a project says otherwise.
-2. Whether notes at the server are enough as the context of its own
-   that the coordinator keeps, or whether it needs files.
-3. Which model a coordinator uses. It decides more than a
-   dispatcher and reads less than an engineer.
-4. Whether a thread that a person works with by hand causes a
-   notice.
-5. Whether the two numbers hold: ten runs and three threads.
+1. What makes a coordinator unsure about a result, so that it asks
+   a person.
+2. Whether the two numbers stay: ten runs and three threads. They
+   hold for now.
