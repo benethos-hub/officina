@@ -301,8 +301,13 @@ attacks.
 - **Idea.** A worker without a container is held by three layers: its
   working folder as the border for file tools, rules and modes for
   approvals, and the sandbox of the operating system for shell
-  commands. Other coding agents work this way **(to verify)**. The
-  third layer is weakest on Windows **(to verify)**.
+  commands. Two coding agents work this way, read in their
+  documentation on 2026-12-29. Both name macOS, Linux and WSL2 for
+  the sandbox. One has none for Windows itself and names WSL2
+  instead. The other names a sandbox for Windows as well. One says
+  its sandbox is no security boundary: its commands can read most
+  files, credentials among them, and for a border it names a
+  container or a virtual machine.
 - **Idea.** The rule that an agent changes only the repositories and
   folders released for its task is a demand on the infrastructure, not
   on the agent: what is mounted, and which branch its token may push
@@ -645,6 +650,10 @@ Read on 2026-12-28.
   <https://pydantic.dev/docs/ai/harness/step-persistence/>
 - Harness, pgtask: <https://pydantic.dev/docs/ai/harness/pgtask/>
 - Harness, Temporal: <https://pydantic.dev/docs/ai/harness/temporal/>
+- Sandbox for shell commands in Claude Code:
+  <https://code.claude.com/docs/en/sandboxing>
+- Sandbox in Codex:
+  <https://learn.chatgpt.com/docs/sandboxing>
 - Harness, permissions:
   <https://pydantic.dev/docs/ai/harness/permissions/>
 - Harness, tool call judge:
