@@ -567,10 +567,18 @@ documentation calls each of them a filter, not a security boundary.
   Git, committing or the remote, and a type names several parts on
   top of the base. A rule that refuses then still goes before one
   that allows. An example of what types could get: a researcher
-  reads with Git and no more, an architect works with Git as well,
-  an engineer also with the remote. **Open:** whether parts are
+  reads with Git and no more, an architect and an engineer work
+  with Git and with the remote. **Open:** whether parts are
   listed or one check builds on another, and how the texts for
   the judge come together.
+- **Idea, 2026-12-29.** How an agent that only reads gets the
+  newest state of a remote. One way is that every agent fetches
+  it itself. The other is that the worker fetches before a run
+  begins and hands each agent its copy, as it does today with the
+  local repository. Then a type that only reads needs no network
+  and no credential, and all agents of a run see the same commit.
+  Today the copy for reading holds the files without their
+  history. An agent that reads with Git would need the history.
 - **Idea, 2026-12-29.** An engineer has workers below it, to do
   parts of a change side by side when that is needed. The example
   flow in section 4 says the same: the engineer cuts work packages
