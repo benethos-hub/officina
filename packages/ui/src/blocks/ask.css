@@ -1,0 +1,53 @@
+/* What waits for a person has the frame of that colour. */
+.ask {
+  padding: 12px 16px;
+  border-color: var(--wait);
+}
+
+.ask + .ask {
+  margin-top: 10px;
+}
+
+.ask h3,
+.ask p {
+  margin: 0;
+}
+
+.ask h3 {
+  font-size: 14px;
+}
+
+.ask pre {
+  margin: 6px 0;
+}
+
+.ask .from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-bottom: 4px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.ask .way a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ask .way a:hover {
+  text-decoration: underline;
+}
+
+.ask .since {
+  margin-left: auto;
+}
+
+.ask .way + .since:first-child,
+.ask .since:first-child {
+  margin-left: 0;
+}
+
+.ask .write {
+  margin-top: 8px;
+}

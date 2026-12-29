@@ -12,3 +12,8 @@ export type Look = "ok" | "bad" | "wait" | "run" | "idle";
 export function Chip({ look, children }: { look: Look; children: ReactNode }) {
   return <span className={`chip ${look}`}>{children}</span>;
 }
+
+/** A number beside a word: how many there are. `wait` and `run` give it a colour. */
+export function Count({ of, look }: { of: number; look?: "wait" | "run" }) {
+  return <span className={look === undefined ? "count" : `count ${look}`}>{of}</span>;
+}

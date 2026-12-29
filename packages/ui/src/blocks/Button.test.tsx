@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Button, IconButton } from "./Button";
+import { Button, Buttons, IconButton } from "./Button";
 
 afterEach(cleanup);
 
@@ -9,15 +9,18 @@ test("a button submits nothing unless it is told to", () => {
   const done = vi.fn();
   render(
     <form onSubmit={done}>
-      <Button>Cancel</Button>
-      <Button look="main" small disabled>
-        Keep
-      </Button>
+      <Buttons>
+        <Button>Cancel</Button>
+        <Button look="main" small disabled>
+          Keep
+        </Button>
+      </Buttons>
     </form>,
   );
   const cancel = screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" });
   expect(cancel.type).toBe("button");
   expect(cancel.className).toBe("btn");
+  expect(cancel.parentElement?.className).toBe("buttons");
   fireEvent.click(cancel);
   expect(done).not.toHaveBeenCalled();
   const keep = screen.getByRole<HTMLButtonElement>("button", { name: "Keep" });

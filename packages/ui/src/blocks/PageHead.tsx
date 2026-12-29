@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 
+import { Count } from "./Chip";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { useTabName } from "./tabTitle";
@@ -71,7 +72,7 @@ export function PageHead(props: Props) {
             <a key={address} href={address} aria-current={address === open ? "page" : undefined}>
               <Icon name={icon} />
               {label}
-              {count !== undefined && <span className="count">{count}</span>}
+              {count !== undefined && <Count of={count} />}
             </a>
           ))}
         </nav>

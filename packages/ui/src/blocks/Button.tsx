@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
@@ -15,6 +15,11 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function Button({ look, small = false, type = "button", ...rest }: Props) {
   const names = ["btn", look, small ? "small" : undefined];
   return <button type={type} className={names.filter(Boolean).join(" ")} {...rest} />;
+}
+
+/** Buttons side by side, as below a question. */
+export function Buttons({ children }: { children: ReactNode }) {
+  return <div className="buttons">{children}</div>;
 }
 
 interface IconProps extends ButtonHTMLAttributes<HTMLButtonElement> {
