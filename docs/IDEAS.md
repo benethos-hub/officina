@@ -570,11 +570,12 @@ documentation calls each of them a filter, not a security boundary.
   leave a branch, so this needs the bringing together of branches
   named above. Workers in one shared copy would change the same
   files at the same time.
-- **Idea, 2026-12-29.** A Git remote for trials. A first example
-  with a remote needs one. It can be a Git server in a container
-  on the same machine, in a folder of its own beside those for
-  the database and for NATS, or a repository at a hosting service
-  that is made for trials alone. Not set up.
+- **Decided 2026-12-29.** A Git server in a container is the
+  remote for trials and tests. It gets a folder of its own beside
+  those for the database and for NATS. It does not settle which
+  product stands beside the server later. A repository at a
+  hosting service, made for trials alone, can follow for
+  pipelines and protected branches. Not set up.
 - **Idea, 2026-12-29.** A person can merge as well as an agent. So
   the system does not conclude from its own acts that work is
   merged. It looks: whether the target branch holds the commit of
@@ -590,10 +591,10 @@ documentation calls each of them a filter, not a security boundary.
   architect and the engineer, or the engineer after agreeing with
   both. Open too is which step a person has to confirm, and what
   the pipeline of a remote does of it by itself.
-- **Direction, 2026-12-29.** An agent can talk to a Git remote. Not
-  every agent does. At least the engineer can work with Git, and
-  with the remote on the command line first. The pipeline of a
-  remote and the like come later and are open. Today the check
+- **Decided 2026-12-29.** For now an engineer works with Git on
+  the command line, the remote included. Not every agent talks
+  to a remote. The pipeline of a remote and the like come later
+  and are open. Not built. Today the check
   for commands lets an engineer read with Git and commit, and it
   refuses `push`, `pull`, `fetch`, `clone` and `remote`. The copy
   of an agent knows no remote. The engineer then has to be more

@@ -293,6 +293,12 @@ Decided 2026-12-28, unless a section names another date.
 - Skills follow the format of Agent Skills.
 - Text and small files of a project belong in a repository. Large
   files that are no text belong in the files of the project.
+- For now an engineer works with Git on the command line, the
+  remote included. How an agent works with the pipeline of a
+  remote is open.
+- A Git server in a container is the remote for trials and tests.
+  It does not settle which product stands beside the server
+  later.
 
 ## Not decided
 
@@ -301,7 +307,7 @@ how tasks are handed to workers and taken up again, how a worker
 without a container is secured, which roles the agents have, and what
 a workflow file looks like. Ask before building on any of it.
 
-Whether an agent gets a token for Git and pushes is open too. The
+How an agent gets a credential for a Git remote is open too. The
 slices built so far give none and push nothing. That is how they
 were built. It was listed as a decision until 2026-12-29 and is
 none.
