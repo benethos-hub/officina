@@ -18,6 +18,18 @@ python trial-repository/make.py ../parking --name "Trial" --address trial@exampl
 The script reads no configuration of Git on the machine. The author goes into the
 one commit that it makes. Take an address on a domain reserved for examples.
 
+A worker can know several repositories below one folder. The option `--as` makes the
+repository below the folder that is named, under a name of its own. Call the script
+once for each:
+
+```
+python trial-repository/make.py ../repositories --as parking --name "Trial" --address trial@example.org
+python trial-repository/make.py ../repositories --as garage --name "Trial" --address trial@example.org
+```
+
+The README of such a repository ends with its name. In everything else they are the
+same, so this file tells them apart.
+
 The folder `content` holds the files of the repository. One of its six tests
 fails until the gap is closed:
 
