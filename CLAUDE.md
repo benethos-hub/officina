@@ -174,8 +174,11 @@ of the user interface and the command line.
   which.
 - A folder `shared` holds what at least two folders of its package
   use. What one folder uses stays in that folder.
-- The web interface has the folders `api`, `live` and `views` under
-  `packages/ui/src`. No test holds their imports.
+- The web interface has the folders `api`, `blocks`, `live` and
+  `views` under `packages/ui/src`. `blocks` holds the building
+  blocks that the pages in `views` are made of. It imports none of
+  the other three, and `packages/ui/src/folders.test.ts` holds
+  that. No test holds the imports of the other folders.
 
 ## Decisions so far
 
