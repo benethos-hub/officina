@@ -560,6 +560,17 @@ documentation calls each of them a filter, not a security boundary.
   goes on at its branch, and when the branch is gone its next run
   fails and holds the line. A person then closes the thread and
   opens a new one.
+- **Idea, 2026-12-29.** The check for commands has a base that each
+  type of agent extends, so that not every agent may do the same.
+  Today a type names one check, and one check exists. One way is
+  that a check is a part for one subject, such as reading with
+  Git, committing or the remote, and a type names several parts on
+  top of the base. A rule that refuses then still goes before one
+  that allows. An example of what types could get: a researcher
+  reads with Git and no more, an architect works with Git as well,
+  an engineer also with the remote. **Open:** whether parts are
+  listed or one check builds on another, and how the texts for
+  the judge come together.
 - **Idea, 2026-12-29.** An engineer has workers below it, to do
   parts of a change side by side when that is needed. The example
   flow in section 4 says the same: the engineer cuts work packages
