@@ -550,16 +550,31 @@ documentation calls each of them a filter, not a security boundary.
 - **Direction, 2026-12-29.** A thread is not limited to one branch.
   It can leave several, and with a remote several requests to
   merge. The fourth slice is built with at most one lasting branch
-  for a thread. A branch belongs to an agent or to a task rather
-  than to a thread. The branch that each agent of a run leaves is
-  built that way already. The thread then only knows the branches
-  of its tasks. **Open:** at which of them the next task starts,
+  for a thread. Whether a branch belongs to a task or to an agent
+  directly, rather than to a thread, is still to be thought over.
+  The branch that each agent of a run leaves is built already. The
+  thread would then only know the branches of its tasks. **Open:** at which of them the next task starts,
   and whether the lasting branch of a thread stays as one choice.
   Open as well is what a thread does once its branch was merged or
   removed. Today the system does not learn of a merge. A thread
   goes on at its branch, and when the branch is gone its next run
   fails and holds the line. A person then closes the thread and
   opens a new one.
+- **Idea, 2026-12-29.** An engineer has workers below it, to do
+  parts of a change side by side when that is needed. The example
+  flow in section 4 says the same: the engineer cuts work packages
+  and workers build them. The type named `engineer` in the folder
+  `config` today changes the files itself and spawns a reviewer
+  alone. It is the worker of that flow, and no type cuts work
+  packages yet. Workers with a copy of their own each
+  leave a branch, so this needs the bringing together of branches
+  named above. Workers in one shared copy would change the same
+  files at the same time.
+- **Idea, 2026-12-29.** A Git remote for trials. A first example
+  with a remote needs one. It can be a Git server in a container
+  on the same machine, in a folder of its own beside those for
+  the database and for NATS, or a repository at a hosting service
+  that is made for trials alone. Not set up.
 - **Idea, 2026-12-29.** A person can merge as well as an agent. So
   the system does not conclude from its own acts that work is
   merged. It looks: whether the target branch holds the commit of
@@ -576,8 +591,12 @@ documentation calls each of them a filter, not a security boundary.
   both. Open too is which step a person has to confirm, and what
   the pipeline of a remote does of it by itself.
 - **Direction, 2026-12-29.** An agent can talk to a Git remote. Not
-  every agent does. Which types do is open. The type that changes
-  code is the first that comes to mind. It then has to be more
+  every agent does. At least the engineer can work with Git, and
+  with the remote on the command line first. The pipeline of a
+  remote and the like come later and are open. Today the check
+  for commands lets an engineer read with Git and commit, and it
+  refuses `push`, `pull`, `fetch`, `clone` and `remote`. The copy
+  of an agent knows no remote. The engineer then has to be more
   general than today. One way is the command line tools of the
   remote, run as commands. Today a type says whether its commands
   have a network, which tools it has and how its commands are
