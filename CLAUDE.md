@@ -263,6 +263,8 @@ Decided 2026-12-28, unless a section names another date.
   the tools that change something.
 - The third slice is tried on a small repository of its own that
   is made from scratch.
+- For now the image for commands does not get the tools of many
+  languages.
 
 ## Not decided
 

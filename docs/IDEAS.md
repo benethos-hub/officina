@@ -344,6 +344,11 @@ attacks.
   of project, with the tools of that kind and its packages already
   inside. Which kinds there are and who builds the images is still
   to be explored.
+- **Decided 2026-12-29.** For now the image for commands does not
+  get the tools of many languages.
+- **Idea.** A step loads the packages of a project before the agent
+  gives its first command. It runs with a network. The commands
+  of the agent run without one after it.
 - **Idea.** A container that has to load packages may reach
   outside. How far it may reach is open.
 - **Idea.** The worker gives a container a store of packages that
