@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
+import { Page as PageOf, Sheet } from "./blocks/Page";
 import { ChangesProvider } from "./live/changes";
 import { OVERVIEW, pageOf } from "./views/address";
 import type { Page } from "./views/address";
@@ -71,15 +72,22 @@ function show(page: Page) {
     case "runs":
       return <RunList />;
     case "run":
-      return old(<RunView runId={page.id} />);
+      return <RunView runId={page.id} />;
     default:
-      return old(<p role="alert">There is no page with this address.</p>);
+      return <NoPage />;
   }
 }
 
-/** A page of before the rework. It scrolls as a whole. */
-function old(page: ReactNode) {
-  return <div className="old">{page}</div>;
+function NoPage() {
+  return (
+    <PageOf>
+      <Sheet slim>
+        <p className="alone" role="alert">
+          There is no page with this address.
+        </p>
+      </Sheet>
+    </PageOf>
+  );
 }
 
 /** A page whose address names its project. The bar then belongs to that project. */

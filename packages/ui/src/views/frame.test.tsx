@@ -267,11 +267,16 @@ test("a run of a thread names the way to it", async () => {
   );
   await open("#/runs/a");
   const path = screen.getByRole("navigation", { name: "Path" });
-  expect(path.textContent).toBe("Projects / parking / Count cars / Run 2");
+  expect(path.textContent).toBe("Overview / parking / Threads / Count cars / Run 2");
   const ways = within(path)
     .getAllByRole("link")
     .map((link) => link.getAttribute("href"));
-  expect(ways).toEqual(["#/overview", "#/projects/p", "#/threads/t"]);
+  expect(ways).toEqual([
+    "#/overview",
+    "#/projects/p",
+    "#/projects/p/threads",
+    "#/threads/t",
+  ]);
 });
 
 test("the menu of the account holds the colours and the browser keeps the choice", async () => {

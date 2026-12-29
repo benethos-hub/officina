@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
-
 import type { Agent } from "../api/types";
+import { Fact, Facts } from "../blocks/Card";
 import { sayContext } from "./answers";
 
 const MEANING: Record<Agent["state"], string> = {
@@ -16,39 +15,30 @@ const MEANING: Record<Agent["state"], string> = {
 export function AgentCard({ agent, name }: { agent: Agent; name: string }) {
   const context = sayContext(agent);
   return (
-    <section className="card pad" aria-label={`The agent ${name}`}>
+    <section aria-label={`The agent ${name}`}>
       <h2>{name}</h2>
-      <dl>
-        <Row name="State">{meaningOf(agent)}</Row>
-        <Row name="Model">{agent.model}</Row>
-        <Row name="Turn">{agent.turn}</Row>
-        <Row name="Tokens">
+      <Facts>
+        <Fact name="State">{meaningOf(agent)}</Fact>
+        <Fact name="Model">{agent.model}</Fact>
+        <Fact name="Turn">{agent.turn}</Fact>
+        <Fact name="Tokens">
           {`${agent.input_tokens.toLocaleString()} in, ${agent.output_tokens.toLocaleString()} out`}
-        </Row>
-        {context !== null && <Row name="Context">{context}</Row>}
+        </Fact>
+        {context !== null && <Fact name="Context">{context}</Fact>}
         {agent.working_copy !== null && (
-          <Row name="Works in">
+          <Fact name="Works in">
             {agent.working_copy === "own"
               ? "a working copy of its own"
               : "the working copy of an agent above"}
-          </Row>
+          </Fact>
         )}
         {agent.branch !== null && (
-          <Row name="Branch">
+          <Fact name="Branch">
             <code className="branch">{agent.branch}</code>
-          </Row>
+          </Fact>
         )}
-      </dl>
+      </Facts>
     </section>
-  );
-}
-
-function Row({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <>
-      <dt>{name}</dt>
-      <dd>{children}</dd>
-    </>
   );
 }
 

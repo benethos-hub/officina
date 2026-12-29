@@ -50,7 +50,7 @@ export function EventView({ event, agent, result, check, last }: Props) {
   return (
     <li className={`event ${event.kind}`}>
       <header>
-        {agent !== undefined && <span className="agent">{agent}</span>}{" "}
+        {agent !== undefined && <span className="who">{agent}</span>}{" "}
         <strong>{title}</strong> <Time value={event.time} />
       </header>
       {body}
@@ -244,7 +244,7 @@ function OnItsWay({ agentId }: { agentId: string }) {
 
 function Check({ event }: { event: CommandChecked }) {
   return (
-    <div className="check">
+    <div className={`check ${event.data.verdict}`}>
       <p>{`${STAGE[event.data.stage]} ${VERDICT[event.data.verdict]}.`}</p>
       <Reason event={event} />
     </div>

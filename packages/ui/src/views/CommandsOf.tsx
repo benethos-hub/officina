@@ -19,13 +19,15 @@ export function CommandsOf({ events }: { events: Event[] }) {
   const calls = events.filter(isCommand);
   if (calls.length === 0) return null;
   return (
-    <section className="card pad" aria-label="Commands">
+    <section aria-label="Commands">
       <h2>Commands</h2>
       <ul className="commands">
         {calls.map((call) => (
           <li key={call.position}>
             <Verdict check={lastCheck(call, events)} />{" "}
-            <code>{showHidden(commandOf(call.data.arguments.text))}</code>
+            <code className="branch">
+              {showHidden(commandOf(call.data.arguments.text))}
+            </code>
           </li>
         ))}
       </ul>

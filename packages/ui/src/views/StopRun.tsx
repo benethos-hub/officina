@@ -1,4 +1,5 @@
 import { post } from "../api/post";
+import { Button } from "../blocks/Button";
 import { useSending } from "./sending";
 
 /** The button to stop a run. It goes away when the run is at its end. */
@@ -11,9 +12,9 @@ export function StopRun({ runId }: { runId: string }) {
 
   return (
     <>
-      <button type="button" disabled={sending} onClick={() => void send(stop)}>
+      <Button look="risk" disabled={sending} onClick={() => void send(stop)}>
         Stop the run
-      </button>
+      </Button>
       {failed !== null && <p role="alert">The run could not be stopped. {failed}</p>}
     </>
   );

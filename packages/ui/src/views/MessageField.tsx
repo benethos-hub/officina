@@ -6,14 +6,19 @@ import { TextField } from "../blocks/TextField";
 import { OnTheWay } from "./OnTheWay";
 import { useSending } from "./sending";
 
+/** The limit of a message in the contract of the server. */
+const MOST = 8_000;
+
 interface Props {
   agent: Agent;
   /** The name of the agent in its run. */
   name: string;
+  /** The field of a page. Without it the field stands in the card of a run. */
+  alone?: boolean;
 }
 
 /** The field to write to an agent that is not at its end. */
-export function MessageField({ agent, name }: Props) {
+export function MessageField({ agent, name, alone = false }: Props) {
   const [text, setText] = useState("");
   const { sending, failed, send } = useSending();
 
@@ -24,6 +29,22 @@ export function MessageField({ agent, name }: Props) {
     });
   }
 
+  if (alone) {
+    return (
+      <TextField
+        label={`Message to ${name}`}
+        placeholder={`Write to ${name}.`}
+        text={text}
+        change={setText}
+        send={write}
+        button="Send"
+        sending={sending}
+        most={MOST}
+        hint={whenItArrives(agent)}
+        failed={failed}
+      />
+    );
+  }
   return (
     <div className="message">
       <OnTheWay messages={agent.messages} />
@@ -36,8 +57,7 @@ export function MessageField({ agent, name }: Props) {
         send={write}
         button="Send"
         sending={sending}
-        // The limit of a message in the contract of the server.
-        most={8_000}
+        most={MOST}
         failed={failed}
       />
       <p className="hint">{whenItArrives(agent)}</p>

@@ -1,196 +1,163 @@
 import { useState } from "react";
 
-import type { Agent, Event, Run } from "../api/types";
-import { pairChecks, pairResults, useTimeline } from "../live/events";
-import type { Timeline } from "../live/events";
+import type { Agent, Run } from "../api/types";
+import { Chip } from "../blocks/Chip";
+import { NoField, Pinned, Talk } from "../blocks/History";
+import { Beside, Columns, Page, Sides } from "../blocks/Page";
+import { PageHead } from "../blocks/PageHead";
+import type { Step } from "../blocks/PageHead";
+import { useTimeline } from "../live/events";
+import type { Timeline as Followed } from "../live/events";
 import { useRun } from "../live/runs";
-import { OVERVIEW, RUNS, projectAddress, threadAddress } from "./address";
-import { useProjectOfPage } from "./chosen";
+import {
+  OVERVIEW,
+  RUNS,
+  projectAddress,
+  threadAddress,
+  threadsAddress,
+} from "./address";
 import { AgentCard } from "./AgentCard";
 import { AgentTree, nameAgents } from "./AgentTree";
 import { atWork, hasEnded } from "./atWork";
-import { RunChip } from "./RunChip";
+import { useProjectOfPage } from "./chosen";
 import { Commands } from "./Commands";
-import { Commit } from "./Commit";
 import { CommandsOf } from "./CommandsOf";
+import { Commit } from "./Commit";
 import { Connection } from "./Connection";
-import { EventView } from "./EventView";
-import { FILTERS, passes } from "./filters";
-import type { Filter } from "./filters";
 import { MessageField } from "./MessageField";
-import { Path } from "./Path";
+import { OnTheWay } from "./OnTheWay";
 import { Question } from "./Question";
+import { RunChip } from "./RunChip";
+import "./run.css";
 import { StopRun } from "./StopRun";
+import { Time } from "./Time";
+import { Timeline } from "./Timeline";
+import { Unknown } from "./Unknown";
+
+const WHO: Record<Run["entered_by"], string> = {
+  person: "a person",
+  coordinator: "the coordinator",
+  server: "the server",
+};
 
 /** One run: its agents, a timeline that grows, and the agent that is picked. */
 export function RunView({ runId }: { runId: string }) {
   const timeline = useTimeline(runId);
-  const { events, agents, connected, unknown } = timeline;
+  const { agents, unknown } = timeline;
   const run = useRun(runId);
   useProjectOfPage(run?.project_id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);
   // Until a person picks one it is the agent that works.
   const picked = agents.find((agent) => agent.id === chosen) ?? atWork(agents)[0] ?? root;
-
+  if (unknown) return <Unknown what="run" />;
   return (
-    <section>
-      <Path steps={run === null ? [{ label: "Run" }] : stepsTo(run)} />
-      <div className="head">
-        <div className="grow">
-          <h1>{nameOf(run)}</h1>
-          {run !== null && <p className="lead asked">{run.task}</p>}
-          {run !== null && <AtRemote run={run} />}
-        </div>
-        {run !== null && <RunChip state={run.state} />}
-        {root !== undefined && !hasEnded(root) && <StopRun runId={runId} />}
-      </div>
-      {unknown ? (
-        <p role="alert">The server knows no run with this id.</p>
-      ) : (
-        <Connection connected={connected} known={events.length > 0} />
-      )}
-      {picked !== undefined && (
-        <Parts timeline={timeline} picked={picked} pick={setChosen} />
-      )}
-      {picked === undefined && <Events timeline={timeline} />}
-    </section>
-  );
-}
-
-/** What the remote had when the run began. A run without a remote says nothing. */
-function AtRemote({ run }: { run: Run }) {
-  // A server of an earlier version does not give these fields.
-  const { remote_branch: branch, remote_commit: commit } = run;
-  if (!branch || !commit) return null;
-  return (
-    <p className="meta">
-      <span>
-        The remote had <code className="branch">{branch}</code> at <Commit name={commit} />{" "}
-        when the run began
-      </span>
-    </p>
-  );
-}
-
-interface PartsProps {
-  timeline: Timeline;
-  picked: Agent;
-  pick: (id: string) => void;
-}
-
-/** The three parts of the page. */
-function Parts({ timeline, picked, pick }: PartsProps) {
-  const { events, agents } = timeline;
-  const names = nameAgents(agents);
-  const name = names.get(picked.id) ?? "";
-  const root = agents.find((agent) => agent.parent_id === null);
-  return (
-    <div className="three">
-      <section className="card pad" aria-label="Agents">
-        <h2>Agents</h2>
-        <AgentTree agents={agents} picked={picked.id} pick={pick} />
-      </section>
-      <div className="middle">
-        {root !== undefined && root.question !== null && (
-          // The key empties the field for the next question.
-          <Question
-            key={root.question}
-            agentId={root.id}
-            question={root.question}
-          />
+    <Page>
+      <PageHead
+        steps={run === null ? undefined : stepsTo(run)}
+        title={nameOf(run)}
+        lead={run === null ? undefined : <Began run={run} />}
+        tabName={run?.thread == null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
+        within={run?.project_id ?? null}
+      >
+        {agents.some(asksAPerson) ? (
+          <Chip look="wait">asks</Chip>
+        ) : (
+          run !== null && <RunChip state={run.state} />
         )}
-        {agents.map((agent) => (
-          <Commands key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
-        ))}
-        <Events timeline={timeline} picked={picked} pick={pick} />
-      </div>
-      <div className="stack">
-        <AgentCard agent={picked} name={name} />
-        <CommandsOf events={events.filter((event) => event.agent_id === picked.id)} />
-      </div>
-    </div>
+        {root !== undefined && !hasEnded(root) && <StopRun runId={runId} />}
+      </PageHead>
+      <Columns three>
+        <Talk>
+          <Timeline timeline={timeline} run={run} picked={picked} pick={setChosen} />
+          <Waiting timeline={timeline} picked={picked} />
+          <Field picked={picked} agents={agents} />
+        </Talk>
+        {picked !== undefined && (
+          <Sides>
+            <Beside label="The agents of the run" left>
+              <section aria-label="Agents">
+                <h2>Agents</h2>
+                <AgentTree agents={agents} picked={picked.id} pick={setChosen} />
+              </section>
+            </Beside>
+            <Beside label="The agent that is picked">
+              <AgentCard agent={picked} name={nameAgents(agents).get(picked.id) ?? ""} />
+              <CommandsOf
+                events={timeline.events.filter((event) => event.agent_id === picked.id)}
+              />
+            </Beside>
+          </Sides>
+        )}
+      </Columns>
+    </Page>
   );
 }
 
-interface EventsProps {
-  timeline: Timeline;
-  picked?: Agent;
-  pick?: (id: string) => void;
+function asksAPerson(agent: Agent): boolean {
+  return agent.commands.length > 0 || (agent.parent_id === null && agent.question !== null);
 }
 
-/** The events under a filter, and the field to write to the agent. */
-function Events({ timeline: { events, agents }, picked, pick }: EventsProps) {
-  const [filter, setFilter] = useState<Filter>("all");
-  const [alone, setAlone] = useState(false);
-  const names = nameAgents(agents);
-  const results = pairResults(events);
-  const checks = pairChecks(events);
-  // A result and the check of a command are shown with their call.
-  const paired = new Set(
-    [...results.values(), ...checks.values()].map((event) => event.position),
-  );
-  const newest = new Map(events.map((event) => [event.agent_id, event.position]));
-  const ended = new Set(agents.filter(hasEnded).map((agent) => agent.id));
-
-  function isShown(event: Event) {
-    if (paired.has(event.position) || !passes(event, filter)) return false;
-    return !alone || picked === undefined || event.agent_id === picked.id;
-  }
-
+/** Who entered the run and when, and what the remote had when it began. */
+function Began({ run }: { run: Run }) {
+  // A server of an earlier version does not give the fields of the remote.
+  const { remote_branch: branch, remote_commit: commit } = run;
   return (
     <>
-      <div className="filters">
-        {FILTERS.map(([one, label]) => (
-          <button
-            key={one}
-            type="button"
-            aria-pressed={one === filter}
-            onClick={() => {
-              setFilter(one);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-        {picked !== undefined && agents.length > 1 && (
-          <button
-            type="button"
-            aria-pressed={alone}
-            onClick={() => {
-              // The events stay those of this agent when another one works.
-              pick?.(picked.id);
-              setAlone(!alone);
-            }}
-          >
-            Only {names.get(picked.id)}
-          </button>
-        )}
-      </div>
-      <div className="card">
-        <ol className="timeline">
-          {events.filter(isShown).map((event) => (
-            <EventView
-              key={event.position}
-              event={event}
-              agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
-              result={results.get(event.position)}
-              check={checks.get(event.position)}
-              last={
-                event.position === newest.get(event.agent_id) &&
-                !ended.has(event.agent_id)
-              }
-            />
-          ))}
-        </ol>
-        {picked !== undefined && !hasEnded(picked) && (
-          <div className="towrite">
-            <MessageField agent={picked} name={names.get(picked.id) ?? ""} />
-          </div>
-        )}
-      </div>
+      {run.state === "waiting" ? "It waits in line. " : ""}
+      Entered by {WHO[run.entered_by]}, <Time value={run.opened_at} />.
+      {branch && commit && (
+        <>
+          {" "}
+          <span>
+            The remote had <code className="branch">{branch}</code> at{" "}
+            <Commit name={commit} /> when the run began
+          </span>
+          .
+        </>
+      )}
     </>
   );
+}
+
+interface WaitingProps {
+  timeline: Followed;
+  picked: Agent | undefined;
+}
+
+/** What waits for a person in this run. It stands above the field. */
+function Waiting({ timeline: { agents, events, connected }, picked }: WaitingProps) {
+  const names = nameAgents(agents);
+  const root = agents.find((agent) => agent.parent_id === null);
+  const asks = agents.some(asksAPerson);
+  const onTheWay = picked?.messages ?? [];
+  return (
+    <>
+      <Connection connected={connected} known={events.length > 0} />
+      {(asks || onTheWay.length > 0) && (
+        <Pinned label="Waiting for you">
+          {root !== undefined && root.question !== null && (
+            // The key empties the field for the next question.
+            <Question key={root.question} agentId={root.id} question={root.question} />
+          )}
+          {agents.map((agent) => (
+            <Commands key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
+          ))}
+          <OnTheWay messages={onTheWay} />
+        </Pinned>
+      )}
+    </>
+  );
+}
+
+/** The field to write to the agent that is picked, or the reason why there is none. */
+function Field({ picked, agents }: { picked: Agent | undefined; agents: Agent[] }) {
+  if (picked === undefined) return null;
+  const name = nameAgents(agents).get(picked.id) ?? "";
+  if (hasEnded(picked)) {
+    return <NoField>The agent {name} is at its end. It takes no message.</NoField>;
+  }
+  return <MessageField agent={picked} name={name} alone />;
 }
 
 function nameOf(run: Run | null): string {
@@ -198,13 +165,15 @@ function nameOf(run: Run | null): string {
 }
 
 /** The way to a run, through its project and its thread when it has them. */
-function stepsTo(run: Run) {
+function stepsTo(run: Run): Step[] {
+  const overview = { label: "Overview", address: OVERVIEW };
   if (run.project_id === null || run.thread_id === null) {
-    return [{ label: "Runs without a project", address: RUNS }, { label: "Run" }];
+    return [overview, { label: "Runs", address: RUNS }, { label: "Run" }];
   }
   return [
-    { label: "Projects", address: OVERVIEW },
+    overview,
     { label: run.project ?? "", address: projectAddress(run.project_id) },
+    { label: "Threads", address: threadsAddress(run.project_id) },
     { label: run.thread ?? "", address: threadAddress(run.thread_id) },
     { label: nameOf(run) },
   ];

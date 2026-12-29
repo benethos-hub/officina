@@ -1,0 +1,118 @@
+import { useState } from "react";
+
+import type { Agent, Event, Run } from "../api/types";
+import { Picks } from "../blocks/Filters";
+import { History, Said } from "../blocks/History";
+import { None, Tools } from "../blocks/Page";
+import { pairChecks, pairResults } from "../live/events";
+import type { Timeline as Followed } from "../live/events";
+import { nameAgents } from "./AgentTree";
+import { hasEnded } from "./atWork";
+import { EventView } from "./EventView";
+import { FILTERS, passes } from "./filters";
+import type { Filter } from "./filters";
+import { Time } from "./Time";
+
+interface Props {
+  timeline: Followed;
+  /** Null before the server said what the run is. */
+  run: Run | null;
+  picked: Agent | undefined;
+  pick: (id: string) => void;
+}
+
+/** The events of a run under its filters. The newest stands at the end. */
+export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
+  const { run, picked, pick } = rest;
+  const [filter, setFilter] = useState<Filter>("all");
+  const [alone, setAlone] = useState(false);
+  const names = nameAgents(agents);
+  const results = pairResults(events);
+  const checks = pairChecks(events);
+  // A result and the check of a command are shown with their call.
+  const paired = new Set(
+    [...results.values(), ...checks.values()].map((event) => event.position),
+  );
+  const newest = new Map(events.map((event) => [event.agent_id, event.position]));
+  const ended = new Set(agents.filter(hasEnded).map((agent) => agent.id));
+
+  function isShown(event: Event) {
+    if (paired.has(event.position) || !passes(event, filter)) return false;
+    return !alone || picked === undefined || event.agent_id === picked.id;
+  }
+
+  const shown = events.filter(isShown);
+  // The first event of a run holds its task. Until then the page shows it here.
+  const begun = events.length > 0;
+  return (
+    <>
+      {begun && (
+        <Tools slim>
+          <Picks
+            label="Kind"
+            choices={FILTERS.map(([value, label]) => ({ value, label }))}
+            picked={filter}
+            pick={setFilter}
+          />
+          {picked !== undefined && agents.length > 1 && (
+            <Picks
+              label="Agent"
+              choices={[{ value: "only", label: `Only ${names.get(picked.id) ?? ""}` }]}
+              picked={alone ? "only" : null}
+              pick={() => {
+                // The events stay those of this agent when another one works.
+                pick(picked.id);
+                setAlone(true);
+              }}
+              letGo={() => {
+                setAlone(false);
+              }}
+            />
+          )}
+        </Tools>
+      )}
+      <History label="The timeline of the run">
+        {!begun && run !== null && <Task run={run} />}
+        {shown.length > 0 && (
+          <ol className="card timeline">
+            {shown.map((event) => (
+              <EventView
+                key={event.position}
+                event={event}
+                agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
+                result={results.get(event.position)}
+                check={checks.get(event.position)}
+                last={
+                  event.position === newest.get(event.agent_id) &&
+                  !ended.has(event.agent_id)
+                }
+              />
+            ))}
+          </ol>
+        )}
+        {begun && shown.length === 0 && <None>No entry fits.</None>}
+      </History>
+    </>
+  );
+}
+
+/** The task of a run that has not begun. Later the timeline holds it. */
+function Task({ run }: { run: Run }) {
+  return (
+    <>
+      <Said
+        side="mine"
+        who={
+          <>
+            Task, <Time value={run.opened_at} />
+          </>
+        }
+      >
+        {run.task}
+      </Said>
+      {run.state === "waiting" && (
+        <None>The task stands here until the run begins. Then the timeline holds it.</None>
+      )}
+    </>
+  );
+}

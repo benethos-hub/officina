@@ -1,0 +1,150 @@
+/* The timeline of a run */
+.timeline {
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  padding: 10px 16px;
+}
+
+.event + .event {
+  border-top: 1px solid var(--line);
+}
+
+.event header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.event header strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.event time {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.event p {
+  margin: 5px 0 0;
+}
+
+.event.agent_failed {
+  border-left: 3px solid var(--bad);
+}
+
+/* The name of an agent before what it did */
+.who {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--hover);
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* What the check said about a command */
+.check {
+  margin-top: 5px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.check.allow {
+  border-color: var(--ok);
+}
+
+.check.unsure {
+  border-color: var(--wait);
+}
+
+.check.refuse {
+  border-color: var(--bad);
+}
+
+.result {
+  margin-left: 16px;
+}
+
+.tokens,
+.waiting,
+.cut {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* The agents of a run. One is picked. No page opens, so no arrow. */
+.agents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agents .agents {
+  margin-left: 15px;
+  padding-left: 7px;
+  border-left: 1px solid var(--line);
+}
+
+.agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--soft);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.agent:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* The one that is picked has the soft accent, as everything that is picked. */
+.agent[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* The commands of an agent, each under who decided on it */
+.commands {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commands li + li {
+  margin-top: 8px;
+}
+
+.commands code {
+  display: block;
+  width: fit-content;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.connection {
+  flex: none;
+  margin: 0;
+  padding: 0 28px 6px;
+  color: var(--bad);
+  font-size: 12.5px;
+  text-align: center;
+}

@@ -38,6 +38,7 @@ export function AgentTree({ agents, picked, pick }: Props) {
           <li key={agent.id}>
             <button
               type="button"
+              className="agent"
               aria-pressed={agent.id === picked}
               onClick={() => {
                 pick(agent.id);

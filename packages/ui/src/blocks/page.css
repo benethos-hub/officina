@@ -25,6 +25,14 @@
   padding-inline: max(28px, calc((100% - var(--col)) / 2));
 }
 
+/* Above a history the filters have no band. */
+.talk > .tools {
+  padding-top: 12px;
+  padding-bottom: 0;
+  border: 0;
+  background: transparent;
+}
+
 /* The part of a page of lists that scrolls */
 .sheet {
   flex: 1;
