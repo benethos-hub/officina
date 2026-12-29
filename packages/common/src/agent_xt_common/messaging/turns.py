@@ -35,6 +35,7 @@ from agent_xt_common.texts import (
     AnyBranch,
     BoundedText,
     BranchName,
+    FolderNames,
     GivenId,
     PageAddress,
     RemoteAddress,
@@ -208,6 +209,9 @@ class Briefing(Message):
     # The folder of the files of its project below the one that the worker was started
     # with. Missing when the server keeps them.
     files_folder: RepositoryName | None = None
+    # The folders of its project that the agent reads, by name. They lie below one that
+    # the worker was started with.
+    folders: FolderNames = ()
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count

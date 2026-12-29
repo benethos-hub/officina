@@ -440,7 +440,7 @@ async def test_an_agent_hears_that_its_project_has_no_repository(
         not lacks and place == "parent"
     )
     assert ("Your working directory is an empty folder" in instructions) == works
-    assert ("You have no files." in instructions) == (lacks and not works)
+    assert ("You have no files of your own." in instructions) == (lacks and not works)
 
 
 @pytest.mark.parametrize("largest", [10_000_000, None])

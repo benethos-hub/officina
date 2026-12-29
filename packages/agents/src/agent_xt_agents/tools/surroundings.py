@@ -12,7 +12,8 @@ from pydantic_ai import RunContext
 
 from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.shared.containers import Ended
-from agent_xt_agents.shared.parts import PartGoneError, Parts, Place
+from agent_xt_agents.shared.folders import Folders
+from agent_xt_agents.shared.parts import PLACES, PartGoneError, Parts, Place
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
@@ -88,8 +89,9 @@ class ProjectFiles(Protocol):
 
 @dataclass(frozen=True)
 class Surroundings:
-    # The workplace of the agent. Without one it is a folder that is only read.
-    works_in: Path | Parts
+    # The workplace of the agent. Without one it is a folder that is only read. An
+    # agent without a workplace has none in a project without a repository.
+    works_in: Path | Parts | None
     tree: Tree
     # Missing when the worker can run no command for the agent.
     commands: Commands | None = None
@@ -98,6 +100,8 @@ class Surroundings:
     # Missing when the run has no project, and when the files of the project lie on a
     # disk that the worker does not know.
     files: ProjectFiles | None = None
+    # Missing when the project names none.
+    folders: Folders | None = None
     # The files and folders that a coordinator reads, and nothing else below the
     # directory. Another agent reads all of it.
     papers: Papers | None = None
@@ -118,7 +122,27 @@ class Surroundings:
             return self.works_in.of(place)
         if place is not None:
             raise PartGoneError("You have no workplace. Leave the place out.")
+        if self.works_in is None:
+            raise PartGoneError(
+                "You have no working directory. Name a folder of the project as the"
+                " place."
+            )
         return self.works_in
+
+    def directory_to_read(self, place: str | None) -> Path:
+        """Return the folder in which a path begins that is only read.
+
+        It can be a folder of the project too. Raise ``PartGoneError`` or
+        ``FolderError``.
+        """
+        for part in PLACES:
+            if place == part:
+                return self.directory(part)
+        if place is None:
+            return self.directory()
+        if self.folders is None:
+            raise PartGoneError(f"There is no place {place}.")
+        return self.folders.of(place)
 
 
 Context = RunContext[Surroundings]

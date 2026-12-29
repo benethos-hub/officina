@@ -33,6 +33,7 @@ MAX_BRANCH = 250
 MAX_PLAIN_NAME = 60
 MAX_REPOSITORY_NAME = 100
 MAX_FILE_NAME = 100
+MAX_FOLDERS = 20
 MAX_ADDRESS = 2_000
 MAX_REMOTE_ADDRESS = 500
 # What a person or a coordinator writes to an agent that works.
@@ -95,6 +96,18 @@ BoundedText = Annotated[str, Field(max_length=MAX_TEXT), AfterValidator(_sendabl
 LongText = Annotated[str, Field(max_length=MAX_LONG_TEXT), AfterValidator(_sendable)]
 
 
+def _no_part(name: str) -> str:
+    if name.casefold() in {"working-copy", "temp", "skills"}:
+        raise ValueError("a part of a workplace has this name")
+    return name
+
+
+def _no_twice(names: tuple[str, ...]) -> tuple[str, ...]:
+    if len(set(names)) < len(names):
+        raise ValueError("a name stands there twice")
+    return names
+
+
 def _no_device(name: str) -> str:
     # Windows opens a device in place of such a file, whatever its ending is.
     if re.match(r"(con|prn|aux|nul|com\d|lpt\d)\.", name, re.IGNORECASE):
@@ -124,6 +137,12 @@ RepositoryName = Annotated[
     str,
     Field(max_length=MAX_REPOSITORY_NAME, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$"),
     AfterValidator(_without_two_dots),
+]
+# A folder that a person keeps for a project. The tools for files take its name in the
+# place of a part of the workplace, so it cannot have the name of one.
+FolderName = Annotated[RepositoryName, AfterValidator(_no_part)]
+FolderNames = Annotated[
+    tuple[FolderName, ...], Field(max_length=MAX_FOLDERS), AfterValidator(_no_twice)
 ]
 # A file of a project: one word with an ending. It leads to no other place.
 FileName = Annotated[

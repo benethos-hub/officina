@@ -107,5 +107,6 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "results": Mode(row.results),
         "questions": Mode(row.questions),
         "files_at": FilePlace(row.files_at),
+        "folders": tuple(row.folders),
     }
     return Project(**fields)

@@ -10,6 +10,7 @@ from typing import TextIO
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.shared.folders import FolderError
 from agent_xt_agents.shared.parts import PartGoneError, Place
 from agent_xt_agents.tools.parts import numbered_part
 from agent_xt_agents.tools.surroundings import Context
@@ -37,7 +38,7 @@ async def read_file(
     path: str,
     first_line: int = 1,
     most_lines: int | None = None,
-    place: Place | None = None,
+    place: str | None = None,
 ) -> str:
     """Read a text file, whole or in parts.
 
@@ -48,14 +49,14 @@ async def read_file(
         path: The path of the file, relative to the working directory or to the place.
         first_line: The first line to read. The file begins with line 1.
         most_lines: The most lines to read. Without it as many as one answer holds.
-        place: The part of your workplace in which the path begins. Without it that is
-            the working directory.
+        place: The part of your workplace or the folder of the project in which the
+            path begins. Without it that is the working directory.
     """
     try:
         # A large file takes a while. The worker does other things meanwhile.
         return await asyncio.to_thread(
             read_text,
-            directory_of(context, place),
+            _directory_to_read(context, place),
             path,
             first_line,
             most_lines,
@@ -66,7 +67,7 @@ async def read_file(
 
 
 async def list_folder(
-    context: Context, path: str = ".", place: Place | None = None
+    context: Context, path: str = ".", place: str | None = None
 ) -> str:
     """List the files and folders in a folder.
 
@@ -75,11 +76,11 @@ async def list_folder(
 
     Args:
         path: The path of the folder, relative to the working directory or to the place.
-        place: The part of your workplace in which the path begins. Without it that is
-            the working directory.
+        place: The part of your workplace or the folder of the project in which the
+            path begins. Without it that is the working directory.
     """
     try:
-        return names_in(directory_of(context, place), path, context.deps.papers)
+        return names_in(_directory_to_read(context, place), path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
@@ -89,6 +90,13 @@ def directory_of(context: Context, place: Place | None) -> Path:
     try:
         return context.deps.directory(place)
     except PartGoneError as error:
+        raise FileRefusedError(str(error)) from None
+
+
+def _directory_to_read(context: Context, place: str | None) -> Path:
+    try:
+        return context.deps.directory_to_read(place)
+    except (PartGoneError, FolderError) as error:
         raise FileRefusedError(str(error)) from None
 
 

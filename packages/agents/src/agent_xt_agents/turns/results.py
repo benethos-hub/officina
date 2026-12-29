@@ -33,7 +33,7 @@ _ROOM_FOR_REQUESTS: Final = 5
 
 
 def reminder(
-    briefing: Briefing, works_in: Path | Parts, messages: list[ModelMessage]
+    briefing: Briefing, works_in: Path | Parts | None, messages: list[ModelMessage]
 ) -> str | None:
     """Return what an agent is told once before it ends, or ``None``.
 

@@ -50,7 +50,7 @@ since the agents below it do not get it.
 
 In a project without a repository an agent whose type names a workplace works in an
 empty folder, with its tools for files and its commands. An agent without a workplace gets
-no tool for files there. The folder is removed when its agent ends, so only the answer
+no tool for files there, unless the project names folders. The folder is removed when its agent ends, so only the answer
 lasts and what the agent saved to the files of the project. Every agent is told so, the coordinator too. The tools for the web stay.
 
 A person can write to any agent that is not at its end. The text reaches the model
@@ -213,6 +213,18 @@ with them when its type names these tools:
   It is reminded once before it ends: of the files in `temp` when it saved nothing, and
   of files that are too large for a commit. Whether it then saves one is its choice. The
   reminder costs one more request to the model.
+
+### The folders of a project
+
+A project can name folders that a person keeps, such as plans or old papers. An agent
+whose type names `read_file` or `list_folder` reads them in place. It gives the name of
+the folder as the place, beside the path.
+
+- Every agent of the project is told the names, except the coordinator. The coordinator
+  reads the papers of the project alone.
+- No tool writes there, and no command sees such a folder.
+- A worker needs the option `--folders` for it. The README of the package `agents` says
+  more.
 
 ## Checks
 

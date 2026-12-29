@@ -6,6 +6,7 @@ from collections.abc import Collection
 from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import (
+    CHANGING_TOOLS,
     FILE_TOOLS,
     PROJECT_FILE_TOOLS,
     AgentType,
@@ -126,9 +127,9 @@ class NoWorkplaceAboveError(Exception):
 def fitted(kind: AgentType, project: Project | None) -> AgentType:
     """Return a type as an agent of a project gets it.
 
-    It works with a remote only when the project has one. Without a repository there
-    are no files to read for an agent that has no workplace. A run without a project
-    has no files of a project either.
+    It works with a remote only when the project has one. Without a repository and
+    without folders there is nothing to read for an agent that has no workplace. A run
+    without a project has no files of a project either.
     """
     if project is None:
         kind = _without(kind, PROJECT_FILE_TOOLS)
@@ -136,6 +137,8 @@ def fitted(kind: AgentType, project: Project | None) -> AgentType:
         kind = kind.model_copy(update={"remote": False})
     if has_repository(project) or kind.workplace != "none":
         return kind
+    if project is not None and project.folders:
+        return _without(kind, CHANGING_TOOLS)
     return _without(kind, FILE_TOOLS)
 
 

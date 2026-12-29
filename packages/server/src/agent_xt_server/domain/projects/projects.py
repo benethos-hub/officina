@@ -66,6 +66,7 @@ class ProjectFields(TypedDict, total=False):
     results: Mode
     questions: Mode
     files_at: FilePlace
+    folders: tuple[str, ...]
 
 
 class Projects:

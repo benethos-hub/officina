@@ -63,6 +63,8 @@ class NewProject:
     questions: Mode = Mode.AUTO
     # Where its files lie.
     files_at: FilePlace = FilePlace.SERVER
+    # The folders at the workers that its agents read, by name.
+    folders: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -1001,6 +1001,9 @@
           "404": {
             "description": "Unknown project or file"
           },
+          "409": {
+            "description": "The files lie on a disk of the workers"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3847,6 +3850,17 @@
           "files_at": {
             "$ref": "#/components/schemas/FilePlace",
             "default": "server"
+          },
+          "folders": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Folders",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4184,6 +4198,13 @@
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Folders"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4222,6 +4243,7 @@
           "results",
           "questions",
           "files_at",
+          "folders",
           "created_at",
           "archived_at"
         ],
@@ -4333,6 +4355,17 @@
           "files_at": {
             "$ref": "#/components/schemas/FilePlace",
             "default": "server"
+          },
+          "folders": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Folders",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4585,6 +4618,13 @@
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Folders"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4658,6 +4698,7 @@
           "results",
           "questions",
           "files_at",
+          "folders",
           "created_at",
           "archived_at",
           "standing",
