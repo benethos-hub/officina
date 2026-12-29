@@ -65,6 +65,8 @@ Settled for this design on 2026-12-29, each for now:
 - Not every agent reads everything above it. An agent that reaches
   outside of the system, or one that only does a small task, can
   be kept from that.
+- The notes that an agent keeps for itself over a long run lie at
+  the server, in its own memory. A workplace has no part for them.
 - An agent that ended does not work again. So its memory goes to
   its parent as an archive. The parent keeps a short version in
   its own memory: the points that matter, each with a reference to
@@ -129,7 +131,11 @@ is data and no instruction.
   sentences, a reason and its evidence: the file, the commit or the
   run that it rests on.
 - The kinds in this design are a decision, a fact, a convention, a
-  warning, an open question and a finding.
+  warning, an open question, a finding and a note.
+- A note is what an agent writes for itself: what it found out and
+  what is still to do. It may be longer than another point. It is
+  not offered to the level above. It lies in the archive with
+  everything else.
 - A finding says that something is wrong or missing, with its place.
   It has an outcome: open, settled, or dropped with a reason. The
   one who gets the finding sets the outcome, not the one who made
@@ -173,13 +179,16 @@ is data and no instruction.
 - No agent of another run reads the memory of an agent, and no
   agent of another project reads anything.
 
-### Notes and points
+### Notes and a long run
 
-The sixth slice gives the workplace of an agent a part for notes
-that the agent keeps for itself over a long run. Those are files at
-one worker. The points of this slice are records at the server that
-others read. Both are named a memory of the agent. Whether they
-become one is an open point of this design.
+- The context of an agent that works for long has to be shortened
+  at some point. How that is done is an open question of the
+  project. Its notes are what it can build on. Before the context
+  is shortened, what matters is written as a note. After it, the
+  agent gets the list of its notes with the first line of each
+  and reads what it needs.
+- This slice builds the notes. It shortens no context.
+- A parent reads the notes of a child as it reads its points.
 
 ## 6. The way up
 
@@ -404,8 +413,8 @@ differently.
    program of a skill runs as a command.
 9. An agent may use the skills that its type and its project both
    allow.
-10. There are six kinds of points. A finding is one of them and has
-    an outcome.
+10. There are seven kinds of points. A finding is one of them and
+    has an outcome. A note is one that is not handed up.
 11. The field of a skill that allows tools in advance is not acted
     on.
 12. A parent reads the memory of its children while they work.
@@ -419,20 +428,17 @@ differently.
 
 1. What makes a coordinator unsure about a point, so that it asks
    a person.
-2. Whether the six kinds of points are the right ones.
+2. Whether the seven kinds of points are the right ones.
 3. Whether a search by meaning belongs to this slice.
 4. What a skill may ask of the image for commands, and who adds
    that to the image.
-5. Whether the notes of a workplace and the memory of an agent
-   become one. Then the notes lie at the server too, and a parent
-   reads them as it reads points.
-6. Whether agents side by side read each other while they work.
-7. How much of the levels above comes with a task, and how much an
+5. Whether agents side by side read each other while they work.
+6. How much of the levels above comes with a task, and how much an
    agent has to look up with a tool.
-8. How far an agent reads into an archive above it, and whether a
+7. How far an agent reads into an archive above it, and whether a
    search covers the archives or the short versions alone.
-9. Which types read how far. An engineer that works with a remote
+8. Which types read how far. An engineer that works with a remote
    reaches outside too, and it needs what the project knows.
-10. When an archive is cleared and which limit it has. One way is
-    by age after its thread was closed. Another is to remove first
-    what no entry refers to.
+9. When an archive is cleared and which limit it has. One way is
+   by age after its thread was closed. Another is to remove first
+   what no entry refers to.

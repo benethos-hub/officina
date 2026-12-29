@@ -66,8 +66,9 @@ Settled for this design on 2026-12-29, for now:
   one part of it. A place for work in between is another.
 - The part with the copy is named after the working copy, not
   after the repository.
-- A workplace has a part for what an agent wants to keep in mind
-  over a long run.
+- What an agent wants to keep in mind over a long run lies at the
+  server, in the memory of that agent, and not in its workplace.
+  The seventh slice builds it.
 - The part for work in between is named `temp`.
 - A workplace has a limit of size. Its number is open.
 - Work in between does not reach the next run of a thread.
@@ -186,7 +187,6 @@ work is done belongs to the agent and not to a repository.
 |---|---|
 | `working-copy` | The copy of the repository, when the project has one and the type of the agent works in a copy. What lies here becomes the branch. |
 | `temp` | Work in between: preparations, what a program wrote, files that were fetched from the project. Nothing of it becomes part of a branch. |
-| `memory` | Notes that the agent writes for itself, to keep them in mind over a long run. Nothing of it becomes part of a branch. |
 | `skills` | The files of the skills that the agent loaded. The seventh slice fills it. |
 
 - A container sees the workplace as its one folder from outside. A
@@ -208,9 +208,6 @@ work is done belongs to the agent and not to a repository.
 - An agent that works at the place of its parent shares the
   working copy and the part for work in between. So a reviewer
   sees what the engineer prepared.
-- Such an agent reads the part for memory of its parent and
-  cannot change it. It writes notes of its own into a part of
-  its own.
 - A long result, such as a long list of findings, goes into a
   file and not into the answer. The answer names the file. An
   agent at the place of its parent writes it into the shared
@@ -232,25 +229,18 @@ work is done belongs to the agent and not to a repository.
   where the repository lies, where work in between belongs, and
   that the repository alone becomes the branch.
 
-### The part for memory and a long run
+### Notes for a long run
 
-- An agent writes notes for itself into the part `memory`, with
-  the tools for files: what it found out, what it decided and what
-  is still to do.
+- A workplace holds no notes of an agent. What an agent wants to
+  keep in mind lies at the server, in its own memory, as the
+  seventh slice says. There its parent can read it, and it
+  outlasts the agent.
 - The context of an agent that works for long has to be shortened
   at some point. How that is done is an open question of the
-  project. This part is the place that it can build on. Before the
-  context is shortened, what matters is written here. After it,
-  the agent gets the list of these files with the first line of
-  each and reads what it needs.
-- This slice builds the part and tells the agent of it. It
-  shortens no context.
-- The part belongs to one agent and ends with it. It is not the
-  memory of the project, and it is not the points that an agent
-  hands up in the seventh slice.
-- The seventh slice gives each agent a memory at the server, as
-  one level of a memory with levels. Whether this part and that
-  memory become one is an open point there.
+  project. The memory of the agent is the place that it can build
+  on.
+- Until the seventh slice is built, an agent has no place for
+  such notes.
 
 ### How long it lasts
 
@@ -529,8 +519,7 @@ differently.
 13. An agent reads the pages that a search of its run returned and
     no other address.
 14. An agent that works at the place of its parent shares the part
-    for work in between. It reads the part for memory of its
-    parent and writes into one of its own.
+    for work in between.
 15. A path without a place lies in the repository.
 16. A repository that the system makes is an option of a project
     and not the rule.
