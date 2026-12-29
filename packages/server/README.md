@@ -31,12 +31,14 @@ Three modules stand above the layers: `command` holds the command,
 `service` connects the parts to one process, and `settings` reads the
 settings from environment variables.
 
-The agent types are files. The server reads them at its start from the folder
-`agent-types` below the folder that `AGENT_XT_SERVER_CONFIG_FOLDER` names. The
+The agent types and the workflows are files. The server reads them at its start
+from the folders `agent-types` and `workflows` below the folder that
+`AGENT_XT_SERVER_CONFIG_FOLDER` names. The
 [README of the folder `config`](../../config/README.md) describes them. A file
 that is wrong stops the start with a sentence that names it.
 
 `openapi.json` describes the API. After a change to the API the script
-`scripts/write_openapi.py` writes it anew.
+`scripts/write_openapi.py` writes it anew. The models of the API are in the module
+`agent_xt_common.api`, because the Python client uses them too.
 
 The name of the package is a placeholder.

@@ -22,7 +22,9 @@ updates, because a worker is to reach only what its settings name.
 | `connection` | the connection to the server over NATS, a messaging system |
 | `files` | reads the files and lists the folders of the working directory |
 | `agent` | builds an agent from its type |
-| `turn` | works through one turn of an agent and stores each step |
+| `turn` | works through one turn of an agent |
+| `conversation` | stores each message between an agent and its model as a step |
+| `tree` | asks the server to spawn an agent and to pass on a question or an answer |
 | `reporting` | turns the steps into events |
 | `worker` | takes the tasks and reports them as in progress |
 

@@ -4,12 +4,37 @@ agent-xt is planned as a system of AI agents that work together on IT
 projects. The agents can write code. A server collects what they report
 and shows it.
 
-A first version works from start to end. One agent reads files to work on
-a small task and reports its steps. The server stores them in PostgreSQL,
-and the web interface shows them as they arrive.
-[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md) describes this version.
-[docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
-which of them are decided.
+What is built so far answers questions about the files of a folder. A
+person starts a run with a task. The first agent of the run hands the task
+on, and further agents split it, read files and check the answer. The
+agents only read. They change no file and run no command.
+
+[docs/FIRST_SLICE.md](docs/FIRST_SLICE.md) and
+[docs/SECOND_SLICE.md](docs/SECOND_SLICE.md) are the designs of the two
+parts built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for
+the rest and says which of them are decided.
+
+## How it works
+
+| Part | What it does |
+|---|---|
+| the server | starts the runs, hands out the work, stores every step in PostgreSQL and offers all of it through an API |
+| a worker | takes one task after another, runs the agent and asks the language model |
+| NATS | carries the messages between the server and the workers, and keeps tasks and events until they are read |
+| the web interface | starts and stops runs, shows their agents and events as they arrive, and takes answers to questions |
+
+- Several workers can run, also on other machines. A worker reaches the
+  server through NATS alone and never the database.
+- An agent that hands work to others gives up its worker while it waits.
+  One worker is enough for a whole run. More of them let agents work at the
+  same time.
+- When a worker dies, another one goes on after the last stored step. After
+  three lost turns in a row the agent fails. A turn that a worker gave back
+  because it was stopped counts as lost too.
+- An agent that cannot go on asks the one that spawned it. The question of
+  the first agent goes to a person and stands in the web interface.
+- The types of agents and the workflows are text files in the folder
+  `config`. Its [README](config/README.md) describes them.
 
 ## Layout
 
@@ -20,7 +45,7 @@ which of them are decided.
 | `packages/client` | a Python client of the API of the server |
 | `packages/agents` | the agents, built on Pydantic AI, a Python framework for agents on language models |
 | `packages/ui` | the web interface of the server, in TypeScript with React |
-| `config` | the files that describe the types of agents |
+| `config` | the files that describe the types of agents and the workflows |
 | `containers` | the definitions of the images and the files for Docker Compose |
 | `docs` | the documentation |
 | `tests` | the tests that hold the layout of the repository |
@@ -71,7 +96,8 @@ npm run dev --prefix packages/ui
 
 An agent needs a language model. Copy `.env.example` to `.env`, which Git
 ignores, and enter in the part of the worker what stands behind the name
-`default`. The file explains the two ways to reach a model. The folder
+`default`. All agents of the example use that name. The file explains the
+two ways to reach a model. The folder
 [containers/development/gateway](containers/development/gateway/README.md)
 holds a gateway to the Claude API. It refuses requests once 30 US dollars
 have been spent, and its README says how to change or reset that.
@@ -87,8 +113,18 @@ its values replace the examples in `.env`. The worker takes tasks from the
 server until it is stopped with Ctrl+C.
 
 A run starts in the web interface. Enter a task such as "Read IDEAS.md and
-say what this project is about." More than one worker can run. When one of
-them dies, another one goes on with its run.
+say what this project is about." The page of the run shows its agents as a
+tree. A click on one of them shows its events alone. The button "Stop the
+run" stops every agent of the run. A request to a model that is under way
+still ends and is paid for.
+
+A run of the example uses several agents, and each of them asks the model
+more than once. The settings of the server limit the agents of a run, the
+depth of their tree and the requests of one turn. The file `.env.example`
+names them.
+
+A program can use the API too. The package
+[packages/client](packages/client/README.md) is a client for Python.
 
 An agent can read every file below the folder after `--workdir`. What it
 reads goes to the model and to the server. Do not name a folder that holds
