@@ -65,6 +65,11 @@ Settled for this design on 2026-12-29, for now:
   the server has no sign-in. Both are accepted at this stage, on
   one machine. Both are settled before a worker on another
   machine gets a credential.
+- The gate to the remote of section 6 is put back for now. It is
+  not built with the first part of this slice. What stands in its
+  place is open. Without a gate a credential has to be inside the
+  container of an agent that fetches or pushes, and a command
+  there can read it.
 
 ## 2. Where the system stands
 

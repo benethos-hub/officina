@@ -659,6 +659,13 @@ documentation calls each of them a filter, not a security boundary.
     merge can be opened with the same token. The API knows a branch
     about half a second after its push. Protected branches were
     not tried.
+  - **Decided 2026-12-29.** A gate between the container of an
+    agent and the remote is put back for now. A trial of it is in
+    [EIGHTH_SLICE.md](EIGHTH_SLICE.md). What stands in its place
+    is open.
+  - **Decided 2026-12-29.** The tests and the trials may remove the
+    repositories that they made on the Git server of the tests, and
+    a forced push may be tried there.
 - **Idea, 2026-12-29.** A person can merge as well as an agent. So
   the system does not conclude from its own acts that work is
   merged. It looks: whether the target branch holds the commit of
