@@ -89,3 +89,42 @@ test("a load that failed is tried again", async () => {
   await settle();
   expect(result.current.data).toEqual([]);
 });
+
+test("an answer to an older path never replaces the answer to a newer one", async () => {
+  const answers = new Map<string, (data: unknown) => void>();
+  vi.stubGlobal(
+    "fetch",
+    (path: string) =>
+      new Promise<Response>((resolve) => {
+        answers.set(path, (data) => {
+          resolve(Response.json(data));
+        });
+      }),
+  );
+  const { result, rerender } = renderHook(
+    ({ path }) => useLoaded<string>(path, () => false),
+    { wrapper: ChangesProvider, initialProps: { path: "/api/search?text=a" } },
+  );
+  act(() => FakeSocket.to("/api/live/changes").onopen?.());
+  rerender({ path: "/api/search?text=ab" });
+  // The answers arrive in the wrong order.
+  answers.get("/api/search?text=ab")?.("newer");
+  await settle();
+  expect(result.current.data).toBe("newer");
+  answers.get("/api/search?text=a")?.("older");
+  await settle();
+  expect(result.current.data).toBe("newer");
+});
+
+test("what was loaded stays while another path loads, and a known one is known again", async () => {
+  server.gives.set("/api/threads/a", "a");
+  const { result, rerender } = renderHook(
+    ({ path }) => useLoaded<string>(path, () => false),
+    { wrapper: ChangesProvider, initialProps: { path: "/api/threads/none" } },
+  );
+  await join();
+  expect(result.current).toEqual({ data: null, unknown: true });
+  rerender({ path: "/api/threads/a" });
+  await settle();
+  expect(result.current).toEqual({ data: "a", unknown: false });
+});

@@ -17,9 +17,9 @@ export interface Loaded<Data> {
 /**
  * Load a path of the API and keep it current.
  *
- * `concerns` says which changes make it out of date. A component stays with one
- * path. After a lost connection everything is loaded again, since a change can
- * have been missed.
+ * `concerns` says which changes make it out of date. After a lost connection
+ * everything is loaded again, since a change can have been missed. When the path
+ * changes, as with a filter, what was loaded stays until the new answer is there.
  */
 export function useLoaded<Data>(
   path: string,
@@ -43,9 +43,15 @@ export function useLoaded<Data>(
       loading.now = true;
       try {
         const answer = await fetch(path, { signal: ended.signal });
-        if (answer.status === 404) setUnknown(true);
-        else if (!answer.ok) throw new Error("The server did not give it.");
-        else setData((await answer.json()) as Data);
+        if (answer.status !== 404 && !answer.ok) {
+          throw new Error("The server did not give it.");
+        }
+        const given = answer.status === 404 ? null : ((await answer.json()) as Data);
+        // An answer that arrives after the path changed is not shown. So an older
+        // answer never takes the place of a newer one.
+        if (ended.signal.aborted) return;
+        setUnknown(given === null);
+        if (given !== null) setData(given);
       } catch {
         if (!ended.signal.aborted) timer = setTimeout(reload, WAIT_AFTER_FAILURE);
       }
