@@ -494,6 +494,11 @@ documentation calls each of them a filter, not a security boundary.
   of its own. A caller proves who it is, for example with a bearer
   token or through OAuth. The first slice has neither roles nor a
   login.
+- **Direction given 2026-12-29.** The server gets users and a
+  sign-in, later and in the usual way: an administration of users,
+  a sign-in with a second factor by a code that changes with the
+  time (TOTP) and with passkeys, and OAuth. An entry from outside,
+  such as an A2A address, waits for it. No order of building is set.
 - **Idea.** Until an editor extension exists, the states of the code
   are viewed through the branches of the workers in Git.
 - **Decided 2026-12-29.** Where results that are not code are stored
