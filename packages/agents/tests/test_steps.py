@@ -28,7 +28,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
-from agent_xt_agents.turns.workplace import Workplace
+from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.events import AgentFailed, AgentFinished, Event
 from agent_xt_common.messaging.turns import MAX_STEP, Briefing, Step
@@ -116,7 +116,7 @@ class Server:
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store),
-            Workplace(
+            PlaceOfAgent(
                 copies,
                 uuid4(),
                 Tree(NO_TREE, uuid4(), number),

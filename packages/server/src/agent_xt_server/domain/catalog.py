@@ -46,7 +46,7 @@ class _TypeHead(BaseModel):
     effort: Effort | None = None
     tools: tuple[Tool, ...] = ()
     spawns: tuple[str, ...] = ()
-    working_copy: Place = "none"
+    workplace: Place = "none"
     network: bool = False
     remote: bool = False
     checks: str | None = None
@@ -169,9 +169,9 @@ def _refuse_unknown_type(file: str, name: str, types: Container[str]) -> None:
 def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) -> None:
     """Refuse a tool that changes something without what it needs."""
     changing = [tool for tool in kind.tools if tool in CHANGING_TOOLS]
-    if changing and kind.working_copy == "none":
+    if changing and kind.workplace == "none":
         raise DescriptionError(
-            f"The file {file} names the tool {changing[0]} and no working copy."
+            f"The file {file} names the tool {changing[0]} and no workplace."
         )
     if kind.remote and "run_command" not in changing:
         raise DescriptionError(
@@ -208,6 +208,11 @@ def _about(described: Description, error: ValidationError) -> str:
     """Name the first field that is wrong and why."""
     first = error.errors(include_input=False, include_url=False)[0]
     field = first["loc"][0] if first["loc"] else "head"
+    if field == "working_copy":
+        return (
+            f"The file {described.file} has the field working_copy. Its name is"
+            " workplace now."
+        )
     if field == "instructions":
         return (
             f"The file {described.file} has a body that cannot be used: it is empty"

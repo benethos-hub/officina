@@ -167,7 +167,7 @@ async def keep_branch(
         moved = known is not None and known.branch != thread.branch
         if moved:
             await data.threads.set_branch(run.thread_id, thread.branch)
-    begun_at = None if agent.working_copy is None else agent.working_copy.start
+    begun_at = None if agent.workplace is None else agent.workplace.start
     if run.branch is not None and begun_at != run.commit:
         return moved
     await data.runs.set_branch(run.id, stored.branch, stored.commit)

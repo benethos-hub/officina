@@ -193,14 +193,13 @@ async def test_who_plans_and_who_works_hear_that_there_is_no_repository(
         family = await work(await threads.enter(console.id, "Build it."))
         plans = await family.begin(family.root)
         assert plans.console is not None
-        said = "The project has no repository. No agent" in plans.console.overview
+        said = "The project has no repository." in plans.console.overview
         assert said == lacks
         thread = await threads.open(project.id, "Build", None)
         family = await work(await threads.enter(thread.id, "Build it.", "engineer"))
         works = await family.begin(family.root)
         assert works.lacks_repository == lacks
-        # Those below it would help with work that it cannot do.
-        assert (works.spawns == ()) == lacks
+        assert works.spawns
 
 
 async def test_an_agent_without_a_project_lacks_nothing(runs: Runs, work: Work) -> None:

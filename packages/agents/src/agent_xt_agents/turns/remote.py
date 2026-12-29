@@ -19,7 +19,7 @@ from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_common.messaging.credentials import AskCredential, CredentialGiven
 from agent_xt_common.messaging.events import BranchPushed, BranchPushedData
 from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.messaging.turns import Briefing, Source, WorkingCopy
+from agent_xt_common.messaging.turns import Briefing, Source, Workplace
 from agent_xt_common.texts import cut_name
 
 _log = logging.getLogger(__name__)
@@ -71,13 +71,13 @@ class RemoteOfAgent:
     def __init__(
         self,
         copies: Copies,
-        copy: WorkingCopy,
+        workplace: Workplace,
         address: str,
         sign_ins: SignIns,
         reporter: Reporter,
     ) -> None:
         self._copies = copies
-        self._copy = copy
+        self._workplace = workplace
         self._address = address
         self._sign_ins = sign_ins
         self._reporter = reporter
@@ -106,7 +106,7 @@ class RemoteOfAgent:
             raise CopyError("The remote could not be entered in the copy.") from None
 
     def _put_in(self) -> Origin:
-        origin = self._copies.origin_in(self._copy, self._address, self._sign_in)
+        origin = self._copies.origin_in(self._workplace, self._address, self._sign_in)
         origin.put_in()
         self._known = {push.line for push in origin.pushes()}
         return origin
@@ -132,7 +132,7 @@ class RemoteOfAgent:
             )
         except (ContainerError, CopyError, GitError):
             _log.warning(
-                "Whether agent %s pushed a branch is not known.", self._copy.owner
+                "Whether agent %s pushed a branch is not known.", self._workplace.owner
             )
             return
         for branch, commit in new.items():
@@ -154,25 +154,25 @@ class RemoteOfAgent:
             _log.warning(
                 "The credential for the remote stays in the copy of agent %s until the"
                 " next turn or until the copy is closed.",
-                self._copy.owner,
+                self._workplace.owner,
             )
 
     def _take_out(self) -> None:
-        self._copies.origin_in(self._copy, self._address, None).take_out()
+        self._copies.origin_in(self._workplace, self._address, None).take_out()
 
 
 def remote_for(
     briefing: Briefing,
     source: Source | None,
     copies: Copies,
-    copy: WorkingCopy | None,
+    workplace: Workplace | None,
     sign_ins: SignIns,
     reporter: Reporter,
 ) -> RemoteOfAgent | None:
     """Return the remote for the commands of an agent, or ``None`` without one."""
     remote = None if source is None else source.remote
-    if not briefing.type.remote or remote is None or copy is None:
+    if not briefing.type.remote or remote is None or workplace is None:
         return None
     if not copies.take_commands:
         return None
-    return RemoteOfAgent(copies, copy, remote.address, sign_ins, reporter)
+    return RemoteOfAgent(copies, workplace, remote.address, sign_ins, reporter)

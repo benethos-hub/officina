@@ -1,4 +1,4 @@
-"""Close the working copy of an agent that ended without a worker."""
+"""Close the workplace of an agent that ended without a worker."""
 
 from __future__ import annotations
 
@@ -18,26 +18,26 @@ _log = logging.getLogger(__name__)
 
 
 async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClosed:
-    """Store the work in a copy and remove the copy. To do it twice does no harm.
+    """Store the work in a workplace and remove it. To do it twice does no harm.
 
     Raise ``CopyError`` when the task is to come again. After the last attempt the
-    copy stays where it is and holds back no other one.
+    workplace stays where it is and holds back no other one.
     """
-    copy, branch, kept = task.working_copy, None, None
+    workplace, branch, kept = task.workplace, None, None
     try:
-        branch = await asyncio.to_thread(copies.store, task.run_id, copy)
-        await asyncio.to_thread(copies.remove, copy)
+        branch = await asyncio.to_thread(copies.store, task.run_id, workplace)
+        await asyncio.to_thread(copies.remove, workplace)
     except CopyError as error:
         if attempt < _ATTEMPTS:
             raise
-        kept = await asyncio.to_thread(copies.give_up, copy)
-        _log.error("The copy of agent %s stays in %s. %s", copy.owner, kept, error)
+        kept = await asyncio.to_thread(copies.give_up, workplace)
+        _log.error("The copy of agent %s stays in %s. %s", workplace.owner, kept, error)
     except OSError as error:
         name = type(error).__name__
-        _log.warning("A folder of agent %s is left over. %s", copy.owner, name)
+        _log.warning("A folder of agent %s is left over. %s", workplace.owner, name)
     return CopyClosed(
         task=task.id,
-        owner=copy.owner,
+        owner=workplace.owner,
         branch=branch,
         kept=None if kept is None else CopyKeptData(folder=cut_name(kept.name)),
     )

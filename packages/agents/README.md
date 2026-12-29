@@ -35,14 +35,15 @@ agent-xt-agents work --workdir path/to/folder --repositories path/to/repositorie
   lasting one of the thread, the one that the last run of the thread left, or the
   one that the project names. Without any it is what is checked out in the
   repository.
-- An agent without a working copy reads the files of that commit. They lie in a
+- An agent without a workplace reads the files of that commit. They lie in a
   folder of their own below `--copies`, without the history. What a person did not
   commit is not in it. A worker removes the folder once the run has ended.
 - The coordinator of a project reads the papers that the project names, and no other
   file of the repository. A link that leads elsewhere is refused.
-- The agents of a project without a repository work on text alone. The server
-  gives them no tool for files, no command and no working copy, whatever their
-  type says. The tools for the web stay.
+- In a project without a repository an agent whose type asks for a workplace keeps its
+  tools for files, its commands and their network. It works in an empty folder. An agent
+  without a workplace has no tool for files there. Nothing in the folder lasts, so what
+  matters has to stand in the answer. Every agent is told so.
 
 ## The remote of a project
 
@@ -95,13 +96,13 @@ This has limits.
 
 ## Workplaces and working copies
 
-An agent whose type asks for a working copy changes files. The worker makes a
-workplace for it, which is one folder with a fixed set of parts:
+An agent whose type asks for a workplace changes files. The worker makes one folder for
+it with a fixed set of parts:
 
 | Part | What lies there |
 |---|---|
-| `working-copy` | The copy. It is a clone of the repository of the run, which needs a commit then. What lies here becomes the branch. |
-| `temp` | Work in between. Nothing of it becomes part of a branch. |
+| `working-copy` | The copy. It is a clone of the repository of the run, which needs a commit then. What lies here becomes the branch. In a project without a repository this part is missing. |
+| `temp` | Work in between. Nothing of it becomes part of a branch. Without a copy an agent works here. |
 | `skills` | Empty for now. It is meant for the files of skills. |
 
 The option `--copies` names the folder in which the workplaces lie:
@@ -171,8 +172,8 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   person allows or refuses the command through the API of the server. Otherwise
   such a command is refused.
 - A workplace has one container. It sees the workplace as its only folder, at
-  `/workplace`, and has no network. A command begins in the copy. The file system is
-  read-only apart from the workplace and `/tmp`. The container gets no variable and no
+  `/workplace`, and has no network. A command begins in the copy, or in `temp` when there
+  is none. The file system is read-only apart from the workplace and `/tmp`. The container gets no variable and no
   file of the worker.
 - For a type with `network: true` the workplace gets a second container with a network
   of its own. It can reach the internet, but no other container of an agent.

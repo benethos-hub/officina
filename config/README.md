@@ -22,7 +22,7 @@ The text holds the instructions of the agent.
 | `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
 | `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, and those of the coordinator, which stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
-| `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
+| `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
 | `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |
@@ -48,9 +48,10 @@ out. Every agent of the run gets the instructions of the project, behind the tex
 type. An agent that hands work on has to pass on what matters from the record,
 since the agents below it do not get it.
 
-In a project without a repository no agent gets a tool for files or commands,
-whatever its type says. Every agent is told so, the coordinator too. An agent whose
-type names a working copy then spawns nobody. The tools for the web stay.
+In a project without a repository an agent whose type names a workplace works in an
+empty folder, with its tools for files and its commands. An agent without a workplace gets
+no tool for files there. The folder is removed when its agent ends, so only the answer
+lasts. Every agent is told so, the coordinator too. The tools for the web stay.
 
 A person can write to any agent that is not at its end. The text reaches the model
 with its next request, in the role of the user.
@@ -167,13 +168,14 @@ adviser:
    agent that asked gets the reason.
 4. Start the server and the workers again.
 
-A tool that changes something needs a working copy. That is a clone of a
-repository, made for the agents. With `own` an agent gets a new one, with
-`parent` it works in the one of the agent that spawned it. A type that names
-`write_file`, `change_file` or `run_command` without a working copy is refused,
-and so is one that names `run_command` without a check.
+A tool that changes something needs a workplace. That is a folder of the agent. It
+holds a working copy, which is a clone of the repository of the project, and a part for
+work in between. With `own` an agent gets a new one, with `parent` it works in the one of
+the agent that spawned it. A type that names `write_file`, `change_file` or
+`run_command` without a workplace is refused, and so is one that names `run_command`
+without a check.
 
-A command runs in a container that sees the working copy alone. A worker without
+A command runs in a container that sees the workplace alone. A worker without
 an image for commands refuses every command. The README of the package `agents`
 says how a worker gets one.
 

@@ -10,7 +10,7 @@ import pytest
 
 from agent_xt_common.messaging.events import BranchStored, BranchStoredData
 from agent_xt_common.messaging.tree import Accepted, NotAllowed
-from agent_xt_common.messaging.turns import Task, WorkingCopy
+from agent_xt_common.messaging.turns import Task, Workplace
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.turns.events import Events
@@ -27,9 +27,7 @@ def leave(events: Events) -> Leave:
 
     async def leave(family: Any, agent_id: UUID, branch: str, commit: str) -> None:
         origin = next(
-            one.working_copy.origin
-            for one in await family.agents()
-            if one.id == agent_id
+            one.workplace.origin for one in await family.agents() if one.id == agent_id
         )
         data = BranchStoredData(
             branch=branch, commit=commit, origin=origin, thread=None
@@ -65,9 +63,9 @@ async def test_the_second_engineer_begins_with_the_work_of_the_first(
     reader = await _spawned(family, "reader")
     await family.finish(reader)
     second = await _spawned(family, begins_from=first)
-    copy = WorkingCopy(owner=second, origin=None, start=ONE)
-    assert (await family.agents())[-1].working_copy == copy
-    assert published[-1].working_copy == copy
+    copy = Workplace(owner=second, origin=None, start=ONE)
+    assert (await family.agents())[-1].workplace == copy
+    assert published[-1].workplace == copy
     assert (await stored_runs.run(family.run_id)).branch == "one"
     # Its work holds that of the first. So the next run is to start there.
     await leave(family, second, "two", TWO)
@@ -82,9 +80,9 @@ async def test_two_agents_begin_with_the_same_work(
     first = await _spawned(family)
     await leave(family, first, "one", ONE)
     left, right = [await _spawned(family, begins_from=first) for _ in range(2)]
-    starts = [one.working_copy for one in (await family.agents())[-2:]]
+    starts = [one.workplace for one in (await family.agents())[-2:]]
     assert starts == [
-        WorkingCopy(owner=one, origin=None, start=ONE) for one in (left, right)
+        Workplace(owner=one, origin=None, start=ONE) for one in (left, right)
     ]
     # The run goes on with the one that ends first. The other one lies beside it.
     await leave(family, right, "right", TWO)
@@ -98,8 +96,8 @@ async def test_an_agent_that_names_nobody_begins_at_the_start(
 ) -> None:
     await leave(family, await _spawned(family), "one", ONE)
     second = await _spawned(family)
-    copy = (await family.agents())[-1].working_copy
-    assert copy == WorkingCopy(owner=second, origin=None, start=None)
+    copy = (await family.agents())[-1].workplace
+    assert copy == Workplace(owner=second, origin=None, start=None)
     await leave(family, second, "two", TWO)
     assert (await stored_runs.run(family.run_id)).branch == "one"
 
@@ -125,7 +123,7 @@ async def test_an_agent_without_work_to_name_is_refused(
     second = await _spawned(family)
     await leave(family, second, "two", TWO)
     assert await _refusal(family, "reader", begins_from=second) == (
-        "An agent of the type reader gets no working copy of its own, so it cannot"
+        "An agent of the type reader gets no workplace of its own, so it cannot"
         " begin with the work of another one."
     )
 

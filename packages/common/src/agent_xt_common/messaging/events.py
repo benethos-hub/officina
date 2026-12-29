@@ -190,9 +190,9 @@ class BranchPushedData(_Part):
 
 
 class CopyKeptData(_Part):
-    """Where the working copy of an agent stays that could not be closed."""
+    """Where the workplace of an agent stays that could not be closed."""
 
-    # Its name below the folder for working copies. Where that is stands in the
+    # Its name below the folder for workplaces. Where that is stands in the
     # log of the worker.
     folder: Name
 

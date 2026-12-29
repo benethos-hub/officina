@@ -4,7 +4,7 @@ description: Changes the files of a repository, runs its tests and commits.
 model: default
 tools: [read_file, list_folder, write_file, change_file, run_command]
 spawns: [change-reviewer]
-working_copy: own
+workplace: own
 network: true
 remote: true
 checks: careful

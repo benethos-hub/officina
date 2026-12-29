@@ -928,7 +928,7 @@ export interface components {
         };
         /**
          * CopyKeptData
-         * @description Where the working copy of an agent stays that could not be closed.
+         * @description Where the workplace of an agent stays that could not be closed.
          */
         CopyKeptData: {
             /** Folder */

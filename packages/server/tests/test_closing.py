@@ -9,7 +9,7 @@ import pytest
 
 from agent_xt_common.messaging.events import BranchStoredData, CopyKeptData
 from agent_xt_common.messaging.tree import Accepted
-from agent_xt_common.messaging.turns import CloseCopy, CopyClosed, Task, WorkingCopy
+from agent_xt_common.messaging.turns import CloseCopy, CopyClosed, Task, Workplace
 from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
@@ -23,7 +23,7 @@ async def _new(tasks: Tasks, to_close: list[CloseCopy]) -> list[UUID]:
     """Publish what is stored and return the owners of the copies to close."""
     before = len(to_close)
     await tasks.publish()
-    return [one.working_copy.owner for one in to_close[before:]]
+    return [one.workplace.owner for one in to_close[before:]]
 
 
 async def _child(family: Any, kind: str, by: UUID, *, begin: bool = True) -> UUID:
@@ -56,7 +56,7 @@ async def test_the_end_of_an_agent_brings_a_task_to_close_its_copy(
     assert await _new(tasks, to_close) == [family.root]
     (task,) = to_close
     assert task.run_id == family.run_id
-    assert task.working_copy == WorkingCopy(owner=family.root, origin=None)
+    assert task.workplace == Workplace(owner=family.root, origin=None)
     # The run does not wait for it.
     state = (await stored_runs.run(family.run_id)).state
     assert state in {RunState.FINISHED, RunState.FAILED, RunState.STOPPED}
@@ -117,7 +117,7 @@ async def test_a_copy_is_closed_after_those_that_were_made_from_it(
     await _child(family, "engineer", second, begin=False)
     await runs.stop(family.run_id)
     assert set(await _new(tasks, to_close)) == {first, second}
-    by_owner = {one.working_copy.owner: one.id for one in to_close}
+    by_owner = {one.workplace.owner: one.id for one in to_close}
     await closing.closed(
         CopyClosed(task=by_owner[first], owner=first, branch=None, kept=None)
     )

@@ -72,9 +72,11 @@ def write_overview(
 
 
 _NO_REPOSITORY = (
-    "The project has no repository. No agent of this project can read or change files"
-    " of a repository or run commands. Do not hand a task to a thread that needs one of"
-    " these. Tell the person that the project has no repository and that this is why."
+    "The project has no repository. An agent whose type works on files has an empty"
+    " folder there, in which it can write files and run commands. The folder is removed"
+    " when the agent ends, so only its answer lasts. Do not hand a task to a thread"
+    " that needs a repository or a file that lasts. Tell the person that the project"
+    " has no repository and that this is why."
 )
 
 

@@ -126,7 +126,7 @@ async def test_a_tool_changes_files_in_a_working_copy_alone(
     notes = folder / "notes.txt"
     notes.write_text("three words here")
     refused = await _call(tool, arguments, folder)
-    assert refused == "failed: You have no working copy, so you can change nothing."
+    assert refused == "failed: You have no workplace, so you can change nothing."
     assert [notes] == list(folder.iterdir())
     assert notes.read_text() == "three words here"
     done = await _call(tool, arguments, folder, may_change=True)
@@ -387,15 +387,22 @@ async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("lacks", [True, False])
+@pytest.mark.parametrize("place", ["none", "own", "parent"])
 async def test_an_agent_hears_that_its_project_has_no_repository(
-    lacks: bool, tmp_path: Path
+    lacks: bool, place: str, tmp_path: Path
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse([TextPart(str(info.instructions))])
 
-    agent = build_agent(_briefing(lacks_repository=lacks), FunctionModel(answer))
+    briefing = _briefing(lacks_repository=lacks)
+    kind = briefing.type.model_copy(update={"workplace": place})
+    briefing = briefing.model_copy(update={"type": kind})
+    agent = build_agent(briefing, FunctionModel(answer))
     instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)
     assert ("This project has no repository." in instructions) == lacks
+    works = lacks and place != "none"
+    assert ("Your working directory is an empty folder" in instructions) == works
+    assert ("You have no files." in instructions) == (lacks and not works)
 
 
 @pytest.mark.parametrize("branch", ["agent-xt/parking/count-cars", None])

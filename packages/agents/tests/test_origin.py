@@ -33,7 +33,7 @@ from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.turns.remote import RemoteOfAgent, SignIns
 from agent_xt_common.messaging.credentials import AskCredential, CredentialGiven
 from agent_xt_common.messaging.events import BranchPushed
-from agent_xt_common.messaging.turns import WorkingCopy
+from agent_xt_common.messaging.turns import Workplace
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -87,7 +87,7 @@ class Server:
 class Turn:
     """What a turn of an agent does with the remote, without its model."""
 
-    def __init__(self, copies: Copies, copy: WorkingCopy, remote: Any) -> None:
+    def __init__(self, copies: Copies, copy: Workplace, remote: Any) -> None:
         self.copies, self.copy, self.git_remote = copies, copy, remote
         self.server = Server(remote)
         self.remote = self.next()
@@ -117,7 +117,7 @@ async def turn(
     containers = Containers(image_for_commands)
     (tmp_path / "copies").mkdir()
     copies = Copies(Repositories(source), tmp_path / "copies", containers)
-    copy = WorkingCopy(owner=uuid4(), origin=None)
+    copy = Workplace(owner=uuid4(), origin=None)
     copies.open(RUN, copy, new=True)
     turn = Turn(copies, copy, git_remote)
     await turn.remote.begin()
@@ -165,7 +165,7 @@ async def test_an_unknown_push_is_a_line_in_the_log(
     assert git_remote.secret not in caplog.text
 
 
-async def test_the_credential_is_in_the_copy_for_the_turn_alone(
+async def test_the_credential_is_in_the_workplace_for_the_turn_alone(
     turn: Turn, git_remote: Any, tmp_path: Path
 ) -> None:
     folder = turn.copies.open(RUN, turn.copy, new=False).working_copy

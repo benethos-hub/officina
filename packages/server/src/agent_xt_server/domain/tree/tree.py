@@ -11,7 +11,12 @@ from agent_xt_common.messaging.tree import Accepted, NotAllowed, SpawnAgent
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.copies import NoCopyAboveError, copy_for, fitted
+from agent_xt_server.domain.copies import (
+    NoWorkplaceAboveError,
+    fitted,
+    has_repository,
+    workplace_for,
+)
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.domain.tasks import Tasks
@@ -61,15 +66,18 @@ class Tree:
             kind = self._catalog.type(request.type)
             if reason is not None or kind is None:
                 return NotAllowed(reason=reason or _unknown(request.type))
-            kind = fitted(kind, await data.projects.of_run(parent.run_id))
+            project = await data.projects.of_run(parent.run_id)
+            kind = fitted(kind, project)
             child_id = uuid4()
             try:
                 start = await _start_of(data, parent, kind, request.begins_from)
-                working_copy = copy_for(kind, child_id, parent, start)
+                workplace = workplace_for(
+                    kind, child_id, parent, start, has_copy=has_repository(project)
+                )
             except NoWorkError as error:
                 return NotAllowed(reason=str(error))
-            except NoCopyAboveError:
-                return NotAllowed(reason=_no_copy(kind.name))
+            except NoWorkplaceAboveError:
+                return NotAllowed(reason=_no_workplace(kind.name))
             child = NewAgent(
                 id=child_id,
                 run_id=parent.run_id,
@@ -77,7 +85,7 @@ class Tree:
                 type=kind,
                 workflow=self._catalog.workflow(request.workflow),
                 check=self._catalog.check_of(kind),
-                working_copy=working_copy,
+                workplace=workplace,
                 task=request.task,
             )
             await data.agents.add(child, AgentState.READY)
@@ -139,18 +147,18 @@ async def _start_of(
     one = await data.agents.one(begins_from)
     if one is None or one.run_id != parent.run_id:
         raise NoWorkError(f"There is no agent {begins_from} in this run.")
-    if kind.working_copy != "own":
+    if kind.workplace != "own":
         raise NoWorkError(
-            f"An agent of the type {kind.name} gets no working copy of its own, so it"
+            f"An agent of the type {kind.name} gets no workplace of its own, so it"
             " cannot begin with the work of another one."
         )
     if not is_at_end(one):
         raise NoWorkError(
             f"The agent {one.id} has not finished. Wait for its result first."
         )
-    if one.commit is None or one.working_copy is None:
+    if one.commit is None or one.workplace is None:
         raise NoWorkError(f"The agent {one.id} left no work in a branch.")
-    if one.working_copy.origin is not None or parent.working_copy is not None:
+    if one.workplace.origin is not None or parent.workplace is not None:
         raise NoWorkError(
             f"The work of the agent {one.id} cannot be named here. An agent with a"
             " working copy passes on what that copy holds."
@@ -162,9 +170,9 @@ def _unknown(kind: str) -> str:
     return f"There is no agent type {kind}."
 
 
-def _no_copy(kind: str) -> str:
+def _no_workplace(kind: str) -> str:
     return (
-        f"An agent of the type {kind} works in the working copy of the agent that"
+        f"An agent of the type {kind} works in the workplace of the agent that"
         " spawns it. You have none."
     )
 

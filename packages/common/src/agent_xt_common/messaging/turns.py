@@ -82,18 +82,21 @@ class Source(Message):
     remote: Remote | None
 
 
-class WorkingCopy(Message):
-    """A clone of a repository in which agents change files.
+class Workplace(Message):
+    """The folder of an agent at the worker, in which it changes files.
 
     It is known by the agent that it was made for. Others can work in it too.
     """
 
     owner: UUID
-    # The owner of the copy that it was made from. Without one it was made from
-    # the repository of the run.
+    # Whether it holds a working copy, which is a clone of a repository. A project
+    # without a repository gives none.
+    has_copy: bool = True
+    # The owner of the workplace whose copy its own was made from. Without one it was
+    # made from the repository of the run.
     origin: UUID | None
-    # The commit in the repository of the run with which it begins. Without one that
-    # is the start of the run, or the last commit of the copy above.
+    # The commit in the repository of the run with which the copy begins. Without one
+    # that is the start of the run, or the last commit of the copy above.
     start: Commit | None = None
 
 
@@ -108,7 +111,7 @@ class Task(Message):
     source: Source | None
     # Where the agent works. Without one it only reads: the files at the start of
     # the run when there is a source, and otherwise the directory of the worker.
-    working_copy: WorkingCopy | None
+    workplace: Workplace | None
 
 
 class CloseCopy(Message):
@@ -121,7 +124,7 @@ class CloseCopy(Message):
     id: UUID
     run_id: UUID
     source: Source | None
-    working_copy: WorkingCopy
+    workplace: Workplace
 
 
 class RemoveReadingCopy(Message):
@@ -194,8 +197,7 @@ class Briefing(Message):
     # The branch with a lasting name that gets the work of the run, when its thread
     # has one.
     thread_branch: BranchName | None
-    # Whether its project has no repository. No agent of the run can then read or change
-    # files of one or run commands.
+    # Whether its project has no repository.
     lacks_repository: bool
     # The numbers of the last stored step and event of the agent.
     last_step: Count

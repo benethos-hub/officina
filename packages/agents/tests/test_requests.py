@@ -30,7 +30,7 @@ from agent_xt_common.messaging.turns import (
 BEGIN = BeginTurn(
     id=uuid4(),
     task=Task(
-        id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, working_copy=None
+        id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, workplace=None
     ),
 )
 ADD = AddStep(agent_id=uuid4(), turn=1, step=Step(number=1, message=b"\x00"), takes=())

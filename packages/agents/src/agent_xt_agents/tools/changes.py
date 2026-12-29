@@ -1,4 +1,4 @@
-"""The tools that change the files of a working copy."""
+"""The tools that change the files of a workplace."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ async def write_file(context: Context, path: str, text: str) -> str:
         path: The path of the file, relative to the working directory.
         text: The whole text of the file.
     """
-    _refuse_without_copy(context)
+    _refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(write_text, directory_of(context), path, text)
     except FileRefusedError as error:
@@ -39,7 +39,7 @@ async def change_file(context: Context, path: str, passage: str, new: str) -> st
         passage: The text to replace.
         new: The text that takes its place. An empty one removes the passage.
     """
-    _refuse_without_copy(context)
+    _refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
             change_text, directory_of(context), path, passage, new
@@ -48,10 +48,10 @@ async def change_file(context: Context, path: str, passage: str, new: str) -> st
         raise ToolFailed(str(error)) from None
 
 
-def _refuse_without_copy(context: Context) -> None:
+def _refuse_without_workplace(context: Context) -> None:
     # The directory is then the working state of a person.
     if not context.deps.may_change:
-        raise ToolFailed("You have no working copy, so you can change nothing.")
+        raise ToolFailed("You have no workplace, so you can change nothing.")
 
 
 def write_text(directory: Path, path: str, text: str) -> str:
@@ -99,7 +99,7 @@ def _with_crlf(text: str) -> str:
 def _to_change(directory: Path, path: str) -> Path:
     """Resolve a path and refuse it when nothing may be written there."""
     if not directory.is_dir():
-        raise FileRefusedError("Your working copy is closed.")
+        raise FileRefusedError("Your workplace is closed.")
     file = inside(directory, path)
     # Git runs what some files there name.
     for part in file.relative_to(directory.resolve()).parts:

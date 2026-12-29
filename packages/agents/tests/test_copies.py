@@ -15,7 +15,7 @@ from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.tools.changes import write_text
 from agent_xt_agents.tools.files import FileRefusedError
-from agent_xt_common.messaging.turns import WorkingCopy
+from agent_xt_common.messaging.turns import Workplace
 
 RUN = uuid4()
 
@@ -39,8 +39,8 @@ def copies(trial_repository: Path, folder: Path) -> Copies:
     return Copies(Repositories(trial_repository), folder)
 
 
-def _copy(origin: UUID | None = None) -> WorkingCopy:
-    return WorkingCopy(owner=uuid4(), origin=origin)
+def _copy(origin: UUID | None = None) -> Workplace:
+    return Workplace(owner=uuid4(), origin=origin)
 
 
 def test_a_copy_holds_what_is_committed_in_the_source(
@@ -164,7 +164,7 @@ def test_a_folder_that_no_copy_can_be_made_from_is_refused(
 def test_a_worker_without_a_folder_for_copies_makes_none(
     trial_repository: Path,
 ) -> None:
-    with pytest.raises(CopyError, match="no folder for working copies"):
+    with pytest.raises(CopyError, match="no folder for workplaces"):
         Copies(Repositories(trial_repository), None).open(RUN, _copy(), new=True)
 
 

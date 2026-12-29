@@ -29,7 +29,7 @@ from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.turns.closing import close_copy
-from agent_xt_common.messaging.turns import CloseCopy, Task, WorkingCopy
+from agent_xt_common.messaging.turns import CloseCopy, Task, Workplace
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 Script = dict[str, list[list[tuple[str, dict[str, str]]]]]
@@ -266,8 +266,8 @@ async def test_a_copy_that_a_lost_worker_did_not_close_is_closed_by_the_next(
 def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     trial_repository: Path, copies: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    copy = WorkingCopy(owner=uuid4(), origin=None)
-    task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, working_copy=copy)
+    copy = Workplace(owner=uuid4(), origin=None)
+    task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=copy)
     held = Copies(Repositories(trial_repository), copies)
     opened = held.open(task.run_id, copy, new=True).working_copy
     (opened / "new.txt").write_text("words")
@@ -359,5 +359,5 @@ async def test_an_agent_fails_with_a_reason_when_there_is_no_copy(
     assert agent["state"] == "failed"
     assert events[-1]["data"]["error"] == "CopyError"
     assert events[-1]["data"]["message"]["text"] == (
-        "This worker has no folder for working copies."
+        "This worker has no folder for workplaces."
     )

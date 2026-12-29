@@ -61,7 +61,7 @@ class Server:
                 model="default",
                 tools=("run_command",),
                 spawns=(),
-                working_copy="own",
+                workplace="own",
                 checks="careful",
                 instructions="Read.",
             )

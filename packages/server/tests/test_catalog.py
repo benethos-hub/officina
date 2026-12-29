@@ -170,7 +170,7 @@ ENGINEER = [
     "description: Changes files.",
     "model: default",
     "tools: [run_command]",
-    "working_copy: own",
+    "workplace: own",
     "checks: careful",
 ]
 
@@ -190,7 +190,7 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
     catalog = read_catalog(folder)
     engineer = catalog.type("engineer")
     assert engineer is not None
-    assert (engineer.working_copy, engineer.network) == ("own", True)
+    assert (engineer.workplace, engineer.network) == ("own", True)
     assert (engineer.remote, catalog.root.remote) == (True, False)
     assert (engineer.effort, catalog.root.effort) == ("high", None)
     assert catalog.check_of(engineer) == Check(
@@ -208,12 +208,13 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
 @pytest.mark.parametrize(
     ("fields", "sentence"),
     [
-        ([*HEAD, "tools: [write_file]"], "the tool write_file and no working copy"),
-        ([*HEAD, "tools: [change_file]"], "the tool change_file and no working copy"),
-        ([*ENGINEER[:4], "checks: careful"], "the tool run_command and no working"),
+        ([*HEAD, "tools: [write_file]"], "the tool write_file and no workplace"),
+        ([*HEAD, "tools: [change_file]"], "the tool change_file and no workplace"),
+        ([*ENGINEER[:4], "checks: careful"], "the tool run_command and no workplace"),
         (ENGINEER[:5], "the tool run_command and no check"),
         ([*HEAD, "checks: careful"], "names the unknown check careful"),
-        ([*HEAD, "working_copy: shared"], "The field working_copy of"),
+        ([*HEAD, "workplace: shared"], "The field workplace of"),
+        ([*HEAD, "working_copy: own"], "Its name is workplace now."),
         ([*HEAD, "effort: off"], "The field effort of"),
         ([*HEAD, "remote: true"], "the remote and no tool run_command"),
         ([*ENGINEER, "remote: true"], "the remote and no network"),

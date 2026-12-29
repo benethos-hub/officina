@@ -16,7 +16,7 @@ from agent_xt_agents.tools.surroundings import Commands, Surroundings, Web
 from agent_xt_agents.turns.remote import RemoteOfAgent, SignIns
 from agent_xt_common.messaging.console import Papers
 from agent_xt_common.messaging.events import BranchStoredData
-from agent_xt_common.messaging.turns import WorkingCopy
+from agent_xt_common.messaging.turns import Workplace
 
 # Says where a run starts and returns the commit that is kept.
 KeepStart = Callable[[Start], Awaitable[str]]
@@ -25,18 +25,18 @@ _log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class CopyOfAgent:
-    """The working copy in which an agent works."""
+class WorkplaceOfAgent:
+    """The workplace in which an agent works."""
 
-    copy: WorkingCopy
+    workplace: Workplace
     # Whether it was made for this agent, and not for one above it.
     own: bool
     # Whether the agent did nothing yet.
     new: bool
 
 
-class Workplace:
-    """What an agent only reads, or its working copy.
+class PlaceOfAgent:
+    """What an agent only reads, or its workplace.
 
     ``keep_start`` tells the server where the run starts and returns the commit
     that holds for all its agents. ``sign_ins`` gives what signs in at the remote of
@@ -49,7 +49,7 @@ class Workplace:
         copies: Copies,
         run_id: UUID,
         tree: Tree,
-        copy: CopyOfAgent | None = None,
+        workplace: WorkplaceOfAgent | None = None,
         commands: Commands | None = None,
         keep_start: KeepStart | None = None,
         web: Web | None = None,
@@ -61,7 +61,7 @@ class Workplace:
         self._run_id = run_id
         self._keep_start = keep_start
         self._tree = tree
-        self._copy = copy
+        self._workplace = workplace
         self._commands = commands
         self._web = web
         self._papers = papers
@@ -76,13 +76,13 @@ class Workplace:
         start = await asyncio.to_thread(self._copies.start, sign_in)
         if start is not None and self._keep_start is not None:
             self._copies = self._copies.started_at(await self._keep_start(start))
-        one = self._copy
+        one = self._workplace
         # A clone of a large repository takes a while.
         if one is None:
             folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
             return Surroundings(folder, self._tree, web=self._web, papers=self._papers)
         parts = await asyncio.to_thread(
-            self._copies.open, self._run_id, one.copy, new=one.own and one.new
+            self._copies.open, self._run_id, one.workplace, new=one.own and one.new
         )
         if self._remote is not None:
             await self._remote.begin()
@@ -106,23 +106,29 @@ class Workplace:
         Return ``None`` when there is nothing to store. When it fails the copy
         stays, and the agent finishes all the same.
         """
-        one = self._copy
+        one = self._workplace
         if one is None or not one.own:
             return None
         try:
-            return await asyncio.to_thread(self._copies.store, self._run_id, one.copy)
+            return await asyncio.to_thread(
+                self._copies.store, self._run_id, one.workplace
+            )
         except CopyError as error:
-            _log.warning("The copy of agent %s stays. %s", one.copy.owner, error)
-            self._copy = None
+            _log.warning(
+                "The workplace of agent %s stays. %s", one.workplace.owner, error
+            )
+            self._workplace = None
             return None
 
     async def leave(self) -> None:
-        """Remove a copy of its own whose work is stored and reported."""
-        one = self._copy
+        """Remove a workplace of its own whose work is stored and reported."""
+        one = self._workplace
         if one is None or not one.own:
             return
         try:
-            await asyncio.to_thread(self._copies.remove, one.copy)
+            await asyncio.to_thread(self._copies.remove, one.workplace)
         except (CopyError, OSError) as error:
             name = type(error).__name__
-            _log.warning("The copy of agent %s stays. %s", one.copy.owner, name)
+            _log.warning(
+                "The workplace of agent %s stays. %s", one.workplace.owner, name
+            )

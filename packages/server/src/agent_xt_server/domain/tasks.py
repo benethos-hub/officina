@@ -78,17 +78,17 @@ class Tasks:
 
 
 def _for_worker(stored: StoredTask, source: Source | None) -> AnyTask:
-    copy = stored.working_copy
+    workplace = stored.workplace
     if stored.kind == "remove_reading_copy":
         return RemoveReadingCopy(id=stored.id, run_id=stored.run_id)
-    if stored.kind == "close_copy" and copy is not None:
+    if stored.kind == "close_copy" and workplace is not None:
         return CloseCopy(
-            id=stored.id, run_id=stored.run_id, source=source, working_copy=copy
+            id=stored.id, run_id=stored.run_id, source=source, workplace=workplace
         )
     return Task(
         id=stored.id,
         run_id=stored.run_id,
         agent_id=stored.agent_id,
         source=source,
-        working_copy=copy,
+        workplace=workplace,
     )

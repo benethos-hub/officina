@@ -40,7 +40,7 @@ KIND = AgentType(
     model="default",
     tools=("run_command",),
     spawns=(),
-    working_copy="own",
+    workplace="own",
     checks="careful",
     instructions="Private to the agent.",
 )

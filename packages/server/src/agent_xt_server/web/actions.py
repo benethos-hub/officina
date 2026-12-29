@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from agent_xt_common.api import Answer, NewMessage, NewRun, Run, Verdict
 from agent_xt_common.messaging.tree import Answer as AnswerToAgent
-from agent_xt_server.domain.copies import NoCopyAboveError
+from agent_xt_server.domain.copies import NoWorkplaceAboveError
 from agent_xt_server.domain.runs.first_agents import UnknownTypeError
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs.runs import NotWaitingError, Runs
@@ -76,9 +76,9 @@ def refuse_unknown_type() -> Iterator[None]:
         yield
     except UnknownTypeError:
         raise HTTPException(422, "There is no such agent type.") from None
-    except NoCopyAboveError:
+    except NoWorkplaceAboveError:
         raise HTTPException(
-            422, "An agent of this type works in the working copy of its parent."
+            422, "An agent of this type works in the workplace of its parent."
         ) from None
 
 

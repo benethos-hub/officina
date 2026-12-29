@@ -27,7 +27,7 @@ from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.signs import Signs, Watched
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.web import WebOfAgent
-from agent_xt_agents.turns.workplace import CopyOfAgent, Workplace
+from agent_xt_agents.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
@@ -162,7 +162,7 @@ class Worker:
             _log.error("Agent %s was let go: %s", agent_id, type(error).__name__)
 
     async def _close(self, taken: TakenTask, task: CloseCopy) -> None:
-        owner = task.working_copy.owner
+        owner = task.workplace.owner
         try:
             async with _in_progress(taken, _SHORT_INTERVAL):
                 copies = self._copies.made_from(task.source)
@@ -224,19 +224,19 @@ class Worker:
         )
         tree = Tree(self._connection, task.agent_id, briefing.turn)
         copies = self._copies.made_from(task.source)
-        copy = None
-        if task.working_copy is not None:
-            copy = CopyOfAgent(
-                task.working_copy,
-                own=task.working_copy.owner == task.agent_id,
+        own = None
+        if task.workplace is not None:
+            own = WorkplaceOfAgent(
+                task.workplace,
+                own=task.workplace.owner == task.agent_id,
                 new=briefing.last_step == 0,
             )
         sign_ins = SignIns(self._connection, task.agent_id, briefing.turn)
         remote = remote_for(
-            briefing, task.source, copies, task.working_copy, sign_ins, reporter
+            briefing, task.source, copies, task.workplace, sign_ins, reporter
         )
         commands = commands_for(
-            briefing, copies, task.working_copy, model_for, reporter, remote
+            briefing, copies, task.workplace, model_for, reporter, remote
         )
 
         async def keep_start(start: Start) -> str:
@@ -259,11 +259,11 @@ class Worker:
         if self._searcher is not None:
             web = WebOfAgent(self._searcher(marks), reporter, find_page)
         papers = None if briefing.console is None else briefing.console.papers
-        workplace = Workplace(
+        workplace = PlaceOfAgent(
             copies,
             task.run_id,
             tree,
-            copy,
+            own,
             commands,
             keep_start,
             web,

@@ -6,13 +6,13 @@ from uuid import UUID, uuid4
 
 from agent_xt_common.descriptions.agent_types import (
     CHANGING_TOOLS,
-    REPOSITORY_TOOLS,
+    FILE_TOOLS,
     AgentType,
 )
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import COORDINATOR_TYPE, Catalog
-from agent_xt_server.domain.copies import copy_for, fitted
+from agent_xt_server.domain.copies import fitted, has_repository, workplace_for
 from agent_xt_server.shared.records import NewAgent, NewRun, Project
 
 
@@ -38,7 +38,7 @@ def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
     """Return the type of the agent that works in the console of a project.
 
     The project can name the type and the model. The agent works alone and has no
-    working copy, whatever its type says. It reads files when the project names papers
+    workplace, whatever its type says. It reads files when the project names papers
     in a repository. Raise ``UnknownTypeError`` when there is no such type.
     """
     name = project.coordinator or COORDINATOR_TYPE
@@ -46,13 +46,13 @@ def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
     if kind is None:
         raise UnknownTypeError(name)
     reads = project.repository is not None and bool(project.papers)
-    without = CHANGING_TOOLS if reads else REPOSITORY_TOOLS
+    without = CHANGING_TOOLS if reads else FILE_TOOLS
     return kind.model_copy(
         update={
             "model": project.coordinator_model or kind.model,
             "tools": tuple(tool for tool in kind.tools if tool not in without),
             "spawns": (),
-            "working_copy": "none",
+            "workplace": "none",
             "network": False,
             "checks": None,
         }
@@ -60,11 +60,15 @@ def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
 
 
 def first_agent(
-    catalog: Catalog, run_id: UUID, task: str, root_type: AgentType
+    catalog: Catalog,
+    run_id: UUID,
+    task: str,
+    root_type: AgentType,
+    project: Project | None = None,
 ) -> NewAgent:
     """Return the first agent of a new run.
 
-    Raise ``NoCopyAboveError`` when agents of its type work in the copy of a
+    Raise ``NoWorkplaceAboveError`` when agents of its type work in the workplace of a
     parent.
     """
     agent_id = uuid4()
@@ -75,7 +79,9 @@ def first_agent(
         type=root_type,
         workflow=None,
         check=catalog.check_of(root_type),
-        working_copy=copy_for(root_type, agent_id, None),
+        workplace=workplace_for(
+            root_type, agent_id, None, has_copy=has_repository(project)
+        ),
         task=task,
     )
 

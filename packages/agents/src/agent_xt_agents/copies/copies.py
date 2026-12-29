@@ -30,7 +30,7 @@ from agent_xt_agents.shared.containers import Box, ContainerError, Containers, E
 from agent_xt_agents.shared.parts import WORKING_COPY, PartGoneError, Parts
 from agent_xt_agents.shared.signing_in import SignIn
 from agent_xt_common.messaging.events import BranchStoredData, ThreadBranchData
-from agent_xt_common.messaging.turns import Remote, Source, WorkingCopy
+from agent_xt_common.messaging.turns import Remote, Source, Workplace
 
 
 class _Note(BaseModel):
@@ -41,8 +41,8 @@ class _Note(BaseModel):
     has_copy: bool
     # The owner of the copy that it was made from.
     origin: UUID | None
-    # The commit with which it began.
-    start: str
+    # The commit with which the copy began.
+    start: str | None
     # Whether a container was started for it. Its commands can leave something
     # behind that Git runs, so Git runs in a container from then on.
     container: bool = False
@@ -52,13 +52,15 @@ def _container_of(owner: UUID) -> str:
     return f"agent-xt-{owner.hex}"
 
 
-def _box(owner: UUID, folder: Path, *, network: bool = False) -> Box:
-    """Return the container of a workplace. What runs there begins in the copy."""
-    return Box(_container_of(owner), folder, network, WORKING_COPY)
+def _box(
+    owner: UUID, folder: Path, begins: str = WORKING_COPY, *, network: bool = False
+) -> Box:
+    """Return the container of a workplace and the part in which programs begin."""
+    return Box(_container_of(owner), folder, network, begins)
 
 
 class Copies:
-    """The workplaces below one folder, each with a working copy.
+    """The workplaces below one folder, with the working copies in them.
 
     ``repositories`` finds what a copy is made from. ``source`` says which
     repository that is. The workers of one machine share all folders. Without
@@ -129,25 +131,25 @@ class Copies:
         if self._folder is not None:
             remove_files_of(run_id, self._folder)
 
-    def open(self, run_id: UUID, copy: WorkingCopy, *, new: bool) -> Parts:
+    def open(self, run_id: UUID, workplace: Workplace, *, new: bool) -> Parts:
         """Return the workplace with a copy, or raise ``CopyError``.
 
         ``new`` says that its owner did nothing yet. The workplace is then made when
         it is not there.
         """
-        folder = self._of(copy.owner)
+        folder = self._of(workplace.owner)
         if folder.is_dir():
             try:
-                self._note(copy.owner)
+                self._note(workplace.owner)
             except (OSError, ValueError):
                 raise CopyError(
                     "The workplace is closed, or an older worker has made it."
                 ) from None
-            return Parts(folder)
+            return Parts(folder, has_copy=workplace.has_copy)
         if not new:
-            raise CopyError("The working copy is not on this machine.")
-        self._make(run_id, copy, folder)
-        return Parts(folder)
+            raise CopyError("The workplace is not on this machine.")
+        self._make(run_id, workplace, folder)
+        return Parts(folder, has_copy=workplace.has_copy)
 
     @property
     def take_commands(self) -> bool:
@@ -155,24 +157,25 @@ class Copies:
         return self._containers is not None
 
     async def command(
-        self, copy: WorkingCopy, command: str, *, network: bool, within: float
+        self, workplace: Workplace, command: str, *, network: bool, within: float
     ) -> Ended:
         """Run a shell command in a container that sees nothing but the workplace.
 
         Raise ``CopyError`` or ``ContainerError`` when it does not run.
         """
         containers = self._with_containers()
-        folder = await asyncio.to_thread(self._for_commands, copy.owner)
-        Parts(folder).make()
-        box = _box(copy.owner, folder, network=network)
+        folder = await asyncio.to_thread(self._for_commands, workplace.owner)
+        parts = Parts(folder, has_copy=workplace.has_copy)
+        parts.make()
+        box = _box(workplace.owner, folder, parts.first, network=network)
         return await containers.command(box, command, within)
 
     def origin_in(
-        self, copy: WorkingCopy, address: str, sign_in: SignIn | None
+        self, workplace: Workplace, address: str, sign_in: SignIn | None
     ) -> Origin:
         """Return the remote for the commands that run in a copy."""
-        folder = self._for_commands(copy.owner)
-        box = _box(copy.owner, folder, network=True)
+        folder = self._for_commands(workplace.owner)
+        box = _box(workplace.owner, folder, network=True)
         return Origin(self._with_containers(), box, address, sign_in)
 
     def branches_at(self, address: str, sign_in: SignIn | None) -> dict[str, str]:
@@ -187,41 +190,45 @@ class Copies:
             if not note.container:
                 self._write_note(owner, note.model_copy(update={"container": True}))
         except (OSError, ValueError):
-            raise CopyError("The working copy is closed.") from None
+            raise CopyError("The workplace is closed.") from None
         # Whoever closes the workplace renames it first and then reads the note.
         if not folder.is_dir():
-            raise CopyError("The working copy is closed.")
+            raise CopyError("The workplace is closed.")
         return folder
 
-    def store(self, run_id: UUID, copy: WorkingCopy) -> BranchStoredData | None:
+    def store(self, run_id: UUID, workplace: Workplace) -> BranchStoredData | None:
         """Take the work in a copy into the repository that the copy came from.
 
         What is not committed is committed first. Return ``None`` when nothing was
-        changed. From then on the workplace cannot be opened any more. Raise
-        ``CopyError`` when the work stays where it is. To store it twice does no
-        harm. The branch of the thread moves to work that came into the
+        changed or there is no copy. From then on the workplace cannot be opened any
+        more. Raise ``CopyError`` when the work stays where it is. To store it twice
+        does no harm. The branch of the thread moves to work that came into the
         repository of the run.
         """
-        branch, folder = branch_of(run_id, copy.owner), self._withdrawn(copy.owner)
+        folder = self._withdrawn(workplace.owner)
+        if not workplace.has_copy:
+            return None
+        branch = branch_of(run_id, workplace.owner)
         if folder is None:
-            commit = self._stored_before(copy, branch)
+            commit = self._stored_before(workplace, branch)
         else:
-            origin = self._origin(copy)
+            origin = self._origin(workplace)
             try:
-                note = self._note(copy.owner)
+                note = self._note(workplace.owner)
+                start = note.start or ""
                 if note.container:
                     # What a command left running must not change the copy now.
                     containers = self._with_containers()
-                    containers.remove(_container_of(copy.owner))
+                    containers.remove(_container_of(workplace.owner))
                     # A worker can be lost before it takes the credential out.
-                    take_out(containers, _box(copy.owner, folder))
-                work = self._repository(copy.owner, folder, contained=note.container)
-                commit = commit_the_rest(work, note.start)
+                    take_out(containers, _box(workplace.owner, folder))
+                work = self._repository(
+                    workplace.owner, folder, contained=note.container
+                )
+                commit = commit_the_rest(work, start)
                 if commit is not None:
                     packed = folder.with_suffix(".bundle")
-                    branch = give_branch(
-                        work, origin, branch, commit, note.start, packed
-                    )
+                    branch = give_branch(work, origin, branch, commit, start, packed)
             except (
                 *(ContainerError, GitError, PartGoneError),
                 *(OSError, ValueError),
@@ -229,47 +236,51 @@ class Copies:
                 raise CopyError("The work in the copy could not be stored.") from None
         if commit is None:
             return None
-        thread = None if copy.origin is not None else self._move_thread(copy, branch)
+        thread = None
+        if workplace.origin is None:
+            thread = self._move_thread(workplace, branch)
         return BranchStoredData(
-            branch=branch, commit=commit, origin=copy.origin, thread=thread
+            branch=branch, commit=commit, origin=workplace.origin, thread=thread
         )
 
-    def _move_thread(self, copy: WorkingCopy, work: str) -> ThreadBranchData | None:
+    def _move_thread(self, workplace: Workplace, work: str) -> ThreadBranchData | None:
         """Move the branch of the thread to stored work, when the thread gets one."""
         if self._source is None or self._source.thread_branch is None:
             return None
         try:
-            return move_branch(self._origin(copy), self._source.thread_branch, work)
+            return move_branch(
+                self._origin(workplace), self._source.thread_branch, work
+            )
         except (CopyError, GitError):
             # The work itself is stored.
             return None
 
-    def _stored_before(self, copy: WorkingCopy, branch: str) -> str | None:
+    def _stored_before(self, workplace: Workplace, branch: str) -> str | None:
         """Return the commit of a copy that is gone, or that was never made.
 
         A worker can be lost after it removed the copy and before it reported the
         branch.
         """
         try:
-            return stored_commit(self._origin(copy), branch)
+            return stored_commit(self._origin(workplace), branch)
         except (CopyError, GitError):
             return None
 
-    def remove(self, copy: WorkingCopy) -> None:
+    def remove(self, workplace: Workplace) -> None:
         """Remove the workplace of a copy whose work is stored.
 
         One that is gone does no harm.
 
         Raise ``CopyError`` or ``OSError`` when something is left over.
         """
-        folder = self._withdrawn(copy.owner)
+        folder = self._withdrawn(workplace.owner)
         if folder is not None:
-            self._remove_containers(copy.owner, folder)
+            self._remove_containers(workplace.owner, folder)
         # What is left of a copy must not look like one whose work is not stored.
-        removed = self._of(copy.owner).with_suffix(".removed")
+        removed = self._of(workplace.owner).with_suffix(".removed")
         if folder is not None:
             folder.rename(removed)
-        self.let_go(copy)
+        self.let_go(workplace)
         if removed.exists():
             remove_folder(removed)
 
@@ -288,16 +299,16 @@ class Copies:
         except ContainerError as error:
             raise CopyError(str(error)) from None
 
-    def give_up(self, copy: WorkingCopy) -> Path | None:
+    def give_up(self, workplace: Workplace) -> Path | None:
         """Leave the workplace of a copy that cannot be closed and let it go.
 
         Return the folder in which it stays, if there is one.
         """
         if self._containers is not None:
             with suppress(ContainerError):
-                self._containers.remove(_container_of(copy.owner))
-        self.let_go(copy)
-        folder = self._of(copy.owner)
+                self._containers.remove(_container_of(workplace.owner))
+        self.let_go(workplace)
+        folder = self._of(workplace.owner)
         names = (folder.name, f"{folder.name}.closing", f"{folder.name}.removed")
         places = [folder.with_name(name) for name in names]
         kept = next((one for one in places if one.is_dir()), None)
@@ -307,16 +318,16 @@ class Copies:
                 (Parts(kept).working_copy / ".git" / SETTINGS).unlink(missing_ok=True)
         return kept
 
-    def let_go(self, copy: WorkingCopy) -> None:
+    def let_go(self, workplace: Workplace) -> None:
         """Forget a copy. Its folder stays, and it holds back no other one."""
-        self._note_file(copy.owner).unlink(missing_ok=True)
+        self._note_file(workplace.owner).unlink(missing_ok=True)
 
     def _of(self, owner: UUID) -> Path:
         return self._below() / str(owner)
 
     def _below(self) -> Path:
         if self._folder is None:
-            raise CopyError("This worker has no folder for working copies.")
+            raise CopyError("This worker has no folder for workplaces.")
         return self._folder
 
     def _note_file(self, owner: UUID) -> Path:
@@ -337,24 +348,25 @@ class Copies:
             raise CopyError("This worker cannot start a container.")
         return self._containers
 
-    def _origin(self, copy: WorkingCopy) -> Repository:
-        """Return the repository that a copy is made from."""
-        if copy.origin is None:
+    def _origin(self, workplace: Workplace) -> Repository:
+        """Return the repository that a copy is made from, or raise ``CopyError``."""
+        if workplace.origin is None:
             return OnMachine(self._repositories.of(self._source))
-        folder = self._of(copy.origin)
+        folder = self._of(workplace.origin)
         if self._containers is not None:
             # Another agent can run a command in it at the same time.
-            folder = self._for_commands(copy.origin)
-            return self._repository(copy.origin, folder, contained=True)
+            folder, contained = self._for_commands(workplace.origin), True
+        else:
+            try:
+                contained = self._note(workplace.origin).container
+            except (OSError, ValueError):
+                contained = False
         try:
-            contained = self._note(copy.origin).container
-        except (OSError, ValueError):
-            contained = False
-        if not folder.is_dir():
+            return self._repository(workplace.origin, folder, contained=contained)
+        except PartGoneError:
             raise CopyError(
                 "The working copy of the agent above is not on this machine."
-            )
-        return self._repository(copy.origin, folder, contained=contained)
+            ) from None
 
     def _repository(self, owner: UUID, folder: Path, *, contained: bool) -> Repository:
         """Return the copy in a workplace. Raise ``PartGoneError`` without one."""
@@ -363,30 +375,19 @@ class Copies:
             return OnMachine(copy)
         return InContainer(self._with_containers(), _box(owner, folder))
 
-    def _make(self, run_id: UUID, copy: WorkingCopy, folder: Path) -> None:
-        origin = self._origin(copy)
+    def _make(self, run_id: UUID, workplace: Workplace, folder: Path) -> None:
         # A worker that is lost in the middle leaves no workplace that looks whole.
         unfinished = folder.with_name(f"{folder.name}.{uuid4().hex}")
-        target = unfinished / WORKING_COPY
         try:
             unfinished.mkdir()
             Parts(unfinished).make()
-            branch = branch_of(run_id, copy.owner)
-            if copy.origin is None:
-                source = self._repositories.of(self._source)
-                of_run = None if self._source is None else self._source.commit
-                start = clone(
-                    source,
-                    target,
-                    branch,
-                    copy.owner,
-                    copy.start or of_run,
-                    self._place,
-                )
-            else:
-                start = unpack(origin, target, branch, copy.owner)
-            note = _Note(has_copy=True, origin=copy.origin, start=start)
-            self._write_note(copy.owner, note)
+            start = None
+            if workplace.has_copy:
+                start = self._clone(run_id, workplace, unfinished / WORKING_COPY)
+            note = _Note(
+                has_copy=workplace.has_copy, origin=workplace.origin, start=start
+            )
+            self._write_note(workplace.owner, note)
             unfinished.rename(folder)
         except CommitGoneError as error:
             raise CopyError(str(error)) from None
@@ -396,12 +397,22 @@ class Copies:
                 " a Git repository with a commit."
             ) from None
         except OSError:
-            # Another worker can have been faster with the same copy.
+            # Another worker can have been faster with the same workplace.
             if not folder.is_dir():
-                raise CopyError("No working copy could be made.") from None
+                raise CopyError("No workplace could be made.") from None
         finally:
             if unfinished.exists():
                 remove_folder(unfinished)
+
+    def _clone(self, run_id: UUID, workplace: Workplace, folder: Path) -> str:
+        """Make the copy in a new workplace and return its first commit."""
+        branch, owner = branch_of(run_id, workplace.owner), workplace.owner
+        if workplace.origin is not None:
+            return unpack(self._origin(workplace), folder, branch, owner)
+        source = self._repositories.of(self._source)
+        of_run = None if self._source is None else self._source.commit
+        start = workplace.start or of_run
+        return clone(source, folder, branch, owner, start, self._place)
 
     def _withdrawn(self, owner: UUID) -> Path | None:
         """Give a workplace another name, so that no agent works in it any more.
@@ -417,7 +428,7 @@ class Copies:
             try:
                 folder.rename(withdrawn)
             except OSError:
-                raise CopyError("The working copy is in use.") from None
+                raise CopyError("The workplace is in use.") from None
         return withdrawn if withdrawn.is_dir() else None
 
     def _notes(self) -> list[Path]:

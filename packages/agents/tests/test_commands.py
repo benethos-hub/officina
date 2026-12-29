@@ -76,7 +76,7 @@ async def _call(commands: Commands | None, *lines: str) -> list[str]:
         model="default",
         tools=("run_command",),
         spawns=(),
-        working_copy="own",
+        workplace="own",
         checks="careful",
         instructions="Work.",
     )

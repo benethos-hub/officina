@@ -1,4 +1,4 @@
-"""Hand out the tasks to close the working copies that nobody needs any more."""
+"""Hand out the tasks to close the workplaces that nobody needs any more."""
 
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ async def close_copies(data: Transaction, run_id: UUID) -> bool:
     # Whether the task to close it has ended, for each copy that has one.
     handed_out = await data.tasks.to_close(run_id)
     open_copies = {
-        one.id: one.working_copy
+        one.id: one.workplace
         for one in agents.values()
-        if one.working_copy is not None
-        and one.working_copy.owner == one.id
+        if one.workplace is not None
+        and one.workplace.owner == one.id
         # An agent makes its copy in its first turn.
         and not (is_at_end(one) and one.turn == 0)
         and not handed_out.get(one.id, False)

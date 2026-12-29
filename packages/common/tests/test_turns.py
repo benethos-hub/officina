@@ -97,12 +97,12 @@ from agent_xt_common.messaging.turns import (
     Task,
     TypeChoice,
     WorkflowChoice,
-    WorkingCopy,
+    Workplace,
 )
 from agent_xt_common.texts import MAX_MESSAGE
 
 COMMIT = "0a" * 20
-COPY = WorkingCopy(owner=uuid4(), origin=uuid4(), start=COMMIT)
+COPY = Workplace(owner=uuid4(), origin=uuid4(), start=COMMIT)
 SOURCE = Source(
     repository="parking-fees",
     branch="main",
@@ -111,9 +111,7 @@ SOURCE = Source(
     remote=Remote(address="https://git.example/team/parking.git", branch="main"),
 )
 MESSAGE = PersonMessage(id=uuid4(), text="Look at b.txt.", time=datetime.now(UTC))
-TASK = Task(
-    id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=SOURCE, working_copy=COPY
-)
+TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=SOURCE, workplace=COPY)
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
 READER = AgentType(
@@ -123,7 +121,7 @@ READER = AgentType(
     effort="low",
     tools=("read_file", "run_command"),
     spawns=(),
-    working_copy="own",
+    workplace="own",
     network=True,
     remote=True,
     checks="careful",
@@ -211,9 +209,7 @@ REFUSED = Refused(reason="Not at the moment.")
     "message",
     [
         TASK,
-        Task(
-            id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, working_copy=None
-        ),
+        Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, workplace=None),
         BeginTurn(id=uuid4(), task=TASK),
         StartFound(
             agent_id=uuid4(),
@@ -278,7 +274,7 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (ANY_TASK, TASK),
         (
             ANY_TASK,
-            CloseCopy(id=uuid4(), run_id=uuid4(), source=None, working_copy=COPY),
+            CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=COPY),
         ),
         (ANY_TASK, RemoveReadingCopy(id=uuid4(), run_id=uuid4())),
         (TREE_ANSWER, Accepted()),
@@ -415,10 +411,10 @@ def test_an_address_that_is_no_remote_is_refused(address: str) -> None:
 
 def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:
     fields = READER.model_dump(
-        exclude={"effort", "working_copy", "network", "remote", "checks"}
+        exclude={"effort", "workplace", "network", "remote", "checks"}
     )
     kind = AgentType(**fields)
-    assert (kind.working_copy, kind.network, kind.checks) == ("none", False, None)
+    assert (kind.workplace, kind.network, kind.checks) == ("none", False, None)
     assert (kind.effort, kind.remote) == (None, False)
 
 

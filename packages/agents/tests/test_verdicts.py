@@ -27,7 +27,7 @@ from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
-from agent_xt_agents.turns.workplace import Workplace
+from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.events import (
     AgentWaits,
@@ -52,13 +52,13 @@ ENGINEER = AgentType(
     model="default",
     tools=("run_command",),
     spawns=(),
-    working_copy="own",
+    workplace="own",
     checks="careful",
     instructions="Work.",
 )
 
 
-class Place(Workplace):
+class Place(PlaceOfAgent):
     """Stands in for the copy, the check and the container of an agent."""
 
     within = 300.0

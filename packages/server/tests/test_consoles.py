@@ -52,7 +52,7 @@ async def test_a_text_becomes_a_run_of_the_coordinator(
     assert kind.model == "strong"
     # It works alone, has no copy and reads no file.
     assert set(kind.tools) == CONSOLE_TOOLS
-    assert (kind.spawns, kind.working_copy) == ((), "none")
+    assert (kind.spawns, kind.workplace) == ((), "none")
     assert (kind.network, kind.checks) == (False, None)
     assert published[0].source is None
 

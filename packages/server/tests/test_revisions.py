@@ -145,6 +145,40 @@ def test_a_stored_type_loses_a_field_that_is_gone(
     assert AgentType.model_validate_json(json.dumps(stored)).name == "reader"
 
 
+def test_an_agent_from_before_keeps_where_it_works(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0029")
+    kind = {"name": "one", "description": "Works.", "model": "small", "tools": []}
+    kind |= {"spawns": [], "instructions": "Work."}
+    with engine.begin() as connection:
+        for place in ("own", "none"):
+            connection.execute(
+                text(
+                    "WITH run AS (INSERT INTO runs (id, task, state, entered_by)"
+                    " VALUES (gen_random_uuid(), 'a task', 'opened', 'person')"
+                    " RETURNING id)"
+                    " INSERT INTO agents (id, run_id, copy_owner, type, task, state,"
+                    " turn, turn_open, lost_turns, input_tokens, output_tokens)"
+                    " SELECT id, id, CASE WHEN :owns THEN id END,"
+                    " CAST(:kind AS jsonb), 'a task', 'ready', 0, false, 0, 0, 0"
+                    " FROM run"
+                ),
+                {
+                    "owns": place == "own",
+                    "kind": json.dumps(kind | {"working_copy": place}),
+                },
+            )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        rows = connection.execute(text("SELECT type, has_copy FROM agents")).all()
+    found = {
+        AgentType.model_validate_json(json.dumps(stored)).workplace: has_copy
+        for stored, has_copy in rows
+    }
+    assert found == {"own": True, "none": False}
+
+
 @pytest.mark.parametrize(
     ("turn", "turn_open", "lost_turns", "reason"),
     [

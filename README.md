@@ -157,7 +157,7 @@ A program can use the API too. The package
 ### A worker for changes and commands
 
 The worker above only reads. For changes it needs a repository to work on and a
-folder for the working copies. For commands it also needs Linux, Docker and an
+folder for the workplaces. For commands it also needs Linux, Docker and an
 image. On Windows it runs in the Windows Subsystem for Linux, with Docker there.
 The two folders below then belong on the file system of Linux.
 
@@ -226,7 +226,8 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
   the run. The agent reads it before its next request to the model.
 - A run that failed or was stopped holds the line. The page of the thread says so and
   lets it go on.
-- A project can have no repository. Its agents then work on text alone.
+- A project can have no repository. An agent that works on files then has an empty
+  folder, which is removed when the agent ends. Only its answer lasts.
 - A project can also name a remote, with the address of its repository at a Git server.
   A run then starts at what the remote has. The page of the project takes the
   credential for it. The engineer of the example pushes a branch when the task says so.
@@ -335,8 +336,8 @@ The [README of the agents](packages/agents/README.md) names the limits.
 
 A command of an agent reaches no network, unless its type has the field
 `network` with the value `true`. Of the types of the example `engineer` has it, so
-that it can add the packages of a project. Such a command can send the content of the
-working copy out.
+that it can add the packages of a project. This holds in a project without a repository
+too. Such a command can send the content of the workplace out.
 
 Installing with uv and npm reaches the registries of their packages. Building the
 image for commands reaches the registries of its base images and the package

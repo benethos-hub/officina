@@ -12,7 +12,7 @@ from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.console import Mode
 from agent_xt_common.messaging.events import Event, WentOn
-from agent_xt_common.messaging.turns import PersonMessage, WorkingCopy
+from agent_xt_common.messaging.turns import PersonMessage, Workplace
 from agent_xt_common.states import (
     AgentState,
     Author,
@@ -240,7 +240,7 @@ class NewAgent:
     # What its commands have to pass.
     check: Check | None
     # Where it works. Without one it reads the working directory of a worker.
-    working_copy: WorkingCopy | None
+    workplace: Workplace | None
     task: str
 
 
@@ -289,7 +289,7 @@ class StoredTask:
     kind: TaskKind
     run_id: UUID
     agent_id: UUID
-    working_copy: WorkingCopy | None
+    workplace: Workplace | None
     # A turn that it began has ended, or none is needed any more.
     ended: bool
 

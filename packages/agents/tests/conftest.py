@@ -469,7 +469,7 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
             "tools: [read_file, write_file, change_file, run_command]\n"
-            f"spawns: {spawns}\nworking_copy: {place}\nchecks: careful\n"
+            f"spawns: {spawns}\nworkplace: {place}\nchecks: careful\n"
             f"---\nYou are the {name}."
         )
     (folder / "checks").mkdir()

@@ -105,7 +105,7 @@ def test_the_table_has_every_tool_of_the_contract() -> None:
         model="default",
         tools=names,
         spawns=(),
-        working_copy="own",
+        workplace="own",
         checks="careful",
         instructions="Read.",
     )

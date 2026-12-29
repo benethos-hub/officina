@@ -28,7 +28,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.reporting import Report, Reporter, checked
 from agent_xt_agents.turns.turn import work_turn
-from agent_xt_agents.turns.workplace import Workplace
+from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.events import (
     AgentFailed,
@@ -125,7 +125,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         lambda briefing: build_agent(briefing, model),
         briefing,
         Conversation([], store),
-        Workplace(copies, uuid4(), Tree(NO_TREE, AGENT, 1)),
+        PlaceOfAgent(copies, uuid4(), Tree(NO_TREE, AGENT, 1)),
         Reporter(RUN, AGENT, 1, 0, report),
     )
 

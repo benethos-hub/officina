@@ -61,7 +61,7 @@ AGENT = Agent(
     question=None,
     workflow=None,
     check=None,
-    working_copy=None,
+    workplace=None,
     branch=None,
     commit=None,
 )

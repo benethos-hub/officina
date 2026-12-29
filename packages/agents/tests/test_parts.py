@@ -13,7 +13,7 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.parts import PartGoneError, Parts
-from agent_xt_common.messaging.turns import WorkingCopy
+from agent_xt_common.messaging.turns import Workplace
 
 RUN = uuid4()
 NAMES = {"working-copy", "temp", "skills"}
@@ -38,8 +38,8 @@ def copies(trial_repository: Path, folder: Path) -> Copies:
     return Copies(Repositories(trial_repository), folder)
 
 
-def _copy(origin: UUID | None = None) -> WorkingCopy:
-    return WorkingCopy(owner=uuid4(), origin=origin)
+def _copy(origin: UUID | None = None) -> Workplace:
+    return Workplace(owner=uuid4(), origin=origin)
 
 
 def _part(parts: Parts, name: str) -> Path:
@@ -78,6 +78,28 @@ def test_nothing_beside_the_copy_reaches_a_branch(
     assert changed == "working-copy.txt"
     copies.remove(copy)
     assert list(folder.iterdir()) == []
+
+
+def test_a_workplace_without_a_copy_leaves_nothing(
+    trial_repository: Path, folder: Path
+) -> None:
+    # Whatever the worker was started on is not looked at.
+    for source in (trial_repository, folder / "gone"):
+        copies = Copies(Repositories(source), folder)
+        workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
+        parts = copies.open(RUN, workplace, new=True)
+        assert {one.name for one in parts.folder.iterdir()} == NAMES - {"working-copy"}
+        assert parts.directory == parts.temp
+        with pytest.raises(PartGoneError, match="working-copy"):
+            _ = parts.working_copy
+        (parts.temp / "notes.txt").write_text("words")
+        again = copies.open(RUN, workplace, new=False)
+        assert (again.directory / "notes.txt").exists()
+        for _ in range(2):
+            assert copies.store(RUN, workplace) is None
+            copies.remove(workplace)
+        assert list(folder.iterdir()) == []
+    assert _git(trial_repository, "branch", "--list", "agent-xt/*") == ""
 
 
 def test_an_agent_below_with_a_copy_of_its_own_gets_empty_parts(copies: Copies) -> None:

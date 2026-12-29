@@ -3,7 +3,7 @@ name: change-reviewer
 description: Checks a change in the working copy against its task.
 model: default
 tools: [read_file, list_folder, run_command]
-working_copy: parent
+workplace: parent
 checks: careful
 ---
 

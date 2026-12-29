@@ -24,10 +24,20 @@ class PartGoneError(Exception):
 
 
 class Parts:
-    """The parts of the workplace that lies in ``folder``."""
+    """The parts of the workplace that lies in ``folder``.
 
-    def __init__(self, folder: Path) -> None:
+    One for a project without a repository has no copy.
+    """
+
+    def __init__(self, folder: Path, *, has_copy: bool = True) -> None:
         self.folder = folder
+        # The part in which an agent works when it names no other one.
+        self.first = WORKING_COPY if has_copy else TEMP
+
+    @property
+    def directory(self) -> Path:
+        """The working directory of the agent."""
+        return self.temp if self.first == TEMP else self.working_copy
 
     @property
     def working_copy(self) -> Path:

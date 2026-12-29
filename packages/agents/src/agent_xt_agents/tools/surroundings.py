@@ -73,7 +73,7 @@ class Surroundings:
         Ask for it with every use. A command can have changed the workplace.
         """
         if isinstance(self.works_in, Parts):
-            return self.works_in.working_copy
+            return self.works_in.directory
         return self.works_in
 
 

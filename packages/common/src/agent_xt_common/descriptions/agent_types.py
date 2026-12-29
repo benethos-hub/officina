@@ -33,12 +33,13 @@ Tool = Literal[
     "remove_note",
     "read_run",
 ]
-# Those that change something. They need a working copy.
+# Those that change something. They need a workplace.
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
     {"write_file", "change_file", "run_command"}
 )
-# Those that work on a repository. An agent of a project without one has none of them.
-REPOSITORY_TOOLS: Final[frozenset[Tool]] = CHANGING_TOOLS | {"read_file", "list_folder"}
+# Those that work on files. An agent without a workplace has none of them in a project
+# without a repository.
+FILE_TOOLS: Final[frozenset[Tool]] = CHANGING_TOOLS | {"read_file", "list_folder"}
 # Those for the threads of a project, and for the notes and the earlier runs of its
 # coordinator. The server refuses them to every agent that does not work in the console.
 CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
@@ -62,8 +63,8 @@ CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
 FOLDING_TOOLS: Final[frozenset[Tool]] = frozenset(
     {"list_notes", "read_note", "write_note", "remove_note", "read_run"}
 )
-# Where an agent works: on the source, which it only reads, in a working copy of
-# its own or in the one of its parent.
+# Where an agent works: on the source, which it only reads, in a workplace of its own
+# or in the one of its parent.
 Place = Literal["none", "own", "parent"]
 
 # How much work a model puts into an answer, its thinking included.
@@ -81,7 +82,7 @@ class AgentType(Message):
     tools: tuple[Tool, ...]
     # The names of the types that it may spawn.
     spawns: tuple[GivenId, ...]
-    working_copy: Place = "none"
+    workplace: Place = "none"
     # Whether its commands have a network.
     network: bool = False
     # Whether it works with the remote of the project.

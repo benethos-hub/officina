@@ -177,21 +177,21 @@ def catalog() -> Catalog:
                 update={
                     "model": "strong",
                     "tools": ("read_file", "write_file", *sorted(CONSOLE_TOOLS)),
-                    "working_copy": "own",
+                    "workplace": "own",
                     "network": True,
                 }
             ),
             kind("engineer", "engineer", "change-reviewer", "reader").model_copy(
                 update={
                     "tools": ("read_file", "run_command"),
-                    "working_copy": "own",
+                    "workplace": "own",
                     "network": True,
                     "remote": True,
                     "checks": "careful",
                 }
             ),
             kind("change-reviewer", "engineer").model_copy(
-                update={"working_copy": "parent"}
+                update={"workplace": "parent"}
             ),
         ],
         [

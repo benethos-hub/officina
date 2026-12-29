@@ -108,21 +108,50 @@ async def test_each_project_works_on_its_own_repository(
     )
 
 
-async def test_a_project_without_a_repository_works_on_text_alone(
-    open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+async def test_an_agent_of_a_project_without_a_repository_has_a_folder_for_work(
+    open_line: OpenLine, run_worker: RunWorker, trial_repository: Path, tmp_path: Path
 ) -> None:
-    tools: list[set[str]] = []
-    said: list[bool] = []
+    tools: dict[str, set[str]] = {}
+    said: list[str] = []
+    calls = [
+        ToolCallPart("write_file", {"path": "notes.txt", "text": "words"}),
+        ToolCallPart("spawn_agent", {"type": "change-reviewer", "task": "Check."}),
+    ]
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        tools.append({one.name for one in info.function_tools})
-        said.append("This project has no repository." in str(info.instructions))
-        return ModelResponse([TextPart("The project has no repository.")])
+        name = str(info.instructions).split(".")[0]
+        tools[name] = {one.name for one in info.function_tools}
+        assert "This project has no repository." in str(info.instructions)
+        said.extend(
+            part.model_response_str()
+            for part in messages[-1].parts
+            if isinstance(part, ToolReturnPart)
+        )
+        number = sum(isinstance(one, ModelResponse) for one in messages)
+        if "engineer" in name and number < len(calls):
+            return ModelResponse([calls[number]])
+        if "change-reviewer" in name and not number:
+            return ModelResponse([ToolCallPart("read_file", {"path": "notes.txt"})])
+        return ModelResponse([TextPart("done")])
 
+    copies = tmp_path / "copies"
+    copies.mkdir()
     line = await open_line(name="reading")
     await line.enter("Think.", "engineer")
-    async with run_worker(answer, tmp_path):
-        assert await line.ended() == ["finished"]
-    # The engineer hears why, and has nobody to hand the work to.
-    assert tools == [{"ask_above"}]
-    assert said == [True]
+    await line.enter("Think.", "reader")
+    # The folder of the worker is a repository, and it is not touched.
+    async with run_worker(answer, trial_repository, copies):
+        assert await line.ended() == ["finished", "finished"]
+        # The one below works in the same folder. The last word is its result.
+        assert said[:2] == ["notes.txt was made.", "1\twords"]
+        kinds = {one["kind"] for one in await line.events(1)}
+        assert "agent_finished" in kinds
+        assert "branch_stored" not in kinds
+        async with asyncio.timeout(20):
+            while list(copies.iterdir()):
+                await asyncio.sleep(0.02)
+    assert not (trial_repository / "notes.txt").exists()
+    files = {"read_file", "write_file", "change_file", "run_command"}
+    assert files <= tools["You are the engineer"]
+    # An agent without a folder of its own has no files there.
+    assert tools["You are the reader"] == {"ask_above", "spawn_agent", "answer_agent"}

@@ -42,7 +42,7 @@ from agent_xt_agents.turns.reporting import (
     waits,
     written,
 )
-from agent_xt_agents.turns.workplace import Workplace
+from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
@@ -73,7 +73,7 @@ async def work_turn(
     build: BuildAgent,
     briefing: Briefing,
     conversation: Conversation,
-    workplace: Workplace,
+    workplace: PlaceOfAgent,
     reporter: Reporter,
 ) -> None:
     """Let an agent go on from its last stored step until its turn ends.

@@ -21,7 +21,7 @@ from agent_xt_server.domain.runs.first_agents import (
     first_type,
 )
 from agent_xt_server.domain.runs.line import begin_waiting, place_for_text
-from agent_xt_server.shared.records import NewRun, NewThread, Thread
+from agent_xt_server.shared.records import NewRun, NewThread, Project, Thread
 
 # The most characters of a short form that is made from a title.
 _SHORT = 40
@@ -93,8 +93,9 @@ async def enter_run(
     ``first_agent`` raise.
     """
     run_id = uuid4()
-    kind = await _type(data, catalog, thread, task.kind)
-    root = first_agent(catalog, run_id, task.text, kind)
+    project = await data.projects.one(thread.project_id)
+    kind = _type(catalog, thread, project, task.kind)
+    root = first_agent(catalog, run_id, task.text, kind, project)
     if thread.state == ThreadState.CLOSED:
         raise ThreadClosedError(str(thread.id))
     if task.go_on:
@@ -130,11 +131,10 @@ def known(thread: Thread | None, thread_id: UUID) -> Thread:
     return thread
 
 
-async def _type(
-    data: Transaction, catalog: Catalog, thread: Thread, name: str | None
+def _type(
+    catalog: Catalog, thread: Thread, project: Project | None, name: str | None
 ) -> AgentType:
     """Return the type of the first agent of a run in a thread."""
-    project = await data.projects.one(thread.project_id)
     if thread.kind == ThreadKind.WORK or project is None:
         return first_type(catalog, name, project)
     if name is not None:

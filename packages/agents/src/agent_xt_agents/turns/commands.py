@@ -14,21 +14,21 @@ from agent_xt_agents.shared.containers import ContainerError, Ended
 from agent_xt_agents.turns.remote import RemoteOfAgent
 from agent_xt_agents.turns.reporting import Reporter, checked
 from agent_xt_common.messaging.events import CommandChecked
-from agent_xt_common.messaging.turns import Briefing, WorkingCopy
+from agent_xt_common.messaging.turns import Briefing, Workplace
 
 # How long one command may take, in seconds.
 _WITHIN = 300.0
 
 
 class CommandsOfAgent:
-    """Runs the commands of an agent in the container of its working copy."""
+    """Runs the commands of an agent in the container of its workplace."""
 
     within = _WITHIN
 
     def __init__(
         self,
         copies: Copies,
-        copy: WorkingCopy,
+        workplace: Workplace,
         network: bool,
         check: CommandCheck,
         reporter: Reporter,
@@ -38,7 +38,7 @@ class CommandsOfAgent:
     ) -> None:
         self.asks_person = asks_person
         self._copies = copies
-        self._copy = copy
+        self._workplace = workplace
         self._network = network
         self._check = check
         self._reporter = reporter
@@ -55,7 +55,7 @@ class CommandsOfAgent:
             if self._remote is not None:
                 await self._remote.put_in()
             ended = await self._copies.command(
-                self._copy, command, network=self._network, within=self.within
+                self._workplace, command, network=self._network, within=self.within
             )
         except (ContainerError, CopyError) as error:
             raise ToolFailed(f"The command did not run. {error}") from None
@@ -67,18 +67,18 @@ class CommandsOfAgent:
 def commands_for(
     briefing: Briefing,
     copies: Copies,
-    copy: WorkingCopy | None,
+    workplace: Workplace | None,
     model_for: Callable[[str], Model],
     reporter: Reporter,
     remote: RemoteOfAgent | None = None,
 ) -> CommandsOfAgent | None:
     """Return what runs the commands of an agent, or ``None`` when nothing can."""
-    if briefing.check is None or copy is None or not copies.take_commands:
+    if briefing.check is None or workplace is None or not copies.take_commands:
         return None
     check = CommandCheck(briefing.check, briefing.type, briefing.task, model_for)
     return CommandsOfAgent(
         copies,
-        copy,
+        workplace,
         briefing.type.network,
         check,
         reporter,

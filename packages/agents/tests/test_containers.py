@@ -18,7 +18,7 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import ContainerError, Containers, Ended
 from agent_xt_agents.shared.parts import PartGoneError, Parts
-from agent_xt_common.messaging.turns import WorkingCopy
+from agent_xt_common.messaging.turns import Workplace
 
 RUN = uuid4()
 
@@ -47,14 +47,14 @@ class Place:
         self.copies = Copies(Repositories(source), folder, self.containers)
         self.made: list[UUID] = []
 
-    def copy(self, origin: WorkingCopy | None = None) -> tuple[WorkingCopy, Path]:
-        copy = WorkingCopy(owner=uuid4(), origin=origin and origin.owner)
+    def copy(self, origin: Workplace | None = None) -> tuple[Workplace, Path]:
+        copy = Workplace(owner=uuid4(), origin=origin and origin.owner)
         self.made.append(copy.owner)
         return copy, self.copies.open(RUN, copy, new=True).working_copy
 
     async def run(
         self,
-        copy: WorkingCopy,
+        copy: Workplace,
         command: str,
         *,
         network: bool = False,
@@ -62,7 +62,7 @@ class Place:
     ) -> Ended:
         return await self.copies.command(copy, command, network=network, within=within)
 
-    async def works(self, copy: WorkingCopy, command: str) -> str:
+    async def works(self, copy: Workplace, command: str) -> str:
         ended = await self.run(copy, command)
         assert ended.code == 0, ended.output
         return ended.output.strip()
@@ -78,7 +78,7 @@ def place(
         place.containers.remove(f"agent-xt-{owner.hex}")
 
 
-def _left(copy: WorkingCopy) -> str:
+def _left(copy: Workplace) -> str:
     """Return the containers and networks that are left of a copy."""
     name = f"name=agent-xt-{copy.owner.hex}"
     return _docker("ps", "--all", "--quiet", "--filter", name) + _docker(
@@ -130,6 +130,24 @@ async def test_a_command_sees_all_parts_of_its_workplace(place: Place) -> None:
     assert stored is not None
     changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
     assert changed == "new.txt"
+
+
+async def test_a_command_begins_in_the_part_for_work_when_there_is_no_copy(
+    place: Place,
+) -> None:
+    workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
+    place.made.append(workplace.owner)
+    parts = place.copies.open(RUN, workplace, new=True)
+    said = await place.works(workplace, "echo words > new.txt; pwd; ls ..")
+    assert said == "/workplace/temp\nskills\ntemp"
+    assert (parts.temp / "new.txt").read_text() == "words\n"
+    # An agent that tidies up can remove the folder it works in.
+    await place.works(workplace, "rm -r ../temp")
+    assert await place.works(workplace, "ls -A") == ""
+    assert place.copies.store(RUN, workplace) is None
+    place.copies.remove(workplace)
+    assert _left(workplace) == ""
+    assert list(place.folder.iterdir()) == []
 
 
 @pytest.mark.parametrize("name", ["working-copy", "temp", "skills"])

@@ -50,7 +50,7 @@ async def workers(
 
 def _task() -> Task:
     return Task(
-        id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, working_copy=None
+        id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=None, workplace=None
     )
 
 

@@ -1,11 +1,11 @@
-"""What an agent works on: a working copy, a folder that it reads, or nothing."""
+"""What an agent works on: a workplace, a folder that it reads, or nothing."""
 
 from __future__ import annotations
 
 from uuid import UUID
 
-from agent_xt_common.descriptions.agent_types import REPOSITORY_TOOLS, AgentType
-from agent_xt_common.messaging.turns import Remote, Source, WorkingCopy
+from agent_xt_common.descriptions.agent_types import FILE_TOOLS, AgentType
+from agent_xt_common.messaging.turns import Remote, Source, Workplace
 from agent_xt_common.states import AgentState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Agent, Project, Run, StoredTask
@@ -90,50 +90,57 @@ async def _left_in_thread(data: Transaction, project: Project, run: Run) -> str 
     return left[-1] if left else None
 
 
-class NoCopyAboveError(Exception):
-    """An agent is to work in the copy of its parent, and there is none."""
+class NoWorkplaceAboveError(Exception):
+    """An agent is to work in the workplace of its parent, and there is none."""
 
 
 def fitted(kind: AgentType, project: Project | None) -> AgentType:
     """Return a type as an agent of a project gets it.
 
-    It works with a remote only when the project has one.
-    Without a repository there is no file to read or to change. The tools that need
-    one are left out then. An agent that would work in a copy spawns nobody, since those
-    below it would help with that work.
+    It works with a remote only when the project has one. Without a repository there
+    are no files to read for an agent that has no workplace.
     """
     if project is None or project.remote is None:
         kind = kind.model_copy(update={"remote": False})
-    if project is None or project.repository is not None:
+    if has_repository(project) or kind.workplace != "none":
         return kind
-    return kind.model_copy(
-        update={
-            "tools": tuple(tool for tool in kind.tools if tool not in REPOSITORY_TOOLS),
-            "spawns": kind.spawns if kind.working_copy == "none" else (),
-            "working_copy": "none",
-            "network": False,
-            "checks": None,
-        }
-    )
+    tools = tuple(tool for tool in kind.tools if tool not in FILE_TOOLS)
+    return kind.model_copy(update={"tools": tools})
 
 
-def copy_for(
-    kind: AgentType, agent_id: UUID, parent: Agent | None, start: str | None = None
-) -> WorkingCopy | None:
-    """Return the working copy of a new agent, or ``None`` when it gets none.
+def has_repository(project: Project | None) -> bool:
+    """Say whether a run works on a repository.
 
-    A copy of its own comes from the one of the parent, when that has one. ``start``
-    is the commit with which it begins in place of the usual one.
-    Raise ``NoCopyAboveError``.
+    One without a project works on the folder of the worker.
     """
-    above = None if parent is None else parent.working_copy
-    origin = None if above is None else above.owner
-    match kind.working_copy:
+    return project is None or project.repository is not None
+
+
+def workplace_for(
+    kind: AgentType,
+    agent_id: UUID,
+    parent: Agent | None,
+    start: str | None = None,
+    *,
+    has_copy: bool = True,
+) -> Workplace | None:
+    """Return the workplace of a new agent, or ``None`` when it gets none.
+
+    The copy in one of its own comes from the copy of the parent, when that has one.
+    ``start`` is the commit with which it begins in place of the usual one. Without
+    ``has_copy`` a workplace of its own holds no copy. Raise
+    ``NoWorkplaceAboveError``.
+    """
+    above = None if parent is None else parent.workplace
+    match kind.workplace:
         case "none":
             return None
         case "own":
-            return WorkingCopy(owner=agent_id, origin=origin, start=start)
+            origin = above.owner if has_copy and above and above.has_copy else None
+            return Workplace(
+                owner=agent_id, has_copy=has_copy, origin=origin, start=start
+            )
         case "parent":
             if above is None:
-                raise NoCopyAboveError(kind.name)
+                raise NoWorkplaceAboveError(kind.name)
             return above

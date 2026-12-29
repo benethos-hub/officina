@@ -157,10 +157,12 @@ agents = Table(
     Column("workflow", JSONB(none_as_null=True)),
     # What its commands have to pass, in the same way.
     Column("check", JSONB(none_as_null=True)),
-    # The agent that its working copy was made for, which can be itself, and the
-    # one whose copy that was made from.
+    # The agent that its workplace was made for, which can be itself, and the one whose
+    # copy the copy there was made from.
     Column("copy_owner", Uuid, ForeignKey("agents.id", name="agents_copy_owner")),
     Column("copy_origin", Uuid, ForeignKey("agents.id", name="agents_copy_origin")),
+    # Whether the workplace holds a copy of a repository.
+    Column("has_copy", Boolean, nullable=False),
     # The commit with which the copy begins, when that is the work of another agent.
     Column("copy_start", Text),
     Column("task", Text, nullable=False),

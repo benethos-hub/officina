@@ -94,9 +94,9 @@ def waiting_sent(one: reading.WaitingForPerson) -> api.WaitingForPerson:
 
 
 def _working_copy(agent: reading.Agent) -> Literal["own", "shared"] | None:
-    if agent.working_copy is None:
+    if agent.workplace is None or not agent.workplace.has_copy:
         return None
-    return "own" if agent.working_copy.owner == agent.id else "shared"
+    return "own" if agent.workplace.owner == agent.id else "shared"
 
 
 def event_sent(stored: reading.StoredEvent) -> Event:

@@ -1,4 +1,4 @@
-"""The files that the agents of a run read which have no working copy.
+"""The files that the agents of a run read which have no workplace.
 
 They are the files at the start of the run, without their history. No agent
 changes them.

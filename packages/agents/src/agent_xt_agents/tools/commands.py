@@ -1,4 +1,4 @@
-"""The tool that runs a shell command in a working copy."""
+"""The tool that runs a shell command in a workplace."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ MAX_COMMAND = 8_000
 async def run_command(context: Context, command: str) -> str:
     """Run a command in a POSIX shell. It begins in the working directory.
 
-    It runs in a container that sees nothing but the working directory. Every call
+    It runs in a container that sees nothing but your workplace. Every call
     begins a new shell. What it leaves in the files stays. A command is checked
     before it runs and can be refused. A person can be asked first. It is ended when
     it takes too long. A pipe ends with the exit code of its last part that failed,

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
-from agent_xt_common.messaging.turns import Step, WorkingCopy
+from agent_xt_common.messaging.turns import Step, Workplace
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.tables import agents, steps, tasks
 from agent_xt_server.shared.records import Agent, NewAgent, StoredTask, TaskKind
@@ -33,9 +33,10 @@ class AgentTable:
                 type=agent.type.model_dump(mode="json"),
                 workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
                 check=agent.check and agent.check.model_dump(mode="json"),
-                copy_owner=agent.working_copy and agent.working_copy.owner,
-                copy_origin=agent.working_copy and agent.working_copy.origin,
-                copy_start=agent.working_copy and agent.working_copy.start,
+                copy_owner=agent.workplace and agent.workplace.owner,
+                has_copy=agent.workplace is not None and agent.workplace.has_copy,
+                copy_origin=agent.workplace and agent.workplace.origin,
+                copy_start=agent.workplace and agent.workplace.start,
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -217,6 +218,7 @@ _TASKS = select(
     agents.c.run_id,
     tasks.c.agent_id,
     agents.c.copy_owner,
+    agents.c.has_copy,
     agents.c.copy_origin,
     agents.c.copy_start,
     tasks.c.ended,
@@ -239,7 +241,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
             if row.check is None
             else Check.model_validate_json(json.dumps(row.check))
         ),
-        working_copy=_copy(row),
+        workplace=_workplace(row),
         task=row.task,
         created_at=row.created_at,
         state=AgentState(row.state),
@@ -268,14 +270,17 @@ def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
         kind=row.kind,
         run_id=row.run_id,
         agent_id=row.agent_id,
-        working_copy=_copy(row),
+        workplace=_workplace(row),
         ended=row.ended,
     )
 
 
-def _copy(row: Row[*tuple[Any, ...]]) -> WorkingCopy | None:
+def _workplace(row: Row[*tuple[Any, ...]]) -> Workplace | None:
     if row.copy_owner is None:
         return None
-    return WorkingCopy(
-        owner=row.copy_owner, origin=row.copy_origin, start=row.copy_start
+    return Workplace(
+        owner=row.copy_owner,
+        has_copy=row.has_copy,
+        origin=row.copy_origin,
+        start=row.copy_start,
     )

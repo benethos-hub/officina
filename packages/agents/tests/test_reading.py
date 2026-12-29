@@ -13,7 +13,7 @@ from agent_xt_agents.copies import reading
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Repositories, Start
-from agent_xt_common.messaging.turns import Source, WorkingCopy
+from agent_xt_common.messaging.turns import Source, Workplace
 
 RUN = uuid4()
 CommitFile = Callable[[Path, str, str], str]
@@ -88,7 +88,7 @@ def test_a_commit_that_no_branch_holds_is_said_to_be_gone(
     commit = commit_file(trial_repository, "a.txt", "words")
     _git(trial_repository, "reset", "--quiet", "--hard", "HEAD~1")
     gone = copies.started_at(commit)
-    copy = WorkingCopy(owner=uuid4(), origin=None)
+    copy = Workplace(owner=uuid4(), origin=None)
     for attempt in (
         lambda: gone.for_reading(RUN),
         lambda: gone.open(RUN, copy, new=True),
@@ -144,5 +144,5 @@ def test_a_worker_without_a_folder_for_copies_says_so(
         remote=None,
     )
     repositories = Repositories(tmp_path, trial_repository.parent)
-    with pytest.raises(CopyError, match="no folder for working copies"):
+    with pytest.raises(CopyError, match="no folder for workplaces"):
         Copies(repositories, None).made_from(source).for_reading(RUN)

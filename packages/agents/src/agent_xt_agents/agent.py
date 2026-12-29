@@ -173,6 +173,28 @@ _WHO_ANSWERS = {
 }
 
 
+def _without_repository(has_workplace: bool) -> str:
+    """Say what an agent can do in a project without a repository."""
+    if has_workplace:
+        can = (
+            "Your working directory is an empty folder of your own or of the agent"
+            " above you. You can write files there and run commands when you have the"
+            " tools for it. The folder is removed when its agent ends."
+        )
+    else:
+        can = (
+            "You have no files. An agent that you spawn can have a folder for files and"
+            " commands, when its type works on files. That folder is empty at the begin"
+            " and is removed when the agent ends."
+        )
+    return (
+        f"This project has no repository. {can} No file lasts, so what matters has to"
+        " stand in the answer. When your task needs the files of a repository, do not"
+        " try it and spawn no agent for it. End at once with an answer that says so:"
+        " the project has no repository."
+    )
+
+
 def _marked(text: str) -> str:
     return "\n".join(f"> {line}" for line in text.splitlines())
 
@@ -198,12 +220,7 @@ def _instructions(briefing: Briefing) -> str:
             " last git fetch. git pull is refused. Fetch and merge instead."
         )
     if briefing.lacks_repository and briefing.console is None:
-        parts.append(
-            "This project has no repository. Neither you nor any other agent here can"
-            " read or change files of a repository or run commands. When your task"
-            " needs that, do not try it and spawn no agent for it. End at once with an"
-            " answer that says so: the project has no repository."
-        )
+        parts.append(_without_repository(briefing.type.workplace != "none"))
     if briefing.workflow is not None:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
     if briefing.spawns:

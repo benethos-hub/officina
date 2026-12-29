@@ -8,7 +8,7 @@ from uuid import UUID
 import pytest
 
 from agent_xt_common.messaging.tree import Accepted, NotAllowed
-from agent_xt_common.messaging.turns import Task, WorkingCopy
+from agent_xt_common.messaging.turns import Task, Workplace
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 
@@ -30,8 +30,8 @@ async def test_an_agent_with_a_copy_of_its_own_gets_a_new_one(family: Any) -> No
     child = await _spawned(family, "engineer", family.root)
     root, stored = await family.agents()
     # The first one is made from the repository, the second one from the first.
-    assert root.working_copy == WorkingCopy(owner=family.root, origin=None)
-    assert stored.working_copy == WorkingCopy(owner=child, origin=family.root)
+    assert root.workplace == Workplace(owner=family.root, origin=None)
+    assert stored.workplace == Workplace(owner=child, origin=family.root)
 
 
 async def test_an_agent_has_the_remote_when_type_and_project_name_one(
@@ -49,12 +49,33 @@ async def test_an_agent_has_the_remote_when_type_and_project_name_one(
         assert [kind.remote for kind in kinds] == [named, named, False]
 
 
+async def test_an_agent_without_a_repository_keeps_its_workplace(
+    projects: Projects, threads: Threads, work: Any
+) -> None:
+    project = await projects.enter("reading")
+    thread = await threads.open(project.id, "Count", None)
+    family = await work(await threads.enter(thread.id, "a", "engineer"))
+    below = [
+        await _spawned(family, kind, family.root)
+        for kind in ("change-reviewer", "engineer", "reader")
+    ]
+    root, reviewer, engineer, reader = await family.agents()
+    assert root.workplace == reviewer.workplace
+    assert root.workplace == Workplace(owner=family.root, has_copy=False, origin=None)
+    # There is no copy that the one of the other engineer could come from.
+    own = Workplace(owner=below[1], has_copy=False, origin=None)
+    assert engineer.workplace == own
+    assert root.type.tools == ("read_file", "run_command")
+    assert (root.type.network, root.check is not None) == (True, True)
+    assert (reader.workplace, reader.type.tools) == (None, ())
+
+
 @an_engineer
 async def test_several_agents_work_in_the_copy_of_their_parent(family: Any) -> None:
     for _ in range(2):
         await _spawned(family, "change-reviewer", family.root)
-    copies = {one.working_copy for one in await family.agents()}
-    assert copies == {WorkingCopy(owner=family.root, origin=None)}
+    copies = {one.workplace for one in await family.agents()}
+    assert copies == {Workplace(owner=family.root, origin=None)}
 
 
 @an_engineer
@@ -63,8 +84,8 @@ async def test_a_copy_below_a_shared_one_is_made_from_the_shared_one(
 ) -> None:
     reviewer = await _spawned(family, "change-reviewer", family.root)
     engineer = await _spawned(family, "engineer", reviewer)
-    copy = (await family.agents())[-1].working_copy
-    assert copy == WorkingCopy(owner=engineer, origin=family.root)
+    copy = (await family.agents())[-1].workplace
+    assert copy == Workplace(owner=engineer, origin=family.root)
 
 
 @an_engineer
@@ -72,9 +93,9 @@ async def test_a_copy_that_the_parent_does_not_have_is_refused(family: Any) -> N
     # The reader itself has none, although the agent above it has one.
     reader = await _spawned(family, "reader", family.root)
     before = await family.agents()
-    assert before[-1].working_copy is None
+    assert before[-1].workplace is None
     assert await family.spawn("a", "change-reviewer", by=reader) == NotAllowed(
-        reason="An agent of the type change-reviewer works in the working copy of the"
+        reason="An agent of the type change-reviewer works in the workplace of the"
         " agent that spawns it. You have none."
     )
     assert await family.agents() == before
@@ -85,6 +106,6 @@ async def test_the_task_of_a_turn_names_the_copy(
     family: Any, published: list[Task]
 ) -> None:
     child = await _spawned(family, "change-reviewer", family.root)
-    named = {task.agent_id: task.working_copy for task in published}
-    copy = WorkingCopy(owner=family.root, origin=None)
+    named = {task.agent_id: task.workplace for task in published}
+    copy = Workplace(owner=family.root, origin=None)
     assert named == {family.root: copy, child: copy}
