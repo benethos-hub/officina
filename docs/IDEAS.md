@@ -131,6 +131,8 @@ Roles collected so far:
 - **Idea.** A project manager could be the role that keeps the
   knowledge of the project current, in place of a knowledge keeper.
   **Open:** which of the two.
+- **Idea.** An admin agent is a role that starts and ends containers
+  and sets the conditions under which they run.
 - **Open.** The full list of roles, their names and the model of each.
 
 ## 4. Workflows
