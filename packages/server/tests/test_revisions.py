@@ -41,6 +41,8 @@ def test_an_empty_database_gets_the_tables(
         "answered_requests",
         "calls",
         "events",
+        "file_parts",
+        "files",
         "notes",
         "credentials",
         "notices",

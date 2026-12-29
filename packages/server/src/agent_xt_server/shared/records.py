@@ -67,6 +67,29 @@ class Project(NewProject):
 
 
 @dataclass(frozen=True)
+class NewFile:
+    """A file of a project whose parts are not all stored yet."""
+
+    id: UUID
+    project_id: UUID
+    name: str
+    # In bytes.
+    size: int
+    # The run whose agent saves it. Without one a person does.
+    run_id: UUID | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class StoredFile(NewFile):
+    # Missing until all parts are there. The first version of a name is 1.
+    version: int | None
+    saved_at: datetime
+    # The thread of the run, and its title.
+    thread_id: UUID | None
+    thread: str | None
+
+
+@dataclass(frozen=True)
 class NewThread:
     """A thread that is not stored yet."""
 

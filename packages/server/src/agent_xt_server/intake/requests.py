@@ -13,6 +13,7 @@ from agent_xt_common.messages import ContractError, Refused, from_bytes, to_byte
 from agent_xt_common.messaging import subjects
 from agent_xt_common.messaging.console import AskConsole
 from agent_xt_common.messaging.credentials import AskCredential
+from agent_xt_common.messaging.files import ListFiles, ReadPart, SavePart
 from agent_xt_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
 from agent_xt_common.messaging.turns import (
     AddStep,
@@ -25,6 +26,7 @@ from agent_xt_common.messaging.turns import (
 )
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.credentials import Credentials
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
 from agent_xt_server.domain.tree.verdicts import Verdicts
@@ -47,6 +49,7 @@ async def answer_requests(
     verdicts: Verdicts,
     console: Console,
     credentials: Credentials,
+    files: Files,
 ) -> None:
     """Answer each request of a worker until the connection closes."""
     await _answer_each(client, subjects.begin_turn(prefix), BeginTurn, turns.begin)
@@ -69,6 +72,9 @@ async def answer_requests(
     await _answer_each(
         client, subjects.ask_credential(prefix), AskCredential, credentials.ask
     )
+    await _answer_each(client, subjects.save_file(prefix), SavePart, files.save_part)
+    await _answer_each(client, subjects.list_files(prefix), ListFiles, files.list_files)
+    await _answer_each(client, subjects.read_file(prefix), ReadPart, files.read_part)
     # The subscriptions are known to NATS after the second round trip. The
     # client can send the first one before them.
     await client.flush()

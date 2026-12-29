@@ -36,7 +36,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. The notes of the coordinator, and what it gets at the begin of a run | `projects`, `runs`, `tree` |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | none |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `projects`, `runs`, `tree` |
@@ -77,6 +77,27 @@ that is wrong stops the start with a sentence that names it.
 `agent_xt_common.api`, because the Python client uses them too.
 
 The name of the package is a placeholder.
+
+## The files of a project
+
+A project has files beside its repository, such as a paper that a person gives or a
+table that an agent made. The server keeps them in PostgreSQL.
+
+- A name is one word with an ending, such as `fees.csv`. Saving under a name that
+  exists makes a new version, and the earlier ones stay.
+- `POST /api/projects/{id}/files/{name}` saves the body of the request. `GET` on the
+  same path lists the versions, and `/content` behind it hands one out. `DELETE` removes
+  the file with all versions. Only a person can do that. `GET /api/projects/{id}/files`
+  lists the newest version of each file.
+- A file has at most 20 megabytes. All versions of all files of a project have at most
+  1000 megabytes together.
+- A file is handed out as a download of plain bytes, whatever is in it. So no browser
+  runs a script in it as a page of this server.
+- A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
+  one in the same way. It can do so for the project of an agent whose turn it has. A
+  file whose last part is missing is seen by nobody. The next save in the project
+  removes it after an hour.
+- The kind of a file follows from the ending of its name. Nobody looks inside.
 
 ## The credential for a Git remote
 

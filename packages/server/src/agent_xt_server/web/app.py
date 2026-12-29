@@ -14,6 +14,7 @@ from agent_xt_common.api import Agent, Run, WaitingForPerson
 from agent_xt_common.stored_events import Event
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.credentials import Credentials
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -24,6 +25,7 @@ from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.web.actions import add_action_routes
 from agent_xt_server.web.answers import agent_sent, event_sent, run_sent, waiting_sent
 from agent_xt_server.web.credentials import add_credential_routes
+from agent_xt_server.web.files import add_file_routes
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.notes import add_note_routes
 from agent_xt_server.web.projects import add_project_routes
@@ -38,6 +40,7 @@ def create_app(
     reader: Reader,
     projects: Projects,
     credentials: Credentials,
+    files: Files,
     threads: Threads,
     runs: Runs,
     messages: Messages,
@@ -112,6 +115,7 @@ def create_app(
 
     add_project_routes(app, projects)
     add_credential_routes(app, credentials)
+    add_file_routes(app, files)
     add_thread_routes(app, reader, threads)
     add_note_routes(app, notes)
     add_action_routes(app, reader, runs, messages, verdicts)
@@ -126,6 +130,7 @@ def describe() -> dict[str, Any]:
         reader,
         cast(Projects, None),
         cast(Credentials, None),
+        cast(Files, None),
         cast(Threads, None),
         cast(Runs, None),
         cast(Messages, None),

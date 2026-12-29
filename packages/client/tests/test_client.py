@@ -32,6 +32,7 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -95,6 +96,7 @@ class Server:
                 reader,
                 Projects(database, live, self._tasks, catalog),
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
+                Files(database, live),
                 Threads(database, live, self._tasks, catalog),
                 runs,
                 self._messages,
@@ -205,6 +207,17 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert secret not in str(refused.value)
     assert not (await client.remove_credential(project.id)).has_credential
 
+    file = await client.save_file(project.id, "fees.csv", b"1;2")
+    assert (file.version, file.kind) == (1, "text/csv")
+    assert (await client.save_file(project.id, "fees.csv", b"")).version == 2
+    assert [one.version for one in await client.files(project.id)] == [2]
+    versions = await client.versions_of_file(project.id, "fees.csv")
+    assert [one.size for one in versions] == [0, 3]
+    assert await client.load_file(project.id, "fees.csv") == b""
+    assert await client.load_file(project.id, "fees.csv", 1) == b"1;2"
+    await client.remove_file(project.id, "fees.csv")
+    assert await client.files(project.id) == []
+
     note = await client.write_note(project.id, "goals", "Know the cars.")
     assert await client.notes(project.id) == [note]
     await client.remove_note(project.id, "goals")
@@ -230,6 +243,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     return {
         str(project.id): "{project_id}",
         "/notes/goals": "/notes/{name}",
+        "/files/fees.csv": "/files/{name}",
         str(thread.id): "{thread_id}",
         str(begun.id): "{run_id}",
         str(waits.id): "{run_id}",

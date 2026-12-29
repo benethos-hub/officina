@@ -53,6 +53,13 @@ for task in ("Add the function receipt.", "Describe it in the README."):
     await client.enter_run(thread.id, task)
 ```
 
+A file goes into the project and comes back as bytes:
+
+```python
+await client.save_file(project.id, "fees.csv", Path("fees.csv").read_bytes())
+content = await client.load_file(project.id, "fees.csv")
+```
+
 `NewProject` comes from the module `agent_xt_common.api`.
 
 A method that fails raises `RefusedError`, with the reason that the server gave,

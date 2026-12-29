@@ -1,0 +1,148 @@
+"""Read and write the files of the projects."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from datetime import timedelta
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Select, delete, func, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.dialects.postgresql import insert as insert_or_skip
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_server.data.storage.tables import file_parts, files, runs, threads
+from agent_xt_server.shared.records import NewFile, StoredFile
+
+_FILES = (
+    select(files, runs.c.thread_id, threads.c.title.label("thread"))
+    .outerjoin(runs, runs.c.id == files.c.run_id)
+    .outerjoin(threads, threads.c.id == runs.c.thread_id)
+)
+_IS_WHOLE = files.c.version.is_not(None)
+
+
+class FileTable:
+    """The files, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def begin(self, new: NewFile) -> bool:
+        """Store a file whose parts follow. Return ``False`` when its id is known."""
+        added = await self._connection.scalar(
+            insert_or_skip(files)
+            .values(asdict(new))
+            .on_conflict_do_nothing(index_elements=["id"])
+            .returning(files.c.id)
+        )
+        return added is not None
+
+    async def add_part(self, file_id: UUID, number: int, content: bytes) -> None:
+        """Store a part. One that is there already stays."""
+        await self._connection.execute(
+            insert_or_skip(file_parts)
+            .values(file_id=file_id, number=number, content=content)
+            .on_conflict_do_nothing()
+        )
+
+    async def parts(self, file_id: UUID) -> int:
+        """Return how many parts of a file are there."""
+        found = await self._connection.scalar(
+            select(func.count()).where(file_parts.c.file_id == file_id)
+        )
+        return int(found or 0)
+
+    async def finish(self, file_id: UUID) -> int:
+        """Give a file whose parts are all there the next version of its name.
+
+        The project has to be locked.
+        """
+        same = files.alias()
+        last = (
+            select(func.coalesce(func.max(same.c.version), 0))
+            .where(same.c.project_id == files.c.project_id)
+            .where(same.c.name == files.c.name)
+            .scalar_subquery()
+        )
+        rows = await self._connection.execute(
+            update(files)
+            .where(files.c.id == file_id)
+            .values(version=last + 1, saved_at=func.now())
+            .returning(files.c.version)
+        )
+        version: int = rows.scalar_one()
+        return version
+
+    async def one(self, file_id: UUID) -> StoredFile | None:
+        """Return a file by its id, also when parts of it are missing."""
+        return await self._first(_FILES.where(files.c.id == file_id))
+
+    async def version(
+        self, project_id: UUID, name: str, version: int | None
+    ) -> StoredFile | None:
+        """Return a version of a file, or the newest one."""
+        found = _FILES.where(files.c.project_id == project_id, files.c.name == name)
+        if version is not None:
+            found = found.where(files.c.version == version)
+        return await self._first(
+            found.where(_IS_WHOLE).order_by(files.c.version.desc()).limit(1)
+        )
+
+    async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
+        """Return every version of a file, the newest first."""
+        return await self._all(
+            _FILES.where(files.c.project_id == project_id, files.c.name == name)
+            .where(_IS_WHOLE)
+            .order_by(files.c.version.desc())
+        )
+
+    async def newest(self, project_id: UUID) -> list[StoredFile]:
+        """Return the newest version of each file, in the order of the names."""
+        return await self._all(
+            _FILES.where(files.c.project_id == project_id, _IS_WHOLE)
+            .ext(distinct_on(files.c.name))
+            .order_by(files.c.name, files.c.version.desc())
+        )
+
+    async def part(self, file_id: UUID, number: int) -> bytes | None:
+        found: bytes | None = await self._connection.scalar(
+            select(file_parts.c.content).where(
+                file_parts.c.file_id == file_id, file_parts.c.number == number
+            )
+        )
+        return found
+
+    async def size_of_all(self, project_id: UUID) -> int:
+        """Return the bytes of every version, with the files whose parts follow."""
+        size = await self._connection.scalar(
+            select(func.sum(files.c.size)).where(files.c.project_id == project_id)
+        )
+        return int(size or 0)
+
+    async def remove(self, project_id: UUID, name: str) -> bool:
+        """Remove a file with all its versions. Say whether there was one."""
+        gone = await self._connection.execute(
+            delete(files)
+            .where(files.c.project_id == project_id, files.c.name == name)
+            .where(_IS_WHOLE)
+            .returning(files.c.id)
+        )
+        return bool(gone.all())
+
+    async def remove_unfinished(self, project_id: UUID, older_than: timedelta) -> None:
+        """Remove the files whose parts stopped to come."""
+        await self._connection.execute(
+            delete(files)
+            .where(files.c.project_id == project_id, files.c.version.is_(None))
+            .where(files.c.saved_at < func.now() - older_than)
+        )
+
+    async def _first(self, query: Select[*tuple[Any, ...]]) -> StoredFile | None:
+        found = await self._all(query)
+        return found[0] if found else None
+
+    async def _all(self, query: Select[*tuple[Any, ...]]) -> list[StoredFile]:
+        rows = await self._connection.execute(query)
+        return [StoredFile(**row._mapping) for row in rows]

@@ -141,6 +141,24 @@ class ProjectChange(BaseModel):
     questions: Mode = Mode.AUTO
 
 
+class ProjectFile(BaseModel):
+    """One version of a file of a project."""
+
+    name: str
+    # The first version of a name is 1.
+    version: int
+    # In bytes.
+    size: int
+    # The media type that the ending of the name stands for. Nobody looked inside.
+    kind: str
+    saved_at: datetime
+    # The run whose agent saved it, with its thread and the title of that. Without
+    # them a person did.
+    run_id: UUID | None
+    thread_id: UUID | None
+    thread: str | None
+
+
 class NewCredential(BaseModel):
     """What a person gives so that workers can sign in at the remote of a project."""
 

@@ -315,6 +315,45 @@ notices = Table(
     Index("notices_of_run", "run_id", "position"),
 )
 
+files = Table(
+    "files",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column(
+        "project_id",
+        Uuid,
+        ForeignKey("projects.id", name="files_project"),
+        nullable=False,
+    ),
+    Column("name", Text, nullable=False),
+    # Missing until all parts are there.
+    Column("version", BigInteger),
+    Column("size", BigInteger, nullable=False),
+    # The run whose agent saved it. Without one a person did.
+    Column("run_id", Uuid, ForeignKey("runs.id", name="files_run")),
+    # Until all parts are there it says when the first one came.
+    Column(
+        "saved_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    ),
+    UniqueConstraint("project_id", "name", "version", name="files_version"),
+)
+
+file_parts = Table(
+    "file_parts",
+    metadata,
+    Column(
+        "file_id",
+        Uuid,
+        ForeignKey("files.id", name="file_parts_file", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("number", BigInteger, primary_key=True, autoincrement=False),
+    Column("content", LargeBinary, nullable=False),
+)
+
 notes = Table(
     "notes",
     metadata,

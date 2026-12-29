@@ -13,6 +13,16 @@ from nats.errors import TimeoutError as NatsTimeoutError
 
 from agent_xt_common.messages import Refused, answer_from_bytes, to_bytes
 from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.files import (
+    FILE_PART,
+    LIST_ANSWER,
+    READ_ANSWER,
+    SAVE_ANSWER,
+    ListFiles,
+    ReadPart,
+    SavePart,
+)
+from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
@@ -31,6 +41,7 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.credentials import Credentials
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.tasks import Tasks
@@ -64,6 +75,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     verdicts: Verdicts,
     console_requests: Console,
     credentials: Credentials,
+    files: Files,
     start: Callable[..., Awaitable[Task]],
 ) -> None:
     await answer_requests(
@@ -76,6 +88,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         verdicts,
         console_requests,
         credentials,
+        files,
     )
     task = await start()
 
@@ -96,6 +109,21 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     assert answer_from_bytes(READ_STEPS_ANSWER, message.data) == StepsPage(
         steps=(step,)
     )
+
+    # The largest part of a file fits into a message. This run has no project.
+    asks = {"agent_id": task.agent_id, "turn": briefing.turn}
+    named = {**asks, "name": "a.bin", "number": 1}
+    part = SavePart(**named, file_id=uuid4(), size=FILE_PART, content=bytes(FILE_PART))
+    for subject, asked, form in (
+        (subjects.save_file, part, SAVE_ANSWER),
+        (subjects.list_files, ListFiles(**asks), LIST_ANSWER),
+        (subjects.read_file, ReadPart(**named, version=None), READ_ANSWER),
+    ):
+        message = await bare.request(subject(subject_prefix), to_bytes(asked))
+        answer = answer_from_bytes(form, message.data)
+        assert answer == NotAllowed(
+            reason="Only a project has files. This run belongs to none."
+        )
 
 
 @pytest.mark.parametrize(
@@ -126,6 +154,7 @@ async def test_a_broken_request_is_refused_without_its_content(
     verdicts: Verdicts,
     console_requests: Console,
     credentials: Credentials,
+    files: Files,
 ) -> None:
     await answer_requests(
         nats_client,
@@ -137,6 +166,7 @@ async def test_a_broken_request_is_refused_without_its_content(
         verdicts,
         console_requests,
         credentials,
+        files,
     )
     message = await bare.request(subject(subject_prefix), b'{"private": 1}')
     answer = answer_from_bytes(ADD_STEP_ANSWER, message.data)
@@ -157,6 +187,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     verdicts: Verdicts,
     console_requests: Console,
     credentials: Credentials,
+    files: Files,
     database: Database,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -183,6 +214,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
         verdicts,
         console_requests,
         credentials,
+        files,
     )
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
@@ -205,6 +237,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     verdicts: Verdicts,
     console_requests: Console,
     credentials: Credentials,
+    files: Files,
     start: Callable[..., Awaitable[Task]],
     stored_runs: StoredRuns,
 ) -> None:
@@ -218,6 +251,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
         verdicts,
         console_requests,
         credentials,
+        files,
     )
     first, second = await start(), await start()
     subject = subjects.begin_turn(subject_prefix)

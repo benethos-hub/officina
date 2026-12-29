@@ -118,6 +118,21 @@ def ask_credential(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.credentials.ask"
 
 
+def save_file(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request to save a part of a file."""
+    return f"{_token(prefix)}.server.files.save"
+
+
+def list_files(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the question which files a project has."""
+    return f"{_token(prefix)}.server.files.list"
+
+
+def read_file(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request for a part of a file."""
+    return f"{_token(prefix)}.server.files.read"
+
+
 def show_sign(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the signs of running requests. No stream keeps them."""
     return f"{_token(prefix)}.server.signs.show"

@@ -1,0 +1,152 @@
+"""The requests of a worker for the files of a project.
+
+A file is larger than one message, so it travels in parts, one request for each.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Final, Literal, Self
+from uuid import UUID
+
+from pydantic import Field, TypeAdapter, model_validator
+
+from agent_xt_common.messages import Message, Refused, TurnOver
+from agent_xt_common.messaging.events import Count, Number
+from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_common.texts import BoundedText, FileName
+
+# In bytes.
+MAX_FILE: Final = 20_000_000
+# NATS carries messages of up to 1 MiB. A part travels as base64, which is a third
+# longer.
+FILE_PART: Final = 500_000
+
+FileSize = Annotated[int, Field(ge=0, le=MAX_FILE)]
+
+# The machine that asks can know other kinds. These are the same everywhere.
+_KINDS: Final = {
+    "txt": "text/plain",
+    "log": "text/plain",
+    "md": "text/markdown",
+    "csv": "text/csv",
+    "html": "text/html",
+    "json": "application/json",
+    "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "gif": "image/gif",
+    "svg": "image/svg+xml",
+    "zip": "application/zip",
+}
+
+
+def kind_of(name: str) -> str:
+    """Return the kind of a file, which its ending says. Nobody looked inside."""
+    ending = name.rpartition(".")[2].lower()
+    return _KINDS.get(ending, "application/octet-stream")
+
+
+def parts_of(size: int) -> int:
+    """Return in how many parts a file travels. An empty one has a part too."""
+    return max(1, -(-size // FILE_PART))
+
+
+class ProjectFile(Message):
+    """One version of a file of a project."""
+
+    name: FileName
+    version: Number
+    size: FileSize
+    saved_at: datetime
+    # The title of the thread whose run saved it. Without one a person did.
+    thread: BoundedText | None
+
+
+class SavePart(Message):
+    """A worker hands over a part of a file that an agent saves.
+
+    The parts of a file come in their order. With the last one the file is saved.
+    """
+
+    agent_id: UUID
+    turn: Number
+    # The worker chooses it anew for each file that it saves.
+    file_id: UUID
+    name: FileName
+    # Of the whole file.
+    size: FileSize
+    number: Number
+    content: bytes
+
+    @model_validator(mode="after")
+    def _has_its_length(self) -> Self:
+        before = (self.number - 1) * FILE_PART
+        if self.number > parts_of(self.size):
+            raise ValueError("the file has no such part")
+        if len(self.content) != min(FILE_PART, self.size - before):
+            raise ValueError("the part has another length")
+        return self
+
+
+class PartKept(Message):
+    outcome: Literal["kept"] = "kept"
+
+
+class FileSaved(Message):
+    """The file is whole now."""
+
+    outcome: Literal["saved"] = "saved"
+    version: Number
+
+
+class ListFiles(Message):
+    """A worker asks which files the project of an agent has."""
+
+    agent_id: UUID
+    turn: Number
+
+
+class FilesListed(Message):
+    """The newest version of each file, in the order of the names."""
+
+    outcome: Literal["listed"] = "listed"
+    files: tuple[ProjectFile, ...]
+    # How many more there are.
+    left_out: Count
+
+
+class ReadPart(Message):
+    """A worker asks for a part of a file."""
+
+    agent_id: UUID
+    turn: Number
+    name: FileName
+    # Without one it is the newest.
+    version: Number | None
+    number: Number
+
+
+class PartRead(Message):
+    outcome: Literal["read"] = "read"
+    file: ProjectFile
+    content: bytes
+
+
+SaveAnswer = Annotated[
+    PartKept | FileSaved | NotAllowed | TurnOver | Refused,
+    Field(discriminator="outcome"),
+]
+SAVE_ANSWER: TypeAdapter[SaveAnswer] = TypeAdapter(SaveAnswer)
+ListAnswer = Annotated[
+    FilesListed | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")
+]
+LIST_ANSWER: TypeAdapter[ListAnswer] = TypeAdapter(ListAnswer)
+ReadAnswer = Annotated[
+    PartRead | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")
+]
+READ_ANSWER: TypeAdapter[ReadAnswer] = TypeAdapter(ReadAnswer)
