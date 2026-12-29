@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Literal, TypedDict
 from uuid import UUID
 
 from agent_xt_common.descriptions.agent_types import AgentType
@@ -26,6 +26,14 @@ from agent_xt_common.states import (
     ThreadKind,
     ThreadState,
 )
+
+
+class LinkFields(TypedDict):
+    """A link of a project, as it is stored."""
+
+    name: str
+    address: str
+    inside: bool
 
 
 @dataclass(frozen=True)
@@ -65,6 +73,8 @@ class NewProject:
     files_at: FilePlace = FilePlace.SERVER
     # The folders at the workers that its agents read, by name.
     folders: tuple[str, ...] = ()
+    # The pages that its agents read by name.
+    links: tuple[LinkFields, ...] = ()
 
 
 @dataclass(frozen=True, kw_only=True)

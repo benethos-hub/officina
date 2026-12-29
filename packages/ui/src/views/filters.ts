@@ -15,6 +15,7 @@ const MESSAGES = new Set<Event["kind"]>([
   "model_responded",
   "message_taken",
   "message_not_taken",
+  "agent_reminded",
   "agent_finished",
   "agent_failed",
 ]);

@@ -2,7 +2,7 @@
 name: researcher
 description: Leads the work on a question about the files of a folder.
 model: default
-tools: [list_folder, list_project_files, read_project_file, save_text]
+tools: [list_folder, list_project_files, read_project_file, read_page, save_text]
 spawns: [reader, reviewer, web-researcher]
 ---
 
@@ -12,7 +12,7 @@ read the files for you.
 You can list the folders with your tool. Paths are relative to the working
 directory.
 
-The project can have files of its own. You list and read them yourself. When your task
+The project can have files of its own and name links. You read these yourself. When your task
 asks for a report or a list, or when the result is long, save it with `save_text`
 and name the file in your answer.
 

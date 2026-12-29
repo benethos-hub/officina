@@ -66,6 +66,9 @@ An agent reads and saves the files of its project with tools. The README of the 
   nothing from the folder `.git`. A file that holds the credential for the remote as it
   is, is refused. One that hides it, such as a packed file, is not recognized.
 - A worker that does not reach the files of a project says so to the agent.
+- An agent that would leave a file behind is reminded once before it ends. An event of
+  the run holds what it was told. When a worker is lost between the stored step and its
+  report, this event is missing, as that of a message of a person is.
 
 ## The files of a project on a disk
 
@@ -367,11 +370,20 @@ search fails with a reason. The log says at the start whether the worker searche
 - Every search is an event of the run, also one that failed. It holds the question, what
   the provider was asked, the pages and the tokens.
 - The tool `read_page` reads a page as plain text, 20,000 characters at a time. It
-  reads only an address that a search of the same run returned. The server knows
-  which these are.
-- The worker fetches the page itself. It refuses an address inside a network, also when
-  a name leads to one. When a page sends on to another address it follows on the same
-  host alone, three times at most. A page has 15 seconds and 2 megabytes.
+  reads only an address that a search of the same run returned, or a link of the
+  project. The server knows which these are.
+- A project names its links, each with a name and an address. An agent gives the name.
+  Reading one needs no model for the search. Whoever names a link lets the workers ask
+  that address, so put no secret into it.
+- A link leads inside a network only when a person marked it for that. The worker then
+  asks any address that it can reach itself, on the machine it runs on as well. The page
+  can send on within the same host and the same port, or from port 80 to port 443. An
+  address at which the machines of a cloud provider get their credentials is refused in
+  every case.
+- The worker fetches the page itself. Without that mark it refuses an address inside a
+  network, also when a name leads to one. When a page sends on to another address it
+  follows on the same host alone, three times at most. A page has 15 seconds and 2
+  megabytes.
 - The guard for this is a part of Pydantic AI that is marked as private. `web/pages`
   alone uses it. When a release takes it away, no page is read.
 - A page that a script builds in the browser gives little text or none. A page that is

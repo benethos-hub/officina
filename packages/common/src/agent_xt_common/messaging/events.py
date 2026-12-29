@@ -212,6 +212,11 @@ class AgentFinishedData(_Part):
     output_tokens: Count
 
 
+class AgentRemindedData(_Part):
+    # What the agent was told, with the names of the files.
+    text: Text
+
+
 class AgentFailedData(_Part):
     error: Name
     message: Text
@@ -299,6 +304,13 @@ class MessageNotTaken(EventFrame):
     data: PersonMessageData
 
 
+class AgentReminded(EventFrame):
+    """The next request to the model tells the agent of files that do not last."""
+
+    kind: Literal["agent_reminded"] = "agent_reminded"
+    data: AgentRemindedData
+
+
 class AgentWaits(EventFrame):
     kind: Literal["agent_waits"] = "agent_waits"
     data: AgentWaitsData
@@ -328,6 +340,7 @@ Event = Annotated[
     | CopyKept
     | MessageTaken
     | MessageNotTaken
+    | AgentReminded
     | AgentWaits
     | AgentFinished
     | AgentFailed,

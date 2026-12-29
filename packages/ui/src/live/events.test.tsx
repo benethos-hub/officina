@@ -235,6 +235,15 @@ const each: [string, Event, string[]][] = [
     ],
   ],
   [
+    "agent_reminded",
+    {
+      ...frame(1),
+      kind: "agent_reminded",
+      data: { text: text("You have not saved these files:\n- temp: fees.csv") },
+    },
+    ["reminded the agent of files", "- temp: fees.csv"],
+  ],
+  [
     "branch_stored",
     {
       ...frame(1),

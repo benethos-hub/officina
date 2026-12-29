@@ -2329,6 +2329,89 @@
         ],
         "title": "AgentFinishedData"
       },
+      "AgentReminded": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "agent_reminded",
+            "title": "Kind",
+            "default": "agent_reminded"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AgentRemindedData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "AgentReminded"
+      },
+      "AgentRemindedData": {
+        "properties": {
+          "text": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AgentRemindedData"
+      },
       "AgentStarted": {
         "properties": {
           "position": {
@@ -3121,6 +3204,9 @@
             "$ref": "#/components/schemas/MessageNotTaken"
           },
           {
+            "$ref": "#/components/schemas/AgentReminded"
+          },
+          {
             "$ref": "#/components/schemas/AgentWaits"
           },
           {
@@ -3137,6 +3223,7 @@
           "mapping": {
             "agent_failed": "#/components/schemas/AgentFailed",
             "agent_finished": "#/components/schemas/AgentFinished",
+            "agent_reminded": "#/components/schemas/AgentReminded",
             "agent_started": "#/components/schemas/AgentStarted",
             "agent_waits": "#/components/schemas/AgentWaits",
             "agent_went_on": "#/components/schemas/AgentWentOn",
@@ -3861,6 +3948,15 @@
             "maxItems": 20,
             "title": "Folders",
             "default": []
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Links",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4205,6 +4301,13 @@
             "type": "array",
             "title": "Folders"
           },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4244,6 +4347,7 @@
           "questions",
           "files_at",
           "folders",
+          "links",
           "created_at",
           "archived_at"
         ],
@@ -4365,6 +4469,15 @@
             "type": "array",
             "maxItems": 20,
             "title": "Folders",
+            "default": []
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Links",
             "default": []
           }
         },
@@ -4625,6 +4738,13 @@
             "type": "array",
             "title": "Folders"
           },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4699,6 +4819,7 @@
           "questions",
           "files_at",
           "folders",
+          "links",
           "created_at",
           "archived_at",
           "standing",
@@ -4711,6 +4832,35 @@
         ],
         "title": "ProjectInList",
         "description": "A project with what a list of projects says about it."
+      },
+      "ProjectLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^https?://[!-~]+$",
+            "title": "Address"
+          },
+          "inside": {
+            "type": "boolean",
+            "title": "Inside",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "ProjectLink",
+        "description": "A page that a person names for the agents of a project."
       },
       "ProjectList": {
         "properties": {

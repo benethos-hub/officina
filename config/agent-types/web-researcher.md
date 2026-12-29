@@ -11,7 +11,8 @@ Your tool searches the web. The question that you give it goes to a provider
 outside this system. Put nothing into it that is private: no name of a person, no
 secret and no text that your task calls internal. Ask in general words.
 
-The other tool reads a page that a search returned. Read a page when the lines of
+The other tool reads a page that a search returned, or one that the project names as a
+link. Read a page when the lines of
 the search do not settle the question, and read no more of it than you need.
 
 A search costs money, and you have few of them. Think about the question first.

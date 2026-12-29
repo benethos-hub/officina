@@ -15,7 +15,7 @@ from agent_xt_server.domain.runs.first_agents import coordinator_of
 from agent_xt_server.domain.runs.line import begin_waiting, tell_others
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.shared.records import NewProject, Project
+from agent_xt_server.shared.records import LinkFields, NewProject, Project
 
 # The layers above take this from here and not from the data.
 __all__ = [
@@ -67,6 +67,7 @@ class ProjectFields(TypedDict, total=False):
     questions: Mode
     files_at: FilePlace
     folders: tuple[str, ...]
+    links: tuple[LinkFields, ...]
 
 
 class Projects:

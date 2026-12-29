@@ -265,8 +265,9 @@ class Worker:
             )
 
         web = None
-        if self._searcher is not None:
-            web = WebOfAgent(self._searcher(marks), reporter, find_page)
+        if self._searcher is not None or briefing.links:
+            searcher = None if self._searcher is None else self._searcher(marks)
+            web = WebOfAgent(searcher, reporter, find_page, briefing.links)
         papers = None if briefing.console is None else briefing.console.papers
         workplace = PlaceOfAgent(
             copies,

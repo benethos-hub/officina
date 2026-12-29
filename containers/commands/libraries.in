@@ -1,0 +1,5 @@
+# What the agents make documents, tables and charts with. libraries.txt holds the
+# fixed versions of these and of what they need.
+python-docx
+openpyxl
+matplotlib

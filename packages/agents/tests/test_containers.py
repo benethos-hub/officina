@@ -446,3 +446,54 @@ def test_a_worker_without_containers_leaves_such_a_copy_alone(place: Place) -> N
     asyncio.run(place.works(copy, "echo words > new.txt"))
     with pytest.raises(CopyError):
         Copies(Repositories(place.source), place.folder).store(RUN, copy)
+
+
+WRITE = """
+from docx import Document
+from matplotlib import pyplot
+from openpyxl import Workbook
+
+document = Document()
+document.add_heading("Fees", 1)
+document.add_paragraph("An hour costs three euros. Für alle.")
+document.save("../temp/fees.docx")
+table = Workbook()
+table.active.append(["hours", "euros"])
+table.active.append([2, 6])
+table.save("../temp/fees.xlsx")
+pyplot.plot([1, 2], [3, 6])
+pyplot.title("Fees")
+pyplot.savefig("../temp/fees.png")
+"""
+READ = """
+from docx import Document
+from openpyxl import load_workbook
+
+print(Document("../temp/fees.docx").paragraphs[1].text)
+print(list(load_workbook("../temp/fees.xlsx").active.values))
+"""
+
+
+async def test_a_command_makes_a_document_a_table_and_a_chart(place: Place) -> None:
+    copy, folder = place.copy()
+    temp = folder.parent / "temp"
+    (temp / "write.py").write_text(WRITE, encoding="utf-8")
+    (temp / "read.py").write_text(READ, encoding="utf-8")
+    await place.works(copy, "python ../temp/write.py")
+    assert (await place.works(copy, "python ../temp/read.py")).splitlines() == [
+        "An hour costs three euros. Für alle.",
+        "[('hours', 'euros'), (2, 6)]",
+    ]
+    assert (temp / "fees.png").read_bytes().startswith(b"\x89PNG")
+    # They lie beside the copy, so none of them reaches the branch.
+    assert await place.works(copy, "git status --short") == ""
+
+
+async def test_the_libraries_of_the_image_are_not_in_an_environment(
+    place: Place,
+) -> None:
+    copy, _ = place.copy()
+    await place.works(copy, "uv venv ../temp/venv")
+    ended = await place.run(copy, "../temp/venv/bin/python -c 'import docx'")
+    assert ended.code == 1
+    assert "No module named 'docx'" in ended.output

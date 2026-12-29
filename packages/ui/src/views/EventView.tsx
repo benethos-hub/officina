@@ -199,6 +199,11 @@ function describe(
         title: "A message of a person came too late",
         body: <Block text={event.data.text} />,
       };
+    case "agent_reminded":
+      return {
+        title: "The system reminded the agent of files that do not last",
+        body: <Block text={event.data.text} />,
+      };
     case "agent_waits":
       return {
         title: "The agent waits",

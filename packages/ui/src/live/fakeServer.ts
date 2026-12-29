@@ -153,6 +153,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     archived_at: null,
     files_at: "server",
     folders: [],
+    links: [],
     ...changes,
   };
 }
