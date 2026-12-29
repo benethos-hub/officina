@@ -105,6 +105,24 @@ What an installation is put together from.
   what a changed description means for a run that works, who may
   change a check for commands, and whether a project gets a key
   with a limit of its own at the gateway.
+- **Open, 2026-12-29.** The gateway offers more than models, so the
+  two overlap. Which of it agent-xt uses is open. One way is that
+  the server holds every description and can take one in from the
+  gateway and hand one out to it. MCP servers are where the gateway
+  fits most plainly: they need keys, and the gateway keeps keys. A
+  type would then name an MCP server as it names a model. The
+  system must also work without a gateway, so nothing may exist at
+  the gateway alone.
+
+The documentation of LiteLLM was read on 2026-12-29. It describes
+three parts beyond models. Skills in the format with a file
+`SKILL.md` can be created, listed, read and deleted. They lie at
+Anthropic or in the database of the gateway, and those in the
+database can be searched by meaning. The page does not say that the
+gateway runs a skill for a model. One endpoint leads to MCP servers,
+with access for each key. Agents that speak the A2A protocol can be
+added and called. Whether the release that this project pins holds
+all three was not checked.
 
 Pydantic AI can load an agent from a description file with its model,
 instructions, tools and MCP servers. That file has no field for
@@ -800,6 +818,11 @@ Read on 2026-12-28.
 - Read on 2026-12-29. The specification of Agent Skills, a format
   for skills as folders with a file `SKILL.md`:
   <https://agentskills.io/specification>
+- Read on 2026-12-29. Skills at the gateway LiteLLM:
+  <https://docs.litellm.ai/docs/skills>
+- Read on 2026-12-29. The first page of the documentation of
+  LiteLLM, which names its parts for MCP servers and for agents:
+  <https://docs.litellm.ai/docs/>
 
 ## 18. Open questions
 
