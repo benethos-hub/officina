@@ -26,8 +26,11 @@ class WaitingTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def every(self) -> list[WaitingForPerson]:
-        """Return all of them, the one that waits longest first."""
+    async def every(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
+        """Return all of them or those of a project.
+
+        The one that waits longest comes first.
+        """
         call = (calls.c.step, calls.c.call_id, calls.c.command, calls.c.reason)
         nothing = [null().cast(one.type).label(one.name) for one in call]
         questions = _with_run(agents.c.question, *nothing).where(
@@ -41,11 +44,12 @@ class WaitingTable:
             .where(calls.c.command.is_not(None), calls.c.outcome.is_(None))
         )
         every = union_all(questions, commands).subquery()
-        rows = await self._connection.execute(
-            select(every).order_by(
-                every.c.since, every.c.agent_id, every.c.step, every.c.call_id
-            )
+        query = select(every).order_by(
+            every.c.since, every.c.agent_id, every.c.step, every.c.call_id
         )
+        if project_id is not None:
+            query = query.where(every.c.project_id == project_id)
+        rows = await self._connection.execute(query)
         return [_waiting(row) for row in rows]
 
 

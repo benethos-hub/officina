@@ -11,6 +11,16 @@ from collections.abc import Awaitable, Callable
 from agent_xt_agents.tools.changes import change_file, write_file
 from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
+from agent_xt_agents.tools.threads import (
+    add_task,
+    answer_thread,
+    close_thread,
+    list_threads,
+    message_thread,
+    open_thread,
+    read_thread,
+    release_thread,
+)
 from agent_xt_agents.tools.tree import answer_agent, ask_above, spawn_agent
 from agent_xt_agents.tools.web import read_page, search_web
 from agent_xt_common.descriptions.agent_types import Tool
@@ -26,6 +36,14 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "run_command": run_command,
     "search_web": search_web,
     "read_page": read_page,
+    "list_threads": list_threads,
+    "open_thread": open_thread,
+    "add_task": add_task,
+    "read_thread": read_thread,
+    "message_thread": message_thread,
+    "answer_thread": answer_thread,
+    "release_thread": release_thread,
+    "close_thread": close_thread,
 }
 
 

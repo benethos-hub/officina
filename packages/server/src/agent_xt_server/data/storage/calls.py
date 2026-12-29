@@ -78,6 +78,17 @@ class CallTable:
         row = rows.one_or_none()
         return None if row is None else _call(row)
 
+    async def was_answered(self, agent_id: UUID) -> bool:
+        """Say whether an agent got an answer to a question from above."""
+        found = await self._connection.scalar(
+            select(func.count()).where(
+                calls.c.agent_id == agent_id,
+                calls.c.child_id.is_(None),
+                calls.c.outcome == "answered",
+            )
+        )
+        return bool(found)
+
     async def commands_of(self, run_id: UUID) -> list[StoredCall]:
         """Return the commands of a run without a verdict, in a fixed order."""
         rows = await self._connection.execute(

@@ -19,6 +19,14 @@ Tool = Literal[
     "run_command",
     "search_web",
     "read_page",
+    "list_threads",
+    "open_thread",
+    "add_task",
+    "read_thread",
+    "message_thread",
+    "answer_thread",
+    "release_thread",
+    "close_thread",
 ]
 # Those that change something. They need a working copy.
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
@@ -26,6 +34,20 @@ CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
 )
 # Those that work on a repository. An agent of a project without one has none of them.
 REPOSITORY_TOOLS: Final[frozenset[Tool]] = CHANGING_TOOLS | {"read_file", "list_folder"}
+# Those for the threads of the project. The server gives an answer to the agent in the
+# console of a project alone.
+CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
+    {
+        "list_threads",
+        "open_thread",
+        "add_task",
+        "read_thread",
+        "message_thread",
+        "answer_thread",
+        "release_thread",
+        "close_thread",
+    }
+)
 # Where an agent works: on the source, which it only reads, in a working copy of
 # its own or in the one of its parent.
 Place = Literal["none", "own", "parent"]

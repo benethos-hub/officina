@@ -314,7 +314,8 @@ answered_requests = Table(
     ),
     Column("step", BigInteger, primary_key=True, autoincrement=False),
     Column("call_id", Text, primary_key=True),
-    # The whole answer. The same request gets it again.
+    # What was asked, and the whole answer. The same request gets it again.
+    Column("request", JSONB, nullable=False),
     Column("answer", JSONB, nullable=False),
 )
 

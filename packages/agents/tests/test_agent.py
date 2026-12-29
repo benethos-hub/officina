@@ -22,6 +22,8 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_common.descriptions.agent_types import AgentType, Tool
 from agent_xt_common.descriptions.workflows import Workflow
+from agent_xt_common.messaging.console import AskConsole, Done
+from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import Briefing, TypeChoice, WorkflowChoice
 
 HELPER = (TypeChoice(name="helper", description="Helps."),)
@@ -243,3 +245,85 @@ async def test_an_agent_that_leads_a_workflow_gets_its_text(tmp_path: Path) -> N
     agent = build_agent(_briefing(workflow=workflow), FunctionModel(answer))
     result = await agent.run("a task", deps=_around(tmp_path))
     assert str(result.output).endswith("Work in this way:\n\nRead twice.")
+
+
+class ConsoleServer:
+    """Keeps what is asked and gives one answer to all of it."""
+
+    def __init__(self, answer: Done | NotAllowed) -> None:
+        self.asked: list[AskConsole] = []
+        self._answer = answer
+
+    async def ask_console(self, request: AskConsole) -> Done | NotAllowed:
+        self.asked.append(request)
+        return self._answer
+
+
+CONSOLE_CALLS: list[tuple[Tool, dict[str, str]]] = [
+    ("list_threads", {}),
+    ("open_thread", {"title": "Count cars", "task": "Count them."}),
+    ("add_task", {"thread": "count-cars", "task": "Again."}),
+    ("read_thread", {"thread": "count-cars"}),
+    ("message_thread", {"thread": "count-cars", "text": "Bicycles too."}),
+    ("answer_thread", {"thread": "count-cars", "answer": "All of them."}),
+    ("release_thread", {"thread": "count-cars"}),
+    ("close_thread", {"thread": "count-cars"}),
+]
+
+
+async def _coordinate(
+    server: Any, calls: list[tuple[Tool, dict[str, str]]], directory: Path
+) -> list[str]:
+    """Let a coordinator make calls in one answer. Return what came back."""
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        returned = [
+            one for one in messages[-1].parts if isinstance(one, ToolReturnPart)
+        ]
+        if returned:
+            said = [f"{one.outcome}: {one.content}" for one in returned]
+            return ModelResponse([TextPart("\n".join(said))])
+        return ModelResponse([ToolCallPart(name, given, name) for name, given in calls])
+
+    agent = build_agent(_briefing(*(name for name, _ in calls)), FunctionModel(answer))
+    tree = Tree(server, uuid4(), 1)
+    tree.step = 2
+    answered = await agent.run("Go.", deps=Surroundings(directory, tree))
+    return str(answered.output).splitlines()
+
+
+async def test_a_coordinator_asks_the_server_in_the_order_of_its_calls(
+    tmp_path: Path,
+) -> None:
+    server = ConsoleServer(Done(text="Done."))
+    said = await _coordinate(server, CONSOLE_CALLS, tmp_path)
+    assert said == ["success: Done."] * len(CONSOLE_CALLS)
+    asked = [one.request.model_dump() for one in server.asked]
+    assert asked == [{"kind": name, **given} for name, given in CONSOLE_CALLS]
+    assert {(one.step, one.turn) for one in server.asked} == {(2, 1)}
+    assert [one.call_id for one in server.asked] == [name for name, _ in CONSOLE_CALLS]
+
+
+async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
+    server = ConsoleServer(NotAllowed(reason="There is no such thread."))
+    calls = [CONSOLE_CALLS[3]]
+    said = await _coordinate(server, calls, tmp_path)
+    assert said == ["failed: There is no such thread."]
+
+
+@pytest.mark.parametrize(
+    ("call", "said"),
+    [
+        (("open_thread", {"title": " ", "task": "a"}), "The title is empty."),
+        (("open_thread", {"title": "a" * 201, "task": "a"}), "The title is not valid."),
+        (("add_task", {"thread": "cars", "task": ""}), "The task is empty."),
+        (("read_thread", {"thread": "../cars"}), "The thread is not valid."),
+    ],
+    ids=str,
+)
+async def test_a_request_that_does_not_fit_is_not_sent(
+    call: tuple[Tool, dict[str, str]], said: str, tmp_path: Path
+) -> None:
+    server = ConsoleServer(Done(text="Done."))
+    assert await _coordinate(server, [call], tmp_path) == [f"failed: {said}"]
+    assert server.asked == []

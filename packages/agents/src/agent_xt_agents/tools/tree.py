@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.tools.surroundings import Context
-from agent_xt_common.texts import MAX_TEXT
+from agent_xt_agents.tools.texts import refuse_unfit
 
 
 async def spawn_agent(
@@ -23,7 +23,7 @@ async def spawn_agent(
         task: What the new agent is to do.
         workflow: The name of the workflow that it is to lead, if any.
     """
-    _refuse_unfit("task", task)
+    refuse_unfit("task", task)
     call_id = str(context.tool_call_id)
     return await context.deps.tree.spawn(call_id, type, task, workflow)
 
@@ -37,8 +37,8 @@ async def ask_above(context: Context, question: str, tried: str) -> str:
         question: The question. It must make sense without anything else.
         tried: What you did to find the answer yourself.
     """
-    _refuse_unfit("question", question)
-    _refuse_unfit("text on what you tried", tried)
+    refuse_unfit("question", question)
+    refuse_unfit("text on what you tried", tried)
     message = {"kind": "question", "text": question, "tried": tried}
     return await context.deps.tree.send(str(context.tool_call_id), message)
 
@@ -52,18 +52,10 @@ async def answer_agent(context: Context, agent_id: str, answer: str) -> str:
         agent_id: The id of the agent that asked.
         answer: The answer.
     """
-    _refuse_unfit("answer", answer)
+    refuse_unfit("answer", answer)
     try:
         child_id = UUID(agent_id)
     except ValueError:
         raise ToolFailed("The id of the agent is not valid.") from None
     message = {"kind": "answer", "to": child_id, "text": answer}
     return await context.deps.tree.send(str(context.tool_call_id), message)
-
-
-def _refuse_unfit(name: str, text: str) -> None:
-    """Tell the model when a text is empty or too long."""
-    if not text.strip():
-        raise ToolFailed(f"The {name} is empty.")
-    if len(text) > MAX_TEXT:
-        raise ToolFailed(f"The {name} is longer than {MAX_TEXT} characters.")

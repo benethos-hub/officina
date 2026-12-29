@@ -16,7 +16,7 @@ from nats.js.errors import NotFoundError
 
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.opening import connect as connect_worker
-from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS, AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import TurnOver
@@ -58,6 +58,7 @@ from agent_xt_server.data.messaging.stream import create_stream, stream_name
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -166,7 +167,12 @@ def catalog() -> Catalog:
             kind("helper"),
             # Its type says more than an agent of a console gets.
             kind("coordinator", "helper").model_copy(
-                update={"model": "strong", "working_copy": "own", "network": True}
+                update={
+                    "model": "strong",
+                    "tools": ("read_file", *sorted(CONSOLE_TOOLS)),
+                    "working_copy": "own",
+                    "network": True,
+                }
             ),
             kind("engineer", "engineer", "change-reviewer", "reader").model_copy(
                 update={"working_copy": "own", "checks": "careful"}
@@ -240,6 +246,13 @@ def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
 @pytest.fixture
 def verdicts(database: Database, live: Live, tasks: Tasks) -> Verdicts:
     return Verdicts(database, live, tasks)
+
+
+@pytest.fixture
+def console_requests(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+) -> Console:
+    return Console(database, live, tasks, catalog)
 
 
 @pytest.fixture

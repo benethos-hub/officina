@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
+from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS
 from agent_xt_common.messaging.turns import BeginTurn, Briefing, Task
 from agent_xt_common.states import RunState, ThreadKind
 from agent_xt_server.domain.projects.projects import Projects
@@ -50,7 +51,8 @@ async def test_a_text_becomes_a_run_of_the_coordinator(
     assert (kind.name, briefing.task) == ("coordinator", "Count the cars.")
     assert kind.model == "strong"
     # It works alone, has no copy and reads no file.
-    assert (kind.tools, kind.spawns, kind.working_copy) == ((), (), "none")
+    assert set(kind.tools) == CONSOLE_TOOLS
+    assert (kind.spawns, kind.working_copy) == ((), "none")
     assert (kind.network, kind.checks) == (False, None)
     assert published[0].source is not None
     assert published[0].source.thread_branch is None

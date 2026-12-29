@@ -9,7 +9,13 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.exc import IntegrityError
 
-from agent_xt_common.messaging.console import ConsoleAnswer, Done
+from agent_xt_common.messaging.console import (
+    AskConsole,
+    ConsoleAnswer,
+    Done,
+    ListNotes,
+    ListThreads,
+)
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.states import (
     Author,
@@ -106,7 +112,13 @@ async def test_an_answer_is_read_back_as_it_was(
     run_id = await threads.enter(console, "a task")
     async with database.transaction() as data:
         (agent,) = await data.agents.of_run(run_id)
-        await data.answered.add(agent.id, 2, "a", answer)
+        call = AskConsole(
+            agent_id=agent.id, turn=1, step=2, call_id="a", request=ListThreads()
+        )
+        assert await data.answered.one(call) is None
+        await data.answered.add(call, answer)
     async with database.transaction() as data:
-        assert await data.answered.one(agent.id, 2, "a") == answer
-        assert await data.answered.one(agent.id, 3, "a") is None
+        assert await data.answered.one(call) == (True, answer)
+        other = call.model_copy(update={"request": ListNotes()})
+        assert await data.answered.one(other) == (False, answer)
+        assert await data.answered.one(call.model_copy(update={"step": 3})) is None

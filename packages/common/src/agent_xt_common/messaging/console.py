@@ -34,6 +34,8 @@ MAX_PAPERS: Final = 20
 # What the server says to a coordinator at the begin of a run.
 MAX_NOTICES: Final = 12_000
 MAX_OVERVIEW: Final = 8_000
+# What a coordinator writes into a thread. The server says in front of it who writes.
+MAX_THREAD_MESSAGE: Final = MAX_MESSAGE - 100
 
 
 class Mode(StrEnum):
@@ -103,7 +105,7 @@ class MessageThread(_OfThread):
     """Writes to the first agent of the run that is at work in a thread."""
 
     kind: Literal["message_thread"] = "message_thread"
-    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_MESSAGE)]
+    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_THREAD_MESSAGE)]
 
 
 class AnswerThread(_OfThread):

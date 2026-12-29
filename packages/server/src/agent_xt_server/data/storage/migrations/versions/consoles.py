@@ -115,6 +115,7 @@ def _create_tables() -> None:
         ),
         sa.Column("step", sa.BigInteger, primary_key=True, autoincrement=False),
         sa.Column("call_id", sa.Text, primary_key=True),
+        sa.Column("request", JSONB, nullable=False),
         sa.Column("answer", JSONB, nullable=False),
     )
 

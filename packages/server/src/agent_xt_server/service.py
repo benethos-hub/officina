@@ -15,6 +15,7 @@ from agent_xt_server.data.messaging.queue import TaskQueue
 from agent_xt_server.data.messaging.stream import create_stream
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog, read_catalog
+from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -135,7 +136,14 @@ async def _serve(
             group.create_task(tasks.run(stop))
             group.create_task(stop_web())
             await answer_requests(
-                client, prefix, turns, closing, tree, messages, verdicts
+                client,
+                prefix,
+                turns,
+                closing,
+                tree,
+                messages,
+                verdicts,
+                Console(database, live, tasks, catalog),
             )
             await web.serve()
             stop.set()

@@ -21,6 +21,7 @@ from agent_xt_common.messages import (
     to_bytes,
 )
 from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.console import CONSOLE_ANSWER, AskConsole, Done
 from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
@@ -131,6 +132,14 @@ class Requests:
     async def ask_verdict(self, request: AskVerdict) -> Accepted | NotAllowed:
         """Let a person decide on a command, or raise ``TurnOverError``."""
         return await self._call(subjects.ask_verdict(self._prefix), request)
+
+    async def ask_console(self, request: AskConsole) -> Done | NotAllowed:
+        """Ask what a coordinator may ask, or raise ``TurnOverError``."""
+        subject = subjects.ask_console(self._prefix)
+        answer = _accepted(await self._ask(subject, request, CONSOLE_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
 
     async def _call(self, subject: str, request: TreeCall) -> Accepted | NotAllowed:
         answer = _accepted(await self._ask(subject, request, TREE_ANSWER))

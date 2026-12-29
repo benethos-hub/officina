@@ -1,4 +1,4 @@
-"""The calls that an agent makes to the others in its tree."""
+"""The calls of an agent that the server answers, and not its worker."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import ValidationError
 from pydantic_ai.exceptions import ApprovalRequired, CallDeferred, ToolFailed
 
+from agent_xt_common.messaging.console import AskConsole, Done
 from agent_xt_common.messaging.tree import (
     Accepted,
     AskVerdict,
@@ -29,6 +30,8 @@ class TreeServer(Protocol):
 
     async def ask_verdict(self, request: AskVerdict) -> Accepted | NotAllowed: ...
 
+    async def ask_console(self, request: AskConsole) -> Done | NotAllowed: ...
+
 
 class Tree:
     """Sends the calls of one agent in one turn.
@@ -43,7 +46,7 @@ class Tree:
         self._agent_id = agent_id
         self._turn = turn
 
-    # None of these returns. The result comes in a later turn.
+    # None of these three returns. The result comes in a later turn.
 
     async def spawn(
         self, call_id: str, kind: str, task: str, workflow: str | None
@@ -65,6 +68,15 @@ class Tree:
         if isinstance(answer, NotAllowed):
             raise ToolFailed(answer.reason)
         raise ApprovalRequired
+
+    async def ask_console(self, call_id: str, kind: str, **fields: str) -> str:
+        """Ask for something outside the tree. The server answers at once."""
+        asked = {"request": {"kind": kind, **fields}}
+        request = self._request(AskConsole, call_id, asked)
+        answer = await self._server.ask_console(request)
+        if isinstance(answer, NotAllowed):
+            raise ToolFailed(answer.reason)
+        return answer.text
 
     def _request[Request: TreeCall](
         self, form: type[Request], call_id: str, fields: dict[str, Any]

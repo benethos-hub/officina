@@ -28,6 +28,7 @@ from agent_xt_common.messaging.turns import (
 )
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.tasks import Tasks
@@ -59,10 +60,18 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
+    console_requests: Console,
     start: Callable[..., Awaitable[Task]],
 ) -> None:
     await answer_requests(
-        nats_client, subject_prefix, turns, closing, tree, messages, verdicts
+        nats_client,
+        subject_prefix,
+        turns,
+        closing,
+        tree,
+        messages,
+        verdicts,
+        console_requests,
     )
     task = await start()
 
@@ -97,6 +106,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         subjects.spawn_agent,
         subjects.send_message,
         subjects.ask_verdict,
+        subjects.ask_console,
     ],
 )
 async def test_a_broken_request_is_refused_without_its_content(
@@ -109,9 +119,17 @@ async def test_a_broken_request_is_refused_without_its_content(
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
+    console_requests: Console,
 ) -> None:
     await answer_requests(
-        nats_client, subject_prefix, turns, closing, tree, messages, verdicts
+        nats_client,
+        subject_prefix,
+        turns,
+        closing,
+        tree,
+        messages,
+        verdicts,
+        console_requests,
     )
     message = await bare.request(subject(subject_prefix), b'{"private": 1}')
     answer = answer_from_bytes(ADD_STEP_ANSWER, message.data)
@@ -130,6 +148,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
+    console_requests: Console,
     database: Database,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -141,7 +160,14 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
         database, live, tasks, catalog, confirm_within=30, max_requests=50
     )
     await answer_requests(
-        nats_client, subject_prefix, turns, closing, tree, messages, verdicts
+        nats_client,
+        subject_prefix,
+        turns,
+        closing,
+        tree,
+        messages,
+        verdicts,
+        console_requests,
     )
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
@@ -162,11 +188,19 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
+    console_requests: Console,
     start: Callable[..., Awaitable[Task]],
     stored_runs: StoredRuns,
 ) -> None:
     await answer_requests(
-        nats_client, subject_prefix, turns, closing, tree, messages, verdicts
+        nats_client,
+        subject_prefix,
+        turns,
+        closing,
+        tree,
+        messages,
+        verdicts,
+        console_requests,
     )
     first, second = await start(), await start()
     subject = subjects.begin_turn(subject_prefix)

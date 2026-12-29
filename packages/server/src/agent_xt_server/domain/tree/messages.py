@@ -54,7 +54,7 @@ class Messages:
                 return Accepted()
             message = request.message
             try:
-                goes_on = await _deliver(data, sender, message)
+                goes_on = await deliver(data, sender, message)
             except MessageRefusedError as error:
                 return NotAllowed(reason=str(error))
             await data.calls.add(
@@ -81,7 +81,7 @@ class Messages:
             if run_id is None:
                 raise UnknownReceiverError(str(message.to))
             await data.runs.lock(run_id)
-            goes_on = await _deliver(data, None, message)
+            goes_on = await deliver(data, None, message)
         await self._tell(run_id, goes_on)
 
     async def write(self, agent_id: UUID, text: str) -> None:
@@ -95,11 +95,7 @@ class Messages:
             if run_id is None:
                 raise UnknownReceiverError(str(agent_id))
             await data.runs.lock(run_id)
-            agent = await data.agents.lock(agent_id)
-            if agent is None or is_at_end(agent):
-                raise MessageRefusedError("The agent is at its end.")
-            message = PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
-            await data.person_messages.add(agent_id, message)
+            await write_to(data, agent_id, text)
         await self._live.tell(run_id, run_changed=False)
 
     async def _tell(self, run_id: UUID, goes_on: bool) -> None:
@@ -108,7 +104,19 @@ class Messages:
         await self._live.tell(run_id, run_changed=False)
 
 
-async def _deliver(
+async def write_to(data: Transaction, agent_id: UUID, text: str) -> None:
+    """Store a text for an agent whose run is locked.
+
+    Raise ``MessageRefusedError`` when the agent is at its end.
+    """
+    agent = await data.agents.lock(agent_id)
+    if agent is None or is_at_end(agent):
+        raise MessageRefusedError("The agent is at its end.")
+    message = PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
+    await data.person_messages.add(agent_id, message)
+
+
+async def deliver(
     data: Transaction, sender: Agent | None, message: AgentMessage
 ) -> bool:
     """Check who writes to whom and store what the message means.

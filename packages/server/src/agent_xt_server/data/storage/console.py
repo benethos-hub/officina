@@ -7,12 +7,17 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
+from pydantic import BaseModel
 from sqlalchemy import Row, delete, func, insert, select
 from sqlalchemy.dialects.postgresql import insert as insert_or_change
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messages import answer_from_bytes, to_bytes
-from agent_xt_common.messaging.console import CONSOLE_ANSWER, ConsoleAnswer
+from agent_xt_common.messaging.console import (
+    CONSOLE_ANSWER,
+    AskConsole,
+    ConsoleAnswer,
+)
 from agent_xt_common.states import Author, NoticeReason
 from agent_xt_server.data.storage.tables import (
     answered_requests,
@@ -110,31 +115,38 @@ class AnsweredTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def one(
-        self, agent_id: UUID, step: int, call_id: str
-    ) -> ConsoleAnswer | None:
-        answer = await self._connection.scalar(
-            select(answered_requests.c.answer).where(
-                answered_requests.c.agent_id == agent_id,
-                answered_requests.c.step == step,
-                answered_requests.c.call_id == call_id,
+    async def one(self, call: AskConsole) -> tuple[bool, ConsoleAnswer] | None:
+        """Return the answer that a call got before.
+
+        The first value says whether the call asked for the same then.
+        """
+        rows = await self._connection.execute(
+            select(answered_requests.c.request, answered_requests.c.answer).where(
+                answered_requests.c.agent_id == call.agent_id,
+                answered_requests.c.step == call.step,
+                answered_requests.c.call_id == call.call_id,
             )
         )
-        if answer is None:
+        row = rows.one_or_none()
+        if row is None:
             return None
-        return answer_from_bytes(CONSOLE_ANSWER, json.dumps(answer).encode())
+        answer = answer_from_bytes(CONSOLE_ANSWER, json.dumps(row.answer).encode())
+        return row.request == _as_json(call.request), answer
 
-    async def add(
-        self, agent_id: UUID, step: int, call_id: str, answer: ConsoleAnswer
-    ) -> None:
+    async def add(self, call: AskConsole, answer: ConsoleAnswer) -> None:
         await self._connection.execute(
             insert(answered_requests).values(
-                agent_id=agent_id,
-                step=step,
-                call_id=call_id,
-                answer=json.loads(to_bytes(answer)),
+                agent_id=call.agent_id,
+                step=call.step,
+                call_id=call.call_id,
+                request=_as_json(call.request),
+                answer=_as_json(answer),
             )
         )
+
+
+def _as_json(message: BaseModel) -> Any:
+    return json.loads(to_bytes(message))
 
 
 def _notice(row: Row[*tuple[Any, ...]]) -> Notice:
