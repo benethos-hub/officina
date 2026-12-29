@@ -258,8 +258,9 @@ class Agent(NewAgent):
     context_window: int | None
     # What it asks the level above, until the answer is there.
     question: str | None
-    # The branch with the work that it did in a copy of its own.
+    # The branch with the work that it did in a copy of its own, and its last commit.
     branch: str | None
+    commit: str | None
     # The commands that wait for a person. They are filled in for a reader.
     commands: tuple[StoredCall, ...] = ()
     # What persons wrote to it and it did not take yet. Filled in for a reader too.

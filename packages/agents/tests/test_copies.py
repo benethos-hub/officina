@@ -91,6 +91,23 @@ def test_a_copy_is_made_from_the_copy_above(
     assert not (trial_repository / "above.txt").exists()
 
 
+def test_a_copy_begins_with_the_work_of_another_agent(
+    copies: Copies, trial_repository: Path
+) -> None:
+    first = _copy()
+    (copies.open(RUN, first, new=True) / "first.txt").write_text("words")
+    work = copies.store(RUN, first)
+    assert work is not None
+    second = first.model_copy(update={"owner": uuid4(), "start": work.commit})
+    folder = copies.open(RUN, second, new=True)
+    assert (folder / "first.txt").read_text() == "words"
+    # Without a change of its own it leaves no branch.
+    assert copies.store(RUN, second) is None
+    gone = second.model_copy(update={"owner": uuid4(), "start": "0a" * 20})
+    with pytest.raises(CopyError, match="the work begins is in no branch"):
+        copies.open(RUN, gone, new=True)
+
+
 def test_a_copy_that_is_there_is_opened_as_it_is(copies: Copies) -> None:
     copy = _copy()
     folder = copies.open(RUN, copy, new=True)

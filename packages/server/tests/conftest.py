@@ -169,6 +169,7 @@ def catalog() -> Catalog:
             kind("dispatcher", "helper", "reader"),
             kind("reader", "helper", "reader", "change-reviewer"),
             kind("helper"),
+            kind("lead", "engineer", "reader"),
             # Its type says more than an agent of a console gets.
             kind("coordinator", "helper").model_copy(
                 update={
@@ -444,6 +445,7 @@ class Family:
             "type": kind,
             "task": f"part {call_id}",
             "workflow": None,
+            "begins_from": None,
         }
         return await self._tree.spawn(SpawnAgent(**fields | other))
 

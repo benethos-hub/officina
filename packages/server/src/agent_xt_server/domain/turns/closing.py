@@ -47,11 +47,14 @@ class Closing:
             if request.branch is not None and request.branch.branch != agent.branch:
                 # The last turn of the agent did not bring it.
                 await add_event(data, agent, BranchStored, request.branch)
-                await data.agents.change(replace(agent, branch=request.branch.branch))
+                agent = replace(
+                    agent, branch=request.branch.branch, commit=request.branch.commit
+                )
+                await data.agents.change(agent)
                 # The next run can have begun by now. It does not go on from
                 # what an agent left that did not finish.
                 if agent.state == AgentState.FINISHED:
-                    run_changed = await keep_branch(data, run, request.branch)
+                    run_changed = await keep_branch(data, run, agent, request.branch)
             if request.kept is not None:
                 await add_event(data, agent, CopyKept, request.kept)
             await data.tasks.end_one(task.id)

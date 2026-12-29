@@ -107,11 +107,12 @@ def fitted(kind: AgentType, project: Project | None) -> AgentType:
 
 
 def copy_for(
-    kind: AgentType, agent_id: UUID, parent: Agent | None
+    kind: AgentType, agent_id: UUID, parent: Agent | None, start: str | None = None
 ) -> WorkingCopy | None:
     """Return the working copy of a new agent, or ``None`` when it gets none.
 
-    A copy of its own comes from the one of the parent, when that has one.
+    A copy of its own comes from the one of the parent, when that has one. ``start``
+    is the commit with which it begins in place of the usual one.
     Raise ``NoCopyAboveError``.
     """
     above = None if parent is None else parent.working_copy
@@ -120,7 +121,7 @@ def copy_for(
         case "none":
             return None
         case "own":
-            return WorkingCopy(owner=agent_id, origin=origin)
+            return WorkingCopy(owner=agent_id, origin=origin, start=start)
         case "parent":
             if above is None:
                 raise NoCopyAboveError(kind.name)

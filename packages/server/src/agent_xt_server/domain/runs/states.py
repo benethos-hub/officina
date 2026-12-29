@@ -49,7 +49,7 @@ def agent_after(agent: Agent, event: Event) -> Agent:
         case CommandChecked(data=data) | WebSearched(data=data):
             return _with_tokens(agent, data)
         case BranchStored(data=data):
-            return replace(agent, branch=data.branch)
+            return replace(agent, branch=data.branch, commit=data.commit)
         case AgentWaits():
             return replace(_turn_ended(agent, AgentState.WAITING), went_on="results")
         case AgentFailed():
@@ -148,12 +148,15 @@ async def _remove_files(data: Transaction, root: Agent) -> bool:
     return True
 
 
-async def keep_branch(data: Transaction, run: Run, stored: BranchStoredData) -> bool:
+async def keep_branch(
+    data: Transaction, run: Run, agent: Agent, stored: BranchStoredData
+) -> bool:
     """Keep what a run left in the repository of its project.
 
-    That is the first branch of the run, and the branch of the thread once it
-    moved. A branch that went into the copy of another agent does not count.
-    Return whether one of them is new. The run and its thread are locked.
+    That is the first branch of the run, or the one of an agent that went on from
+    there, and the branch of the thread once it moved. A branch that went into the
+    copy of another agent does not count. Return whether one of them is new. The run
+    and its thread are locked.
     """
     if stored.origin is not None:
         return False
@@ -164,7 +167,8 @@ async def keep_branch(data: Transaction, run: Run, stored: BranchStoredData) -> 
         moved = known is not None and known.branch != thread.branch
         if moved:
             await data.threads.set_branch(run.thread_id, thread.branch)
-    if run.branch is not None:
+    begun_at = None if agent.working_copy is None else agent.working_copy.start
+    if run.branch is not None and begun_at != run.commit:
         return moved
     await data.runs.set_branch(run.id, stored.branch, stored.commit)
     return True

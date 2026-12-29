@@ -143,6 +143,8 @@ agents = Table(
     # one whose copy that was made from.
     Column("copy_owner", Uuid, ForeignKey("agents.id", name="agents_copy_owner")),
     Column("copy_origin", Uuid, ForeignKey("agents.id", name="agents_copy_origin")),
+    # The commit with which the copy begins, when that is the work of another agent.
+    Column("copy_start", Text),
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
     # The number of the newest turn and whether it is still going on.
@@ -161,8 +163,9 @@ agents = Table(
     Column("context_window", BigInteger),
     # What it asks the level above, until the answer is there.
     Column("question", Text),
-    # The branch with the work that it did in a copy of its own.
+    # The branch with the work that it did in a copy of its own, and its last commit.
     Column("branch", Text),
+    Column("commit", Text),
     Column(
         "created_at",
         DateTime(timezone=True),

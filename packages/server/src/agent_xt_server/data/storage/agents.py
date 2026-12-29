@@ -35,6 +35,7 @@ class AgentTable:
                 check=agent.check and agent.check.model_dump(mode="json"),
                 copy_owner=agent.working_copy and agent.working_copy.owner,
                 copy_origin=agent.working_copy and agent.working_copy.origin,
+                copy_start=agent.working_copy and agent.working_copy.start,
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -95,6 +96,7 @@ class AgentTable:
                 context_window=agent.context_window,
                 question=agent.question,
                 branch=agent.branch,
+                commit=agent.commit,
             )
         )
 
@@ -216,6 +218,7 @@ _TASKS = select(
     tasks.c.agent_id,
     agents.c.copy_owner,
     agents.c.copy_origin,
+    agents.c.copy_start,
     tasks.c.ended,
 ).join_from(tasks, agents, tasks.c.agent_id == agents.c.id)
 
@@ -251,6 +254,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         context_window=row.context_window,
         question=row.question,
         branch=row.branch,
+        commit=row.commit,
     )
 
 
@@ -272,4 +276,6 @@ def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
 def _copy(row: Row[*tuple[Any, ...]]) -> WorkingCopy | None:
     if row.copy_owner is None:
         return None
-    return WorkingCopy(owner=row.copy_owner, origin=row.copy_origin)
+    return WorkingCopy(
+        owner=row.copy_owner, origin=row.copy_origin, start=row.copy_start
+    )

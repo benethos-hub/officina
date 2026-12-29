@@ -11,7 +11,11 @@ from agent_xt_agents.tools.texts import refuse_unfit
 
 
 async def spawn_agent(
-    context: Context, type: str, task: str, workflow: str | None = None
+    context: Context,
+    type: str,
+    task: str,
+    workflow: str | None = None,
+    begin_from: str | None = None,
 ) -> str:
     """Spawn an agent that works on a part of your task and get its result.
 
@@ -22,10 +26,14 @@ async def spawn_agent(
         type: The type of the new agent.
         task: What the new agent is to do.
         workflow: The name of the workflow that it is to lead, if any.
+        begin_from: The id of an agent that has finished and changed files. The new
+            agent then begins with that work. Without it, it begins with the files as
+            they were at the start and does not see the work of any other agent.
     """
     refuse_unfit("task", task)
+    work_of = None if begin_from is None else _id_of(begin_from)
     call_id = str(context.tool_call_id)
-    return await context.deps.tree.spawn(call_id, type, task, workflow)
+    return await context.deps.tree.spawn(call_id, type, task, workflow, work_of)
 
 
 async def ask_above(context: Context, question: str, tried: str) -> str:
@@ -53,9 +61,12 @@ async def answer_agent(context: Context, agent_id: str, answer: str) -> str:
         answer: The answer.
     """
     refuse_unfit("answer", answer)
+    message = {"kind": "answer", "to": _id_of(agent_id), "text": answer}
+    return await context.deps.tree.send(str(context.tool_call_id), message)
+
+
+def _id_of(given: str) -> UUID:
     try:
-        child_id = UUID(agent_id)
+        return UUID(given)
     except ValueError:
         raise ToolFailed("The id of the agent is not valid.") from None
-    message = {"kind": "answer", "to": child_id, "text": answer}
-    return await context.deps.tree.send(str(context.tool_call_id), message)

@@ -72,6 +72,11 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   commit that the work does not, and when it is checked out somewhere. The work then
   lies in its own branch, and an event says so. Every agent of the run is told the
   name of this branch, so that it makes none of its own.
+- Every copy begins at the start of the run, whatever other agents changed since. An
+  agent that spawns another one can name an agent that has finished. The new copy
+  then begins with the last commit of that one. The server knows the commit and refuses
+  a name that does not fit. Only an agent without a copy can name one. Two agents can
+  begin with the same work. Each then has a copy and a branch of its own.
 - An agent that changed nothing leaves no branch.
 - Work that cannot be stored stays in its folder, whose name then ends with
   `.closing`. The log of the worker says so.

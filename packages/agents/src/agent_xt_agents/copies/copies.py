@@ -312,8 +312,10 @@ class Copies:
             branch = branch_of(run_id, copy.owner)
             if copy.origin is None:
                 source = self._repositories.of(self._source)
-                commit = None if self._source is None else self._source.commit
-                start = clone(source, unfinished, branch, copy.owner, commit)
+                of_run = None if self._source is None else self._source.commit
+                start = clone(
+                    source, unfinished, branch, copy.owner, copy.start or of_run
+                )
             else:
                 start = unpack(origin, unfinished, branch, copy.owner)
             self._write_note(copy.owner, _Note(origin=copy.origin, start=start))

@@ -18,6 +18,10 @@ The agent that you spawn knows nothing but the task you give it. Pass on
 everything the person wrote that matters, and what the task needs from the
 record.
 
+One agent is the rule. When a second one has to go on with what the first one changed
+in the files, give the id of the first one as `begin_from`. Without it the second one
+does not see that work.
+
 When the agent has finished, answer with its result. Leave nothing out that the
 person asked for, and add nothing of your own. When it has failed, say so and
 say why.

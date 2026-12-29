@@ -49,9 +49,19 @@ class Tree:
     # None of these three returns. The result comes in a later turn.
 
     async def spawn(
-        self, call_id: str, kind: str, task: str, workflow: str | None
+        self,
+        call_id: str,
+        kind: str,
+        task: str,
+        workflow: str | None,
+        begins_from: UUID | None,
     ) -> str:
-        fields = {"type": kind, "task": task, "workflow": workflow}
+        fields = {
+            "type": kind,
+            "task": task,
+            "workflow": workflow,
+            "begins_from": begins_from,
+        }
         request = self._request(SpawnAgent, call_id, fields)
         return _wait(await self._server.spawn_agent(request))
 

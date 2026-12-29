@@ -143,6 +143,11 @@ async def test_a_tool_changes_files_in_a_working_copy_alone(
         ),
         ("spawn_agent", {"type": "helper", "task": "a\0"}, "The task is not valid."),
         (
+            "spawn_agent",
+            {"type": "helper", "task": "Go.", "begin_from": "the first one"},
+            "The id of the agent is not valid.",
+        ),
+        (
             "ask_above",
             {"question": "a" * 16_001, "tried": "all"},
             "The question is longer than 16000 characters.",

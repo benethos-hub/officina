@@ -196,6 +196,7 @@ async def test_an_agent_that_is_not_there_spawns_nothing(tree: Tree) -> None:
         type="helper",
         task="x",
         workflow=None,
+        begins_from=None,
     )
     assert await tree.spawn(request) == TurnOver()
 

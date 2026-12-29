@@ -46,7 +46,8 @@ with its next request, in the role of the user.
 Every agent can ask the level above a question. That is the agent that
 spawned it, or a person for the first agent of a run.
 
-An agent whose type names others in `spawns` can hand them parts of its task.
+An agent whose type names others in `spawns` can hand them parts of its task. When a
+new agent has to go on with files that another one changed, it names that one.
 It waits until all of them have ended, and goes on with their results. The
 settings of the server limit how many agents a run has, how deep its tree
 becomes and how many requests to a model one turn makes. When an agent ends,

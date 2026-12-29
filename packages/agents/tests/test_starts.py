@@ -274,6 +274,46 @@ async def test_the_second_agent_of_a_run_leaves_its_work_beside_the_branch(
     assert _git(source, "rev-parse", lasting) == commits[0]
 
 
+async def test_a_second_engineer_goes_on_with_the_work_of_the_first(
+    open_line: OpenLine, run_worker: RunWorker, source: Path, copies: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if "hand on" not in _task(messages):
+            return _plays(messages, info)
+        match [str(one.content) for one in _returned(messages)]:
+            case []:
+                call = {"type": "engineer", "task": "write a.txt words"}
+            case [_]:
+                call = {"type": "reader", "task": "read README.md"}
+            case [first, _]:
+                known = first.removeprefix("The agent ").partition(" ")[0]
+                call = {"type": "engineer", "task": "write b.txt words"}
+                call["begin_from"] = known
+            case _:
+                return ModelResponse([TextPart("Both are done.")])
+        return ModelResponse([ToolCallPart("spawn_agent", call)])
+
+    line = await open_line(name="parking", repository="parking", lasting_branches=True)
+    lasting = "agent-xt/parking/count"
+    await line.enter("hand on", "lead")
+    async with run_worker(answer, copies, copies, repositories=source.parent):
+        assert await line.ended() == ["finished"]
+    assert await _thread_branches(line, 0) == [(lasting, "moved"), (lasting, "moved")]
+    (run,) = await line.runs()
+    assert _git(source, "rev-parse", lasting) == run["commit"]
+    files = _git(source, "ls-tree", "--name-only", run["commit"]).splitlines()
+    assert {"a.txt", "b.txt"} <= set(files)
+
+
+def _returned(messages: list[ModelMessage]) -> list[ToolReturnPart]:
+    return [
+        part
+        for one in messages
+        for part in one.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+
+
 async def test_a_branch_of_a_thread_that_a_person_works_on_stays(
     open_line: OpenLine, run_worker: RunWorker, source: Path, copies: Path
 ) -> None:

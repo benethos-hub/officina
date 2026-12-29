@@ -37,6 +37,9 @@ class SpawnAgent(TreeCall):
     task: Annotated[BoundedText, Field(min_length=1)]
     # The name of the workflow that the child is to lead.
     workflow: GivenId | None
+    # An agent of the run that has ended. The copy of the child then begins with the
+    # work of that one, and otherwise where the run started.
+    begins_from: UUID | None
 
 
 class Question(Message):

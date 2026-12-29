@@ -17,11 +17,11 @@ def branch_of(run_id: UUID, owner: UUID) -> str:
 
 
 class CommitGoneError(GitError):
-    """The commit at which a run started is in no branch any more."""
+    """The commit at which a run or an agent begins is in no branch any more."""
 
     def __init__(self) -> None:
         super().__init__(
-            "The commit at which the run started is in no branch of the repository"
+            "The commit at which the work begins is in no branch of the repository"
             " any more."
         )
 

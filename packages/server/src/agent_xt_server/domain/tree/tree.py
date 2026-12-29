@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.tree import Accepted, NotAllowed, SpawnAgent
 from agent_xt_common.states import AgentState
@@ -12,6 +13,7 @@ from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.copies import NoCopyAboveError, copy_for, fitted
 from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work, is_known
 from agent_xt_server.shared.records import Agent, NewAgent, StoredCall
@@ -24,6 +26,10 @@ class Limits:
     agents: int
     # The levels of the tree. The root is the first one.
     depth: int
+
+
+class NoWorkError(Exception):
+    """A child cannot begin with the work of the agent that was named."""
 
 
 class Tree:
@@ -58,7 +64,10 @@ class Tree:
             kind = fitted(kind, await data.projects.of_run(parent.run_id))
             child_id = uuid4()
             try:
-                working_copy = copy_for(kind, child_id, parent)
+                start = await _start_of(data, parent, kind, request.begins_from)
+                working_copy = copy_for(kind, child_id, parent, start)
+            except NoWorkError as error:
+                return NotAllowed(reason=str(error))
             except NoCopyAboveError:
                 return NotAllowed(reason=_no_copy(kind.name))
             child = NewAgent(
@@ -115,6 +124,38 @@ class Tree:
         if _level(parent, agents) >= self._limits.depth:
             return "The tree of agents is at its greatest depth. Do the work yourself."
         return None
+
+
+async def _start_of(
+    data: Transaction, parent: Agent, kind: AgentType, begins_from: UUID | None
+) -> str | None:
+    """Return the last commit of the agent whose work a child is to go on with.
+
+    Return ``None`` when none is named. Raise ``NoWorkError`` with the reason for the
+    model when it cannot.
+    """
+    if begins_from is None:
+        return None
+    one = await data.agents.one(begins_from)
+    if one is None or one.run_id != parent.run_id:
+        raise NoWorkError(f"There is no agent {begins_from} in this run.")
+    if kind.working_copy != "own":
+        raise NoWorkError(
+            f"An agent of the type {kind.name} gets no working copy of its own, so it"
+            " cannot begin with the work of another one."
+        )
+    if not is_at_end(one):
+        raise NoWorkError(
+            f"The agent {one.id} has not finished. Wait for its result first."
+        )
+    if one.commit is None or one.working_copy is None:
+        raise NoWorkError(f"The agent {one.id} left no work in a branch.")
+    if one.working_copy.origin is not None or parent.working_copy is not None:
+        raise NoWorkError(
+            f"The work of the agent {one.id} cannot be named here. An agent with a"
+            " working copy passes on what that copy holds."
+        )
+    return one.commit
 
 
 def _unknown(kind: str) -> str:

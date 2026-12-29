@@ -109,7 +109,9 @@ async def store_event(
             await stop_below(data, after)
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)
-    left = isinstance(event, BranchStored) and await keep_branch(data, run, event.data)
+    left = isinstance(event, BranchStored) and await keep_branch(
+        data, run, agent, event.data
+    )
     asked: tuple[UUID, ...] = ()
     if isinstance(event, AgentWaits) and after.parent_id is None and after.question:
         asked = await tell_of_question(data, catalog, run, after.question)

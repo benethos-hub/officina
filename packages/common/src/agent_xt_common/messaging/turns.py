@@ -73,6 +73,9 @@ class WorkingCopy(Message):
     # The owner of the copy that it was made from. Without one it was made from
     # the repository of the run.
     origin: UUID | None
+    # The commit in the repository of the run with which it begins. Without one that
+    # is the start of the run, or the last commit of the copy above.
+    start: Commit | None = None
 
 
 class Task(Message):

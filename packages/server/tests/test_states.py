@@ -63,6 +63,7 @@ AGENT = Agent(
     check=None,
     working_copy=None,
     branch=None,
+    commit=None,
 )
 FRAME: dict[str, Any] = {
     "id": uuid4(),
@@ -110,7 +111,7 @@ def test_most_events_change_nothing() -> None:
 def test_a_stored_branch_stays_with_its_agent() -> None:
     data = BranchStoredData(branch="work", commit="0a" * 20, origin=None, thread=None)
     after = agent_after(AGENT, BranchStored(**FRAME, data=data))
-    assert after == replace(AGENT, branch="work")
+    assert after == replace(AGENT, branch="work", commit="0a" * 20)
 
 
 def test_an_answer_of_the_model_adds_its_tokens() -> None:

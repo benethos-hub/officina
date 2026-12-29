@@ -99,8 +99,8 @@ from agent_xt_common.messaging.turns import (
 )
 from agent_xt_common.texts import MAX_MESSAGE
 
-COPY = WorkingCopy(owner=uuid4(), origin=uuid4())
 COMMIT = "0a" * 20
+COPY = WorkingCopy(owner=uuid4(), origin=uuid4(), start=COMMIT)
 SOURCE = Source(
     repository="parking-fees",
     branch="main",
@@ -179,6 +179,7 @@ SPAWN = SpawnAgent(
     type="helper",
     task="Help.",
     workflow=None,
+    begins_from=uuid4(),
 )
 CALL: dict[str, Any] = {"agent_id": uuid4(), "turn": 1, "step": 2, "call_id": "a"}
 ASKED: tuple[ConsoleRequest, ...] = (
