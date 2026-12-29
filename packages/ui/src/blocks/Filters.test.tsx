@@ -1,0 +1,54 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+
+import { Picks, SearchField, holds } from "./Filters";
+
+afterEach(cleanup);
+
+const STATES = [
+  { value: "open", label: "Open", count: 4 },
+  { value: "closed", label: "Closed", count: 26 },
+] as const;
+
+test("one of the choices is picked and a click picks another", () => {
+  const pick = vi.fn();
+  render(<Picks label="State" choices={[...STATES]} picked="open" pick={pick} />);
+  const group = within(screen.getByRole("group", { name: "State" }));
+  const [open, closed] = group.getAllByRole("button");
+  expect(open?.textContent).toBe("Open 4");
+  expect(open?.getAttribute("aria-pressed")).toBe("true");
+  expect(closed?.getAttribute("aria-pressed")).toBe("false");
+  expect(group.queryByText("State")).toBeNull();
+  fireEvent.click(group.getByRole("button", { name: "Closed 26" }));
+  expect(pick).toHaveBeenCalledWith("closed");
+  fireEvent.click(group.getByRole("button", { name: "Open 4" }));
+  expect(pick).toHaveBeenLastCalledWith("open");
+});
+
+test("a choice that may be let go is let go by a second click", () => {
+  const pick = vi.fn();
+  const letGo = vi.fn();
+  const choices = [{ value: "2", label: "Only 2 engineer" }];
+  const { rerender } = render(
+    <Picks label="Agent" named choices={choices} picked={null} pick={pick} letGo={letGo} />,
+  );
+  expect(screen.getByText("Agent").tagName).toBe("SMALL");
+  fireEvent.click(screen.getByRole("button", { name: "Only 2 engineer" }));
+  expect(pick).toHaveBeenCalledWith("2");
+  rerender(<Picks label="Agent" choices={choices} picked="2" pick={pick} letGo={letGo} />);
+  fireEvent.click(screen.getByRole("button", { name: "Only 2 engineer" }));
+  expect(letGo).toHaveBeenCalledOnce();
+  expect(pick).toHaveBeenCalledOnce();
+});
+
+test("the search field gives its words and a text is found without regard to case", () => {
+  const change = vi.fn();
+  render(<SearchField label="Find a thread" words="" change={change} />);
+  const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Find a thread" });
+  expect(field.placeholder).toBe("Find a thread");
+  fireEvent.change(field, { target: { value: "Rates" } });
+  expect(change).toHaveBeenCalledWith("Rates");
+  expect(holds("Weekend rates", " Rates ")).toBe(true);
+  expect(holds("Weekend rates", "")).toBe(true);
+  expect(holds("Weekend rates", "report")).toBe(false);
+});

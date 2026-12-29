@@ -1,0 +1,58 @@
+/* Choices of which one is picked. A rounded rectangle, so that it is no chip. */
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.picks + .picks,
+.field.small + .picks {
+  margin-left: 8px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+
+.picks > small {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.pill {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--soft);
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.pill:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* What is picked among others has the soft accent, on every page. */
+.pill[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* A field for one line */
+.field {
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.field.small {
+  width: 190px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
