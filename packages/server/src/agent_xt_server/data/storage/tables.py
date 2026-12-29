@@ -67,6 +67,8 @@ agents = Table(
     Column("output_tokens", BigInteger, nullable=False),
     # What it asks the level above, until the answer is there.
     Column("question", Text),
+    # The branch with the work that it did in a copy of its own.
+    Column("branch", Text),
     Column(
         "created_at",
         DateTime(timezone=True),

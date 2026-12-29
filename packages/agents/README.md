@@ -32,7 +32,14 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 - Without the option an agent that needs a copy fails and says why.
 - Git runs without the settings of the person who started the worker. A
   repository that keeps files with Git LFS gives a copy with their placeholders.
-- The copies stay in the folder for now. Nothing removes them yet.
+- When the agent that a copy was made for has finished, its work is a branch in
+  the repository that the copy came from. What it did not commit is committed
+  first. The name of the branch begins with `agent-xt/`. Nothing is pushed, and
+  the branch that a person works on stays as it is. Then the copy is removed.
+- An agent that changed nothing leaves no branch.
+- Work that cannot be stored stays in its folder, whose name then ends with
+  `.closing`. The log of the worker says so.
+- The copy of an agent that failed or was stopped stays in the folder for now.
 
 ## The code
 
@@ -60,7 +67,9 @@ The modules lie in five folders.
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/calls` | sends what the tools of `tree` ask of the server |
 | `tools/surroundings` | what the tools of an agent work on |
-| `copies/copies` | makes the working copies |
+| `copies/copies` | makes the working copies, stores the work in them and removes them |
+| `copies/branches` | clones a repository and brings work back as a branch |
+| `copies/folders` | removes a folder with everything in it |
 | `copies/git` | runs Git on the machine of the worker |
 | `connection/opening` | opens the connection and closes it |
 | `connection/tasks` | takes tasks from the queue of the server |

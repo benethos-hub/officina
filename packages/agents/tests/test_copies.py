@@ -8,7 +8,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_agents.copies.copies import Copies, CopyError, branch_of
+from agent_xt_agents.copies.branches import branch_of
+from agent_xt_agents.copies.copies import Copies, CopyError
+from agent_xt_agents.copies.folders import remove_folder
+from agent_xt_agents.tools.changes import write_text
+from agent_xt_agents.tools.files import FileRefusedError
 from agent_xt_common.messaging.turns import WorkingCopy
 
 RUN = uuid4()
@@ -110,7 +114,7 @@ def test_two_workers_make_a_copy_at_the_same_time(
     monkeypatch.setattr(Path, "rename", after_another)
     opened = copies.open(RUN, copy, new=True)
     assert (opened / "new.txt").read_text() == "words"
-    assert list(folder.iterdir()) == [opened]
+    assert [entry for entry in folder.iterdir() if entry.is_dir()] == [opened]
 
 
 def test_a_copy_that_is_lost_is_not_made_again(copies: Copies) -> None:
@@ -157,3 +161,138 @@ def test_no_setting_and_no_secret_of_the_worker_reaches_git(
     monkeypatch.delenv("GIT_DIR")
     assert b"\r\n" not in (folder / "parking.py").read_bytes()
     assert _git(folder, "config", "--local", "user.name") == "An agent of agent-xt"
+
+
+def test_the_work_comes_back_as_a_branch(
+    copies: Copies, trial_repository: Path, folder: Path
+) -> None:
+    before = _git(trial_repository, "rev-parse", "HEAD")
+    copy = _copy()
+    opened = copies.open(RUN, copy, new=True)
+    (opened / "first.txt").write_text("one")
+    _git(opened, "add", "first.txt")
+    _git(opened, "commit", "--quiet", "--message", "Add the first file")
+    # The rest was never committed.
+    (opened / "second.txt").write_text("two")
+    (opened / "README.md").unlink()
+
+    stored = copies.store(RUN, copy)
+    assert stored is not None
+    assert (stored.branch, stored.origin) == (branch_of(RUN, copy.owner), None)
+    log = _git(trial_repository, "log", "--format=%s", f"{before}..{stored.branch}")
+    assert log.splitlines() == [
+        "Keep what the agent did not commit",
+        "Add the first file",
+    ]
+    names = _git(trial_repository, "diff", "--name-status", before, stored.commit)
+    assert names.split() == ["D", "README.md", "A", "first.txt", "A", "second.txt"]
+    # The person works on as before.
+    assert _git(trial_repository, "rev-parse", "HEAD") == before
+    assert _git(trial_repository, "status", "--short") == ""
+
+    copies.remove(copy)
+    assert list(folder.iterdir()) == []
+
+
+def test_to_store_and_to_remove_a_copy_twice_does_no_harm(copies: Copies) -> None:
+    copy = _copy()
+    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    first = copies.store(RUN, copy)
+    # The worker was lost before it could report the branch, or after.
+    assert copies.store(RUN, copy) == first
+    copies.remove(copy)
+    assert copies.store(RUN, copy) == first
+    copies.remove(copy)
+
+
+def test_an_agent_that_changed_nothing_leaves_no_branch(
+    copies: Copies, trial_repository: Path, folder: Path
+) -> None:
+    copy = _copy()
+    opened = copies.open(RUN, copy, new=True)
+    (opened / "README.md").write_bytes((opened / "README.md").read_bytes())
+    assert copies.store(RUN, copy) is None
+    copies.remove(copy)
+    assert copies.store(RUN, copy) is None
+    assert _git(trial_repository, "branch", "--list", "agent-xt/*") == ""
+    assert list(folder.iterdir()) == []
+
+
+def test_a_name_that_is_taken_is_left_alone(
+    copies: Copies, trial_repository: Path
+) -> None:
+    copy = _copy()
+    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    name = branch_of(RUN, copy.owner)
+    _git(trial_repository, "branch", name)
+    _git(trial_repository, "branch", f"{name}-2")
+    taken = _git(trial_repository, "rev-parse", name)
+    stored = copies.store(RUN, copy)
+    assert stored is not None
+    assert stored.branch == f"{name}-3"
+    assert copies.store(RUN, copy) == stored
+    assert _git(trial_repository, "rev-parse", name) == taken
+
+
+def test_the_work_below_goes_into_the_copy_above(
+    copies: Copies, trial_repository: Path
+) -> None:
+    above = _copy()
+    opened = copies.open(RUN, above, new=True)
+    below = _copy(origin=above.owner)
+    (copies.open(RUN, below, new=True) / "new.txt").write_text("words")
+    # The other way round the work below would have nowhere to go.
+    with pytest.raises(CopyError, match="made from this one is still there"):
+        copies.store(RUN, above)
+    stored = copies.store(RUN, below)
+    assert stored is not None
+    assert stored.origin == above.owner
+    assert _git(opened, "show", f"{stored.branch}:new.txt") == "words"
+    assert _git(trial_repository, "branch", "--list", "agent-xt/*") == ""
+    copies.remove(below)
+    assert copies.store(RUN, above) is None
+
+
+def test_work_that_cannot_be_stored_stays(
+    copies: Copies, trial_repository: Path, folder: Path
+) -> None:
+    copy = _copy()
+    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    remove_folder(trial_repository / ".git")
+    with pytest.raises(CopyError, match="could not be stored"):
+        copies.store(RUN, copy)
+    (kept,) = (entry for entry in folder.iterdir() if entry.is_dir())
+    assert (kept / "new.txt").read_text() == "words"
+
+
+def test_a_copy_that_is_stored_is_not_opened_again(copies: Copies) -> None:
+    copy = _copy()
+    opened = copies.open(RUN, copy, new=True)
+    copies.store(RUN, copy)
+    with pytest.raises(CopyError, match="not on this machine"):
+        copies.open(RUN, copy, new=False)
+    # A tool that still runs does not make the folder again.
+    with pytest.raises(FileRefusedError, match="is closed"):
+        write_text(opened, "late.txt", "words")
+    assert not opened.exists()
+
+
+def test_a_worker_that_is_lost_while_it_removes_a_copy_leaves_no_trace(
+    copies: Copies, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copy = _copy()
+    (copies.open(RUN, copy, new=True) / "new.txt").write_text("words")
+    stored = copies.store(RUN, copy)
+
+    def lost(path: Path) -> None:
+        (path / "new.txt").unlink()
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr("agent_xt_agents.copies.copies.remove_folder", lost)
+        with pytest.raises(KeyboardInterrupt):
+            copies.remove(copy)
+    # What is left of the copy is not taken for the work of the agent.
+    assert copies.store(RUN, copy) == stored
+    copies.remove(copy)
+    assert list(folder.iterdir()) == []

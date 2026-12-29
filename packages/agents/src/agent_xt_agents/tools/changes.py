@@ -98,6 +98,8 @@ def _with_crlf(text: str) -> str:
 
 def _to_change(directory: Path, path: str) -> Path:
     """Resolve a path and refuse it when nothing may be written there."""
+    if not directory.is_dir():
+        raise FileRefusedError("Your working copy is closed.")
     file = inside(directory, path)
     # Git runs what some files there name.
     for part in file.relative_to(directory.resolve()).parts:

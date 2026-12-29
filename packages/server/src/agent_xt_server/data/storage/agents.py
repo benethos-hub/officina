@@ -84,6 +84,7 @@ class AgentTable:
                 input_tokens=agent.input_tokens,
                 output_tokens=agent.output_tokens,
                 question=agent.question,
+                branch=agent.branch,
             )
         )
 
@@ -219,6 +220,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         input_tokens=row.input_tokens,
         output_tokens=row.output_tokens,
         question=row.question,
+        branch=row.branch,
     )
 
 

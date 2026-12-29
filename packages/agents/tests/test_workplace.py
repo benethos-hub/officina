@@ -73,6 +73,13 @@ async def _run(api: httpx.AsyncClient, kind: str) -> tuple[Any, Any]:
     return agents.json(), events.json()
 
 
+def _git(folder: Path, *arguments: str) -> str:
+    done = subprocess.run(
+        ["git", *arguments], cwd=folder, check=True, capture_output=True, text=True
+    )
+    return done.stdout.strip()
+
+
 def _spawn(kind: str, task: str) -> tuple[str, dict[str, str]]:
     return "spawn_agent", {"type": kind, "task": task}
 
@@ -105,26 +112,31 @@ async def test_agents_share_a_copy_or_have_one_of_their_own(
         run_worker(model, trial_repository, copies),
         run_worker(model, trial_repository, copies),
     ):
-        agents, _ = await _run(api, "engineer")
+        agents, events = await _run(api, "engineer")
     assert [agent["state"] for agent in agents] == ["finished"] * 4
     assert model.said["next"][0] == "1\tone"
     # Its copy holds what the root has committed, and that is nothing.
     assert model.said["own"][0] == "There is no file shared.txt."
     assert model.said["root"][-1] == "1\tone"
-    root = copies / agents[0]["id"]
-    assert {file.name for file in root.glob("*.txt")} == {
-        "shared.txt",
-        "first.txt",
-        "next.txt",
-    }
-    # The working state of the person is as it was.
-    status = subprocess.run(
-        ["git", "status", "--short"],
-        cwd=trial_repository,
-        check=True,
-        capture_output=True,
-    )
-    assert status.stdout == b""
+    # What the root and the two in its copy did is one branch.
+    stored = [event for event in events if event["kind"] == "branch_stored"]
+    by_agent = {event["agent_id"]: event["data"] for event in stored}
+    assert by_agent.keys() == {agents[0]["id"], agents[3]["id"]}
+    root = by_agent[agents[0]["id"]]
+    assert root["origin"] is None
+    files = _git(trial_repository, "ls-tree", "--name-only", root["branch"])
+    assert {"shared.txt", "first.txt", "next.txt"} <= set(files.splitlines())
+    assert _git(trial_repository, "show", f"{root['branch']}:shared.txt") == "one"
+    # The branch of the one below went into the copy above it, which is told so.
+    own = by_agent[agents[3]["id"]]
+    assert own["origin"] == agents[0]["id"]
+    assert f"stored in the branch {own['branch']}." in model.said["root"][-2]
+    # The event comes before the end of the agent.
+    kinds = [one["kind"] for one in events if one["agent_id"] == agents[0]["id"]]
+    assert kinds[-2:] == ["branch_stored", "agent_finished"]
+    # The working state of the person is as it was, and the copies are gone.
+    assert _git(trial_repository, "status", "--short") == ""
+    assert list(copies.iterdir()) == []
 
 
 async def test_an_agent_fails_with_a_reason_when_there_is_no_copy(

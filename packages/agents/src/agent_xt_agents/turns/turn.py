@@ -38,6 +38,7 @@ from agent_xt_common.messaging.events import (
     AgentWaits,
     AgentWentOn,
     AgentWentOnData,
+    BranchStored,
     ModelRequested,
     ModelRequestedData,
     ModelResponded,
@@ -84,6 +85,12 @@ async def work_turn(
     if isinstance(output, DeferredToolRequests):
         await reporter.add(AgentWaits, waits(output.calls))
         return
+    # The agent above finds the branch when it gets the result. The copy goes
+    # last, so a worker that is lost on the way leaves something to go on with.
+    branch = await workplace.store_work()
+    if branch is not None:
+        await reporter.add(BranchStored, branch)
+    await workplace.leave()
     responses = conversation.responses
     finished = AgentFinishedData(
         result=cut_text(output),

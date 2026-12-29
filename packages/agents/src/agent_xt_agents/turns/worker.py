@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,7 +17,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import BuildAgent, work_turn
-from agent_xt_agents.turns.workplace import Workplace
+from agent_xt_agents.turns.workplace import CopyOfAgent, Workplace
 from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
@@ -148,16 +147,17 @@ class Worker:
         )
         conversation = Conversation(await self._stored_steps(task, briefing), store)
         tree = Tree(self._connection, task.agent_id, briefing.turn)
-        workplace = Workplace(self._directory, tree, self._copy_of(task, briefing))
+        copy = None
+        if task.working_copy is not None:
+            copy = CopyOfAgent(
+                self._copies,
+                task.run_id,
+                task.working_copy,
+                own=task.working_copy.owner == task.agent_id,
+                new=briefing.last_step == 0,
+            )
+        workplace = Workplace(self._directory, tree, copy)
         await work_turn(self._build, briefing, conversation, workplace, reporter)
-
-    def _copy_of(self, task: Task, briefing: Briefing) -> Callable[[], Path] | None:
-        """Return what opens the working copy of an agent, when it has one."""
-        copy = task.working_copy
-        if copy is None:
-            return None
-        new = copy.owner == task.agent_id and briefing.last_step == 0
-        return partial(self._copies.open, task.run_id, copy, new=new)
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
         steps: list[Step] = []

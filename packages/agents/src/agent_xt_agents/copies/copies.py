@@ -1,20 +1,36 @@
-"""Make the working copies of the agents."""
+"""Make the working copies of the agents and keep what was done in them."""
 
 from __future__ import annotations
 
-import os
-import shutil
-import stat
-from collections.abc import Callable
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from agent_xt_agents.copies.git import GitError, git
+from pydantic import BaseModel
+
+from agent_xt_agents.copies.branches import (
+    branch_of,
+    clone,
+    commit_the_rest,
+    give_branch,
+    stored_commit,
+)
+from agent_xt_agents.copies.folders import remove_folder
+from agent_xt_agents.copies.git import GitError
+from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.turns import WorkingCopy
 
 
 class CopyError(Exception):
-    """An agent cannot work in its copy. The text names no path of the machine."""
+    """Something cannot be done with a copy. The text names no path."""
+
+
+class _Note(BaseModel):
+    """What the worker writes down beside a copy when it makes it."""
+
+    # The owner of the copy that it was made from.
+    origin: UUID | None
+    # The commit with which it began.
+    start: str
 
 
 class Copies:
@@ -42,21 +58,72 @@ class Copies:
         self._make(run_id, copy, folder)
         return folder
 
+    def store(self, run_id: UUID, copy: WorkingCopy) -> BranchStoredData | None:
+        """Take the work in a copy into the repository that the copy came from.
+
+        What is not committed is committed first. Return ``None`` when nothing was
+        changed. From then on the copy cannot be opened any more. Raise
+        ``CopyError`` when the work stays where it is. To store it twice does no
+        harm.
+        """
+        branch, origin = branch_of(run_id, copy.owner), self._origin(copy)
+        folder = self._withdrawn(copy.owner)
+        try:
+            if folder is None:
+                # It was removed before, and the branch may not be known yet.
+                commit = stored_commit(origin, branch)
+            else:
+                note = self._note(copy.owner)
+                commit = commit_the_rest(folder, note.start)
+                if commit is not None:
+                    branch = give_branch(folder, origin, branch, commit, note.start)
+        except (GitError, OSError, ValueError):
+            raise CopyError("The work in the copy could not be stored.") from None
+        if commit is None:
+            return None
+        return BranchStoredData(branch=branch, commit=commit, origin=copy.origin)
+
+    def remove(self, copy: WorkingCopy) -> None:
+        """Remove a copy whose work is stored. One that is gone does no harm."""
+        removed = self._of(copy.owner).with_suffix(".removed")
+        if removed.exists():
+            # A worker was lost while it removed the copy.
+            remove_folder(removed)
+        folder = self._withdrawn(copy.owner)
+        if folder is not None:
+            # A part of a copy must not look like a copy whose work is not stored.
+            folder.rename(removed)
+            remove_folder(removed)
+        self._note_file(copy.owner).unlink(missing_ok=True)
+
     def _of(self, owner: UUID) -> Path:
         if self._folder is None:
             raise CopyError("This worker has no folder for working copies.")
         return self._folder / str(owner)
 
-    def _make(self, run_id: UUID, copy: WorkingCopy, folder: Path) -> None:
+    def _note_file(self, owner: UUID) -> Path:
+        return self._of(owner).with_suffix(".json")
+
+    def _note(self, owner: UUID) -> _Note:
+        return _Note.model_validate_json(self._note_file(owner).read_bytes())
+
+    def _origin(self, copy: WorkingCopy) -> Path:
+        """Return the folder of the repository that a copy is made from."""
         origin = self._source if copy.origin is None else self._of(copy.origin)
         if not origin.is_dir():
             raise CopyError(
                 "The working copy of the agent above is not on this machine."
             )
+        return origin
+
+    def _make(self, run_id: UUID, copy: WorkingCopy, folder: Path) -> None:
+        origin = self._origin(copy)
         # A worker that is lost in the middle leaves no copy that looks whole.
         unfinished = folder.with_name(f"{folder.name}.{uuid4().hex}")
         try:
-            _clone(origin, unfinished, branch_of(run_id, copy.owner), copy.owner)
+            start = clone(origin, unfinished, branch_of(run_id, copy.owner), copy.owner)
+            note = _Note(origin=copy.origin, start=start)
+            self._note_file(copy.owner).write_text(note.model_dump_json())
             unfinished.rename(folder)
         except GitError:
             raise CopyError(
@@ -71,35 +138,28 @@ class Copies:
             if unfinished.exists():
                 remove_folder(unfinished)
 
+    def _withdrawn(self, owner: UUID) -> Path | None:
+        """Give a copy another name, so that no agent works in it any more.
 
-def branch_of(run_id: UUID, owner: UUID) -> str:
-    """Return the name of the branch on which the agents of a copy work."""
-    return f"agent-xt/{run_id.hex[:8]}/{owner.hex[:8]}"
+        Return ``None`` when there is no copy. Raise ``CopyError`` when another
+        copy that was made from this one still has to come back to it.
+        """
+        folder = self._of(owner)
+        withdrawn = folder.with_name(f"{folder.name}.closing")
+        if folder.is_dir():
+            if any(self._is_made_from(owner, note) for note in self._notes()):
+                raise CopyError("A copy that was made from this one is still there.")
+            try:
+                folder.rename(withdrawn)
+            except OSError:
+                raise CopyError("The working copy is in use.") from None
+        return withdrawn if withdrawn.is_dir() else None
 
+    def _notes(self) -> list[Path]:
+        return [] if self._folder is None else list(self._folder.glob("*.json"))
 
-def _clone(origin: Path, folder: Path, branch: str, owner: UUID) -> None:
-    git(
-        folder.parent,
-        # The log of a clone would name the folder that it was made from.
-        *("-c", "core.logAllRefUpdates=false"),
-        *("clone", "--quiet"),
-        # Otherwise a clone on the same disk shares files with its origin.
-        "--no-local",
-        # No hooks from the settings of the machine.
-        "--template=",
-        *("--config", "user.name=An agent of agent-xt"),
-        *("--config", f"user.email=agent-{owner.hex[:8]}@example.org"),
-        *("--", str(origin), str(folder)),
-    )
-    git(folder, "remote", "remove", "origin")
-    git(folder, "switch", "--quiet", "--create", branch, "HEAD")
-
-
-def remove_folder(folder: Path) -> None:
-    """Remove a folder with everything in it, also what is read-only."""
-
-    def again(remove: Callable[[str], object], path: str, _: BaseException) -> None:
-        os.chmod(path, stat.S_IRWXU)
-        remove(path)
-
-    shutil.rmtree(folder, onexc=again)
+    def _is_made_from(self, owner: UUID, note: Path) -> bool:
+        try:
+            return _Note.model_validate_json(note.read_bytes()).origin == owner
+        except (OSError, ValueError):
+            return False

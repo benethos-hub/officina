@@ -8,6 +8,7 @@ from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFinished,
     AgentWaits,
+    BranchStored,
     Event,
     ModelResponded,
 )
@@ -35,6 +36,8 @@ def agent_after(agent: Agent, event: Event) -> Agent:
                 input_tokens=agent.input_tokens + data.input_tokens,
                 output_tokens=agent.output_tokens + data.output_tokens,
             )
+        case BranchStored(data=data):
+            return replace(agent, branch=data.branch)
         case AgentWaits():
             return replace(_turn_ended(agent, AgentState.WAITING), went_on="results")
         case AgentFailed():

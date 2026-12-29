@@ -56,6 +56,8 @@ class Agent(NewAgent):
     output_tokens: int
     # What it asks the level above, until the answer is there.
     question: str | None
+    # The branch with the work that it did in a copy of its own.
+    branch: str | None
 
 
 @dataclass(frozen=True)

@@ -48,6 +48,9 @@ async def after_turn(data: Transaction, agent: Agent, event: Event) -> bool:
             text = finished.result.text
             if finished.result.cut:
                 text += _CUT
+            if agent.branch is not None:
+                # At the beginning, since the end of a long text is cut off.
+                text = f"Its work is stored in the branch {agent.branch}.\n\n{text}"
             return await _give_parent(data, agent, "finished", text)
         case AgentFailed(data=failed):
             text = f"{failed.error}: {failed.message.text}"

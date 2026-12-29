@@ -1,32 +1,79 @@
-"""Where an agent works during a turn."""
+"""Where an agent works during a turn, and what it leaves there."""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+import logging
+from dataclasses import dataclass
 from pathlib import Path
+from uuid import UUID
 
+from agent_xt_agents.copies.copies import Copies, CopyError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_common.messaging.events import BranchStoredData
+from agent_xt_common.messaging.turns import WorkingCopy
+
+_log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class CopyOfAgent:
+    """The working copy in which an agent works."""
+
+    copies: Copies
+    run_id: UUID
+    copy: WorkingCopy
+    # Whether it was made for this agent, and not for one above it.
+    own: bool
+    # Whether the agent did nothing yet.
+    new: bool
 
 
 class Workplace:
-    """The working directory of the worker, or the working copy of an agent.
-
-    ``open_copy`` returns the folder of the copy. It can take a while and raise
-    an error with a reason. An agent without a copy has none.
-    """
+    """The working directory of the worker, or the working copy of an agent."""
 
     def __init__(
-        self, directory: Path, tree: Tree, open_copy: Callable[[], Path] | None = None
+        self, directory: Path, tree: Tree, copy: CopyOfAgent | None = None
     ) -> None:
         self._directory = directory
         self._tree = tree
-        self._open_copy = open_copy
+        self._copy = copy
 
     async def open(self) -> Surroundings:
-        """Return what the tools of the agent work on."""
-        if self._open_copy is None:
+        """Return what the tools of the agent work on, or raise ``CopyError``."""
+        one = self._copy
+        if one is None:
             return Surroundings(self._directory, self._tree)
-        folder = await asyncio.to_thread(self._open_copy)
+        # A clone of a large repository takes a while.
+        folder = await asyncio.to_thread(
+            one.copies.open, one.run_id, one.copy, new=one.own and one.new
+        )
         return Surroundings(folder, self._tree, may_change=True)
+
+    async def store_work(self) -> BranchStoredData | None:
+        """Store what an agent did in a copy of its own, once it has finished.
+
+        Return ``None`` when there is nothing to store. When it fails the copy
+        stays, and the agent finishes all the same.
+        """
+        one = self._copy
+        if one is None or not one.own:
+            return None
+        try:
+            return await asyncio.to_thread(one.copies.store, one.run_id, one.copy)
+        except CopyError as error:
+            _log.warning("The copy of agent %s stays. %s", one.copy.owner, error)
+            self._copy = None
+            return None
+
+    async def leave(self) -> None:
+        """Remove a copy of its own whose work is stored and reported."""
+        one = self._copy
+        if one is None or not one.own:
+            return
+        try:
+            await asyncio.to_thread(one.copies.remove, one.copy)
+        except (CopyError, OSError) as error:
+            name = type(error).__name__
+            _log.warning("The copy of agent %s stays. %s", one.copy.owner, name)
