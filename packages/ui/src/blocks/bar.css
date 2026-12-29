@@ -1,0 +1,162 @@
+/* The bar at the side */
+.side {
+  display: flex;
+  flex-direction: column;
+  width: 262px;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.side.narrow {
+  width: 60px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 10px 16px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.brand a {
+  display: flex;
+}
+
+.brand img {
+  width: 28px;
+  height: 29px;
+}
+
+.brand .grow {
+  flex: 1;
+}
+
+.nav {
+  flex: 1;
+  padding: 4px 10px 12px;
+  overflow: auto;
+}
+
+/* A group of entries. A line stands between two groups. */
+.barpart + .barpart {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.barpart h3 {
+  display: flex;
+  align-items: center;
+  margin: 4px 0 4px 8px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.barpart h3 .plain {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+}
+
+.barpart .menu {
+  margin: 2px 0 4px;
+}
+
+/* The entry of the open page has a stroke at the edge of the bar. */
+.nav .item[aria-current]::before {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: -10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  content: "";
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 8px 18px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.side > .menu {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* The bar when it is narrow: signs alone */
+.side.narrow .label,
+.side.narrow h3,
+.side.narrow .tag,
+.side.narrow .brand b,
+.side.narrow .brand .grow,
+.side.narrow .state span:not(.dot),
+.side.narrow .menubutton > .icon {
+  display: none;
+}
+
+.side.narrow .brand {
+  flex-direction: column;
+  padding: 14px 0 6px;
+}
+
+.side.narrow .nav {
+  padding: 4px 8px;
+}
+
+.side.narrow .barpart + .barpart {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.side.narrow .item,
+.side.narrow .menubutton {
+  justify-content: center;
+  padding: 9px 0;
+}
+
+.side.narrow .menubutton {
+  border: 0;
+}
+
+.side.narrow .item .count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  padding: 0 4px;
+}
+
+.side.narrow .nav .item[aria-current]::before {
+  left: -8px;
+}
+
+.side.narrow .state {
+  justify-content: center;
+  padding: 0 0 8px;
+}
+
+.side.narrow > .menu {
+  padding: 6px 8px;
+}
+
+/* A list of entries that opens beside the narrow bar shows its words. */
+.side.narrow .menulist .item {
+  justify-content: flex-start;
+  padding: 6px 8px;
+}
+
+.side.narrow .menulist .label,
+.side.narrow .menulist .tag {
+  display: block;
+}
