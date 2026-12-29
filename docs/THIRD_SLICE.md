@@ -178,7 +178,8 @@ The type of an agent says where its agent works. The field is
   on as one argument and is not put together into a line of a shell
   on the machine of the worker.
 - The image is a setting of the worker. The repository describes a
-  first image with Git, Python and uv.
+  first image with Git, Python and uv. The worker never has the
+  runtime fetch an image. A missing image is an error.
 - The calls of the container runtime stand in one module. Another
   runtime or a sandbox can take its place there.
 - A worker says at its start whether it has a container runtime. A

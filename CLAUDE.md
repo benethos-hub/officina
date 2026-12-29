@@ -93,6 +93,12 @@ of the user interface and the command line.
   variables `AGENT_XT_POSTGRES_TESTS` and `AGENT_XT_NATS_TESTS`. The
   checks before a commit run with both set. The folders
   `test-database` and `test-nats-server` under `containers/` say how.
+- The tests that run a command in a container are skipped without
+  the variable `AGENT_XT_CONTAINER_TESTS`. It names the image that
+  the folder `containers/commands` describes. They need a container
+  runtime on the machine that runs them.
+- The folder `trial-repository` holds a script that makes a small
+  repository. Tests and runs of agents that change files use it.
 - The web interface has checks of its own, run in `packages/ui`:
   `npm run lint`, `npm run typecheck`, `npm run test`,
   `npm run build` and `npm run types:check`.
