@@ -5,14 +5,37 @@ The first agent of a run gets this record. No model writes or shortens it.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from agent_xt_common.messaging.turns import MAX_RECORD
+from agent_xt_common.states import Author
 from agent_xt_server.data.storage.database import Transaction
-from agent_xt_server.domain.texts import shortened
+from agent_xt_server.domain.texts import shortened, without_middle
 from agent_xt_server.shared.records import EarlierRun, Run
 
-_MAX_TASK = 1_000
-_MAX_ANSWER = 1_500
 _MAX_BRANCHES = 10
+
+
+@dataclass(frozen=True)
+class _Sizes:
+    """How much of each text a record holds."""
+
+    task: int
+    answer: int
+    newest_task: int
+    newest_answer: int
+
+
+_ALIKE = _Sizes(1_000, 1_500, newest_task=1_000, newest_answer=1_500)
+# The next task often replies to the end of the newest answer. The first sizes with
+# which the record fits count. The newest answer goes before the newest task.
+RECORD_OF_A_RUN = (
+    _Sizes(1_000, 1_500, newest_task=4_000, newest_answer=4_000),
+    _Sizes(1_000, 1_500, newest_task=1_000, newest_answer=4_000),
+    _Sizes(300, 300, newest_task=1_000, newest_answer=4_000),
+    _Sizes(300, 300, newest_task=1_000, newest_answer=2_500),
+    _ALIKE,
+)
 
 
 async def record_for(data: Transaction, run: Run) -> str | None:
@@ -26,39 +49,86 @@ async def record_for(data: Transaction, run: Run) -> str | None:
     earlier = await data.runs.earlier(run.thread_id, run.place)
     if thread is None or not earlier:
         return None
-    return write_record(thread.title, earlier, thread.branch)
+    return write_record(thread.title, earlier, thread.branch, sizes=RECORD_OF_A_RUN)
 
 
 def write_record(
-    title: str, earlier: list[EarlierRun], branch: str | None = None
+    title: str,
+    earlier: list[EarlierRun],
+    branch: str | None = None,
+    *,
+    sizes: tuple[_Sizes, ...] = (_ALIKE,),
 ) -> str:
     """Write the record. The oldest runs are left out when it is too long.
 
     ``earlier`` holds at least one run, in their order. The newest one fits.
     ``branch`` holds the work of the runs before, when it has a lasting name.
     """
-    parts = [_part(one) for one in earlier]
-    left_out = 0
     about = f"The thread has the title: {title}"
     if branch is not None:
         about += f"\nThe work of its runs lies in the branch {branch}."
-    while len(record := _joined(about, left_out, parts)) > MAX_RECORD:
-        del parts[0]
-        left_out += 1
+    newest = _Newest.of(earlier)
+    for size in sizes:
+        parts = {one.place: _part(one, size, newest) for one in earlier}
+        record = _fitting(about, parts, {newest.run, newest.task, newest.answer})
+        if len(record) <= MAX_RECORD:
+            return record
+    return _fitting(about, parts, {newest.run})
+
+
+@dataclass(frozen=True)
+class _Newest:
+    """The places of the newest run, the newest task and the newest answer.
+
+    A run that failed has no answer. A task that the server wrote does not count,
+    since nobody refers to it.
+    """
+
+    run: int
+    task: int | None
+    answer: int | None
+
+    @classmethod
+    def of(cls, earlier: list[EarlierRun]) -> _Newest:
+        tasks = [one.place for one in earlier if one.entered_by != Author.SERVER]
+        answers = [one.place for one in earlier if one.answer is not None]
+        return cls(
+            earlier[-1].place,
+            tasks[-1] if tasks else None,
+            answers[-1] if answers else None,
+        )
+
+
+def _fitting(about: str, parts: dict[int, str], kept: set[int | None]) -> str:
+    """Leave the oldest runs out until the record fits or only the kept ones stay."""
+    left = dict(parts)
+    others = [place for place in parts if place not in kept]
+    while len(record := _joined(about, len(parts) - len(left), left)) > MAX_RECORD:
+        if not others:
+            break
+        del left[others.pop(0)]
     return record
 
 
-def _joined(about: str, left_out: int, parts: list[str]) -> str:
+def _joined(about: str, left_out: int, parts: dict[int, str]) -> str:
     if left_out:
-        runs = "run is" if left_out == 1 else f"{left_out} runs are"
-        about += f"\nThe record was too long. The oldest {runs} left out."
-    return "\n\n".join([about, *parts])
+        runs = "One run is" if left_out == 1 else f"{left_out} runs are"
+        about += f"\nThe record was too long. {runs} left out."
+    return "\n\n".join([about, *parts.values()])
 
 
-def _part(run: EarlierRun) -> str:
-    text = f"Run {run.place}, {run.state}.\nIts task: {shortened(run.task, _MAX_TASK)}"
+def _part(run: EarlierRun, sizes: _Sizes, newest: _Newest) -> str:
+    if run.place == newest.task:
+        task = without_middle(run.task, sizes.newest_task)
+    else:
+        task = shortened(run.task, sizes.task)
+    text = f"Run {run.place}, {run.state}.\nIts task: {task}"
     if run.answer is not None:
-        text += f"\nIts answer: {shortened(run.answer, _MAX_ANSWER)}"
+        if run.place == newest.answer:
+            answer = without_middle(run.answer, sizes.newest_answer)
+        else:
+            answer = shortened(run.answer, sizes.answer)
+        text += f"\nIts answer: {answer}"
     if run.unfinished:
         named = ", ".join(run.unfinished[:_MAX_BRANCHES])
         more = len(run.unfinished) - _MAX_BRANCHES

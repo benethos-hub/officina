@@ -152,6 +152,7 @@ class EarlierRun:
     answer: str | None
     # The branches of agents that did not finish. No later run starts at them.
     unfinished: tuple[str, ...] = ()
+    entered_by: Author = Author.PERSON
 
 
 @dataclass(frozen=True)

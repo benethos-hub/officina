@@ -9,9 +9,9 @@ from uuid import UUID
 import pytest
 
 from agent_xt_common.messaging.turns import MAX_RECORD, Briefing
-from agent_xt_common.states import RunState
+from agent_xt_common.states import Author, RunState
 from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.record import write_record
+from agent_xt_server.domain.projects.record import RECORD_OF_A_RUN, write_record
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.shared.records import EarlierRun
@@ -87,6 +87,63 @@ async def test_a_project_without_instructions_gives_none(
     assert briefing.instructions is None
 
 
+@pytest.mark.parametrize("kind", ["console", "work"])
+async def test_the_next_run_gets_the_end_of_a_long_answer(
+    kind: str, thread: UUID, console: UUID, threads: Threads, work: Work
+) -> None:
+    place = console if kind == "console" else thread
+    asked = "Look at the code. " + "x" * 1_500 + " Then tell me."
+    answer = "Four files. " + "y" * 1_700 + " Shall I open a thread for the whole code?"
+    family = await work(await threads.enter(place, asked))
+    await family.begin(family.root)
+    await family.finish(family.root, answer)
+    record = (await _briefing(await work(await threads.enter(place, "Yes.")))).record
+    assert record is not None
+    assert f"Its task: {asked}\nIts answer: {answer}" in record
+
+
+def test_the_newest_answer_and_text_of_a_person_stay_when_others_go() -> None:
+    server = [
+        EarlierRun(place, "Told.", RunState.FAILED, None, (), Author.SERVER)
+        for place in range(4, 60)
+    ]
+    spoken = EarlierRun(3, "p" * 2_000 + " Go on?", RunState.FAILED, None)
+    answered = EarlierRun(2, "b", RunState.FINISHED, "c" * 3_000 + " Shall I?")
+    earlier = [EarlierRun(1, "a", RunState.FINISHED, "b"), answered, spoken, *server]
+    record = _with_newest(earlier)
+    assert len(record) <= MAX_RECORD
+    assert answered.answer is not None
+    assert answered.answer in record
+    assert spoken.task in record
+    assert [f"Run {place}," in record for place in (1, 4, 59)] == [False, False, True]
+
+
+@pytest.mark.parametrize("branches", [0, 10])
+@pytest.mark.parametrize("size", [3_900, 16_000])
+def test_a_record_of_the_longest_texts_fits_and_keeps_the_ends(
+    size: int, branches: int
+) -> None:
+    names = tuple("n" * 200 for _ in range(branches))
+    answered = EarlierRun(
+        1, "t" * size, RunState.FINISHED, "a" * size + " Shall I?", names
+    )
+    spoken = EarlierRun(2, "t" * size + " Go on?", RunState.FAILED, None, names)
+    for earlier in ([answered], [answered, spoken]):
+        record = _with_newest(earlier)
+        assert len(record) <= MAX_RECORD
+        # Many long names of branches leave room for the newest run alone.
+        if branches == 0:
+            assert " Shall I?" in record
+        assert earlier[-1] is answered or " Go on?" in record
+    if branches == 0 and size == 3_900:
+        assert answered.answer is not None
+        assert answered.answer in _with_newest([answered])
+
+
+def _with_newest(earlier: list[EarlierRun]) -> str:
+    return write_record("t" * 200, earlier, "b" * 200, sizes=RECORD_OF_A_RUN)
+
+
 def _earlier(count: int, size: int) -> list[EarlierRun]:
     return [
         EarlierRun(number, "t" * size, RunState.FINISHED, "a" * size)
@@ -96,17 +153,14 @@ def _earlier(count: int, size: int) -> list[EarlierRun]:
 
 def test_a_long_task_and_a_long_answer_are_cut() -> None:
     record = write_record("t", _earlier(1, 16_000))
-    assert record.count("[The end is missing. The text was too long.]") == 2
-    task, answer = (
-        line for line in record.splitlines() if "tt" in line or "aa" in line
-    )
-    assert len(task) < 1_000 < len(answer) < 1_500 + len("Its answer: ")
+    assert record.count("[The middle is missing. The text was too long.]") == 2
+    assert record.count("t") < 1_050 < record.count("a") < 1_550
 
 
 def test_the_oldest_runs_are_left_out_of_a_long_record() -> None:
     record = write_record("t" * 200, _earlier(9, 16_000))
     assert len(record) <= MAX_RECORD
-    assert "The oldest 7 runs are left out." in record
+    assert "7 runs are left out." in record
     assert [f"Run {number}," in record for number in (1, 7, 8, 9)] == [
         False,
         False,
@@ -115,7 +169,7 @@ def test_the_oldest_runs_are_left_out_of_a_long_record() -> None:
     ]
     # Six of these fit, and a seventh does not.
     assert "left out" not in write_record("t", _earlier(6, 450))
-    assert "The oldest run is left out." in write_record("t", _earlier(7, 450))
+    assert "One run is left out." in write_record("t", _earlier(7, 450))
 
 
 def test_the_branches_of_unfinished_work_are_named_up_to_a_number() -> None:

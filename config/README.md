@@ -29,7 +29,10 @@ The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one. The web interface names none.
 
 A run can belong to a thread of a project. The first agent then gets a record of
-what the runs before it were asked and answered, in front of its task. Every
+what the runs before it were asked and answered, in front of its task. The newest
+answer and the newest task of a person or a coordinator are in it whole, up to 4,000
+characters each, as far as the record has room. The middle of a longer one is left
+out. Every
 agent of the run gets the instructions of the project, behind the text of its
 type. An agent that hands work on has to pass on what matters from the record,
 since the agents below it do not get it.

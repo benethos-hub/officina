@@ -179,6 +179,7 @@ class RunTable:
                 runs.c.place,
                 runs.c.task,
                 runs.c.state,
+                runs.c.entered_by,
                 events.c.data["result"]["text"].astext.label("answer"),
                 unfinished.label("unfinished"),
             )
@@ -203,6 +204,7 @@ class RunTable:
                 RunState(row.state),
                 row.answer,
                 tuple(row.unfinished or ()),
+                Author(row.entered_by),
             )
             for row in rows
         ]
