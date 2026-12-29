@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Project, Run } from "../api/types";
+import type { Run } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
@@ -41,7 +41,7 @@ function fill(label: string, value: string) {
   fireEvent.change(page().getByLabelText(label), { target: { value } });
 }
 
-async function press(name: string) {
+async function press(name: string | RegExp) {
   fireEvent.click(page().getByRole("button", { name }));
   await settle();
 }
@@ -142,16 +142,28 @@ function giveProject(changes = {}) {
   server.gives.set("/api/runs?project=parking", []);
 }
 
-test("each thread shows how it stands, with its branch and its last run", async () => {
+/** The rows of the list, each as its title, what stands below it and its state. */
+function rows() {
+  return page()
+    .queryAllByRole("listitem")
+    .map((row) => [
+      row.querySelector(".what")?.firstChild?.textContent,
+      row.querySelector(".about")?.textContent,
+      row.querySelector(".chip")?.textContent,
+    ]);
+}
+
+test("each thread shows how it stands, with its runs and who opened it", async () => {
   giveProject();
   server.gives.set("/api/projects/parking/threads", [
     aThread("works", { branch: "agent-xt/parking/works" }),
     aThread("held", { held_by: "held-1" }),
     aThread("asks"),
-    aThread("done"),
+    aThread("done", { opened_by: "coordinator" }),
     aThread("closed", { state: "closed" }),
     aThread("new"),
     aThread("failed"),
+    aThread("talk", { kind: "console" }),
   ]);
   // The newest come first.
   server.gives.set("/api/runs?project=parking", [
@@ -166,37 +178,74 @@ test("each thread shows how it stands, with its branch and its last run", async 
   ]);
   server.gives.set("/api/waiting", [aQuestion("asks-1", { thread_id: "asks" })]);
   await open("#/projects/parking/threads");
-  const rows = page()
-    .getAllByRole("listitem")
-    .map((row) => [
-      row.querySelector(".title")?.textContent,
-      row.querySelector(".chip")?.textContent,
-      row.querySelector(".branch")?.textContent,
-    ]);
-  expect(rows).toEqual([
-    ["thread works", "running", "agent-xt/parking/works"],
-    ["thread held", "held", undefined],
-    ["thread asks", "asks", undefined],
-    ["thread done", "up to date", "agent-xt/c/d"],
-    ["thread closed", "closed", undefined],
-    ["thread new", "new", undefined],
-    ["thread failed", "failed", undefined],
+  // The open ones are shown first. The console is no thread to work in.
+  expect(rows()).toEqual([
+    ["thread works", "3 runs, 1 in line. Opened by a person.", "running"],
+    ["thread held", "1 run. Opened by a person.", "held"],
+    ["thread asks", "1 run. Opened by a person.", "asks"],
+    ["thread done", "1 run. Opened by the coordinator.", "up to date"],
+    ["thread new", "No run yet. Opened by a person.", "new"],
+    ["thread failed", "1 run. Opened by a person.", "failed"],
   ]);
   const [works] = page().getAllByRole("listitem");
-  expect(works?.textContent).toContain("3 runs1 in line");
   expect(works?.querySelector("a")?.getAttribute("href")).toBe("#/threads/works");
+  const states = within(page().getByRole("group", { name: "State" }));
+  expect(states.getAllByRole("button").map((pill) => pill.textContent)).toEqual([
+    "Open 6",
+    "Working 2",
+    "Waiting for you 1",
+    "Closed 1",
+  ]);
 
   // The page stays current.
   server.gives.set("/api/runs?project=parking", [
     aRunOf("works", 1, { state: "finished" }),
   ]);
   await tell({ what: "run", run_id: "works-2", project_id: "parking" });
-  expect(page().getAllByRole("listitem")[0]?.textContent).toContain("up to date");
+  expect(rows()[0]).toEqual(["thread works", "1 run. Opened by a person.", "up to date"]);
+});
+
+test("the threads are narrowed by their state, who opened them and their title", async () => {
+  giveProject();
+  server.gives.set("/api/projects/parking/threads", [
+    aThread("rates", { title: "Weekend rates" }),
+    aThread("report", { title: "Monthly report", opened_by: "coordinator" }),
+    aThread("ticket", { title: "Day ticket", state: "closed" }),
+  ]);
+  server.gives.set("/api/runs?project=parking", [aRunOf("rates", 1)]);
+  server.gives.set("/api/waiting", [aQuestion("rates-1", { thread_id: "rates" })]);
+  await open("#/projects/parking/threads");
+  const titles = () => rows().map(([title]) => title);
+  expect(titles()).toEqual(["Weekend rates", "Monthly report"]);
+  await press(/^Closed/);
+  expect(titles()).toEqual(["Day ticket"]);
+  await press(/^Waiting for you/);
+  expect(titles()).toEqual(["Weekend rates"]);
+  await press(/^Open/);
+  await press("The coordinator");
+  expect(titles()).toEqual(["Monthly report"]);
+  await press("Anyone");
+  fill("Find a thread", "week");
+  expect(titles()).toEqual(["Weekend rates"]);
+  fill("Find a thread", "nothing like it");
+  expect(page().getByText("No thread fits.")).toBeTruthy();
+});
+
+test("the newest twenty threads are shown, and a row shows older ones", async () => {
+  giveProject();
+  const many = Array.from({ length: 25 }, (_, at) => aThread(`t${String(at)}`));
+  server.gives.set("/api/projects/parking/threads", many);
+  await open("#/projects/parking/threads");
+  expect(page().getAllByRole("link", { name: /^thread t/ })).toHaveLength(20);
+  await press("Show older threads");
+  expect(page().getAllByRole("link", { name: /^thread t/ })).toHaveLength(25);
+  expect(page().queryByRole("button", { name: "Show older threads" })).toBeNull();
 });
 
 test("a thread is opened and its page opens", async () => {
   giveProject();
   await open("#/projects/parking/threads");
+  expect(page().getByText(/There is no thread yet/)).toBeTruthy();
   await press("New thread");
   fill("Title of the thread", "Count cars");
   const path = "/api/projects/parking/threads";
@@ -208,167 +257,20 @@ test("a thread is opened and its page opens", async () => {
   expect(window.location.hash).toBe("#/threads/count-cars");
 });
 
-test("the instructions of a project are changed", async () => {
-  giveProject({ instructions: "Write English." });
-  await open("#/projects/parking/threads");
-  expect(page().getByText("Write English.")).toBeTruthy();
-  await press("Edit");
-  fill("Instructions", "Write German.");
-  await press("Keep");
-  expect(server.sent).toEqual([
-    {
-      method: "PATCH",
-      path: "/api/projects/parking",
-      body: { instructions: "Write German." },
-    },
-  ]);
-  giveProject({ instructions: "Write German." });
-  await tell({ what: "project", project_id: "parking" });
-  expect(page().getByText("Write German.")).toBeTruthy();
-});
-
-test("a draft of the instructions can be dropped", async () => {
+test("the form for a thread can be put away, and an archived project has none", async () => {
   giveProject();
   await open("#/projects/parking/threads");
-  await press("Edit");
-  fill("Instructions", "Write German.");
+  await press("New thread");
   await press("Cancel");
-  expect(page().getByText("None yet.")).toBeTruthy();
-  expect(server.sent).toEqual([]);
-});
-
-test("the settings of a project are shown and changed", async () => {
-  giveProject({ repository: "Parking", papers: ["docs"], threads_at_work: 1 });
-  await open("#/projects/parking/threads");
-  const card = page().getByRole("region", { name: "Settings" });
-  expect(card.textContent).toContain(
-    "answered by the coordinator, a person when it is unsure",
-  );
-  expect(card.textContent).toContain("1 thread");
-  fireEvent.click(within(card).getByRole("button", { name: "Change" }));
-  fill("Who confirms the result of a thread", "manual");
-  fill("Who answers the question of a thread", "ai");
-  fill("Its model", " strong ");
-  fill("Threads that work side by side", "4");
-  fill("Papers that the coordinator reads", "docs\n\n README.md \n");
-  fireEvent.click(page().getByLabelText(/hears when a thread/));
-  await press("Keep the settings");
-  expect(server.sent).toEqual([
-    {
-      method: "PATCH",
-      path: "/api/projects/parking",
-      body: {
-        description: "",
-        start_branch: null,
-        lasting_branches: false,
-        results: "manual",
-        questions: "ai",
-        coordinator: null,
-        coordinator_model: "strong",
-        notices: false,
-        threads_at_work: 4,
-        papers: ["docs", "README.md"],
-      },
-    },
-  ]);
-  expect(page().queryByLabelText("Its model")).toBeNull();
-});
-
-test("settings that the server refuses stay in the form", async () => {
-  giveProject({ notices: false });
-  await open("#/projects/parking/threads");
-  expect(page().getByText("the coordinator hears of nothing")).toBeTruthy();
-  await press("Change");
-  // Without a repository there is nothing to read and no branch.
-  expect(page().queryByLabelText("Papers that the coordinator reads")).toBeNull();
-  fill("Type of the coordinator", "other");
-  const detail = "There is no agent type other.";
-  server.answers.set("/api/projects/parking", { status: 409, body: { detail } });
-  await press("Keep the settings");
-  expect(page().getByRole("alert").textContent).toBe(detail);
-  expect(page().getByLabelText<HTMLInputElement>("Type of the coordinator").value).toBe(
-    "other",
-  );
-});
-
-test("the page says on which repository the project works", async () => {
-  giveProject({ repository: "Parking", lasting_branches: true });
-  await open("#/projects/parking/threads");
-  expect(page().getByText("Parking")).toBeTruthy();
-  expect(page().getByText("what is checked out")).toBeTruthy();
-  expect(page().getByText("each thread has one with a lasting name")).toBeTruthy();
-});
-
-const REMOTE = "https://git.example.org/one/parking.git";
-
-test("the remote of a project is entered and taken away", async () => {
-  giveProject({ repository: "Parking" });
-  await open("#/projects/parking/threads");
-  expect(page().queryByText("Credential")).toBeNull();
-  await press("Change");
-  fill("Address of the remote", REMOTE);
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).toMatchObject({ remote: REMOTE });
-
-  giveProject({ repository: "Parking", remote: REMOTE });
-  await tell({ what: "project", project_id: "parking" });
-  expect(page().getByText(REMOTE)).toBeTruthy();
-  expect(page().getByText("the branch that the remote names")).toBeTruthy();
-  await press("Change");
-  // An address that stays is not sent.
-  await press("Keep the settings");
-  expect(server.sent[1]?.body).not.toHaveProperty("remote");
-  await press("Change");
-  fill("Address of the remote", "");
-  await press("Keep the settings");
-  expect(server.sent[2]?.body).toMatchObject({ remote: null });
-});
-
-test("the credential for the remote is set and never shown", async () => {
-  giveProject({ repository: "Parking", remote: REMOTE });
-  await open("#/projects/parking/threads");
-  const path = "/api/projects/parking/credential";
-  expect(page().getByText("none")).toBeTruthy();
-  await press("Enter a credential");
-  const field = page().getByLabelText<HTMLInputElement>("Token or password");
-  expect(field.type).toBe("password");
-  const secret = "made up for this test";
-  fill("Token or password", secret);
-  const detail = "The server has no key to encrypt a credential with.";
-  server.answers.set(path, { status: 409, body: { detail } });
-  await press("Keep the credential");
-  expect(page().getByRole("alert").textContent).toBe(detail);
-  server.answers.delete(path);
-  fill("Name of the user", "one");
-  await press("Keep the credential");
-  expect(server.sent).toEqual([
-    { method: "PUT", path, body: { secret } },
-    { method: "PUT", path, body: { secret, user: "one" } },
-  ]);
-
-  giveProject({ repository: "Parking", remote: REMOTE, has_credential: true });
-  await tell({ what: "project", project_id: "parking" });
-  expect(page().getByText("stored")).toBeTruthy();
-  await press("Replace the credential");
-  expect(page().getByLabelText<HTMLInputElement>("Token or password").value).toBe("");
-  await press("Cancel");
-  await press("Remove it");
-  expect(server.sent[2]).toEqual({ method: "DELETE", path, body: undefined });
-});
-
-test("a server that knows no remote yet breaks no page", async () => {
-  const project: Partial<Project> = aProject("parking", { repository: "Parking" });
-  delete project.remote;
-  delete project.has_credential;
-  giveProject();
-  server.gives.set("/api/projects/parking", project);
-  await open("#/projects/parking/threads");
-  expect(page().getByText("what is checked out")).toBeTruthy();
-  expect(page().queryByText("Remote")).toBeNull();
-  await press("Change");
-  await press("Keep the settings");
-  expect(server.sent[0]?.body).not.toHaveProperty("remote");
+  expect(page().queryByLabelText("Title of the thread")).toBeNull();
   cleanup();
+  giveProject({ archived_at: "2026-01-03T03:04:05Z" });
+  await open("#/projects/parking/threads");
+  expect(page().getByText("archived").className).toBe("chip idle");
+  expect(page().queryByRole("button", { name: "New thread" })).toBeNull();
+});
+
+test("a server that knows no remote yet breaks no page of a run", async () => {
   const run: Partial<Run> = aRun("one");
   delete run.remote_branch;
   delete run.remote_commit;
@@ -389,5 +291,8 @@ test("the page of a run says what the remote had", async () => {
 
 test("a project that the server does not know is said", async () => {
   await open("#/projects/other/threads");
+  expect(page().getByRole("alert").textContent).toContain("no project with this id");
+  cleanup();
+  await open("#/projects/other/settings");
   expect(page().getByRole("alert").textContent).toContain("no project with this id");
 });

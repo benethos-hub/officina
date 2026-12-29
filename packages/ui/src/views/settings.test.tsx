@@ -1,0 +1,290 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import type { Project } from "../api/types";
+import { App } from "../App";
+import { FakeServer, aProject, join, settle, tell } from "../live/fakeServer";
+
+let server: FakeServer;
+
+beforeEach(() => {
+  server = new FakeServer();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+const PATH = "/api/projects/parking";
+
+function giveProject(changes: Partial<Project> = {}) {
+  server.gives.set(PATH, aProject("parking", changes));
+}
+
+async function open() {
+  window.location.hash = "#/projects/parking/settings";
+  render(<App />);
+  await join();
+}
+
+function page() {
+  return within(screen.getByRole("main"));
+}
+
+function card(title: string) {
+  return within(page().getByRole("region", { name: title }));
+}
+
+function fill(label: string, value: string) {
+  // A card can have the name of its field.
+  const [field] = page()
+    .getAllByLabelText(label)
+    .filter((one) => one.matches("input, textarea, select"));
+  if (field === undefined) throw new Error(`no field ${label}`);
+  fireEvent.change(field, { target: { value } });
+}
+
+async function press(name: string, where = page()) {
+  fireEvent.click(where.getByRole("button", { name }));
+  await settle();
+}
+
+test("the settings are a tab of the project, with a card for each matter", async () => {
+  giveProject({ description: "Lots." });
+  await open();
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("parking");
+  expect(page().getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
+  const titles = page()
+    .getAllByRole("heading", { level: 2 })
+    .map((title) => title.textContent);
+  expect(titles).toEqual([
+    "Project",
+    "Instructions",
+    "Coordinator and threads",
+    "Repository",
+    "Archive",
+  ]);
+  expect(card("Project").getByText("Lots.")).toBeTruthy();
+});
+
+test("the description of a project is changed", async () => {
+  giveProject();
+  await open();
+  await press("Change", card("Project"));
+  fill("Description", "Fees of a car park.");
+  await press("Keep");
+  expect(server.sent).toEqual([
+    { method: "PATCH", path: PATH, body: { description: "Fees of a car park." } },
+  ]);
+  expect(page().queryByLabelText("Description")).toBeNull();
+});
+
+test("the instructions of a project are changed", async () => {
+  giveProject({ instructions: "Write English.\nTest first." });
+  await open();
+  expect(page().getByText(/Write English/).className).toBe("written");
+  await press("Edit");
+  fill("Instructions", "Write German.");
+  await press("Keep");
+  expect(server.sent).toEqual([
+    { method: "PATCH", path: PATH, body: { instructions: "Write German." } },
+  ]);
+  giveProject({ instructions: "Write German." });
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByText("Write German.")).toBeTruthy();
+});
+
+test("a draft of the instructions can be dropped", async () => {
+  giveProject();
+  await open();
+  await press("Edit");
+  fill("Instructions", "Write German.");
+  await press("Cancel");
+  expect(page().getByText("None yet.")).toBeTruthy();
+  expect(server.sent).toEqual([]);
+});
+
+test("how the project works with its coordinator is shown and changed", async () => {
+  giveProject({ repository: "Parking", papers: ["docs"], threads_at_work: 1 });
+  await open();
+  const facts = page().getByRole("region", { name: "Coordinator and threads" });
+  expect(facts.textContent).toContain(
+    "answered by the coordinator, a person when it is unsure",
+  );
+  expect(facts.textContent).toContain("1 thread");
+  await press("Change", card("Coordinator and threads"));
+  fill("Who confirms the result of a thread", "manual");
+  fill("Who answers the question of a thread", "ai");
+  fill("Its model", " strong ");
+  fill("Threads that work side by side", "4");
+  fill("Papers that the coordinator reads", "docs\n\n README.md \n");
+  fireEvent.click(page().getByLabelText(/hears when a thread/));
+  await press("Keep the settings");
+  expect(server.sent).toEqual([
+    {
+      method: "PATCH",
+      path: PATH,
+      body: {
+        results: "manual",
+        questions: "ai",
+        coordinator: null,
+        coordinator_model: "strong",
+        notices: false,
+        threads_at_work: 4,
+        papers: ["docs", "README.md"],
+      },
+    },
+  ]);
+  expect(page().queryByLabelText("Its model")).toBeNull();
+});
+
+test("settings that the server refuses stay in the form", async () => {
+  giveProject({ notices: false });
+  await open();
+  expect(page().getByText("the coordinator hears of nothing")).toBeTruthy();
+  await press("Change", card("Coordinator and threads"));
+  // Without a repository there is nothing to read.
+  expect(page().queryByLabelText("Papers that the coordinator reads")).toBeNull();
+  fill("Type of the coordinator", "other");
+  const detail = "There is no agent type other.";
+  server.answers.set(PATH, { status: 409, body: { detail } });
+  await press("Keep the settings");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  expect(page().getByLabelText<HTMLInputElement>("Type of the coordinator").value).toBe(
+    "other",
+  );
+});
+
+test("the page says on which repository the project works", async () => {
+  giveProject();
+  await open();
+  expect(card("Repository").getByText(/The agents work on text alone/)).toBeTruthy();
+  expect(card("Repository").queryByRole("button")).toBeNull();
+  giveProject({ repository: "Parking", lasting_branches: true });
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByText("Parking")).toBeTruthy();
+  expect(page().getByText("what is checked out")).toBeTruthy();
+  expect(page().getByText("each thread has one with a lasting name")).toBeTruthy();
+});
+
+const REMOTE = "https://git.example.org/one/parking.git";
+
+test("the remote of a project is entered and taken away", async () => {
+  giveProject({ repository: "Parking" });
+  await open();
+  expect(page().queryByText("Credential")).toBeNull();
+  await press("Change", card("Repository"));
+  fill("Address of the remote", REMOTE);
+  fill("Threads start at the branch", " team/next ");
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).toEqual({
+    start_branch: "team/next",
+    lasting_branches: false,
+    remote: REMOTE,
+  });
+
+  giveProject({ repository: "Parking", remote: REMOTE });
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByText(REMOTE)).toBeTruthy();
+  expect(page().getByText("the branch that the remote names")).toBeTruthy();
+  await press("Change", card("Repository"));
+  // An address that stays is not sent.
+  await press("Keep the settings");
+  expect(server.sent[1]?.body).not.toHaveProperty("remote");
+  await press("Change", card("Repository"));
+  fill("Address of the remote", "");
+  await press("Keep the settings");
+  expect(server.sent[2]?.body).toMatchObject({ remote: null });
+});
+
+test("the credential for the remote is set and never shown", async () => {
+  giveProject({ repository: "Parking", remote: REMOTE });
+  await open();
+  const path = `${PATH}/credential`;
+  expect(card("Repository").getByText("none")).toBeTruthy();
+  await press("Enter a credential");
+  const field = page().getByLabelText<HTMLInputElement>("Token or password");
+  expect(field.type).toBe("password");
+  const secret = "made up for this test";
+  fill("Token or password", secret);
+  const detail = "The server has no key to encrypt a credential with.";
+  server.answers.set(path, { status: 409, body: { detail } });
+  await press("Keep the credential");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  server.answers.delete(path);
+  fill("Name of the user", "one");
+  await press("Keep the credential");
+  expect(server.sent).toEqual([
+    { method: "PUT", path, body: { secret } },
+    { method: "PUT", path, body: { secret, user: "one" } },
+  ]);
+
+  giveProject({ repository: "Parking", remote: REMOTE, has_credential: true });
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByText("stored. Nobody can read it here again.")).toBeTruthy();
+  await press("Replace the credential");
+  expect(page().getByLabelText<HTMLInputElement>("Token or password").value).toBe("");
+  await press("Cancel");
+  await press("Remove it");
+  expect(server.sent[2]).toEqual({ method: "DELETE", path, body: undefined });
+});
+
+test("a server that knows no remote and no archive yet breaks no page", async () => {
+  const project: Partial<Project> = aProject("parking", { repository: "Parking" });
+  delete project.remote;
+  delete project.has_credential;
+  delete project.archived_at;
+  server.gives.set(PATH, project);
+  await open();
+  expect(page().getByText("what is checked out")).toBeTruthy();
+  expect(page().queryByText("Remote")).toBeNull();
+  await press("Change", card("Repository"));
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).not.toHaveProperty("remote");
+  expect(card("Archive").getByText("This server has no archive yet.")).toBeTruthy();
+  expect(card("Archive").queryByRole("button")).toBeNull();
+});
+
+test("a project goes into the archive, and the server says what is still open", async () => {
+  giveProject();
+  await open();
+  const path = `${PATH}/archive`;
+  const detail = "The project has open work. Runs at work: 2. Runs waiting in a line: 2.";
+  server.answers.set(path, { status: 409, body: { detail } });
+  await press("Archive the project");
+  expect(card("Archive").getByRole("alert").textContent).toBe(detail);
+  server.answers.delete(path);
+  await press("Archive the project");
+  expect(server.sent[1]).toEqual({ method: "POST", path, body: undefined });
+  expect(card("Archive").queryByRole("alert")).toBeNull();
+
+  giveProject({ archived_at: "2026-01-03T03:04:05Z" });
+  await tell({ what: "project", project_id: "parking" });
+  expect(card("Archive").getByText(/is in the archive since/)).toBeTruthy();
+  expect(page().getByText("archived").className).toBe("chip idle");
+  // Its settings can still be changed.
+  expect(card("Project").getByRole("button", { name: "Change" })).toBeTruthy();
+});
+
+test("a project comes back from the archive, under a new name when its own is taken", async () => {
+  giveProject({ archived_at: "2026-01-03T03:04:05Z" });
+  await open();
+  const path = `${PATH}/take-back`;
+  expect(page().queryByLabelText("New name")).toBeNull();
+  const detail = "Another project has this name.";
+  server.answers.set(path, { status: 409, body: { detail } });
+  await press("Take the project back");
+  expect(card("Archive").getByRole("alert").textContent).toBe(detail);
+  expect(page().getByLabelText<HTMLInputElement>("New name").value).toBe("parking");
+  server.answers.delete(path);
+  fill("New name", "parking-2");
+  await press("Take the project back");
+  expect(server.sent).toEqual([
+    { method: "POST", path, body: undefined },
+    { method: "POST", path, body: { name: "parking-2" } },
+  ]);
+});

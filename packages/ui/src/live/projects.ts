@@ -23,6 +23,17 @@ export function useProjects(): Project[] | null {
     .data;
 }
 
+/**
+ * Every project with the archived ones among them, or null before the first
+ * load and at a server that knows no archive.
+ */
+export function useProjectsWithArchive(): Project[] | null {
+  return useLoaded<Project[]>(
+    "/api/projects?archived=true",
+    (change) => change.what === "project",
+  ).data;
+}
+
 export function useProject(id: string): Loaded<Project> {
   return useLoaded<Project>(
     pathOf(id),
@@ -66,6 +77,16 @@ export async function setCredential(id: string, credential: NewCredential) {
 
 export async function removeCredential(id: string) {
   await post(`${pathOf(id)}/credential`, undefined, "DELETE");
+}
+
+/** Put a project into the archive. The server refuses while it has open work. */
+export async function archiveProject(id: string) {
+  await post(`${pathOf(id)}/archive`);
+}
+
+/** Take a project back from the archive, under another name when its own is taken. */
+export async function takeBackProject(id: string, name?: string) {
+  await post(`${pathOf(id)}/take-back`, name === undefined ? undefined : { name });
 }
 
 export async function openThread(projectId: string, title: string): Promise<Thread> {

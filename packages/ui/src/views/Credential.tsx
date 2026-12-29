@@ -1,12 +1,13 @@
 import { useState } from "react";
-import type { SubmitEvent } from "react";
 
 import type { Project } from "../api/types";
+import { Button, Buttons } from "../blocks/Button";
+import { Form, Input } from "../blocks/Form";
 import { removeCredential, setCredential } from "../live/projects";
 import { useSending } from "./sending";
 
 /**
- * Whether the server has a credential for the remote, with a way to set another one.
+ * The ways to set and to remove the credential for the remote.
  *
  * No request returns it, so nobody can read it here.
  */
@@ -25,27 +26,27 @@ export function Credential({ project }: { project: Project }) {
   }
   return (
     <>
-      <span className="marks below">
-        <button
-          type="button"
+      <Buttons>
+        <Button
+          small
           onClick={() => {
             setEntering(true);
           }}
         >
           {project.has_credential ? "Replace the credential" : "Enter a credential"}
-        </button>
+        </Button>
         {project.has_credential && (
-          <button
-            type="button"
+          <Button
+            small
             disabled={sending}
             onClick={() => {
               void send(() => removeCredential(project.id));
             }}
           >
             Remove it
-          </button>
+          </Button>
         )}
-      </span>
+      </Buttons>
       {failed !== null && <p role="alert">{failed}</p>}
     </>
   );
@@ -56,8 +57,7 @@ function Fields({ projectId, done }: { projectId: string; done: () => void }) {
   const [secret, setSecret] = useState("");
   const { sending, failed, send } = useSending();
 
-  function keep(submitted: SubmitEvent) {
-    submitted.preventDefault();
+  function keep() {
     void send(async () => {
       const name = user.trim();
       await setCredential(projectId, { secret, ...(name !== "" && { user: name }) });
@@ -66,47 +66,33 @@ function Fields({ projectId, done }: { projectId: string; done: () => void }) {
   }
 
   return (
-    <form className="form below" onSubmit={keep} autoComplete="off">
-      <label htmlFor="credential-secret">Token or password</label>
-      <input
-        id="credential-secret"
-        className="wide"
+    <Form label="Enter the credential" send={keep}>
+      <Input
+        label="Token or password"
+        value={secret}
+        change={setSecret}
         type="password"
         autoComplete="new-password"
         required
         minLength={8}
         maxLength={2000}
-        value={secret}
-        aria-describedby="credential-hint"
-        onChange={(changed) => {
-          setSecret(changed.target.value);
-        }}
+        hint="Nobody can read it here again. An agent that works with the remote can read it in its copy. Give a token for this one repository and nothing else."
       />
-      <p id="credential-hint" className="hint">
-        Nobody can read it here again. An agent that works with the remote can read it in
-        its copy. Give a token for this one repository and nothing else.
-      </p>
-      <label htmlFor="credential-user">Name of the user</label>
-      <input
-        id="credential-user"
-        className="wide"
+      <Input
+        label="Name of the user"
+        value={user}
+        change={setUser}
         autoComplete="off"
         maxLength={200}
-        value={user}
         placeholder="most servers take any name beside a token"
-        onChange={(changed) => {
-          setUser(changed.target.value);
-        }}
       />
-      <span className="marks">
-        <button type="submit" disabled={sending || secret === ""}>
+      <Buttons>
+        <Button look="main" type="submit" disabled={sending || secret === ""}>
           Keep the credential
-        </button>
-        <button type="button" onClick={done}>
-          Cancel
-        </button>
-      </span>
+        </Button>
+        <Button onClick={done}>Cancel</Button>
+      </Buttons>
       {failed !== null && <p role="alert">{failed}</p>}
-    </form>
+    </Form>
   );
 }

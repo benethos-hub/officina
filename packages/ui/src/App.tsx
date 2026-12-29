@@ -7,9 +7,10 @@ import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
 import { ConsoleView } from "./views/ConsoleView";
 import { Overview } from "./views/Overview";
-import { ProjectView } from "./views/ProjectView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
+import { SettingsView } from "./views/SettingsView";
+import { ThreadList } from "./views/ThreadList";
 import { ThreadView } from "./views/ThreadView";
 import { WaitingList } from "./views/WaitingList";
 import { Working } from "./views/Working";
@@ -54,8 +55,17 @@ function show(page: Page) {
         </OfProject>
       );
     case "threads":
+      return (
+        <OfProject id={page.id}>
+          <ThreadList projectId={page.id} />
+        </OfProject>
+      );
     case "settings":
-      return <OfProject id={page.id}>{old(<ProjectView id={page.id} />)}</OfProject>;
+      return (
+        <OfProject id={page.id}>
+          <SettingsView projectId={page.id} />
+        </OfProject>
+      );
     case "thread":
       return <ThreadView id={page.id} />;
     case "runs":
