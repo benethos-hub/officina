@@ -615,6 +615,11 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   project cost, and a limit for a project becomes thinkable. The
   marks are ids and no text of a task. **Open:** whether the gateway
   passes a mark on to the provider. It must not.
+- **To do, noted 2026-12-29.** A request through the gateway names
+  this system in its `User-Agent` header. Today the header is that
+  of the framework, so the gateway lists the framework as the
+  caller. The name comes from one place in the code, since the name
+  of the project is to be thought over again.
 
 The page of LiteLLM on spend was read on 2026-12-29. A request can
 carry a field or a header with data of its own that lands in the log
