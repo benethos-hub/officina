@@ -5126,6 +5126,13 @@
             },
             "type": "array",
             "title": "Notices"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectFile"
+            },
+            "type": "array",
+            "title": "Files"
           }
         },
         "type": "object",
@@ -5152,7 +5159,8 @@
           "folds_to",
           "conversation",
           "messages_not_taken",
-          "notices"
+          "notices",
+          "files"
         ],
         "title": "RunOfThread",
         "description": "A run with what a person reads of it in its thread."

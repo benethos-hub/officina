@@ -52,7 +52,10 @@ def test_each_version_has_a_name_that_a_person_can_read(
         "fees.csv",
     ]
     assert _seen(files) == [("a.tar.gz", 2, 1), ("fees.csv", 3, 3)]
-    assert (files.read("fees.csv"), files.read("fees.csv", 1)) == (b"333", b"1")
+    assert (files.read("fees.csv"), files.read("fees.csv", 1)) == (
+        (3, b"333"),
+        (1, b"1"),
+    )
 
 
 def test_a_file_that_a_person_puts_there_is_one_of_the_project(
@@ -64,7 +67,7 @@ def test_a_file_that_a_person_puts_there_is_one_of_the_project(
         (folder / name).write_bytes(b"a")
     (folder / "folder.txt").mkdir()
     assert _seen(files) == [("tariffs.pdf", 1, 5)]
-    assert files.read("tariffs.pdf") == b"paper"
+    assert files.read("tariffs.pdf") == (1, b"paper")
     assert files.save("tariffs.pdf", b"new") == 2
 
 
@@ -153,7 +156,7 @@ def test_workers_that_save_at_once_get_numbers_of_their_own(
         numbers = pool.map(lambda n: files.save("a.txt", bytes([n])), range(24))
     assert sorted(numbers) == list(range(1, 25))
     assert len(_names(folder)) == 24
-    assert {files.read("a.txt", n) for n in range(1, 25)} == {
+    assert {files.read("a.txt", n)[1] for n in range(1, 25)} == {
         bytes([n]) for n in range(24)
     }
 
@@ -208,7 +211,7 @@ async def test_a_saved_file_is_reported(files: FilesOnDisk) -> None:
     assert server.reported == [
         ReportFile(agent_id=agent_id, turn=3, name="a.txt", version=2, size=3)
     ]
-    assert files.read("a.txt") == b"abc"
+    assert files.read("a.txt") == (2, b"abc")
 
 
 async def test_a_file_that_the_server_does_not_take_is_removed(

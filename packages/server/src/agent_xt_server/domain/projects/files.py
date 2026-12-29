@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import timedelta
 from typing import Final
 from uuid import UUID, uuid4
 
+from agent_xt_common.descriptions.agent_types import (
+    PROJECT_FILE_TOOLS,
+    SAVING_TOOLS,
+    Tool,
+)
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.files import (
     FILE_PART,
@@ -36,6 +42,7 @@ _MOST_OF_PROJECT: Final = 1_000_000_000
 _LISTED: Final = 500
 # A worker that is lost leaves a file without its last parts.
 _WAITS_FOR_PARTS: Final = timedelta(hours=1)
+_READING_TOOLS: Final = PROJECT_FILE_TOOLS - SAVING_TOOLS
 _ON_DISK: Final = (
     "The files of this project lie on a disk of the workers. The server keeps their"
     " list alone."
@@ -137,7 +144,7 @@ class Files:
         A part that is stored already is confirmed again.
         """
         async with self._database.transaction() as data:
-            project = await _project_of(data, request, lock=True)
+            project = await _project_of(data, request, SAVING_TOOLS, lock=True)
             if not isinstance(project, Project):
                 return project
             if project.files_at == FilePlace.DISK:
@@ -168,7 +175,7 @@ class Files:
     ) -> FileSaved | NotAllowed | TurnOver:
         """Take a file into the list that a worker saved on the disk."""
         async with self._database.transaction() as data:
-            project = await _project_of(data, request, lock=True)
+            project = await _project_of(data, request, SAVING_TOOLS, lock=True)
             if not isinstance(project, Project):
                 return project
             if project.files_at == FilePlace.SERVER:
@@ -188,7 +195,7 @@ class Files:
     ) -> FilesListed | NotAllowed | TurnOver:
         """Tell a worker which files the project of an agent has."""
         async with self._database.transaction() as data:
-            project = await _project_of(data, request)
+            project = await _project_of(data, request, _READING_TOOLS)
             if not isinstance(project, Project):
                 return project
             found = await data.files.newest(project.id)
@@ -198,7 +205,7 @@ class Files:
     async def read_part(self, request: ReadPart) -> PartRead | NotAllowed | TurnOver:
         """Hand a part of a file to a worker."""
         async with self._database.transaction() as data:
-            project = await _project_of(data, request)
+            project = await _project_of(data, request, _READING_TOOLS)
             if not isinstance(project, Project):
                 return project
             if project.files_at == FilePlace.DISK:
@@ -218,10 +225,14 @@ class Files:
 async def _project_of(
     data: Transaction,
     request: SavePart | ReportFile | ListFiles | ReadPart,
+    tools: Collection[Tool],
     *,
     lock: bool = False,
 ) -> Project | NotAllowed | TurnOver:
-    """Return the project of the agent whose turn a worker has."""
+    """Return the project of the agent whose turn a worker has.
+
+    Its type has to name one of the tools.
+    """
     run_id = await data.agents.run_of(request.agent_id)
     project = None if run_id is None else await data.projects.of_run(run_id)
     if project is not None and lock:
@@ -232,6 +243,8 @@ async def _project_of(
         return TurnOver()
     if project is None:
         return NotAllowed(reason="Only a project has files. This run belongs to none.")
+    if not set(tools) & set(agent.type.tools):
+        return NotAllowed(reason="The type of this agent names no tool for that.")
     return project
 
 

@@ -25,7 +25,7 @@ async def write_file(
         place: The part of your workplace in which the path begins. Without it that is
             the working directory.
     """
-    _refuse_without_workplace(context)
+    refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
             write_text, directory_of(context, place), path, text
@@ -50,7 +50,7 @@ async def change_file(
         place: The part of your workplace in which the path begins. Without it that is
             the working directory.
     """
-    _refuse_without_workplace(context)
+    refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
             change_text, directory_of(context, place), path, passage, new
@@ -59,7 +59,7 @@ async def change_file(
         raise ToolFailed(str(error)) from None
 
 
-def _refuse_without_workplace(context: Context) -> None:
+def refuse_without_workplace(context: Context) -> None:
     # The directory is then the working state of a person.
     if not context.deps.may_change:
         raise ToolFailed("You have no workplace, so you can change nothing.")
@@ -67,7 +67,7 @@ def _refuse_without_workplace(context: Context) -> None:
 
 def write_text(directory: Path, path: str, text: str) -> str:
     """Write a file below a directory and say what was done."""
-    file = _to_change(directory, path)
+    file = file_to_change(directory, path)
     known = file.exists()
     _write(file, path, text)
     return f"{path} was {'replaced' if known else 'made'}."
@@ -75,7 +75,7 @@ def write_text(directory: Path, path: str, text: str) -> str:
 
 def change_text(directory: Path, path: str, passage: str, new: str) -> str:
     """Replace the one place where a passage stands and say so."""
-    file = _to_change(directory, path)
+    file = file_to_change(directory, path)
     if not file.exists():
         raise FileRefusedError(f"There is no file {path}.")
     if not passage:
@@ -107,7 +107,7 @@ def _with_crlf(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\n", "\r\n")
 
 
-def _to_change(directory: Path, path: str) -> Path:
+def file_to_change(directory: Path, path: str) -> Path:
     """Resolve a path and refuse it when nothing may be written there."""
     if not directory.is_dir():
         raise FileRefusedError("Your workplace is closed.")

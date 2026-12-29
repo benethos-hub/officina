@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from uuid import UUID
 
-from agent_xt_common.descriptions.agent_types import FILE_TOOLS, AgentType
+from agent_xt_common.descriptions.agent_types import (
+    FILE_TOOLS,
+    PROJECT_FILE_TOOLS,
+    AgentType,
+    Tool,
+)
 from agent_xt_common.messaging.turns import Remote, Source, Workplace
 from agent_xt_common.states import AgentState, FilePlace, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
@@ -121,13 +127,20 @@ def fitted(kind: AgentType, project: Project | None) -> AgentType:
     """Return a type as an agent of a project gets it.
 
     It works with a remote only when the project has one. Without a repository there
-    are no files to read for an agent that has no workplace.
+    are no files to read for an agent that has no workplace. A run without a project
+    has no files of a project either.
     """
+    if project is None:
+        kind = _without(kind, PROJECT_FILE_TOOLS)
     if project is None or project.remote is None:
         kind = kind.model_copy(update={"remote": False})
     if has_repository(project) or kind.workplace != "none":
         return kind
-    tools = tuple(tool for tool in kind.tools if tool not in FILE_TOOLS)
+    return _without(kind, FILE_TOOLS)
+
+
+def _without(kind: AgentType, left_out: Collection[Tool]) -> AgentType:
+    tools = tuple(tool for tool in kind.tools if tool not in left_out)
     return kind.model_copy(update={"tools": tools})
 
 

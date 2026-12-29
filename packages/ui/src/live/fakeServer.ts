@@ -264,6 +264,7 @@ export function aRunOf(
     failure: null,
     messages_not_taken: [],
     notices: [],
+    files: [],
     ...changes,
   };
 }

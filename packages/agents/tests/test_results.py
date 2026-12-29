@@ -1,0 +1,134 @@
+"""An agent is reminded once of files that would not last."""
+
+from __future__ import annotations
+
+import os
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+
+from agent_xt_agents.shared.parts import Parts
+from agent_xt_agents.turns.results import reminder
+from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.messaging.turns import Briefing
+
+
+def _briefing(
+    place: str = "own", *tools: Tool, most: int = 50, largest: int | None = 10
+) -> Briefing:
+    kind = AgentType.model_validate(
+        {
+            "name": "engineer",
+            "description": "Works.",
+            "model": "small",
+            "tools": tools or ("save_result", "fetch_project_file"),
+            "spawns": (),
+            "workplace": place,
+            "instructions": "Work.",
+        }
+    )
+    return Briefing.model_construct(type=kind, max_requests=most, largest_file=largest)
+
+
+def _begun(ago: int = 60) -> list[ModelMessage]:
+    began = datetime.now(UTC) - timedelta(seconds=ago)
+    return [ModelRequest([UserPromptPart("Go.", timestamp=began)])]
+
+
+def _called(tool: str, outcome: Any = "success", **given: str) -> list[ModelMessage]:
+    call = ToolCallPart(tool, given)
+    back = ToolReturnPart(tool, "", tool_call_id=call.tool_call_id, outcome=outcome)
+    return [ModelResponse([call]), ModelRequest([back])]
+
+
+@pytest.fixture
+def parts(tmp_path: Path) -> Parts:
+    (tmp_path / "working-copy").mkdir()
+    parts = Parts(tmp_path)
+    parts.make()
+    return parts
+
+
+def _named(text: str | None) -> list[str]:
+    lines = [] if text is None else text.splitlines()
+    return [one.removeprefix("- ") for one in lines if one.startswith("- ")]
+
+
+def test_files_in_between_are_named_when_nothing_was_saved(parts: Parts) -> None:
+    assert reminder(_briefing(), parts, _begun()) is None
+    for name in ("report.md", "fees.csv", ".hidden", "input.csv"):
+        (parts.temp / name).write_text("a")
+    (parts.temp / "node_modules").mkdir()
+    (parts.temp / "node_modules" / "a.js").write_text("a")
+    fetched = _begun() + _called("fetch_project_file", name="input.csv")
+    text = reminder(_briefing(), parts, fetched)
+    assert _named(text) == ["temp: fees.csv", "temp: report.md"]
+    refused = _called("save_result", "failed", path="report.md", place="temp")
+    assert reminder(_briefing(), parts, fetched + refused) == text
+    saved = _called("save_result", path="report.md", place="temp")
+    assert reminder(_briefing(), parts, fetched + saved) is None
+
+
+def test_a_large_file_is_named_unless_it_was_saved_or_there_before(
+    parts: Parts,
+) -> None:
+    (parts.working_copy / "small.bin").write_bytes(b"a" * 10)
+    (parts.working_copy / "large.bin").write_bytes(b"a" * 11)
+    text = reminder(_briefing(), parts, _begun())
+    assert _named(text) == ["working-copy: large.bin, too large for a commit"]
+    assert reminder(_briefing(largest=None), parts, _begun()) is None
+    saved = _called("save_result", path="./large.bin")
+    assert reminder(_briefing(), parts, _begun() + saved) is None
+    other = _called("save_result", path="small.bin")
+    assert reminder(_briefing(), parts, _begun() + other) == text
+    # The copy was made before the agent began.
+    assert reminder(_briefing(), parts, _begun(ago=-60)) is None
+
+
+def test_a_long_list_of_files_is_cut(parts: Parts) -> None:
+    for number in range(12):
+        (parts.temp / f"{number:02}.txt").write_text("a")
+    assert _named(reminder(_briefing(), parts, _begun()))[9:] == [
+        "temp: 09.txt",
+        "2 more",
+    ]
+
+
+def test_an_agent_is_told_once_and_only_when_it_can_save(
+    parts: Parts, tmp_path: Path
+) -> None:
+    (parts.temp / "report.md").write_text("a")
+    text = reminder(_briefing(), parts, _begun())
+    assert text is not None
+    told: list[ModelMessage] = [ModelRequest([UserPromptPart(text)])]
+    assert reminder(_briefing(), parts, _begun() + told) is None
+    assert reminder(_briefing("parent"), parts, _begun()) is None
+    assert reminder(_briefing("own", "read_file"), parts, _begun()) is None
+    assert reminder(_briefing(), tmp_path, _begun()) is None
+    # It would come close to the last request that it may make.
+    answers: list[ModelMessage] = [ModelResponse([TextPart("a")])] * 6
+    assert reminder(_briefing(most=10), parts, _begun() + answers) is None
+
+
+def test_a_link_is_not_followed(
+    parts: Parts, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "a.txt").write_text("a")
+    try:
+        os.symlink(outside, parts.temp / "folder")
+        os.symlink(outside / "a.txt", parts.temp / "file.txt")
+    except OSError:
+        pytest.skip("this machine makes no links")
+    assert reminder(_briefing(), parts, _begun()) is None

@@ -305,6 +305,8 @@ class RunOfThread(Run):
     messages_not_taken: list[str]
     # What the server told a run of the console. Other runs have none.
     notices: list[Notice]
+    # The files of the project that its agents saved, in the order in which they did.
+    files: list[ProjectFile]
 
 
 class NewRun(BaseModel):

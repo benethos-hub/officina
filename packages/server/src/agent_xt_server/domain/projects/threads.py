@@ -27,6 +27,7 @@ from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import (
     Notice,
     RunOfThread,
+    StoredFile,
     Thread,
 )
 
@@ -88,8 +89,17 @@ class Threads:
             told: dict[UUID, list[Notice]] = {}
             for one in await data.notices.of_console(thread_id):
                 told.setdefault(one.run_id, []).append(one)
-            found = await data.runs.read_in_thread(thread_id)
-            return [replace(run, notices=tuple(told.get(run.id, ()))) for run in found]
+            saved: dict[UUID | None, list[StoredFile]] = {}
+            for file in await data.files.of_thread(thread_id):
+                saved.setdefault(file.run_id, []).append(file)
+            return [
+                replace(
+                    run,
+                    notices=tuple(told.get(run.id, ())),
+                    files=tuple(saved.get(run.id, ())),
+                )
+                for run in await data.runs.read_in_thread(thread_id)
+            ]
 
     async def enter(
         self,

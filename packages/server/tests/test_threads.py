@@ -424,6 +424,7 @@ async def test_the_line_is_used_through_the_api(
         "conversation": None,
         "messages_not_taken": [],
         "notices": [],
+        "files": [],
     }
     assert (await api.get(url)).json() == [first | unread, second | unread]
     alone = await runs.start("c")

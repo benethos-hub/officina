@@ -23,6 +23,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
 from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation, Messages
+from agent_xt_agents.turns.files import files_for
 from agent_xt_agents.turns.remote import SignIns, remote_for
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.signs import Signs, Watched
@@ -274,6 +275,7 @@ class Worker:
             papers,
             sign_ins,
             remote,
+            files_for(briefing, self._connection, task.agent_id, self._disk),
         )
 
         def build(briefing: Briefing) -> RunnableAgent:

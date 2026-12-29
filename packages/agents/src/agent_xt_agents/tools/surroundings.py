@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -48,6 +49,44 @@ class Web(Protocol):
 
 
 @dataclass(frozen=True)
+class FileInList:
+    """The newest version of a file of the project."""
+
+    name: str
+    version: int
+    # In bytes.
+    size: int
+    saved_at: datetime
+    # The title of the thread whose run saved it. Without one a person did.
+    thread: str | None
+
+
+@dataclass(frozen=True)
+class FileContent:
+    """One version of a file of the project."""
+
+    name: str
+    version: int
+    content: bytes
+
+
+class ProjectFiles(Protocol):
+    """The files of the project of an agent. Each call can raise ``ToolFailed``."""
+
+    async def newest(self) -> tuple[list[FileInList], int]:
+        """Return the newest version of each file, and how many are left out."""
+        ...
+
+    async def read(self, name: str, version: int | None) -> FileContent:
+        """Return a version of a file, or the newest."""
+        ...
+
+    async def save(self, name: str, content: bytes) -> int:
+        """Save the next version of a file and return its number."""
+        ...
+
+
+@dataclass(frozen=True)
 class Surroundings:
     # The workplace of the agent. Without one it is a folder that is only read.
     works_in: Path | Parts
@@ -56,6 +95,9 @@ class Surroundings:
     commands: Commands | None = None
     # Missing when the worker does not search.
     web: Web | None = None
+    # Missing when the run has no project, and when the files of the project lie on a
+    # disk that the worker does not know.
+    files: ProjectFiles | None = None
     # The files and folders that a coordinator reads, and nothing else below the
     # directory. Another agent reads all of it.
     papers: Papers | None = None

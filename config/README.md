@@ -20,7 +20,7 @@ The text holds the instructions of the agent.
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
 | `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, and those of the coordinator, which stand below. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, and those of the coordinator, which stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -51,7 +51,7 @@ since the agents below it do not get it.
 In a project without a repository an agent whose type names a workplace works in an
 empty folder, with its tools for files and its commands. An agent without a workplace gets
 no tool for files there. The folder is removed when its agent ends, so only the answer
-lasts. Every agent is told so, the coordinator too. The tools for the web stay.
+lasts and what the agent saved to the files of the project. Every agent is told so, the coordinator too. The tools for the web stay.
 
 A person can write to any agent that is not at its end. The text reaches the model
 with its next request, in the role of the user.
@@ -188,6 +188,31 @@ system. It goes to the provider of the model that searches.
 A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a
 model. Without it every search fails, and the agent that asked gets the reason. The
 README of the package `agents` says more.
+
+### The files of a project
+
+A project keeps files beside its repository, such as reports and tables. An agent works
+with them when its type names these tools:
+
+| Tool | What it does |
+|---|---|
+| `list_project_files` | lists the newest version of each file, with its size, its kind and who saved it |
+| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long |
+| `fetch_project_file` | copies a file into the part `temp` of the workplace |
+| `save_text` | saves a text under a name |
+| `save_result` | saves a file of the workplace under a name |
+
+- `fetch_project_file` and `save_result` need a workplace. The others work without one.
+- The server refuses an agent whose type names no tool for what it asks. An agent of a run
+  without a project has none of these tools.
+- A name is one word with an ending. A file that is saved again gets a new version, and
+  the earlier ones stay. An agent removes no file.
+- A file has at most 20 megabytes.
+- The record that the next run of a thread gets names the files that a run saved.
+- An agent with a workplace of its own and the tool `save_result` can leave files behind.
+  It is reminded once before it ends: of the files in `temp` when it saved nothing, and
+  of files that are too large for a commit. Whether it then saves one is its choice. The
+  reminder costs one more request to the model.
 
 ## Checks
 

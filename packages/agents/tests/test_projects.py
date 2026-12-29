@@ -29,6 +29,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from agent_xt_agents.shared.containers import Containers
+from agent_xt_common.descriptions.agent_types import FILE_TOOLS
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -247,5 +248,6 @@ async def test_a_project_without_a_repository_goes_on_with_what_was_said(
     assert "> Its answer: There are nine reasons." in second
     assert second.endswith("Name the best one.")
     # No agent has a tool for files or for commands.
-    assert tools == {"ask_above", "spawn_agent", "answer_agent"}
+    assert not tools & FILE_TOOLS
+    assert {"spawn_agent", "save_text", "read_project_file"} <= tools
     assert [one["branch"] for one in await line.runs()] == [None, None]

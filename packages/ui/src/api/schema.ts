@@ -1910,6 +1910,8 @@ export interface components {
             messages_not_taken: string[];
             /** Notices */
             notices: components["schemas"]["Notice"][];
+            /** Files */
+            files: components["schemas"]["ProjectFile"][];
         };
         /**
          * RunState

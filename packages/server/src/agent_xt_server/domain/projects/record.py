@@ -14,6 +14,7 @@ from agent_xt_server.domain.texts import shortened, without_middle
 from agent_xt_server.shared.records import EarlierRun, Run
 
 _MAX_BRANCHES = 10
+_MAX_FILES = 10
 
 
 @dataclass(frozen=True)
@@ -132,9 +133,15 @@ def _part(run: EarlierRun, sizes: _Sizes, newest: _Newest) -> str:
         else:
             answer = shortened(run.answer, sizes.answer)
         text += f"\nIts answer: {answer}"
+    if run.files:
+        named = _named(run.files, _MAX_FILES)
+        text += f"\nIt saved these files of the project: {named}"
     if run.unfinished:
-        named = ", ".join(run.unfinished[:_MAX_BRANCHES])
-        more = len(run.unfinished) - _MAX_BRANCHES
+        named = _named(run.unfinished, _MAX_BRANCHES)
         text += f"\nWork of agents that did not finish lies in: {named}"
-        text += f" and {more} more" if more > 0 else ""
     return text
+
+
+def _named(names: tuple[str, ...], most: int) -> str:
+    more = len(names) - most
+    return ", ".join(names[:most]) + (f" and {more} more" if more > 0 else "")

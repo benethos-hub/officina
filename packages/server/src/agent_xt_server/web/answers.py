@@ -36,8 +36,11 @@ def run_sent(run: reading.Run) -> api.Run:
 
 
 def run_of_thread_sent(run: threads.RunOfThread) -> api.RunOfThread:
-    told = [_notice(one) for one in run.notices]
-    return api.RunOfThread(**asdict(replace(run, notices=())) | {"notices": told})
+    lists = {
+        "notices": [_notice(one) for one in run.notices],
+        "files": [file_sent(one) for one in run.files],
+    }
+    return api.RunOfThread(**asdict(replace(run, notices=(), files=())) | lists)
 
 
 def _notice(notice: threads.Notice) -> api.Notice:

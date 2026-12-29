@@ -270,6 +270,8 @@ class RunOfThread(Run):
     messages_not_taken: tuple[str, ...]
     # What the server told a run of a console, in its order.
     notices: tuple[Notice, ...] = ()
+    # The files of the project that its agents saved, in the order in which they did.
+    files: tuple[StoredFile, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -284,6 +286,8 @@ class EarlierRun:
     # The branches of agents that did not finish. No later run starts at them.
     unfinished: tuple[str, ...] = ()
     entered_by: Author = Author.PERSON
+    # The names of the files of the project that its agents saved.
+    files: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,7 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, and_, func, insert, select, update
+from sqlalchemy import Row, and_, distinct, func, insert, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
@@ -16,7 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.messaging.turns import RemoteState
 from agent_xt_common.states import AgentState, Author, RunState
-from agent_xt_server.data.storage.tables import agents, events, projects, runs, threads
+from agent_xt_server.data.storage.tables import (
+    agents,
+    events,
+    files,
+    projects,
+    runs,
+    threads,
+)
 from agent_xt_server.data.storage.threads import ThreadTable
 from agent_xt_server.shared.records import (
     EarlierRun,
@@ -198,6 +205,11 @@ class RunTable:
             .where(below.c.branch.is_not(None), below.c.copy_origin.is_(None))
             .scalar_subquery()
         )
+        saved = (
+            select(func.array_agg(distinct(files.c.name)))
+            .where(files.c.run_id == runs.c.id, files.c.version.is_not(None))
+            .scalar_subquery()
+        )
         rows = await self._connection.execute(
             select(
                 runs.c.place,
@@ -206,6 +218,7 @@ class RunTable:
                 runs.c.entered_by,
                 events.c.data["result"]["text"].astext.label("answer"),
                 unfinished.label("unfinished"),
+                saved.label("saved"),
             )
             .join(agents, agents.c.run_id == runs.c.id)
             .outerjoin(
@@ -229,6 +242,7 @@ class RunTable:
                 row.answer,
                 tuple(row.unfinished or ()),
                 Author(row.entered_by),
+                tuple(row.saved or ()),
             )
             for row in rows
         ]

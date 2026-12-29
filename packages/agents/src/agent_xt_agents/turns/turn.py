@@ -6,6 +6,7 @@ another worker can go on after the last stored step.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 
 from pydantic_ai import (
@@ -22,6 +23,7 @@ from pydantic_ai.messages import (
     OutputToolResultEvent,
     ToolCallEvent,
     ToolResultEvent,
+    UserPromptPart,
 )
 from pydantic_ai.models import Model
 from pydantic_ai.usage import UsageLimits
@@ -42,6 +44,7 @@ from agent_xt_agents.turns.reporting import (
     waits,
     written,
 )
+from agent_xt_agents.turns.results import reminder
 from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.messaging.events import (
     AgentFailed,
@@ -211,8 +214,8 @@ async def _run(
                         await _report_tool(step, given, decided_on, reporter)
                         ends |= _is_result(step)
                 if ends:
-                    # The agent would end. It goes on with what a person wrote.
-                    run.enqueue(*conversation.prompts)
+                    # The agent would end. It goes on when there is something to say.
+                    run.enqueue(*await _to_say(briefing, conversation, surroundings))
                 node = await run.next(node)
             else:
                 node = await run.next(node)
@@ -223,6 +226,21 @@ async def _run(
         if isinstance(output, DeferredToolRequests):
             await _store_last_request(run.all_messages(), conversation)
     return output
+
+
+async def _to_say(
+    briefing: Briefing, conversation: Conversation, surroundings: Surroundings
+) -> list[UserPromptPart]:
+    """Return what an agent hears before it ends.
+
+    It is what persons wrote, or else the one reminder of files that would not last.
+    """
+    if conversation.prompts:
+        return conversation.prompts
+    text = await asyncio.to_thread(
+        reminder, briefing, surroundings.works_in, conversation.messages
+    )
+    return [] if text is None else [UserPromptPart(text)]
 
 
 async def _store_last_request(

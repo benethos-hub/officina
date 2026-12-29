@@ -459,6 +459,36 @@ async def test_an_agent_hears_which_files_are_not_committed(
     assert said == (largest is not None)
 
 
+async def _told(directory: Path, briefing: Briefing) -> str:
+    """Return the instructions of an agent."""
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse([TextPart(str(info.instructions))])
+
+    agent = build_agent(briefing, FunctionModel(answer))
+    return str((await agent.run("Go.", deps=_around(directory))).output)
+
+
+async def test_an_agent_hears_how_a_file_lasts(tmp_path: Path) -> None:
+    def briefing(place: str, *tools: Tool, **fields: Any) -> Briefing:
+        made = _briefing(*tools, **fields)
+        kind = made.type.model_copy(update={"workplace": place})
+        return made.model_copy(update={"type": kind})
+
+    large = await _told(tmp_path, briefing("own", "save_result", largest_file=10))
+    assert "Save such a file with save_result" in large
+    assert "it does not last" not in large
+    for place, tool in (("own", "save_result"), ("none", "save_text")):
+        told = await _told(tmp_path, briefing(place, tool, lacks_repository=True))
+        assert f"save it to the files of the project with {tool}." in told
+        assert "No file lasts" not in told
+    # One that only reads could not write a long result there.
+    for tool, can in (("read_file", False), ("run_command", True)):
+        told = await _told(tmp_path, briefing("parent", tool))
+        assert "You share both parts" in told
+        assert ("When your result is long" in told) == can
+
+
 @pytest.mark.parametrize("branch", ["agent-xt/parking/count-cars", None])
 async def test_an_agent_hears_where_the_work_of_its_thread_goes(
     branch: str | None, tmp_path: Path

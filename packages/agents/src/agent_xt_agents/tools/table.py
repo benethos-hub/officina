@@ -17,6 +17,13 @@ from agent_xt_agents.tools.notes import (
     remove_note,
     write_note,
 )
+from agent_xt_agents.tools.project_files import (
+    fetch_project_file,
+    list_project_files,
+    read_project_file,
+    save_result,
+    save_text,
+)
 from agent_xt_agents.tools.runs import read_run
 from agent_xt_agents.tools.threads import (
     add_task,
@@ -56,6 +63,11 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "write_note": write_note,
     "remove_note": remove_note,
     "read_run": read_run,
+    "list_project_files": list_project_files,
+    "read_project_file": read_project_file,
+    "save_text": save_text,
+    "save_result": save_result,
+    "fetch_project_file": fetch_project_file,
 }
 
 

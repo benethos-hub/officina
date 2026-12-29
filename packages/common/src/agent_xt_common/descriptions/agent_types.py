@@ -32,11 +32,25 @@ Tool = Literal[
     "write_note",
     "remove_note",
     "read_run",
+    "list_project_files",
+    "read_project_file",
+    "save_text",
+    "save_result",
+    "fetch_project_file",
 ]
-# Those that change something. They need a workplace.
+# Those that need a workplace: they change something there, take a file out of it or
+# bring one in.
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
-    {"write_file", "change_file", "run_command"}
+    {"write_file", "change_file", "run_command", "save_result", "fetch_project_file"}
 )
+# Those that save a file of the project, and all that work with these files. Only a run
+# of a project has them.
+SAVING_TOOLS: Final[frozenset[Tool]] = frozenset({"save_text", "save_result"})
+PROJECT_FILE_TOOLS: Final[frozenset[Tool]] = SAVING_TOOLS | {
+    "list_project_files",
+    "read_project_file",
+    "fetch_project_file",
+}
 # Those that work on files. An agent without a workplace has none of them in a project
 # without a repository.
 FILE_TOOLS: Final[frozenset[Tool]] = CHANGING_TOOLS | {"read_file", "list_folder"}

@@ -31,6 +31,7 @@ from pydantic_ai.models.function import FunctionModel
 from agent_xt_agents.connection.opening import WorkerConnection, connect
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
+from agent_xt_agents.files.disk import Disk
 from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
@@ -438,6 +439,18 @@ class WholeServer:
             self._serving = None
 
 
+WORKING_TOOLS = (
+    "read_file",
+    "write_file",
+    "change_file",
+    "run_command",
+    "list_project_files",
+    "read_project_file",
+    "fetch_project_file",
+    "save_result",
+)
+
+
 @pytest.fixture
 def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Types that may spawn others, and one workflow."""
@@ -468,7 +481,7 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
     ):
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
-            "tools: [read_file, write_file, change_file, run_command]\n"
+            f"tools: [{', '.join(WORKING_TOOLS)}]\n"
             f"spawns: {spawns}\nworkplace: {place}\nchecks: careful\n"
             f"---\nYou are the {name}."
         )
@@ -625,6 +638,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         repositories: Path | None = None,
         searcher: Model | None = None,
         asked_for: list[Marks] | None = None,
+        disk: Disk | None = None,
     ) -> AsyncIterator[asyncio.Event]:
         def model_for(name: str, marks: Marks) -> Model:
             if asked_for is not None:
@@ -644,7 +658,9 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         ):
             places = Copies(Repositories(directory, repositories), copies, containers)
             search = None if searcher is None else lambda marks: searcher
-            worker = Worker(connection, model_for, places, search, task_wait=0.2)
+            worker = Worker(
+                connection, model_for, places, search, disk=disk, task_wait=0.2
+            )
             group.create_task(worker.run(stop))
             yield stop
             stop.set()

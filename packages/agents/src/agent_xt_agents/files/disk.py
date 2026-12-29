@@ -18,12 +18,9 @@ from pathlib import Path
 from typing import Final
 from uuid import UUID, uuid4
 
-from pydantic import TypeAdapter, ValidationError
-
 from agent_xt_common.messaging.files import MAX_FILE
-from agent_xt_common.texts import FileName
+from agent_xt_common.texts import is_file_name
 
-_NAME: TypeAdapter[str] = TypeAdapter(FileName)
 _VERSION: Final = re.compile(r"(.+?)(?: \(([2-9]|[1-9]\d+)\))?(\.[^.]+)")
 # A file while it is written. No name of a file begins with a dot.
 _UNFINISHED: Final = ".saving-"
@@ -86,8 +83,11 @@ class FilesOnDisk:
             found = sorted(self._every(), key=lambda one: (one.name, one.version))
         return list({one.name: one for one in found}.values())
 
-    def read(self, name: str, version: int | None = None) -> bytes:
-        """Return a version of a file, or the newest. Raise ``DiskError``."""
+    def read(self, name: str, version: int | None = None) -> tuple[int, bytes]:
+        """Return the number and the content of a version of a file, or of the newest.
+
+        Raise ``DiskError``.
+        """
         with _said():
             found = {one.version: one for one in self._every() if one.name == name}
             if not found or (version or max(found)) not in found:
@@ -97,7 +97,7 @@ class FilesOnDisk:
             if file.size > MAX_FILE:
                 most = MAX_FILE // 1_000_000
                 raise DiskError(f"The file {name} has more than {most} megabytes.")
-            return self._path(name, file.version).read_bytes()
+            return file.version, self._path(name, file.version).read_bytes()
 
     def save(self, name: str, content: bytes) -> int:
         """Save the next version of a file and return its number.
@@ -148,7 +148,7 @@ class FilesOnDisk:
                 if found is None or not entry.is_file(follow_symlinks=False):
                     continue
                 name = f"{found[1]}{found[3]}"
-                if not _fits(name):
+                if not is_file_name(name):
                     continue
                 try:
                     state = entry.stat(follow_symlinks=False)
@@ -159,7 +159,7 @@ class FilesOnDisk:
 
     def _path(self, name: str, version: int) -> Path:
         """Return where a version lies. A name leads to no other folder."""
-        if not _fits(name):
+        if not is_file_name(name):
             raise DiskError(f"The name {name!r} is not one word with an ending.")
         if version == 1:
             return self._folder / name
@@ -185,14 +185,6 @@ def _said() -> Iterator[None]:
             type(error).__name__ if error.errno is None else os.strerror(error.errno)
         )
         raise DiskError(f"The disk with the files cannot be used: {reason}.") from None
-
-
-def _fits(name: str) -> bool:
-    try:
-        _NAME.validate_python(name)
-    except ValidationError:
-        return False
-    return True
 
 
 def _is_folder(path: Path) -> bool:

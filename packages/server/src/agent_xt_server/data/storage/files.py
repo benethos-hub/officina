@@ -118,6 +118,14 @@ class FileTable:
             .order_by(files.c.version.desc())
         )
 
+    async def of_thread(self, thread_id: UUID) -> list[StoredFile]:
+        """Return what the runs of a thread saved, in the order in which they did."""
+        return await self._all(
+            _FILES.where(runs.c.thread_id == thread_id, _IS_WHOLE).order_by(
+                files.c.saved_at, files.c.name, files.c.version
+            )
+        )
+
     async def newest(self, project_id: UUID) -> list[StoredFile]:
         """Return the newest version of each file, in the order of the names."""
         return await self._all(

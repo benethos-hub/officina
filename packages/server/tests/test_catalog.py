@@ -274,5 +274,10 @@ def test_no_type_of_the_repository_spawns_the_larger_model() -> None:
 def test_the_coordinator_of_the_repository_changes_no_files() -> None:
     coordinator = read_catalog(SHIPPED).type("coordinator")
     assert coordinator is not None
-    assert set(coordinator.tools) == CONSOLE_TOOLS | {"read_file", "list_folder"}
+    assert set(coordinator.tools) == CONSOLE_TOOLS | {
+        "read_file",
+        "list_folder",
+        "list_project_files",
+        "read_project_file",
+    }
     assert coordinator.model == "opus"

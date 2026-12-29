@@ -104,8 +104,6 @@ def read_text(
 
     With ``papers`` nothing else is read than these files and folders.
     """
-    if first_line < 1 or (most_lines is not None and most_lines < 1):
-        raise FileRefusedError("Lines are counted from 1. Read at least one line.")
     file = inside(directory, path)
     if not _is_below(file, _roots(directory, papers)):
         raise FileRefusedError(_NO_PAPER.format(path=path))
@@ -115,16 +113,28 @@ def read_text(
         raise FileRefusedError(f"There is no file {path}.")
     try:
         with file.open(encoding="utf-8") as opened:
-            part = numbered_part(_lines(opened), first_line, most_lines, _ROOM, "file")
+            return numbered_text(_lines(opened), path, first_line, most_lines)
     except UnicodeDecodeError:
         raise FileRefusedError(f"{path} is no text file.") from None
     except OSError:
         raise FileRefusedError(f"{path} cannot be read.") from None
+
+
+def numbered_text(
+    lines: Iterable[str], name: str, first_line: int, most_lines: int | None
+) -> str:
+    """Return lines of a file with their numbers, in at most ``MAX_TEXT`` characters.
+
+    Raise ``FileRefusedError`` when it has no such line.
+    """
+    if first_line < 1 or (most_lines is not None and most_lines < 1):
+        raise FileRefusedError("Lines are counted from 1. Read at least one line.")
+    part = numbered_part(lines, first_line, most_lines, _ROOM, "file")
     if not part.shown and first_line == 1:
         return "The file is empty."
     if not part.shown:
         raise FileRefusedError(
-            f"There is no line {first_line}. The last line of {path} is {part.total}."
+            f"There is no line {first_line}. The last line of {name} is {part.total}."
         )
     return "\n".join(part.shown + part.notes)
 

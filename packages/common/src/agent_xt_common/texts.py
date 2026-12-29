@@ -134,6 +134,7 @@ FileName = Annotated[
     ),
     AfterValidator(_no_device),
 ]
+_FILE_NAME: TypeAdapter[str] = TypeAdapter(FileName)
 # A branch as a person names it. Git takes more, but none of these reads like an
 # option or leads elsewhere.
 BranchName = Annotated[
@@ -188,6 +189,15 @@ def is_page_address(text: object) -> TypeIs[str]:
     """Say whether a text is the address of a page, in the form of the contract."""
     try:
         _PAGE_ADDRESS.validate_python(text, strict=True)
+    except ValidationError:
+        return False
+    return True
+
+
+def is_file_name(text: object) -> TypeIs[str]:
+    """Say whether a text can be the name of a file of a project."""
+    try:
+        _FILE_NAME.validate_python(text, strict=True)
     except ValidationError:
         return False
     return True

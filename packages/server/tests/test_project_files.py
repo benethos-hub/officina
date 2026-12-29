@@ -11,6 +11,7 @@ import pytest
 from httpx import AsyncClient
 from pydantic import ValidationError
 
+from agent_xt_common.descriptions.agent_types import Tool
 from agent_xt_common.messages import TurnOver, from_bytes, to_bytes
 from agent_xt_common.messaging.files import (
     FILE_PART,
@@ -26,6 +27,7 @@ from agent_xt_common.messaging.files import (
 )
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.states import FilePlace
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Project, Projects
 from agent_xt_server.domain.projects.threads import Threads
@@ -35,6 +37,15 @@ from agent_xt_server.domain.runs.runs import Runs
 Work = Callable[[UUID], Awaitable[Any]]
 # Two whole parts and a little more. Each part looks different.
 LARGE = b"a" * FILE_PART + b"b" * FILE_PART + b"end"
+
+
+@pytest.fixture
+def catalog(catalog: Catalog) -> Catalog:
+    """The same types. The first agent of a run saves and reads files."""
+    tools: tuple[Tool, ...] = ("save_text", "read_project_file")
+    helper = catalog.type("helper")
+    assert helper is not None
+    return Catalog([catalog.root.model_copy(update={"tools": tools}), helper])
 
 
 @pytest.fixture
@@ -261,6 +272,22 @@ async def test_only_the_worker_that_has_the_turn_is_answered(
     alone = (await work(await runs.start("a"))).root
     answer = await files.list_files(ListFiles(agent_id=alone, turn=1))
     assert isinstance(answer, NotAllowed)
+
+
+async def test_an_agent_whose_type_names_no_tool_for_it_is_refused(
+    files: Files, project: Project, threads: Threads, work: Work
+) -> None:
+    await files.save(project.id, "a.txt", b"a")
+    thread = await threads.open(project.id, "Count", None)
+    family = await work(await threads.enter(thread.id, "a"))
+    await family.spawn("one")
+    await family.wait("one")
+    (child,) = await family.children()
+    await family.begin(child)
+    refused = NotAllowed(reason="The type of this agent names no tool for that.")
+    assert await files.save_part(_parts(child, "b.txt", b"b")[0]) == refused
+    assert await files.list_files(ListFiles(agent_id=child, turn=1)) == refused
+    assert await files.read_part(_read(child, "a.txt")) == refused
 
 
 @pytest.mark.parametrize(

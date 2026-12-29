@@ -15,7 +15,12 @@ from agent_xt_agents.tools.ending import MAX_TRIES, end_fold, end_run
 from agent_xt_agents.tools.striking import Struck
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
-from agent_xt_common.descriptions.agent_types import CHANGING_TOOLS, CONSOLE_TOOLS
+from agent_xt_common.descriptions.agent_types import (
+    CHANGING_TOOLS,
+    CONSOLE_TOOLS,
+    SAVING_TOOLS,
+    AgentType,
+)
 from agent_xt_common.messaging.console import ConsoleBriefing, Mode
 from agent_xt_common.messaging.turns import Briefing
 
@@ -25,7 +30,7 @@ _log = logging.getLogger(__name__)
 Output = str | DeferredToolRequests
 RunnableAgent = Agent[Surroundings, Output]
 
-_ONE_BY_ONE = CHANGING_TOOLS | CONSOLE_TOOLS
+_ONE_BY_ONE = CHANGING_TOOLS | CONSOLE_TOOLS | SAVING_TOOLS
 
 
 def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
@@ -173,7 +178,7 @@ _WHO_ANSWERS = {
 }
 
 
-def _about_workplace(*, shared: bool, largest_file: int | None) -> str:
+def _about_workplace(kind: AgentType, largest_file: int | None) -> str:
     """Tell an agent of the parts of its workplace."""
     text = (
         "You have a workplace with two parts. The part working-copy holds the copy of"
@@ -183,23 +188,31 @@ def _about_workplace(*, shared: bool, largest_file: int | None) -> str:
         " the end. The tools for files take the name of a part as the place of a"
         " path. In a command the part temp is the folder ../temp."
     )
-    if shared:
-        text += (
-            " You share both parts with the agent above you. When your result is long,"
-            " write it into a file in the part temp and name the file in your answer."
-        )
+    if kind.workplace == "parent":
+        text += " You share both parts with the agent above you."
+        if {"write_file", "run_command"} & set(kind.tools):
+            text += (
+                " When your result is long, write it into a file in the part temp and"
+                " name the file in your answer."
+            )
     if largest_file is not None:
         text += (
             f" A file above {largest_file / 1_000_000:g} megabytes is not committed in"
-            " this repository. Keep such a file in the part temp and say in your answer"
-            " that it does not last."
+            " this repository."
         )
+        if "save_result" in kind.tools:
+            text += " Save such a file with save_result when it is a result."
+        else:
+            text += (
+                " Keep such a file in the part temp and say in your answer that it does"
+                " not last."
+            )
     return text
 
 
-def _without_repository(has_workplace: bool) -> str:
+def _without_repository(kind: AgentType) -> str:
     """Say what an agent can do in a project without a repository."""
-    if has_workplace:
+    if kind.workplace != "none":
         can = (
             "Your working directory is an empty folder of your own or of the agent"
             " above you. You can write files there and run commands when you have the"
@@ -211,11 +224,18 @@ def _without_repository(has_workplace: bool) -> str:
             " commands, when its type works on files. That folder is empty at the begin"
             " and is removed when the agent ends."
         )
+    saving = sorted(SAVING_TOOLS & set(kind.tools))
+    if saving:
+        lasts = (
+            f"A file lasts only when you save it to the files of the project with"
+            f" {' or '.join(saving)}. Name it in your answer."
+        )
+    else:
+        lasts = "No file lasts, so what matters has to stand in the answer."
     return (
-        f"This project has no repository. {can} No file lasts, so what matters has to"
-        " stand in the answer. When your task needs the files of a repository, do not"
-        " try it and spawn no agent for it. End at once with an answer that says so:"
-        " the project has no repository."
+        f"This project has no repository. {can} {lasts} When your task"
+        " needs the files of a repository, do not try it and spawn no agent for it. End"
+        " at once with an answer that says so: the project has no repository."
     )
 
 
@@ -244,14 +264,9 @@ def _instructions(briefing: Briefing) -> str:
             " last git fetch. git pull is refused. Fetch and merge instead."
         )
     if briefing.type.workplace != "none" and not briefing.lacks_repository:
-        parts.append(
-            _about_workplace(
-                shared=briefing.type.workplace == "parent",
-                largest_file=briefing.largest_file,
-            )
-        )
+        parts.append(_about_workplace(briefing.type, briefing.largest_file))
     if briefing.lacks_repository and briefing.console is None:
-        parts.append(_without_repository(briefing.type.workplace != "none"))
+        parts.append(_without_repository(briefing.type))
     if briefing.workflow is not None:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
     if briefing.spawns:

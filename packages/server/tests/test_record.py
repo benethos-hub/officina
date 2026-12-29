@@ -51,6 +51,19 @@ async def test_the_record_holds_the_runs_that_began(
     )
 
 
+async def test_the_files_that_a_run_saved_are_named_in_its_record() -> None:
+    names = tuple(f"list-{number}.csv" for number in range(12))
+    runs = [
+        EarlierRun(1, "a", RunState.FINISHED, "Done.", files=names),
+        EarlierRun(2, "b", RunState.FINISHED, "Done.", files=("fees.csv",)),
+    ]
+    first, second = write_record("t", runs).split("\n\n")[1:]
+    assert first.endswith(
+        "It saved these files of the project: " + ", ".join(names[:10]) + " and 2 more"
+    )
+    assert second.endswith("It saved these files of the project: fees.csv")
+
+
 async def test_a_child_gets_the_instructions_and_no_record(
     thread: UUID, threads: Threads, work: Work
 ) -> None:

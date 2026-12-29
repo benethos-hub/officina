@@ -29,7 +29,20 @@ from agent_xt_common.messaging.credentials import (
     CredentialGiven,
 )
 from agent_xt_common.messaging.events import ID_HEADER, Event, event_to_bytes
-from agent_xt_common.messaging.files import REPORT_ANSWER, FileSaved, ReportFile
+from agent_xt_common.messaging.files import (
+    LIST_ANSWER,
+    READ_ANSWER,
+    REPORT_ANSWER,
+    SAVE_ANSWER,
+    FileSaved,
+    FilesListed,
+    ListFiles,
+    PartKept,
+    PartRead,
+    ReadPart,
+    ReportFile,
+    SavePart,
+)
 from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.messaging.tree import (
     TREE_ANSWER,
@@ -135,6 +148,30 @@ class Requests:
         """Ask for the credential of a remote, or raise ``TurnOverError``."""
         subject = subjects.ask_credential(self._prefix)
         answer = _accepted(await self._ask(subject, request, CREDENTIAL_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
+
+    async def save_part(self, request: SavePart) -> PartKept | FileSaved | NotAllowed:
+        """Hand over a part of a file, or raise ``TurnOverError``."""
+        subject = subjects.save_file(self._prefix)
+        answer = _accepted(await self._ask(subject, request, SAVE_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
+
+    async def list_files(self, request: ListFiles) -> FilesListed | NotAllowed:
+        """Ask for the files of the project, or raise ``TurnOverError``."""
+        subject = subjects.list_files(self._prefix)
+        answer = _accepted(await self._ask(subject, request, LIST_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
+
+    async def read_part(self, request: ReadPart) -> PartRead | NotAllowed:
+        """Ask for a part of a file, or raise ``TurnOverError``."""
+        subject = subjects.read_file(self._prefix)
+        answer = _accepted(await self._ask(subject, request, READ_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError
         return answer

@@ -52,7 +52,20 @@ agent-xt-agents work --workdir path/to/folder --repositories path/to/repositorie
 - In a project without a repository an agent whose type asks for a workplace keeps its
   tools for files, its commands and their network. It works in an empty folder. An agent
   without a workplace has no tool for files there. Nothing in the folder lasts, so what
-  matters has to stand in the answer. Every agent is told so.
+  matters has to stand in the answer or is saved to the files of the project. Every agent
+  is told so.
+
+## The files of a project
+
+An agent reads and saves the files of its project with tools. The README of the folder
+`config` lists them.
+
+- A file goes to the server and comes from it in parts, over the same connection as
+  everything else.
+- `save_result` takes a file from the workplace. It follows no link out of it, and it takes
+  nothing from the folder `.git`. A file that holds the credential for the remote as it
+  is, is refused. One that hides it, such as a packed file, is not recognized.
+- A worker that does not reach the files of a project says so to the agent.
 
 ## The files of a project on a disk
 
@@ -401,6 +414,7 @@ The modules lie in eight folders.
 | `tools/table` | which tools an agent gets |
 | `tools/files` | the tools for the files and folders of the working directory |
 | `tools/changes` | the tools that write and change files in a working copy |
+| `tools/project_files` | the tools for the files of a project |
 | `tools/commands` | the tool that runs a shell command |
 | `tools/web` | the tools that search the web and read a page |
 | `tools/parts` | gives a model a long text in parts |
@@ -433,7 +447,8 @@ The modules lie in eight folders.
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
-| `turns/files` | saves a file on the disk and reports it |
+| `turns/files` | reads and saves the files of a project, at the server or on a disk |
+| `turns/results` | reminds an agent of files that would not last |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |
 | `web/pages` | fetches a page, with a guard for the network around the worker |
