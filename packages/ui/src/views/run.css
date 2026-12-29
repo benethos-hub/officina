@@ -34,6 +34,10 @@
   margin: 5px 0 0;
 }
 
+.event > .fold {
+  margin-top: 5px;
+}
+
 .event.agent_failed {
   border-left: 3px solid var(--bad);
 }

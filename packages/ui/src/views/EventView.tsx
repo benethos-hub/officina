@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Event, Text } from "../api/types";
+import { Fold } from "../blocks/Fold";
 import type { CommandChecked, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer } from "./answers";
@@ -72,10 +73,9 @@ function describe(
           <>
             <Block text={event.data.task} />
             {event.data.record !== null && (
-              <>
-                <p>What it was told about earlier runs</p>
+              <Fold summary="What it was told about earlier runs">
                 <Block text={event.data.record} />
-              </>
+              </Fold>
             )}
           </>
         ),
@@ -111,7 +111,7 @@ function describe(
         title: `Tool ${event.data.tool}`,
         body: (
           <>
-            <Block text={event.data.arguments} hidden />
+            <Block text={event.data.arguments} hidden fold="What it was called with" />
             {check !== undefined && <Check event={check} />}
             {result !== undefined && <Result event={result} />}
             {result === undefined && last && (
@@ -261,12 +261,34 @@ function Reason({ event }: { event: CommandChecked }) {
 }
 
 function Result({ event }: { event: ToolReturned }) {
+  const { succeeded, result } = event.data;
+  const words = succeeded ? "Result" : "The call failed";
+  if (isLong(result.text)) {
+    // What went wrong is shown without a click.
+    return (
+      <Fold summary={`${words}, ${sayLines(result.text)}`} open={!succeeded}>
+        <Block text={result} />
+      </Fold>
+    );
+  }
   return (
     <div className="result">
-      <p>{event.data.succeeded ? "Result" : "The call failed"}</p>
-      <Block text={event.data.result} />
+      <p>{words}</p>
+      <Block text={result} />
     </div>
   );
+}
+
+/** From here on a text is folded: more lines or more characters than these. */
+const LONG = { lines: 6, characters: 400 };
+
+function isLong(text: string): boolean {
+  return text.length > LONG.characters || text.split("\n").length > LONG.lines;
+}
+
+function sayLines(text: string): string {
+  const lines = text.trimEnd().split("\n").length;
+  return lines === 1 ? "1 line" : `${String(lines)} lines`;
 }
 
 function Tokens({
@@ -281,13 +303,22 @@ function Tokens({
   );
 }
 
-/** Shows a text as it is and says when its end is missing. */
-/** A text of a run. With `hidden` it shows the characters that nobody sees. */
-function Block({ text, hidden = false }: { text: Text; hidden?: boolean }) {
-  return (
+interface BlockProps {
+  text: Text;
+  /** Show the characters that nobody sees. */
+  hidden?: boolean;
+  /** The words under which a long text is folded. Without them it is shown whole. */
+  fold?: string;
+}
+
+/** A text of a run, as it is. It says when its end is missing. */
+function Block({ text, hidden = false, fold }: BlockProps) {
+  const shown = (
     <>
       <pre>{hidden ? showHidden(text.text) : text.text}</pre>
       {text.cut && <p className="cut">The end of this text was cut off.</p>}
     </>
   );
+  if (fold === undefined || !isLong(text.text)) return shown;
+  return <Fold summary={fold}>{shown}</Fold>;
 }

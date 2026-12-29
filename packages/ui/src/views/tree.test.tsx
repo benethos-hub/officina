@@ -277,6 +277,47 @@ function checked(
   };
 }
 
+function returned(position: number, call: number, result: string, succeeded = true): Event {
+  return {
+    ...requested(position, "a"),
+    kind: "tool_returned",
+    data: {
+      call_id: `call-${String(call)}`,
+      tool: "read_file",
+      succeeded,
+      result: { text: result, cut: false },
+    },
+  };
+}
+
+test("long arguments and long results of a tool are folded", () => {
+  change(anAgent("a", null));
+  const long = Array.from({ length: 12 }, (_, at) => `line ${String(at)}`).join("\n");
+  send(
+    called(1, "read_file", '{"path":"a.txt"}'),
+    returned(2, 1, "1 place was changed."),
+    called(3, "read_file", JSON.stringify({ text: "a".repeat(500) })),
+    returned(4, 3, long),
+    called(5, "read_file", '{"path":"b.txt"}'),
+    returned(6, 5, long, false),
+  );
+  const [short, folded, failed] = [...document.querySelectorAll(".event")];
+  // A short text is shown as it is.
+  expect(short?.querySelector("details")).toBeNull();
+  expect(short?.textContent).toContain("Result1 place was changed.");
+  const folds = [...(folded?.querySelectorAll("details") ?? [])];
+  expect(folds.map((fold) => fold.querySelector("summary")?.textContent)).toEqual([
+    "What it was called with",
+    "Result, 12 lines",
+  ]);
+  expect(folds.map((fold) => fold.open)).toEqual([false, false]);
+  expect(folds[1]?.textContent).toContain("line 11");
+  // What went wrong is open.
+  const wrong = failed?.querySelector("details");
+  expect(wrong?.querySelector("summary")?.textContent).toBe("The call failed, 12 lines");
+  expect(wrong?.open).toBe(true);
+});
+
 test("the commands of the agent stand at the side with who decided", () => {
   change(anAgent("a", null));
   expect(screen.queryByRole("region", { name: "Commands" })).toBeNull();
