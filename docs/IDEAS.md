@@ -595,6 +595,14 @@ documentation calls each of them a filter, not a security boundary.
   and no credential, and all agents of a run see the same commit.
   Today the copy for reading holds the files without their
   history. An agent that reads with Git would need the history.
+- **Idea, 2026-12-29.** Work in a project starts without a person
+  who types it. Three ways are collected. A task or an agent
+  starts at an interval. It starts on a call, such as a command of
+  the console tool or a request to the API. It starts on a webhook
+  that another system sends, such as a Git server after a push.
+  **Open:** who may set such a start up, what it may cost before a
+  person looks, how a webhook proves where it comes from, and what
+  happens when a start falls into a run that still works.
 - **Open, found 2026-12-29.** A later agent of a run does not get
   the work of an earlier one. Every agent of a run starts at the
   commit at which the run began. Its copy holds the commits of the
