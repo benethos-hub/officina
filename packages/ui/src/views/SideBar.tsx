@@ -16,11 +16,9 @@ import {
   threadsAddress,
 } from "./address";
 import type { Page } from "./address";
+import { useBarWidth } from "./barWidth";
 import { useChosenProject } from "./chosen";
-import { keep, useKept } from "./kept";
 import { ProjectMenu } from "./ProjectMenu";
-
-const WIDTH = "agent-xt-bar";
 
 /**
  * The bar at the side. Its first part leads to the pages over all projects. Its
@@ -31,7 +29,7 @@ export function SideBar({ page }: { page: Page }) {
   const projects = useProjects() ?? [];
   const atWork = useRunsAtWork() ?? [];
   const waiting = useWaiting() ?? [];
-  const narrow = useKept(WIDTH) === "narrow";
+  const [narrow, flip] = useBarWidth();
   const { chosen: chosenId, open } = useChosenProject();
   const chosen = projects.find((one) => one.id === chosenId);
   useTabTitle(
@@ -48,9 +46,7 @@ export function SideBar({ page }: { page: Page }) {
         name="agent-xt"
         home={OVERVIEW}
         narrow={narrow}
-        flip={() => {
-          keep(WIDTH, narrow ? null : "narrow");
-        }}
+        flip={flip}
       />
       <BarNav label="Pages">
         <BarSection title="All projects">

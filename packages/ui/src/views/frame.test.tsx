@@ -195,6 +195,25 @@ test("the bar is made narrow and the browser keeps it", async () => {
   expect(whole().className).toBe("side");
 });
 
+test("a small window makes the bar narrow, and a person can still widen it", async () => {
+  const size = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+  vi.stubGlobal("matchMedia", () => size);
+  await open();
+  const whole = () => screen.getByRole("complementary");
+  expect(whole().className).toBe("side narrow");
+  fireEvent.click(screen.getByRole("button", { name: "Make the bar wide" }));
+  expect(whole().className).toBe("side");
+  cleanup();
+  await open();
+  expect(whole().className).toBe("side");
+  // A window with room has a choice of its own.
+  cleanup();
+  size.matches = false;
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Make the bar narrow" }));
+  expect(whole().className).toBe("side narrow");
+});
+
 test("the tab of the browser counts what waits for a person", async () => {
   server.gives.set("/api/waiting", [aQuestion("a"), aQuestion("b")]);
   await open();
