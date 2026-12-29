@@ -603,6 +603,19 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   or at a local endpoint. One module turns a name into a model.
 - **Idea.** Another gateway is a changed line of that mapping. No
   gateway means that every entry points to a provider directly.
+- **Idea, direction given 2026-12-29.** A request to a model
+  through the gateway says which run, which agent and which project
+  it belongs to. Today all agents of a worker use one key, and the
+  gateway sees one sum. With the marks it can show what a run or a
+  project cost, and a limit for a project becomes thinkable. The
+  marks are ids and no text of a task. **Open:** whether the gateway
+  passes a mark on to the provider. It must not.
+
+The page of LiteLLM on spend was read on 2026-12-29. A request can
+carry a field or a header with data of its own that lands in the log
+of spend. Neither is marked as part of the paid edition there. Tags
+are marked so in an example. The page does not say whether such data
+is passed on to the provider.
 
 What a gateway does, and who does it without one:
 
@@ -830,6 +843,9 @@ Read on 2026-12-28.
   <https://agentskills.io/specification>
 - Read on 2026-12-29. Skills at the gateway LiteLLM:
   <https://docs.litellm.ai/docs/skills>
+- Read on 2026-12-29. Spend at the gateway LiteLLM and data of its
+  own that a request carries:
+  <https://docs.litellm.ai/docs/proxy/cost_tracking>
 - Read on 2026-12-29. The first page of the documentation of
   LiteLLM, which names its parts for MCP servers and for agents:
   <https://docs.litellm.ai/docs/>
