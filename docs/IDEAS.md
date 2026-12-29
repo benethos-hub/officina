@@ -105,10 +105,12 @@ What an installation is put together from.
   what a changed description means for a run that works, who may
   change a check for commands, and whether a project gets a key
   with a limit of its own at the gateway.
+- **Idea, 2026-12-29.** The server holds the descriptions. As an
+  option it takes skills and the like in from the gateway, or keeps
+  them in step with it. Nothing depends on that option.
 - **Open, 2026-12-29.** The gateway offers more than models, so the
-  two overlap. Which of it agent-xt uses is open. One way is that
-  the server holds every description and can take one in from the
-  gateway and hand one out to it. MCP servers are where the gateway
+  two overlap. Which of it agent-xt uses is open. MCP servers are
+  where the gateway
   fits most plainly: they need keys, and the gateway keeps keys. A
   type would then name an MCP server as it names a model. The
   system must also work without a gateway, so nothing may exist at
