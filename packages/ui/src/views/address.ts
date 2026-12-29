@@ -2,7 +2,8 @@
 // interface, so the server needs to know none of them.
 
 export type Page =
-  | { name: "overview" | "waiting" | "runs" | "unknown" }
+  // `entering` is the overview with the form for a new project.
+  | { name: "overview" | "entering" | "waiting" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
   | { name: "console" | "threads" | "settings" | "thread" | "run"; id: string };
 
@@ -35,6 +36,7 @@ export function pageOf(hash: string): Page {
     return { name: hash.length > 2 ? "unknown" : "overview" };
   }
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
+  if (hash === NEW_PROJECT) return { name: "entering" };
   const name =
     part === undefined
       ? SINGLE.get(folder)
@@ -52,6 +54,7 @@ export function isSamePage(one: string, other: string): boolean {
 }
 
 export const OVERVIEW = "#/overview";
+export const NEW_PROJECT = "#/overview/new";
 export const WAITING = "#/waiting";
 export const RUNS = "#/runs";
 

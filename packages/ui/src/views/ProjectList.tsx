@@ -11,11 +11,11 @@ import { startsAt } from "./startsAt";
 import { useSending } from "./sending";
 
 /** Every project as a tile, and a form to enter one. */
-export function ProjectList() {
+export function ProjectList({ entering: fromStart = false }: { entering?: boolean }) {
   const projects = useProjects();
   const atWork = useRunsAtWork() ?? [];
   const waiting = useWaiting() ?? [];
-  const [entering, setEntering] = useState(false);
+  const [entering, setEntering] = useState(fromStart);
 
   function countIn(project: Project, list: { project_id: string | null }[]) {
     return list.filter((one) => one.project_id === project.id).length;

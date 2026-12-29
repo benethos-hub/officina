@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { showIcon } from "./brand";
 import "./style.css";
-import { applyColours } from "./views/Colours";
+import { applyColours } from "./views/colours";
 
 applyColours();
 showIcon();

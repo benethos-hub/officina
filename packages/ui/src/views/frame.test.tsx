@@ -67,35 +67,126 @@ test("an address of before the rework still leads to its page", () => {
   expect(isSamePage("#/other", "#/other")).toBe(false);
 });
 
-test("the bar shows the projects, what works and the count of what waits", async () => {
+function links(part: { getAllByRole: (role: string) => HTMLElement[] }) {
+  return part
+    .getAllByRole("link")
+    .map((link) => [link.textContent, link.getAttribute("href")]);
+}
+
+/** Go to another page of the interface that is open. */
+async function go(address: string) {
+  act(() => {
+    window.location.hash = address;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await settle();
+}
+
+test("the bar leads to the pages over all projects and counts what waits", async () => {
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set("/api/runs?at_work=true", [
-    aRun("a", { state: "running", thread: "Count cars", project: "parking" }),
+    aRun("a", { state: "running", project_id: "parking" }),
     aRun("b", { state: "running" }),
   ]);
   server.gives.set("/api/waiting", [aQuestion("b")]);
   await open();
-  const links = bar()
-    .getAllByRole("link")
-    .map((link) => [link.textContent, link.getAttribute("href")]);
-  expect(links).toEqual([
-    ["Waiting for you1", "#/waiting"],
-    ["Projects", "#/overview"],
-    ["parking", "#/projects/parking/threads"],
-    ["Runs without a project", "#/runs"],
-    ["runningCount cars, parking", "#/runs/a"],
-    ["askstask b", "#/runs/b"],
+  expect(links(bar())).toEqual([
+    ["Overview", "#/overview"],
+    ["Waiting for you 1", "#/waiting"],
+    ["Runs 1", "#/runs"],
   ]);
+  expect(bar().getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
+  // Nobody opened a project in this browser yet.
+  expect(screen.getByTitle("Change the project").textContent).toBe("?Choose a project");
 
   server.gives.set("/api/runs?at_work=true", []);
   server.gives.set("/api/waiting", []);
-  server.gives.set("/api/projects", [aProject("parking"), aProject("trains")]);
   await tell({ what: "run" });
   await tell({ what: "waiting" });
-  await tell({ what: "project" });
-  expect(bar().getByText("trains")).toBeTruthy();
-  expect(bar().queryByText("Working now")).toBeNull();
-  expect(bar().getByText("Waiting for you").textContent).toBe("Waiting for you");
+  expect(links(bar()).map(([text]) => text)).toEqual(["Overview", "Waiting for you", "Runs"]);
+});
+
+test("the bar belongs to one project, also on a page above the projects", async () => {
+  server.gives.set("/api/projects", [aProject("parking"), aProject("trains")]);
+  const atWork = ["a", "b", "c"].map((id) =>
+    aRun(id, { project_id: id === "c" ? "trains" : "parking" }),
+  );
+  server.gives.set("/api/runs?at_work=true", atWork);
+  server.gives.set("/api/waiting", [aQuestion("a", { project_id: "parking" })]);
+  await open("#/projects/parking/settings");
+  const project = within(bar().getByRole("region", { name: "Project" }));
+  expect(project.getByTitle("Change the project").textContent).toBe(
+    "pparking1 waits for you, 2 work",
+  );
+  expect(links(project)).toEqual([
+    ["Console", "#/projects/parking"],
+    ["Threads", "#/projects/parking/threads"],
+    ["Settings", "#/projects/parking/settings"],
+  ]);
+  const settings = project.getByRole("link", { name: "Settings" });
+  expect(settings.getAttribute("aria-current")).toBe("page");
+  await go("#/waiting");
+  expect(links(project)).toHaveLength(3);
+  expect(project.getByTitle("Change the project").textContent).toContain("parking");
+  expect(settings.getAttribute("aria-current")).toBeNull();
+  // The browser keeps it.
+  cleanup();
+  await open("#/waiting");
+  expect(screen.getByTitle("Change the project").textContent).toContain("parking");
+});
+
+test("the menu of the bar changes the project", async () => {
+  server.gives.set("/api/projects", [aProject("parking"), aProject("trains")]);
+  server.gives.set("/api/waiting", [aQuestion("a", { project_id: "trains" })]);
+  await open("#/projects/parking");
+  fireEvent.click(screen.getByTitle("Change the project"));
+  const menu = within(screen.getByRole("group", { name: "Change the project" }));
+  expect(links(menu)).toEqual([
+    ["parking", "#/projects/parking"],
+    ["trains", "#/projects/trains"],
+    ["All projects", "#/overview"],
+    ["New project", "#/overview/new"],
+  ]);
+  expect(menu.getByRole("link", { name: "parking" }).getAttribute("aria-current")).toBe(
+    "true",
+  );
+  expect(menu.getByTitle("Something waits for you").closest("a")?.textContent).toBe(
+    "trains",
+  );
+  fireEvent.change(menu.getByLabelText("Find a project"), { target: { value: "TR" } });
+  expect(links(menu).map(([text]) => text)).toEqual(["trains", "All projects", "New project"]);
+  fireEvent.change(menu.getByLabelText("Find a project"), { target: { value: "x" } });
+  expect(menu.getByText("No project fits.")).toBeTruthy();
+});
+
+test("a thread and a run belong to the threads of their project in the bar", async () => {
+  server.gives.set("/api/projects", [aProject("parking")]);
+  server.gives.set("/api/runs/a", aRun("a", { project_id: "parking", thread_id: "t" }));
+  server.gives.set("/api/runs/b", aRun("b"));
+  await open("#/runs/a");
+  const threads = bar().getByRole("link", { name: "Threads" });
+  expect(threads.getAttribute("aria-current")).toBe("page");
+  const runs = bar().getByRole("link", { name: "Runs" });
+  expect(runs.getAttribute("aria-current")).toBeNull();
+  await go("#/runs/b");
+  // The bar keeps the project. The run belongs to none.
+  expect(bar().getByRole("link", { name: "Threads" }).getAttribute("aria-current")).toBeNull();
+  expect(bar().getByRole("link", { name: "Runs" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("the bar is made narrow and the browser keeps it", async () => {
+  await open();
+  const whole = () => screen.getByRole("complementary");
+  expect(whole().className).toBe("side");
+  fireEvent.click(screen.getByRole("button", { name: "Make the bar narrow" }));
+  expect(whole().className).toBe("side narrow");
+  cleanup();
+  await open();
+  expect(whole().className).toBe("side narrow");
+  fireEvent.click(screen.getByRole("button", { name: "Make the bar wide" }));
+  expect(whole().className).toBe("side");
 });
 
 test("the tab of the browser counts what waits for a person", async () => {
@@ -109,7 +200,7 @@ test("the tab of the browser counts what waits for a person", async () => {
 
 test("the bar marks the page that is open, also after a reload", async () => {
   await open("#/runs");
-  expect(bar().getByText("Runs without a project").getAttribute("aria-current")).toBe(
+  expect(bar().getByRole("link", { name: "Runs" }).getAttribute("aria-current")).toBe(
     "page",
   );
   expect(page().getByRole("heading", { level: 1 }).textContent).toBe(
@@ -120,14 +211,14 @@ test("the bar marks the page that is open, also after a reload", async () => {
 test("a lost connection is shown and the lists stay", async () => {
   server.gives.set("/api/runs?alone=true", [aRun("a", { state: "finished" })]);
   await open("#/runs");
-  expect(screen.getByRole("status").textContent).toBe("connected");
+  expect(screen.getByRole("status").textContent).toBe("Connected to the server");
   const link = page().getByRole("link");
   expect(link.getAttribute("href")).toBe("#/runs/a");
   expect(link.textContent).toContain("task afinished");
   act(() => {
     FakeSocket.to("/api/live/changes").end(1006);
   });
-  expect(screen.getByRole("status").textContent).toBe("not connected");
+  expect(screen.getByRole("status").textContent).toBe("Not connected to the server");
   expect(page().getByRole("link")).toBe(link);
 });
 
@@ -156,16 +247,23 @@ test("a run of a thread names the way to it", async () => {
   expect(ways).toEqual(["#/overview", "#/projects/p", "#/threads/t"]);
 });
 
-test("the choice of the colours is kept in the browser", async () => {
+test("the menu of the account holds the colours and the browser keeps the choice", async () => {
   await open();
-  const choice = screen.getByLabelText<HTMLSelectElement>("Colours");
-  expect(choice.value).toBe("system");
-  fireEvent.change(choice, { target: { value: "dark" } });
+  const entry = (name: string | RegExp) =>
+    screen.getByRole<HTMLButtonElement>("button", { name });
+  fireEvent.click(screen.getByTitle("Account"));
+  expect(entry("As the system").getAttribute("aria-pressed")).toBe("true");
+  // The server knows no accounts yet.
+  expect(entry(/Your profile/).disabled).toBe(true);
+  expect(entry(/Sign out/).disabled).toBe(true);
+  fireEvent.click(entry("Dark"));
   expect(document.documentElement.dataset.colours).toBe("dark");
+  expect(screen.queryByRole("group", { name: "Account" })).toBeNull();
   cleanup();
   render(<App />);
-  expect(screen.getByLabelText<HTMLSelectElement>("Colours").value).toBe("dark");
-  fireEvent.change(screen.getByLabelText("Colours"), { target: { value: "system" } });
+  fireEvent.click(screen.getByTitle("Account"));
+  expect(entry("Dark").getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(entry("As the system"));
   expect(document.documentElement.dataset.colours).toBeUndefined();
 });
 

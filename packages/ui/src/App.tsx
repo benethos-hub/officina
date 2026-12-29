@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 
 import { ChangesProvider } from "./live/changes";
 import { OVERVIEW, pageOf } from "./views/address";
 import type { Page } from "./views/address";
+import { useProjectOfPage } from "./views/chosen";
 import { ConsoleView } from "./views/ConsoleView";
 import { ProjectList } from "./views/ProjectList";
 import { ProjectView } from "./views/ProjectView";
@@ -23,12 +25,13 @@ function onAddressChange(changed: () => void) {
 export function App() {
   const hash = useSyncExternalStore(onAddressChange, () => window.location.hash);
   const address = hash === "" || hash === "#/" ? OVERVIEW : hash;
+  const page = pageOf(address);
   return (
     <ChangesProvider>
       <div className="frame">
-        <SideBar address={address} />
+        <SideBar page={page} />
         {/* The key begins each page anew, at its top. */}
-        <main key={address}>{show(pageOf(address))}</main>
+        <main key={address}>{show(page)}</main>
       </div>
     </ChangesProvider>
   );
@@ -37,21 +40,33 @@ export function App() {
 function show(page: Page) {
   switch (page.name) {
     case "waiting":
-      return <WaitingList />;
+      return old(<WaitingList />);
     case "overview":
-      return <ProjectList />;
+    case "entering":
+      return old(<ProjectList entering={page.name === "entering"} />);
     case "console":
-      return <ConsoleView projectId={page.id} />;
+      return <OfProject id={page.id}>{old(<ConsoleView projectId={page.id} />)}</OfProject>;
     case "threads":
     case "settings":
-      return <ProjectView id={page.id} />;
+      return <OfProject id={page.id}>{old(<ProjectView id={page.id} />)}</OfProject>;
     case "thread":
-      return <ThreadView id={page.id} />;
+      return old(<ThreadView id={page.id} />);
     case "runs":
-      return <RunList />;
+      return old(<RunList />);
     case "run":
-      return <RunView runId={page.id} />;
+      return old(<RunView runId={page.id} />);
     default:
-      return <p role="alert">There is no page with this address.</p>;
+      return old(<p role="alert">There is no page with this address.</p>);
   }
+}
+
+/** A page of before the rework. It scrolls as a whole. */
+function old(page: ReactNode) {
+  return <div className="old">{page}</div>;
+}
+
+/** A page whose address names its project. The bar then belongs to that project. */
+function OfProject({ id, children }: { id: string; children: ReactNode }) {
+  useProjectOfPage(id);
+  return children;
 }

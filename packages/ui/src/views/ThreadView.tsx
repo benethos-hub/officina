@@ -5,6 +5,7 @@ import { useProject } from "../live/projects";
 import { closeThread, useRunsOfThread, useThread } from "../live/threads";
 import { useWaiting } from "../live/waiting";
 import { OVERVIEW, threadsAddress } from "./address";
+import { useProjectOfPage } from "./chosen";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
@@ -17,6 +18,7 @@ import { Turn } from "./Turn";
 /** One thread: its runs in their order and a field for the next task. */
 export function ThreadView({ id }: { id: string }) {
   const { data: thread, unknown } = useThread(id);
+  useProjectOfPage(thread?.project_id ?? null);
   if (thread?.kind === "console") return <ConsoleView projectId={thread.project_id} />;
   return (
     <section>

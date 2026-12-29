@@ -245,7 +245,9 @@ test("a fold is one line with the summary of the conversation", async () => {
 
 test("the page stays at its end until a person scrolls up", async () => {
   await open();
-  const main = screen.getByRole("main");
+  const part = screen.getByRole("main").firstElementChild;
+  if (!(part instanceof HTMLElement)) throw new Error("The page is missing.");
+  const main = part;
   const size = vi.spyOn(main, "scrollHeight", "get");
   function grow(height: number) {
     size.mockReturnValue(height);
@@ -545,8 +547,9 @@ test("the console is reached from the project, the bar and its thread", async ()
   cleanup();
   await open();
   const bar = within(screen.getByRole("navigation", { name: "Pages" }));
-  expect(bar.getAllByText("Console")).toHaveLength(1);
-  expect(bar.getByText("Console").getAttribute("aria-current")).toBe("page");
+  expect(bar.getByRole("link", { name: "Console" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
 });
 
 test("a project that the server does not know is said", async () => {

@@ -5,6 +5,7 @@ import { pairChecks, pairResults, useTimeline } from "../live/events";
 import type { Timeline } from "../live/events";
 import { useRun } from "../live/runs";
 import { OVERVIEW, RUNS, projectAddress, threadAddress } from "./address";
+import { useProjectOfPage } from "./chosen";
 import { AgentCard } from "./AgentCard";
 import { AgentTree, nameAgents } from "./AgentTree";
 import { atWork, hasEnded } from "./atWork";
@@ -26,6 +27,7 @@ export function RunView({ runId }: { runId: string }) {
   const timeline = useTimeline(runId);
   const { events, agents, connected, unknown } = timeline;
   const run = useRun(runId);
+  useProjectOfPage(run?.project_id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);
   // Until a person picks one it is the agent that works.

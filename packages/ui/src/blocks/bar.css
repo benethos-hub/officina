@@ -69,7 +69,7 @@
 }
 
 /* The entry of the open page has a stroke at the edge of the bar. */
-.nav .item[aria-current]::before {
+.barpart > .item[aria-current]::before {
   position: absolute;
   top: 7px;
   bottom: 7px;
@@ -137,7 +137,7 @@
   padding: 0 4px;
 }
 
-.side.narrow .nav .item[aria-current]::before {
+.side.narrow .barpart > .item[aria-current]::before {
   left: -8px;
 }
 

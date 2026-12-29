@@ -84,119 +84,36 @@ textarea {
 /* The frame */
 .frame {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   height: 100vh;
 }
 
+/* A page fills what the bar leaves and says for itself what scrolls. */
 main {
-  min-height: 0;
-  overflow: auto;
-  padding: 22px 28px 40px;
-}
-
-main > section {
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
-/* The bar at the side */
-.side {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--line);
-  background: var(--panel);
+  overflow: hidden;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 18px 10px;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.brand img {
-  width: 28px;
-  height: 29px;
-}
-
-.brand small {
-  display: block;
-  color: var(--faint);
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.nav {
+/* A page of before the rework scrolls as a whole. */
+.old {
   flex: 1;
+  min-height: 0;
+  padding: 22px 28px 40px;
   overflow: auto;
-  padding: 6px 10px;
 }
 
-.nav h2 {
-  margin: 16px 8px 6px;
-  color: var(--faint);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.nav a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
-  border-radius: 7px;
-  color: var(--soft);
-}
-
-.nav a:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.nav a[aria-current] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.nav .sub {
-  padding-left: 26px;
-  font-size: 13px;
-}
-
-.nav .count {
-  margin-left: auto;
-  padding: 0 7px;
-  border-radius: 10px;
-  background: var(--wait);
-  color: var(--panel);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.nav .deep {
-  padding-left: 42px;
-  font-size: 13px;
+.old > section {
+  max-width: 1180px;
+  margin: 0 auto;
 }
 
 .short {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--line);
-  font-size: 12.5px;
 }
 
 /* The parts of a page */
@@ -818,21 +735,11 @@ pre {
 }
 
 @media (width < 980px) {
-  .frame {
-    display: block;
-    height: auto;
-  }
-
-  .side {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
   .three > .middle {
     grid-area: auto;
   }
 
-  main {
+  .old {
     padding: 16px;
   }
 

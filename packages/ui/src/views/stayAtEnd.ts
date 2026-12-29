@@ -11,7 +11,7 @@ const NEAR = 60;
  */
 export function useStayAtEnd(): (part: HTMLElement | null) => (() => void) | undefined {
   return useCallback((part) => {
-    const page = part?.closest("main");
+    const page = part?.closest<HTMLElement>(".old");
     if (part === null || page === null || page === undefined) return undefined;
     let atEnd = true;
     let before = 0;

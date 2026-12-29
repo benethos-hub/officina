@@ -1,104 +1,116 @@
-import type { ReactNode } from "react";
-
-import type { Run } from "../api/types";
+import { Bar, BarEntry, BarHead, BarNav, BarSection, BarState } from "../blocks/Bar";
 import { useTabTitle } from "../blocks/tabTitle";
 import { ICON } from "../brand";
 import { useChanges } from "../live/changes";
 import { useProjects } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
+import { AccountMenu } from "./AccountMenu";
 import {
   OVERVIEW,
   RUNS,
   WAITING,
-  isSamePage,
   projectAddress,
-  runAddress,
+  settingsAddress,
   threadsAddress,
 } from "./address";
-import { Chip } from "../blocks/Chip";
-import { RunChip } from "./RunChip";
-import { Colours } from "./Colours";
+import type { Page } from "./address";
+import { useChosenProject } from "./chosen";
+import { keep, useKept } from "./kept";
+import { ProjectMenu } from "./ProjectMenu";
 
-/** The bar at the side: the lists, what works now and what waits for a person. */
-export function SideBar({ address }: { address: string }) {
+const WIDTH = "agent-xt-bar";
+
+/**
+ * The bar at the side. Its first part leads to the pages over all projects. Its
+ * second part belongs to one project.
+ */
+export function SideBar({ page }: { page: Page }) {
   const { connected } = useChanges();
   const projects = useProjects() ?? [];
   const atWork = useRunsAtWork() ?? [];
   const waiting = useWaiting() ?? [];
-  const asking = new Set(waiting.map((one) => one.run_id));
+  const narrow = useKept(WIDTH) === "narrow";
+  const { chosen: chosenId, open } = useChosenProject();
+  const chosen = projects.find((one) => one.id === chosenId);
   useTabTitle(
     (within) => waiting.filter((one) => within === null || one.project_id === within).length,
   );
 
-  function link(to: string, content: ReactNode, look?: "sub" | "deep") {
-    return (
-      <a
-        key={to}
-        href={to}
-        className={look}
-        aria-current={isSamePage(to, address) ? "page" : undefined}
-      >
-        {content}
-      </a>
-    );
-  }
-
+  // A thread and a run show no pages of their project. They belong to its threads.
+  const isBelow = page.name === "thread" || page.name === "run";
+  const inProject = (name: Page["name"]) => page.name === name && open === chosen?.id;
   return (
-    <aside className="side">
-      <div className="brand">
-        <img src={ICON} alt="" />
-        <span>
-          agent-xt<small>command and control</small>
-        </span>
-      </div>
-      <nav className="nav" aria-label="Pages">
-        {link(
-          WAITING,
-          <>
-            Waiting for you
-            {waiting.length > 0 && <span className="count">{waiting.length}</span>}
-          </>,
-        )}
-        {link(OVERVIEW, "Projects")}
-        {projects.map((one) => {
-          const [page, ofConsole] = [threadsAddress(one.id), projectAddress(one.id)];
-          const isOpen = isSamePage(address, page) || isSamePage(address, ofConsole);
-          return [
-            link(page, one.name, "sub"),
-            isOpen && link(ofConsole, "Console", "deep"),
-          ];
-        })}
-        {link(RUNS, "Runs without a project")}
-        {atWork.length > 0 && <h2>Working now</h2>}
-        {atWork.map((run) =>
-          link(
-            runAddress(run.id),
+    <Bar narrow={narrow}>
+      <BarHead
+        icon={ICON}
+        name="agent-xt"
+        home={OVERVIEW}
+        narrow={narrow}
+        flip={() => {
+          keep(WIDTH, narrow ? null : "narrow");
+        }}
+      />
+      <BarNav label="Pages">
+        <BarSection title="All projects">
+          <BarEntry
+            icon="home"
+            href={OVERVIEW}
+            label="Overview"
+            current={page.name === "overview" || page.name === "entering"}
+          />
+          <BarEntry
+            icon="inbox"
+            href={WAITING}
+            label="Waiting for you"
+            title="Waiting for you, in all projects"
+            current={page.name === "waiting"}
+            count={waiting.length}
+            look="wait"
+          />
+        </BarSection>
+        <BarSection title="Project">
+          <ProjectMenu projects={projects} chosen={chosen} all={{ waiting, atWork }} />
+          {chosen !== undefined && (
             <>
-              {asking.has(run.id) ? (
-                <Chip look="wait">asks</Chip>
-              ) : (
-                <RunChip state={run.state} />
-              )}
-              <span className="short">{nameOf(run)}</span>
-            </>,
-          ),
-        )}
-      </nav>
-      <div className="foot">
-        <span role="status">
-          <Chip look={connected ? "ok" : "bad"}>
-            {connected ? "connected" : "not connected"}
-          </Chip>
-        </span>
-        <Colours />
-      </div>
-    </aside>
+              <BarEntry
+                icon="console"
+                href={projectAddress(chosen.id)}
+                label="Console"
+                current={inProject("console")}
+              />
+              <BarEntry
+                icon="threads"
+                href={threadsAddress(chosen.id)}
+                label="Threads"
+                current={inProject("threads") || (isBelow && open === chosen.id)}
+              />
+              <BarEntry
+                icon="settings"
+                href={settingsAddress(chosen.id)}
+                label="Settings"
+                title="Settings of the project"
+                current={inProject("settings")}
+              />
+            </>
+          )}
+        </BarSection>
+        <BarSection title="Without a project">
+          <BarEntry
+            icon="run"
+            href={RUNS}
+            label="Runs"
+            title="Runs without a project"
+            current={page.name === "runs" || (page.name === "run" && open === null)}
+            count={atWork.filter((run) => run.project_id === null).length}
+            look="run"
+          />
+        </BarSection>
+      </BarNav>
+      <BarState look={connected ? "ok" : "bad"}>
+        {connected ? "Connected to the server" : "Not connected to the server"}
+      </BarState>
+      <AccountMenu />
+    </Bar>
   );
-}
-
-/** A run of a thread is known by the title of the thread. Every console has the same. */
-function nameOf(run: Run): string {
-  if (run.thread === null) return run.task;
-  return run.project === null ? run.thread : `${run.thread}, ${run.project}`;
 }
