@@ -513,6 +513,9 @@ differently.
 6. Whether an agent that works at the place of its parent gets
    parts of its own for work in between and for memory.
 7. Whether work in between is to reach the next run of a thread.
-8. Whether the web interface is to show the files of a repository.
-   The server holds no repository, so today it shows a branch and a
-   commit and no content.
+8. How the web interface shows the files of a repository. The
+   direction of 2026-12-29 is that it does, without building Git
+   anew: the files of a branch and their content for reading, and
+   no more. The server holds no repository, so today it shows a
+   branch and a commit and no content. A worker would have to hand
+   the content to the server.
