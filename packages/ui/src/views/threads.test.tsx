@@ -5,6 +5,7 @@ import { App } from "../App";
 import type { Agent, RunOfThread, Thread } from "../api/types";
 import {
   FakeServer,
+  aFile,
   aProject,
   aQuestion,
   aRunOf,
@@ -313,4 +314,60 @@ test("with several at work the person picks one", async () => {
   change(anAgent("two", "root", { state: "finished" }));
   expect(page().getByLabelText("Message to 2 reader")).toBeTruthy();
   expect(page().queryByLabelText("Agent")).toBeNull();
+});
+
+test("a run shows the files that its agents saved, each version as a download", async () => {
+  const saved = [
+    aFile("fees.csv", { version: 2, size: 48_600, run_id: "cars-1", thread_id: "cars" }),
+    aFile("notes.md", { size: 999, run_id: "cars-1", thread_id: "cars" }),
+  ];
+  await open([
+    aRunOf("cars", 1, { state: "finished", answer: "Done.", files: saved }),
+    aRunOf("cars", 2, { state: "running" }),
+  ]);
+  const first = within(page().getByRole("article", { name: "Run 1" }));
+  expect(first.getByText("Saved in the files of the project")).toBeTruthy();
+  const files = within(first.getByRole("list", { name: "Files of run 1" }));
+  expect(files.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "fees.csvversion 2, 49 kB",
+    "notes.md999 bytes",
+  ]);
+  const [fees, notes] = files.getAllByRole("link");
+  expect(fees?.getAttribute("href")).toBe(
+    "/api/projects/parking/files/fees.csv/content?version=2",
+  );
+  expect(fees?.hasAttribute("download")).toBe(true);
+  expect(notes?.getAttribute("href")).toBe(
+    "/api/projects/parking/files/notes.md/content?version=1",
+  );
+  // A run that saved nothing says nothing about files.
+  const second = within(page().getByRole("article", { name: "Run 2" }));
+  expect(second.queryByText(/^Saved/)).toBeNull();
+
+  // A file that an agent saves arrives as a change of the project.
+  server.gives.set("/api/threads/cars/runs", [
+    aRunOf("cars", 1, { state: "finished", answer: "Done.", files: saved }),
+    aRunOf("cars", 2, { state: "running", files: [aFile("table.csv")] }),
+  ]);
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByRole("list", { name: "Files of run 2" }).textContent).toBe(
+    "table.csv2.3 kB",
+  );
+});
+
+test("the files of a run are no download when they lie on a disk", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
+  await open([aRunOf("cars", 1, { state: "finished", files: [aFile("fees.csv")] })]);
+  const run = within(page().getByRole("article", { name: "Run 1" }));
+  expect(run.getByText("Saved on the disk of the project")).toBeTruthy();
+  const files = run.getByRole("list", { name: "Files of run 1" });
+  expect(files.textContent).toBe("fees.csv2.3 kB");
+  expect(files.querySelector("a")).toBeNull();
+});
+
+test("a run of a server that knows no files shows none", async () => {
+  const run = aRunOf("cars", 1, { state: "finished", answer: "Done." });
+  delete run.files;
+  await open([run]);
+  expect(page().getByRole("article", { name: "Run 1" }).textContent).not.toMatch(/Saved/);
 });

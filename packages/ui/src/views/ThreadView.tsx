@@ -36,7 +36,7 @@ export function ThreadView({ id }: { id: string }) {
 
 function Known({ thread }: { thread: Thread }) {
   const { data: project } = useProject(thread.project_id);
-  const runs = useRunsOfThread(thread.id);
+  const runs = useRunsOfThread(thread.id, thread.project_id);
   const waiting = (useWaiting() ?? []).filter((one) => one.thread_id === thread.id);
   const asking = new Set(waiting.map((one) => one.run_id));
   const [task, setTask] = useState("");
@@ -68,6 +68,7 @@ function Known({ thread }: { thread: Thread }) {
                 run={run}
                 asks={asking.has(run.id)}
                 ofThread={thread.branch}
+                filesOnDisk={project?.files_at === "disk"}
                 offer={setTask}
               />
             ))}
@@ -114,7 +115,6 @@ function Known({ thread }: { thread: Thread }) {
               ))}
             </section>
           )}
-          {/* The files that the runs of the thread saved come here in a later step. */}
         </Beside>
       </Columns>
     </Page>

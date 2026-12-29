@@ -9,6 +9,7 @@ import { Commit } from "./Commit";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
+import { SavedFiles } from "./SavedFiles";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 import "./turn.css";
@@ -19,12 +20,16 @@ interface Props {
   asks: boolean;
   /** The branch of the thread. It stands beside the runs, not in each of them. */
   ofThread: string | null;
+  /** The files of the project lie on a disk of the workers, so none is handed out. */
+  filesOnDisk: boolean;
   /** Put a text into the field for the next task. */
   offer: (task: string) => void;
 }
 
 /** One run of a thread: what was asked for and what came of it. */
-export function Turn({ run, asks, ofThread, offer }: Props) {
+export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
+  // A server of an earlier version says nothing about files.
+  const files = run.files ?? [];
   return (
     <article className="turn" aria-label={`Run ${String(run.place)}`}>
       <Said
@@ -61,6 +66,14 @@ export function Turn({ run, asks, ofThread, offer }: Props) {
               </>
             )}
           </p>
+        )}
+        {files.length > 0 && (
+          <SavedFiles
+            label={`Files of run ${String(run.place)}`}
+            projectId={run.project_id}
+            files={files}
+            onDisk={filesOnDisk}
+          />
         )}
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />

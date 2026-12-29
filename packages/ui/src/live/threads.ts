@@ -14,11 +14,18 @@ export function useThread(id: string): Loaded<Thread> {
   return useLoaded<Thread>(pathOf(id), (change: Change) => change.thread_id === id);
 }
 
-/** The runs of a thread in the order of its line, or null before the first load. */
-export function useRunsOfThread(id: string): RunOfThread[] | null {
+/**
+ * The runs of a thread in the order of its line, or null before the first load.
+ *
+ * A file that an agent saved arrives as a change of the project. A page that
+ * shows the files of the runs names the project, so it hears of them.
+ */
+export function useRunsOfThread(id: string, projectId?: string): RunOfThread[] | null {
   return useLoaded<RunOfThread[]>(
     `${pathOf(id)}/runs`,
-    (change: Change) => change.thread_id === id,
+    (change: Change) =>
+      change.thread_id === id ||
+      (change.what === "project" && change.project_id === projectId),
   ).data;
 }
 

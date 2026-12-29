@@ -33,7 +33,31 @@
 
 /* The files that a run saved, in its card */
 .saved {
-  margin: 8px 0 0;
-  color: var(--soft);
   font-size: 13px;
+}
+
+.saved p {
+  margin: 0 0 3px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.saved ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.saved small {
+  color: var(--faint);
+  font-size: 12.5px;
 }
