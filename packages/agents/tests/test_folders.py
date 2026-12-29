@@ -25,7 +25,8 @@ SOURCE = Path(agent_xt_agents.__file__).parent
 IMPORTS = {
     "tools": {"shared"},
     "connection": {"shared"},
-    "turns": {"agent", "connection", "shared", "tools"},
+    "copies": {"shared"},
+    "turns": {"agent", "connection", "copies", "shared", "tools"},
     "shared": set[str](),
 }
 # The modules beside the folders.
@@ -95,9 +96,8 @@ def test_an_import_against_the_folders_is_found(
 
 
 def test_the_table_has_every_tool_of_the_contract() -> None:
-    # These two and the one for commands follow with the tools themselves.
-    missing = {"write_file", "change_file", "run_command"}
-    names = tuple(name for name in get_args(Tool) if name not in missing)
+    # The tool for commands is not built yet.
+    names = tuple(name for name in get_args(Tool) if name != "run_command")
     kind = AgentType(
         name="reader",
         description="Reads.",

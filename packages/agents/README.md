@@ -14,13 +14,36 @@ it. A task that is at hand then goes to another worker.
 The command turns off the banner of Pydantic AI and its daily check for
 updates, because a worker is to reach only what its settings name.
 
-The modules lie in four folders.
+## Working copies
+
+An agent whose type asks for a working copy changes files. The worker makes the
+copy as a clone of its working directory, which has to be a Git repository with
+a commit then. The option `--copies` names the folder in which the copies lie:
+
+```
+agent-xt-agents work --workdir path/to/repository --copies path/to/copies
+```
+
+- A copy holds what is committed. Changes that a person did not commit are not
+  in it. The same holds for the copy of an agent below another one: it is made
+  from what the agent above has committed.
+- The working directory itself is never changed.
+- All workers of one pool need the same two folders, so they run on one machine.
+- Without the option an agent that needs a copy fails and says why.
+- Git runs without the settings of the person who started the worker. A
+  repository that keeps files with Git LFS gives a copy with their placeholders.
+- The copies stay in the folder for now. Nothing removes them yet.
+
+## The code
+
+The modules lie in five folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
 | `tools` | what an agent can do, with one module for each group of tools | `shared` |
+| `copies` | the working copies and the calls of Git | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other three, and `agent` |
+| `turns` | the work on a turn, from the task to the last event | the other four, and `agent` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test
@@ -33,15 +56,19 @@ The modules lie in four folders.
 | `agent` | builds an agent from its type |
 | `tools/table` | which tools an agent gets |
 | `tools/files` | the tools for the files and folders of the working directory |
+| `tools/changes` | the tools that write and change files in a working copy |
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/calls` | sends what the tools of `tree` ask of the server |
 | `tools/surroundings` | what the tools of an agent work on |
+| `copies/copies` | makes the working copies |
+| `copies/git` | runs Git on the machine of the worker |
 | `connection/opening` | opens the connection and closes it |
 | `connection/tasks` | takes tasks from the queue of the server |
 | `connection/requests` | asks the server and reports the events |
 | `connection/errors` | how NATS or the server can be away |
 | `turns/worker` | takes the tasks and reports them as in progress |
 | `turns/turn` | works through one turn of an agent |
+| `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
 | `shared/settings` | the settings of a worker, read from environment variables |

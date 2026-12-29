@@ -54,14 +54,16 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
     return Briefing.model_validate(known | fields)
 
 
-def _around(directory: Path) -> Surroundings:
+def _around(directory: Path, *, may_change: bool = False) -> Surroundings:
     no_server: Any = None
     tree = Tree(no_server, uuid4(), 1)
     tree.step = 2
-    return Surroundings(directory, tree)
+    return Surroundings(directory, tree, may_change)
 
 
-async def _call(tool: str, arguments: dict[str, str], directory: Path) -> str:
+async def _call(
+    tool: str, arguments: dict[str, str], directory: Path, *, may_change: bool = False
+) -> str:
     """Let an agent with every tool call one and return what it said."""
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -70,10 +72,10 @@ async def _call(tool: str, arguments: dict[str, str], directory: Path) -> str:
             return ModelResponse([TextPart(f"{last.outcome}: {last.content}")])
         return ModelResponse([ToolCallPart(tool, arguments)])
 
-    agent = build_agent(
-        _briefing("read_file", "list_folder", spawns=HELPER), FunctionModel(answer)
-    )
-    return str((await agent.run("Look.", deps=_around(directory))).output)
+    tools: tuple[Tool, ...] = ("read_file", "list_folder", "write_file", "change_file")
+    agent = build_agent(_briefing(*tools, spawns=HELPER), FunctionModel(answer))
+    around = _around(directory, may_change=may_change)
+    return str((await agent.run("Look.", deps=around)).output)
 
 
 @pytest.mark.parametrize(
@@ -90,6 +92,33 @@ async def test_the_tool_of_a_type_answers_the_model(
 ) -> None:
     (tmp_path / "notes.txt").write_text("three words here")
     assert await _call(tool, {"path": path}, tmp_path) == said
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "said"),
+    [
+        ("write_file", {"path": "a.txt", "text": "a"}, "a.txt was made."),
+        (
+            "change_file",
+            {"path": "notes.txt", "passage": "three", "new": "3"},
+            "notes.txt was changed.",
+        ),
+    ],
+)
+async def test_a_tool_changes_files_in_a_working_copy_alone(
+    tool: str, arguments: dict[str, str], said: str, tmp_path: Path
+) -> None:
+    notes = tmp_path / "notes.txt"
+    notes.write_text("three words here")
+    refused = await _call(tool, arguments, tmp_path)
+    assert refused == "failed: You have no working copy, so you can change nothing."
+    assert [notes] == list(tmp_path.iterdir())
+    assert notes.read_text() == "three words here"
+    done = await _call(tool, arguments, tmp_path, may_change=True)
+    assert done == f"success: {said}"
+    outside = arguments | {"path": "../x"}
+    refused = await _call(tool, outside, tmp_path, may_change=True)
+    assert refused == "failed: ../x is outside the working directory."
 
 
 @pytest.mark.parametrize(

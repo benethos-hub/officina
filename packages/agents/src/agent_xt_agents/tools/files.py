@@ -65,7 +65,7 @@ def read_text(
     """Return lines of a file below a directory, in at most ``MAX_TEXT`` characters."""
     if first_line < 1 or (most_lines is not None and most_lines < 1):
         raise FileRefusedError("Lines are counted from 1. Read at least one line.")
-    file = _inside(directory, path)
+    file = inside(directory, path)
     if file.is_dir():
         raise FileRefusedError(f"{path} is a folder. Name a file.")
     if not file.is_file():
@@ -125,7 +125,7 @@ def _lines(opened: TextIO) -> Iterator[str]:
 
 def names_in(directory: Path, path: str) -> str:
     """Return the names in a folder, one in a line, and the size of each file."""
-    folder = _inside(directory, path)
+    folder = inside(directory, path)
     if folder.is_file():
         raise FileRefusedError(f"{path} is a file. Name a folder.")
     if not folder.is_dir():
@@ -155,7 +155,7 @@ def _entry(directory: Path, entry: Path) -> str:
         return entry.name
 
 
-def _inside(directory: Path, path: str) -> Path:
+def inside(directory: Path, path: str) -> Path:
     """Resolve a path and refuse it when it leaves the directory."""
     windows = PureWindowsPath(path)
     # A path of the other system is refused too, so the answer does not

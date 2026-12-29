@@ -1,0 +1,125 @@
+"""The tools that change the files of a working copy."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+from pydantic_ai.exceptions import ToolFailed
+
+from agent_xt_agents.tools.files import FileRefusedError, inside
+from agent_xt_agents.tools.surroundings import Context
+
+
+async def write_file(context: Context, path: str, text: str) -> str:
+    """Write a text file. A file that is there already is replaced as a whole.
+
+    Folders that are missing are made.
+
+    Args:
+        path: The path of the file, relative to the working directory.
+        text: The whole text of the file.
+    """
+    _refuse_without_copy(context)
+    try:
+        return await asyncio.to_thread(write_text, context.deps.directory, path, text)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+
+
+async def change_file(context: Context, path: str, passage: str, new: str) -> str:
+    """Replace one passage of a text file with another text.
+
+    The passage has to stand in the file exactly once. Give it as it stands there,
+    without the numbers of the lines. When it stands there more than once, give
+    more of the text around it.
+
+    Args:
+        path: The path of the file, relative to the working directory.
+        passage: The text to replace.
+        new: The text that takes its place. An empty one removes the passage.
+    """
+    _refuse_without_copy(context)
+    try:
+        return await asyncio.to_thread(
+            change_text, context.deps.directory, path, passage, new
+        )
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+
+
+def _refuse_without_copy(context: Context) -> None:
+    # The directory is then the working state of a person.
+    if not context.deps.may_change:
+        raise ToolFailed("You have no working copy, so you can change nothing.")
+
+
+def write_text(directory: Path, path: str, text: str) -> str:
+    """Write a file below a directory and say what was done."""
+    file = _to_change(directory, path)
+    known = file.exists()
+    _write(file, path, text)
+    return f"{path} was {'replaced' if known else 'made'}."
+
+
+def change_text(directory: Path, path: str, passage: str, new: str) -> str:
+    """Replace the one place where a passage stands and say so."""
+    file = _to_change(directory, path)
+    if not file.exists():
+        raise FileRefusedError(f"There is no file {path}.")
+    if not passage:
+        raise FileRefusedError("The passage is empty.")
+    try:
+        # Every end of a line stays as it is.
+        text = file.read_bytes().decode()
+    except UnicodeDecodeError:
+        raise FileRefusedError(f"{path} is no text file.") from None
+    except OSError:
+        raise FileRefusedError(f"{path} cannot be read.") from None
+    if "\r\n" in text:
+        # The tool that reads a file does not show this end of a line.
+        passage, new = _with_crlf(passage), _with_crlf(new)
+    # Places that overlap count too.
+    first = text.find(passage)
+    if first < 0:
+        raise FileRefusedError(f"The passage does not stand in {path}.")
+    if text.find(passage, first + 1) >= 0:
+        raise FileRefusedError(
+            f"The passage stands in {path} more than once. Give more of the text"
+            " around it."
+        )
+    _write(file, path, text[:first] + new + text[first + len(passage) :])
+    return f"{path} was changed."
+
+
+def _with_crlf(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\n", "\r\n")
+
+
+def _to_change(directory: Path, path: str) -> Path:
+    """Resolve a path and refuse it when nothing may be written there."""
+    file = inside(directory, path)
+    # Git runs what some files there name.
+    for part in file.relative_to(directory.resolve()).parts:
+        # Windows takes some other spellings for the same name.
+        if part.split(":")[0].rstrip(". ").casefold() == ".git":
+            raise FileRefusedError("The folder .git belongs to Git. Leave it alone.")
+    if file.is_dir():
+        raise FileRefusedError(f"{path} is a folder. Name a file.")
+    if file.exists() and not file.is_file():
+        raise FileRefusedError(f"{path} is no text file.")
+    return file
+
+
+def _write(file: Path, path: str, text: str) -> None:
+    try:
+        data = text.encode()
+    except UnicodeEncodeError:
+        raise FileRefusedError("The text holds a character that is not valid.") from (
+            None
+        )
+    try:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data)
+    except OSError:
+        raise FileRefusedError(f"{path} cannot be written.") from None

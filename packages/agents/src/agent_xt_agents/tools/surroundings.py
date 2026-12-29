@@ -14,6 +14,8 @@ from agent_xt_agents.tools.calls import Tree
 class Surroundings:
     directory: Path
     tree: Tree
+    # Whether the directory is a working copy. Otherwise it is only read.
+    may_change: bool = False
 
 
 Context = RunContext[Surroundings]

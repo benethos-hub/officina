@@ -21,10 +21,10 @@ from pydantic_ai.usage import RequestUsage
 from agent_xt_agents.agent import build_agent
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.tools.calls import Tree
-from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Report, Reporter
 from agent_xt_agents.turns.turn import work_turn
+from agent_xt_agents.turns.workplace import Workplace
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.events import (
     AgentFailed,
@@ -107,7 +107,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         lambda briefing: build_agent(briefing, model),
         briefing,
         Conversation([], store),
-        Surroundings(directory, Tree(NO_TREE, AGENT, 1)),
+        Workplace(directory, Tree(NO_TREE, AGENT, 1)),
         Reporter(RUN, AGENT, 1, 0, report),
     )
 

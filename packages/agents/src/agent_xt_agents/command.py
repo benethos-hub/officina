@@ -56,14 +56,22 @@ def main(
         type=_folder,
         help="the working directory, whose files the agents can read",
     )
+    work.add_argument(
+        "--copies",
+        type=_folder,
+        help="the folder for the working copies of agents that change files, which"
+        " are made from the working directory",
+    )
     chosen = parser.parse_args(arguments)
+    if chosen.copies is not None and _overlap(chosen.workdir, chosen.copies):
+        parser.error("--copies and --workdir must not lie in one another")
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     # It writes a line for each request to a model, with the address.
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         settings = Settings()
-        asyncio.run(_work(settings, chosen.workdir, build_model))
+        asyncio.run(_work(settings, chosen.workdir, chosen.copies, build_model))
     except ValidationError as error:
         return _refuse(_about_settings(error), 2)
     except SettingsError:
@@ -87,7 +95,9 @@ def agent_builder(settings: Settings, build_model: BuildModel) -> BuildAgent:
     return build
 
 
-async def _work(settings: Settings, directory: Path, build_model: BuildModel) -> None:
+async def _work(
+    settings: Settings, directory: Path, copies: Path | None, build_model: BuildModel
+) -> None:
     async with connect(
         settings.nats_address,
         settings.nats_user,
@@ -96,7 +106,7 @@ async def _work(settings: Settings, directory: Path, build_model: BuildModel) ->
     ) as connection:
         _log.info("The worker waits for tasks.")
         build = agent_builder(settings, build_model)
-        await Worker(connection, build, directory).run(_stop_on_a_signal())
+        await Worker(connection, build, directory, copies).run(_stop_on_a_signal())
         _log.info("The worker has stopped.")
 
 
@@ -124,6 +134,11 @@ def _folder(path: str) -> Path:
     if not folder.is_dir():
         raise argparse.ArgumentTypeError(f"there is no folder {path}")
     return folder
+
+
+def _overlap(one: Path, other: Path) -> bool:
+    one, other = one.resolve(), other.resolve()
+    return one.is_relative_to(other) or other.is_relative_to(one)
 
 
 def _about_settings(error: ValidationError) -> str:

@@ -57,7 +57,7 @@ repository, made for the agents. With `own` an agent gets a new one, with
 `parent` it works in the one of the agent that spawned it. A type that names
 `write_file`, `change_file` or `run_command` without a working copy is refused,
 and so is one that names `run_command` without a check. The workers do not offer
-these three tools yet.
+`run_command` yet.
 
 ## Checks
 

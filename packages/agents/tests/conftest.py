@@ -188,6 +188,15 @@ def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
             f"tools: [read_file]\nspawns: {spawns}\n---\nYou are the {name}."
         )
+    for name, spawns, place in (
+        ("engineer", "[engineer, change-reviewer]", "own"),
+        ("change-reviewer", "[]", "parent"),
+    ):
+        (folder / "agent-types" / f"{name}.md").write_text(
+            f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
+            f"tools: [read_file, write_file, change_file]\nspawns: {spawns}\n"
+            f"working_copy: {place}\n---\nYou are the {name}."
+        )
     (folder / "workflows" / "read-twice.md").write_text(
         "---\nname: read-twice\ndescription: For hard questions.\nlead: reader\n"
         "---\nRead everything twice."
@@ -247,7 +256,9 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
     """
 
     @asynccontextmanager
-    async def run(answer: Any, directory: Path) -> AsyncIterator[asyncio.Event]:
+    async def run(
+        answer: Any, directory: Path, copies: Path | None = None
+    ) -> AsyncIterator[asyncio.Event]:
         def build(briefing: Briefing) -> RunnableAgent:
             return build_agent(briefing, FunctionModel(answer))
 
@@ -262,7 +273,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
             ) as connection,
             asyncio.TaskGroup() as group,
         ):
-            worker = Worker(connection, build, directory, task_wait=0.2)
+            worker = Worker(connection, build, directory, copies, task_wait=0.2)
             group.create_task(worker.run(stop))
             yield stop
             stop.set()

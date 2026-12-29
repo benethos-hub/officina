@@ -27,6 +27,7 @@ from agent_xt_agents.turns.reporting import (
     returned_later,
     waits,
 )
+from agent_xt_agents.turns.workplace import Workplace
 from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
@@ -54,7 +55,7 @@ async def work_turn(
     build: BuildAgent,
     briefing: Briefing,
     conversation: Conversation,
-    surroundings: Surroundings,
+    workplace: Workplace,
     reporter: Reporter,
 ) -> None:
     """Let an agent go on from its last stored step until its turn ends.
@@ -69,6 +70,7 @@ async def work_turn(
         # The model is then not asked again.
         output: Output | None = conversation.result
         if output is None:
+            surroundings = await workplace.open()
             agent = build(briefing)
             output = await _run(agent, briefing, conversation, surroundings, reporter)
     except (ServerConnectionError, TurnOverError):

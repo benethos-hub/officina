@@ -4,19 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
+from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.tasks import TakenTask
+from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import Tree
-from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import BuildAgent, work_turn
+from agent_xt_agents.turns.workplace import Workplace
 from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
@@ -41,9 +43,10 @@ _log = logging.getLogger(__name__)
 class Worker:
     """Works on one task at a time.
 
-    ``build`` makes the agent that a briefing asks for. One request for a
-    task waits ``task_wait`` seconds. The worker looks at the signal to stop
-    between two requests.
+    ``build`` makes the agent that a briefing asks for. An agent without a
+    working copy reads ``directory``. The copies are made from it and lie below
+    ``copies_folder``. One request for a task waits ``task_wait`` seconds. The
+    worker looks at the signal to stop between two requests.
     """
 
     def __init__(
@@ -51,12 +54,14 @@ class Worker:
         connection: WorkerConnection,
         build: BuildAgent,
         directory: Path,
+        copies_folder: Path | None = None,
         *,
         task_wait: float = 2.0,
     ) -> None:
         self._connection = connection
         self._build = build
         self._directory = directory
+        self._copies = Copies(directory, copies_folder)
         self._task_wait = task_wait
 
     async def run(self, stop: asyncio.Event) -> None:
@@ -143,8 +148,16 @@ class Worker:
         )
         conversation = Conversation(await self._stored_steps(task, briefing), store)
         tree = Tree(self._connection, task.agent_id, briefing.turn)
-        surroundings = Surroundings(self._directory, tree)
-        await work_turn(self._build, briefing, conversation, surroundings, reporter)
+        workplace = Workplace(self._directory, tree, self._copy_of(task, briefing))
+        await work_turn(self._build, briefing, conversation, workplace, reporter)
+
+    def _copy_of(self, task: Task, briefing: Briefing) -> Callable[[], Path] | None:
+        """Return what opens the working copy of an agent, when it has one."""
+        copy = task.working_copy
+        if copy is None:
+            return None
+        new = copy.owner == task.agent_id and briefing.last_step == 0
+        return partial(self._copies.open, task.run_id, copy, new=new)
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
         steps: list[Step] = []

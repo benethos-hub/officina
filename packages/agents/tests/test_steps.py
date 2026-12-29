@@ -21,10 +21,10 @@ from pydantic_ai.usage import RequestUsage
 from agent_xt_agents.agent import build_agent
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import Tree
-from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
+from agent_xt_agents.turns.workplace import Workplace
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.events import AgentFailed, AgentFinished, Event
 from agent_xt_common.messaging.turns import MAX_STEP, Briefing, Step
@@ -100,7 +100,7 @@ class Server:
             lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store),
-            Surroundings(directory, Tree(NO_TREE, uuid4(), number)),
+            Workplace(directory, Tree(NO_TREE, uuid4(), number)),
             Reporter(uuid4(), uuid4(), number, before, self._report),
         )
         return [event.kind for event in self.events[before:]]

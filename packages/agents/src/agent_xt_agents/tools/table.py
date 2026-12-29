@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
+from agent_xt_agents.tools.changes import change_file, write_file
 from agent_xt_agents.tools.files import list_folder, read_file
 from agent_xt_agents.tools.tree import answer_agent, ask_above, spawn_agent
 from agent_xt_common.descriptions.agent_types import Tool
@@ -18,6 +19,8 @@ ToolFunction = Callable[..., Awaitable[str]]
 _TOOLS: dict[Tool, ToolFunction] = {
     "read_file": read_file,
     "list_folder": list_folder,
+    "write_file": write_file,
+    "change_file": change_file,
 }
 
 
