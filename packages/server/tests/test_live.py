@@ -23,6 +23,7 @@ from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Change, Changes, Live
@@ -64,6 +65,7 @@ async def system(
     credentials: Credentials,
     files: Files,
     threads: Threads,
+    lists: Lists,
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
@@ -78,6 +80,7 @@ async def system(
         credentials,
         files,
         threads,
+        lists,
         runs,
         messages,
         verdicts,

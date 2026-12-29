@@ -93,6 +93,23 @@ The name of the package is a placeholder.
 - The settings, the files and the credential of an archived project can still be
   changed.
 
+## Threads in pages
+
+`GET /api/projects/{id}/threads/page` lists the threads of a project without its console,
+the one that was opened last first.
+
+- `state` is `open`, `closed`, `working` or `waiting`. The last one leaves the threads in
+  which a question or a command waits for a person. A thread can fit more than one of them.
+- `opened_by` is `person` or `coordinator`, and `title` is a part of the title.
+- `most` says how many threads the answer holds at most, 20 without it. `after` is the id
+  of the last thread that the reader has. The older ones follow.
+- Each thread comes with how it stands, its last run and the numbers of its runs and of
+  what waits for a person.
+- `by_state` and `by_opener` say how many threads each filter would show under the other
+  filters of the request.
+
+`GET /api/projects/{id}/threads` lists all of them with the console, as before.
+
 ## The files of a project
 
 A project has files beside its repository, such as a paper that a person gives or a

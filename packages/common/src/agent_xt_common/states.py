@@ -20,6 +20,34 @@ class ThreadState(StrEnum):
     CLOSED = "closed"
 
 
+class ThreadFilter(StrEnum):
+    """Which threads a list holds. A thread can fit more than one of them."""
+
+    OPEN = "open"
+    CLOSED = "closed"
+    # One of its runs is at work. A closed thread can still have one.
+    WORKING = "working"
+    # A question or a command of one of its runs waits for a person.
+    WAITING = "waiting"
+
+
+class ThreadStanding(StrEnum):
+    """How a thread stands. When several fit, the first of these holds."""
+
+    # A question or a command waits for a person.
+    ASKS = "asks"
+    # The runs in its line wait until somebody lets them go on.
+    HELD = "held"
+    WORKING = "working"
+    CLOSED = "closed"
+    # None of its runs has begun.
+    NEW = "new"
+    # The rest say how the last run that began came to its end.
+    FAILED = "failed"
+    STOPPED = "stopped"
+    FINISHED = "finished"
+
+
 class ThreadKind(StrEnum):
     WORK = "work"
     # The thread in which the coordinator of a project works. A project has one.

@@ -17,6 +17,7 @@ agent-xt is a system of AI agents that work together on IT projects. The
 | `descriptions/checks` | what a shell command of an agent has to pass |
 | `descriptions/workflows` | what makes a workflow |
 | `api` | what the HTTP API of the server takes and sends |
+| `lists` | what that API answers for a list with filters |
 | `stored_events` | the events as that API sends them |
 | `messages` | the form of a message, and the error for one that does not have it |
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |

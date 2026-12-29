@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -19,6 +20,7 @@ from agent_xt_common.states import (
     HeldFor,
     NoticeReason,
     RunState,
+    ThreadFilter,
     ThreadKind,
     ThreadState,
 )
@@ -120,6 +122,53 @@ class Thread(NewThread):
     @property
     def held(self) -> bool:
         return self.held_by is not None
+
+
+@dataclass(frozen=True, kw_only=True)
+class LastRun:
+    """The run at the end of the line of a thread."""
+
+    id: UUID
+    place: int
+    state: RunState
+    opened_at: datetime
+
+
+@dataclass(frozen=True, kw_only=True)
+class ListedThread:
+    """A thread with what is counted of it."""
+
+    thread: Thread
+    runs: int
+    # How many of them wait in its line, and how many are at work.
+    in_line: int
+    at_work: int
+    # How many of each wait for a person.
+    questions: int
+    commands: int
+    last_run: LastRun | None
+    # The state of the last run that does not wait in the line.
+    last_state: RunState | None
+    # The last branch that a run of it left.
+    last_branch: str | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class WantedThreads:
+    """Which threads of a project a list holds. What is missing leaves none out."""
+
+    state: ThreadFilter | None = None
+    opened_by: Author | None = None
+    # A part of the title. Small and large letters are the same.
+    title: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
+class ThreadCounts:
+    """How many threads each filter would show under the other ones."""
+
+    by_state: Mapping[str, int]
+    by_opener: Mapping[str, int]
 
 
 @dataclass(frozen=True, kw_only=True)

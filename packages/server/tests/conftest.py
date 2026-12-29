@@ -66,6 +66,7 @@ from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -590,12 +591,18 @@ async def family(request: pytest.FixtureRequest, start: Start, work: Work) -> Fa
 
 
 @pytest.fixture
+def lists(database: Database) -> Lists:
+    return Lists(database)
+
+
+@pytest.fixture
 async def api(
     stored_runs: StoredRuns,
     projects: Projects,
     credentials: Credentials,
     files: Files,
     threads: Threads,
+    lists: Lists,
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
@@ -608,6 +615,7 @@ async def api(
         credentials,
         files,
         threads,
+        lists,
         runs,
         messages,
         verdicts,

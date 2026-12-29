@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, Select, func, null, select, union_all
+from sqlalchemy import Row, Select, Subquery, func, null, select, union_all
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.states import AgentState
@@ -31,19 +31,7 @@ class WaitingTable:
 
         The one that waits longest comes first.
         """
-        call = (calls.c.step, calls.c.call_id, calls.c.command, calls.c.reason)
-        nothing = [null().cast(one.type).label(one.name) for one in call]
-        questions = _with_run(agents.c.question, *nothing).where(
-            # The question of any other agent waits for the agent above it.
-            agents.c.parent_id.is_(None),
-            agents.c.question.is_not(None),
-        )
-        commands = (
-            _with_run(null().cast(agents.c.question.type).label("question"), *call)
-            .join(calls, calls.c.agent_id == agents.c.id)
-            .where(calls.c.command.is_not(None), calls.c.outcome.is_(None))
-        )
-        every = union_all(questions, commands).subquery()
+        every = every_waiting()
         query = select(every).order_by(
             every.c.since, every.c.agent_id, every.c.step, every.c.call_id
         )
@@ -51,6 +39,23 @@ class WaitingTable:
             query = query.where(every.c.project_id == project_id)
         rows = await self._connection.execute(query)
         return [_waiting(row) for row in rows]
+
+
+def every_waiting() -> Subquery:
+    """Select the questions and the commands that wait. A command has no question."""
+    call = (calls.c.step, calls.c.call_id, calls.c.command, calls.c.reason)
+    nothing = [null().cast(one.type).label(one.name) for one in call]
+    questions = _with_run(agents.c.question, *nothing).where(
+        # The question of any other agent waits for the agent above it.
+        agents.c.parent_id.is_(None),
+        agents.c.question.is_not(None),
+    )
+    commands = (
+        _with_run(null().cast(agents.c.question.type).label("question"), *call)
+        .join(calls, calls.c.agent_id == agents.c.id)
+        .where(calls.c.command.is_not(None), calls.c.outcome.is_(None))
+    )
+    return union_all(questions, commands).subquery()
 
 
 def _with_run(*columns: Any) -> Select[Any]:

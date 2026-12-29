@@ -380,6 +380,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Threads
+         * @description List threads of a project without its console, the newest first.
+         *
+         *     `title` is a part of the title. `after` is the id of the last thread that the
+         *     reader has. The threads that were opened before it follow.
+         */
+        get: operations["page_threads_api_projects__project_id__threads_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/notes": {
         parameters: {
             query?: never;
@@ -1085,6 +1108,25 @@ export interface components {
          * @enum {string}
          */
         HeldFor: "failure" | "notices";
+        /**
+         * LastRun
+         * @description The run at the end of the line of a thread.
+         */
+        LastRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Place */
+            place: number;
+            state: components["schemas"]["RunState"];
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+        };
         /** MessageNotTaken */
         MessageNotTaken: {
             /** Position */
@@ -1750,15 +1792,114 @@ export interface components {
             outcome: "moved" | "beside" | "in_use";
         };
         /**
+         * ThreadFilter
+         * @description Which threads a list holds. A thread can fit more than one of them.
+         * @enum {string}
+         */
+        ThreadFilter: "open" | "closed" | "working" | "waiting";
+        /**
+         * ThreadInPage
+         * @description A thread with what a list of threads says about it.
+         */
+        ThreadInPage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Short */
+            short: string;
+            kind: components["schemas"]["ThreadKind"];
+            opened_by: components["schemas"]["Author"];
+            state: components["schemas"]["ThreadState"];
+            /** Held By */
+            held_by: string | null;
+            held_for: components["schemas"]["HeldFor"] | null;
+            /** Branch */
+            branch: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            standing: components["schemas"]["ThreadStanding"];
+            /** Runs */
+            runs: number;
+            /** In Line */
+            in_line: number;
+            /** Working */
+            working: boolean;
+            last_run: components["schemas"]["LastRun"] | null;
+            /** Questions */
+            questions: number;
+            /** Commands */
+            commands: number;
+            /** Work Branch */
+            work_branch: string | null;
+        };
+        /**
          * ThreadKind
          * @enum {string}
          */
         ThreadKind: "work" | "console";
         /**
+         * ThreadPage
+         * @description Some of the threads of a project, the one that was opened last first.
+         */
+        ThreadPage: {
+            /** Threads */
+            threads: components["schemas"]["ThreadInPage"][];
+            /** Older */
+            older: boolean;
+            by_state: components["schemas"]["ThreadsByState"];
+            by_opener: components["schemas"]["ThreadsByOpener"];
+        };
+        /**
+         * ThreadStanding
+         * @description How a thread stands. When several fit, the first of these holds.
+         * @enum {string}
+         */
+        ThreadStanding: "asks" | "held" | "working" | "closed" | "new" | "failed" | "stopped" | "finished";
+        /**
          * ThreadState
          * @enum {string}
          */
         ThreadState: "open" | "closed";
+        /**
+         * ThreadsByOpener
+         * @description How many threads each filter for who opened them would show.
+         */
+        ThreadsByOpener: {
+            /** Every */
+            every: number;
+            /** Person */
+            person: number;
+            /** Coordinator */
+            coordinator: number;
+        };
+        /**
+         * ThreadsByState
+         * @description How many threads each filter for the state would show.
+         */
+        ThreadsByState: {
+            /** Every */
+            every: number;
+            /** Open */
+            open: number;
+            /** Closed */
+            closed: number;
+            /** Working */
+            working: number;
+            /** Waiting */
+            waiting: number;
+        };
         /** ToolCalled */
         ToolCalled: {
             /** Position */
@@ -3078,6 +3219,50 @@ export interface operations {
             };
             /** @description The thread takes no such run */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_threads_api_projects__project_id__threads_page_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ThreadFilter"] | null;
+                opened_by?: ("person" | "coordinator") | null;
+                title?: string;
+                after?: string | null;
+                most?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadPage"];
+                };
+            };
+            /** @description Unknown project or thread */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

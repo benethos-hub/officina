@@ -5,11 +5,11 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from typing import Literal
 
-from agent_xt_common import api
+from agent_xt_common import api, lists
 from agent_xt_common.messaging.files import kind_of
 from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.stored_events import Event
-from agent_xt_server.domain.projects import files, projects, threads
+from agent_xt_server.domain.projects import files, listing, projects, threads
 from agent_xt_server.domain.runs import reading
 from agent_xt_server.shared.records import StoredCall
 
@@ -54,6 +54,30 @@ def _notice(notice: threads.Notice) -> api.Notice:
 
 def thread_sent(thread: threads.Thread) -> api.Thread:
     return api.Thread(**asdict(thread))
+
+
+def thread_page_sent(page: listing.ThreadPage) -> lists.ThreadPage:
+    return lists.ThreadPage(
+        threads=[_listed(one) for one in page.threads],
+        older=page.older,
+        by_state=lists.ThreadsByState(**page.counts.by_state),
+        by_opener=lists.ThreadsByOpener(**page.counts.by_opener),
+    )
+
+
+def _listed(one: listing.ListedThread) -> lists.ThreadInPage:
+    last = one.last_run
+    return lists.ThreadInPage(
+        **asdict(one.thread),
+        standing=listing.standing_of(one),
+        runs=one.runs,
+        in_line=one.in_line,
+        working=one.at_work > 0,
+        last_run=None if last is None else lists.LastRun(**asdict(last)),
+        questions=one.questions,
+        commands=one.commands,
+        work_branch=one.thread.branch or one.last_branch,
+    )
 
 
 def agent_sent(agent: reading.Agent) -> api.Agent:

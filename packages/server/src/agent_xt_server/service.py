@@ -24,6 +24,7 @@ from agent_xt_server.domain.projects.credentials import (
     read_seal,
 )
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -131,6 +132,7 @@ async def _serve(
             credentials,
             files,
             Threads(database, live, tasks, catalog),
+            Lists(database),
             runs,
             messages,
             verdicts,

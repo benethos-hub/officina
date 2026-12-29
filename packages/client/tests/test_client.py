@@ -33,6 +33,7 @@ from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -98,6 +99,7 @@ class Server:
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Files(database, live),
                 Threads(database, live, self._tasks, catalog),
+                Lists(database),
                 runs,
                 self._messages,
                 self._verdicts,
@@ -235,6 +237,11 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     first, second = await client.runs_of_thread(thread.id)
     assert (first.id, first.answer, second.id) == (begun.id, None, waits.id)
     assert await client.runs(project.id) == [waits, begun]
+    page = await client.page_of_threads(project.id, state="working", title="count")
+    assert [(one.id, one.runs) for one in page.threads] == [(thread.id, 2)]
+    assert (page.by_state.open, page.older) == (1, False)
+    page = await client.page_of_threads(project.id, opened_by="person", after=thread.id)
+    assert page.threads == []
     assert (begun.thread, begun.project) == ("Count cars", "parking")
     assert (await client.take_run_out(waits.id)).state == RunState.STOPPED
     assert (await client.stop_run(begun.id)).state == RunState.STOPPED

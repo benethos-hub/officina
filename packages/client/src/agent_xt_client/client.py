@@ -33,6 +33,8 @@ from agent_xt_common.api import (
     WaitingCommand,
     WaitingForPerson,
 )
+from agent_xt_common.lists import Opener, ThreadPage
+from agent_xt_common.states import ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 
 _PROJECTS = TypeAdapter(list[Project])
@@ -207,6 +209,29 @@ class Client:
         """Return the threads of a project, the newest first."""
         return _THREADS.validate_json(
             await self._ask("GET", f"/api/projects/{project_id}/threads")
+        )
+
+    async def page_of_threads(
+        self,
+        project_id: UUID,
+        *,
+        state: ThreadFilter | None = None,
+        opened_by: Opener | None = None,
+        title: str = "",
+        after: UUID | None = None,
+        most: int = 20,
+    ) -> ThreadPage:
+        """Return threads of a project without its console, the newest first.
+
+        ``title`` is a part of the title. The threads that were opened before the
+        thread ``after`` follow it.
+        """
+        query: dict[str, str | int] = {"title": title, "most": most}
+        given = {"state": state, "opened_by": opened_by, "after": after}
+        query |= {name: str(one) for name, one in given.items() if one is not None}
+        path = f"/api/projects/{project_id}/threads/page"
+        return ThreadPage.model_validate_json(
+            await self._ask("GET", path, None, **query)
         )
 
     async def thread(self, thread_id: UUID) -> Thread:
