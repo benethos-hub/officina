@@ -20,11 +20,14 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from agent_xt_agents.agent import Surroundings, build_agent
 from agent_xt_agents.tree import Tree
 from agent_xt_common.agent_types import AgentType, Tool
-from agent_xt_common.turns import TypeChoice
+from agent_xt_common.turns import Briefing, TypeChoice, WorkflowChoice
+from agent_xt_common.workflows import Workflow
+
+HELPER = (TypeChoice(name="helper", description="Helps."),)
 
 
-def _type(*tools: Tool) -> AgentType:
-    return AgentType(
+def _briefing(*tools: Tool, **fields: Any) -> Briefing:
+    kind = AgentType(
         name="reader",
         description="Reads files.",
         model="small",
@@ -33,14 +36,27 @@ def _type(*tools: Tool) -> AgentType:
         adviser=None,
         instructions="Read what the task needs.",
     )
+    known: dict[str, Any] = {
+        "turn": 1,
+        "went_on": None,
+        "type": kind,
+        "task": "Look.",
+        "last_step": 0,
+        "last_seq": 0,
+        "confirm_within": 30,
+        "spawns": (),
+        "workflows": (),
+        "workflow": None,
+        "results": None,
+    }
+    return Briefing.model_validate(known | fields)
 
 
 def _around(directory: Path) -> Surroundings:
     no_server: Any = None
-    return Surroundings(directory, Tree(no_server, uuid4(), 1))
-
-
-HELPER = (TypeChoice(name="helper", description="Helps."),)
+    tree = Tree(no_server, uuid4(), 1)
+    tree.step = 2
+    return Surroundings(directory, tree)
 
 
 async def _call(tool: str, arguments: dict[str, str], directory: Path) -> str:
@@ -53,7 +69,7 @@ async def _call(tool: str, arguments: dict[str, str], directory: Path) -> str:
         return ModelResponse([ToolCallPart(tool, arguments)])
 
     agent = build_agent(
-        _type("read_file", "list_folder"), HELPER, FunctionModel(answer)
+        _briefing("read_file", "list_folder", spawns=HELPER), FunctionModel(answer)
     )
     return str((await agent.run("Look.", deps=_around(directory))).output)
 
@@ -78,6 +94,13 @@ async def test_the_tool_of_a_type_answers_the_model(
     ("tool", "arguments", "said"),
     [
         ("spawn_agent", {"type": "helper", "task": " "}, "The task is empty."),
+        ("spawn_agent", {"type": "", "task": "Go."}, "The type is not valid."),
+        (
+            "spawn_agent",
+            {"type": "helper", "task": "Go.", "workflow": "a" * 201},
+            "The workflow is not valid.",
+        ),
+        ("spawn_agent", {"type": "helper", "task": "a\0"}, "The task is not valid."),
         (
             "ask_above",
             {"question": "a" * 16_001, "tried": "all"},
@@ -109,7 +132,7 @@ async def test_an_agent_has_the_tools_of_its_type(tmp_path: Path) -> None:
         names = [tool.name for tool in info.function_tools]
         return ModelResponse([TextPart(" ".join(names))])
 
-    agent = build_agent(_type("list_folder"), (), FunctionModel(answer))
+    agent = build_agent(_briefing("list_folder"), FunctionModel(answer))
     result = await agent.run("a task", deps=_around(tmp_path))
     assert result.output == "list_folder ask_above"
 
@@ -123,7 +146,7 @@ async def test_the_model_gets_the_instructions_of_the_type(tmp_path: Path) -> No
         )
         return ModelResponse([TextPart("done")])
 
-    agent = build_agent(_type(), (), FunctionModel(answer))
+    agent = build_agent(_briefing(), FunctionModel(answer))
     assert agent.name == "reader"
     await agent.run("a task", deps=_around(tmp_path))
     assert given == ["Read what the task needs."]
@@ -133,8 +156,26 @@ async def test_an_agent_that_may_spawn_sees_what_it_can_choose(tmp_path: Path) -
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         names = [tool.name for tool in info.function_tools]
         assert names == ["ask_above", "spawn_agent", "answer_agent"]
-        assert "- helper: Helps." in str(info.instructions)
-        return ModelResponse([TextPart("done")])
+        return ModelResponse([TextPart(str(info.instructions))])
 
-    agent = build_agent(_type(), HELPER, FunctionModel(answer))
-    await agent.run("a task", deps=_around(tmp_path))
+    workflow = WorkflowChoice(name="help", description="For help.", lead="helper")
+    briefing = _briefing(spawns=HELPER, workflows=(workflow,))
+    agent = build_agent(briefing, FunctionModel(answer))
+    result = await agent.run("a task", deps=_around(tmp_path))
+    assert result.output == (
+        "Read what the task needs.\n\n"
+        "You can spawn agents of these types:\n- helper: Helps.\n\n"
+        "You can choose these workflows:\n- help, led by helper: For help."
+    )
+
+
+async def test_an_agent_that_leads_a_workflow_gets_its_text(tmp_path: Path) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse([TextPart(str(info.instructions))])
+
+    workflow = Workflow(
+        name="read", description="Reads.", lead="reader", instructions="Read twice."
+    )
+    agent = build_agent(_briefing(workflow=workflow), FunctionModel(answer))
+    result = await agent.run("a task", deps=_around(tmp_path))
+    assert str(result.output).endswith("Work in this way:\n\nRead twice.")

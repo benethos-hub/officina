@@ -51,6 +51,7 @@ AGENT = Agent(
     input_tokens=10,
     output_tokens=1,
     question=None,
+    workflow=None,
 )
 FRAME: dict[str, Any] = {
     "id": uuid4(),

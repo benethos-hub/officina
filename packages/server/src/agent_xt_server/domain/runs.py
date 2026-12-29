@@ -11,6 +11,10 @@ from agent_xt_server.domain.live import Live
 from agent_xt_server.domain.tasks import Tasks
 
 
+class UnknownTypeError(Exception):
+    """There is no agent type with this name."""
+
+
 class Runs:
     """What a person does with the runs."""
 
@@ -22,14 +26,22 @@ class Runs:
         self._tasks = tasks
         self._catalog = catalog
 
-    async def start(self, task: str) -> UUID:
-        """Store a run with its first agent and a task for a worker."""
+    async def start(self, task: str, kind: str | None = None) -> UUID:
+        """Store a run with its first agent and a task for a worker.
+
+        The first agent has the type for that, unless ``kind`` names another
+        one. Raise ``UnknownTypeError`` when there is no such type.
+        """
+        root_type = self._catalog.root if kind is None else self._catalog.type(kind)
+        if root_type is None:
+            raise UnknownTypeError(str(kind))
         run_id, agent_id = uuid4(), uuid4()
         root = NewAgent(
             id=agent_id,
             run_id=run_id,
             parent_id=None,
-            type=self._catalog.root,
+            type=root_type,
+            workflow=None,
             task=task,
         )
         async with self._database.transaction() as data:

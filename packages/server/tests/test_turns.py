@@ -53,6 +53,8 @@ async def test_the_first_turn_brings_a_briefing(
         last_seq=0,
         confirm_within=30,
         spawns=catalog.choices(("helper", "reader")),
+        workflows=catalog.workflows_led_by(("reader",)),
+        workflow=None,
         results=None,
     )
     (agent,) = await stored_runs.agents(task.run_id)

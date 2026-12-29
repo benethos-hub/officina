@@ -55,16 +55,23 @@ async def test_a_run_is_started_and_its_agent_is_read(api: AsyncClient) -> None:
     assert (run["task"], run["state"]) == ("Read a file.", "opened")
     assert (await api.get(f"/api/runs/{run['id']}")).json() == run
     (agent,) = (await api.get(f"/api/runs/{run['id']}/agents")).json()
-    assert (agent["type"], agent["model"]) == ("reader", "default")
+    assert (agent["type"], agent["model"]) == ("dispatcher", "default")
     assert (agent["state"], agent["turn"], agent["parent_id"]) == ("ready", 0, None)
     assert (agent["input_tokens"], agent["output_tokens"]) == (0, 0)
+
+
+async def test_a_run_can_begin_with_another_type(api: AsyncClient) -> None:
+    body = {"task": "Read a file.", "type": "helper"}
+    run = (await api.post("/api/runs", json=body)).json()
+    (agent,) = (await api.get(f"/api/runs/{run['id']}/agents")).json()
+    assert agent["type"] == "helper"
 
 
 @pytest.mark.parametrize(
     "body",
     [{}, {"task": ""}, {"task": " \n"}, {"task": "a" * 16_001}, {"task": "a\0"}]
-    + [{"task": "a", "more": 1}],
-    ids=["none", "empty", "blank", "long", "null", "more"],
+    + [{"task": "a", "more": 1}, {"task": "a", "type": "writer"}],
+    ids=["none", "empty", "blank", "long", "null", "more", "type"],
 )
 async def test_a_task_that_does_not_fit_starts_nothing(
     body: dict[str, object], api: AsyncClient

@@ -151,6 +151,27 @@ async def test_two_children_work_side_by_side(
     assert calls == ["call-one", "call-two"]
 
 
+async def test_a_workflow_is_chosen_and_its_text_reaches_the_lead(
+    api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    given: dict[str, str] = {}
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        task = _task(messages)
+        given[task] = str(info.instructions)
+        if task == "the whole" and len(messages) == 1:
+            call = {"type": "reader", "task": "lead", "workflow": "read-twice"}
+            return ModelResponse([ToolCallPart("spawn_agent", call)])
+        return ModelResponse([TextPart("done")])
+
+    state, agents, _ = await _run(api, run_worker, answer, tmp_path, workers=1)
+    assert state == "finished"
+    assert [agent["type"] for agent in agents] == ["dispatcher", "reader"]
+    assert "- read-twice, led by reader: For hard questions." in given["the whole"]
+    assert "Read everything twice." not in given["the whole"]
+    assert "Work in this way:\n\nRead everything twice." in given["lead"]
+
+
 async def test_a_refused_child_is_told_to_the_model_in_the_same_turn(
     api: httpx.AsyncClient, run_worker: RunWorker, tmp_path: Path
 ) -> None:

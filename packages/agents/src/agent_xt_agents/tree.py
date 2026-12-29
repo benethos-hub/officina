@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Protocol
 from uuid import UUID
 
+from pydantic import ValidationError
 from pydantic_ai.exceptions import CallDeferred, ToolFailed
 
 from agent_xt_agents.reporting import given_id
@@ -15,6 +16,7 @@ from agent_xt_common.tree import (
     CallResult,
     NotAllowed,
     SpawnAgent,
+    TreeCall,
 )
 
 
@@ -43,25 +45,38 @@ class Tree:
 
     # None of these returns. The result comes in a later turn.
 
-    async def spawn(self, call_id: str, kind: str, task: str) -> str:
-        request = SpawnAgent(**self._call(call_id), type=kind, task=task)
+    async def spawn(
+        self, call_id: str, kind: str, task: str, workflow: str | None
+    ) -> str:
+        fields = {"type": kind, "task": task, "workflow": workflow}
+        request = self._request(SpawnAgent, call_id, fields)
         return _wait(await self._server.spawn_agent(request))
 
     async def ask(self, call_id: str, question: str, tried: str) -> str:
-        request = AskAbove(**self._call(call_id), question=question, tried=tried)
+        fields = {"question": question, "tried": tried}
+        request = self._request(AskAbove, call_id, fields)
         return _wait(await self._server.ask_above(request))
 
     async def answer(self, call_id: str, child_id: UUID, answer: str) -> str:
-        request = AnswerAgent(**self._call(call_id), child_id=child_id, answer=answer)
+        fields = {"child_id": child_id, "answer": answer}
+        request = self._request(AnswerAgent, call_id, fields)
         return _wait(await self._server.answer_agent(request))
 
-    def _call(self, call_id: str) -> dict[str, Any]:
-        return {
+    def _request[Request: TreeCall](
+        self, form: type[Request], call_id: str, fields: dict[str, Any]
+    ) -> Request:
+        """Build a request, or tell the model what the contract refuses."""
+        call = {
             "agent_id": self._agent_id,
             "turn": self._turn,
             "step": self.step,
             "call_id": given_id(call_id),
         }
+        try:
+            return form.model_validate(call | fields)
+        except ValidationError as error:
+            first = error.errors(include_input=False, include_url=False)[0]
+            raise ToolFailed(f"The {first['loc'][0]} is not valid.") from None
 
 
 def _wait(answer: Accepted | NotAllowed) -> str:

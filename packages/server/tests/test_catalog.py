@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from agent_xt_common.agent_types import AgentType
+from agent_xt_common.workflows import Workflow
 from agent_xt_server.domain.catalog import DescriptionError, read_catalog
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"
@@ -29,12 +30,20 @@ def folder(tmp_path: Path) -> Path:
     types = tmp_path / "agent-types"
     types.mkdir()
     (types / "reader.md").write_text(READER, encoding="utf-8")
+    (tmp_path / "workflows").mkdir()
+    _write(tmp_path, "dispatcher.md", "name: dispatcher", "description: x", "model: x")
     return tmp_path
 
 
-def _write(folder: Path, name: str, *fields: str, body: str = "Do it.") -> None:
+def _write(
+    folder: Path,
+    name: str,
+    *fields: str,
+    body: str = "Do it.",
+    kind: str = "agent-types",
+) -> None:
     text = "\n".join(["---", *fields, "---", body])
-    (folder / "agent-types" / name).write_text(text, encoding="utf-8")
+    (folder / kind / name).write_text(text, encoding="utf-8")
 
 
 def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
@@ -61,7 +70,7 @@ def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
     lead = catalog.type("lead")
     assert lead is not None
     assert (lead.tools, lead.spawns, lead.adviser) == ((), ("reader", "lead"), "larger")
-    assert catalog.root.name == "reader"
+    assert catalog.root.name == "dispatcher"
     assert catalog.type("writer") is None
 
 
@@ -104,9 +113,58 @@ def test_a_folder_without_the_first_type_is_refused(tmp_path: Path) -> None:
     with pytest.raises(DescriptionError, match="There is no folder"):
         read_catalog(tmp_path)
     (tmp_path / "agent-types").mkdir()
-    with pytest.raises(DescriptionError, match="no agent type reader"):
+    (tmp_path / "workflows").mkdir()
+    with pytest.raises(DescriptionError, match="no agent type dispatcher"):
         read_catalog(tmp_path)
 
 
-def test_the_types_of_the_repository_can_be_read() -> None:
-    assert read_catalog(SHIPPED).root.tools == ("read_file", "list_folder")
+WORKFLOW = ["name: read", "description: Reads.", "lead: reader"]
+
+
+def test_a_workflow_is_read_with_its_fields_and_its_body(folder: Path) -> None:
+    _write(folder, "read.md", *WORKFLOW, kind="workflows")
+    catalog = read_catalog(folder)
+    read = Workflow(
+        name="read", description="Reads.", lead="reader", instructions="Do it."
+    )
+    assert catalog.workflow("read") == read
+    assert catalog.workflow("write") is None
+    # Those who may spawn its lead see it.
+    (choice,) = catalog.workflows_led_by(["other", "reader"])
+    assert (choice.name, choice.description, choice.lead) == (
+        "read",
+        "Reads.",
+        "reader",
+    )
+    assert catalog.workflows_led_by(["other"]) == ()
+
+
+@pytest.mark.parametrize(
+    ("fields", "sentence"),
+    [
+        (WORKFLOW[:2], "The field lead of the file workflows/other.md is wrong"),
+        (
+            ["name: other", "description: x", "lead: writer"],
+            "names the unknown type writer",
+        ),
+        (WORKFLOW, "have the same name read"),
+    ],
+)
+def test_a_workflow_that_is_wrong_is_named(
+    fields: list[str], sentence: str, folder: Path
+) -> None:
+    _write(folder, "a.md", *WORKFLOW, kind="workflows")
+    _write(folder, "other.md", *fields, kind="workflows")
+    with pytest.raises(DescriptionError) as failure:
+        read_catalog(folder)
+    assert sentence in str(failure.value)
+    assert "workflows/other.md" in str(failure.value)
+
+
+def test_the_files_of_the_repository_can_be_read() -> None:
+    """The first agent sees the workflow, and its lead every type it names."""
+    catalog = read_catalog(SHIPPED)
+    (workflow,) = catalog.workflows_led_by(catalog.root.spawns)
+    lead = catalog.type(workflow.lead)
+    assert lead is not None
+    assert lead.spawns == ("reader", "reviewer")

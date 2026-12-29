@@ -498,6 +498,8 @@ export interface components {
         NewRun: {
             /** Task */
             task: string;
+            /** Type */
+            type?: string | null;
         };
         /** Run */
         Run: {

@@ -19,6 +19,7 @@ from agent_xt_common.events import Count, Number
 from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.texts import BoundedText, GivenId
 from agent_xt_common.tree import CallResults
+from agent_xt_common.workflows import Workflow
 
 # NATS carries messages of up to 1 MiB. A step travels as base64, which is a
 # third longer.
@@ -49,10 +50,17 @@ class BeginTurn(Message):
 
 
 class TypeChoice(Message):
-    """A type of agent as another agent sees it that chooses one."""
+    """A type as an agent sees it that chooses one to spawn."""
 
     name: GivenId
     description: BoundedText
+
+
+class WorkflowChoice(TypeChoice):
+    """A workflow as an agent sees it that chooses one."""
+
+    # The type of the agent that leads it.
+    lead: GivenId
 
 
 class Briefing(Message):
@@ -72,6 +80,10 @@ class Briefing(Message):
     confirm_within: Annotated[float, Field(gt=0)]
     # The types that the agent may spawn.
     spawns: tuple[TypeChoice, ...]
+    # The workflows that the agent may name when it spawns.
+    workflows: tuple[WorkflowChoice, ...]
+    # The one that it leads itself.
+    workflow: Workflow | None
     # The results of the calls that waited last, once all are there.
     results: CallResults | None
 

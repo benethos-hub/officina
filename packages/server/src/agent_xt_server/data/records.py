@@ -9,6 +9,7 @@ from uuid import UUID
 
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import Event
+from agent_xt_common.workflows import Workflow
 
 
 class RunState(StrEnum):
@@ -43,6 +44,8 @@ class NewAgent:
     run_id: UUID
     parent_id: UUID | None
     type: AgentType
+    # The workflow that it leads.
+    workflow: Workflow | None
     task: str
 
 

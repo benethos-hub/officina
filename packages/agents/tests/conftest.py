@@ -172,14 +172,23 @@ class WholeServer:
 
 @pytest.fixture
 def config_folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Two types of agents. The first agent of a run may spawn the other."""
+    """Types that may spawn others, and one workflow."""
     folder = tmp_path_factory.mktemp("config")
     (folder / "agent-types").mkdir()
-    for name, spawns in (("reader", "[helper, reader]"), ("helper", "[]")):
+    (folder / "workflows").mkdir()
+    for name, spawns in (
+        ("dispatcher", "[helper, reader]"),
+        ("reader", "[helper, reader]"),
+        ("helper", "[]"),
+    ):
         (folder / "agent-types" / f"{name}.md").write_text(
             f"---\nname: {name}\ndescription: Works as {name}.\nmodel: default\n"
             f"tools: [read_file]\nspawns: {spawns}\n---\nYou are the {name}."
         )
+    (folder / "workflows" / "read-twice.md").write_text(
+        "---\nname: read-twice\ndescription: For hard questions.\nlead: reader\n"
+        "---\nRead everything twice."
+    )
     return folder
 
 
@@ -237,7 +246,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
     @asynccontextmanager
     async def run(answer: Any, directory: Path) -> AsyncIterator[asyncio.Event]:
         def build(briefing: Briefing) -> RunnableAgent:
-            return build_agent(briefing.type, briefing.spawns, FunctionModel(answer))
+            return build_agent(briefing, FunctionModel(answer))
 
         settings = Settings()
         stop = asyncio.Event()

@@ -41,7 +41,9 @@ from agent_xt_common.turns import (
     StepStored,
     Task,
     TypeChoice,
+    WorkflowChoice,
 )
+from agent_xt_common.workflows import Workflow
 
 TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4())
 # Every byte once, since a step is not looked into.
@@ -64,6 +66,10 @@ BRIEFING = Briefing(
     last_seq=9,
     confirm_within=30,
     spawns=(TypeChoice(name="helper", description="Helps."),),
+    workflows=(WorkflowChoice(name="help", description="Helps.", lead="helper"),),
+    workflow=Workflow(
+        name="read", description="Reads.", lead="reader", instructions="Read."
+    ),
     results=CallResults(
         step=2,
         results=(
@@ -72,7 +78,13 @@ BRIEFING = Briefing(
     ),
 )
 SPAWN = SpawnAgent(
-    agent_id=uuid4(), turn=1, step=2, call_id="a", type="helper", task="Help."
+    agent_id=uuid4(),
+    turn=1,
+    step=2,
+    call_id="a",
+    type="helper",
+    task="Help.",
+    workflow=None,
 )
 REFUSED = Refused(reason="Not at the moment.")
 

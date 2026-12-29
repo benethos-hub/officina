@@ -35,6 +35,8 @@ class SpawnAgent(TreeCall):
 
     type: GivenId
     task: Annotated[BoundedText, Field(min_length=1)]
+    # The name of the workflow that the child is to lead.
+    workflow: GivenId | None
 
 
 class AskAbove(TreeCall):

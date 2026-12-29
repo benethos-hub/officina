@@ -5,20 +5,16 @@ from __future__ import annotations
 from typing import Annotated, Any, cast
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent_xt_server.domain.live import Live
-from agent_xt_server.domain.questions import (
-    NoQuestionError,
-    Questions,
-    UnknownAskerError,
-)
+from agent_xt_server.domain.questions import Questions
 from agent_xt_server.domain.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs import Runs
+from agent_xt_server.web.actions import add_action_routes
 from agent_xt_server.web.live import After, add_live_routes
-from agent_xt_server.web.models import Agent, Answer, Event, NewRun, Run
-from agent_xt_server.web.origin import refuse_other_sites
+from agent_xt_server.web.models import Agent, Event, Run
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
@@ -52,10 +48,6 @@ def create_app(
     async def list_runs() -> list[Run]:
         return [Run.of(run) for run in await reader.runs()]
 
-    @app.post("/api/runs", status_code=201, dependencies=[Depends(refuse_other_sites)])
-    async def start_run(new: NewRun) -> Run:
-        return Run.of(await reader.run(await runs.start(new.task)))
-
     @app.get("/api/runs/{run_id}", responses=_UNKNOWN_RUN)
     async def read_run(run_id: UUID) -> Run:
         try:
@@ -76,25 +68,7 @@ def create_app(
         stored = await reader.events(run_id, after, limit)
         return [Event.of(one) for one in stored]
 
-    @app.post(
-        "/api/agents/{agent_id}/answer",
-        status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
-        responses={
-            404: {"description": "Unknown agent"},
-            409: {"description": "No question waits for a person"},
-        },
-    )
-    async def answer_agent(agent_id: UUID, answer: Answer) -> None:
-        try:
-            await questions.answer_as_person(agent_id, answer.answer)
-        except UnknownAskerError:
-            raise HTTPException(404, "There is no agent with this id.") from None
-        except NoQuestionError:
-            raise HTTPException(
-                409, "The agent has no question that waits for a person."
-            ) from None
-
+    add_action_routes(app, reader, runs, questions)
     add_live_routes(app, reader, live)
     return app
 

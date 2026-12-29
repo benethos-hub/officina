@@ -97,10 +97,12 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         last_seq=0,
         confirm_within=30,
         spawns=(),
+        workflows=(),
+        workflow=None,
         results=None,
     )
     await work_turn(
-        lambda _: build_agent(READER, (), model),
+        lambda briefing: build_agent(briefing, model),
         briefing,
         Conversation([], store),
         Surroundings(directory, Tree(NO_TREE, AGENT, 1)),

@@ -87,11 +87,13 @@ class Server:
             last_seq=len(self.events),
             confirm_within=30,
             spawns=(),
+            workflows=(),
+            workflow=None,
             results=None,
         )
         before = len(self.events)
         await work_turn(
-            lambda _: build_agent(READER, (), FunctionModel(self._answer)),
+            lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
             briefing,
             Conversation(list(self.steps), self._store),
             Surroundings(directory, Tree(NO_TREE, uuid4(), number)),

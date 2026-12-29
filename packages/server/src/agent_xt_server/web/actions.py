@@ -1,0 +1,50 @@
+"""What a person can do: start a run and answer a question."""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, HTTPException
+
+from agent_xt_server.domain.questions import (
+    NoQuestionError,
+    Questions,
+    UnknownAskerError,
+)
+from agent_xt_server.domain.reading import Reader
+from agent_xt_server.domain.runs import Runs, UnknownTypeError
+from agent_xt_server.web.models import Answer, NewRun, Run
+from agent_xt_server.web.origin import refuse_other_sites
+
+
+def add_action_routes(
+    app: FastAPI, reader: Reader, runs: Runs, questions: Questions
+) -> None:
+    """Add the requests that change something."""
+
+    @app.post("/api/runs", status_code=201, dependencies=[Depends(refuse_other_sites)])
+    async def start_run(new: NewRun) -> Run:
+        try:
+            run_id = await runs.start(new.task, new.type)
+        except UnknownTypeError:
+            raise HTTPException(422, "There is no such agent type.") from None
+        return Run.of(await reader.run(run_id))
+
+    @app.post(
+        "/api/agents/{agent_id}/answer",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown agent"},
+            409: {"description": "No question waits for a person"},
+        },
+    )
+    async def answer_agent(agent_id: UUID, answer: Answer) -> None:
+        try:
+            await questions.answer_as_person(agent_id, answer.answer)
+        except UnknownAskerError:
+            raise HTTPException(404, "There is no agent with this id.") from None
+        except NoQuestionError:
+            raise HTTPException(
+                409, "The agent has no question that waits for a person."
+            ) from None

@@ -44,6 +44,8 @@ agents = Table(
     Column("parent_id", Uuid, ForeignKey("agents.id", name="agents_parent")),
     # Everything that makes the type, as its file said it at the time.
     Column("type", JSONB, nullable=False),
+    # The workflow that it leads, in the same way.
+    Column("workflow", JSONB(none_as_null=True)),
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
     # The number of the newest turn and whether it is still going on.

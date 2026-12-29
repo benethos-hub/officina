@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.turns import Step
+from agent_xt_common.workflows import Workflow
 from agent_xt_server.data.records import Agent, AgentState, NewAgent, StoredTask
 from agent_xt_server.data.tables import agents, steps, tasks
 
@@ -28,6 +29,7 @@ class AgentTable:
                 run_id=agent.run_id,
                 parent_id=agent.parent_id,
                 type=agent.type.model_dump(mode="json"),
+                workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -184,6 +186,11 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         run_id=row.run_id,
         parent_id=row.parent_id,
         type=AgentType.model_validate_json(json.dumps(row.type)),
+        workflow=(
+            None
+            if row.workflow is None
+            else Workflow.model_validate_json(json.dumps(row.workflow))
+        ),
         task=row.task,
         created_at=row.created_at,
         state=AgentState(row.state),

@@ -78,8 +78,7 @@ async def _work(settings: Settings, directory: Path, build_model: BuildModel) ->
         return build_model(name, settings)
 
     def build(briefing: Briefing) -> RunnableAgent:
-        kind = briefing.type
-        return build_agent(kind, briefing.spawns, model(kind.model))
+        return build_agent(briefing, model(briefing.type.model))
 
     async with connect(
         settings.nats_address,

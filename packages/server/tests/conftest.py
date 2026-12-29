@@ -30,6 +30,7 @@ from agent_xt_common.events import (
 from agent_xt_common.subjects import tasks_stream
 from agent_xt_common.texts import cut_text
 from agent_xt_common.turns import BeginTurn, Task
+from agent_xt_common.workflows import Workflow
 from agent_xt_server.data.connection import connect
 from agent_xt_server.data.database import Database
 from agent_xt_server.data.revisions import upgrade
@@ -93,7 +94,7 @@ def tasks(database: Database, published: list[Task]) -> Tasks:
 
 @pytest.fixture
 def catalog() -> Catalog:
-    """The type of the root of a run, and one that it may spawn."""
+    """The type of the root of a run, others that it may spawn, and a workflow."""
 
     def kind(name: str, *spawns: str) -> AgentType:
         return AgentType(
@@ -106,7 +107,21 @@ def catalog() -> Catalog:
             instructions="Read what the task needs.",
         )
 
-    return Catalog([kind("reader", "helper", "reader"), kind("helper")])
+    return Catalog(
+        [
+            kind("dispatcher", "helper", "reader"),
+            kind("reader", "helper", "reader"),
+            kind("helper"),
+        ],
+        [
+            Workflow(
+                name="read-twice",
+                description="For hard questions.",
+                lead="reader",
+                instructions="Read everything twice.",
+            )
+        ],
+    )
 
 
 @pytest.fixture

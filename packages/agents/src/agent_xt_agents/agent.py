@@ -13,9 +13,9 @@ from pydantic_ai.models import Model
 
 from agent_xt_agents import files
 from agent_xt_agents.tree import Tree
-from agent_xt_common.agent_types import AgentType, Tool
+from agent_xt_common.agent_types import Tool
 from agent_xt_common.texts import MAX_TEXT
-from agent_xt_common.turns import TypeChoice
+from agent_xt_common.turns import Briefing
 
 
 @dataclass(frozen=True)
@@ -32,32 +32,39 @@ RunnableAgent = Agent[Surroundings, Output]
 _Context = RunContext[Surroundings]
 
 
-def build_agent(
-    kind: AgentType, choices: tuple[TypeChoice, ...], model: Model
-) -> RunnableAgent:
-    """Build an agent of a type. ``choices`` are the types it may spawn."""
+def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
+    """Build an agent of the type that a briefing names."""
+    kind = briefing.type
     agent = Agent(
         model,
         name=kind.name,
         deps_type=Surroundings,
         output_type=[str, DeferredToolRequests],
-        instructions=_instructions(kind, choices),
+        instructions=_instructions(briefing),
     )
     for name in kind.tools:
         agent.tool(_TOOLS[name])
     agent.tool(ask_above)
-    if choices:
+    if briefing.spawns:
         agent.tool(spawn_agent)
         agent.tool(answer_agent)
     return agent
 
 
-def _instructions(kind: AgentType, choices: tuple[TypeChoice, ...]) -> str:
-    if not choices:
-        return kind.instructions
-    lines = [kind.instructions, "", "You can spawn agents of these types:"]
-    lines += [f"- {choice.name}: {choice.description}" for choice in choices]
-    return "\n".join(lines)
+def _instructions(briefing: Briefing) -> str:
+    parts = [briefing.type.instructions]
+    if briefing.workflow is not None:
+        parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
+    if briefing.spawns:
+        types = [f"- {one.name}: {one.description}" for one in briefing.spawns]
+        parts.append("\n".join(["You can spawn agents of these types:", *types]))
+    if briefing.workflows:
+        workflows = [
+            f"- {one.name}, led by {one.lead}: {one.description}"
+            for one in briefing.workflows
+        ]
+        parts.append("\n".join(["You can choose these workflows:", *workflows]))
+    return "\n\n".join(parts)
 
 
 async def read_file(context: _Context, path: str) -> str:
@@ -84,7 +91,9 @@ async def list_folder(context: _Context, path: str = ".") -> str:
         raise ToolFailed(str(error)) from None
 
 
-async def spawn_agent(context: _Context, type: str, task: str) -> str:
+async def spawn_agent(
+    context: _Context, type: str, task: str, workflow: str | None = None
+) -> str:
     """Spawn an agent that works on a part of your task and get its result.
 
     The new agent knows nothing but its task, so the task must say everything.
@@ -93,9 +102,11 @@ async def spawn_agent(context: _Context, type: str, task: str) -> str:
     Args:
         type: The type of the new agent.
         task: What the new agent is to do.
+        workflow: The name of the workflow that it is to lead, if any.
     """
     _refuse_unfit("task", task)
-    return await context.deps.tree.spawn(str(context.tool_call_id), type, task)
+    call_id = str(context.tool_call_id)
+    return await context.deps.tree.spawn(call_id, type, task, workflow)
 
 
 async def ask_above(context: _Context, question: str, tried: str) -> str:

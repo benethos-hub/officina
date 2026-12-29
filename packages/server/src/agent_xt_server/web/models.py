@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
 
 from agent_xt_common import events
-from agent_xt_common.texts import BoundedText
+from agent_xt_common.texts import BoundedText, GivenId
 from agent_xt_server.domain import reading
 
 # A field with a default is always there in what the server sends.
@@ -42,6 +42,8 @@ class NewRun(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     task: GivenText
+    # The type of the first agent. Without it the server takes its own choice.
+    type: GivenId | None = None
 
 
 class Answer(BaseModel):

@@ -79,10 +79,12 @@ class Family:
         self, call_id: str, kind: str = "helper", by: UUID | None = None, **other: Any
     ) -> Accepted | NotAllowed | TurnOver:
         parent = by or self.root
-        fields = {"turn": self._turn[parent], "step": 2, "task": f"part {call_id}"}
-        return await self._tree.spawn(
-            SpawnAgent(agent_id=parent, call_id=call_id, type=kind, **fields | other)
-        )
+        fields = self._call(parent, call_id, 2) | {
+            "type": kind,
+            "task": f"part {call_id}",
+            "workflow": None,
+        }
+        return await self._tree.spawn(SpawnAgent(**fields | other))
 
     def _call(self, agent_id: UUID, call_id: str, step: int) -> dict[str, Any]:
         turn = self._turn[agent_id]
@@ -270,6 +272,36 @@ async def test_a_type_that_the_parent_may_not_spawn_is_refused(family: Family) -
     assert "Allowed: none." in answer.reason
 
 
+async def test_a_child_leads_the_workflow_that_its_parent_names(
+    family: Family,
+) -> None:
+    assert await family.spawn("a", "reader", workflow="read-twice") == Accepted()
+    (child,) = await family.children()
+    briefing = await family.begin(child)
+    assert isinstance(briefing, Briefing)
+    assert briefing.workflow is not None
+    assert briefing.workflow.instructions == "Read everything twice."
+
+
+@pytest.mark.parametrize(
+    ("kind", "workflow", "reason"),
+    [
+        ("reader", "other", "There is no workflow other."),
+        (
+            "helper",
+            "read-twice",
+            "An agent of the type reader leads the workflow read-twice.",
+        ),
+    ],
+)
+async def test_a_workflow_that_does_not_fit_is_refused(
+    kind: str, workflow: str, reason: str, family: Family
+) -> None:
+    answer = await family.spawn("a", kind, workflow=workflow)
+    assert answer == NotAllowed(reason=reason)
+    assert await family.children() == []
+
+
 async def test_a_run_has_a_largest_number_of_agents(family: Family) -> None:
     for number in range(4):
         assert await family.spawn(str(number)) == Accepted()
@@ -304,7 +336,13 @@ async def test_long_results_are_cut_and_say_so(family: Family) -> None:
 
 async def test_an_agent_that_is_not_there_spawns_nothing(tree: Tree) -> None:
     request = SpawnAgent(
-        agent_id=uuid4(), turn=1, step=1, call_id="a", type="helper", task="x"
+        agent_id=uuid4(),
+        turn=1,
+        step=1,
+        call_id="a",
+        type="helper",
+        task="x",
+        workflow=None,
     )
     assert await tree.spawn(request) == TurnOver()
 

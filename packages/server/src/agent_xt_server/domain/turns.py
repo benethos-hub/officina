@@ -140,6 +140,8 @@ class Turns:
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
                 "spawns": self._catalog.choices(agent.type.spawns),
+                "workflows": self._catalog.workflows_led_by(agent.type.spawns),
+                "workflow": agent.workflow,
                 "results": _results(await data.calls.newest(agent.id)),
             }
         )

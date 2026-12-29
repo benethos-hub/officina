@@ -1114,6 +1114,19 @@
             "maxLength": 16000,
             "minLength": 1,
             "title": "Task"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
           }
         },
         "additionalProperties": false,

@@ -49,7 +49,7 @@ class Tree:
                 return TurnOver()
             if await is_known(data, request):
                 return Accepted()
-            reason = await self._reason_against(data, parent, request.type)
+            reason = await self._reason_against(data, parent, request)
             kind = self._catalog.type(request.type)
             if reason is not None or kind is None:
                 return NotAllowed(reason=reason or _unknown(request.type))
@@ -58,6 +58,7 @@ class Tree:
                 run_id=parent.run_id,
                 parent_id=parent.id,
                 type=kind,
+                workflow=self._catalog.workflow(request.workflow),
                 task=request.task,
             )
             await data.agents.add(child, AgentState.READY)
@@ -77,12 +78,24 @@ class Tree:
         return Accepted()
 
     async def _reason_against(
-        self, data: Transaction, parent: Agent, kind: str
+        self, data: Transaction, parent: Agent, request: SpawnAgent
     ) -> str | None:
         """Say why an agent may not spawn a child, or return ``None``."""
-        if kind not in parent.type.spawns:
+        if request.type not in parent.type.spawns:
             allowed = ", ".join(parent.type.spawns) or "none"
-            return f"You may not spawn an agent of the type {kind}. Allowed: {allowed}."
+            return (
+                f"You may not spawn an agent of the type {request.type}."
+                f" Allowed: {allowed}."
+            )
+        if request.workflow is not None:
+            workflow = self._catalog.workflow(request.workflow)
+            if workflow is None:
+                return f"There is no workflow {request.workflow}."
+            if workflow.lead != request.type:
+                return (
+                    f"An agent of the type {workflow.lead} leads the workflow"
+                    f" {workflow.name}."
+                )
         agents = await data.agents.of_run(parent.run_id)
         if len(agents) >= self._limits.agents:
             return (
