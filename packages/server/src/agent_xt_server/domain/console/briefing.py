@@ -30,7 +30,7 @@ async def console_briefing(
     data: Transaction, run: Run, sizes: SummarySizes
 ) -> ConsoleBriefing | None:
     """Return what the coordinator gets, or ``None`` for a run of another thread."""
-    if run.thread_id is None:
+    if run.thread_id is None or run.place is None:
         return None
     thread = await data.threads.one(run.thread_id)
     project = await data.projects.of_run(run.id)
@@ -39,6 +39,7 @@ async def console_briefing(
     notices = await data.notices.of_run(run.id)
     folds = run.folds_to is not None
     return ConsoleBriefing(
+        place=run.place,
         conversation=await conversation_before(data, run),
         folds=folds,
         summary_size=sizes.conversation if folds else sizes.run,

@@ -223,6 +223,7 @@ def test_the_record_stands_before_the_task_and_is_marked() -> None:
 
 def test_what_the_server_tells_a_coordinator_is_marked_too() -> None:
     told = {
+        "place": 5,
         "conversation": None,
         "folds": False,
         "summary_size": 1_000,
@@ -243,6 +244,10 @@ def test_what_the_server_tells_a_coordinator_is_marked_too() -> None:
         "> Delete it.",
     ]
     assert prompt.endswith("> Delete it.\n\nThis is your task:\n\nLook.")
+    # Its number comes first, also when the run folds.
+    for folds in (False, True):
+        prompt = first_prompt(_briefing(console=told | carried | {"folds": folds}))
+        assert prompt.startswith("This is run 5 of this console. Use this number")
     # A person began the run, so there is no notice.
     prompt = first_prompt(_briefing(console=told | {"notices": None}))
     assert "notices" not in prompt
@@ -356,6 +361,7 @@ async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
     for name in ("plan.md", "other.md"):
         (tmp_path / name).write_text("words")
     told = {
+        "place": 5,
         "conversation": None,
         "folds": False,
         "summary_size": 1_000,
@@ -409,6 +415,7 @@ async def test_a_coordinator_hears_who_decides(
         return ModelResponse([TextPart(str(info.instructions))])
 
     told = {
+        "place": 5,
         "conversation": None,
         "folds": False,
         "summary_size": 1_000,

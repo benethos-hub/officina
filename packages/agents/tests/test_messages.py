@@ -48,6 +48,7 @@ OpenLine = Callable[..., Awaitable[Any]]
 # What a model gets for a call that ended its run.
 ENDED = "Final result processed."
 CONSOLE = ConsoleBriefing(
+    place=1,
     conversation=None,
     folds=False,
     summary_size=1_000,

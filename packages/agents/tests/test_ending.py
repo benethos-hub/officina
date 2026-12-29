@@ -34,6 +34,7 @@ from agent_xt_common.messaging.turns import Briefing
 
 ANSWER = "I counted nine. Shall I count the bicycles?"
 CONSOLE = ConsoleBriefing(
+    place=1,
     conversation=None,
     folds=False,
     summary_size=20,

@@ -64,6 +64,10 @@ def first_prompt(briefing: Briefing) -> str:
             _marked(briefing.record),
         ]
     if briefing.console is not None:
+        parts.append(
+            f"This is run {briefing.console.place} of this console. Use this number"
+            " when you name this run in a summary or a note."
+        )
         if briefing.console.conversation is not None:
             parts += [
                 "The marked lines are what you carry from your earlier runs in this"

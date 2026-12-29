@@ -159,6 +159,7 @@ BRIEFING = Briefing(
         ),
     ),
     console=ConsoleBriefing(
+        place=2,
         conversation="Run 1, finished. Its summary:\nCars were counted.",
         folds=False,
         summary_size=1_000,
@@ -389,6 +390,7 @@ def test_a_request_of_a_coordinator_has_limits(
 @pytest.mark.parametrize(
     "fields",
     [
+        {"place": 0},
         {"notices": "a" * (MAX_NOTICES + 1)},
         {"overview": "a" * (MAX_OVERVIEW + 1)},
         {"papers": ("../other",)},

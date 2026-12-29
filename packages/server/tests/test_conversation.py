@@ -60,6 +60,8 @@ class Talk:
         assert isinstance(briefing, Briefing)
         assert briefing.record is None
         assert briefing.console is not None
+        # It is the last one of the line, and a run that folds counts too.
+        assert briefing.console.place == len(await self.runs())
         return briefing.console.conversation
 
     async def summarize(self, text: str, call_id: str = "end") -> ConsoleAnswer:
@@ -246,7 +248,7 @@ async def test_the_oldest_summaries_are_folded_into_one(talk: Talk) -> None:
     assert (fold.state, fold.entered_by) == (RunState.OPENED, Author.SERVER)
     assert (fold.place, fold.folds_to) == (4, 2)
     told = await talk.fold()
-    assert (told.folds, told.summary_size) == (True, 150)
+    assert (told.folds, told.summary_size, told.place) == (True, 150, 4)
     # It gets those that leave and no other one.
     assert told.conversation == (
         f"Run 1, finished. Its summary:\n{ONE}\n\nRun 2, finished. Its summary:\n{TWO}"

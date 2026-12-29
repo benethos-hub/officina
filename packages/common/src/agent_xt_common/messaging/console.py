@@ -54,9 +54,15 @@ class Mode(StrEnum):
 Papers = Annotated[tuple[PaperPath, ...], Field(max_length=MAX_PAPERS)]
 
 
+# The number of a run in the line of its console. The first one has the number 1.
+_Place = Annotated[int, Field(ge=1, le=1_000_000)]
+
+
 class ConsoleBriefing(Message):
     """What an agent of the console gets beside what every agent gets."""
 
+    # The number of this run. Its agent names the run with it in what it writes.
+    place: _Place
     # What it carries from the earlier runs of the console: their summaries and the
     # newest answer. No text in it is cut. The first run has none.
     conversation: LongText | None
@@ -79,7 +85,6 @@ class ConsoleBriefing(Message):
 
 
 _GivenText = Annotated[BoundedText, Field(min_length=1)]
-_Place = Annotated[int, Field(ge=1, le=1_000_000)]
 
 
 class ListThreads(Message):
