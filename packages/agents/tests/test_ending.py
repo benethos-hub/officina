@@ -25,6 +25,7 @@ from agent_xt_common.messaging.console import (
     ConsoleBriefing,
     Done,
     Mode,
+    SummarizeConversation,
     SummarizeRun,
     WriteNote,
 )
@@ -34,6 +35,7 @@ from agent_xt_common.messaging.turns import Briefing
 ANSWER = "I counted nine. Shall I count the bicycles?"
 CONSOLE = ConsoleBriefing(
     conversation=None,
+    folds=False,
     summary_size=20,
     notices=None,
     overview="No thread is open.",
@@ -52,7 +54,8 @@ class Server:
     async def ask_console(self, request: AskConsole) -> Done | NotAllowed:
         self.asked.append(request)
         asked = request.request
-        if isinstance(asked, SummarizeRun) and len(asked.text) > 20:
+        summaries = SummarizeRun | SummarizeConversation
+        if isinstance(asked, summaries) and len(asked.text) > 20:
             return NotAllowed(reason="The summary has too many characters.")
         return Done(text="Done.")
 
@@ -140,6 +143,42 @@ async def test_a_plain_answer_ends_a_run_too() -> None:
     server = Server()
     assert (await _run(server, _briefing(), [TextPart(ANSWER)]))[0] == ANSWER
     assert server.asked == []
+
+
+def _fold(summary: str, call_id: str) -> ToolCallPart:
+    return ToolCallPart("end_fold", {"summary": summary}, tool_call_id=call_id)
+
+
+async def test_a_run_that_folds_ends_with_the_summary_of_the_conversation() -> None:
+    server = Server()
+    folds = _briefing(console=CONSOLE.model_copy(update={"folds": True}))
+    ended, _ = await _run(server, folds, [_fold("a" * 21, "1")], [_fold("Cars.", "2")])
+    assert ended == "The summary of the conversation is written."
+    assert server.asked[-1].request == SummarizeConversation(text="Cars.")
+    # When none fits, the run ends all the same, and nothing is folded.
+    calls = [[_fold("a" * 21, str(number))] for number in range(9)]
+    ended, _ = await _run(server, folds, *calls)
+    assert ended.startswith("Nothing was folded.")
+
+
+async def test_a_run_that_folds_asks_nobody_and_ends_in_no_other_way() -> None:
+    seen: list[AgentInfo] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.append(info)
+        return ModelResponse([_fold("Cars.", "1")])
+
+    server: Any = Server()
+    folds = _briefing(console=CONSOLE.model_copy(update={"folds": True}))
+    agent = build_agent(folds, FunctionModel(answer))
+    tree = Tree(server, uuid4(), 1)
+    tree.step = 2
+    await agent.run("Fold.", deps=Surroundings(Path(), tree))
+    (info,) = seen
+    assert [one.name for one in info.function_tools] == ["write_note"]
+    assert [one.name for one in info.output_tools] == ["end_fold"]
+    assert not info.allow_text_output
+    assert "at most 20 characters" in str(info.instructions)
 
 
 async def test_only_a_coordinator_ends_this_way() -> None:

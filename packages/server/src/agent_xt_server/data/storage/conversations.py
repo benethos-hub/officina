@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.states import Author, RunState
 from agent_xt_server.data.storage.tables import agents, events, runs
-from agent_xt_server.shared.records import Failure, RunOfConsole
+from agent_xt_server.shared.records import Failure, Fold, RunOfConsole
 
 # The runs that began, each with the event that ended it, if there is one.
 _RUNS = (
@@ -33,7 +33,7 @@ _RUNS = (
             events.c.kind.in_(("agent_finished", "agent_failed")),
         ),
     )
-    .where(agents.c.turn > 0)
+    .where(agents.c.turn > 0, runs.c.folds_to.is_(None))
 )
 
 
@@ -43,18 +43,52 @@ class ConversationTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def before(self, console: UUID, place: int) -> list[RunOfConsole]:
-        """Return the runs before a place, in the order of the line."""
+    async def between(
+        self, console: UUID, after: int, before: int
+    ) -> list[RunOfConsole]:
+        """Return the runs between two places, in the order of the line.
+
+        A run that folds is none of them.
+        """
         rows = await self._connection.execute(
-            _RUNS.where(runs.c.thread_id == console, runs.c.place < place).order_by(
-                runs.c.place
-            )
+            _RUNS.where(runs.c.thread_id == console)
+            .where(runs.c.place > after, runs.c.place < before)
+            .order_by(runs.c.place)
         )
         return [_run(row) for row in rows]
+
+    async def newest_answered(self, console: UUID, before: int) -> RunOfConsole | None:
+        """Return the newest run before a place that ended with an answer."""
+        rows = await self._connection.execute(
+            _RUNS.where(runs.c.thread_id == console, runs.c.place < before)
+            .where(events.c.kind == "agent_finished")
+            .order_by(runs.c.place.desc())
+            .limit(1)
+        )
+        row = rows.one_or_none()
+        return None if row is None else _run(row)
+
+    async def newest_fold(self, console: UUID, before: int) -> Fold | None:
+        """Return what the newest run before a place wrote that folded."""
+        rows = await self._connection.execute(
+            select(runs.c.folds_to, runs.c.conversation)
+            .where(runs.c.thread_id == console, runs.c.place < before)
+            # One that failed or was stopped can have written it before.
+            .where(runs.c.conversation.is_not(None), runs.c.state == RunState.FINISHED)
+            .order_by(runs.c.place.desc())
+            .limit(1)
+        )
+        row = rows.one_or_none()
+        return None if row is None else Fold(row.folds_to, row.conversation)
 
     async def summarize(self, run_id: UUID, summary: str) -> None:
         await self._connection.execute(
             update(runs).where(runs.c.id == run_id).values(summary=summary)
+        )
+
+    async def fold(self, run_id: UUID, conversation: str) -> None:
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(conversation=conversation)
         )
 
 

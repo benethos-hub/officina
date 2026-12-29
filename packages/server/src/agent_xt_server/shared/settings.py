@@ -47,5 +47,9 @@ class Settings(BaseSettings):
     requests_per_turn: Annotated[int, Field(ge=1)] = 50
     # The most characters of the summary that a run of a console leaves of itself.
     summary_of_run: Annotated[int, Field(ge=200, le=4_000)] = 1_000
+    # Past this many characters of these summaries together, the oldest are folded into
+    # the summary of the conversation. It has a limit of its own.
+    summaries_of_runs: Annotated[int, Field(ge=200, le=20_000)] = 6_000
+    summary_of_conversation: Annotated[int, Field(ge=200, le=10_000)] = 4_000
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400

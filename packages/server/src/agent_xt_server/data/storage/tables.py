@@ -114,6 +114,10 @@ runs = Table(
     Column("commit", Text),
     # What a run of a console leaves of itself for the later ones.
     Column("summary", Text),
+    # A run that folds the summaries of a console up to this place into the summary of
+    # the conversation, and that summary.
+    Column("folds_to", BigInteger),
+    Column("conversation", Text),
     Column(
         "opened_at",
         DateTime(timezone=True),

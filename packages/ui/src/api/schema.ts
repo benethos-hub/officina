@@ -1401,6 +1401,10 @@ export interface components {
             failure: components["schemas"]["Failure"] | null;
             /** Summary */
             summary: string | null;
+            /** Folds To */
+            folds_to: number | null;
+            /** Conversation */
+            conversation: string | null;
             /** Messages Not Taken */
             messages_not_taken: string[];
             /** Notices */

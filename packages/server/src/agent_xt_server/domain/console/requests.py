@@ -8,6 +8,7 @@ from agent_xt_common.messaging.console import (
     ConsoleAnswer,
     Done,
     ReadRun,
+    SummarizeConversation,
     SummarizeRun,
 )
 from agent_xt_common.messaging.tree import NotAllowed
@@ -23,6 +24,8 @@ from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent, Project, Run
+
+_SUMMARIES = (SummarizeRun, SummarizeConversation)
 
 
 class Console:
@@ -83,7 +86,7 @@ class Console:
         """Do what is asked. ``NotDoneError`` means that nothing was changed."""
         if isinstance(call.request, ThreadRequest):
             return await do_with_threads(data, self._catalog, project, call.request)
-        if isinstance(call.request, SummarizeRun):
+        if isinstance(call.request, _SUMMARIES):
             return await summarize(data, run, call.request, self._summaries)
         if isinstance(call.request, ReadRun):
             return await read_run(data, run, call.request)
@@ -113,7 +116,7 @@ async def _project_of(
     """
     if run is None or run.thread_id is None:
         return None
-    summarizes = isinstance(call.request, SummarizeRun)
+    summarizes = isinstance(call.request, _SUMMARIES)
     if not summarizes and call.request.kind not in agent.type.tools:
         return None
     thread = await data.threads.one(run.thread_id)

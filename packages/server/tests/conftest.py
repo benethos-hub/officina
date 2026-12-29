@@ -231,8 +231,9 @@ def runs(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Runs
 
 
 @pytest.fixture
-def summaries() -> SummarySizes:
-    return SummarySizes()
+def summaries(request: pytest.FixtureRequest) -> SummarySizes:
+    """How long the texts of a coordinator can be. A test can name other sizes."""
+    return getattr(request, "param", SummarySizes())
 
 
 @pytest.fixture
@@ -291,8 +292,14 @@ def closing(database: Database, live: Live, tasks: Tasks) -> Closing:
 
 
 @pytest.fixture
-def events(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Events:
-    return Events(database, live, tasks, catalog)
+def events(
+    database: Database,
+    live: Live,
+    tasks: Tasks,
+    catalog: Catalog,
+    summaries: SummarySizes,
+) -> Events:
+    return Events(database, live, tasks, catalog, summaries)
 
 
 @pytest.fixture

@@ -37,9 +37,11 @@ async def console_briefing(
     if thread is None or project is None or thread.kind != ThreadKind.CONSOLE:
         return None
     notices = await data.notices.of_run(run.id)
+    folds = run.folds_to is not None
     return ConsoleBriefing(
         conversation=await conversation_before(data, run),
-        summary_size=sizes.run,
+        folds=folds,
+        summary_size=sizes.conversation if folds else sizes.run,
         notices=write_notices(notices) if notices else None,
         overview=write_overview(
             await standings(data, project), await data.notes.every(thread.id)

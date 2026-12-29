@@ -229,6 +229,10 @@ class RunOfThread(Run):
     failure: Failure | None
     # What a run of the console left of itself for the later ones.
     summary: str | None
+    # A run of the console that folds the summaries up to this run into the one of the
+    # conversation, and what it wrote. Other runs have neither.
+    folds_to: int | None
+    conversation: str | None
     # What persons wrote to its agents too late. No model has read it.
     messages_not_taken: list[str]
     # What the server told a run of the console. Other runs have none.

@@ -5,10 +5,17 @@ from __future__ import annotations
 from dataclasses import replace
 from uuid import UUID
 
-from agent_xt_common.messaging.events import AgentWaits, BranchStored, Event
+from agent_xt_common.messaging.events import (
+    AgentFinished,
+    AgentWaits,
+    BranchStored,
+    Event,
+)
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.data.storage.runs import NumberTakenError
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.conversation import SummarySizes
+from agent_xt_server.domain.console.folding import fold_when_long
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.ending import return_messages
 from agent_xt_server.domain.runs.line import Effect, pass_on
@@ -46,12 +53,18 @@ class Events:
     """Stores the events and what they mean for an agent and its run."""
 
     def __init__(
-        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+        self,
+        database: Database,
+        live: Live,
+        tasks: Tasks,
+        catalog: Catalog,
+        summaries: SummarySizes,
     ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
         self._catalog = catalog
+        self._summaries = summaries
 
     async def take(self, event: Event) -> None:
         """Store an event and pass it on. A known event changes nothing."""
@@ -67,6 +80,10 @@ class Events:
             if event.turn != agent.turn or not agent.turn_open:
                 raise TurnOverError(str(event.id))
             effect = await store_event(data, self._catalog, run, agent, event)
+            if isinstance(event, AgentFinished) and agent.parent_id is None:
+                sizes = self._summaries
+                begun = await fold_when_long(data, self._catalog, run, sizes)
+                effect = replace(effect, others=effect.others + begun)
         await pass_on(effect, run.id, self._tasks, self._live)
 
 

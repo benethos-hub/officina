@@ -9,21 +9,28 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
+from agent_xt_common.descriptions.agent_types import FOLDING_TOOLS
 from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
+    ConsoleBriefing,
     ConsoleRequest,
     Done,
     ReadRun,
+    SummarizeConversation,
     SummarizeRun,
 )
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import Briefing
 from agent_xt_common.states import Author, RunState
 from agent_xt_common.texts import MAX_LONG_TEXT, MAX_TEXT
-from agent_xt_server.domain.console.conversation import write_conversation
+from agent_xt_server.domain.console.conversation import (
+    SummarySizes,
+    write_conversation,
+)
+from agent_xt_server.domain.console.folding import those_that_leave
 from agent_xt_server.domain.console.requests import Console
-from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.projects.threads import RunOfThread, Threads
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.shared.records import RunOfConsole
 
@@ -67,6 +74,20 @@ class Talk:
             request=request,
         )
         return await self._requests.ask(call)
+
+    async def runs(self) -> list[RunOfThread]:
+        return await self._threads.runs(self._console)
+
+    async def fold(self) -> ConsoleBriefing:
+        """Begin the run that folds, which is the last of the line."""
+        last = (await self.runs())[-1]
+        self.family = await self._work(last.id)
+        briefing = await self.family.begin(self.family.root)
+        assert isinstance(briefing, Briefing)
+        assert briefing.console is not None
+        # It opens no thread and gives nobody a task.
+        assert set(briefing.type.tools) == FOLDING_TOOLS
+        return briefing.console
 
     async def answer(self, text: str, summary: str | None = None) -> None:
         if summary is not None:
@@ -186,7 +207,8 @@ def _run(place: int, size: int, summary: str | None = None) -> RunOfConsole:
 
 def test_what_does_not_fit_is_named_and_not_cut() -> None:
     earlier = [_run(place, MAX_TEXT) for place in range(1, 7)]
-    text = write_conversation([*earlier, _run(7, 8_000, "Seven.")])
+    seventh = _run(7, 8_000, "Seven.")
+    text = write_conversation([*earlier, seventh], seventh)
     assert len(text) <= MAX_LONG_TEXT
     told = text.split("\n\n")
     assert told[:4] == [
@@ -202,3 +224,115 @@ def test_the_text_of_the_server_is_not_told_as_one_of_a_person() -> None:
     assert write_conversation([one]) == (
         "Run 1, finished. It left no summary.\nYou answered:\nSo."
     )
+
+
+SMALL = pytest.mark.parametrize(
+    "summaries", [SummarySizes(run=100, runs=200, conversation=150)], indirect=True
+)
+ONE, TWO, THREE, FOUR = (letter * 80 for letter in "1234")
+
+
+async def _three_runs(talk: Talk) -> None:
+    for text in (ONE, TWO, THREE):
+        await talk.say(f"Say {text[0]}.")
+        await talk.answer(f"Whole {text[0]}.", text)
+
+
+@SMALL
+async def test_the_oldest_summaries_are_folded_into_one(talk: Talk) -> None:
+    await _three_runs(talk)
+    *_, third, fold = await talk.runs()
+    assert third.state == RunState.FINISHED
+    assert (fold.state, fold.entered_by) == (RunState.OPENED, Author.SERVER)
+    assert (fold.place, fold.folds_to) == (4, 2)
+    told = await talk.fold()
+    assert (told.folds, told.summary_size) == (True, 150)
+    # It gets those that leave and no other one.
+    assert told.conversation == (
+        f"Run 1, finished. Its summary:\n{ONE}\n\nRun 2, finished. Its summary:\n{TWO}"
+    )
+    long = await talk.ask(SummarizeConversation(text="s" * 151), "long")
+    assert isinstance(long, NotAllowed)
+    assert "150 is the limit" in long.reason
+    # It leaves no summary of itself.
+    assert isinstance(await talk.summarize("Folded.", "other"), NotAllowed)
+    folded = await talk.ask(SummarizeConversation(text="One and two."), "short")
+    assert isinstance(folded, Done)
+    await talk.answer("Written.")
+    last = (await talk.runs())[-1]
+    assert (last.folds_to, last.conversation) == (2, "One and two.")
+    assert await talk.say("Go on.") == (
+        "The conversation so far, in your words:\nOne and two.\n\n"
+        f"Run 3, finished. Its summary:\n{THREE}\n\n"
+        "Your newest answer, whole, from run 3:\nWhole 3."
+    )
+    # The next fold takes up what the first one wrote.
+    await talk.answer("Whole 5.", FOUR)
+    await talk.say("And on.")
+    await talk.answer("Whole 6.", ONE)
+    assert (await talk.fold()).conversation == (
+        "The conversation so far, in your words:\nOne and two.\n\n"
+        f"Run 3, finished. Its summary:\n{THREE}\n\n"
+        f"Run 5, finished. Its summary:\n{FOUR}"
+    )
+
+
+@SMALL
+@pytest.mark.parametrize("writes", [True, False])
+async def test_a_fold_that_fails_leaves_every_summary(
+    writes: bool, talk: Talk, threads: Threads, console: UUID
+) -> None:
+    await _three_runs(talk)
+    await talk.fold()
+    if writes:
+        await talk.ask(SummarizeConversation(text="One and two."), "short")
+    await talk.family.fail(talk.family.root)
+    assert not (await threads.one(console)).held
+    carried = await talk.say("Go on.")
+    assert carried is not None
+    assert all(text in carried for text in (ONE, TWO, THREE))
+    assert "One and two." not in carried
+    # The run after it is followed by another try.
+    assert len(await talk.runs()) == 5
+    await talk.answer("Whole 5.", FOUR)
+    assert [one.folds_to for one in await talk.runs()][3:] == [2, None, 3]
+
+
+@SMALL
+async def test_a_text_that_waits_goes_before_a_fold(
+    talk: Talk, threads: Threads, console: UUID
+) -> None:
+    for text in (ONE, TWO):
+        await talk.say("Say it.")
+        await talk.answer("Said.", text)
+    await talk.say("Say 3.")
+    await threads.enter(console, "And 4.")
+    await talk.answer("Said.", THREE)
+    line = await talk.runs()
+    assert [(one.state, one.folds_to) for one in line[2:]] == [
+        (RunState.FINISHED, None),
+        (RunState.OPENED, None),
+    ]
+
+
+def _with(place: int, size: int) -> RunOfConsole:
+    return _run(place, 1, "s" * size)
+
+
+@pytest.mark.parametrize(
+    ("sizes", "leave"),
+    [
+        # At the limit nothing leaves.
+        ((50, 50), 0),
+        ((50, 50, 1), 2),
+        ((60, 49, 1), 1),
+        ((20, 20, 20, 20, 21), 3),
+        # The last one stays, however long it is.
+        ((10, 200), 1),
+        ((200,), 0),
+        ((), 0),
+    ],
+)
+def test_the_newest_summaries_stay(sizes: tuple[int, ...], leave: int) -> None:
+    carried = [_with(place, size) for place, size in enumerate(sizes, start=1)]
+    assert those_that_leave(carried, 100) == carried[:leave]

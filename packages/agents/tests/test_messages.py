@@ -49,6 +49,7 @@ OpenLine = Callable[..., Awaitable[Any]]
 ENDED = "Final result processed."
 CONSOLE = ConsoleBriefing(
     conversation=None,
+    folds=False,
     summary_size=1_000,
     notices=None,
     overview="No thread is open.",

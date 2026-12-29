@@ -17,8 +17,9 @@ export type Note = Schemas["Note"];
 export type Notice = Schemas["Notice"];
 export type Run = Schemas["Run"];
 /** The page can be newer than the server. What a server left out counts as null. */
-export type RunOfThread = Omit<Schemas["RunOfThread"], "summary"> &
-  Partial<Pick<Schemas["RunOfThread"], "summary">>;
+export type RunOfThread = Omit<Schemas["RunOfThread"], New> &
+  Partial<Pick<Schemas["RunOfThread"], New>>;
+type New = "summary" | "folds_to" | "conversation";
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 export type Agent = Schemas["Agent"];

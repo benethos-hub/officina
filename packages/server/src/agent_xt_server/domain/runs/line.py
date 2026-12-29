@@ -45,7 +45,8 @@ async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID,
     # One that was taken out of the line never worked. It holds up nobody.
     if run.thread_id is None or run.state == RunState.WAITING:
         return ()
-    if state != RunState.FINISHED:
+    # Nothing is lost by a run that did not fold. The next ones get every summary.
+    if state != RunState.FINISHED and run.folds_to is None:
         await data.threads.hold(run.thread_id, run.id, HeldFor.FAILURE)
     return await begin_waiting(data, run.project_id, before_others=run.thread_id)
 

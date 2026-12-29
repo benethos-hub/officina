@@ -90,12 +90,22 @@ the coordinator whole, the threads of the project with their state and the list 
 notes. The coordinator writes the summary of a run together with its answer, with at most
 1,000 characters. `AGENT_XT_SERVER_SUMMARY_OF_RUN` sets another limit. The server refuses
 a longer one and cuts none. When a run left no summary, its text and its answer stand in
-for it. All of it together has at most 100,000 characters. What goes beyond is named with
-the number of its run and not told.
+for it.
 
-The notes are texts that the coordinator keeps for its later runs. A project has up to 30 of them. One has at most 8,000 characters, and all
-together have at most 60,000. A person can read and change them too. No other agent gets
-them.
+When these texts pass 6,000 characters together, the server enters a run of the console
+that folds the oldest into the summary of the conversation. It does so when nothing
+waits in the console. In that run the coordinator writes its notes first and then the
+summary, with at most 4,000 characters. The later runs get it in front of the summaries
+that stayed. Until then they get every summary. A fold that fails holds nothing up. It is
+tried again after the next run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and
+`AGENT_XT_SERVER_SUMMARY_OF_CONVERSATION` set other limits.
+
+What a run carries has at most 100,000 characters in all. When it would be more, the
+oldest runs are named and not told.
+
+The notes are texts that the coordinator keeps for its later runs. A project has up to
+30 of them. One has at most 8,000 characters, and all together have at most 60,000. A
+person can read and change them too. No other agent gets them.
 
 A project says for two matters who decides: the confirmation of a result, and the answer
 to the question of a thread.

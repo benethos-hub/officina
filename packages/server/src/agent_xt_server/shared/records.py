@@ -102,6 +102,8 @@ class NewRun:
     # The thread that it belongs to and its place there, counted from 1.
     thread_id: UUID | None = None
     place: int | None = None
+    # A run of a console that folds the summaries up to this place into one.
+    folds_to: int | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -114,6 +116,8 @@ class Run(NewRun):
     commit: str | None
     # What a run of a console leaves of itself for the later ones.
     summary: str | None
+    # The summary of the conversation that a run wrote which folds.
+    conversation: str | None
     opened_at: datetime
     # The title of its thread, and the project with its name.
     thread: str | None
@@ -171,6 +175,14 @@ class RunOfConsole:
     # The result of its agent, or why it failed. At most one of them is there.
     answer: str | None
     failure: Failure | None
+
+
+@dataclass(frozen=True)
+class Fold:
+    """The summary of the conversation in a console, and the last run that is in it."""
+
+    folds_to: int
+    conversation: str
 
 
 @dataclass(frozen=True)

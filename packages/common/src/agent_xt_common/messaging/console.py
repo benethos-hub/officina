@@ -60,6 +60,9 @@ class ConsoleBriefing(Message):
     # What it carries from the earlier runs of the console: their summaries and the
     # newest answer. No text in it is cut. The first run has none.
     conversation: LongText | None
+    # Whether this run folds the summaries that it gets into the one of the whole
+    # conversation. It does nothing else then.
+    folds: bool
     # The most characters of the summary that it writes at the end of its run.
     summary_size: Annotated[int, Field(ge=1, le=MAX_TEXT)]
     # What the server tells of the threads that came to rest or ask something, in
@@ -174,6 +177,16 @@ class SummarizeRun(Message):
     text: _GivenText
 
 
+class SummarizeConversation(Message):
+    """Leaves the summary of the conversation, in place of those that it folds.
+
+    Only a run that the server entered for it can do this.
+    """
+
+    kind: Literal["summarize_conversation"] = "summarize_conversation"
+    text: _GivenText
+
+
 ConsoleRequest = Annotated[
     ListThreads
     | OpenThread
@@ -188,7 +201,8 @@ ConsoleRequest = Annotated[
     | WriteNote
     | RemoveNote
     | ReadRun
-    | SummarizeRun,
+    | SummarizeRun
+    | SummarizeConversation,
     Field(discriminator="kind"),
 ]
 

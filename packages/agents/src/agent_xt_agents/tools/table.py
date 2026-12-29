@@ -62,7 +62,8 @@ _TOOLS: dict[Tool, ToolFunction] = {
 def tools_for(briefing: Briefing) -> list[ToolFunction]:
     """Return the tools that the type names, and those for the tree."""
     tools = [_TOOLS[name] for name in briefing.type.tools]
-    tools.append(ask_above)
+    if briefing.console is None or not briefing.console.folds:
+        tools.append(ask_above)
     if briefing.spawns:
         tools += [spawn_agent, answer_agent]
     return tools

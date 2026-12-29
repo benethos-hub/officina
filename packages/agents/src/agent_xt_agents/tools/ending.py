@@ -1,7 +1,7 @@
 """How the coordinator of a project ends its run.
 
-It gives its answer and a summary of the run in one call. The server keeps the summary
-for the later runs of the console.
+It gives its answer and a summary of the run in one call. A run that folds gives the
+summary of the conversation. The server keeps both for the later runs of the console.
 """
 
 from __future__ import annotations
@@ -35,3 +35,22 @@ async def end_run(context: Context, answer: str, summary: str) -> str:
         if not context.last_attempt:
             raise ModelRetry(str(refused)) from None
     return answer
+
+
+async def end_fold(context: Context, summary: str) -> str:
+    """End this run with the new summary of the conversation.
+
+    Args:
+        summary: What your later runs have to know of all the runs that it folds.
+    """
+    try:
+        refuse_unfit("summary", summary)
+        await context.deps.tree.ask_console(
+            str(context.tool_call_id), "summarize_conversation", text=summary
+        )
+    except ToolFailed as refused:
+        # The later runs then get every summary, as before.
+        if not context.last_attempt:
+            raise ModelRetry(str(refused)) from None
+        return f"Nothing was folded. {refused}"
+    return "The summary of the conversation is written."

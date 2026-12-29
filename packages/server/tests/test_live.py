@@ -18,6 +18,7 @@ from agent_xt_common.messaging.tree import Answer
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
@@ -167,7 +168,7 @@ async def test_an_event_that_arrives_while_the_stored_ones_are_read_is_sent(
             return page
 
     live = Live(SlowReader())
-    events = Events(database, live, tasks, catalog)
+    events = Events(database, live, tasks, catalog, SummarySizes())
     await events.take(make_event(run_id, 1))
     given = live.follow(run_id, after=0)
     async with asyncio.timeout(5):
@@ -194,7 +195,7 @@ async def test_a_listener_that_fails_does_not_undo_the_event(
 
     live = Live(BrokenReader(database))
     with live.changes():
-        await Events(database, live, tasks, catalog).take(
+        await Events(database, live, tasks, catalog, SummarySizes()).take(
             make_event(run_id, 1, "agent_failed")
         )
     assert len(await stored_runs.events(run_id, after=0, limit=10)) == 1

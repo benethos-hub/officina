@@ -6,7 +6,7 @@ from pydantic_ai import Agent, DeferredToolRequests, ToolOutput
 from pydantic_ai.models import Model
 from pydantic_ai.output import OutputSpec
 
-from agent_xt_agents.tools.ending import MAX_TRIES, end_run
+from agent_xt_agents.tools.ending import MAX_TRIES, end_fold, end_run
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
 from agent_xt_common.descriptions.agent_types import CHANGING_TOOLS, CONSOLE_TOOLS
@@ -41,6 +41,9 @@ def _ends(briefing: Briefing) -> list[OutputSpec[Output]]:
     """Return how a turn of the agent can end."""
     if briefing.console is None:
         return [str, DeferredToolRequests]
+    if briefing.console.folds:
+        fold = ToolOutput(end_fold, name="end_fold", max_retries=MAX_TRIES)
+        return [fold, DeferredToolRequests]
     # A model can still answer without it. The run then leaves no summary.
     ends = ToolOutput(end_run, name="end_run", max_retries=MAX_TRIES)
     return [ends, str, DeferredToolRequests]
@@ -64,8 +67,8 @@ def first_prompt(briefing: Briefing) -> str:
         if briefing.console.conversation is not None:
             parts += [
                 "The marked lines are what you carry from your earlier runs in this"
-                " console. You wrote the summaries and the answers yourself. The task"
-                " below can reply to your newest answer.",
+                " console. You wrote the summaries and the answers yourself. A person"
+                " often replies to your newest answer.",
                 _marked(briefing.console.conversation),
             ]
         parts += [
@@ -86,6 +89,11 @@ def first_prompt(briefing: Briefing) -> str:
 
 def _for_console(console: ConsoleBriefing) -> list[str]:
     """Say how a coordinator ends, what it reads and who decides in its project."""
+    if console.folds:
+        return [
+            "End this run with end_fold. The summary has at most"
+            f" {console.summary_size} characters."
+        ]
     parts = [
         "End every run with end_run. Give it your answer and a summary of the run with"
         f" at most {console.summary_size} characters.",

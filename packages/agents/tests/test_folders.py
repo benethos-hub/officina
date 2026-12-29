@@ -109,7 +109,7 @@ def test_the_table_has_every_tool_of_the_contract() -> None:
         checks="careful",
         instructions="Read.",
     )
-    briefing = Briefing.model_construct(type=kind, spawns=())
+    briefing = Briefing.model_construct(type=kind, spawns=(), console=None)
     found = [tool.__name__ for tool in tools_for(briefing)]
     assert found == [*names, "ask_above"]
 

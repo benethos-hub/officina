@@ -20,6 +20,8 @@ interface Props {
 /** One run of the console: what was said to the coordinator and what it did. */
 export function ConsoleTurn({ run, threads, asks, offer }: Props) {
   const name = `Run ${String(run.place)}`;
+  if (run.folds_to != null)
+    return <Fold run={run} name={name} to={run.folds_to} />;
   return (
     <article className="turn" aria-label={name}>
       {run.notices.length === 0 ? (
@@ -59,6 +61,46 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
   );
 }
 
+interface FoldProps {
+  run: RunOfThread;
+  name: string;
+  /** The last run that is folded. */
+  to: number;
+}
+
+/** A run that folds the summaries of older ones into the summary of the conversation. */
+function Fold({ run, name, to }: FoldProps) {
+  const runs = `the runs up to ${String(to)}`;
+  const written = run.state === "finished" ? run.conversation : null;
+  const atWork = run.state === "opened" || run.state === "running";
+  return (
+    <article className="turn" aria-label={name}>
+      <div className="card pad">
+        <div className="marks">
+          <RunChip state={run.state} />
+          <a className="title" href={runAddress(run.id)}>
+            {name}
+          </a>
+          <span className="meta">
+            {atWork && `The coordinator sums up ${runs}.`}
+            {!atWork && written != null && `The coordinator summed up ${runs}.`}
+            {!atWork &&
+              written == null &&
+              `It did not sum up ${runs}. It tries again.`}
+          </span>
+        </div>
+        {written != null && (
+          <details>
+            <summary>The conversation so far</summary>
+            <p className="quoted">{written}</p>
+          </details>
+        )}
+        {run.failure !== null && <WhyFailed failure={run.failure} />}
+      </div>
+    </article>
+  );
+}
+
 const REASONS: Record<Notice["reason"], [Look, string]> = {
   finished: ["ok", "finished"],
   failed: ["bad", "failed"],
@@ -86,7 +128,9 @@ function Notices({ notices }: { notices: Notice[] }) {
             </span>
             {notice.text !== "" && (
               <details>
-                <summary>{notice.reason === "asks" ? "Question" : "Result"}</summary>
+                <summary>
+                  {notice.reason === "asks" ? "Question" : "Result"}
+                </summary>
                 <p className="quoted">{notice.text}</p>
               </details>
             )}

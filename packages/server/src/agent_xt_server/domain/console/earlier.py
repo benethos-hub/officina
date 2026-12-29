@@ -26,8 +26,8 @@ from agent_xt_server.shared.records import Notice, Run
 PART = 15_000
 # The events that are read at once.
 _PAGE = 1_000
-# Its answer and its summary stand at the end of a run.
-_ENDS_A_RUN = "end_run"
+# What these calls hold stands at the end of a run.
+_ENDS_A_RUN = {"end_run", "end_fold"}
 
 
 async def read_run(data: Transaction, reader: Run, request: ReadRun) -> Outcome:
@@ -64,6 +64,8 @@ def write_run(run: Run, notices: Sequence[Notice], events: Sequence[Event]) -> s
     parts = [f"Run {run.place}, {run.state}."]
     if run.entered_by != Author.SERVER:
         parts.append(f"A person wrote:\n{run.task}")
+    if run.folds_to is not None:
+        parts.append(f"You folded the summaries of the runs up to {run.folds_to}.")
     parts += [write_notice(one) for one in notices]
     parts += [text for one in events if (text := _in_words(one)) is not None]
     if run.summary is not None:
@@ -77,9 +79,9 @@ def _in_words(event: Event) -> str | None:
             return f"The person wrote while you worked:\n{_whole(message.text)}"
         case MessageNotTaken(data=message):
             return f"The person wrote, and you did not get it:\n{_whole(message.text)}"
-        case ToolCalled(data=call) if call.tool != _ENDS_A_RUN:
+        case ToolCalled(data=call) if call.tool not in _ENDS_A_RUN:
             return f"You called {call.tool} with:\n{_whole(call.arguments)}"
-        case ToolReturned(data=back) if back.tool != _ENDS_A_RUN:
+        case ToolReturned(data=back) if back.tool not in _ENDS_A_RUN:
             return f"{back.tool} returned:\n{_whole(back.result)}"
         case AgentFinished(data=end):
             return f"You answered:\n{_whole(end.result)}"

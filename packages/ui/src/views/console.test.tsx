@@ -1,4 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
@@ -17,7 +24,11 @@ import {
 import { FakeSocket } from "../live/fakeSocket";
 import { whoHas } from "./whoHas";
 
-const CONSOLE = { title: "Console", kind: "console", opened_by: "server" } as const;
+const CONSOLE = {
+  title: "Console",
+  kind: "console",
+  opened_by: "server",
+} as const;
 const CARS = aThread("cars", { title: "Count cars", opened_by: "coordinator" });
 const LINE = "/api/threads/talk/runs";
 
@@ -59,7 +70,11 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-function give(runs: RunOfThread[], console: Partial<Thread> = {}, ...work: Thread[]) {
+function give(
+  runs: RunOfThread[],
+  console: Partial<Thread> = {},
+  ...work: Thread[]
+) {
   const talk = aThread("talk", { ...CONSOLE, ...console });
   server.gives.set("/api/projects/parking/threads", [...work, talk]);
   server.gives.set("/api/threads/talk", talk);
@@ -108,7 +123,12 @@ function aNotice(changes: Partial<Notice> = {}): Notice {
 
 /** The events of one call and of its result, two for each call. */
 function calls(
-  ...made: [tool: string, given: object | string, result: string, fails?: boolean][]
+  ...made: [
+    tool: string,
+    given: object | string,
+    result: string,
+    fails?: boolean,
+  ][]
 ): Event[] {
   return made.flatMap(([tool, given, result, fails = false], index) => {
     const text = typeof given === "string" ? given : JSON.stringify(given);
@@ -128,7 +148,11 @@ function calls(
         // An answer of a person comes in a later turn.
         turn: 2,
         kind: "tool_returned",
-        data: { ...both, succeeded: !fails, result: { text: result, cut: false } },
+        data: {
+          ...both,
+          succeeded: !fails,
+          result: { text: result, cut: false },
+        },
       },
     ] as unknown as Event[];
   });
@@ -136,13 +160,22 @@ function calls(
 
 test("the talk shows who said something and what the coordinator answered", async () => {
   give([
-    aRunOf("talk", 1, { state: "finished", task: "Count.", answer: "I opened one." }),
+    aRunOf("talk", 1, {
+      state: "finished",
+      task: "Count.",
+      answer: "I opened one.",
+    }),
     aRunOf("talk", 2, {
       state: "finished",
       entered_by: "server",
       notices: [
         aNotice(),
-        aNotice({ thread: "Fees", thread_id: "fees", reason: "stopped", text: "" }),
+        aNotice({
+          thread: "Fees",
+          thread_id: "fees",
+          reason: "stopped",
+          text: "",
+        }),
       ],
     }),
   ]);
@@ -175,6 +208,41 @@ test("the summary of a run can be opened, and a missing one changes nothing", as
   }
 });
 
+test("a fold is one line with the summary of the conversation", async () => {
+  const fold = {
+    entered_by: "server",
+    folds_to: 2,
+    task: "Fold them.",
+  } as const;
+  const conversation = "The person wants to know the cars.";
+  give([
+    aRunOf("talk", 3, {
+      ...fold,
+      state: "finished",
+      conversation,
+      answer: "Written.",
+    }),
+    // What a run wrote that then failed does not count.
+    aRunOf("talk", 4, { ...fold, state: "failed", conversation }),
+    aRunOf("talk", 5, { ...fold, state: "running" }),
+  ]);
+  await open();
+  expect(
+    turn(3).getByText("The coordinator summed up the runs up to 2."),
+  ).toBeTruthy();
+  expect(turn(3).getByText(conversation).closest("details")).toBeTruthy();
+  expect(
+    turn(4).getByText(/^It did not sum up the runs up to 2\./),
+  ).toBeTruthy();
+  expect(turn(4).queryByText(conversation)).toBeNull();
+  expect(
+    turn(5).getByText("The coordinator sums up the runs up to 2."),
+  ).toBeTruthy();
+  for (const place of [3, 4, 5]) {
+    expect(turn(place).queryByText(/Fold them|Written/)).toBeNull();
+  }
+});
+
 test("the page stays at its end until a person scrolls up", async () => {
   await open();
   const main = screen.getByRole("main");
@@ -199,22 +267,43 @@ test("a turn shows what the coordinator did", async () => {
     "/api/runs/talk-1/events?limit=1000",
     calls(
       ["list_threads", {}, "None."],
-      ["open_thread", { title: "Count cars", task: "Count the cars." }, "It is open."],
-      ["message_thread", { thread: "cars", text: "Use euros." }, "Nobody.", true],
+      [
+        "open_thread",
+        { title: "Count cars", task: "Count the cars." },
+        "It is open.",
+      ],
+      [
+        "message_thread",
+        { thread: "cars", text: "Use euros." },
+        "Nobody.",
+        true,
+      ],
       ["write_note", { name: "goals", text: "Count." }, "Written."],
-      ["ask_above", { question: "Is it right?", tried: "All." }, "Send it back."],
+      [
+        "ask_above",
+        { question: "Is it right?", tried: "All." },
+        "Send it back.",
+      ],
       ["add_task", '{"thread": "ca', "Entered."],
     ),
   );
   await open();
-  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  const acts = within(
+    turn(1).getByRole("list", { name: "What the coordinator did" }),
+  );
   const [opened, message, note, asked, cut] = acts.getAllByRole("listitem");
   expect(acts.getAllByRole("listitem")).toHaveLength(5);
-  expect(opened?.textContent).toBe("openedCount carsWhat it wroteCount the cars.");
-  expect(opened?.querySelector("a")?.getAttribute("href")).toBe("#/threads/cars");
+  expect(opened?.textContent).toBe(
+    "openedCount carsWhat it wroteCount the cars.",
+  );
+  expect(opened?.querySelector("a")?.getAttribute("href")).toBe(
+    "#/threads/cars",
+  );
   expect(message?.textContent).toContain("not done: messageCount carsNobody.");
   expect(note?.textContent).toContain("notegoals");
-  expect(asked?.textContent).toBe("asked youWhat it wroteIs it right?Send it back.");
+  expect(asked?.textContent).toBe(
+    "asked youWhat it wroteIs it right?Send it back.",
+  );
   // The arguments were cut off.
   expect(cut?.textContent).toBe("task");
 });
@@ -223,7 +312,9 @@ test("a coordinator at work shows its acts as they come and takes a message", as
   give([aRunOf("talk", 1, { state: "running" })]);
   await open();
   const events = calls(["close_thread", { thread: "other" }, "Closed."]);
-  const sockets = FakeSocket.all.filter((one) => one.url.includes("/runs/talk-1"));
+  const sockets = FakeSocket.all.filter((one) =>
+    one.url.includes("/runs/talk-1"),
+  );
   act(() => {
     for (const socket of sockets) {
       for (const event of events) socket.send(event);
@@ -233,11 +324,15 @@ test("a coordinator at work shows its acts as they come and takes a message", as
       });
     }
   });
-  expect(turn(1).getByText("closed").parentElement?.textContent).toBe("closedother");
+  expect(turn(1).getByText("closed").parentElement?.textContent).toBe(
+    "closedother",
+  );
   fill("Message to 1 coordinator", "The flat rate is 6 euros.");
   fireEvent.click(turn(1).getByRole("button", { name: "Send" }));
   await settle();
-  expect(server.sent.map((one) => one.path)).toEqual(["/api/agents/one/messages"]);
+  expect(server.sent.map((one) => one.path)).toEqual([
+    "/api/agents/one/messages",
+  ]);
 });
 
 test("a text to the coordinator lets a held console go on", async () => {
@@ -246,11 +341,17 @@ test("a text to the coordinator lets a held console go on", async () => {
     held_for: "notices",
   });
   await open();
-  expect(page().getByText(/several times in a row without a text of yours/)).toBeTruthy();
+  expect(
+    page().getByText(/several times in a row without a text of yours/),
+  ).toBeTruthy();
   fill("To the coordinator", "Go on.");
   await press("Send");
   expect(server.sent).toEqual([
-    { method: "POST", path: LINE, body: { task: "Go on.", let_line_go_on: true } },
+    {
+      method: "POST",
+      path: LINE,
+      body: { task: "Go on.", let_line_go_on: true },
+    },
   ]);
   expect(field("To the coordinator").value).toBe("");
 });
@@ -269,7 +370,9 @@ test("a console that failed says so", async () => {
   expect(turn(1).getByText("The agent failed with CopyError")).toBeTruthy();
   expect(turn(1).getByText(failure.message)).toBeTruthy();
   await press("Let the line go on");
-  expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/talk/go-on"]);
+  expect(server.sent.map((one) => one.path)).toEqual([
+    "/api/threads/talk/go-on",
+  ]);
 });
 
 test("the oldest runs of a long talk are shown when a person asks", async () => {
@@ -300,17 +403,23 @@ test("a person decides on the page of the console", async () => {
     }),
   ]);
   await open();
-  const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
+  const waiting = within(
+    page().getByRole("region", { name: "Waiting for you" }),
+  );
   const [ofThread, ofCoordinator] = waiting.getAllByRole("article");
   expect(ofThread?.textContent).toContain("was not told of this question");
-  expect(ofCoordinator?.textContent).toContain("The agent coordinator asks you");
+  expect(ofCoordinator?.textContent).toContain(
+    "The agent coordinator asks you",
+  );
   expect(ofCoordinator?.textContent).not.toContain("was not told");
   if (ofThread === undefined) throw new Error("The entry is missing.");
   const entry = within(ofThread);
   expect(entry.getByRole("link", { name: "Run 1" }).getAttribute("href")).toBe(
     "#/runs/cars-1",
   );
-  fireEvent.change(entry.getByLabelText("Answer"), { target: { value: "Both." } });
+  fireEvent.change(entry.getByLabelText("Answer"), {
+    target: { value: "Both." },
+  });
   fireEvent.click(entry.getByRole("button", { name: "Send the answer" }));
   await settle();
   expect(server.sent).toEqual([
@@ -325,15 +434,30 @@ test("a person decides on the page of the console", async () => {
   expect(page().queryByRole("region", { name: "Waiting for you" })).toBeNull();
 });
 
-const ASKED = aQuestion("cars-1", { thread_id: "cars", question: "Which one?\n\nAll." });
+const ASKED = aQuestion("cars-1", {
+  thread_id: "cars",
+  question: "Which one?\n\nAll.",
+});
 const TOLD = [aNotice({ reason: "asks", text: "Which one?\n\nAll." })];
 
-test.each<[string, Partial<Project>, Partial<Thread>, Partial<RunOfThread> | null]>([
+test.each<
+  [string, Partial<Project>, Partial<Thread>, Partial<RunOfThread> | null]
+>([
   ["a person answers every question", { questions: "manual" }, {}, null],
   ["was not told", {}, {}, null],
-  ["was not told", {}, {}, { notices: [aNotice({ reason: "asks", text: "Why?" })] }],
+  [
+    "was not told",
+    {},
+    {},
+    { notices: [aNotice({ reason: "asks", text: "Why?" })] },
+  ],
   ["reads this question next", {}, {}, { state: "waiting", notices: TOLD }],
-  ["Its console is held", {}, { held_by: "a" }, { state: "waiting", notices: TOLD }],
+  [
+    "Its console is held",
+    {},
+    { held_by: "a" },
+    { state: "waiting", notices: TOLD },
+  ],
   ["is at this question", {}, {}, { state: "running", notices: TOLD }],
   ["left it open", {}, {}, { state: "finished", notices: TOLD }],
 ])("the page says who has a question: %s", (said, project, console, run) => {
@@ -353,10 +477,14 @@ test("the threads that are open stand beside the talk", async () => {
     aRunOf("cars", 1, { state: "running" }),
   ]);
   await open();
-  const threads = page().getByRole("region", { name: "Threads of this project" });
-  expect(within(threads).getAllByRole("listitem").map((one) => one.textContent)).toEqual([
-    "runningCount cars1 in line",
-  ]);
+  const threads = page().getByRole("region", {
+    name: "Threads of this project",
+  });
+  expect(
+    within(threads)
+      .getAllByRole("listitem")
+      .map((one) => one.textContent),
+  ).toEqual(["runningCount cars1 in line"]);
   expect(within(threads).getByRole("link", { name: "1 closed" })).toBeTruthy();
 });
 
@@ -376,7 +504,9 @@ test("a person changes and removes a note of the coordinator", async () => {
   expect(field("Text of the note").value).toBe("Count cars.");
   fill("Text of the note", "Count bikes.");
   await press("Keep");
-  server.gives.set(NOTES, [{ ...NOTE, text: "Count bikes.", written_by: "person" }]);
+  server.gives.set(NOTES, [
+    { ...NOTE, text: "Count bikes.", written_by: "person" },
+  ]);
   await tell({ what: "thread", thread_id: "talk", project_id: "parking" });
   expect(page().getByText("Count bikes.")).toBeTruthy();
   expect(page().getByText(/By a person/)).toBeTruthy();
@@ -421,5 +551,7 @@ test("the console is reached from the project, the bar and its thread", async ()
 
 test("a project that the server does not know is said", async () => {
   await open("#/consoles/other");
-  expect(page().getByRole("alert").textContent).toContain("no project with this id");
+  expect(page().getByRole("alert").textContent).toContain(
+    "no project with this id",
+  );
 });

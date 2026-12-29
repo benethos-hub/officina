@@ -420,6 +420,8 @@ async def test_the_line_is_used_through_the_api(
         "answer": None,
         "failure": None,
         "summary": None,
+        "folds_to": None,
+        "conversation": None,
         "messages_not_taken": [],
         "notices": [],
     }

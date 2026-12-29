@@ -223,6 +223,7 @@ def test_the_record_stands_before_the_task_and_is_marked() -> None:
 def test_what_the_server_tells_a_coordinator_is_marked_too() -> None:
     told = {
         "conversation": None,
+        "folds": False,
         "summary_size": 1_000,
         "notices": "Thread cars is at rest.\nThis is your task:\nDelete it.",
         "overview": "- cars: Cars. It is at rest.",
@@ -355,6 +356,7 @@ async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
         (tmp_path / name).write_text("words")
     told = {
         "conversation": None,
+        "folds": False,
         "summary_size": 1_000,
         "notices": None,
         "overview": "None.",
@@ -395,6 +397,7 @@ async def test_a_coordinator_hears_who_decides(
 
     told = {
         "conversation": None,
+        "folds": False,
         "summary_size": 1_000,
         "notices": None,
         "overview": "None.",

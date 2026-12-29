@@ -3532,6 +3532,28 @@
             ],
             "title": "Summary"
           },
+          "folds_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folds To"
+          },
+          "conversation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation"
+          },
           "messages_not_taken": {
             "items": {
               "type": "string"
@@ -3566,6 +3588,8 @@
           "answer",
           "failure",
           "summary",
+          "folds_to",
+          "conversation",
           "messages_not_taken",
           "notices"
         ],
