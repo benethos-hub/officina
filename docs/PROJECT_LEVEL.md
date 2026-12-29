@@ -56,6 +56,7 @@ thread, the record and the queue of tasks.
    and the notice that wakes it when a thread has ended.
    [FIFTH_SLICE.md](FIFTH_SLICE.md) proposes its design.
 3. The place for files, and folders and links as context.
+   [SIXTH_SLICE.md](SIXTH_SLICE.md) proposes its design.
 4. The memory and the skills of a project.
 
 ## 3. Where the parts overlap
