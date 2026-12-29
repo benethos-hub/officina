@@ -103,6 +103,7 @@ BRIEFING = Briefing(
     went_on="worker_lost",
     type=READER,
     task="Read a file.",
+    project_id=uuid4(),
     instructions="Write English.",
     record="Run 1 read a.txt.",
     last_step=3,

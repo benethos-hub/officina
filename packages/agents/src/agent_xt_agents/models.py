@@ -12,17 +12,22 @@ is taken out of its client.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from pydantic_ai.exceptions import UserError
-from pydantic_ai.models import Model, infer_model
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models import Model, ModelRequestParameters, infer_model
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers import Provider
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.litellm import LiteLLMProvider
 from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.settings import ModelSettings
 
+from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import ModelEntry, Settings
 
 # The providers that can be asked directly, each with the address it has when
@@ -37,10 +42,41 @@ ADDRESSES = {
 # The client of OpenAI refuses to work without a key. A server that needs none
 # gets this text.
 NO_KEY = "no-key"
+# LiteLLM stores the object in this header with what a request cost. It does not
+# pass it on to the provider.
+_MARKS_HEADER = "x-litellm-spend-logs-metadata"
 
 
 class ModelNameError(Exception):
     """No model can be built for a logical name."""
+
+
+class _ThroughGateway(WrapperModel):
+    """A model behind the gateway. Each request says for whom it is made."""
+
+    def __init__(self, wrapped: Model, marks: Marks | None = None) -> None:
+        super().__init__(wrapped)
+        self._headers = {} if marks is None else {_MARKS_HEADER: _as_json(marks)}
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        settings = ModelSettings(**(model_settings or {}))
+        settings["extra_headers"] = settings.get("extra_headers", {}) | self._headers
+        return await super().request(messages, settings, model_request_parameters)
+
+
+def marked(model: Model, marks: Marks) -> Model:
+    """Return a model whose requests carry the marks when they go to the gateway.
+
+    A request to a provider carries none.
+    """
+    if isinstance(model, _ThroughGateway):
+        return _ThroughGateway(model.wrapped, marks)
+    return model
 
 
 def model_for(name: str, settings: Settings) -> Model:
@@ -54,6 +90,11 @@ def model_for(name: str, settings: Settings) -> Model:
         raise ModelNameError(f"The model {name} cannot be used. {error}") from None
 
 
+def _as_json(marks: Marks) -> str:
+    ids = {"run": marks.run, "agent": marks.agent, "project": marks.project}
+    return json.dumps({name: str(one) for name, one in ids.items() if one is not None})
+
+
 def searcher_for(settings: Settings) -> Model | None:
     """Return the model whose provider searches the web, when the settings name one.
 
@@ -64,12 +105,11 @@ def searcher_for(settings: Settings) -> Model | None:
         return None
     entry = _entry(name, settings)
     try:
-        if entry.way == "direct":
-            model = _direct(entry)
-        else:
+        if entry.way == "gateway":
             address, key = _gateway(entry, settings)
             provider = _provider("anthropic", address.removesuffix("/v1"), key)
-            model = AnthropicModel(entry.name, provider=provider)
+            return _ThroughGateway(AnthropicModel(entry.name, provider=provider))
+        model = _direct(entry)
     except (UserError, ModelNameError) as error:
         raise ModelNameError(f"The model {name} cannot be used. {error}") from None
     if not isinstance(model, AnthropicModel):
@@ -91,7 +131,7 @@ def _through_gateway(entry: ModelEntry, settings: Settings) -> Model:
     address, key = _gateway(entry, settings)
     provider = LiteLLMProvider(api_base=address, api_key=key)
     _forget_surroundings(provider)
-    return OpenAIChatModel(entry.name, provider=provider)
+    return _ThroughGateway(OpenAIChatModel(entry.name, provider=provider))
 
 
 def _gateway(entry: ModelEntry, settings: Settings) -> tuple[str, str]:

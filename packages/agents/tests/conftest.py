@@ -29,6 +29,7 @@ from agent_xt_agents.connection.opening import WorkerConnection, connect
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.containers import Containers
+from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
 from agent_xt_common.messaging.events import Event, ModelRequested, ModelRequestedData
@@ -435,8 +436,11 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         containers: Containers | None = None,
         repositories: Path | None = None,
         searcher: Model | None = None,
+        asked_for: list[Marks] | None = None,
     ) -> AsyncIterator[asyncio.Event]:
-        def model_for(name: str) -> Model:
+        def model_for(name: str, marks: Marks) -> Model:
+            if asked_for is not None:
+                asked_for.append(marks)
             return FunctionModel(answer)
 
         settings = Settings()
@@ -451,7 +455,8 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
             asyncio.TaskGroup() as group,
         ):
             places = Copies(Repositories(directory, repositories), copies, containers)
-            worker = Worker(connection, model_for, places, searcher, task_wait=0.2)
+            search = None if searcher is None else lambda marks: searcher
+            worker = Worker(connection, model_for, places, search, task_wait=0.2)
             group.create_task(worker.run(stop))
             yield stop
             stop.set()

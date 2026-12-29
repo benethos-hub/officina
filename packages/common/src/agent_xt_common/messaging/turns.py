@@ -161,6 +161,8 @@ class Briefing(Message):
     went_on: WentOn | None
     type: AgentType
     task: Annotated[BoundedText, Field(min_length=1)]
+    # The project of the run, when it has one.
+    project_id: UUID | None
     # What holds for every agent of the project.
     instructions: Instructions | None
     # What the earlier runs of the thread were asked and answered. The first agent

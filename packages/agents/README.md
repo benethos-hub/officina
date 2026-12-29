@@ -129,6 +129,9 @@ as a table in JSON. An entry has one of two ways:
 ```
 
 - `gateway` asks the gateway that the settings name, with the key of the gateway.
+  Each request carries the ids of its run, its agent and its project in a header. The
+  gateway stores them with what the request cost and does not pass them on. A request
+  that goes to a provider directly carries none.
 - `direct` asks a provider. The name begins with `anthropic`, `openai`,
   `openai-responses` or `openai-chat`. Every other provider is refused. `openai` and
   `openai-responses` mean the newer protocol of OpenAI, `openai-chat` the older one,
@@ -243,6 +246,7 @@ The modules lie in seven folders.
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
 | `shared/settings` | the settings of a worker, read from environment variables |
+| `shared/marks` | the ids that a request through the gateway carries |
 | `shared/caller` | how this system names itself to those it asks |
 | `shared/errors` | the errors of the connection that end a turn or the worker |
 

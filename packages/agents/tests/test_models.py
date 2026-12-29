@@ -3,21 +3,27 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic import ValidationError
 from pydantic_ai import Agent
+from pydantic_ai.direct import model_request
+from pydantic_ai.messages import ModelMessage, ModelRequest
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.wrapper import WrapperModel
 
-from agent_xt_agents.models import ModelNameError, model_for, searcher_for
+from agent_xt_agents.models import ModelNameError, marked, model_for, searcher_for
+from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.web.search import search
 
 PREFIX = "AGENT_XT_WORKER_"
+QUESTION: list[ModelMessage] = [ModelRequest.user_text_prompt("Hello.")]
 MODELS = {
     "small": {"way": "gateway", "name": "small-model"},
     "large": {"way": "direct", "name": "anthropic:large-model", "key": "a-key"},
@@ -70,7 +76,8 @@ def _settings(monkeypatch: pytest.MonkeyPatch, **entry: Any) -> Settings:
 
 def test_a_gateway_entry_points_at_the_address_of_the_settings(secret: str) -> None:
     model = model_for("small", Settings())
-    assert isinstance(model, OpenAIChatModel)
+    assert isinstance(model, WrapperModel)
+    assert isinstance(model.wrapped, OpenAIChatModel)
     assert model.model_name == "small-model"
     assert model.system == "litellm"
     assert (model.base_url or "").startswith("http://gateway.example:4000")
@@ -146,6 +153,50 @@ async def test_nothing_of_the_surroundings_shows_in_a_search(
     [request] = provider.requests
     assert request[1]["authorization"] == f"Bearer {key}"
     assert "marked" not in json.dumps(request)
+
+
+MARKS = Marks(run=uuid4(), agent=uuid4(), project=uuid4())
+IDS = {"run": MARKS.run, "agent": MARKS.agent, "project": MARKS.project}
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize("way", ["agent", "search"])
+@pytest.mark.parametrize("project", [MARKS.project, None])
+async def test_a_request_through_the_gateway_carries_the_ids(
+    way: str, project: UUID | None, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_ADDRESS", provider.address)
+    monkeypatch.setenv(f"{PREFIX}SEARCH_MODEL", "small")
+    model = (
+        searcher_for(Settings()) if way == "search" else model_for("small", Settings())
+    )
+    assert model is not None
+    marks = replace(MARKS, project=project)
+    with override_allow_model_requests(True):
+        # The second one is for another agent and carries its own id.
+        await model_request(marked(model, marks), QUESTION)
+        await model_request(marked(model, replace(marks, agent=marks.run)), QUESTION)
+    known = {name: str(one) for name, one in IDS.items() if one is not None}
+    if project is None:
+        del known["project"]
+    carried = [
+        json.loads(headers["x-litellm-spend-logs-metadata"])
+        for _, headers, _ in provider.requests
+    ]
+    assert carried == [known, known | {"agent": str(MARKS.run)}]
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize("name", ["openai-chat:m", "anthropic:m"])
+async def test_a_request_to_a_provider_carries_no_id(
+    name: str, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry = {"way": "direct", "name": name, "key": "k", "address": provider.address}
+    model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
+    with override_allow_model_requests(True):
+        await model_request(model, QUESTION)
+    [request] = provider.requests
+    assert not [one for one in IDS.values() if str(one) in json.dumps(request)]
 
 
 @pytest.mark.usefixtures("secret", "surroundings")

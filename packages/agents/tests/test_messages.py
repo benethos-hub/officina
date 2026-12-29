@@ -110,6 +110,7 @@ class Server:
             went_on="worker_lost" if number > 1 else None,
             type=READER,
             task="Read a.txt.",
+            project_id=None,
             instructions=None,
             record=None,
             last_step=len(self.steps),

@@ -201,6 +201,7 @@ class Turns:
                 "went_on": agent.went_on,
                 "type": agent.type,
                 "task": agent.task,
+                "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
                 "record": await record_for(data, run) if is_first else None,
                 "last_step": await data.steps.last_number(agent.id),

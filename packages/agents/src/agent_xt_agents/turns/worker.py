@@ -17,6 +17,7 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
+from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
 from agent_xt_agents.turns.commands import commands_for
@@ -57,8 +58,9 @@ _log = logging.getLogger(__name__)
 class Worker:
     """Works on one task at a time.
 
-    ``model_for`` returns the model behind a logical name. ``searcher`` is the model
-    that searches the web. Without one no agent searches. One request for a task
+    ``model_for`` returns the model behind a logical name, for requests with the
+    given marks. ``searcher`` does so for the model that searches the web. Without
+    one no agent searches. One request for a task
     waits ``task_wait`` seconds. The worker looks at the signal to stop between
     two requests.
     """
@@ -66,9 +68,9 @@ class Worker:
     def __init__(
         self,
         connection: WorkerConnection,
-        model_for: Callable[[str], Model],
+        model_for: Callable[[str, Marks], Model],
         copies: Copies,
-        searcher: Model | None = None,
+        searcher: Callable[[Marks], Model] | None = None,
         *,
         task_wait: float = 2.0,
     ) -> None:
@@ -193,6 +195,11 @@ class Worker:
                 )
             )
 
+        marks = Marks(task.run_id, task.agent_id, briefing.project_id)
+
+        def model_for(name: str) -> Model:
+            return self._model_for(name, marks)
+
         reporter = Reporter(
             task.run_id,
             task.agent_id,
@@ -213,7 +220,7 @@ class Worker:
                 new=briefing.last_step == 0,
             )
         commands = commands_for(
-            briefing, copies, task.working_copy, self._model_for, reporter
+            briefing, copies, task.working_copy, model_for, reporter
         )
 
         async def keep_start(start: Start) -> str:
@@ -231,15 +238,17 @@ class Worker:
                 FindPage(agent_id=task.agent_id, turn=briefing.turn, address=address)
             )
 
-        searcher = self._searcher
-        web = None if searcher is None else WebOfAgent(searcher, reporter, find_page)
+        web = None
+        if self._searcher is not None:
+            web = WebOfAgent(self._searcher(marks), reporter, find_page)
         workplace = Workplace(
             copies, task.run_id, tree, copy, commands, keep_start, web
         )
-        await work_turn(self._build, briefing, conversation, workplace, reporter)
 
-    def _build(self, briefing: Briefing) -> RunnableAgent:
-        return build_agent(briefing, self._model_for(briefing.type.model))
+        def build(briefing: Briefing) -> RunnableAgent:
+            return build_agent(briefing, model_for(briefing.type.model))
+
+        await work_turn(build, briefing, conversation, workplace, reporter)
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
         steps: list[Step] = []

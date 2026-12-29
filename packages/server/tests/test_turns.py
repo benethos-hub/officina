@@ -63,6 +63,7 @@ async def test_the_first_turn_brings_a_briefing(
         went_on=None,
         type=catalog.root,
         task="Read a file.",
+        project_id=None,
         instructions=None,
         record=None,
         last_step=0,

@@ -109,6 +109,7 @@ class Server:
             went_on="results" if number > 1 else None,
             type=LEAD,
             task="Lead.",
+            project_id=None,
             instructions=None,
             record=None,
             last_step=len(self.steps),

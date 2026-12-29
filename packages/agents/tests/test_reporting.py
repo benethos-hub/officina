@@ -96,6 +96,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         went_on=None,
         type=READER,
         task="a task",
+        project_id=None,
         instructions=None,
         record=None,
         last_step=0,

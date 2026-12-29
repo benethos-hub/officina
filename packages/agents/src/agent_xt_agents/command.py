@@ -9,7 +9,7 @@ import os
 import signal
 import sys
 from collections.abc import Callable, Sequence
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -19,9 +19,10 @@ from pydantic_settings import SettingsError
 from agent_xt_agents.connection.opening import connect
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
-from agent_xt_agents.models import ModelNameError, model_for, searcher_for
+from agent_xt_agents.models import ModelNameError, marked, model_for, searcher_for
 from agent_xt_agents.shared.containers import ContainerError, Containers
 from agent_xt_agents.shared.errors import ServerConnectionError
+from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
 
@@ -133,6 +134,9 @@ async def _work(
     def model(name: str) -> Model:
         return build_model(name, settings)
 
+    def marked_model(name: str, marks: Marks) -> Model:
+        return marked(model(name), marks)
+
     async with connect(
         settings.nats_address,
         settings.nats_user,
@@ -142,7 +146,12 @@ async def _work(
         places = Copies(repositories, copies, containers_for(settings))
         searcher = look_for_searcher(settings)
         _log.info("The worker waits for tasks.")
-        worker = Worker(connection, model, places, searcher)
+        worker = Worker(
+            connection,
+            marked_model,
+            places,
+            None if searcher is None else partial(marked, searcher),
+        )
         await worker.run(_stop_on_a_signal())
         _log.info("The worker has stopped.")
 

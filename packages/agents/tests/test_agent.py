@@ -41,6 +41,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         "went_on": None,
         "type": kind,
         "task": "Look.",
+        "project_id": None,
         "instructions": None,
         "record": None,
         "messages": (),

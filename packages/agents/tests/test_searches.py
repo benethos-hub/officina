@@ -27,6 +27,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.native_tools import WebSearchTool
 from pydantic_ai.profiles import ModelProfile
 
+from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.web.pages import Page
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
@@ -111,7 +112,8 @@ async def test_agents_of_a_run_read_what_one_of_them_found(
     tmp_path: Path,
 ) -> None:
     line = await open_line(name="releases")
-    async with run_worker(_answer, tmp_path, searcher=searcher):
+    asked_for: list[Marks] = []
+    async with run_worker(_answer, tmp_path, searcher=searcher, asked_for=asked_for):
         await line.enter(BOTH)
         assert await line.ended() == ["finished"]
         events = await line.events()
@@ -128,6 +130,14 @@ async def test_agents_of_a_run_read_what_one_of_them_found(
     assert "Release 3 is out." in answer
     assert "No search of this run" in later[-1]["data"]["result"]["text"]
     assert fetched == [PAGE]
+    # Each request is made for the agent that needs it, in its run and project.
+    runs = {one["id"] for one in await line.runs()}
+    agents = {one["agent_id"] for one in events + later}
+    assert {str(one.run) for one in asked_for} == runs
+    assert {str(one.agent) for one in asked_for} == agents
+    assert {str(one.project) for one in asked_for} == {
+        one["project_id"] for one in await line.runs()
+    }
 
 
 async def test_a_worker_without_a_model_for_it_does_not_search(
