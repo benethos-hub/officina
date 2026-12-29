@@ -18,8 +18,10 @@ services:
       LITELLM_LOCAL_BLOG_POSTS: "true"
       LITELLM_LOCAL_AUTOROUTER_PRESETS: "true"
       LITELLM_LOCAL_POLICY_TEMPLATES: "true"
-      # No login through the web pages of LiteLLM.
-      DISABLE_ADMIN_UI: "True"
+      # The name for the login to the admin pages. start.sh sets the password.
+      UI_USERNAME: admin
+      # Nobody can switch on the reports about the use of LiteLLM.
+      LITELLM_TELEMETRY_DISABLED: "true"
       # Keep the tool that creates the tables from asking for a newer version.
       CHECKPOINT_DISABLE: "1"
     secrets:
@@ -27,6 +29,7 @@ services:
       - master_key
       - client_key
       - database_password
+      - admin_password
     depends_on:
       database:
         condition: service_healthy
@@ -77,3 +80,5 @@ secrets:
     file: ./secrets/client_key
   database_password:
     file: ./secrets/database_password
+  admin_password:
+    file: ./secrets/admin_password

@@ -109,6 +109,28 @@ def test_the_gateway_limits_what_is_spent() -> None:
     assert services["database"]["volumes"] == ["database:/var/lib/postgresql"]
 
 
+def test_the_admin_pages_of_the_gateway_have_a_password_from_a_file() -> None:
+    folder = CONTAINERS / "development" / "gateway"
+    content = yaml.safe_load((folder / "compose.yaml").read_text(encoding="utf-8"))
+    gateway = content["services"]["gateway"]
+    assert "admin_password" in gateway["secrets"]
+    assert content["secrets"]["admin_password"] == {"file": "./secrets/admin_password"}
+    # Without a password of its own LiteLLM takes the master key as one.
+    assert "UI_PASSWORD" not in gateway["environment"]
+    start = (folder / "start.sh").read_text(encoding="utf-8")
+    assert re.search(r"^UI_PASSWORD=.*/run/secrets/admin_password", start, re.M)
+    assert re.search(r"^export .*\bUI_PASSWORD\b", start, re.M)
+
+
+def test_the_gateway_sends_nothing_about_passwords_or_its_use() -> None:
+    folder = CONTAINERS / "development" / "gateway"
+    config = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
+    settings = config["general_settings"]
+    assert settings["password_policy_check_breached_passwords"] is False
+    environment = _services(folder / "compose.yaml")["gateway"]["environment"]
+    assert environment["LITELLM_TELEMETRY_DISABLED"] == "true"
+
+
 def test_the_gateway_knows_the_price_of_every_model() -> None:
     config = CONTAINERS / "development" / "gateway" / "config.yaml"
     models = yaml.safe_load(config.read_text(encoding="utf-8"))["model_list"]

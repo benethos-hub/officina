@@ -29,3 +29,6 @@ litellm_settings:
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
+  # Otherwise LiteLLM sends the start of the hash of a password to a service
+  # that knows leaked passwords.
+  password_policy_check_breached_passwords: false

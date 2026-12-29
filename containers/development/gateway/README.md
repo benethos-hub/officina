@@ -75,6 +75,36 @@ docker compose --project-directory containers/development/gateway down --volumes
 sh containers/development/gateway/setup.sh
 ```
 
+## The admin pages
+
+LiteLLM has web pages of its own under <http://127.0.0.1:44000/ui/>. The user
+is `admin`. `setup.sh` creates the password and writes it to
+`secrets/admin_password`. To change it, remove that file and call the script
+again. A login holds for 24 hours.
+
+An admin sees what was spent, each request with its tokens and its cost, the
+models and the keys. An admin can create, change and remove keys, and ask the
+models from a page, which costs money. Whoever has this password can do nearly
+all that the master key allows. No worker needs it.
+
+The limit cannot be changed there. LiteLLM refuses another value for a setting
+that stands in `config.yaml`. This was tried with the limit.
+
+The pages load their scripts, styles and fonts from the gateway. These
+contacts to other machines were found in the source:
+
+- The gateway asks GitHub for the newest release of LiteLLM once a page is
+  open, at most once an hour. There is no switch for it. The request names no
+  key.
+- One page shows a picture that the browser loads from GitHub.
+- Links lead to the documentation and to other pages of LiteLLM. The browser
+  opens them only after a click.
+
+The password does not leave the machine. LiteLLM compares it with the one that
+`start.sh` hands over. The check against known leaks concerns the passwords of
+further users, which this gateway does not have. `config.yaml` switches it
+off.
+
 ## The version
 
 The image follows the line of LiteLLM with long-term support, which is 1.108
@@ -99,13 +129,9 @@ and LiteLLM then uses the lists inside the image:
 | `LITELLM_LOCAL_AUTOROUTER_PRESETS` | presets for choosing a model |
 | `LITELLM_LOCAL_POLICY_TEMPLATES` | templates for policies |
 
-Two contacts have no switch among these:
-
-- The check for a newer release. It happens only when a client with the key
-  asks the gateway for it, not at the start.
-- The check of passwords against known leaks. It concerns users with
-  passwords, which this gateway does not have. When it happens was not
-  traced further.
+Reports about the use of LiteLLM are off until an admin switches them on.
+`LITELLM_TELEMETRY_DISABLED` keeps them off. What the admin pages contact
+stands in their section above.
 
 This was read in the source of version 1.108.35. The traffic of the container
 was not measured.

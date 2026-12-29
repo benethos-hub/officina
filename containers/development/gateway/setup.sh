@@ -9,7 +9,7 @@ if ! grep -q '[^[:space:]]' secrets/anthropic_api_key 2>/dev/null; then
     exit 1
 fi
 
-# The folder is closed to other users. The keys and the password are readable
+# The folder is closed to other users. The keys and the passwords are readable
 # inside, because the users of the containers have other numbers.
 chmod 700 secrets
 for name in master client; do
@@ -17,10 +17,12 @@ for name in master client; do
         echo "sk-$(openssl rand -hex 24)" > "secrets/${name}_key"
     fi
 done
-if [ ! -s secrets/database_password ]; then
-    openssl rand -hex 24 > secrets/database_password
-fi
-chmod 644 secrets/*_key secrets/database_password
+for name in database admin; do
+    if [ ! -s "secrets/${name}_password" ]; then
+        openssl rand -hex 24 > "secrets/${name}_password"
+    fi
+done
+chmod 644 secrets/*_key secrets/*_password
 
 # What a worker reads from its environment to reach the gateway.
 cat > secrets/worker.env <<END
