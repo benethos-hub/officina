@@ -1,11 +1,14 @@
 ---
 name: careful
-description: Lets commands pass that only read, and asks a person in doubt.
+description: Lets reading and the tests of Python pass, and asks a person in doubt.
 allow:
   - 'pwd'
   - '(ls|cat|head|wc|grep)( .+)?'
   # The options of Git that write a file or start a program are not among these.
   - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-\s]\S*))*'
+  # The tests of a Python project. An option that names a program or a file of
+  # settings is not among these.
+  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-\s]\S*))*'
 refuse:
   # Each counts at the beginning and behind an operator of the shell.
   - '(.*[;&|(\n] *)?git +(push|pull|fetch|clone|remote|submodule)\b.*'

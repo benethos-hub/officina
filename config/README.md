@@ -110,6 +110,6 @@ For a change in a repository the dispatcher picks the workflow
 `change-in-a-repository` and spawns an engineer. The engineer works in a working
 copy of its own, runs the tests, commits and has a change-reviewer look at the
 change in the same copy. The check `careful` stands before their commands. Its rules
-let commands pass that only read, and refuse some that lead out of the container.
-A person is asked where the judge is unsure. The work ends as a branch in the
-repository on which the worker was started.
+let commands pass that only read or run the tests of a Python project, and refuse
+some that lead out of the container. A person is asked where the judge is unsure.
+The work ends as a branch in the repository on which the worker was started.

@@ -1,4 +1,4 @@
-"""The check of the example lets reading pass and refuses what leads outside."""
+"""The check of the example lets reading and tests pass and refuses the way out."""
 
 from __future__ import annotations
 
@@ -42,7 +42,17 @@ def check() -> Check:
         ("git commit -m 'Explain git push'", None),
         ("cat a.txt > b.txt", None),
         ("ls; rm a.txt", None),
-        ("python -m unittest", None),
+        ("python -m unittest", "allow"),
+        ("python -m unittest -v test_parking", "allow"),
+        ("python3 -m pytest -q tests", "allow"),
+        ("pytest tests/test_parking.py", "allow"),
+        # These are no plain run of the tests.
+        ("python -m unittest; git status", None),
+        ("python -m unittest 2>&1", None),
+        ("python -m pytest -p other", None),
+        ("pytest --rootdir=/tmp", None),
+        ("python -m http.server", None),
+        ("python make.py", None),
         ("git push", "refuse"),
         ("git push origin main", "refuse"),
         ("cd src && git  push", "refuse"),
