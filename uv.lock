@@ -57,6 +57,18 @@ requires-dist = [
 name = "agent-xt-client"
 version = "0.0.0"
 source = { editable = "packages/client" }
+dependencies = [
+    { name = "agent-xt-common" },
+    { name = "httpx" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "agent-xt-common", editable = "packages/common" },
+    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
 
 [[package]]
 name = "agent-xt-common"

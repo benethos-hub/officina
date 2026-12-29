@@ -1,0 +1,146 @@
+"""The client of the HTTP API of the server."""
+
+from __future__ import annotations
+
+from types import TracebackType
+from typing import Self
+from uuid import UUID
+
+import httpx
+from pydantic import TypeAdapter, ValidationError
+
+from agent_xt_common.api import Agent, Answer, Event, NewRun, Run, StoredEvent
+
+_RUNS = TypeAdapter(list[Run])
+_AGENTS = TypeAdapter(list[Agent])
+_EVENTS = TypeAdapter(list[Event])
+
+
+class ServerError(Exception):
+    """The server could not be asked or did not do what it was asked."""
+
+
+class ServerAwayError(ServerError):
+    """The server cannot be reached or does not answer in time."""
+
+
+class RefusedError(ServerError):
+    """The server refused a request. ``status`` is the code of HTTP."""
+
+    def __init__(self, status: int, reason: str) -> None:
+        super().__init__(reason)
+        self.status = status
+
+
+class Client:
+    """Asks the server. It has a method for each request of the API.
+
+    Every method raises ``ServerAwayError`` or ``RefusedError`` when it fails.
+    Use the client with ``async with``, which closes its connections.
+    """
+
+    def __init__(
+        self,
+        address: str = "http://127.0.0.1:8400",
+        *,
+        timeout: float = 10.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._http = httpx.AsyncClient(
+            base_url=address, timeout=timeout, transport=transport
+        )
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(
+        self,
+        kind: type[BaseException] | None,
+        error: BaseException | None,
+        trace: TracebackType | None,
+    ) -> None:
+        await self._http.aclose()
+
+    async def start_run(self, task: str, type: str | None = None) -> Run:
+        """Start a run. ``type`` is the type of its first agent.
+
+        Without a type the server takes its own choice.
+        """
+        body = _body(NewRun, task=task, type=type)
+        return Run.model_validate_json(await self._ask("POST", "/api/runs", body))
+
+    async def runs(self) -> list[Run]:
+        """Return every run, the newest first."""
+        return _RUNS.validate_json(await self._ask("GET", "/api/runs"))
+
+    async def run(self, run_id: UUID) -> Run:
+        return Run.model_validate_json(await self._ask("GET", f"/api/runs/{run_id}"))
+
+    async def stop_run(self, run_id: UUID) -> Run:
+        """Stop a run. One that has ended stays as it is."""
+        answer = await self._ask("POST", f"/api/runs/{run_id}/stop")
+        return Run.model_validate_json(answer)
+
+    async def agents(self, run_id: UUID) -> list[Agent]:
+        """Return the agents of a run, the oldest first."""
+        return _AGENTS.validate_json(
+            await self._ask("GET", f"/api/runs/{run_id}/agents")
+        )
+
+    async def events(
+        self, run_id: UUID, *, after: int = 0, limit: int = 100
+    ) -> list[StoredEvent]:
+        """Return the events of a run after a position, in their order.
+
+        ``limit`` is the most events in one answer. The position of the last
+        one leads to those that follow.
+        """
+        answer = await self._ask(
+            "GET", f"/api/runs/{run_id}/events", after=after, limit=limit
+        )
+        return [event.root for event in _EVENTS.validate_json(answer)]
+
+    async def answer_agent(self, agent_id: UUID, answer: str) -> None:
+        """Answer the question of the first agent of a run."""
+        body = _body(Answer, answer=answer)
+        await self._ask("POST", f"/api/agents/{agent_id}/answer", body)
+
+    async def _ask(
+        self, method: str, path: str, body: bytes | None = None, **query: int
+    ) -> bytes:
+        try:
+            answer = await self._http.request(
+                method,
+                path,
+                params=query,
+                content=body,
+                headers={"Content-Type": "application/json"} if body else None,
+            )
+        except httpx.TransportError as error:
+            raise ServerAwayError(
+                f"The server cannot be reached: {type(error).__name__}."
+            ) from None
+        if not answer.is_success:
+            raise RefusedError(answer.status_code, _reason(answer))
+        return answer.content
+
+
+def _body(form: type[NewRun] | type[Answer], **fields: str | None) -> bytes:
+    """Build the body of a request. What the API refuses is not sent."""
+    try:
+        return form.model_validate(fields).model_dump_json().encode()
+    except ValidationError as error:
+        first = error.errors(include_input=False, include_url=False)[0]
+        reason = f"The field {first['loc'][0]} is not valid: {first['msg']}."
+        raise RefusedError(422, reason) from None
+
+
+def _reason(answer: httpx.Response) -> str:
+    """Return the sentence of the server, when it gave one."""
+    try:
+        detail = answer.json()["detail"]
+    except (ValueError, KeyError, TypeError):
+        detail = None
+    if isinstance(detail, str):
+        return detail
+    return f"The server answered with the status {answer.status_code}."

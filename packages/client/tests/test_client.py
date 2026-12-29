@@ -1,0 +1,197 @@
+"""The client asks the application of the server in the same process."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+
+from agent_xt_client import Client, RefusedError, ServerAwayError
+from agent_xt_common.agent_types import AgentType
+from agent_xt_common.api import AgentStarted
+from agent_xt_common.events import AgentStarted as Reported
+from agent_xt_common.events import AgentStartedData
+from agent_xt_common.states import AgentState, RunState
+from agent_xt_common.texts import cut_text
+from agent_xt_common.tree import Question, SendMessage
+from agent_xt_common.turns import BeginTurn, Task
+from agent_xt_server.data.database import Database
+from agent_xt_server.data.revisions import upgrade
+from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.events import Events
+from agent_xt_server.domain.live import Live
+from agent_xt_server.domain.messages import Messages
+from agent_xt_server.domain.reading import StoredRuns
+from agent_xt_server.domain.runs import Runs
+from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.turns import Turns
+from agent_xt_server.web.app import create_app, describe
+
+
+class Server:
+    """The application, and what the worker of a run would do."""
+
+    def __init__(self, database: Database) -> None:
+        self.asked: list[tuple[str, str]] = []
+        self._published: list[Task] = []
+        reader = StoredRuns(database)
+        live = Live(reader)
+        self._tasks = Tasks(database, self)
+        types = [
+            AgentType(
+                name=name,
+                description="Reads.",
+                model="default",
+                tools=(),
+                spawns=(),
+                instructions="Read.",
+            )
+            for name in ("dispatcher", "reader")
+        ]
+        catalog = Catalog(types)
+        self._messages = Messages(database, live, self._tasks)
+        self._events = Events(database, live, self._tasks)
+        self._turns = Turns(
+            database, live, self._tasks, catalog, confirm_within=30, max_requests=5
+        )
+        runs = Runs(database, live, self._tasks, catalog)
+        self._app = httpx.ASGITransport(
+            app=create_app(reader, runs, self._messages, live)
+        )
+
+    async def publish(self, task: Task) -> None:
+        self._published.append(task)
+
+    async def answer(self, request: httpx.Request) -> httpx.Response:
+        self.asked.append((request.method, request.url.path))
+        return await self._app.handle_async_request(request)
+
+    async def ask_a_person(self, run_id: UUID) -> UUID:
+        """Begin the first turn of a run and let its agent ask."""
+        await self._tasks.publish()
+        task = next(one for one in self._published if one.run_id == run_id)
+        await self._turns.begin(BeginTurn(id=uuid4(), task=task))
+        started = AgentStartedData(
+            agent="dispatcher", model="default", task=cut_text("a task")
+        )
+        await self._events.take(
+            Reported(
+                id=uuid4(),
+                run_id=run_id,
+                agent_id=task.agent_id,
+                turn=1,
+                seq=1,
+                time=datetime.now(UTC),
+                data=started,
+            )
+        )
+        question = Question(text="Which one?", tried="All.")
+        await self._messages.send(
+            SendMessage(
+                agent_id=task.agent_id, turn=1, step=2, call_id="a", message=question
+            )
+        )
+        return task.agent_id
+
+
+class _Transport(httpx.AsyncBaseTransport):
+    def __init__(self, server: Server) -> None:
+        self._server = server
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        return await self._server.answer(request)
+
+
+@pytest.fixture
+async def server(empty_postgres_url: str) -> AsyncIterator[Server]:
+    upgrade(empty_postgres_url)
+    database = Database(empty_postgres_url)
+    yield Server(database)
+    await database.close()
+
+
+@pytest.fixture
+async def client(server: Server) -> AsyncIterator[Client]:
+    async with Client("http://127.0.0.1", transport=_Transport(server)) as client:
+        yield client
+
+
+async def test_the_client_has_a_method_for_each_request_of_the_api(
+    client: Client, server: Server
+) -> None:
+    run = await client.start_run("a task")
+    assert (run.task, run.state) == ("a task", RunState.OPENED)
+    assert await client.run(run.id) == run
+    assert await client.runs() == [run]
+
+    agent_id = await server.ask_a_person(run.id)
+    (agent,) = await client.agents(run.id)
+    assert (agent.id, agent.type, agent.state) == (
+        agent_id,
+        "dispatcher",
+        AgentState.WORKING,
+    )
+    assert agent.question == "Which one?\n\nTried so far:\nAll."
+    (event,) = await client.events(run.id)
+    assert isinstance(event, AgentStarted)
+    assert event.data.task.text == "a task"
+    assert await client.events(run.id, after=event.position) == []
+
+    await client.answer_agent(agent_id, "The first.")
+    (agent,) = await client.agents(run.id)
+    assert agent.question is None
+    assert (await client.stop_run(run.id)).state == RunState.STOPPED
+
+    ids = {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
+    asked = set()
+    for method, path in server.asked:
+        for one, name in ids.items():
+            path = path.replace(one, name)
+        asked.add((method, path))
+    described = {
+        (method.upper(), path)
+        for path, methods in describe()["paths"].items()
+        for method in methods
+    }
+    assert asked == described
+
+
+async def test_a_run_begins_with_the_type_that_is_named(client: Client) -> None:
+    run = await client.start_run("a task", type="reader")
+    (agent,) = await client.agents(run.id)
+    assert agent.type == "reader"
+
+
+async def test_the_reason_of_the_server_is_passed_on(client: Client) -> None:
+    with pytest.raises(RefusedError, match="There is no run with this id.") as refused:
+        await client.run(uuid4())
+    assert refused.value.status == 404
+    with pytest.raises(RefusedError, match="There is no such agent type.") as refused:
+        await client.start_run("a task", type="writer")
+    assert refused.value.status == 422
+    run = await client.start_run("a task")
+    (agent,) = await client.agents(run.id)
+    with pytest.raises(RefusedError, match="no question") as refused:
+        await client.answer_agent(agent.id, "The first.")
+    assert refused.value.status == 409
+    # The server names the wrong field of a query in a form of its own.
+    with pytest.raises(RefusedError, match="the status 422") as refused:
+        await client.events(run.id, limit=0)
+
+
+async def test_what_the_api_refuses_is_not_sent(client: Client, server: Server) -> None:
+    with pytest.raises(RefusedError, match="The field task is not valid"):
+        await client.start_run(" ")
+    with pytest.raises(RefusedError, match="The field answer is not valid"):
+        await client.answer_agent(uuid4(), "")
+    assert server.asked == []
+
+
+async def test_a_server_that_is_away_is_said_to_be() -> None:
+    # Nothing listens on port 1.
+    async with Client("http://127.0.0.1:1", timeout=5) as client:
+        with pytest.raises(ServerAwayError, match="cannot be reached"):
+            await client.runs()
