@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+
+import "./icon.css";
+
+/** The shapes, each drawn in a square of 16 units with a line of one width. */
+const SHAPES = {
+  home: <path d="M2.5 7.5 8 3l5.5 4.5V13h-4V9.5h-3V13h-4z" />,
+  inbox: <path d="M2.5 9.5 4.5 3.5h7l2 6v3h-11zM2.5 9.5h3l.8 1.5h3.4l.8-1.5h3" />,
+  pulse: <path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" />,
+  folder: <path d="M2 4h4l1.5 1.5H14v7H2z" />,
+  console: <path d="M2 3.5h12v9H2zM5 6.5 7 8 5 9.5M8.5 9.5H11" />,
+  threads: <path d="M6 4.5h7.5M6 8h7.5M6 11.5h7.5M2.8 4.5h.01M2.8 8h.01M2.8 11.5h.01" />,
+  settings: (
+    <>
+      <path d="M2 5h6.5M12.5 5H14M2 11h1.5M7.5 11H14" />
+      <circle cx="10.5" cy="5" r="1.8" />
+      <circle cx="5.5" cy="11" r="1.8" />
+    </>
+  ),
+  plus: <path d="M8 3.5v9M3.5 8h9" />,
+  updown: <path d="m5 6 3-3 3 3M5 10l3 3 3-3" />,
+  run: <path d="M5 3.5v9l7.5-4.5z" />,
+  bar: <path d="M2 3.5h12v9H2zM6 3.5v9" />,
+  colours: <path d="M13 9.5A5.5 5.5 0 0 1 6.5 3 5.5 5.5 0 1 0 13 9.5z" />,
+  search: (
+    <>
+      <circle cx="7" cy="7" r="4" />
+      <path d="m10 10 3.5 3.5" />
+    </>
+  ),
+  out: <path d="M6.5 3H3v10h3.5M10 5l3 3-3 3M13 8H6.5" />,
+  person: (
+    <>
+      <circle cx="8" cy="5.8" r="2.6" />
+      <path d="M3 13.2c.8-2.4 2.6-3.4 5-3.4s4.2 1 5 3.4" />
+    </>
+  ),
+  copy: <path d="M5.5 5.5h7v7h-7zM3.5 10.5v-7h7" />,
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof SHAPES;
+
+/** A small sign beside a word. It says nothing to a screen reader. */
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden="true" data-icon={name}>
+      {SHAPES[name]}
+    </svg>
+  );
+}
