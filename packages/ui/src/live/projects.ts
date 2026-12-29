@@ -9,6 +9,7 @@ import type {
   ProjectChange,
   Run,
   Thread,
+  ThreadPage,
 } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
@@ -48,6 +49,59 @@ export function useThreads(projectId: string): Thread[] | null {
     `${pathOf(projectId)}/threads`,
     (change) => change.what !== "project" && change.project_id === projectId,
   ).data;
+}
+
+/** Which threads of a project a page asks for. */
+export interface ThreadFilter {
+  state: "open" | "closed" | "working" | "waiting";
+  /** Null for anyone. */
+  openedBy: "person" | "coordinator" | null;
+  /** A part of the title. Empty for any title. */
+  title: string;
+}
+
+interface Part {
+  /** The id of the last thread that the page has. The part begins behind it. */
+  after?: string | undefined;
+  most?: number;
+}
+
+function pathOfThreads(projectId: string, filter: Partial<ThreadFilter>, part: Part) {
+  const asked = new URLSearchParams();
+  if (filter.state !== undefined) asked.set("state", filter.state);
+  if (filter.openedBy != null) asked.set("opened_by", filter.openedBy);
+  if (filter.title !== undefined && filter.title !== "") asked.set("title", filter.title);
+  if (part.after !== undefined) asked.set("after", part.after);
+  if (part.most !== undefined) asked.set("most", String(part.most));
+  const query = asked.toString();
+  return `${pathOf(projectId)}/threads/page${query === "" ? "" : `?${query}`}`;
+}
+
+function useThreadsAt(projectId: string, path: string): ThreadPage | null {
+  // The end of a run and a question change how a thread stands.
+  return useLoaded<ThreadPage>(
+    path,
+    (change) => change.what !== "project" && change.project_id === projectId,
+  ).data;
+}
+
+/**
+ * One page of the threads of a project under a filter, the newest first, or null
+ * before the first load. The console is not among them. The server filters, and
+ * it counts what each filter would show.
+ */
+export function useThreadPage(
+  projectId: string,
+  filter: ThreadFilter,
+  after?: string,
+): ThreadPage | null {
+  return useThreadsAt(projectId, pathOfThreads(projectId, filter, { after }));
+}
+
+/** How many threads of a project are open, work and wait, or null before the load. */
+export function useThreadCounts(projectId: string): ThreadPage["by_state"] | null {
+  const page = useThreadsAt(projectId, pathOfThreads(projectId, {}, { most: 1 }));
+  return page?.by_state ?? null;
 }
 
 /** The runs of all threads of a project, the newest first. */

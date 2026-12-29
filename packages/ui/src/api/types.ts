@@ -36,6 +36,10 @@ type Context = "context_tokens" | "context_window";
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
 export type Thread = Schemas["Thread"];
+/** One page of the threads of a project, with how many each filter would show. */
+export type ThreadPage = Schemas["ThreadPage"];
+export type ThreadInPage = Schemas["ThreadInPage"];
+export type ThreadStanding = Schemas["ThreadStanding"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */

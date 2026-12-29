@@ -10,6 +10,8 @@ import {
   aRun,
   aRunOf,
   aThread,
+  aThreadInPage,
+  aThreadPage,
   join,
   settle,
   tell,
@@ -136,10 +138,11 @@ test("the reason of the server is shown when a project is refused", async () => 
   expect(page().getByLabelText<HTMLInputElement>("Name").value).toBe("parking");
 });
 
+const THREADS = "/api/projects/parking/threads/page";
+
 function giveProject(changes = {}) {
   server.gives.set("/api/projects/parking", aProject("parking", changes));
-  server.gives.set("/api/projects/parking/threads", []);
-  server.gives.set("/api/runs?project=parking", []);
+  server.gives.set(`${THREADS}?state=open`, aThreadPage([]));
 }
 
 /** The rows of the list, each as its title, what stands below it and its state. */
@@ -155,30 +158,27 @@ function rows() {
 
 test("each thread shows how it stands, with its runs and who opened it", async () => {
   giveProject();
-  server.gives.set("/api/projects/parking/threads", [
-    aThread("works", { branch: "agent-xt/parking/works" }),
-    aThread("held", { held_by: "held-1" }),
-    aThread("asks"),
-    aThread("done", { opened_by: "coordinator" }),
-    aThread("closed", { state: "closed" }),
-    aThread("new"),
-    aThread("failed"),
-    aThread("talk", { kind: "console" }),
-  ]);
-  // The newest come first.
-  server.gives.set("/api/runs?project=parking", [
-    aRunOf("works", 3, { state: "waiting" }),
-    aRunOf("works", 2, { state: "running" }),
-    aRunOf("works", 1, { state: "finished", branch: "agent-xt/a/b" }),
-    aRunOf("held", 1, { state: "failed" }),
-    aRunOf("asks", 1, { state: "running" }),
-    aRunOf("done", 1, { state: "finished", branch: "agent-xt/c/d" }),
-    aRunOf("closed", 1, { state: "finished" }),
-    aRunOf("failed", 1, { state: "failed" }),
-  ]);
-  server.gives.set("/api/waiting", [aQuestion("asks-1", { thread_id: "asks" })]);
+  const last = {
+    id: "r",
+    place: 2,
+    state: "running",
+    opened_at: "2026-01-05T03:04:05Z",
+  } as const;
+  const threads = [
+    aThreadInPage("works", { standing: "working", runs: 3, in_line: 1, last_run: last }),
+    aThreadInPage("held", { standing: "held", runs: 1 }),
+    aThreadInPage("asks", { standing: "asks", runs: 1 }),
+    aThreadInPage("done", { standing: "finished", runs: 1, opened_by: "coordinator" }),
+    aThreadInPage("new"),
+    aThreadInPage("failed", { standing: "failed", runs: 1 }),
+    aThreadInPage("stopped", { standing: "stopped", runs: 2 }),
+  ] as const;
+  const counts = {
+    by_state: { every: 8, open: 7, closed: 1, working: 2, waiting: 1 },
+    by_opener: { every: 7, person: 6, coordinator: 1 },
+  };
+  server.gives.set(`${THREADS}?state=open`, aThreadPage([...threads], counts));
   await open("#/projects/parking/threads");
-  // The open ones are shown first. The console is no thread to work in.
   expect(rows()).toEqual([
     ["thread works", "3 runs, 1 in line. Opened by a person.", "running"],
     ["thread held", "1 run. Opened by a person.", "held"],
@@ -186,60 +186,103 @@ test("each thread shows how it stands, with its runs and who opened it", async (
     ["thread done", "1 run. Opened by the coordinator.", "up to date"],
     ["thread new", "No run yet. Opened by a person.", "new"],
     ["thread failed", "1 run. Opened by a person.", "failed"],
+    ["thread stopped", "2 runs. Opened by a person.", "stopped"],
   ]);
-  const [works] = page().getAllByRole("listitem");
+  const [works, held] = page().getAllByRole("listitem");
   expect(works?.querySelector("a")?.getAttribute("href")).toBe("#/threads/works");
-  const states = within(page().getByRole("group", { name: "State" }));
-  expect(states.getAllByRole("button").map((pill) => pill.textContent)).toEqual([
-    "Open 6",
+  // The time is that of the newest run, or that of the thread without one.
+  expect(works?.querySelector("time")?.dateTime).toBe("2026-01-05T03:04:05Z");
+  expect(held?.querySelector("time")?.dateTime).toBe("2026-01-02T03:04:05Z");
+  const pills = (name: string) =>
+    within(page().getByRole("group", { name }))
+      .getAllByRole("button")
+      .map((pill) => pill.textContent);
+  // The numbers are those of the server.
+  expect(pills("State")).toEqual([
+    "Open 7",
     "Working 2",
     "Waiting for you 1",
     "Closed 1",
   ]);
+  expect(pills("Opened by")).toEqual([
+    "Opened byAnyone 7",
+    "A person 6",
+    "The coordinator 1",
+  ].map((words) => words.replace("Opened by", "")));
 
   // The page stays current.
-  server.gives.set("/api/runs?project=parking", [
-    aRunOf("works", 1, { state: "finished" }),
-  ]);
+  const [first] = threads;
+  server.gives.set(
+    `${THREADS}?state=open`,
+    aThreadPage([{ ...first, standing: "finished", runs: 1, in_line: 0 }], counts),
+  );
   await tell({ what: "run", run_id: "works-2", project_id: "parking" });
-  expect(rows()[0]).toEqual(["thread works", "1 run. Opened by a person.", "up to date"]);
+  expect(rows()).toEqual([["thread works", "1 run. Opened by a person.", "up to date"]]);
 });
 
-test("the threads are narrowed by their state, who opened them and their title", async () => {
+test("the server narrows the threads by state, opener and title", async () => {
   giveProject();
-  server.gives.set("/api/projects/parking/threads", [
-    aThread("rates", { title: "Weekend rates" }),
-    aThread("report", { title: "Monthly report", opened_by: "coordinator" }),
-    aThread("ticket", { title: "Day ticket", state: "closed" }),
-  ]);
-  server.gives.set("/api/runs?project=parking", [aRunOf("rates", 1)]);
-  server.gives.set("/api/waiting", [aQuestion("rates-1", { thread_id: "rates" })]);
+  const one = (id: string) => aThreadPage([aThreadInPage(id)]);
+  server.gives.set(`${THREADS}?state=open`, one("open"));
+  server.gives.set(`${THREADS}?state=closed`, one("closed"));
+  server.gives.set(`${THREADS}?state=waiting`, one("waiting"));
+  server.gives.set(`${THREADS}?state=working&opened_by=coordinator`, one("both"));
+  server.gives.set(`${THREADS}?state=working&opened_by=coordinator&title=week+end`, {
+    ...aThreadPage([]),
+    by_state: { every: 3, open: 2, closed: 1, working: 0, waiting: 0 },
+  });
   await open("#/projects/parking/threads");
   const titles = () => rows().map(([title]) => title);
-  expect(titles()).toEqual(["Weekend rates", "Monthly report"]);
+  expect(titles()).toEqual(["thread open"]);
   await press(/^Closed/);
-  expect(titles()).toEqual(["Day ticket"]);
+  expect(titles()).toEqual(["thread closed"]);
   await press(/^Waiting for you/);
-  expect(titles()).toEqual(["Weekend rates"]);
-  await press(/^Open/);
-  await press("The coordinator");
-  expect(titles()).toEqual(["Monthly report"]);
-  await press("Anyone");
-  fill("Find a thread", "week");
-  expect(titles()).toEqual(["Weekend rates"]);
-  fill("Find a thread", "nothing like it");
+  expect(titles()).toEqual(["thread waiting"]);
+  await press(/^Working/);
+  await press(/^The coordinator/);
+  expect(titles()).toEqual(["thread both"]);
+  fill("Find a thread", " week end ");
+  await settle();
+  expect(titles()).toEqual([]);
   expect(page().getByText("No thread fits.")).toBeTruthy();
+  expect(server.asked.filter((path) => path.startsWith(THREADS)).at(-1)).toBe(
+    `${THREADS}?state=working&opened_by=coordinator&title=week+end`,
+  );
 });
 
-test("the newest twenty threads are shown, and a row shows older ones", async () => {
+test("a row shows the page of older threads, behind the last one that is shown", async () => {
   giveProject();
-  const many = Array.from({ length: 25 }, (_, at) => aThread(`t${String(at)}`));
-  server.gives.set("/api/projects/parking/threads", many);
+  const some = (from: number) =>
+    Array.from({ length: 2 }, (_, at) => aThreadInPage(`t${String(from + at)}`));
+  server.gives.set(`${THREADS}?state=open`, aThreadPage(some(0), { older: true }));
+  server.gives.set(`${THREADS}?state=open&after=t1`, aThreadPage(some(2), { older: true }));
+  server.gives.set(`${THREADS}?state=open&after=t3`, aThreadPage(some(4)));
   await open("#/projects/parking/threads");
-  expect(page().getAllByRole("link", { name: /^thread t/ })).toHaveLength(20);
+  const shown = () => page().getAllByRole("link", { name: /^thread t/ });
+  expect(shown()).toHaveLength(2);
+  // A page is asked for when a person wants it.
+  expect(server.asked).not.toContain(`${THREADS}?state=open&after=t1`);
   await press("Show older threads");
-  expect(page().getAllByRole("link", { name: /^thread t/ })).toHaveLength(25);
+  expect(shown()).toHaveLength(4);
+  await press("Show older threads");
+  expect(shown().map((row) => row.getAttribute("href"))).toEqual(
+    [0, 1, 2, 3, 4, 5].map((at) => `#/threads/t${String(at)}`),
+  );
   expect(page().queryByRole("button", { name: "Show older threads" })).toBeNull();
+});
+
+test("the open threads are counted at the tab and at the entry of the bar", async () => {
+  giveProject();
+  server.gives.set("/api/projects", [aProject("parking")]);
+  server.gives.set(`${THREADS}?most=1`, {
+    ...aThreadPage([aThreadInPage("a")], { older: true }),
+    by_state: { every: 5, open: 4, closed: 1, working: 1, waiting: 0 },
+  });
+  await open("#/projects/parking/threads");
+  const tab = page().getByRole("link", { name: "Threads 4" });
+  expect(tab.getAttribute("aria-current")).toBe("page");
+  const bar = within(screen.getByRole("navigation", { name: "Pages" }));
+  expect(bar.getByRole("link", { name: "Threads 4" })).toBeTruthy();
 });
 
 test("a thread is opened and its page opens", async () => {

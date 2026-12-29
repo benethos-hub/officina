@@ -2,7 +2,7 @@ import { Bar, BarEntry, BarHead, BarNav, BarSection, BarState } from "../blocks/
 import { useTabTitle } from "../blocks/tabTitle";
 import { ICON } from "../brand";
 import { useChanges } from "../live/changes";
-import { useProjects } from "../live/projects";
+import { useProjects, useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
 import { AccountMenu } from "./AccountMenu";
@@ -85,10 +85,8 @@ export function SideBar({ page }: { page: Page }) {
                 label="Console"
                 current={inProject("console")}
               />
-              <BarEntry
-                icon="threads"
-                href={threadsAddress(chosen.id)}
-                label="Threads"
+              <ThreadsEntry
+                projectId={chosen.id}
                 current={inProject("threads") || (isBelow && open === chosen.id)}
               />
               <BarEntry
@@ -118,5 +116,19 @@ export function SideBar({ page }: { page: Page }) {
       </BarState>
       <AccountMenu />
     </Bar>
+  );
+}
+
+/** The entry for the threads of the project, with how many are open. */
+function ThreadsEntry({ projectId, current }: { projectId: string; current: boolean }) {
+  const threads = useThreadCounts(projectId);
+  return (
+    <BarEntry
+      icon="threads"
+      href={threadsAddress(projectId)}
+      label="Threads"
+      current={current}
+      count={threads?.open ?? 0}
+    />
   );
 }

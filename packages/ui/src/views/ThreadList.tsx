@@ -1,48 +1,22 @@
 import { useState } from "react";
 
-import type { Project, Run, Thread } from "../api/types";
+import type { Project, ThreadInPage, ThreadPage } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
-import { Picks, SearchField, holds } from "../blocks/Filters";
+import { Picks, SearchField } from "../blocks/Filters";
 import { Form, Input } from "../blocks/Form";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { More, Row, Rows } from "../blocks/Rows";
-import { openThread, useProject, useRunsOfProject, useThreads } from "../live/projects";
-import { useWaiting } from "../live/waiting";
+import { openThread, useProject, useThreadPage } from "../live/projects";
+import type { ThreadFilter } from "../live/projects";
 import { threadAddress } from "./address";
 import { ProjectHead } from "./ProjectHead";
 import { useSending } from "./sending";
-import { ThreadChip } from "./ThreadChip";
+import { StandingChip } from "./ThreadChip";
 import { Time } from "./Time";
 import { Unknown } from "./Unknown";
 
-/** How many threads the page shows at first. */
-const NEWEST = 20;
-
-type State = "open" | "working" | "waiting" | "closed";
 type By = "anyone" | "person" | "coordinator";
-
-/** A thread with what the page knows about it. */
-interface Entry {
-  thread: Thread;
-  /** Its runs, the newest first. */
-  runs: Run[];
-  /** One of its agents waits for a person. */
-  asks: boolean;
-}
-
-function isIn(state: State, { thread, runs, asks }: Entry): boolean {
-  switch (state) {
-    case "open":
-      return thread.state === "open";
-    case "working":
-      return runs.some((run) => run.state === "running" || run.state === "opened");
-    case "waiting":
-      return asks;
-    case "closed":
-      return thread.state === "closed";
-  }
-}
 
 /** The threads of a project, with filters, and the way to open one. */
 export function ThreadList({ projectId }: { projectId: string }) {
@@ -83,42 +57,29 @@ interface ThreadsProps {
   cancel: () => void;
 }
 
-/** The filters work on what the page has loaded. */
+/** The server filters the threads and counts what each filter would show. */
 function Threads({ project, opening, cancel }: ThreadsProps) {
-  const threads = useThreads(project.id);
-  const runs = useRunsOfProject(project.id) ?? [];
-  const waiting = useWaiting() ?? [];
   const [words, setWords] = useState("");
-  const [state, setState] = useState<State>("open");
+  const [state, setState] = useState<ThreadFilter["state"]>("open");
   const [by, setBy] = useState<By>("anyone");
-  const [shown, setShown] = useState(NEWEST);
-  // The console has a page of its own.
-  const all: Entry[] = (threads ?? [])
-    .filter((thread) => thread.kind === "work")
-    .map((thread) => ({
-      thread,
-      runs: runs.filter((run) => run.thread_id === thread.id),
-      asks: waiting.some((one) => one.thread_id === thread.id),
-    }));
-  const count = (of: State) => all.filter((one) => isIn(of, one)).length;
-  const fitting = all.filter(
-    (one) =>
-      isIn(state, one) &&
-      (by === "anyone" || one.thread.opened_by === by) &&
-      holds(one.thread.title, words),
-  );
+  const filter: ThreadFilter = {
+    state,
+    openedBy: by === "anyone" ? null : by,
+    title: words.trim(),
+  };
+  const first = useThreadPage(project.id, filter);
   return (
     <>
-      {all.length > 0 && (
+      {first !== null && (
         <Tools>
           <SearchField label="Find a thread" words={words} change={setWords} />
           <Picks
             label="State"
             choices={[
-              { value: "open", label: "Open", count: count("open") },
-              { value: "working", label: "Working", count: count("working") },
-              { value: "waiting", label: "Waiting for you", count: count("waiting") },
-              { value: "closed", label: "Closed", count: count("closed") },
+              { value: "open", label: "Open", count: first.by_state.open },
+              { value: "working", label: "Working", count: first.by_state.working },
+              { value: "waiting", label: "Waiting for you", count: first.by_state.waiting },
+              { value: "closed", label: "Closed", count: first.by_state.closed },
             ]}
             picked={state}
             pick={setState}
@@ -127,9 +88,13 @@ function Threads({ project, opening, cancel }: ThreadsProps) {
             label="Opened by"
             named
             choices={[
-              { value: "anyone", label: "Anyone" },
-              { value: "person", label: "A person" },
-              { value: "coordinator", label: "The coordinator" },
+              { value: "anyone", label: "Anyone", count: first.by_opener.every },
+              { value: "person", label: "A person", count: first.by_opener.person },
+              {
+                value: "coordinator",
+                label: "The coordinator",
+                count: first.by_opener.coordinator,
+              },
             ]}
             picked={by}
             pick={setBy}
@@ -139,34 +104,17 @@ function Threads({ project, opening, cancel }: ThreadsProps) {
       <Sheet>
         {opening && <OpenThread projectId={project.id} cancel={cancel} />}
         <Section title="Threads" bare>
-          {threads === null && <None>The threads are loading.</None>}
-          {threads !== null && all.length === 0 && (
-            <None>
-              There is no thread yet. A thread holds runs that build on each other.
-            </None>
-          )}
-          {all.length > 0 && fitting.length === 0 && <None>No thread fits.</None>}
-          {fitting.length > 0 && (
+          {first === null && <None>The threads are loading.</None>}
+          {first?.threads.length === 0 && <None>{wordsWithout(first, filter)}</None>}
+          {first !== null && first.threads.length > 0 && (
             <Rows label="Threads">
-              {fitting.slice(0, shown).map((one) => (
-                <Row
-                  key={one.thread.id}
-                  href={threadAddress(one.thread.id)}
-                  title={one.thread.title}
-                  about={aboutOf(one)}
-                  state={<ThreadChip {...one} />}
-                  when={<Time value={lastOf(one)} />}
-                />
-              ))}
-              {fitting.length > shown && (
-                <More
-                  show={() => {
-                    setShown(shown + NEWEST);
-                  }}
-                >
-                  Show older threads
-                </More>
-              )}
+              {/* Another filter begins with its first page again. */}
+              <PageOf
+                key={JSON.stringify(filter)}
+                page={first}
+                projectId={project.id}
+                filter={filter}
+              />
             </Rows>
           )}
         </Section>
@@ -175,23 +123,74 @@ function Threads({ project, opening, cancel }: ThreadsProps) {
   );
 }
 
-const WHO: Record<Thread["opened_by"], string> = {
+/** What the page says in place of the rows. */
+function wordsWithout(page: ThreadPage, filter: ThreadFilter): string {
+  // Each group of counts leaves its own pick out. Without a search and without
+  // an opener, all of them together are every thread of the project.
+  const narrowed = filter.title !== "" || filter.openedBy !== null;
+  if (!narrowed && page.by_state.every === 0) {
+    return "There is no thread yet. A thread holds runs that build on each other.";
+  }
+  return "No thread fits.";
+}
+
+interface PageProps {
+  page: ThreadPage;
+  projectId: string;
+  filter: ThreadFilter;
+}
+
+/** The rows of one page, and below them the way to the page of older threads. */
+function PageOf({ page, projectId, filter }: PageProps) {
+  const [further, setFurther] = useState(false);
+  const last = page.threads.at(-1);
+  return (
+    <>
+      {page.threads.map((thread) => (
+        <Row
+          key={thread.id}
+          href={threadAddress(thread.id)}
+          title={thread.title}
+          about={aboutOf(thread)}
+          state={<StandingChip standing={thread.standing} />}
+          when={<Time value={thread.last_run?.opened_at ?? thread.opened_at} />}
+        />
+      ))}
+      {page.older && last !== undefined && !further && (
+        <More
+          show={() => {
+            setFurther(true);
+          }}
+        >
+          Show older threads
+        </More>
+      )}
+      {page.older && last !== undefined && further && (
+        <Older key={last.id} after={last.id} projectId={projectId} filter={filter} />
+      )}
+    </>
+  );
+}
+
+/** The page behind a thread. It loads when a person asks for it. */
+function Older({ after, projectId, filter }: Omit<PageProps, "page"> & { after: string }) {
+  const page = useThreadPage(projectId, filter, after);
+  if (page === null) return null;
+  return <PageOf page={page} projectId={projectId} filter={filter} />;
+}
+
+const WHO: Record<ThreadInPage["opened_by"], string> = {
   person: "a person",
   coordinator: "the coordinator",
   server: "the server",
 };
 
-function aboutOf({ thread, runs }: Entry): string {
+function aboutOf(thread: ThreadInPage): string {
   const who = `Opened by ${WHO[thread.opened_by]}.`;
-  if (runs.length === 0) return `No run yet. ${who}`;
-  const inLine = runs.filter((run) => run.state === "waiting").length;
-  const count = runs.length === 1 ? "1 run" : `${String(runs.length)} runs`;
-  return inLine === 0 ? `${count}. ${who}` : `${count}, ${String(inLine)} in line. ${who}`;
-}
-
-/** When the newest run of a thread was entered, or when the thread was opened. */
-function lastOf({ thread, runs }: Entry): string {
-  return runs[0]?.opened_at ?? thread.opened_at;
+  if (thread.runs === 0) return `No run yet. ${who}`;
+  const count = thread.runs === 1 ? "1 run" : `${String(thread.runs)} runs`;
+  const inLine = thread.in_line === 0 ? "" : `, ${String(thread.in_line)} in line`;
+  return `${count}${inLine}. ${who}`;
 }
 
 /** The form to open a thread. The page of the thread opens. */

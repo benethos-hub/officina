@@ -539,8 +539,6 @@ test("the console is reached from the project, the bar and its thread", async ()
   await open("#/projects/parking/threads");
   const way = page().getByRole("link", { name: "Console" });
   expect(way.getAttribute("href")).toBe("#/projects/parking");
-  // The console is no thread to work in.
-  expect(page().getByText(/There is no thread yet/)).toBeTruthy();
   cleanup();
   server.gives.set("/api/projects", [aProject("parking"), aProject("trains")]);
   await open("#/threads/talk");

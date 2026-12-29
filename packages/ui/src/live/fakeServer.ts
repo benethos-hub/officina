@@ -10,6 +10,8 @@ import type {
   Run,
   RunOfThread,
   Thread,
+  ThreadInPage,
+  ThreadPage,
   WaitingForPerson,
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
@@ -166,6 +168,40 @@ export function aThread(id: string, changes: Partial<Thread> = {}): Thread {
     held_for: null,
     branch: null,
     opened_at: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
+/** A thread as a page of threads gives it, with how it stands. */
+export function aThreadInPage(
+  id: string,
+  changes: Partial<ThreadInPage> = {},
+): ThreadInPage {
+  return {
+    ...aThread(id),
+    standing: "new",
+    runs: 0,
+    in_line: 0,
+    working: false,
+    last_run: null,
+    questions_waiting: 0,
+    commands_waiting: 0,
+    work_branch: null,
+    ...changes,
+  };
+}
+
+/** A page of threads. Without counts of its own every thread on it is open. */
+export function aThreadPage(
+  threads: ThreadInPage[],
+  changes: Partial<ThreadPage> = {},
+): ThreadPage {
+  const every = threads.length;
+  return {
+    threads,
+    older: false,
+    by_state: { every, open: every, closed: 0, working: 0, waiting: 0 },
+    by_opener: { every, person: every, coordinator: 0 },
     ...changes,
   };
 }

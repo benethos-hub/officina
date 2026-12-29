@@ -4,6 +4,7 @@ import type { Project } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { PageHead } from "../blocks/PageHead";
 import type { Tab } from "../blocks/PageHead";
+import { useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
 import { OVERVIEW, projectAddress, settingsAddress, threadsAddress } from "./address";
@@ -30,6 +31,7 @@ interface Props {
 export function ProjectHead({ project, open, children }: Props) {
   const waiting = useWaiting() ?? [];
   const atWork = useRunsAtWork() ?? [];
+  const threads = useThreadCounts(project.id);
   const addresses: Record<Open, string> = {
     console: projectAddress(project.id),
     threads: threadsAddress(project.id),
@@ -39,6 +41,8 @@ export function ProjectHead({ project, open, children }: Props) {
     label: NAMES[one],
     address: addresses[one],
     icon: one,
+    // The open threads are counted, on every tab.
+    count: one === "threads" && threads !== null && threads.open > 0 ? threads.open : undefined,
   }));
   return (
     <PageHead
