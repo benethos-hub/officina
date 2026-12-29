@@ -1,9 +1,12 @@
-"""Read the files and list the folders of the working directory."""
+"""The tools for the files and folders of the working directory."""
 
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
+from pydantic_ai.exceptions import ToolFailed
+
+from agent_xt_agents.tools.surroundings import Context
 from agent_xt_common.texts import MAX_TEXT
 
 # The most names in the list of one folder.
@@ -13,6 +16,30 @@ _GOES_ON = f"\n[The file goes on. These are its first {MAX_TEXT} characters.]"
 
 class FileRefusedError(Exception):
     """A file is not read. The text says why, in words for the model."""
+
+
+async def read_file(context: Context, path: str) -> str:
+    """Read a text file of the working directory.
+
+    Args:
+        path: The path of the file, relative to the working directory.
+    """
+    try:
+        return read_text(context.deps.directory, path)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+
+
+async def list_folder(context: Context, path: str = ".") -> str:
+    """List the files and folders in a folder of the working directory.
+
+    Args:
+        path: The path of the folder, relative to the working directory.
+    """
+    try:
+        return names_in(context.deps.directory, path)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
 
 
 def read_text(directory: Path, path: str) -> str:
@@ -32,7 +59,7 @@ def read_text(directory: Path, path: str) -> str:
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + _GOES_ON
 
 
-def list_folder(directory: Path, path: str) -> str:
+def names_in(directory: Path, path: str) -> str:
     """Return the names in a folder, one in a line. A folder ends with a slash."""
     folder = _inside(directory, path)
     if folder.is_file():

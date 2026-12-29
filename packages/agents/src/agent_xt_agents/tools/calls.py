@@ -1,4 +1,4 @@
-"""What an agent asks of the tree it belongs to, from inside a turn."""
+"""The calls that an agent makes to the others in its tree."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import ValidationError
 from pydantic_ai.exceptions import CallDeferred, ToolFailed
 
-from agent_xt_agents.reporting import given_id
+from agent_xt_common.texts import cut_name
 from agent_xt_common.tree import (
     Accepted,
     CallResult,
@@ -92,3 +92,12 @@ def in_words(result: CallResult) -> str:
             )
         case "answered":
             return f"The answer to your question:\n{result.text}"
+
+
+def given_id(given: str) -> str:
+    """Bring the id of a call into the form of the contract.
+
+    The model chooses it. The call and its result go the same way, so both
+    carry the same id.
+    """
+    return cut_name(given.strip()) or "none"

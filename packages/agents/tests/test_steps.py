@@ -18,12 +18,13 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
-from agent_xt_agents.agent import Surroundings, build_agent
-from agent_xt_agents.connection import ServerConnectionError, TurnOverError
-from agent_xt_agents.conversation import Conversation
-from agent_xt_agents.reporting import Reporter
-from agent_xt_agents.tree import Tree
-from agent_xt_agents.turn import work_turn
+from agent_xt_agents.agent import build_agent
+from agent_xt_agents.connection.errors import ServerConnectionError, TurnOverError
+from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.reporting import Reporter
+from agent_xt_agents.turns.turn import work_turn
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import AgentFailed, AgentFinished, Event
 from agent_xt_common.turns import MAX_STEP, Briefing, Step

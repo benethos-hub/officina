@@ -14,19 +14,19 @@ from pydantic_ai.messages import ModelRequest, ToolCallEvent, ToolResultEvent
 from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
 
-from agent_xt_agents.agent import Output, RunnableAgent, Surroundings
-from agent_xt_agents.connection import ServerConnectionError, TurnOverError
-from agent_xt_agents.conversation import Conversation
-from agent_xt_agents.reporting import (
+from agent_xt_agents.agent import Output, RunnableAgent
+from agent_xt_agents.connection.errors import ServerConnectionError, TurnOverError
+from agent_xt_agents.tools.calls import given_id, in_words
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.reporting import (
     Reporter,
     called,
-    given_id,
     responded,
     returned,
     returned_later,
     waits,
 )
-from agent_xt_agents.tree import in_words
 from agent_xt_common.events import (
     AgentFailed,
     AgentFailedData,

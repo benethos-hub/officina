@@ -16,7 +16,7 @@ import httpx
 import pytest
 from nats.aio.client import Client
 
-from agent_xt_agents.connection import WorkerConnection
+from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_common.events import Event
 from agent_xt_common.messages import from_bytes
 from agent_xt_common.subjects import TASK_CONSUMER, tasks_stream

@@ -13,8 +13,8 @@ import pytest
 from nats.aio.client import Client
 from nats.js.errors import NotFoundError
 
-from agent_xt_agents.connection import WorkerConnection
-from agent_xt_agents.connection import connect as connect_worker
+from agent_xt_agents.connection.opening import WorkerConnection
+from agent_xt_agents.connection.opening import connect as connect_worker
 from agent_xt_common.agent_types import AgentType
 from agent_xt_common.events import (
     AgentFailed,

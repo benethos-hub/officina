@@ -9,17 +9,14 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from uuid import uuid4
 
-from agent_xt_agents.agent import Surroundings
-from agent_xt_agents.connection import (
-    ServerConnectionError,
-    TakenTask,
-    TurnOverError,
-    WorkerConnection,
-)
-from agent_xt_agents.conversation import Conversation
-from agent_xt_agents.reporting import Reporter
-from agent_xt_agents.tree import Tree
-from agent_xt_agents.turn import BuildAgent, work_turn
+from agent_xt_agents.connection.errors import ServerConnectionError, TurnOverError
+from agent_xt_agents.connection.opening import WorkerConnection
+from agent_xt_agents.connection.tasks import TakenTask
+from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_agents.turns.conversation import Conversation
+from agent_xt_agents.turns.reporting import Reporter
+from agent_xt_agents.turns.turn import BuildAgent, work_turn
 from agent_xt_common.turns import (
     AddStep,
     BeginTurn,

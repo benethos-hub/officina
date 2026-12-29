@@ -101,12 +101,11 @@ def _imports_nats(module: Path) -> bool:
     return False
 
 
-def test_one_module_of_the_agents_speaks_nats_and_none_of_the_client() -> None:
+def test_one_folder_of_the_agents_speaks_nats_and_none_of_the_client() -> None:
     speaking = {module for module in _modules() if _imports_nats(module)}
     agents = PACKAGES / "agents" / "src" / "agent_xt_agents"
-    assert {one for one in speaking if one.is_relative_to(agents)} == {
-        agents / "connection.py"
-    }
+    ours = {one.relative_to(agents) for one in speaking if one.is_relative_to(agents)}
+    assert {one.parts[0] for one in ours} == {"connection"}
     client = PACKAGES / "client"
     assert not {one for one in speaking if one.is_relative_to(client)}
     needs = _toml(client / "pyproject.toml")["project"]["dependencies"]

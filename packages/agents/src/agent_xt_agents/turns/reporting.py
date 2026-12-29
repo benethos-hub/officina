@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel
 from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
 
+from agent_xt_agents.tools.calls import given_id
 from agent_xt_common.events import (
     AgentWaitsData,
     Event,
@@ -102,12 +103,3 @@ def waits(calls: list[ToolCallPart]) -> AgentWaitsData:
         for one in calls[:MAX_NAMES]
     ]
     return AgentWaitsData(calls=tuple(waiting))
-
-
-def given_id(given: str) -> str:
-    """Bring the id of a call into the form of the contract.
-
-    The model chooses it. The call and its result go the same way, so both
-    carry the same id.
-    """
-    return cut_name(given.strip()) or "none"
