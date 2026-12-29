@@ -66,6 +66,13 @@ def check() -> Check:
         ("python -m pytest -p other", None),
         ('python -m pytest "-p" other', None),
         ('pytest "--rootdir=/tmp"', None),
+        # A file can be named like an option, or hold options.
+        ("git diff *", None),
+        ("git log -- ?", None),
+        ("git show [a]", None),
+        ("python -m pytest tests/*", None),
+        ("pytest @options", None),
+        ("git diff HEAD~1 HEAD", "allow"),
         ("pytest --rootdir=/tmp", None),
         ("python -m http.server", None),
         ("python make.py", None),
