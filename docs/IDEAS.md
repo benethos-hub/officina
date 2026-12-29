@@ -969,6 +969,17 @@ Accepted as a direction, not decided in detail.
   reports it is done.
 - **Budgets and stopping.** A limit for costs and time per run and per
   tree, detection of loops, and a stop that reaches the whole tree.
+- **Idea, 2026-12-29.** The page shows what a model does while a
+  request runs: that it thinks, writes or calls a tool, and for
+  how long. Seen in the development system: two requests of an
+  engineer took 2 minutes 37 seconds and 4 minutes 40 seconds.
+  They counted 38,885 and 70,324 output tokens for a few hundred
+  characters of text and a small command. The page said that it
+  waits, and the wait looked like a fault. The installed version
+  of the framework reports parts of an answer while it arrives,
+  thinking among them. The agents do not use that yet. What
+  another provider reports is not looked at. Open too is a limit
+  of output or of time for one request. None is set.
 - **Context.** Compacting the history, cutting large tool results,
   caching prompts, and loading tool descriptions only when needed.
 - **A strategy for compacting.** The session of an agent grows until
