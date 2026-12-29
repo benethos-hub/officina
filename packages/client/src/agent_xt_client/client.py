@@ -13,6 +13,7 @@ from agent_xt_common.api import (
     Agent,
     Answer,
     Event,
+    NewMessage,
     NewProject,
     NewRun,
     NewThread,
@@ -194,6 +195,11 @@ class Client:
         """Answer the question of the first agent of a run."""
         body = _body(Answer, answer=answer)
         await self._ask("POST", f"/api/agents/{agent_id}/answer", body)
+
+    async def write_to_agent(self, agent_id: UUID, text: str) -> None:
+        """Give an agent a message that it takes before its next request."""
+        body = _body(NewMessage, text=text)
+        await self._ask("POST", f"/api/agents/{agent_id}/messages", body)
 
     async def decide_on_command(
         self,

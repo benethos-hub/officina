@@ -224,7 +224,10 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (agent.commands, agent.state) == ([], AgentState.READY)
     with pytest.raises(RefusedError, match="No such command"):
         await client.decide_on_command(agent_id, command, "refuse")
+    await client.write_to_agent(agent_id, "Look at b.txt.")
     assert (await client.stop_run(run.id)).state == RunState.STOPPED
+    with pytest.raises(RefusedError, match="at its end"):
+        await client.write_to_agent(agent_id, "Look at c.txt.")
 
     ids = {
         str(project.id): "{project_id}",

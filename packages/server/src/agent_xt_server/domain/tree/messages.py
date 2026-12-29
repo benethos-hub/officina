@@ -7,7 +7,8 @@ run is a person.
 from __future__ import annotations
 
 from dataclasses import replace
-from uuid import UUID
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
 
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.tree import (
@@ -18,8 +19,10 @@ from agent_xt_common.messaging.tree import (
     Question,
     SendMessage,
 )
+from agent_xt_common.messaging.turns import PersonMessage
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work, give_result, is_known
 from agent_xt_server.shared.records import Agent, StoredCall
@@ -80,6 +83,23 @@ class Messages:
             await data.runs.lock(run_id)
             goes_on = await _deliver(data, None, message)
         await self._tell(run_id, goes_on)
+
+    async def write(self, agent_id: UUID, text: str) -> None:
+        """Store what a person writes to an agent. It waits for the next request.
+
+        Raise ``UnknownReceiverError``, or ``MessageRefusedError`` when the agent
+        is at its end.
+        """
+        async with self._database.transaction() as data:
+            run_id = await data.agents.run_of(agent_id)
+            if run_id is None:
+                raise UnknownReceiverError(str(agent_id))
+            await data.runs.lock(run_id)
+            agent = await data.agents.lock(agent_id)
+            if agent is None or is_at_end(agent):
+                raise MessageRefusedError("The agent is at its end.")
+            message = PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
+            await data.person_messages.add(agent_id, message)
 
     async def _tell(self, run_id: UUID, goes_on: bool) -> None:
         if goes_on:

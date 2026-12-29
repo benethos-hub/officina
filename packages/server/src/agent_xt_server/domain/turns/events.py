@@ -8,6 +8,7 @@ from agent_xt_common.messaging.events import BranchStored, Event
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.data.storage.runs import NumberTakenError
 from agent_xt_server.domain.runs.closing import close_copies
+from agent_xt_server.domain.runs.ending import return_messages
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.states import (
@@ -81,6 +82,7 @@ async def store_event(
     if not after.turn_open:
         await data.tasks.end(agent.id)
         if is_at_end(after):
+            await return_messages(data, after)
             await stop_below(data, after)
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)

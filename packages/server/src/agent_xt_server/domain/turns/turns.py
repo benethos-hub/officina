@@ -10,12 +10,14 @@ from agent_xt_common.messages import Refused, TurnOver
 from agent_xt_common.messaging.events import AgentFailed, AgentFailedData
 from agent_xt_common.messaging.tree import CallResult, CallResults
 from agent_xt_common.messaging.turns import (
+    MAX_MESSAGE,
     MAX_STEP,
     AddStep,
     BeginTurn,
     Briefing,
     GiveTurnBack,
     NothingToDo,
+    PersonMessage,
     ReadSteps,
     StartFound,
     StartKept,
@@ -23,7 +25,7 @@ from agent_xt_common.messaging.turns import (
     StepStored,
 )
 from agent_xt_common.states import AgentState
-from agent_xt_common.texts import cut_text
+from agent_xt_common.texts import MAX_NAMES, cut_text
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.record import record_for
@@ -151,7 +153,8 @@ class Turns:
     async def add_step(self, request: AddStep) -> StepStored | TurnOver | Refused:
         """Store the next step of the newest turn of an agent.
 
-        A step that is stored already is confirmed again.
+        A step that is stored already is confirmed again. The answer brings what
+        a person wrote to the agent, until a step holds it.
         """
         step = request.step
         async with self._database.transaction() as data:
@@ -160,11 +163,12 @@ class Turns:
                 return TurnOver()
             known = await data.steps.one(agent.id, step.number)
             if known == (request.turn, step):
-                return StepStored(messages=())
+                return StepStored(messages=await _waiting(data, agent))
             if step.number != await data.steps.last_number(agent.id) + 1:
                 return Refused(reason="The step does not follow the last stored one.")
             await data.steps.add(agent.id, agent.turn, step)
-        return StepStored(messages=())
+            await data.person_messages.end(agent.id, request.takes, "taken")
+            return StepStored(messages=await _waiting(data, agent))
 
     async def read_steps(self, request: ReadSteps) -> StepsPage:
         """Return the steps after a number, as many as one message holds."""
@@ -194,9 +198,25 @@ class Turns:
                 "workflow": agent.workflow,
                 "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
-                "messages": (),
+                "messages": await _waiting(data, agent),
             }
         )
+
+
+async def _waiting(data: Transaction, agent: Agent) -> tuple[PersonMessage, ...]:
+    """Return what persons wrote to an agent and no step of it holds yet.
+
+    The oldest come first, as many as fit into one answer. The others follow with
+    the answer to the step that holds these.
+    """
+    messages: list[PersonMessage] = []
+    size = 0
+    for one in await data.person_messages.waiting(agent.id, MAX_NAMES):
+        size += len(one.text)
+        if messages and size > MAX_MESSAGE:
+            break
+        messages.append(one)
+    return tuple(messages)
 
 
 def _results(calls: list[StoredCall]) -> CallResults | None:

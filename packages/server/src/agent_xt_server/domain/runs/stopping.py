@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from uuid import UUID
 
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.runs.ending import return_messages
 from agent_xt_server.domain.runs.states import is_at_end, stopped
 from agent_xt_server.shared.records import Agent
 
@@ -30,3 +31,4 @@ async def stop_all(data: Transaction, agents: Iterable[Agent]) -> None:
         if not is_at_end(one):
             await data.agents.change(stopped(one))
             await data.tasks.end(one.id)
+            await return_messages(data, one)

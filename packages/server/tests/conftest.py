@@ -89,7 +89,8 @@ async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
         connection.execute(
-            "TRUNCATE projects, threads, runs, agents, steps, tasks, calls, events"
+            "TRUNCATE projects, threads, runs, agents, steps, tasks, calls,"
+            " person_messages, events"
         )
     database = Database(tables)
     yield database

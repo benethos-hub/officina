@@ -854,6 +854,56 @@
         }
       }
     },
+    "/api/agents/{agent_id}/messages": {
+      "post": {
+        "summary": "Write To Agent",
+        "description": "Give an agent a message. It takes it before its next request.",
+        "operationId": "write_to_agent_api_agents__agent_id__messages_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown agent"
+          },
+          "409": {
+            "description": "The agent is at its end"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agents/{agent_id}/verdict": {
       "post": {
         "summary": "Decide On Command",
@@ -2273,6 +2323,23 @@
           "output_tokens"
         ],
         "title": "ModelRespondedData"
+      },
+      "NewMessage": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "NewMessage",
+        "description": "What a person writes to an agent while its run goes on."
       },
       "NewProject": {
         "properties": {

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from agent_xt_common.api import Answer, NewRun, Run, Verdict
+from agent_xt_common.api import Answer, NewMessage, NewRun, Run, Verdict
 from agent_xt_common.messaging.tree import Answer as AnswerToAgent
 from agent_xt_server.domain.copies import NoCopyAboveError
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
@@ -101,6 +101,26 @@ def _add_routes_to_agents(app: FastAPI, messages: Messages, verdicts: Verdicts) 
         except MessageRefusedError:
             raise HTTPException(
                 409, "The agent has no question that waits for a person."
+            ) from None
+
+    @app.post(
+        "/api/agents/{agent_id}/messages",
+        status_code=204,
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown agent"},
+            409: {"description": "The agent is at its end"},
+        },
+    )
+    async def write_to_agent(agent_id: UUID, message: NewMessage) -> None:
+        """Give an agent a message. It takes it before its next request."""
+        try:
+            await messages.write(agent_id, message.text)
+        except UnknownReceiverError:
+            raise HTTPException(404, "There is no agent with this id.") from None
+        except MessageRefusedError:
+            raise HTTPException(
+                409, "The agent is at its end and takes no message."
             ) from None
 
     @app.post(

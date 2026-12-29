@@ -202,6 +202,32 @@ calls = Table(
     ),
 )
 
+person_messages = Table(
+    "person_messages",
+    metadata,
+    # The order in which the agent gets them.
+    Column("position", BigInteger, Identity(always=True), primary_key=True),
+    Column("id", Uuid, nullable=False),
+    Column(
+        "agent_id",
+        Uuid,
+        ForeignKey("agents.id", name="person_messages_agent"),
+        nullable=False,
+    ),
+    Column("text", Text, nullable=False),
+    Column("time", DateTime(timezone=True), nullable=False),
+    # Missing while it waits. Then a step of the agent holds it, or the agent came
+    # to its end before.
+    Column("outcome", Text),
+    UniqueConstraint("id", name="person_messages_id"),
+    Index(
+        "person_messages_waiting",
+        "agent_id",
+        "position",
+        postgresql_where=Column("outcome").is_(None),
+    ),
+)
+
 events = Table(
     "events",
     metadata,

@@ -25,6 +25,7 @@ The class `Client` has one method for each request of the API:
 | `events` | reads what the agents of a run reported, page by page |
 | `stop_run` | stops a run |
 | `answer_agent` | answers the question of the first agent of a run |
+| `write_to_agent` | gives an agent a message that it takes before its next request |
 | `decide_on_command` | allows or refuses a command that waits for a person |
 
 ```python

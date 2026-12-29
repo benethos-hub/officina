@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.agents import AgentTable, StepTable, TaskTable
 from agent_xt_server.data.storage.calls import CallTable
+from agent_xt_server.data.storage.messages import PersonMessageTable
 from agent_xt_server.data.storage.projects import ProjectTable
 from agent_xt_server.data.storage.runs import EventTable, RunTable
 from agent_xt_server.data.storage.threads import ThreadTable
@@ -27,6 +28,7 @@ class Transaction:
         self.steps = StepTable(connection)
         self.tasks = TaskTable(connection)
         self.calls = CallTable(connection)
+        self.person_messages = PersonMessageTable(connection)
 
 
 class Database:
