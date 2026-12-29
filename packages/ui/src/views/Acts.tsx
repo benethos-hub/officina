@@ -3,8 +3,8 @@ import { actsIn, useStoredEvents } from "../live/acts";
 import type { Act } from "../live/acts";
 import { useTimeline } from "../live/events";
 import { threadAddress } from "./address";
-import { Chip } from "./Chip";
-import type { Look } from "./Chip";
+import { Chip } from "../blocks/Chip";
+import type { Look } from "../blocks/Chip";
 
 interface Props {
   run: RunOfThread;

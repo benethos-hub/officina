@@ -362,64 +362,6 @@ dd {
   font-size: 12.5px;
 }
 
-/* A mark that says how something stands */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  justify-self: start;
-  padding: 1px 9px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.chip::before {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentcolor;
-  content: "";
-}
-
-.chip.ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.chip.bad {
-  background: var(--bad-soft);
-  color: var(--bad);
-}
-
-.chip.wait {
-  background: var(--wait-soft);
-  color: var(--wait);
-}
-
-.chip.run {
-  background: var(--run-soft);
-  color: var(--run);
-}
-
-.chip.idle {
-  background: var(--hover);
-  color: var(--soft);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .chip.run::before {
-    animation: pulse 1.2s ease-in-out infinite;
-  }
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.25;
-  }
-}
-
 /* A list whose rows lead somewhere */
 .rows {
   margin: 0;

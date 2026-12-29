@@ -15,7 +15,8 @@ import {
   projectAddress,
   runAddress,
 } from "./address";
-import { Chip, RunChip } from "./Chip";
+import { Chip } from "../blocks/Chip";
+import { RunChip } from "./RunChip";
 import { Colours } from "./Colours";
 
 /** The bar at the side: the lists, what works now and what waits for a person. */

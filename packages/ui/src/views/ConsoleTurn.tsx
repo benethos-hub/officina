@@ -1,8 +1,9 @@
 import type { Notice, RunOfThread, Thread } from "../api/types";
 import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
-import { Chip, RunChip } from "./Chip";
-import type { Look } from "./Chip";
+import { Chip } from "../blocks/Chip";
+import { RunChip } from "./RunChip";
+import type { Look } from "../blocks/Chip";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
 import { Time } from "./Time";

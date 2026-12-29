@@ -1,8 +1,6 @@
-import type { ReactNode } from "react";
-
 import type { RunState } from "../api/types";
-
-export type Look = "ok" | "bad" | "wait" | "run" | "idle";
+import { Chip } from "../blocks/Chip";
+import type { Look } from "../blocks/Chip";
 
 const LOOK: Record<RunState, Look> = {
   waiting: "idle",
@@ -12,11 +10,6 @@ const LOOK: Record<RunState, Look> = {
   failed: "bad",
   stopped: "idle",
 };
-
-/** A small mark that says how something stands. */
-export function Chip({ look, children }: { look: Look; children: ReactNode }) {
-  return <span className={`chip ${look}`}>{children}</span>;
-}
 
 /** The state of a run. */
 export function RunChip({ state }: { state: RunState }) {

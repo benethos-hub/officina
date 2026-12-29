@@ -6,7 +6,7 @@ import { enterProject, MAX_INSTRUCTIONS, useProjects } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
 import { projectAddress } from "./address";
-import { Chip } from "./Chip";
+import { Chip } from "../blocks/Chip";
 import { startsAt } from "./startsAt";
 import { useSending } from "./sending";
 

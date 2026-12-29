@@ -6,7 +6,7 @@ import { useProject, useRunsOfProject, useThreads } from "../live/projects";
 import { enterTask, useRunsOfThread } from "../live/threads";
 import { useWaitingIn } from "../live/waiting";
 import { PROJECTS, projectAddress, threadAddress } from "./address";
-import { Chip } from "./Chip";
+import { Chip } from "../blocks/Chip";
 import { ConsoleTurn } from "./ConsoleTurn";
 import { Held } from "./Held";
 import { Notes } from "./Notes";

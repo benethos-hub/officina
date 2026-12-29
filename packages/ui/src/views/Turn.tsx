@@ -1,7 +1,8 @@
 import type { Failure, RunOfThread } from "../api/types";
 import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
-import { Chip, RunChip } from "./Chip";
+import { Chip } from "../blocks/Chip";
+import { RunChip } from "./RunChip";
 import { Commit } from "./Commit";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";

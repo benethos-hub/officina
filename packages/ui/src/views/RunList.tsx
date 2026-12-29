@@ -1,6 +1,6 @@
 import { useRunsAlone } from "../live/runs";
 import { runAddress } from "./address";
-import { RunChip } from "./Chip";
+import { RunChip } from "./RunChip";
 import { StartRun } from "./StartRun";
 import { Time } from "./Time";
 

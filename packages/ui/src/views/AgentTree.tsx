@@ -1,6 +1,6 @@
 import type { Agent } from "../api/types";
-import { Chip } from "./Chip";
-import type { Look } from "./Chip";
+import { Chip } from "../blocks/Chip";
+import type { Look } from "../blocks/Chip";
 
 const STATE: Record<Agent["state"], [Look, string]> = {
   ready: ["idle", "ready"],

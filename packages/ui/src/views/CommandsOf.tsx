@@ -1,7 +1,7 @@
 import type { Event } from "../api/types";
 import type { CommandChecked } from "../live/events";
-import { Chip } from "./Chip";
-import type { Look } from "./Chip";
+import { Chip } from "../blocks/Chip";
+import type { Look } from "../blocks/Chip";
 import { showHidden } from "./hidden";
 
 const LOOK: Record<CommandChecked["data"]["verdict"], [Look, string]> = {

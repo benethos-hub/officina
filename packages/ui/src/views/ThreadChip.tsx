@@ -1,5 +1,6 @@
 import type { Run, Thread } from "../api/types";
-import { Chip, RunChip } from "./Chip";
+import { Chip } from "../blocks/Chip";
+import { RunChip } from "./RunChip";
 
 interface Props {
   thread: Thread;

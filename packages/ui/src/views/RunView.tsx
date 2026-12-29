@@ -8,7 +8,7 @@ import { PROJECTS, RUNS, projectAddress, threadAddress } from "./address";
 import { AgentCard } from "./AgentCard";
 import { AgentTree, nameAgents } from "./AgentTree";
 import { atWork, hasEnded } from "./atWork";
-import { RunChip } from "./Chip";
+import { RunChip } from "./RunChip";
 import { Commands } from "./Commands";
 import { Commit } from "./Commit";
 import { CommandsOf } from "./CommandsOf";
