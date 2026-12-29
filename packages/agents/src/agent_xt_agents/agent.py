@@ -190,7 +190,7 @@ def _about_workplace(kind: AgentType, largest_file: int | None) -> str:
     )
     if kind.workplace == "parent":
         text += " You share both parts with the agent above you."
-        if {"write_file", "run_command"} & set(kind.tools):
+        if {"write_file", "write_in_temp", "run_command"} & set(kind.tools):
             text += (
                 " When your result is long, write it into a file in the part temp and"
                 " name the file in your answer."

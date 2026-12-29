@@ -20,7 +20,7 @@ The text holds the instructions of the agent.
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
 | `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, and those of the coordinator, which stand below. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, and those of the coordinator, which stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -188,6 +188,14 @@ system. It goes to the provider of the model that searches.
 A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a
 model. Without it every search fails, and the agent that asked gets the reason. The
 README of the package `agents` says more.
+
+### A long result
+
+An agent in the workplace of the agent above it shares the part `temp` with that one. It
+writes a long result into a file there and names the file in its answer. A type that must
+not change the working copy names the tool `write_in_temp` for it. That tool writes a text
+into `temp` and nowhere else. `write_file` can write there too, and into the working copy
+as well.
 
 ### The files of a project
 

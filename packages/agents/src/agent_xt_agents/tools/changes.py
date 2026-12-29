@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic_ai.exceptions import ToolFailed
 
-from agent_xt_agents.shared.parts import Place
+from agent_xt_agents.shared.parts import TEMP, Place
 from agent_xt_agents.tools.files import FileRefusedError, directory_of, inside
 from agent_xt_agents.tools.surroundings import Context
 
@@ -32,6 +32,19 @@ async def write_file(
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
+
+
+async def write_in_temp(context: Context, path: str, text: str) -> str:
+    """Write a text file into the part temp of the workplace, and nowhere else.
+
+    Use it for a long result, and name the file in your answer. A file that is there
+    already is replaced as a whole. Folders that are missing are made.
+
+    Args:
+        path: The path of the file, relative to the part temp.
+        text: The whole text of the file.
+    """
+    return await write_file(context, path, text, TEMP)
 
 
 async def change_file(
