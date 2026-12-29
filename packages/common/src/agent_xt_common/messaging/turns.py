@@ -28,6 +28,7 @@ from agent_xt_common.messaging.events import (
     UtcTime,
     WentOn,
 )
+from agent_xt_common.messaging.links import ProjectLinks
 from agent_xt_common.messaging.tree import CallResults
 from agent_xt_common.texts import (
     MAX_MESSAGE,
@@ -212,6 +213,8 @@ class Briefing(Message):
     # The folders of its project that the agent reads, by name. They lie below one that
     # the worker was started with.
     folders: FolderNames = ()
+    # The pages of its project that the agent reads by name.
+    links: ProjectLinks = ()
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count

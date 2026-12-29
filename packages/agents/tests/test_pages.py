@@ -104,6 +104,48 @@ async def test_an_address_that_leads_elsewhere_is_refused(
     assert web.asked == []
 
 
+async def test_a_page_that_is_marked_may_lie_inside(web: Web) -> None:
+    for address in (
+        "https://inside.example/",
+        "http://127.0.0.1:8080/",
+        "http://[::1]/",
+    ):
+        assert (await fetch(address, inside=True)).lines == ["Text."]
+    assert len(web.asked) == 3
+    # The credentials of a machine at a cloud provider lie there.
+    for address in ("http://169.254.169.254/latest/", "https://link.example/"):
+        with pytest.raises(PageError):
+            await fetch(address, inside=True)
+    assert len(web.asked) == 3
+
+
+@pytest.mark.parametrize(
+    ("target", "reason"),
+    [
+        ("http://inside.example:8081/", "another port"),
+        ("https://loop.example/", "another host"),
+        ("http://10.0.0.7:8080/", "another host"),
+    ],
+)
+async def test_a_page_inside_sends_on_to_no_other_service(
+    target: str, reason: str, web: Web
+) -> None:
+    web.answer = lambda _: _on_to(target)
+    with pytest.raises(PageError, match=reason):
+        await fetch("http://inside.example:8080/", inside=True)
+    assert len(web.asked) == 1
+
+
+async def test_a_page_inside_can_send_on_to_the_encrypted_one(web: Web) -> None:
+    web.answer = lambda request: (
+        _html("<p>Here.")
+        if request.url.scheme == "https"
+        else _on_to("https://inside.example/")
+    )
+    page = await fetch("http://inside.example/", inside=True)
+    assert (page.address, page.lines) == ("https://inside.example/", ["Here."])
+
+
 async def test_a_way_on_is_followed_on_the_same_host(web: Web) -> None:
     web.answer = lambda request: (
         _html("<p>Here.") if request.url.path == "/two" else _on_to("/two")

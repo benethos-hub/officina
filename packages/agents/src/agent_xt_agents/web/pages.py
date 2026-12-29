@@ -1,5 +1,7 @@
 """Fetch a page of the web, without a way into the network around the worker.
 
+A page that a person marked as inside is the exception. Its address may lead there.
+
 This is the only module that uses the guarded download of the framework. It
 refuses an address inside a network, also when a name leads to one, and
 connects to the address that it has checked. The module it lies in is marked
@@ -44,10 +46,15 @@ def without_mark(address: str) -> str:
     return urldefrag(address.strip()).url
 
 
-async def fetch(address: str) -> Page:
-    """Fetch a page and return its text, or raise ``PageError``."""
+async def fetch(address: str, *, inside: bool = False) -> Page:
+    """Fetch a page and return its text, or raise ``PageError``.
+
+    With ``inside`` the address may lead inside a network. An address at which the
+    machines of a cloud provider get their credentials is refused all the same.
+    """
     download = _guarded_download()
     host = _host(address)
+    port = _port(address)
     last = address
 
     def look_at(request: Any) -> None:
@@ -58,12 +65,16 @@ async def fetch(address: str) -> Page:
                 f"It sends on to another host, to {request.url[:300]}. That one is"
                 " not followed."
             )
+        # Inside a network another port is another service.
+        if inside and _port(request.url) not in {port, _secure(port)}:
+            raise PageError("It sends on to another port. That one is not followed.")
         last = request.url
 
     try:
         async with asyncio.timeout(_WITHIN):
             response = await download(
                 address,
+                allow_local=inside,
                 timeout=_WITHIN,
                 max_bytes=_MOST_BYTES,
                 max_redirects=_MOST_HOPS,
@@ -113,6 +124,19 @@ def _host(address: str) -> str:
     if parts.username is not None or parts.password is not None:
         raise PageError("The address holds a name or a password.")
     return host
+
+
+def _port(address: str) -> int:
+    parts = urlsplit(address)
+    try:
+        return parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        raise PageError("The address is not valid.") from None
+
+
+def _secure(port: int) -> int:
+    """Return the port to which a server sends on for an encrypted connection."""
+    return 443 if port == 80 else port
 
 
 def _lines(response: httpx2.Response) -> list[str]:

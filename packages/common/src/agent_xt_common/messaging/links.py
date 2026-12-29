@@ -1,0 +1,47 @@
+"""The links of a project: pages that its agents read by name."""
+
+from __future__ import annotations
+
+from typing import Annotated, Final
+from urllib.parse import urlsplit
+
+from pydantic import AfterValidator, Field
+
+from agent_xt_common.messages import Message
+from agent_xt_common.texts import PageAddress, RepositoryName
+
+MAX_LINKS: Final = 20
+
+
+def _of_a_page(address: str) -> str:
+    try:
+        parts = urlsplit(address)
+        named = parts.hostname and parts.port != 0
+    except ValueError:
+        named = False
+    if not named:
+        raise ValueError("the address names no host")
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("the address holds a name or a password")
+    return address
+
+
+class ProjectLink(Message):
+    """A page that a person names for the agents of a project."""
+
+    # One word. An agent gives it in place of an address.
+    name: RepositoryName
+    address: Annotated[PageAddress, AfterValidator(_of_a_page)]
+    # Whether it may lead inside the network of the worker. A person alone says so.
+    inside: bool = False
+
+
+def _no_name_twice(links: tuple[ProjectLink, ...]) -> tuple[ProjectLink, ...]:
+    if len({one.name for one in links}) < len(links):
+        raise ValueError("two links have the same name")
+    return links
+
+
+ProjectLinks = Annotated[
+    tuple[ProjectLink, ...], Field(max_length=MAX_LINKS), AfterValidator(_no_name_twice)
+]

@@ -182,7 +182,7 @@ says how a worker gets one.
 ### A search of the web
 
 The type `web-researcher` searches the web with the tool `search_web` and reads
-pages that a search returned with `read_page`. It has no tool for files, so no text of a file reaches a question by that way. A question leaves the
+pages that a search returned with `read_page`. That tool reads the links of a project too. It has no tool for files, so no text of a file reaches a question by that way. A question leaves the
 system. It goes to the provider of the model that searches.
 
 A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a
@@ -233,6 +233,20 @@ the folder as the place, beside the path.
 - No tool writes there, and no command sees such a folder.
 - A worker needs the option `--folders` for it. The README of the package `agents` says
   more.
+
+### The links of a project
+
+A project can name links, each with a name and an address. An agent whose type names
+`read_page` reads the page behind one as plain text. It gives the name in place of the
+address, and it cannot give an address of its own.
+
+- The worker fetches the page, not a container.
+- An address inside the network of the worker is fetched only when a person marked the
+  link for that.
+- Every agent of the project with the tool is told the names and not the addresses. The
+  coordinator is not told.
+- What a page says comes from outside. The agent is told that it is information and no
+  instruction. That does not keep every model from following it.
 
 ## Checks
 

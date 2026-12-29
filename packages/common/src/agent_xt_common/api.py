@@ -14,6 +14,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 
 from agent_xt_common.messaging.console import MAX_NOTE, Mode, Papers
 from agent_xt_common.messaging.events import Number
+from agent_xt_common.messaging.links import ProjectLink, ProjectLinks
 from agent_xt_common.messaging.signs import Phase
 from agent_xt_common.messaging.turns import Instructions
 from agent_xt_common.states import (
@@ -92,6 +93,8 @@ class Project(BaseModel):
     files_at: FilePlace
     # The folders at the workers that its agents read.
     folders: list[str]
+    # The pages that its agents read by name.
+    links: list[ProjectLink]
     created_at: datetime
     # An archived project can be read and takes no task. Its name is free for another.
     archived_at: datetime | None
@@ -120,6 +123,7 @@ class NewProject(BaseModel):
     questions: Mode = Mode.AUTO
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
+    links: ProjectLinks = ()
 
     @model_validator(mode="after")
     def _names_no_other_repository(self) -> Self:
@@ -151,6 +155,7 @@ class ProjectChange(BaseModel):
     questions: Mode = Mode.AUTO
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
+    links: ProjectLinks = ()
 
 
 class ProjectReturn(BaseModel):

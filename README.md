@@ -287,8 +287,10 @@ The server has no login. It listens on the loopback address only.
 A running system is to reach only what its settings name: the model
 gateway or the provider of a model. What the coordinator of a project reads,
 its notes and the answers of the threads go to the model behind its name. The
-one exception is the search of the web, which is off until a setting names a
-model for it. Two parts
+one exception is the web. A search is off until a setting names a model for it. A
+worker then also fetches pages that a search returned. It fetches the links that a
+person entered in a project as well, when an agent reads one. A link leads inside
+the network of the worker only when that person marked it for that. Two parts
 would reach more by themselves, and the repository turns that off as far
 as said here.
 

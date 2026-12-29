@@ -3861,6 +3861,15 @@
             "maxItems": 20,
             "title": "Folders",
             "default": []
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Links",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4205,6 +4214,13 @@
             "type": "array",
             "title": "Folders"
           },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4244,6 +4260,7 @@
           "questions",
           "files_at",
           "folders",
+          "links",
           "created_at",
           "archived_at"
         ],
@@ -4365,6 +4382,15 @@
             "type": "array",
             "maxItems": 20,
             "title": "Folders",
+            "default": []
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Links",
             "default": []
           }
         },
@@ -4625,6 +4651,13 @@
             "type": "array",
             "title": "Folders"
           },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4699,6 +4732,7 @@
           "questions",
           "files_at",
           "folders",
+          "links",
           "created_at",
           "archived_at",
           "standing",
@@ -4711,6 +4745,35 @@
         ],
         "title": "ProjectInList",
         "description": "A project with what a list of projects says about it."
+      },
+      "ProjectLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^https?://[!-~]+$",
+            "title": "Address"
+          },
+          "inside": {
+            "type": "boolean",
+            "title": "Inside",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "ProjectLink",
+        "description": "A page that a person names for the agents of a project."
       },
       "ProjectList": {
         "properties": {

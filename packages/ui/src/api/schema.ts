@@ -1468,6 +1468,11 @@ export interface components {
              * @default []
              */
             folders: string[];
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["ProjectLink"][];
         };
         /**
          * NewRun
@@ -1616,6 +1621,8 @@ export interface components {
             files_at: components["schemas"]["FilePlace"];
             /** Folders */
             folders: string[];
+            /** Links */
+            links: components["schemas"]["ProjectLink"][];
             /**
              * Created At
              * Format: date-time
@@ -1678,6 +1685,11 @@ export interface components {
              * @default []
              */
             folders: string[];
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["ProjectLink"][];
         };
         /**
          * ProjectFile
@@ -1777,6 +1789,8 @@ export interface components {
             files_at: components["schemas"]["FilePlace"];
             /** Folders */
             folders: string[];
+            /** Links */
+            links: components["schemas"]["ProjectLink"][];
             /**
              * Created At
              * Format: date-time
@@ -1797,6 +1811,21 @@ export interface components {
             threads_working: number;
             /** Last Run At */
             last_run_at: string | null;
+        };
+        /**
+         * ProjectLink
+         * @description A page that a person names for the agents of a project.
+         */
+        ProjectLink: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            /**
+             * Inside
+             * @default false
+             */
+            inside: boolean;
         };
         /**
          * ProjectList

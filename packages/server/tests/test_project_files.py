@@ -183,6 +183,17 @@ async def test_the_files_of_a_project_have_a_limit_together(
     assert (await api.post(f"{url}/a.bin", content=b"a")).status_code == 201
 
 
+async def test_the_files_of_an_archived_project_can_still_be_changed(
+    api: AsyncClient, project: Project
+) -> None:
+    url = f"/api/projects/{project.id}"
+    assert (await api.post(f"{url}/archive")).status_code == 200
+    saved = await api.post(f"{url}/files/a.txt", content=b"a")
+    assert (saved.status_code, saved.json()["version"]) == (201, 1)
+    assert (await api.get(f"{url}/files/a.txt/content")).content == b"a"
+    assert (await api.delete(f"{url}/files/a.txt")).status_code == 204
+
+
 async def test_an_agent_saves_a_file_in_parts(
     files: Files, project: Project, agent_id: UUID, live: Live
 ) -> None:
