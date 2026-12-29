@@ -1,0 +1,369 @@
+# The third slice
+
+Written 2026-12-29. This file is the design of the third slice of
+agent-xt. The slice is not built. The second slice is described in
+[SECOND_SLICE.md](SECOND_SLICE.md). [IDEAS.md](IDEAS.md) holds the
+ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+
+Only [section 1](#1-what-is-decided) lists decisions. Everything after
+it is a proposal for this slice. It is not a decision for the project.
+[Section 12](#12-choices-of-this-design) lists the choices that this
+design made on its own. [Section 13](#13-open-before-building) lists
+what a trial has to show before the design is final.
+
+**Contents**
+
+- [1. What is decided](#1-what-is-decided)
+- [2. What the slice does](#2-what-the-slice-does)
+- [3. What it leaves out](#3-what-it-leaves-out)
+- [4. Working copies](#4-working-copies)
+- [5. The tools that change something](#5-the-tools-that-change-something)
+- [6. The container for commands](#6-the-container-for-commands)
+- [7. The check before a command](#7-the-check-before-a-command)
+- [8. What an agent leaves behind](#8-what-an-agent-leaves-behind)
+- [9. Agent types, checks and the example](#9-agent-types-checks-and-the-example)
+- [10. Events, requests, the API and the web interface](#10-events-requests-the-api-and-the-web-interface)
+- [11. Known limits](#11-known-limits)
+- [12. Choices of this design](#12-choices-of-this-design)
+- [13. Open before building](#13-open-before-building)
+
+## 1. What is decided
+
+Decided on 2026-12-28:
+
+- A model checks whether an agent may make a request or use a tool,
+  and whether that is safe.
+- A worker can also run without a container.
+- A worker reaches the system through NATS alone.
+- A person can send a message to a running agent, pause it and take
+  it over.
+
+Decided on 2026-12-29:
+
+- A shell command of an agent runs in a container.
+- Agents work on a copy of a repository, not on the working state of
+  a person. Not every agent gets a copy or a branch of its own.
+  Agents can share one, and some have none.
+- A shell command has no access to the network, unless the type of
+  its agent allows it.
+- Before a command runs, it passes fixed rules, then a judge, then a
+  person when the judge is unsure. The judge is a model or an agent
+  that the configuration names. The configuration switches the stage
+  of the person on and off.
+- For now agents get no token for Git and push nothing.
+- A notice to the sender when the receiver of a message is idle, and
+  background tasks for longer requests of an agent, are built after
+  the tools that change something.
+- Runs against a real provider use the cheapest Claude model.
+
+## 2. What the slice does
+
+An agent changes files and runs commands. It does so in a copy of a
+repository. What it did comes back as a branch.
+
+1. A worker makes a working copy of a repository for an agent whose
+   type asks for one.
+2. The agent writes and changes files in the copy.
+3. The agent runs commands. They run in a container that sees the
+   copy and nothing else.
+4. Each command passes a check first: fixed rules, a judging model
+   and, when the judge is unsure, a person.
+5. When the agent ends, its work is stored as a branch in the
+   repository that the copy came from.
+6. The web interface shows the commands, the verdicts of the check
+   and the branch. A person allows or refuses a command there.
+
+## 3. What it leaves out
+
+- A push, and every token for Git.
+- A list of hosts that a command may reach. The network of a command
+  is on or off.
+- Commands of a worker that has no container runtime. Such a worker
+  offers the file tools alone.
+- The sandbox of the operating system.
+- A check before a file is written. The border of a file tool is the
+  working copy.
+- A judge that is an agent of the tree with turns of its own.
+- An agent that merges the branches of others.
+- MCP servers and skills.
+- The notice for an idle receiver and background tasks.
+- A user of its own in NATS for each worker.
+
+## 4. Working copies
+
+### Words
+
+- The **source** is the repository that a worker is started on. It is
+  the working state of a person.
+- A **working copy** is a clone of a repository in a folder that the
+  worker owns. Agents change files there.
+
+### Who gets one
+
+The type of an agent says where its agent works. The field is
+`working_copy`.
+
+| Value | Meaning |
+|---|---|
+| `none` | The agent reads the source, as in the second slice. It changes nothing. This is the value when the field is missing. |
+| `own` | The agent gets a new working copy. |
+| `parent` | The agent works in the working copy of its parent. |
+
+- An agent with `parent` whose parent has no copy is refused when it
+  is spawned. The parent gets the reason as the result of its call.
+- Several agents can work in one copy at the same time. Nothing keeps
+  two of them from changing the same file.
+
+### Where a copy comes from
+
+- An agent with `own` whose parent has no copy gets a clone of the
+  source. The clone holds what is committed there. Changes that the
+  person did not commit are not in it.
+- An agent with `own` whose parent has a copy gets a clone of that
+  copy. So a lead can hand parts of its work to children with copies
+  of their own.
+- A clone shares no file with what it was cloned from. A change in
+  the copy cannot reach the objects of the source.
+- Each copy has a branch of its own, named after the run and the
+  agent.
+
+### Where a copy lives
+
+- A worker is started with a folder for working copies, beside the
+  folder of the source.
+- A turn of an agent can run on any worker of its pool. So the
+  workers of one pool run on one machine and share both folders.
+- The server stores for each agent which copy it works in. The task
+  of a turn names it.
+
+## 5. The tools that change something
+
+| Tool | What it does |
+|---|---|
+| `write_file` | Writes a text file in the working copy. It makes the file or replaces it as a whole. |
+| `change_file` | Replaces one passage of a text file with another. The passage has to stand in the file exactly once. |
+| `run_command` | Runs a shell command in the container of the working copy. |
+
+- A type names the tools of its agents, as before. A tool that
+  changes something needs a working copy. A type that names one and
+  has `working_copy: none` is refused when the files are read.
+- `write_file` and `change_file` run in the worker. They hold the
+  border of the working copy with the same check as `read_file`.
+  They refuse a path below the folder `.git`.
+- `read_file` and `list_folder` of an agent with a copy work on the
+  copy.
+- The answer of `run_command` holds the exit code and the output,
+  cut at the limit of a text. A command has a time limit. A command
+  that runs too long is ended, and the answer says so.
+
+## 6. The container for commands
+
+- A working copy has a container. The worker starts it at the first
+  command and removes it with the copy.
+- The container sees the working copy as its only folder from
+  outside. It holds none of the worker's credentials, neither as a
+  file nor as a variable.
+- It runs as a user that is not root, with a read-only file system
+  apart from the copy and a folder for temporary files, without
+  capabilities and with limits for memory and processes.
+- It has no network. A type with `network: true` gets a second
+  container for the same copy that has one. A command of an agent of
+  that type runs there.
+- The model never reaches the container runtime. The worker alone
+  calls it, with fixed arguments. The command of the model is handed
+  on as one argument and is not put together into a line of a shell
+  on the machine of the worker.
+- The image is a setting of the worker. The repository describes a
+  first image with Git, Python and uv.
+- The calls of the container runtime stand in one module. Another
+  runtime or a sandbox can take its place there.
+- A worker says at its start whether it has a container runtime. A
+  worker without one refuses `run_command` with words for the model.
+
+## 7. The check before a command
+
+### The course
+
+1. **Rules.** A command that matches a rule of `refuse` is refused.
+   A command that matches a rule of `allow` runs.
+2. **Judge.** Every other command goes to a judging model. It answers
+   with one of three verdicts: allow, refuse or unsure. It gives a
+   reason.
+3. **Person.** A command with the verdict unsure goes to a person.
+   The agent waits, and its turn ends. The person allows or refuses
+   it in the web interface.
+
+- When the stage of the person is switched off, a command with the
+  verdict unsure is refused.
+- A refused command does not run. The agent gets the reason as the
+  result of its call and can go on.
+- A judge that fails or does not answer in the fixed form counts as
+  unsure.
+
+### The rules
+
+- A rule is a pattern for the whole command.
+- A rule of `allow` holds only for a command without an operator of
+  the shell, such as a pipe or a second command behind the first.
+  Any other command goes to the judge.
+
+### The judge
+
+- The judge is a request to a model. It gets instructions and no
+  tools. It answers in a fixed form, and code acts on the answer.
+- It sees the command, the task of the agent and the type of the
+  agent. It does not see the conversation.
+- The worker makes the request through the gateway. Its tokens are
+  reported like those of the agent.
+- The documentation of the framework calls such a check a filter and
+  not a security boundary. The border is the container.
+
+### Where a check is described
+
+A check is a description file in the folder `config/checks`, written
+like an agent type: a head of fields and a text.
+
+| Field | Meaning |
+|---|---|
+| `name` | The name that an agent type refers to. |
+| `description` | One sentence for a reader. |
+| `allow` | Patterns of commands that run without the judge. |
+| `refuse` | Patterns of commands that never run. |
+| `judge` | The name of the model that judges. |
+| `person` | Whether a person is asked when the judge is unsure. |
+
+The text of the file is the instructions of the judge. A type that
+names `run_command` names its check in the field `checks`. A type
+that names the tool and no check is refused when the files are read.
+
+## 8. What an agent leaves behind
+
+- An agent can commit in its copy with a command. The worker sets a
+  name and an address for the commits of the copy. The address is on
+  a domain reserved for examples.
+- When an agent with a copy of its own ends, the worker of its last
+  turn commits what is left uncommitted. Then it takes the branch of
+  the copy into the repository that the copy was cloned from. That is
+  the source or the copy of the parent.
+- The worker does this itself, from the side of the repository that
+  takes the branch. No command of the agent touches the source.
+- The branch is taken when the agent finished, and also when it was
+  stopped. Work that was begun is not lost.
+- After that the worker removes the copy and its containers.
+- Nothing is pushed. A person looks at the branch in the source and
+  decides what happens with it.
+
+## 9. Agent types, checks and the example
+
+New fields of an agent type:
+
+| Field | Meaning |
+|---|---|
+| `working_copy` | `none`, `own` or `parent`. See section 4. |
+| `network` | Whether a command of the agent has a network. |
+| `checks` | The name of the check for its commands. |
+
+The example set gets two types, one check and one workflow.
+
+- `engineer`: works in a copy of its own, reads and changes files and
+  runs commands. It spawns a reviewer.
+- `change-reviewer`: works in the copy of its parent. It reads files
+  and runs commands to look at the changes. It changes nothing by its
+  instructions. No tool keeps it from that.
+- The check `careful`: allows commands that only read, such as a
+  status or a difference of Git. It refuses commands that reach
+  outside the copy by their words. A person is asked.
+- The workflow `change-in-a-repository`: the engineer makes the
+  change, runs the tests of the repository, commits and has the
+  change reviewed once.
+
+The dispatcher may spawn the engineer.
+
+## 10. Events, requests, the API and the web interface
+
+- An event says that a command was checked: the stage that decided,
+  the verdict and the reason.
+- An event says that a branch was stored: its name, the commit and
+  the repository that took it.
+- An agent that waits for a person has a reason for waiting of its
+  own. The server stores the command and the reason of the judge
+  with it.
+- The API gets a route for the verdict of a person on a waiting
+  command. The web interface shows the command and the reason, and
+  has one button to allow and one to refuse.
+- The task of a turn names the working copy of the agent and carries
+  the check of its type. The worker reads no description file.
+- The number of the contract rises.
+- The run view shows for each agent whether it has a copy, and the
+  branch once it is stored.
+
+## 11. Known limits
+
+- The workers of a pool run on one machine.
+- A copy of an agent that failed stays on the disk with its
+  containers. No worker has a last turn for it.
+- A tool call can run twice when a worker dies after the call and
+  before its step is stored. A file is then written twice with the
+  same content. A command runs twice.
+- A command can leave a link in the copy that points outside. The
+  file tools refuse such a link when they see it. Between the check
+  and the access lies a short time.
+- A command with a network can send what is in the copy to any host.
+- The output of a command and the content of a file stand in events
+  and steps. They can carry a secret.
+- The judge reads a command that the model wrote. A text in the
+  repository can lead the model to a command that deceives the
+  judge.
+- The first image holds the tools of one kind of project. A
+  repository that needs others needs an image of its own.
+- Without a network a command cannot fetch the packages of a
+  project. An image has to bring them, or the type gets a network.
+
+## 12. Choices of this design
+
+Each point is a choice of this design. None is a decision of the
+project.
+
+1. A working copy is a clone and not a second working folder of the
+   same repository. So a command in the container cannot reach the
+   objects or the hooks of the source.
+2. The type of an agent says where it works, with the three values
+   of section 4.
+3. A copy of its own below a parent with a copy is a clone of that
+   copy, and its branch goes back there.
+4. The file tools run in the worker and not in the container. So a
+   worker without a container runtime can still change files.
+5. No check stands before a file tool.
+6. The network of a command is on or off for a type.
+7. The check runs at the worker, before the command starts.
+8. The judge is a request to a model with a file of instructions. It
+   is no agent of the tree.
+9. A check is a description file of its own, and a type refers to it
+   by name.
+10. A rule of `allow` does not hold for a command with an operator of
+    the shell.
+11. A judge that fails counts as unsure, and unsure without a person
+    counts as refused.
+12. The verdict of a person goes to the server directly. No agent
+    above is asked to allow a command of an agent below.
+13. The worker stores the branch and commits what is left.
+14. The branch is also stored for an agent that was stopped.
+15. The workers of a pool share one machine.
+
+## 13. Open before building
+
+A trial comes first. It answers these questions, and the design
+changes with what it finds.
+
+1. From where the worker reaches the container runtime on the
+   machine of development. The runtime runs inside WSL there. The
+   worker that runs commands probably has to run inside WSL too.
+   This is not tried.
+2. How long the start of a container takes, and how long one command
+   in a running container.
+3. Whether the framework ends a turn for a call that needs the word
+   of a person, and takes the verdict up in a later turn. The
+   installed version has classes for it. They are not tried here.
+4. How the tests that need a container runtime are run, and under
+   which variable they are skipped.
+5. How many real runs the slice may make. No number is set.

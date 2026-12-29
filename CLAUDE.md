@@ -257,3 +257,5 @@ a workflow file looks like. Ask before building on any of it.
 The design in docs/FIRST_SLICE.md beyond its first section holds for
 the first slice. It is not a decision for the project. The same holds
 for docs/SECOND_SLICE.md and the second slice.
+docs/THIRD_SLICE.md beyond its first section is a proposal for a
+third slice. It is not built.
