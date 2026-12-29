@@ -1,4 +1,14 @@
-import { Bar, BarEntry, BarHead, BarNav, BarSection, BarState } from "../blocks/Bar";
+import { useState } from "react";
+
+import {
+  Bar,
+  BarEntry,
+  BarHead,
+  BarNav,
+  BarSearch,
+  BarSection,
+  BarState,
+} from "../blocks/Bar";
 import { useTabTitle } from "../blocks/tabTitle";
 import { ICON } from "../brand";
 import { useChanges } from "../live/changes";
@@ -19,6 +29,7 @@ import type { Page } from "./address";
 import { useBarWidth } from "./barWidth";
 import { useChosenProject } from "./chosen";
 import { ProjectMenu } from "./ProjectMenu";
+import { Search, useSearchKeys } from "./Search";
 
 /**
  * The bar at the side. Its first part leads to the pages over all projects. Its
@@ -30,6 +41,10 @@ export function SideBar({ page }: { page: Page }) {
   const atWork = useRunsAtWork() ?? [];
   const waiting = useWaiting() ?? [];
   const [narrow, flip] = useBarWidth();
+  const [searching, setSearching] = useState(false);
+  useSearchKeys(() => {
+    setSearching(true);
+  });
   const { chosen: chosenId, open } = useChosenProject();
   const chosen = projects.find((one) => one.id === chosenId);
   useTabTitle(
@@ -48,6 +63,19 @@ export function SideBar({ page }: { page: Page }) {
         narrow={narrow}
         flip={flip}
       />
+      <BarSearch
+        keys="Ctrl K"
+        open={() => {
+          setSearching(true);
+        }}
+      />
+      {searching && (
+        <Search
+          close={() => {
+            setSearching(false);
+          }}
+        />
+      )}
       <BarNav label="Pages">
         <BarSection title="All projects">
           <BarEntry
