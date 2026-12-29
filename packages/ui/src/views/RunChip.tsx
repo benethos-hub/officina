@@ -11,7 +11,10 @@ const LOOK: Record<RunState, Look> = {
   stopped: "idle",
 };
 
-/** The state of a run. */
+/**
+ * The state of a run. One that has not begun is in line. "Waiting" is the word
+ * for what waits for a person.
+ */
 export function RunChip({ state }: { state: RunState }) {
-  return <Chip look={LOOK[state]}>{state}</Chip>;
+  return <Chip look={LOOK[state]}>{state === "waiting" ? "in line" : state}</Chip>;
 }

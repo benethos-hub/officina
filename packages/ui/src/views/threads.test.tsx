@@ -80,7 +80,7 @@ test("the runs stand in their order with state, answer and branch", async () => 
   expect(turns.map((one) => one.querySelector(".chip")?.textContent)).toEqual([
     "finished",
     "running",
-    "waiting",
+    "in line",
   ]);
   expect(turns[0]?.textContent).toContain("task cars-1");
   expect(turns[0]?.querySelector(".answer")?.textContent).toBe("There are nine cars.");
@@ -101,7 +101,7 @@ test("the runs stand in their order with state, answer and branch", async () => 
   expect(beside.getAllByRole("link").map((row) => row.textContent)).toEqual([
     "Run 1finished",
     "Run 2running",
-    "Run 3waiting",
+    "Run 3in line",
   ]);
 });
 
