@@ -604,8 +604,10 @@ documentation calls each of them a filter, not a security boundary.
   branches that earlier agents of the run left. Or a later copy
   starts at the newest branch of the run. Or the agent that spawns
   names the agent whose work the child begins from, and the server
-  checks the name. None of them is chosen. All three need the
-  branch in the repository of the worker that makes the copy.
+  checks the name. All three need the branch in the repository of
+  the worker that makes the copy.
+  - **Decided 2026-12-29.** The third way is built. The agent that
+    spawns names the agent whose work the child begins from.
 - **Open, found 2026-12-29.** A worker that lacks the repository of
   a project takes a task of that project and fails it. The task is
   not left for a worker that has the repository. With workers on
@@ -1012,6 +1014,12 @@ Accepted as a direction, not decided in detail.
     real run with the small model the signs came every three
     seconds and the phases changed. One request thought for 175
     seconds and 39,680 tokens. Nothing limits that.
+  - **Decided 2026-12-29.** A type of agent can get a setting for
+    the thinking of its model. A type without the setting is
+    asked as before. Which values the setting takes is open.
+  - **Decided 2026-12-29.** The page shows the answers in a
+    console as formatted text and not as the plain characters of
+    Markdown.
   - **Found in a look on 2026-12-29**, with the stored steps of
     that run, the code of the framework and small requests to the
     small model. Nothing was changed.

@@ -615,5 +615,5 @@ of the fold, in its summary and in a note. A run is not told which
 run it is. A line in the briefing that says so is ordered.
 
 The page shows the answer of a coordinator as plain characters. The
-marks of Markdown stand in the text as they were written. Nothing
-is ordered for that.
+marks of Markdown stand in the text as they were written. Decided
+on 2026-12-29: the page shows such an answer as formatted text.
