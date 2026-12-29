@@ -476,6 +476,62 @@ dd {
   margin: 10px 0;
 }
 
+/* A text in Markdown */
+.formatted {
+  overflow-wrap: anywhere;
+}
+
+.formatted > :first-child {
+  margin-top: 0;
+}
+
+.formatted > :last-child {
+  margin-bottom: 0;
+}
+
+.formatted p {
+  /* The text of a model often ends a line without an empty one after it. */
+  white-space: pre-line;
+}
+
+.formatted :is(h3, h4, h5, h6) {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+
+.formatted h3 {
+  font-size: 16px;
+}
+
+.formatted :is(ul, ol) {
+  padding-left: 22px;
+}
+
+.formatted table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.formatted :is(th, td) {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.formatted blockquote {
+  margin: 10px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+  color: var(--soft);
+}
+
+.formatted :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--code);
+}
+
 .failure > p:first-child {
   margin: 0 0 6px;
   color: var(--bad);

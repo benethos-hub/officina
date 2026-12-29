@@ -3,6 +3,7 @@ import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
 import { Chip, RunChip } from "./Chip";
 import type { Look } from "./Chip";
+import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
 import { Time } from "./Time";
 import { TakeOut, TooLate, WhyFailed } from "./Turn";
@@ -43,7 +44,11 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
           </a>
           {run.state === "waiting" && <TakeOut runId={run.id} />}
         </div>
-        {run.answer !== null && <p className="answer asked">{run.answer}</p>}
+        {run.answer !== null && (
+          <div className="answer">
+            <Formatted text={run.answer} />
+          </div>
+        )}
         {run.summary != null && (
           <details>
             <summary>What later runs know of this one</summary>
