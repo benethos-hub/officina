@@ -110,11 +110,10 @@ What an installation is put together from.
   them in step with it. Nothing depends on that option.
 - **Open, 2026-12-29.** The gateway offers more than models, so the
   two overlap. Which of it agent-xt uses is open. MCP servers are
-  where the gateway
-  fits most plainly: they need keys, and the gateway keeps keys. A
-  type would then name an MCP server as it names a model. The
-  system must also work without a gateway, so nothing may exist at
-  the gateway alone.
+  where the gateway fits most plainly: they need keys, and the
+  gateway keeps keys. A type would then name an MCP server as it
+  names a model. The system must also work without a gateway, so
+  nothing may exist at the gateway alone.
 
 The documentation of LiteLLM was read on 2026-12-29. It describes
 three parts beyond models. Skills in the format with a file
