@@ -65,7 +65,8 @@ export function useThreads(projectId: string): Thread[] | null {
 
 /** Which threads of a project a page asks for. */
 export interface ThreadFilter {
-  state: "open" | "closed" | "working" | "waiting";
+  /** Null for every state. */
+  state: "open" | "closed" | "working" | "waiting" | null;
   /** Null for anyone. */
   openedBy: "person" | "coordinator" | null;
   /** A part of the title. Empty for any title. */
@@ -80,7 +81,7 @@ interface Part {
 
 function pathOfThreads(projectId: string, filter: Partial<ThreadFilter>, part: Part) {
   const asked = new URLSearchParams();
-  if (filter.state !== undefined) asked.set("state", filter.state);
+  if (filter.state != null) asked.set("state", filter.state);
   if (filter.openedBy != null) asked.set("opened_by", filter.openedBy);
   if (filter.title !== undefined && filter.title !== "") asked.set("title", filter.title);
   if (part.after !== undefined) asked.set("after", part.after);

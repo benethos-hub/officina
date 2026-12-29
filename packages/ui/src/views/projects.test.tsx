@@ -182,6 +182,7 @@ test("each thread shows how it stands, with its runs and who opened it", async (
       .map((pill) => pill.textContent);
   // The numbers are those of the server.
   expect(pills("State")).toEqual([
+    "All 8",
     "Open 7",
     "Working 2",
     "Waiting for you 1",
@@ -207,6 +208,7 @@ test("the server narrows the threads by state, opener and title", async () => {
   giveProject();
   const one = (id: string) => aThreadPage([aThreadInPage(id)]);
   server.gives.set(`${THREADS}?state=open`, one("open"));
+  server.gives.set(THREADS, aThreadPage([aThreadInPage("open"), aThreadInPage("shut")]));
   server.gives.set(`${THREADS}?state=closed`, one("closed"));
   server.gives.set(`${THREADS}?state=waiting`, one("waiting"));
   server.gives.set(`${THREADS}?state=working&opened_by=coordinator`, one("both"));
@@ -216,7 +218,19 @@ test("the server narrows the threads by state, opener and title", async () => {
   });
   await open("#/projects/parking/threads");
   const titles = () => rows().map(([title]) => title);
+  // The open threads are shown first.
+  const picked = () =>
+    within(page().getByRole("group", { name: "State" }))
+      .getAllByRole("button")
+      .filter((pill) => pill.getAttribute("aria-pressed") === "true")
+      .map((pill) => pill.textContent);
   expect(titles()).toEqual(["thread open"]);
+  expect(picked()).toEqual(["Open 1"]);
+  // All of them are asked for without a state.
+  await press(/^All/);
+  expect(titles()).toEqual(["thread open", "thread shut"]);
+  expect(picked()).toEqual(["All 2"]);
+  expect(server.asked).toContain(THREADS);
   await press(/^Closed/);
   expect(titles()).toEqual(["thread closed"]);
   await press(/^Waiting for you/);

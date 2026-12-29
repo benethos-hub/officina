@@ -121,6 +121,25 @@ export function Select({ label, hint, value, change, choices }: SelectProps) {
   );
 }
 
+interface GroupProps {
+  /** What the fields are together, as the first link of a list. */
+  label: string;
+  /** What can be done with the group, beside its name. */
+  tools?: ReactNode;
+  children: ReactNode;
+}
+
+/** Fields of a form that belong together, under a name of their own. */
+export function Group({ label, tools, children }: GroupProps) {
+  return (
+    <fieldset className="group">
+      <legend>{label}</legend>
+      {tools !== undefined && <div className="grouptools">{tools}</div>}
+      {children}
+    </fieldset>
+  );
+}
+
 interface FilePickProps {
   label: string;
   /** A line below the field that says what it is for. */
