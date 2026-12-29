@@ -23,12 +23,13 @@ SOURCE = Path(agent_xt_agents.__file__).parent
 # What the modules of a folder may import from this package, beside those of
 # their own folder.
 IMPORTS = {
-    "tools": set[str](),
-    "connection": set[str](),
-    "turns": {"agent", "connection", "tools"},
+    "tools": {"shared"},
+    "connection": {"shared"},
+    "turns": {"agent", "connection", "shared", "tools"},
+    "shared": set[str](),
 }
 # The modules beside the folders.
-TOP = {"__init__", "agent", "command", "models", "settings"}
+TOP = {"__init__", "agent", "command", "models"}
 
 
 def _refused(folder: str, source: str) -> set[str]:
@@ -79,6 +80,9 @@ def test_a_module_imports_only_what_its_folder_may(folder: str, file: Path) -> N
         ("tools", "from agent_xt_agents import agent", True),
         ("connection", "from agent_xt_agents.tools.calls import Tree", True),
         ("turns", "import agent_xt_agents.command", True),
+        ("shared", "from agent_xt_agents.connection.errors import broken", True),
+        ("shared", "from agent_xt_agents.models import model_for", True),
+        ("tools", "from agent_xt_agents.shared.errors import TurnOverError", False),
         ("turns", "from agent_xt_agents.tools.calls import Tree", False),
         ("turns", "from agent_xt_agents.agent import RunnableAgent", False),
         ("tools", "from agent_xt_agents.tools import files", False),

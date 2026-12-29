@@ -1,18 +1,12 @@
-"""How the connection to the server can fail."""
+"""How NATS or the server can be away."""
 
 from __future__ import annotations
 
-
-class ServerConnectionError(Exception):
-    """The server could not be reached or did not do what it was asked."""
+from agent_xt_agents.shared.errors import ServerConnectionError
 
 
 class ServerAwayError(ServerConnectionError):
     """The server or NATS does not answer. A later attempt can succeed."""
-
-
-class TurnOverError(Exception):
-    """A newer turn of the agent began, or the agent is at its end."""
 
 
 def broken(error: Exception) -> ServerAwayError:

@@ -8,8 +8,8 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_agents.connection.errors import ServerConnectionError
 from agent_xt_agents.connection.opening import connect
+from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_common.subjects import SubjectError
 
 

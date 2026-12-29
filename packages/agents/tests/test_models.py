@@ -11,7 +11,7 @@ from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIChatModel
 
 from agent_xt_agents.models import ModelNameError, model_for
-from agent_xt_agents.settings import Settings
+from agent_xt_agents.shared.settings import Settings
 
 PREFIX = "AGENT_XT_WORKER_"
 MODELS = {

@@ -19,7 +19,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
 from agent_xt_agents.agent import build_agent
-from agent_xt_agents.connection.errors import ServerConnectionError
+from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation

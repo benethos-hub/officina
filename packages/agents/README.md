@@ -14,13 +14,14 @@ it. A task that is at hand then goes to another worker.
 The command turns off the banner of Pydantic AI and its daily check for
 updates, because a worker is to reach only what its settings name.
 
-The modules lie in three folders.
+The modules lie in four folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
-| `tools` | what an agent can do, with one module for each group of tools | neither `turns` nor `connection` |
-| `connection` | the connection to the server over NATS, a messaging system | neither `tools` nor `turns` |
-| `turns` | the work on a turn, from the task to the last event | both of them, and `agent` |
+| `tools` | what an agent can do, with one module for each group of tools | `shared` |
+| `connection` | the connection to the server over NATS, a messaging system | `shared` |
+| `turns` | the work on a turn, from the task to the last event | the other three, and `agent` |
+| `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test
 `tests/test_folders.py` holds which folder may import which.
@@ -28,7 +29,6 @@ The modules lie in three folders.
 | Module | What it holds |
 |---|---|
 | `command` | the command |
-| `settings` | the settings of a worker, read from environment variables |
 | `models` | turns the logical name of a model into a model |
 | `agent` | builds an agent from its type |
 | `tools/table` | which tools an agent gets |
@@ -39,11 +39,13 @@ The modules lie in three folders.
 | `connection/opening` | opens the connection and closes it |
 | `connection/tasks` | takes tasks from the queue of the server |
 | `connection/requests` | asks the server and reports the events |
-| `connection/errors` | how the connection can fail |
+| `connection/errors` | how NATS or the server can be away |
 | `turns/worker` | takes the tasks and reports them as in progress |
 | `turns/turn` | works through one turn of an agent |
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
+| `shared/settings` | the settings of a worker, read from environment variables |
+| `shared/errors` | the errors of the connection that end a turn or the worker |
 
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its
 name also goes into the shared contract, in `agent_xt_common.agent_types`, so

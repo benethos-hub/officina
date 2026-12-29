@@ -17,10 +17,10 @@ from pydantic_ai.models import Model
 from pydantic_settings import SettingsError
 
 from agent_xt_agents.agent import RunnableAgent, build_agent
-from agent_xt_agents.connection.errors import ServerConnectionError
 from agent_xt_agents.connection.opening import connect
 from agent_xt_agents.models import model_for
-from agent_xt_agents.settings import Settings
+from agent_xt_agents.shared.errors import ServerConnectionError
+from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.turn import BuildAgent
 from agent_xt_agents.turns.worker import Worker
 from agent_xt_common.turns import Briefing

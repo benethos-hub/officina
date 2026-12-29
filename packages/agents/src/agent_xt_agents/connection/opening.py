@@ -10,9 +10,10 @@ from contextlib import asynccontextmanager
 from nats.aio.client import Client
 from nats.errors import Error as NatsError
 
-from agent_xt_agents.connection.errors import ServerConnectionError, broken
+from agent_xt_agents.connection.errors import broken
 from agent_xt_agents.connection.requests import Requests
 from agent_xt_agents.connection.tasks import TakenTask, Tasks
+from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_common import subjects
 
 _log = logging.getLogger(__name__)

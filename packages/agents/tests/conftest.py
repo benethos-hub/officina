@@ -23,7 +23,7 @@ from pydantic_ai.models.function import FunctionModel
 
 from agent_xt_agents.agent import RunnableAgent, build_agent
 from agent_xt_agents.connection.opening import WorkerConnection, connect
-from agent_xt_agents.settings import Settings
+from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.turns.worker import Worker
 from agent_xt_common.events import Event, ModelRequested, ModelRequestedData
 from agent_xt_common.subjects import (

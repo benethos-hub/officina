@@ -12,7 +12,7 @@ from pydantic_ai.models import Model, infer_model
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.litellm import LiteLLMProvider
 
-from agent_xt_agents.settings import Settings
+from agent_xt_agents.shared.settings import Settings
 
 
 class ModelNameError(Exception):

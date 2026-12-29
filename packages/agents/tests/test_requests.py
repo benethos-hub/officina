@@ -10,8 +10,8 @@ from nats.aio.client import Client
 from nats.aio.msg import Msg
 from pydantic import BaseModel
 
-from agent_xt_agents.connection.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.connection.opening import WorkerConnection, connect
+from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_common import subjects
 from agent_xt_common.messages import Refused, TurnOver, from_bytes, to_bytes
 from agent_xt_common.turns import (

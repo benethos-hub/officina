@@ -11,12 +11,8 @@ from nats.errors import NoRespondersError
 from nats.js.errors import APIError, NoStreamResponseError
 from pydantic import BaseModel, TypeAdapter
 
-from agent_xt_agents.connection.errors import (
-    ServerAwayError,
-    ServerConnectionError,
-    TurnOverError,
-    broken,
-)
+from agent_xt_agents.connection.errors import ServerAwayError, broken
+from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_common import subjects
 from agent_xt_common.events import ID_HEADER, ContractError, Event, event_to_bytes
 from agent_xt_common.messages import (

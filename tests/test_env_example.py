@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic_settings import BaseSettings
 
-from agent_xt_agents.settings import Settings as WorkerSettings
+from agent_xt_agents.shared.settings import Settings as WorkerSettings
 from agent_xt_server.shared.settings import Settings as ServerSettings
 
 EXAMPLE = Path(__file__).resolve().parent.parent / ".env.example"

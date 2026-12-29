@@ -15,7 +15,7 @@ from pydantic_ai.usage import UsageLimits
 from pydantic_graph import End
 
 from agent_xt_agents.agent import Output, RunnableAgent
-from agent_xt_agents.connection.errors import ServerConnectionError, TurnOverError
+from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import given_id, in_words
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
