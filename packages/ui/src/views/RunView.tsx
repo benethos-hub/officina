@@ -1,10 +1,10 @@
 import { useState } from "react";
 
-import { AgentTree, nameAgents } from "./AgentTree";
 import type { Event } from "../api/types";
+import { pairResults, useTimeline } from "../live/events";
+import { AgentTree, nameAgents } from "./AgentTree";
 import { Connection } from "./Connection";
 import { EventView } from "./EventView";
-import { pairResults, useTimeline } from "../live/events";
 import { Question } from "./Question";
 import { StopRun } from "./StopRun";
 
