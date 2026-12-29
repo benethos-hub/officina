@@ -25,8 +25,8 @@ The third slice is designed in
 [docs/THIRD_SLICE.md](docs/THIRD_SLICE.md) and built. An agent
 changes files in a working copy of a repository and runs commands in
 a container. A command passes fixed rules, a judging model and a
-person. The work comes back as a branch. A run of it against a real
-model has not been made yet.
+person. The work comes back as a branch. One run of it against a
+real model was made on 2026-12-29.
 
 ## Golden rules
 

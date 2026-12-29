@@ -2,8 +2,8 @@
 
 Written 2026-12-29. This file is the design of the third slice of
 agent-xt. The design was confirmed for this slice on 2026-12-29.
-The slice is built. A run of it against a real model has not been
-made yet. The second slice is described in
+The slice is built. One run of it against a real model was made on
+2026-12-29. The second slice is described in
 [SECOND_SLICE.md](SECOND_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -12,6 +12,8 @@ it is the design for this slice. It is not a decision for the project.
 [Section 12](#12-choices-of-this-design) lists the choices that this
 design made on its own. [Section 13](#13-what-the-trial-found) says
 what a trial found and what the design took from it.
+[Section 14](#14-what-the-run-against-a-real-model-showed) says
+what the run against a real model showed.
 
 **Contents**
 
@@ -28,6 +30,7 @@ what a trial found and what the design took from it.
 - [11. Known limits](#11-known-limits)
 - [12. Choices of this design](#12-choices-of-this-design)
 - [13. What the trial found](#13-what-the-trial-found)
+- [14. What the run against a real model showed](#14-what-the-run-against-a-real-model-showed)
 
 ## 1. What is decided
 
@@ -476,7 +479,8 @@ them.
    a branch that leaves as a packed file, ran nothing on the machine
    of the worker.
 2. A copy below a parent that is made from a packed file, and its way
-   back, are not tried yet.
+   back, were not tried in the trial. Both are built since, and
+   tests of the agents package hold them.
 3. The worker reaches the container runtime when it runs inside the
    Linux of the machine. The tests of the agents package passed
    there. The project needs a second environment for that.
@@ -496,3 +500,41 @@ them.
    before the agent goes on.
 10. The tests that need a container runtime are skipped without the
     variable `AGENT_XT_CONTAINER_TESTS`. It names the image.
+
+## 14. What the run against a real model showed
+
+One run against a real model was made on 2026-12-29. It used the
+trial repository and the cheapest Claude model. The task was to add a
+function that the README of the repository describes, so that its
+tests pass. The workflow for a change in a repository ran with three
+agents: a dispatcher, an engineer with a copy of its own and a
+reviewer in that copy.
+
+The server stored this about the run:
+
+1. The run finished at the first attempt, with one worker. Its events
+   span 36 seconds. Both agents that waited went on because results
+   had come. No turn was lost.
+2. The agents made 10 requests to the model. The judge made 5.
+   Together they used 43,117 tokens in and 5,000 out.
+3. The engineer left one branch with one commit. The tests of the
+   repository ended with one error in six before the change and
+   passed after it. The reviewer ran them again and they passed.
+4. All five commands went to the judge, and the judge allowed each.
+   Four of them joined several commands with an operator of the
+   shell, so no allow rule counted for them. The fifth ran the tests,
+   which no allow rule of the example check names.
+5. No command was refused and none was unsure. The stage of the
+   person and a refusal are proven with stand-ins only.
+6. A joined command ended with exit code 0 although a test in it had
+   failed. The last part of such a command decides the code. The
+   engineer went by the output and changed the file.
+7. No event says that a copy was kept.
+
+Reported from the run and not checked a second time:
+
+- The model gateway counted 0.0068 US dollars for the run.
+- The main branch of the source repository did not change. No
+  container was left.
+- The larger model of the example was set to the cheapest model for
+  this run. No agent asked the adviser.
