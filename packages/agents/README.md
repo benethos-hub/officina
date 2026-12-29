@@ -115,6 +115,35 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   command can leave a hook or a setting behind that names a program.
 - The containers go with the copy.
 
+## Models
+
+The variable `AGENT_XT_WORKER_MODELS` says what stands behind the name of a model,
+as a table in JSON. An entry has one of two ways:
+
+```
+{
+  "default": {"way": "gateway", "name": "haiku"},
+  "large": {"way": "direct", "name": "anthropic:MODEL", "key": "KEY"},
+  "local": {"way": "direct", "name": "openai-chat:MODEL", "address": "http://127.0.0.1:8080/v1", "needs_key": false}
+}
+```
+
+- `gateway` asks the gateway that the settings name, with the key of the gateway.
+- `direct` asks a provider. The name begins with `anthropic`, `openai`,
+  `openai-responses` or `openai-chat`. Every other provider is refused. `openai` and
+  `openai-responses` mean the newer protocol of OpenAI, `openai-chat` the older one,
+  which many other servers speak too.
+- An entry with the way `direct` holds the key of the provider. `address` leads to
+  another server than that of the provider. A server that speaks the protocol of
+  OpenAI and takes no key gets `"needs_key": false`.
+- An entry that does not fit fails the agent that uses it, with the reason.
+- A request to a model is built from these settings alone. The libraries of the
+  providers also read variables such as `ANTHROPIC_API_KEY`, `OPENAI_BASE_URL` and
+  `ANTHROPIC_CUSTOM_HEADERS` by themselves. The worker takes no address, no key and no
+  header from them. Until 2026-12-29 the way `direct` took its key from there and
+  knew every provider of the framework.
+- The variables for a proxy, such as `HTTPS_PROXY`, still apply.
+
 ## Messages of a person
 
 A person can write to an agent through the API of the server while the agent is not

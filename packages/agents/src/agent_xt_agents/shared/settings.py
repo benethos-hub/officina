@@ -23,13 +23,18 @@ class ModelEntry(BaseModel):
     """What stands behind a logical name.
 
     ``gateway`` asks the gateway for the model of this name. ``direct``
-    asks a provider. Its name then has the form ``provider:model``.
+    asks a provider. Its name then has the form ``provider:model``, and the
+    entry holds the key. ``address`` is for a server of one's own. When that
+    one takes no key, ``needs_key`` says so.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     way: Literal["gateway", "direct"]
     name: str
+    key: SecretStr | None = None
+    address: str | None = None
+    needs_key: bool = True
 
 
 class Settings(BaseSettings):

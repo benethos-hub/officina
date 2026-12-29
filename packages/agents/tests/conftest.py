@@ -7,9 +7,12 @@ import json
 import os
 import socket
 import subprocess
+import threading
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -49,6 +52,95 @@ RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 def no_model_requests() -> Iterator[None]:
     with override_allow_model_requests(False):
         yield
+
+
+@dataclass
+class Provider:
+    """A server on this machine that stands in for a gateway or a provider.
+
+    ``requests`` holds the path, the headers and the body of each request.
+    ``answers`` holds what a path answers with.
+    """
+
+    address: str
+    requests: list[tuple[str, dict[str, str], Any]] = field(default_factory=list)
+    answers: dict[str, Any] = field(default_factory=dict)
+
+
+ANSWERS: dict[str, Any] = {
+    "/chat/completions": {
+        "id": "1",
+        "object": "chat.completion",
+        "created": 1,
+        "model": "stand-in",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": "Done."},
+            }
+        ],
+    },
+    "/responses": {
+        "id": "1",
+        "object": "response",
+        "created_at": 1,
+        "model": "stand-in",
+        "status": "completed",
+        "output": [
+            {
+                "id": "2",
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [
+                    {"type": "output_text", "text": "Done.", "annotations": []}
+                ],
+            }
+        ],
+        "parallel_tool_calls": False,
+        "tool_choice": "auto",
+        "tools": [],
+    },
+    "/v1/messages": {
+        "id": "1",
+        "type": "message",
+        "role": "assistant",
+        "model": "stand-in",
+        "content": [{"type": "text", "text": "Done."}],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 1, "output_tokens": 1},
+    },
+}
+
+
+@pytest.fixture
+def provider() -> Iterator[Provider]:
+    """A stand-in for a provider. A test of it may let a model send requests."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            path = self.path.partition("?")[0]
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            headers = {name.lower(): value for name, value in self.headers.items()}
+            standing.requests.append((self.path, headers, json.loads(body)))
+            answer = json.dumps(standing.answers[path]).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, format: str, *arguments: Any) -> None:
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        address = f"http://127.0.0.1:{server.server_port}"
+        standing = Provider(address, answers=dict(ANSWERS))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        yield standing
+        server.shutdown()
 
 
 @pytest.fixture
