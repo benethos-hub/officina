@@ -40,7 +40,7 @@ agent-xt-agents work --workdir path/to/folder --repositories path/to/repositorie
   commit is not in it. A worker removes the folder once the run has ended.
 - The agents of a project without a repository work on text alone. The server
   gives them no tool for files, no command and no working copy, whatever their
-  type says.
+  type says. The tools for the web stay.
 
 ## Working copies
 

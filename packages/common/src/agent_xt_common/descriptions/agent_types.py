@@ -24,6 +24,8 @@ Tool = Literal[
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
     {"write_file", "change_file", "run_command"}
 )
+# Those that work on no file. An agent has them without a repository too.
+WEB_TOOLS: Final[frozenset[Tool]] = frozenset({"search_web", "read_page"})
 # Where an agent works: on the source, which it only reads, in a working copy of
 # its own or in the one of its parent.
 Place = Literal["none", "own", "parent"]

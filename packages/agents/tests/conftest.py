@@ -434,6 +434,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         copies: Path | None = None,
         containers: Containers | None = None,
         repositories: Path | None = None,
+        searcher: Model | None = None,
     ) -> AsyncIterator[asyncio.Event]:
         def model_for(name: str) -> Model:
             return FunctionModel(answer)
@@ -450,7 +451,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
             asyncio.TaskGroup() as group,
         ):
             places = Copies(Repositories(directory, repositories), copies, containers)
-            worker = Worker(connection, model_for, places, task_wait=0.2)
+            worker = Worker(connection, model_for, places, searcher, task_wait=0.2)
             group.create_task(worker.run(stop))
             yield stop
             stop.set()

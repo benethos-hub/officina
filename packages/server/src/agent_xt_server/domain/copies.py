@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.agent_types import WEB_TOOLS, AgentType
 from agent_xt_common.messaging.turns import Source, WorkingCopy
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Transaction
@@ -79,13 +79,18 @@ class NoCopyAboveError(Exception):
 def fitted(kind: AgentType, project: Project | None) -> AgentType:
     """Return a type as an agent of a project gets it.
 
-    Without a repository there is no file to read or to change. Every tool that a
-    type can name works on files.
+    Without a repository there is no file to read or to change. Only the tools for
+    the web are left then.
     """
     if project is None or project.repository is not None:
         return kind
     return kind.model_copy(
-        update={"tools": (), "working_copy": "none", "network": False, "checks": None}
+        update={
+            "tools": tuple(tool for tool in kind.tools if tool in WEB_TOOLS),
+            "working_copy": "none",
+            "network": False,
+            "checks": None,
+        }
     )
 
 

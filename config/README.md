@@ -35,8 +35,10 @@ type. An agent that hands work on has to pass on what matters from the record,
 since the agents below it do not get it.
 
 In a project without a repository no agent gets a tool for files or commands,
-whatever its type says. A person can write to any agent that is not at its end. The
-text reaches the model with its next request, in the role of the user.
+whatever its type says. The tools for the web stay.
+
+A person can write to any agent that is not at its end. The text reaches the model
+with its next request, in the role of the user.
 
 Every agent can ask the level above a question. That is the agent that
 spawned it, or a person for the first agent of a run.
