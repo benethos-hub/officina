@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Area, Check, FilePick, Form, Input, Select } from "./Form";
+import { Area, Check, FilePick, Form, Group, Input, Select } from "./Form";
 
 afterEach(cleanup);
 
@@ -69,4 +69,33 @@ test("a field for a file tells which file a person picked", () => {
   expect(pick).toHaveBeenLastCalledWith(file);
   fireEvent.change(field, { target: { files: [] } });
   expect(pick).toHaveBeenLastCalledWith(null);
+});
+
+test("fields that belong together stand under a name of their own", () => {
+  const remove = vi.fn();
+  render(
+    <Form label="Change the links" send={vi.fn()}>
+      <Group
+        label="Link 1"
+        tools={
+          <button type="button" onClick={remove}>
+            Remove
+          </button>
+        }
+      >
+        <Input label="Name" value="docs" change={vi.fn()} />
+      </Group>
+      <Group label="Link 2">
+        <Input label="Name" value="wiki" change={vi.fn()} />
+      </Group>
+    </Form>,
+  );
+  const [first, second] = screen.getAllByRole("group");
+  expect(first?.querySelector("legend")?.textContent).toBe("Link 1");
+  expect(within(screen.getByRole("group", { name: "Link 2" })).getByLabelText("Name")).toBe(
+    second?.querySelector("input"),
+  );
+  expect(second?.querySelector(".grouptools")).toBeNull();
+  fireEvent.click(within(screen.getByRole("group", { name: "Link 1" })).getByRole("button"));
+  expect(remove).toHaveBeenCalledTimes(1);
 });
