@@ -1,4 +1,5 @@
 import type { Agent } from "../api/types";
+import "./turn.css";
 
 /** The messages of persons that an agent did not take yet. */
 export function OnTheWay({ messages }: { messages: Agent["messages"] }) {

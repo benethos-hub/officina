@@ -124,3 +124,12 @@
 .older {
   text-align: center;
 }
+
+/* Small facts side by side, as how far an agent is */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
