@@ -246,6 +246,8 @@ Decided 2026-12-28, unless a section names another date.
 - A notice to the sender when the receiver of a message is idle, and
   background tasks for longer requests of an agent, are built after
   the tools that change something.
+- The third slice is tried on a small repository of its own that
+  is made from scratch.
 
 ## Not decided
 
@@ -257,5 +259,6 @@ a workflow file looks like. Ask before building on any of it.
 The design in docs/FIRST_SLICE.md beyond its first section holds for
 the first slice. It is not a decision for the project. The same holds
 for docs/SECOND_SLICE.md and the second slice.
-docs/THIRD_SLICE.md beyond its first section is a proposal for a
-third slice. It is not built.
+docs/THIRD_SLICE.md beyond its first section is the design of the
+third slice. It is not built, and it is not a decision for the
+project either.

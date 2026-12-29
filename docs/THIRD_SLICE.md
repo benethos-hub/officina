@@ -1,12 +1,13 @@
 # The third slice
 
 Written 2026-12-29. This file is the design of the third slice of
-agent-xt. The slice is not built. The second slice is described in
+agent-xt. The design was confirmed for this slice on 2026-12-29.
+The slice is not built. The second slice is described in
 [SECOND_SLICE.md](SECOND_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
-it is a proposal for this slice. It is not a decision for the project.
+it is the design for this slice. It is not a decision for the project.
 [Section 12](#12-choices-of-this-design) lists the choices that this
 design made on its own. [Section 13](#13-open-before-building) lists
 what a trial has to show before the design is final.
@@ -55,6 +56,8 @@ Decided on 2026-12-29:
   background tasks for longer requests of an agent, are built after
   the tools that change something.
 - Runs against a real provider use the cheapest Claude model.
+- The slice is tried on a small repository of its own that is made
+  from scratch.
 
 ## 2. What the slice does
 
@@ -278,6 +281,15 @@ The example set gets two types, one check and one workflow.
   change reviewed once.
 
 The dispatcher may spawn the engineer.
+
+### The trial repository
+
+- A script makes a small repository from scratch at a path it is
+  given. The tests and a real run use it as the source.
+- It is plain Python with the standard library alone, with a few
+  tests. It needs no package and no network.
+- It holds one small gap on purpose. The task of a run is to close
+  it.
 
 ## 10. Events, requests, the API and the web interface
 
