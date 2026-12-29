@@ -48,6 +48,7 @@ def _briefing(*tools: Tool, **fields: Any) -> Briefing:
         "instructions": None,
         "record": None,
         "thread_branch": None,
+        "lacks_repository": False,
         "messages": (),
         "last_step": 0,
         "last_seq": 0,
@@ -367,6 +368,18 @@ async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
     agent = build_agent(_briefing("read_file", console=told), FunctionModel(answer))
     around = replace(_around(tmp_path), papers=("plan.md",))
     assert (await agent.run("Go.", deps=around)).output == "success failed"
+
+
+@pytest.mark.parametrize("lacks", [True, False])
+async def test_an_agent_hears_that_its_project_has_no_repository(
+    lacks: bool, tmp_path: Path
+) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse([TextPart(str(info.instructions))])
+
+    agent = build_agent(_briefing(lacks_repository=lacks), FunctionModel(answer))
+    instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)
+    assert ("This project has no repository." in instructions) == lacks
 
 
 @pytest.mark.parametrize("branch", ["agent-xt/parking/count-cars", None])

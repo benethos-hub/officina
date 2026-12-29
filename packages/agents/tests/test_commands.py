@@ -83,6 +83,7 @@ async def _call(commands: Commands | None, *lines: str) -> list[str]:
         type=kind,
         instructions=None,
         thread_branch=None,
+        lacks_repository=False,
         spawns=(),
         workflows=(),
         workflow=None,

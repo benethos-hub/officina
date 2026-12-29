@@ -44,7 +44,9 @@ async def console_briefing(
         summary_size=sizes.conversation if folds else sizes.run,
         notices=write_notices(notices) if notices else None,
         overview=write_overview(
-            await standings(data, project), await data.notes.every(thread.id)
+            project.repository,
+            await standings(data, project),
+            await data.notes.every(thread.id),
         ),
         papers=project.papers,
         results=project.results,
@@ -52,15 +54,27 @@ async def console_briefing(
     )
 
 
-def write_overview(threads: Sequence[Standing], notes: list[Note]) -> str:
-    """Write how the threads stand and which notes the coordinator has.
+def write_overview(
+    repository: str | None, threads: Sequence[Standing], notes: list[Note]
+) -> str:
+    """Write what the project has, how its threads stand and which notes there are.
 
     Of too many threads the last ones are left out. Every note is named.
     """
     of_notes = f"Your notes, each with its first line:\n{list_of_notes(notes)}"
-    before = "The threads of the project:\n"
+    has = _NO_REPOSITORY
+    if repository is not None:
+        has = f"The project has the repository {repository}."
+    before = f"{has}\n\nThe threads of the project:\n"
     room = MAX_OVERVIEW - len(of_notes) - len(before) - 2
     return f"{before}{list_of_threads(threads, room)}\n\n{of_notes}"
+
+
+_NO_REPOSITORY = (
+    "The project has no repository. No agent of this project can read or change files"
+    " of a repository or run commands. Do not hand a task to a thread that needs one of"
+    " these. Tell the person that the project has no repository and that this is why."
+)
 
 
 def write_notices(notices: Sequence[Notice]) -> str:

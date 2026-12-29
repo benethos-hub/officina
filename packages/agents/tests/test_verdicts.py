@@ -142,6 +142,7 @@ class Turns:
             instructions=None,
             record=None,
             thread_branch=None,
+            lacks_repository=False,
             messages=(),
             max_requests=50,
             spawns=(),

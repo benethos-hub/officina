@@ -90,13 +90,15 @@ def fitted(kind: AgentType, project: Project | None) -> AgentType:
     """Return a type as an agent of a project gets it.
 
     Without a repository there is no file to read or to change. The tools that need
-    one are left out then.
+    one are left out then. An agent that would work in a copy spawns nobody, since those
+    below it would help with that work.
     """
     if project is None or project.repository is not None:
         return kind
     return kind.model_copy(
         update={
             "tools": tuple(tool for tool in kind.tools if tool not in REPOSITORY_TOOLS),
+            "spawns": kind.spawns if kind.working_copy == "none" else (),
             "working_copy": "none",
             "network": False,
             "checks": None,

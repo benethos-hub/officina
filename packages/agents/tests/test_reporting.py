@@ -100,6 +100,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         instructions=None,
         record=None,
         thread_branch=None,
+        lacks_repository=False,
         last_step=0,
         last_seq=0,
         confirm_within=30,

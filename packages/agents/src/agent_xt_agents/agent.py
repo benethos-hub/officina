@@ -157,6 +157,13 @@ def _instructions(briefing: Briefing) -> str:
             " one for that. Name this branch, and no other one, when you say where the"
             " work of the thread is, also in a task for another agent."
         )
+    if briefing.lacks_repository and briefing.console is None:
+        parts.append(
+            "This project has no repository. Neither you nor any other agent here can"
+            " read or change files of a repository or run commands. When your task"
+            " needs that, do not try it and spawn no agent for it. End at once with an"
+            " answer that says so: the project has no repository."
+        )
     if briefing.workflow is not None:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
     if briefing.spawns:

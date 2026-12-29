@@ -172,6 +172,9 @@ class Briefing(Message):
     # The branch with a lasting name that gets the work of the run, when its thread
     # has one.
     thread_branch: BranchName | None
+    # Whether its project has no repository. No agent of the run can then read or change
+    # files of one or run commands.
+    lacks_repository: bool
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count

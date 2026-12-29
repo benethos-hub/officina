@@ -32,13 +32,13 @@ A run can belong to a thread of a project. The first agent then gets a record of
 what the runs before it were asked and answered, in front of its task. The newest
 answer and the newest task of a person or a coordinator are in it whole, up to 4,000
 characters each, as far as the record has room. The middle of a longer one is left
-out. Every
-agent of the run gets the instructions of the project, behind the text of its
+out. Every agent of the run gets the instructions of the project, behind the text of its
 type. An agent that hands work on has to pass on what matters from the record,
 since the agents below it do not get it.
 
 In a project without a repository no agent gets a tool for files or commands,
-whatever its type says. The tools for the web stay.
+whatever its type says. Every agent is told so, the coordinator too. An agent whose
+type names a working copy then spawns nobody. The tools for the web stay.
 
 A person can write to any agent that is not at its end. The text reaches the model
 with its next request, in the role of the user.

@@ -132,6 +132,31 @@ async def test_a_run_without_a_repository_has_no_source(
         assert [await source_of(data, one) for one in ids] == [None, None]
 
 
+async def test_who_plans_and_who_works_hear_that_there_is_no_repository(
+    projects: Projects, threads: Threads, work: Work
+) -> None:
+    for repository in (None, "Parking"):
+        project = await projects.enter(repository or "reading", repository)
+        lacks = repository is None
+        (console,) = await threads.of_project(project.id)
+        family = await work(await threads.enter(console.id, "Build it."))
+        plans = await family.begin(family.root)
+        assert plans.console is not None
+        said = "The project has no repository. No agent" in plans.console.overview
+        assert said == lacks
+        thread = await threads.open(project.id, "Build", None)
+        family = await work(await threads.enter(thread.id, "Build it.", "engineer"))
+        works = await family.begin(family.root)
+        assert works.lacks_repository == lacks
+        # Those below it would help with work that it cannot do.
+        assert (works.spawns == ()) == lacks
+
+
+async def test_an_agent_without_a_project_lacks_nothing(runs: Runs, work: Work) -> None:
+    family = await work(await runs.start("Read."))
+    assert not (await family.begin(family.root)).lacks_repository
+
+
 async def test_the_files_of_a_run_are_removed_once_it_has_ended(
     thread: UUID,
     projects: Projects,

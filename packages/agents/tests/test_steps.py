@@ -92,6 +92,7 @@ class Server:
             instructions=None,
             record=None,
             thread_branch=None,
+            lacks_repository=False,
             last_step=len(self.steps),
             last_seq=len(self.events),
             confirm_within=30,

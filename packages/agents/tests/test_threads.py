@@ -112,18 +112,17 @@ async def test_a_project_without_a_repository_works_on_text_alone(
     open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
 ) -> None:
     tools: list[set[str]] = []
+    said: list[bool] = []
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         tools.append({one.name for one in info.function_tools})
-        if len(messages) > 1 or len(tools) > 1:
-            return ModelResponse([TextPart("done")])
-        # Such an agent works in the copy of the one above, which has none here.
-        call = {"type": "change-reviewer", "task": "Check it."}
-        return ModelResponse([ToolCallPart("spawn_agent", call)])
+        said.append("This project has no repository." in str(info.instructions))
+        return ModelResponse([TextPart("The project has no repository.")])
 
     line = await open_line(name="reading")
     await line.enter("Think.", "engineer")
     async with run_worker(answer, tmp_path):
         assert await line.ended() == ["finished"]
-    above = {"ask_above", "spawn_agent", "answer_agent"}
-    assert tools == [above, {"ask_above"}, above]
+    # The engineer hears why, and has nobody to hand the work to.
+    assert tools == [{"ask_above"}]
+    assert said == [True]
