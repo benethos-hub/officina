@@ -516,7 +516,13 @@ documentation calls each of them a filter, not a security boundary.
   own documentation was not read. **Open:** which product, who
   holds which credential, whether a local repository at a worker
   stays possible without it, and whether the web interface links
-  to the Git server or shows its content through its API.
+  to the Git server or shows its content through its API. Open as
+  well is the path. A worker that talks to the Git server itself
+  has a second way into the system beside NATS, which touches the
+  decision that a worker reaches the system through NATS alone.
+  The other path keeps that decision: a worker hands its branches
+  to the server through NATS, packed as a bundle, and the server
+  alone talks to the Git server, as it alone writes to PostgreSQL.
 - **Idea, 2026-12-29.** A project says how its agents work with the
   repository: a branch for each run, a lasting branch for each
   thread, or commits straight onto the branch that threads start
