@@ -136,6 +136,7 @@ class CommandCheck:
                 "type": kind.name,
                 "description": kind.description,
                 "network": kind.network,
+                "remote": kind.remote,
             },
             ensure_ascii=False,
         )

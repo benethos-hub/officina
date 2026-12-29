@@ -45,7 +45,7 @@ class Commands:
         self.checked.append(command)
         return Verdict("judge", self._decision, "Because.")
 
-    async def run(self, command: str) -> Ended:
+    async def run(self, call_id: str, command: str) -> Ended:
         assert not self._running, "two commands run at the same time"
         self._running += 1
         await asyncio.sleep(0.01)

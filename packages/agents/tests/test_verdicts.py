@@ -79,7 +79,7 @@ class Place(Workplace):
         self.checked.append(command)
         return Verdict("judge", "allow" if command == "ls" else "unsure", "Who knows?")
 
-    async def run(self, command: str) -> Ended:
+    async def run(self, call_id: str, command: str) -> Ended:
         self.ran.append(command)
         return Ended(0, "words")
 

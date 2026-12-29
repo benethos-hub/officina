@@ -55,6 +55,16 @@ def fetch(folder: Path, remote: Remote, sign_in: SignIn | None) -> RemoteState |
     return None if commit is None else RemoteState(branch=branch, commit=commit)
 
 
+def branches_at(folder: Path, address: str, sign_in: SignIn | None) -> dict[str, str]:
+    """Ask a remote for its branches and their commits, or raise ``GitError``.
+
+    ``folder`` is any folder. No repository is needed.
+    """
+    said = OnMachine(folder, sign_in).git("ls-remote", "--heads", "--", address)
+    lines = (line.split("\t") for line in said.splitlines())
+    return {name.removeprefix(_HEADS): commit for commit, name in lines}
+
+
 def _head_of(repository: OnMachine, address: str, sign_in: SignIn | None) -> str | None:
     """Ask a remote for the branch that it names itself. An empty one has none."""
     try:

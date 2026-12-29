@@ -127,12 +127,13 @@ class Containers:
         variables: Mapping[str, str] | None = None,
         source: Path | None = None,
         target: Path | None = None,
+        given: bytes | None = None,
     ) -> str:
         """Run a program of the worker and return its output.
 
-        It reads the file ``source``, and writes to ``target`` when that is given.
-        What it says about an error is not read, since a repository can bring it
-        to say anything.
+        It reads the file ``source`` or the bytes ``given``. It writes to ``target``
+        when there is one. What it says about an error is not read, since a repository
+        can bring it to say anything.
         """
         self.start(box)
         settings = [
@@ -147,7 +148,9 @@ class Containers:
                 done = subprocess.run(
                     [*words, *_limited(_OWN_WITHIN), *arguments],
                     env=_environment(),
-                    stdin=read,
+                    # A secret goes this way. A list of processes shows arguments.
+                    stdin=read if given is None else None,
+                    input=given,
                     stdout=written if target else subprocess.PIPE,
                     stderr=subprocess.DEVNULL,
                     timeout=_OWN_WITHIN + _LEEWAY,

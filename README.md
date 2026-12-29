@@ -227,7 +227,7 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
   lets it go on.
 - A project can have no repository. Its agents then work on text alone.
 - A run starts at what is committed. The branch lies in the repository of the
-  project, and nothing is pushed.
+  project. The worker does not push it.
 
 ### The coordinator of a project
 
@@ -303,7 +303,9 @@ The Git server for the tests is told to load nothing from other machines and not
 look for a newer release. Its traffic was not measured.
 
 A project can name a Git remote. The worker then fetches from that address before a
-run.
+run. An agent whose type works with the remote fetches and pushes there. Its commands
+can read the credential for the remote. The [README of the
+agents](packages/agents/README.md) says how far that is held.
 
 The switch for Pydantic AI holds for that command alone. Another
 program on the same machine that uses Pydantic AI still makes the

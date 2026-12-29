@@ -40,7 +40,8 @@ async def run_command(context: Context, command: str) -> str:
         raise ToolFailed("The command holds a character that is not valid.")
     if not context.tool_call_approved:
         await _pass_check(context, commands, command)
-    return in_words(await commands.run(command), commands.within)
+    ended = await commands.run(context.tool_call_id or "", command)
+    return in_words(ended, commands.within)
 
 
 async def _pass_check(context: Context, commands: Commands, command: str) -> None:

@@ -106,6 +106,8 @@ class OnMachine:
                 return ""
         except subprocess.CalledProcessError as error:
             reason = error.stderr.decode(errors="replace").strip()
+            if self._sign_in is not None:
+                reason = self._sign_in.strike(reason)
             _log.warning("Git failed with %s: %s", error.returncode, reason)
             raise GitError(arguments[0], reason) from None
         except (OSError, subprocess.TimeoutExpired) as error:

@@ -11,6 +11,7 @@ from agent_xt_agents.commands.check import CommandCheck, Verdict
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.shared.containers import ContainerError, Ended
+from agent_xt_agents.turns.remote import RemoteOfAgent
 from agent_xt_agents.turns.reporting import Reporter, checked
 from agent_xt_common.messaging.events import CommandChecked
 from agent_xt_common.messaging.turns import Briefing, WorkingCopy
@@ -33,6 +34,7 @@ class CommandsOfAgent:
         reporter: Reporter,
         *,
         asks_person: bool,
+        remote: RemoteOfAgent | None = None,
     ) -> None:
         self.asks_person = asks_person
         self._copies = copies
@@ -40,6 +42,7 @@ class CommandsOfAgent:
         self._network = network
         self._check = check
         self._reporter = reporter
+        self._remote = remote
 
     async def check(self, call_id: str, command: str) -> Verdict:
         """Return the verdict on a command and report it."""
@@ -47,13 +50,18 @@ class CommandsOfAgent:
         await self._reporter.add(CommandChecked, checked(call_id, verdict))
         return verdict
 
-    async def run(self, command: str) -> Ended:
+    async def run(self, call_id: str, command: str) -> Ended:
         try:
-            return await self._copies.command(
+            if self._remote is not None:
+                await self._remote.put_in()
+            ended = await self._copies.command(
                 self._copy, command, network=self._network, within=self.within
             )
         except (ContainerError, CopyError) as error:
             raise ToolFailed(f"The command did not run. {error}") from None
+        if self._remote is not None:
+            await self._remote.report_pushes(call_id)
+        return ended
 
 
 def commands_for(
@@ -62,6 +70,7 @@ def commands_for(
     copy: WorkingCopy | None,
     model_for: Callable[[str], Model],
     reporter: Reporter,
+    remote: RemoteOfAgent | None = None,
 ) -> CommandsOfAgent | None:
     """Return what runs the commands of an agent, or ``None`` when nothing can."""
     if briefing.check is None or copy is None or not copies.take_commands:
@@ -74,4 +83,5 @@ def commands_for(
         check,
         reporter,
         asks_person=briefing.check.person,
+        remote=remote,
     )

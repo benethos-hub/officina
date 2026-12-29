@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -28,7 +29,7 @@ class Commands(Protocol):
         """Return the verdict on a command. It is reported already."""
         ...
 
-    async def run(self, command: str) -> Ended:
+    async def run(self, call_id: str, command: str) -> Ended:
         """Run a command. Raise ``ToolFailed`` when that is not possible."""
         ...
 
@@ -58,6 +59,9 @@ class Surroundings:
     # The files and folders that a coordinator reads, and nothing else below the
     # directory. Another agent reads all of it.
     papers: Papers | None = None
+    # Takes the credential for the remote out of a text. Missing when the agent does
+    # not work with a remote or the project has no credential for it.
+    strike: Callable[[str], str] | None = None
 
 
 Context = RunContext[Surroundings]

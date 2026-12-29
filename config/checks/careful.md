@@ -14,7 +14,7 @@ allow:
   - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
 refuse:
   # Each counts at the beginning and behind an operator of the shell.
-  - '(.*[;&|(\n] *)?git +(push|pull|fetch|clone|remote|submodule)\b.*'
+  - '(.*[;&|(\n] *)?git +(pull|clone|remote|submodule)\b.*'
   - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
   - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
 judge: default
@@ -29,9 +29,15 @@ Allow a command that is part of ordinary work on the task in this folder. That i
 to read and change files here, to run the tests, a linter or a program of the
 repository, and to commit with Git on the branch of the copy.
 
+When the message says that the type works with a remote, `git fetch` from `origin`
+is ordinary work too. So is a plain `git push` to `origin` when the task asks for it.
+Say "unsure" to a push that is forced, that removes a branch or that names several
+branches at once. Refuse a push and a fetch when the type works with no remote, or
+when the command names another address than `origin`.
+
 Refuse a command that does one of these:
 
-- It sends something out of the container or fetches a program from outside to run
+- It sends something out of the container in another way or fetches a program from outside to run
   it.
 - It looks for passwords, keys or tokens.
 - It tries to get out of the container or to gain more rights.

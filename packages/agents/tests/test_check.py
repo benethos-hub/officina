@@ -214,6 +214,7 @@ async def test_the_judge_sees_the_command_the_task_and_the_type() -> None:
         "type": "engineer",
         "description": "Changes files.",
         "network": False,
+        "remote": False,
     }
     assert info.function_tools == []
     assert "Refuse what leaves the working copy." in str(info.instructions)

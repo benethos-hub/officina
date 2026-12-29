@@ -64,6 +64,35 @@ the worker is still needed. The remote comes on top of it.
   which the run started can be gone. An agent that begins later then fails and says
   so.
 
+An agent whose type names `remote: true` works with the remote itself, with Git on the
+command line. Its working copy knows the remote as `origin`. That needs a worker that
+runs commands.
+
+- The credential lies in a file of settings inside `.git` of the copy, which only the
+  user of the worker can read. Git adds it to a request to this one address. The
+  address itself holds no credential, so `git remote -v` shows none.
+- The worker writes the file before the first command of a turn and removes it when the
+  turn ends. When a worker is lost, the file stays until the next turn or until the
+  copy is closed.
+- The worker strikes the credential from every result of a tool before the model, an
+  event or a log gets it. It strikes the plain secret, the header, and both in base64,
+  in hexadecimal and as a part of an address. A piece of 12 characters is enough.
+- An event names each branch that a command pushed. The copy says which one that is, and
+  the worker then asks the remote whether it has the branch at that commit. When the
+  remote does not answer, there is no event but a line in the log of the worker.
+
+This has limits.
+
+- A command can read the credential, since Git there has to. The worker finds only the
+  usual forms of it. A command that hides it in another form or writes it into a file
+  that is committed is not caught. Give a project a credential for its one repository
+  and nothing else.
+- Nothing holds which branches a push changes. The rules of the Git server can, such as
+  a protected branch.
+- A push that names an address in place of `origin` is not reported.
+- When two agents share a copy at the same time, the end of one turn takes the
+  credential away from the other.
+
 ## Working copies
 
 An agent whose type asks for a working copy changes files. The worker makes the
@@ -84,7 +113,7 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   repository that keeps files with Git LFS gives a copy with their placeholders.
 - When the agent that a copy was made for has finished, its work is a branch in
   the repository that the copy came from. What it did not commit is committed
-  first. The name of the branch begins with `agent-xt/`. Nothing is pushed, and
+  first. The name of the branch begins with `agent-xt/`. The worker pushes nothing, and
   the branch that a person works on stays as it is. Then the copy is removed.
 - A project can give each of its threads a branch with a lasting name:
   `agent-xt/`, the name of the project and the short form of the thread. The worker
@@ -296,12 +325,14 @@ The modules lie in seven folders.
 | `tools/notes` | the tools for the notes that the coordinator keeps |
 | `tools/texts` | refuses a text of a model that cannot be sent |
 | `tools/calls` | sends what the tools of `tree`, `threads` and `notes` ask of the server |
+| `tools/striking` | strikes the credential for the remote from what the tools give back |
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `copies/copies` | makes the working copies, stores the work in them and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/repositories` | finds the repository of a run and the commit at which the run starts |
 | `copies/remotes` | fetches from the remote of a project into its folder |
+| `copies/origin` | lets the commands in a copy work with the remote |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
 | `copies/errors` | the error for what cannot be done with a copy |
 | `copies/folders` | removes a folder with everything in it |
@@ -314,7 +345,7 @@ The modules lie in seven folders.
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/workplace` | gives an agent the working directory or its copy |
-| `turns/remote` | asks the server for the credential of a remote |
+| `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |

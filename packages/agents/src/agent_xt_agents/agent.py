@@ -8,9 +8,11 @@ from pydantic_ai import Agent, DeferredToolRequests, ToolOutput
 from pydantic_ai.models import Model
 from pydantic_ai.output import OutputSpec
 from pydantic_ai.settings import ModelSettings
+from pydantic_ai.toolsets import FunctionToolset
 
 from agent_xt_agents.models import protocol_of, settings_for
 from agent_xt_agents.tools.ending import MAX_TRIES, end_fold, end_run
+from agent_xt_agents.tools.striking import Struck
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
 from agent_xt_common.descriptions.agent_types import CHANGING_TOOLS, CONSOLE_TOOLS
@@ -28,20 +30,20 @@ _ONE_BY_ONE = CHANGING_TOOLS | CONSOLE_TOOLS
 
 def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
     """Build an agent of the type that a briefing names."""
-    kind = briefing.type
-    agent = Agent(
+    tools = FunctionToolset[Surroundings]()
+    for tool in tools_for(briefing):
+        # Two calls of one answer must not change a file at the same time, and a
+        # thread has to be open before it gets another task.
+        tools.add_function(tool, sequential=tool.__name__ in _ONE_BY_ONE)
+    return Agent(
         model,
-        name=kind.name,
+        name=briefing.type.name,
         deps_type=Surroundings,
         output_type=_ends(briefing),
         instructions=_instructions(briefing),
         model_settings=_settings(briefing, model),
+        toolsets=[Struck(tools)],
     )
-    for tool in tools_for(briefing):
-        # Two calls of one answer must not change a file at the same time, and a
-        # thread has to be open before it gets another task.
-        agent.tool(sequential=tool.__name__ in _ONE_BY_ONE)(tool)
-    return agent
 
 
 def _settings(briefing: Briefing, model: Model) -> ModelSettings | None:
@@ -186,6 +188,13 @@ def _instructions(briefing: Briefing) -> str:
             " finished work there by itself. Nobody has to create a branch or switch to"
             " one for that. Name this branch, and no other one, when you say where the"
             " work of the thread is, also in a task for another agent."
+        )
+    if briefing.type.remote:
+        parts.append(
+            "The repository of this project also lies at a Git server. Your copy knows"
+            " it as the remote origin, and Git signs in there by itself. The branches"
+            " origin/... in your copy are as old as the start of the run or as your"
+            " last git fetch. git pull is refused. Fetch and merge instead."
         )
     if briefing.lacks_repository and briefing.console is None:
         parts.append(

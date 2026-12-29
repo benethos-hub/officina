@@ -2,13 +2,27 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
+from contextlib import suppress
 from typing import Literal, Protocol
 from uuid import UUID
 
+from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
+from agent_xt_agents.copies.git import GitError
+from agent_xt_agents.copies.origin import Origin
+from agent_xt_agents.shared.containers import ContainerError
 from agent_xt_agents.shared.signing_in import SignIn
+from agent_xt_agents.tools.calls import given_id
+from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_common.messaging.credentials import AskCredential, CredentialGiven
+from agent_xt_common.messaging.events import BranchPushed, BranchPushedData
 from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_common.messaging.turns import Briefing, Source, WorkingCopy
+from agent_xt_common.texts import cut_name
+
+_log = logging.getLogger(__name__)
 
 
 class CredentialServer(Protocol):
@@ -45,3 +59,120 @@ class SignIns:
         if answer.credential is None:
             return None
         return SignIn(address, answer.credential)
+
+
+class RemoteOfAgent:
+    """The remote of the project, for the commands of an agent in one turn.
+
+    The credential goes into the copy with the first command and comes out at the end
+    of the turn. A turn without a command leaves the copy as it is.
+    """
+
+    def __init__(
+        self,
+        copies: Copies,
+        copy: WorkingCopy,
+        address: str,
+        sign_ins: SignIns,
+        reporter: Reporter,
+    ) -> None:
+        self._copies = copies
+        self._copy = copy
+        self._address = address
+        self._sign_ins = sign_ins
+        self._reporter = reporter
+        self._sign_in: SignIn | None = None
+        self._putting: asyncio.Task[Origin] | None = None
+        self._origin: Origin | None = None
+        # The pushes that were there before the turn or are looked up already.
+        self._known: set[str] = set()
+
+    async def begin(self) -> None:
+        """Ask for the credential, or raise ``CopyError`` when it is refused."""
+        self._sign_in = await self._sign_ins.ask(self._address, "agent")
+
+    def strike(self, text: str) -> str:
+        return text if self._sign_in is None else self._sign_in.strike(text)
+
+    async def put_in(self) -> None:
+        """Let the next command work with the remote, or raise ``CopyError``."""
+        if self._origin is not None:
+            return
+        self._putting = asyncio.create_task(asyncio.to_thread(self._put_in))
+        try:
+            # What is begun in a thread goes on when the turn is cancelled.
+            self._origin = await asyncio.shield(self._putting)
+        except (ContainerError, GitError):
+            raise CopyError("The remote could not be entered in the copy.") from None
+
+    def _put_in(self) -> Origin:
+        origin = self._copies.origin_in(self._copy, self._address, self._sign_in)
+        origin.put_in()
+        self._known = {push.line for push in origin.pushes()}
+        return origin
+
+    async def report_pushes(self, call_id: str) -> None:
+        """Report the branches that the last command pushed.
+
+        A command can write anything into the record of the copy. So a branch counts
+        only when the remote has it at that commit.
+        """
+        if self._origin is None:
+            return
+        try:
+            pushes = await asyncio.to_thread(self._origin.pushes)
+            new = {
+                one.branch: one.commit for one in pushes if one.line not in self._known
+            }
+            self._known |= {one.line for one in pushes}
+            if not new:
+                return
+            there = await asyncio.to_thread(
+                self._copies.branches_at, self._address, self._sign_in
+            )
+        except (ContainerError, CopyError, GitError):
+            _log.warning(
+                "Whether agent %s pushed a branch is not known.", self._copy.owner
+            )
+            return
+        for branch, commit in new.items():
+            if there.get(branch) == commit:
+                pushed = BranchPushedData(
+                    call_id=given_id(call_id), branch=cut_name(branch), commit=commit
+                )
+                await self._reporter.add(BranchPushed, pushed)
+
+    async def end(self) -> None:
+        """Take the credential out of the copy, if it was put in."""
+        if self._putting is None:
+            return
+        with suppress(ContainerError, CopyError, GitError):
+            await self._putting
+        try:
+            await asyncio.to_thread(self._take_out)
+        except (ContainerError, CopyError):
+            _log.warning(
+                "The credential for the remote stays in the copy of agent %s until the"
+                " next turn or until the copy is closed.",
+                self._copy.owner,
+            )
+
+    def _take_out(self) -> None:
+        self._copies.origin_in(self._copy, self._address, None).take_out()
+
+
+def remote_for(
+    briefing: Briefing,
+    source: Source | None,
+    copies: Copies,
+    copy: WorkingCopy | None,
+    sign_ins: SignIns,
+    reporter: Reporter,
+) -> RemoteOfAgent | None:
+    """Return the remote for the commands of an agent, or ``None`` without one."""
+    remote = None if source is None else source.remote
+    if not briefing.type.remote or remote is None or copy is None:
+        return None
+    if not copies.take_commands:
+        return None
+    return RemoteOfAgent(copies, copy, remote.address, sign_ins, reporter)

@@ -22,8 +22,9 @@ from agent_xt_agents.copies.branches import (
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Repository
+from agent_xt_agents.copies.origin import SETTINGS, Origin, take_out
 from agent_xt_agents.copies.reading import files_of, remove_files_of
-from agent_xt_agents.copies.remotes import place_of
+from agent_xt_agents.copies.remotes import branches_at, place_of
 from agent_xt_agents.copies.repositories import Repositories, Start
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
 from agent_xt_agents.shared.signing_in import SignIn
@@ -150,6 +151,18 @@ class Copies:
         box = Box(_container_of(copy.owner), folder, network)
         return await containers.command(box, command, within)
 
+    def origin_in(
+        self, copy: WorkingCopy, address: str, sign_in: SignIn | None
+    ) -> Origin:
+        """Return the remote for the commands that run in a copy."""
+        folder = self._for_commands(copy.owner)
+        box = Box(_container_of(copy.owner), folder, network=True)
+        return Origin(self._with_containers(), box, address, sign_in)
+
+    def branches_at(self, address: str, sign_in: SignIn | None) -> dict[str, str]:
+        """Ask a remote for its branches, outside of every copy."""
+        return branches_at(self._below(), address, sign_in)
+
     def _for_commands(self, owner: UUID) -> Path:
         """Note that commands run in a copy and return its folder."""
         folder = self._of(owner)
@@ -182,7 +195,11 @@ class Copies:
                 note = self._note(copy.owner)
                 if note.container:
                     # What a command left running must not change the copy now.
-                    self._with_containers().remove(_container_of(copy.owner))
+                    name = _container_of(copy.owner)
+                    containers = self._with_containers()
+                    containers.remove(name)
+                    # A worker can be lost before it takes the credential out.
+                    take_out(containers, Box(name, folder))
                 work = self._repository(copy.owner, folder, contained=note.container)
                 commit = commit_the_rest(work, note.start)
                 if commit is not None:
@@ -263,7 +280,12 @@ class Copies:
         folder = self._of(copy.owner)
         names = (folder.name, f"{folder.name}.closing", f"{folder.name}.removed")
         places = [folder.with_name(name) for name in names]
-        return next((one for one in places if one.is_dir()), None)
+        kept = next((one for one in places if one.is_dir()), None)
+        if kept is not None:
+            # No container could be started, or the credential would be out.
+            with suppress(OSError):
+                (kept / ".git" / SETTINGS).unlink(missing_ok=True)
+        return kept
 
     def let_go(self, copy: WorkingCopy) -> None:
         """Forget a copy. Its folder stays, and it holds back no other one."""

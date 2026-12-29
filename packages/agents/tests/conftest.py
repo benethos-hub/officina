@@ -288,12 +288,22 @@ class GitRemote:
 
 
 @pytest.fixture
-def git_remote(tmp_path: Path) -> Iterator[GitRemote]:
+def git_remote(git_remote_at: Callable[[str], GitRemote]) -> Iterator[GitRemote]:
     """An empty repository at a Git server that asks for a credential."""
-    folder = tmp_path / "remotes"
-    folder.mkdir()
-    with GitRemote(folder) as remote:
+    with git_remote_at("127.0.0.1") as remote:
         yield remote
+
+
+@pytest.fixture
+def git_remote_at(tmp_path: Path) -> Callable[[str], GitRemote]:
+    """Make such a server at another address of this machine."""
+
+    def at(host: str) -> GitRemote:
+        folder = tmp_path / "remotes"
+        folder.mkdir()
+        return GitRemote(folder, host)
+
+    return at
 
 
 @pytest.fixture

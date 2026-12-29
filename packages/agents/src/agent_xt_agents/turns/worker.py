@@ -22,7 +22,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.turns.closing import close_copy
 from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation, Messages
-from agent_xt_agents.turns.remote import SignIns
+from agent_xt_agents.turns.remote import SignIns, remote_for
 from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.signs import Signs, Watched
 from agent_xt_agents.turns.turn import work_turn
@@ -231,8 +231,12 @@ class Worker:
                 own=task.working_copy.owner == task.agent_id,
                 new=briefing.last_step == 0,
             )
+        sign_ins = SignIns(self._connection, task.agent_id, briefing.turn)
+        remote = remote_for(
+            briefing, task.source, copies, task.working_copy, sign_ins, reporter
+        )
         commands = commands_for(
-            briefing, copies, task.working_copy, model_for, reporter
+            briefing, copies, task.working_copy, model_for, reporter, remote
         )
 
         async def keep_start(start: Start) -> str:
@@ -264,7 +268,8 @@ class Worker:
             keep_start,
             web,
             papers,
-            SignIns(self._connection, task.agent_id, briefing.turn),
+            sign_ins,
+            remote,
         )
 
         def build(briefing: Briefing) -> RunnableAgent:

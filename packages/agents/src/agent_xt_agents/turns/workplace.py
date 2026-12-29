@@ -13,7 +13,7 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Commands, Surroundings, Web
-from agent_xt_agents.turns.remote import SignIns
+from agent_xt_agents.turns.remote import RemoteOfAgent, SignIns
 from agent_xt_common.messaging.console import Papers
 from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.turns import WorkingCopy
@@ -40,8 +40,8 @@ class Workplace:
 
     ``keep_start`` tells the server where the run starts and returns the commit
     that holds for all its agents. ``sign_ins`` gives what signs in at the remote of
-    the project. ``papers`` is what a coordinator reads of the
-    files.
+    the project, and ``remote`` is that remote for the commands of the agent. ``papers``
+    is what a coordinator reads of the files.
     """
 
     def __init__(
@@ -55,6 +55,7 @@ class Workplace:
         web: Web | None = None,
         papers: Papers | None = None,
         sign_ins: SignIns | None = None,
+        remote: RemoteOfAgent | None = None,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -65,6 +66,7 @@ class Workplace:
         self._web = web
         self._papers = papers
         self._sign_ins = sign_ins
+        self._remote = remote
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
@@ -82,6 +84,8 @@ class Workplace:
         folder = await asyncio.to_thread(
             self._copies.open, self._run_id, one.copy, new=one.own and one.new
         )
+        if self._remote is not None:
+            await self._remote.begin()
         return Surroundings(
             folder,
             self._tree,
@@ -89,7 +93,13 @@ class Workplace:
             commands=self._commands,
             web=self._web,
             papers=self._papers,
+            strike=None if self._remote is None else self._remote.strike,
         )
+
+    async def close(self) -> None:
+        """Take out of the copy what was there for this turn alone."""
+        if self._remote is not None:
+            await self._remote.end()
 
     async def store_work(self) -> BranchStoredData | None:
         """Store what an agent did in a copy of its own, once it has finished.

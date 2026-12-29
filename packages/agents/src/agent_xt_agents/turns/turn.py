@@ -87,9 +87,12 @@ async def work_turn(
         # The model is then not asked again.
         output: Output | None = conversation.result
         if output is None:
-            surroundings = await workplace.open()
-            agent = build(briefing)
-            output = await _run(agent, briefing, conversation, surroundings, reporter)
+            try:
+                around = await workplace.open()
+                agent = build(briefing)
+                output = await _run(agent, briefing, conversation, around, reporter)
+            finally:
+                await workplace.close()
     except (ServerConnectionError, TurnOverError):
         raise
     except Exception as error:
