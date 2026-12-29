@@ -1,0 +1,75 @@
+/* A button has a frame. The main one of a place is filled. */
+.btn {
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn.main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.main:hover {
+  filter: brightness(1.08);
+}
+
+.btn.risk {
+  border-color: var(--bad);
+  background: var(--panel);
+  color: var(--bad);
+}
+
+.btn.risk:hover {
+  background: var(--bad-soft);
+}
+
+.btn.small {
+  padding: 3px 10px;
+  font-size: 12.5px;
+}
+
+.btn:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--faint);
+  cursor: default;
+  filter: none;
+  opacity: 1;
+}
+
+/* A button that is a sign alone */
+.plain {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.plain:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.plain:disabled {
+  background: transparent;
+  color: var(--line);
+  cursor: default;
+  opacity: 1;
+}
