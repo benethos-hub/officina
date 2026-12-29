@@ -28,6 +28,11 @@ a container. A command passes fixed rules, a judging model and a
 person. The work comes back as a branch. One run of it against a
 real model was made on 2026-12-29.
 
+A fourth slice is proposed in
+[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md). It gives the server
+projects and lines of runs that build on each other. Nothing of it
+is confirmed or built.
+
 ## Golden rules
 
 1. **English in the repo.** Code, comments, docstrings, documentation
@@ -278,3 +283,4 @@ the first slice. It is not a decision for the project. The same holds
 for docs/SECOND_SLICE.md and the second slice.
 docs/THIRD_SLICE.md beyond its first section is the design of the
 third slice. It is not a decision for the project either.
+docs/FOURTH_SLICE.md is a proposal as a whole.
