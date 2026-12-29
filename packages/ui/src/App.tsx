@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { ChangesProvider } from "./live/changes";
 import { PROJECTS, pageOf } from "./views/address";
 import type { Page } from "./views/address";
+import { ConsoleView } from "./views/ConsoleView";
 import { ProjectList } from "./views/ProjectList";
 import { ProjectView } from "./views/ProjectView";
 import { RunList } from "./views/RunList";
@@ -41,6 +42,8 @@ function show(page: Page) {
       return <ProjectList />;
     case "project":
       return <ProjectView id={page.id} />;
+    case "console":
+      return <ConsoleView projectId={page.id} />;
     case "thread":
       return <ThreadView id={page.id} />;
     case "runs":

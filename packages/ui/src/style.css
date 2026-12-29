@@ -169,6 +169,11 @@ main > section {
   font-weight: 600;
 }
 
+.nav .deep {
+  padding-left: 42px;
+  font-size: 13px;
+}
+
 .short {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -517,6 +522,94 @@ dd {
   margin-bottom: 14px;
 }
 
+/* The console of a project */
+.console > .stack {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 62px);
+  overflow: auto;
+}
+
+.task.me {
+  margin-left: auto;
+  border-radius: 11px 11px 3px;
+}
+
+.said {
+  max-width: 86%;
+}
+
+.told,
+.acts,
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.acts,
+.list {
+  padding: 0;
+}
+
+.told {
+  max-width: 86%;
+  margin-bottom: 8px;
+  background: var(--hover);
+}
+
+.acts > li {
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.told a:hover,
+.acts a:hover,
+.list a:hover {
+  color: var(--accent);
+}
+
+.list {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.list .marks > button {
+  margin-left: 0;
+}
+
+.list details,
+.list .form {
+  width: 100%;
+}
+
+details > summary {
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.above {
+  margin-bottom: 8px;
+}
+
+.older {
+  display: block;
+  margin: 0 auto 14px;
+}
+
+.below {
+  margin-top: 10px;
+}
+
 /* A run */
 .three {
   display: grid;
@@ -729,6 +822,11 @@ pre {
 
   main {
     padding: 16px;
+  }
+
+  .console > .stack {
+    position: static;
+    max-height: none;
   }
 
   .two,

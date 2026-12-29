@@ -1,7 +1,14 @@
 // The projects and their threads.
 
 import { post } from "../api/post";
-import type { Change, NewProject, Project, Run, Thread } from "../api/types";
+import type {
+  Change,
+  NewProject,
+  Project,
+  ProjectChange,
+  Run,
+  Thread,
+} from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
@@ -47,8 +54,8 @@ export async function enterProject(project: NewProject): Promise<Project> {
 /** The most characters of the instructions, by the contract of the server. */
 export const MAX_INSTRUCTIONS = 4_000;
 
-export async function changeInstructions(id: string, instructions: string) {
-  await post(pathOf(id), { instructions }, "PATCH");
+export async function changeProject(id: string, change: ProjectChange) {
+  await post(pathOf(id), change, "PATCH");
 }
 
 export async function openThread(projectId: string, title: string): Promise<Thread> {

@@ -5,7 +5,7 @@ export class RefusedError extends Error {}
 export async function post(
   path: string,
   body?: unknown,
-  method: "POST" | "PATCH" = "POST",
+  method: "POST" | "PATCH" | "PUT" | "DELETE" = "POST",
 ): Promise<Response> {
   const answer = await fetch(path, {
     method,

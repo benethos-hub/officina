@@ -237,9 +237,16 @@ class Client:
         )
         return [event.root for event in _EVENTS.validate_json(answer)]
 
-    async def waiting(self) -> list[WaitingForPerson]:
-        """Return what waits for a person, from all runs, the oldest first."""
-        return _WAITING.validate_json(await self._ask("GET", "/api/waiting"))
+    async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
+        """Return what waits for a person, the oldest first.
+
+        It comes from all runs or from those of a project.
+        """
+        query: dict[str, str]
+        query = {} if project_id is None else {"project": str(project_id)}
+        return _WAITING.validate_json(
+            await self._ask("GET", "/api/waiting", None, **query)
+        )
 
     async def answer_agent(self, agent_id: UUID, answer: str) -> None:
         """Answer the question of the first agent of a run."""

@@ -209,6 +209,60 @@ test("a draft of the instructions can be dropped", async () => {
   expect(server.sent).toEqual([]);
 });
 
+test("the settings of a project are shown and changed", async () => {
+  giveProject({ repository: "Parking", papers: ["docs"], threads_at_work: 1 });
+  await open("#/projects/parking");
+  const card = page().getByRole("region", { name: "Settings" });
+  expect(card.textContent).toContain(
+    "answered by the coordinator, a person when it is unsure",
+  );
+  expect(card.textContent).toContain("1 thread");
+  fireEvent.click(within(card).getByRole("button", { name: "Change" }));
+  fill("Who confirms the result of a thread", "manual");
+  fill("Who answers the question of a thread", "ai");
+  fill("Its model", " strong ");
+  fill("Threads that work side by side", "4");
+  fill("Papers that the coordinator reads", "docs\n\n README.md \n");
+  fireEvent.click(page().getByLabelText(/hears when a thread/));
+  await press("Keep the settings");
+  expect(server.sent).toEqual([
+    {
+      method: "PATCH",
+      path: "/api/projects/parking",
+      body: {
+        description: "",
+        start_branch: null,
+        lasting_branches: false,
+        results: "manual",
+        questions: "ai",
+        coordinator: null,
+        coordinator_model: "strong",
+        notices: false,
+        threads_at_work: 4,
+        papers: ["docs", "README.md"],
+      },
+    },
+  ]);
+  expect(page().queryByLabelText("Its model")).toBeNull();
+});
+
+test("settings that the server refuses stay in the form", async () => {
+  giveProject({ notices: false });
+  await open("#/projects/parking");
+  expect(page().getByText("the coordinator hears of nothing")).toBeTruthy();
+  await press("Change");
+  // Without a repository there is nothing to read and no branch.
+  expect(page().queryByLabelText("Papers that the coordinator reads")).toBeNull();
+  fill("Type of the coordinator", "other");
+  const detail = "There is no agent type other.";
+  server.answers.set("/api/projects/parking", { status: 409, body: { detail } });
+  await press("Keep the settings");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  expect(page().getByLabelText<HTMLInputElement>("Type of the coordinator").value).toBe(
+    "other",
+  );
+});
+
 test("the page says on which repository the project works", async () => {
   giveProject({ repository: "Parking", lasting_branches: true });
   await open("#/projects/parking");

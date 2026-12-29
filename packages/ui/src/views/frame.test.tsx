@@ -46,6 +46,7 @@ test("each address leads to one page", () => {
   expect(pageOf("#/runs/a-1")).toEqual({ name: "run", id: "a-1" });
   expect(pageOf("#/threads/a")).toEqual({ name: "thread", id: "a" });
   expect(pageOf("#/projects/a")).toEqual({ name: "project", id: "a" });
+  expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
   expect(pageOf("#/projects")).toEqual({ name: "projects" });
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
   for (const wrong of ["#/other", "#/runs/a/b", "#/waiting/a", "#/runs/<a>", "#/threads"]) {
@@ -58,7 +59,7 @@ test("each address leads to one page", () => {
 test("the bar shows the projects, what works and the count of what waits", async () => {
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set("/api/runs?at_work=true", [
-    aRun("a", { state: "running", thread: "Count cars" }),
+    aRun("a", { state: "running", thread: "Count cars", project: "parking" }),
     aRun("b", { state: "running" }),
   ]);
   server.gives.set("/api/waiting", [aQuestion("b")]);
@@ -71,7 +72,7 @@ test("the bar shows the projects, what works and the count of what waits", async
     ["Projects", "#/projects"],
     ["parking", "#/projects/parking"],
     ["Runs without a project", "#/runs"],
-    ["runningCount cars", "#/runs/a"],
+    ["runningCount cars, parking", "#/runs/a"],
     ["askstask b", "#/runs/b"],
   ]);
 

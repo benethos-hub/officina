@@ -3,7 +3,8 @@
 
 export type Page =
   | { name: "waiting" | "projects" | "runs" | "unknown" }
-  | { name: "project" | "thread" | "run"; id: string };
+  // A console is known by the id of its project.
+  | { name: "project" | "console" | "thread" | "run"; id: string };
 
 const LISTS = new Map<string, Page>([
   ["waiting", { name: "waiting" }],
@@ -12,6 +13,7 @@ const LISTS = new Map<string, Page>([
 ]);
 const SINGLE = new Map([
   ["projects", "project"],
+  ["consoles", "console"],
   ["threads", "thread"],
   ["runs", "run"],
 ] as const);
@@ -21,7 +23,7 @@ export function pageOf(hash: string): Page {
   const [, folder = "", id] = /^#?\/?([a-z]*)(?:\/([\w-]+))?$/.exec(hash) ?? [];
   if (folder === "" && id === undefined) return { name: hash.length > 2 ? "unknown" : "projects" };
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
-  const name = SINGLE.get(folder as "projects" | "threads" | "runs");
+  const name = SINGLE.get(folder as "projects" | "consoles" | "threads" | "runs");
   return name === undefined ? { name: "unknown" } : { name, id };
 }
 
@@ -31,6 +33,10 @@ export const RUNS = "#/runs";
 
 export function projectAddress(id: string): string {
   return `#/projects/${id}`;
+}
+
+export function consoleAddress(projectId: string): string {
+  return `#/consoles/${projectId}`;
 }
 
 export function threadAddress(id: string): string {

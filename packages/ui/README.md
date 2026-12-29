@@ -35,7 +35,8 @@ interface, and `App.tsx` picks the page.
 |---|---|---|
 | waiting for you | `#/waiting` | decide on commands and answer questions of all runs |
 | projects | `#/projects` | list the projects and enter one. The first page. |
-| a project | `#/projects/<id>` | its threads, its instructions and its repository |
+| a project | `#/projects/<id>` | its threads, its instructions, its settings and its repository |
+| the console of a project | `#/consoles/<id of the project>` | talk to the coordinator, see what it did, decide on what waits in the project, its threads and the notes of the coordinator |
 | a thread | `#/threads/<id>` | its runs in their order, the next task, a message to the agent at work |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked |
@@ -46,7 +47,12 @@ the server knows none of these addresses.
 
 One connection tells the open page what changed in the lists. `live/loaded.ts`
 then loads what the change concerns. The page of a run has a connection of its own
-for its events. So has the page of a thread while a run of it works.
+for its events. So have the page of a thread and the console while a run of them
+works.
+
+The console shows the newest 20 runs until a person asks for older ones. It loads the
+events of each run that it shows, to say what the coordinator did there. The page
+stays at its end while it grows, until a person scrolls up.
 
 The colours follow the system until a person picks light or dark. The browser keeps
 that choice.

@@ -89,9 +89,12 @@ def create_app(
         return [event_sent(one) for one in stored]
 
     @app.get("/api/waiting")
-    async def list_what_waits() -> list[WaitingForPerson]:
-        """List every question and every command that waits for a person."""
-        return [waiting_sent(one) for one in await reader.waiting()]
+    async def list_what_waits(project: UUID | None = None) -> list[WaitingForPerson]:
+        """List every question and every command that waits for a person.
+
+        `project` leaves those of a project.
+        """
+        return [waiting_sent(one) for one in await reader.waiting(project)]
 
     add_project_routes(app, projects)
     add_thread_routes(app, reader, threads)

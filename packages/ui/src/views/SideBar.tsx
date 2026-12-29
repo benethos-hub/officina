@@ -5,7 +5,14 @@ import { useChanges } from "../live/changes";
 import { useProjects } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { useWaiting } from "../live/waiting";
-import { PROJECTS, RUNS, WAITING, projectAddress, runAddress } from "./address";
+import {
+  PROJECTS,
+  RUNS,
+  WAITING,
+  consoleAddress,
+  projectAddress,
+  runAddress,
+} from "./address";
 import { Chip, RunChip } from "./Chip";
 import { Colours } from "./Colours";
 
@@ -17,12 +24,12 @@ export function SideBar({ address }: { address: string }) {
   const waiting = useWaiting() ?? [];
   const asking = new Set(waiting.map((one) => one.run_id));
 
-  function link(to: string, content: ReactNode, sub = false) {
+  function link(to: string, content: ReactNode, look?: "sub" | "deep") {
     return (
       <a
         key={to}
         href={to}
-        className={sub ? "sub" : undefined}
+        className={look}
         aria-current={to === address ? "page" : undefined}
       >
         {content}
@@ -44,7 +51,14 @@ export function SideBar({ address }: { address: string }) {
           </>,
         )}
         {link(PROJECTS, "Projects")}
-        {projects.map((one) => link(projectAddress(one.id), one.name, true))}
+        {projects.map((one) => {
+          const [page, ofConsole] = [projectAddress(one.id), consoleAddress(one.id)];
+          const isOpen = address === page || address === ofConsole;
+          return [
+            link(page, one.name, "sub"),
+            isOpen && link(ofConsole, "Console", "deep"),
+          ];
+        })}
         {link(RUNS, "Runs without a project")}
         {atWork.length > 0 && <h2>Working now</h2>}
         {atWork.map((run) =>
@@ -73,7 +87,8 @@ export function SideBar({ address }: { address: string }) {
   );
 }
 
-/** A run of a thread is known by the title of the thread. */
+/** A run of a thread is known by the title of the thread. Every console has the same. */
 function nameOf(run: Run): string {
-  return run.thread ?? run.task;
+  if (run.thread === null) return run.task;
+  return run.project === null ? run.thread : `${run.thread}, ${run.project}`;
 }

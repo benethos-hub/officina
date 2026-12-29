@@ -2,10 +2,12 @@ import { useState } from "react";
 
 import type { RunOfThread, Thread } from "../api/types";
 import { useProject } from "../live/projects";
-import { closeThread, letLineGoOn, useRunsOfThread, useThread } from "../live/threads";
+import { closeThread, useRunsOfThread, useThread } from "../live/threads";
 import { useWaiting } from "../live/waiting";
 import { PROJECTS, projectAddress } from "./address";
 import { Commit } from "./Commit";
+import { ConsoleView } from "./ConsoleView";
+import { Held } from "./Held";
 import { NextTask } from "./NextTask";
 import { Path } from "./Path";
 import { useSending } from "./sending";
@@ -15,6 +17,7 @@ import { Turn } from "./Turn";
 /** One thread: its runs in their order and a field for the next task. */
 export function ThreadView({ id }: { id: string }) {
   const { data: thread, unknown } = useThread(id);
+  if (thread?.kind === "console") return <ConsoleView projectId={thread.project_id} />;
   return (
     <section>
       {unknown && <p role="alert">The server knows no thread with this id.</p>}
@@ -39,6 +42,9 @@ function Known({ thread }: { thread: Thread }) {
       <div className="head">
         <div className="grow">
           <h1>{thread.title}</h1>
+          {thread.opened_by === "coordinator" && (
+            <p className="lead">The coordinator opened it.</p>
+          )}
         </div>
         <ThreadChip
           thread={thread}
@@ -94,31 +100,6 @@ function CloseThread({ id }: { id: string }) {
       </button>
       {failed !== null && <p role="alert">{failed}</p>}
     </>
-  );
-}
-
-/** Says which run holds the line, and lets it go on. */
-function Held({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) {
-  const { sending, failed, send } = useSending();
-  const holding = runs.find((run) => run.id === thread.held_by);
-  const waiting = runs.filter((run) => run.state === "waiting").length;
-  return (
-    <div className="note held">
-      <p>
-        {holding !== undefined &&
-          `Run ${String(holding.place)} ${holding.state === "failed" ? "failed" : "was stopped"}. `}
-        The line is held until you let it go on.
-        {waiting > 0 && ` ${String(waiting)} in line.`}
-      </p>
-      <button
-        type="button"
-        disabled={sending}
-        onClick={() => void send(() => letLineGoOn(thread.id))}
-      >
-        Let the line go on
-      </button>
-      {failed !== null && <p role="alert">{failed}</p>}
-    </div>
   );
 }
 

@@ -89,6 +89,8 @@ export interface paths {
         /**
          * List What Waits
          * @description List every question and every command that waits for a person.
+         *
+         *     `project` leaves those of a project.
          */
         get: operations["list_what_waits_api_waiting_get"];
         put?: never;
@@ -1929,7 +1931,9 @@ export interface operations {
     };
     list_what_waits_api_waiting_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1943,6 +1947,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaitingForPerson"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

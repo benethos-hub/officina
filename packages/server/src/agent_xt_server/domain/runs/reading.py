@@ -57,8 +57,11 @@ class Reader(Protocol):
         """Return the events of a run after a position, in their order."""
         ...
 
-    async def waiting(self) -> list[WaitingForPerson]:
-        """Return what waits for a person, from all runs, the oldest first."""
+    async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
+        """Return what waits for a person, the oldest first.
+
+        It comes from all runs or from those of a project.
+        """
         ...
 
 
@@ -106,6 +109,6 @@ class StoredRuns:
         async with self._database.transaction() as data:
             return await data.events.of_run(run_id, after, limit)
 
-    async def waiting(self) -> list[WaitingForPerson]:
+    async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
         async with self._database.transaction() as data:
-            return await data.waiting.every()
+            return await data.waiting.every(project_id)

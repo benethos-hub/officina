@@ -277,19 +277,48 @@
     "/api/waiting": {
       "get": {
         "summary": "List What Waits",
-        "description": "List every question and every command that waits for a person.",
+        "description": "List every question and every command that waits for a person.\n\n`project` leaves those of a project.",
         "operationId": "list_what_waits_api_waiting_get",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/WaitingForPerson"
                   },
-                  "type": "array",
                   "title": "Response List What Waits Api Waiting Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }

@@ -3,7 +3,7 @@ import type { SubmitEvent } from "react";
 
 import type { Project, Run, Thread } from "../api/types";
 import {
-  changeInstructions,
+  changeProject,
   MAX_INSTRUCTIONS,
   openThread,
   useProject,
@@ -11,8 +11,9 @@ import {
   useThreads,
 } from "../live/projects";
 import { useWaiting } from "../live/waiting";
-import { PROJECTS, threadAddress } from "./address";
+import { PROJECTS, consoleAddress, threadAddress } from "./address";
 import { Path } from "./Path";
+import { Settings } from "./Settings";
 import { useSending } from "./sending";
 import { ThreadChip } from "./ThreadChip";
 import { Time } from "./Time";
@@ -38,6 +39,9 @@ export function ProjectView({ id }: { id: string }) {
                 <p className="lead">{project.description}</p>
               )}
             </div>
+            <a className="button" href={consoleAddress(id)}>
+              Open the console
+            </a>
             <button
               type="button"
               aria-expanded={opening}
@@ -53,6 +57,7 @@ export function ProjectView({ id }: { id: string }) {
             <ThreadList projectId={id} />
             <div className="stack">
               <Instructions key={project.instructions} project={project} />
+              <Settings project={project} />
               <Repository project={project} />
             </div>
           </div>
@@ -63,10 +68,12 @@ export function ProjectView({ id }: { id: string }) {
 }
 
 function ThreadList({ projectId }: { projectId: string }) {
-  const threads = useThreads(projectId);
+  const every = useThreads(projectId);
   const runs = useRunsOfProject(projectId) ?? [];
   const waiting = useWaiting() ?? [];
-  if (threads === null) return <p className="lead">The threads are loading.</p>;
+  if (every === null) return <p className="lead">The threads are loading.</p>;
+  // The console has a page of its own.
+  const threads = every.filter((thread) => thread.kind === "work");
   if (threads.length === 0) {
     return (
       <p className="lead">
@@ -163,7 +170,7 @@ function Instructions({ project }: { project: Project }) {
   function keep(submitted: SubmitEvent) {
     submitted.preventDefault();
     void send(async () => {
-      await changeInstructions(project.id, draft ?? "");
+      await changeProject(project.id, { instructions: draft ?? "" });
       setDraft(null);
     });
   }

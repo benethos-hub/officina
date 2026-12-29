@@ -21,7 +21,9 @@ export function Turn({ run, asks, offer }: Props) {
     <article className="turn" aria-label={`Run ${String(run.place)}`}>
       <div className="task">
         <small>
-          Task {run.place}, <Time value={run.opened_at} />
+          Task {run.place}
+          {run.entered_by === "coordinator" && " from the coordinator"},{" "}
+          <Time value={run.opened_at} />
         </small>
         {run.task}
       </div>
@@ -51,7 +53,7 @@ export function Turn({ run, asks, offer }: Props) {
   );
 }
 
-function TakeOut({ runId }: { runId: string }) {
+export function TakeOut({ runId }: { runId: string }) {
   const { sending, failed, send } = useSending();
   return (
     <>
@@ -73,7 +75,7 @@ interface TooLateProps {
 }
 
 /** A message that no agent took. It can become the next task. */
-function TooLate({ message, offer }: TooLateProps) {
+export function TooLate({ message, offer }: TooLateProps) {
   return (
     <div className="note">
       <p>This message came too late for the run.</p>

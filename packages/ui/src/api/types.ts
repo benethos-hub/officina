@@ -9,6 +9,12 @@ type Schemas = components["schemas"];
 export type NewProject = Pick<Schemas["NewProject"], "name"> &
   Partial<Schemas["NewProject"]>;
 export type Project = Schemas["Project"];
+/** What changes in a project. The rest stays as it is. */
+export type ProjectChange = Partial<Schemas["ProjectChange"]>;
+/** Who decides on a matter of a project. */
+export type Mode = Schemas["Mode"];
+export type Note = Schemas["Note"];
+export type Notice = Schemas["Notice"];
 export type Run = Schemas["Run"];
 export type RunOfThread = Schemas["RunOfThread"];
 export type RunState = Schemas["RunState"];

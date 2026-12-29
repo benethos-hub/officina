@@ -23,7 +23,7 @@ The class `Client` has one method for each request of the API:
 | `runs`, `run` | read every run, those of a project or those at work, and one of them |
 | `agents` | reads the agents of a run with their state and their tokens |
 | `events` | reads what the agents of a run reported, page by page |
-| `waiting` | reads every question and every command that waits for a person |
+| `waiting` | reads every question and every command that waits for a person, from all runs or from one project |
 | `stop_run` | stops a run |
 | `answer_agent` | answers the question of the first agent of a run |
 | `write_to_agent` | gives an agent a message that it takes before its next request |

@@ -138,6 +138,14 @@ test("a task that is refused stays in the field", async () => {
   expect(nextTask().value).toBe("Count.");
 });
 
+test("a thread and a task of the coordinator say so", async () => {
+  await open([aRunOf("cars", 1, { entered_by: "coordinator" })], {
+    opened_by: "coordinator",
+  });
+  expect(page().getByText("The coordinator opened it.")).toBeTruthy();
+  expect(page().getByText(/^Task 1 from the coordinator/)).toBeTruthy();
+});
+
 test("a run that waits can be taken out", async () => {
   await open([aRunOf("cars", 1), aRunOf("cars", 2, { state: "waiting" })]);
   await press("Take out");
