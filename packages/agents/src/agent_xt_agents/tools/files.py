@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from contextlib import suppress
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TextIO
 
@@ -11,12 +12,19 @@ from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.tools.parts import numbered_part
 from agent_xt_agents.tools.surroundings import Context
+from agent_xt_common.messaging.console import Papers
 from agent_xt_common.texts import MAX_TEXT
 
 # The most names in the list of one folder.
 MAX_ENTRIES = 500
 # The room for the lines in one answer. The rest is for the notes at its end.
 _ROOM = MAX_TEXT - 200
+
+
+_NO_PAPER = (
+    "{path} is none of the papers that you may read. List the working directory to see"
+    " them."
+)
 
 
 class FileRefusedError(Exception):
@@ -39,7 +47,12 @@ async def read_file(
     try:
         # A large file takes a while. The worker does other things meanwhile.
         return await asyncio.to_thread(
-            read_text, context.deps.directory, path, first_line, most_lines
+            read_text,
+            context.deps.directory,
+            path,
+            first_line,
+            most_lines,
+            papers=context.deps.papers,
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
@@ -55,18 +68,28 @@ async def list_folder(context: Context, path: str = ".") -> str:
         path: The path of the folder, relative to the working directory.
     """
     try:
-        return names_in(context.deps.directory, path)
+        return names_in(context.deps.directory, path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
 
 def read_text(
-    directory: Path, path: str, first_line: int = 1, most_lines: int | None = None
+    directory: Path,
+    path: str,
+    first_line: int = 1,
+    most_lines: int | None = None,
+    *,
+    papers: Papers | None = None,
 ) -> str:
-    """Return lines of a file below a directory, in at most ``MAX_TEXT`` characters."""
+    """Return lines of a file below a directory, in at most ``MAX_TEXT`` characters.
+
+    With ``papers`` nothing else is read than these files and folders.
+    """
     if first_line < 1 or (most_lines is not None and most_lines < 1):
         raise FileRefusedError("Lines are counted from 1. Read at least one line.")
     file = inside(directory, path)
+    if not _is_below(file, _roots(directory, papers)):
+        raise FileRefusedError(_NO_PAPER.format(path=path))
     if file.is_dir():
         raise FileRefusedError(f"{path} is a folder. Name a file.")
     if not file.is_file():
@@ -96,16 +119,24 @@ def _lines(opened: TextIO) -> Iterator[str]:
         yield line
 
 
-def names_in(directory: Path, path: str) -> str:
-    """Return the names in a folder, one in a line, and the size of each file."""
+def names_in(directory: Path, path: str, papers: Papers | None = None) -> str:
+    """Return the names in a folder, one in a line, and the size of each file.
+
+    With ``papers`` the working directory holds these files and folders alone.
+    """
     folder = inside(directory, path)
+    roots = _roots(directory, papers)
+    if papers is not None and folder == directory.resolve() and folder not in roots:
+        return _names_of(directory, papers)
+    if not _is_below(folder, roots):
+        raise FileRefusedError(_NO_PAPER.format(path=path))
     if folder.is_file():
         raise FileRefusedError(f"{path} is a file. Name a folder.")
     if not folder.is_dir():
         raise FileRefusedError(f"There is no folder {path}.")
     try:
         entries = sorted(folder.iterdir(), key=lambda entry: entry.name)
-        lines = [_entry(directory, entry) for entry in entries[:MAX_ENTRIES]]
+        lines = [_entry(roots, entry) for entry in entries[:MAX_ENTRIES]]
     except OSError:
         raise FileRefusedError(f"{path} cannot be read.") from None
     if not lines:
@@ -115,13 +146,44 @@ def names_in(directory: Path, path: str) -> str:
     return "\n".join(lines)
 
 
-def _entry(directory: Path, entry: Path) -> str:
+def _names_of(directory: Path, papers: Papers) -> str:
+    """Return the papers as they were named, one in a line."""
+    lines = []
+    for paper in papers:
+        try:
+            place = inside(directory, paper)
+        except FileRefusedError:
+            continue
+        if place.is_dir():
+            lines.append(f"{paper}/")
+        elif place.is_file():
+            lines.append(f"{paper} ({place.stat().st_size} bytes)")
+    return "\n".join(lines) or "None of the papers of the project is there."
+
+
+def _roots(directory: Path, papers: Papers | None) -> list[Path]:
+    """Return the places below which an agent reads."""
+    if papers is None:
+        return [directory.resolve()]
+    roots = []
+    for paper in papers:
+        # A paper can be a link that leads outside.
+        with suppress(FileRefusedError):
+            roots.append(inside(directory, paper))
+    return roots
+
+
+def _is_below(place: Path, roots: Iterable[Path]) -> bool:
+    return any(place.is_relative_to(root) for root in roots)
+
+
+def _entry(roots: list[Path], entry: Path) -> str:
     """Name a folder, or a file with its size when that can be read."""
     if entry.is_dir():
         return f"{entry.name}/"
     try:
         # A link that leads outside says nothing about the file there.
-        if not entry.resolve().is_relative_to(directory.resolve()):
+        if not _is_below(entry.resolve(), roots):
             return entry.name
         return f"{entry.name} ({entry.stat().st_size} bytes)"
     except OSError:

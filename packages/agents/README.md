@@ -38,6 +38,8 @@ agent-xt-agents work --workdir path/to/folder --repositories path/to/repositorie
 - An agent without a working copy reads the files of that commit. They lie in a
   folder of their own below `--copies`, without the history. What a person did not
   commit is not in it. A worker removes the folder once the run has ended.
+- The coordinator of a project reads the papers that the project names, and no other
+  file of the repository. A link that leads elsewhere is refused.
 - The agents of a project without a repository work on text alone. The server
   gives them no tool for files, no command and no working copy, whatever their
   type says. The tools for the web stay.

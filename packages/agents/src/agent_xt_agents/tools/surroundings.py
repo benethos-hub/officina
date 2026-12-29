@@ -13,6 +13,7 @@ from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
+from agent_xt_common.messaging.console import Papers
 
 
 class Commands(Protocol):
@@ -54,6 +55,9 @@ class Surroundings:
     commands: Commands | None = None
     # Missing when the worker does not search.
     web: Web | None = None
+    # The files and folders that a coordinator reads, and nothing else below the
+    # directory. Another agent reads all of it.
+    papers: Papers | None = None
 
 
 Context = RunContext[Surroundings]

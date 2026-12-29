@@ -80,7 +80,12 @@ async def _call(commands: Commands | None, *lines: str) -> list[str]:
         instructions="Work.",
     )
     briefing = Briefing.model_construct(
-        type=kind, instructions=None, spawns=(), workflows=(), workflow=None
+        type=kind,
+        instructions=None,
+        spawns=(),
+        workflows=(),
+        workflow=None,
+        console=None,
     )
     no_server: Any = None
     around = Surroundings(

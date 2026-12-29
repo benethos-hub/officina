@@ -241,8 +241,9 @@ class Worker:
         web = None
         if self._searcher is not None:
             web = WebOfAgent(self._searcher(marks), reporter, find_page)
+        papers = None if briefing.console is None else briefing.console.papers
         workplace = Workplace(
-            copies, task.run_id, tree, copy, commands, keep_start, web
+            copies, task.run_id, tree, copy, commands, keep_start, web, papers
         )
 
         def build(briefing: Briefing) -> RunnableAgent:

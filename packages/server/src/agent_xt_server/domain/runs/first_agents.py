@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from uuid import UUID, uuid4
 
-from agent_xt_common.descriptions.agent_types import REPOSITORY_TOOLS, AgentType
+from agent_xt_common.descriptions.agent_types import (
+    CHANGING_TOOLS,
+    REPOSITORY_TOOLS,
+    AgentType,
+)
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import COORDINATOR_TYPE, Catalog
@@ -34,17 +38,19 @@ def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
     """Return the type of the agent that works in the console of a project.
 
     The project can name the type and the model. The agent works alone and has no
-    working copy, whatever its type says. Raise ``UnknownTypeError`` when there is
-    no such type.
+    working copy, whatever its type says. It reads files when the project names papers
+    in a repository. Raise ``UnknownTypeError`` when there is no such type.
     """
     name = project.coordinator or COORDINATOR_TYPE
     kind = catalog.type(name)
     if kind is None:
         raise UnknownTypeError(name)
+    reads = project.repository is not None and bool(project.papers)
+    without = CHANGING_TOOLS if reads else REPOSITORY_TOOLS
     return kind.model_copy(
         update={
             "model": project.coordinator_model or kind.model,
-            "tools": tuple(tool for tool in kind.tools if tool not in REPOSITORY_TOOLS),
+            "tools": tuple(tool for tool in kind.tools if tool not in without),
             "spawns": (),
             "working_copy": "none",
             "network": False,

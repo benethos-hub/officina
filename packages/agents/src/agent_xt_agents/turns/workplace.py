@@ -13,6 +13,7 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Commands, Surroundings, Web
+from agent_xt_common.messaging.console import Papers
 from agent_xt_common.messaging.events import BranchStoredData
 from agent_xt_common.messaging.turns import WorkingCopy
 
@@ -37,7 +38,8 @@ class Workplace:
     """What an agent only reads, or its working copy.
 
     ``keep_start`` tells the server where the run starts and returns the commit
-    that holds for all its agents.
+    that holds for all its agents. ``papers`` is what a coordinator reads of the
+    files.
     """
 
     def __init__(
@@ -49,6 +51,7 @@ class Workplace:
         commands: Commands | None = None,
         keep_start: KeepStart | None = None,
         web: Web | None = None,
+        papers: Papers | None = None,
     ) -> None:
         self._copies = copies
         self._run_id = run_id
@@ -57,6 +60,7 @@ class Workplace:
         self._copy = copy
         self._commands = commands
         self._web = web
+        self._papers = papers
 
     async def open(self) -> Surroundings:
         """Return what the tools of the agent work on, or raise ``CopyError``."""
@@ -67,7 +71,7 @@ class Workplace:
         # A clone of a large repository takes a while.
         if one is None:
             folder = await asyncio.to_thread(self._copies.for_reading, self._run_id)
-            return Surroundings(folder, self._tree, web=self._web)
+            return Surroundings(folder, self._tree, web=self._web, papers=self._papers)
         folder = await asyncio.to_thread(
             self._copies.open, self._run_id, one.copy, new=one.own and one.new
         )
@@ -77,6 +81,7 @@ class Workplace:
             may_change=True,
             commands=self._commands,
             web=self._web,
+            papers=self._papers,
         )
 
     async def store_work(self) -> BranchStoredData | None:

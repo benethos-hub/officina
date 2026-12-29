@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -329,6 +330,34 @@ async def test_a_coordinator_asks_the_server_in_the_order_of_its_calls(
     assert asked == [{"kind": name, **given} for name, given in CONSOLE_CALLS]
     assert {(one.step, one.turn) for one in server.asked} == {(2, 1)}
     assert [one.call_id for one in server.asked] == [name for name, _ in CONSOLE_CALLS]
+
+
+async def test_a_coordinator_reads_its_papers_alone(tmp_path: Path) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        last = messages[-1].parts
+        returned = [one for one in last if isinstance(one, ToolReturnPart)]
+        if returned:
+            return ModelResponse([TextPart(" ".join(one.outcome for one in returned))])
+        assert "You can read these papers" in str(info.instructions)
+        return ModelResponse(
+            [
+                ToolCallPart("read_file", {"path": name}, name)
+                for name in ("plan.md", "other.md")
+            ]
+        )
+
+    for name in ("plan.md", "other.md"):
+        (tmp_path / name).write_text("words")
+    told = {
+        "notices": None,
+        "overview": "None.",
+        "papers": ("plan.md",),
+        "results": Mode.AUTO,
+        "questions": Mode.AUTO,
+    }
+    agent = build_agent(_briefing("read_file", console=told), FunctionModel(answer))
+    around = replace(_around(tmp_path), papers=("plan.md",))
+    assert (await agent.run("Go.", deps=around)).output == "success failed"
 
 
 async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:

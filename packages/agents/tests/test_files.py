@@ -213,3 +213,52 @@ def test_a_folder_that_cannot_be_listed_is_refused(
 ) -> None:
     with pytest.raises(FileRefusedError, match=reason):
         names_in(directory, path)
+
+
+@pytest.fixture
+def papers(directory: Path) -> Path:
+    """A directory with papers and with files that are none."""
+    (directory / "docs" / "plan").mkdir(parents=True)
+    (directory / "docs" / "plan" / "goals.md").write_text("Count.", encoding="utf-8")
+    (directory / "docs" / "private.md").write_text("no", encoding="utf-8")
+    (directory / "README.md").write_text("Read me.", encoding="utf-8")
+    return directory
+
+
+PAPERS = ("docs/plan", "README.md", "missing")
+
+
+def test_a_coordinator_reads_its_papers(papers: Path) -> None:
+    assert read_text(papers, "docs/plan/goals.md", papers=PAPERS) == "1\tCount."
+    assert read_text(papers, "README.md", papers=PAPERS) == "1\tRead me."
+    assert names_in(papers, "docs/plan", PAPERS) == "goals.md (6 bytes)"
+    assert names_in(papers, ".", PAPERS) == "docs/plan/\nREADME.md (8 bytes)"
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["docs/private.md", "docs/plan/../private.md", "docs/planned.md", "small.txt"],
+)
+def test_a_coordinator_reads_nothing_else(path: str, papers: Path) -> None:
+    (papers / "docs" / "planned.md").write_text("no", encoding="utf-8")
+    with pytest.raises(FileRefusedError, match="none of the papers"):
+        read_text(papers, path, papers=PAPERS)
+    with pytest.raises(FileRefusedError, match="none of the papers"):
+        names_in(papers, "docs", PAPERS)
+
+
+def test_without_papers_a_coordinator_reads_nothing(papers: Path) -> None:
+    assert names_in(papers, ".", ()) == "None of the papers of the project is there."
+    with pytest.raises(FileRefusedError, match="none of the papers"):
+        read_text(papers, "README.md", papers=())
+
+
+def test_a_link_leads_to_no_file_beside_the_papers(papers: Path) -> None:
+    link = papers / "docs" / "plan" / "link.md"
+    try:
+        link.symlink_to(papers / "docs" / "private.md")
+    except OSError:
+        pytest.skip("this system lets this user make no links")
+    with pytest.raises(FileRefusedError, match="none of the papers"):
+        read_text(papers, "docs/plan/link.md", papers=PAPERS)
+    assert "link.md" in names_in(papers, "docs/plan", PAPERS).splitlines()

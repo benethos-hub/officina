@@ -170,7 +170,7 @@ def catalog() -> Catalog:
             kind("coordinator", "helper").model_copy(
                 update={
                     "model": "strong",
-                    "tools": ("read_file", *sorted(CONSOLE_TOOLS)),
+                    "tools": ("read_file", "write_file", *sorted(CONSOLE_TOOLS)),
                     "working_copy": "own",
                     "network": True,
                 }

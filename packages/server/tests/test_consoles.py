@@ -9,7 +9,7 @@ import pytest
 from httpx import AsyncClient
 
 from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS
-from agent_xt_common.messaging.turns import BeginTurn, Briefing, Task
+from agent_xt_common.messaging.turns import BeginTurn, Briefing, Source, Task
 from agent_xt_common.states import RunState, ThreadKind
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import (
@@ -54,8 +54,27 @@ async def test_a_text_becomes_a_run_of_the_coordinator(
     assert set(kind.tools) == CONSOLE_TOOLS
     assert (kind.spawns, kind.working_copy) == ((), "none")
     assert (kind.network, kind.checks) == (False, None)
-    assert published[0].source is not None
-    assert published[0].source.thread_branch is None
+    assert published[0].source is None
+
+
+async def test_a_coordinator_reads_the_papers_that_the_project_names(
+    console: UUID,
+    threads: Threads,
+    projects: Projects,
+    begin: Begin,
+    published: list[Task],
+) -> None:
+    project = (await threads.one(console)).project_id
+    papers = ("docs", "README.md")
+    await projects.change(project, papers=papers, start_branch="main")
+    briefing = await begin(await threads.enter(console, "a"))
+    # Of the tools for files it has the one that its type names and that reads.
+    assert set(briefing.type.tools) == CONSOLE_TOOLS | {"read_file"}
+    assert briefing.console is not None
+    assert briefing.console.papers == papers
+    assert published[0].source == Source(
+        repository="Yard", branch="main", commit=None, thread_branch=None
+    )
 
 
 async def test_a_project_names_its_coordinator_and_the_model(
@@ -70,7 +89,9 @@ async def test_a_project_names_its_coordinator_and_the_model(
 async def test_the_console_of_a_project_with_lasting_branches_gets_none(
     projects: Projects, threads: Threads, begin: Begin, published: list[Task]
 ) -> None:
-    project = await projects.enter("parking", "Parking", lasting_branches=True)
+    project = await projects.enter(
+        "parking", "Parking", lasting_branches=True, papers=("docs",)
+    )
     (console,) = await threads.of_project(project.id)
     await begin(await threads.enter(console.id, "a"))
     assert published[0].source is not None

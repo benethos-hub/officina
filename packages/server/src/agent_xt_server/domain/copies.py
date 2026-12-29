@@ -31,10 +31,13 @@ async def source_for(data: Transaction, task: StoredTask) -> Source | None:
 async def source_of(data: Transaction, run_id: UUID) -> Source | None:
     """Return the repository of a run and where in it the run starts.
 
-    Return ``None`` when it has no project, or one without a repository.
+    Return ``None`` when it has no project, or one without a repository. A run of the
+    console gets none either when the project names no papers.
     """
     project, run = await data.projects.of_run(run_id), await data.runs.one(run_id)
     if project is None or project.repository is None or run is None:
+        return None
+    if not project.papers and await _is_in_console(data, run):
         return None
     # Once a worker has looked up the commit, no branch counts any more.
     known = run.start_commit is not None
@@ -46,6 +49,11 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
     )
 
 
+async def _is_in_console(data: Transaction, run: Run) -> bool:
+    thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
+    return thread is not None and thread.kind == ThreadKind.CONSOLE
+
+
 async def _branch_of_thread(
     data: Transaction, project: Project, run: Run
 ) -> str | None:
@@ -53,7 +61,7 @@ async def _branch_of_thread(
     if not project.lasting_branches or run.thread_id is None:
         return None
     thread = await data.threads.one(run.thread_id)
-    if thread is None or thread.kind == ThreadKind.CONSOLE:
+    if thread is None or await _is_in_console(data, run):
         return None
     return f"agent-xt/{project.name}/{thread.short}"
 
