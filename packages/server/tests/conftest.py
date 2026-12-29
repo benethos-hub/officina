@@ -198,8 +198,10 @@ def catalog() -> Catalog:
 
 
 @pytest.fixture
-def projects(database: Database, live: Live, catalog: Catalog) -> Projects:
-    return Projects(database, live, catalog)
+def projects(
+    database: Database, live: Live, tasks: Tasks, catalog: Catalog
+) -> Projects:
+    return Projects(database, live, tasks, catalog)
 
 
 @pytest.fixture

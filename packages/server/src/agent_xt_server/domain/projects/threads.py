@@ -13,7 +13,7 @@ from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.console import coordinator_of
 from agent_xt_server.domain.projects.projects import UnknownProjectError
-from agent_xt_server.domain.runs.line import ENDS, Effect, begin_next, pass_on
+from agent_xt_server.domain.runs.line import Effect, begin_waiting, pass_on, tell_begun
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.runs.runs import add_run, first_agent, first_type
 from agent_xt_server.domain.tasks import Tasks
@@ -124,7 +124,8 @@ class Threads:
     ) -> UUID:
         """Enter a run at the end of the line and return its id.
 
-        It begins at once when no other run works and nothing holds the line.
+        It begins at once when no other run of the thread works, nothing holds the
+        line and the project has room for one more thread at work.
         With ``go_on`` a line that is held goes on first. The runs that wait in
         it still come before the new one. The console always goes on with a text of
         a person.
@@ -143,19 +144,18 @@ class Threads:
                 raise ThreadClosedError(str(thread_id))
             is_console = thread.kind == ThreadKind.CONSOLE
             released = thread.held and (go_on or is_console)
-            next_run = await _release(data, thread_id) if released else None
-            before = await data.runs.of_thread(thread_id)
-            held = thread.held and not released
-            waits = held or any(one.state not in ENDS for one in before)
+            if released:
+                await data.threads.release(thread_id)
             run = NewRun(
                 id=run_id,
                 task=task,
-                state=RunState.WAITING if waits else RunState.OPENED,
+                state=RunState.WAITING,
                 thread_id=thread_id,
-                place=len(before) + 1,
+                place=len(await data.runs.of_thread(thread_id)) + 1,
             )
             await add_run(data, run, root)
-        effect = Effect(run_changed=True, task_added=not waits, next_run=next_run)
+            begun = await begin_waiting(data, thread.project_id)
+        effect = Effect(run_changed=True, begun=begun)
         await pass_on(effect, run_id, self._tasks, self._live)
         if released:
             self._tell(thread)
@@ -166,15 +166,14 @@ class Threads:
 
         A line that nothing holds stays as it is.
         """
-        next_run = None
+        begun: tuple[UUID, ...] = ()
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
             if thread.held:
-                next_run = await _release(data, thread_id)
+                await data.threads.release(thread_id)
+                begun = await begin_waiting(data, thread.project_id)
             thread = _known(await data.threads.one(thread_id), thread_id)
-        if next_run is not None:
-            effect = Effect(run_changed=True, task_added=True)
-            await pass_on(effect, next_run, self._tasks, self._live)
+        await tell_begun(begun, self._tasks, self._live)
         self._tell(thread)
         return thread
 
@@ -210,12 +209,6 @@ class Threads:
 
 async def _locked(data: Transaction, thread_id: UUID) -> Thread:
     return _known(await data.threads.lock(thread_id), thread_id)
-
-
-async def _release(data: Transaction, thread_id: UUID) -> UUID | None:
-    """Let a line that is held go on. Return the run that begins."""
-    await data.threads.release(thread_id)
-    return await begin_next(data, thread_id)
 
 
 def _known(thread: Thread | None, thread_id: UUID) -> Thread:

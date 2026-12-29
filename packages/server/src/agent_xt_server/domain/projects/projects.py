@@ -9,7 +9,9 @@ from agent_xt_common.messaging.console import Mode
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.console import coordinator_of, new_console
+from agent_xt_server.domain.runs.line import begin_waiting, tell_begun
 from agent_xt_server.domain.runs.live import Change, Live
+from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import NewProject, Project
 
 # The layers above take this from here and not from the data.
@@ -49,9 +51,12 @@ class ProjectFields(TypedDict, total=False):
 class Projects:
     """What a person does with the projects."""
 
-    def __init__(self, database: Database, live: Live, catalog: Catalog) -> None:
+    def __init__(
+        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    ) -> None:
         self._database = database
         self._live = live
+        self._tasks = tasks
         self._catalog = catalog
 
     async def enter(
@@ -90,9 +95,13 @@ class Projects:
         What was handed to an agent before stays as it was.
         """
         async with self._database.transaction() as data:
+            await data.projects.lock(project_id)
             if fields:
                 await data.projects.change(project_id, dict(fields))
             project = self._usable(await data.projects.one(project_id), project_id)
+            # More of its threads can work side by side now.
+            begun = await begin_waiting(data, project_id)
+        await tell_begun(begun, self._tasks, self._live)
         self._live.put(Change("project", project_id=project.id))
         return project
 

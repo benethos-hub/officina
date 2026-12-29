@@ -249,6 +249,52 @@ async def test_two_threads_of_a_project_work_side_by_side(
     assert not (await threads.one(other)).held
 
 
+async def test_a_project_says_how_many_threads_work_side_by_side(
+    project: UUID,
+    threads: Threads,
+    projects: Projects,
+    runs: Runs,
+    work: Work,
+    states: States,
+) -> None:
+    await projects.change(project, threads_at_work=2)
+    one, two, three, four = [
+        (await threads.open(project, title, None)).id for title in "abcd"
+    ]
+    first, _, second, *_ = [
+        await threads.enter(place, "a task") for place in (one, one, two, three, four)
+    ]
+    assert await states(three) == await states(four) == [WAITING]
+    # A thread that works goes on with its own line before another one begins.
+    family = await work(first)
+    await family.finish(family.root)
+    assert await states(one) == [FINISHED, OPENED]
+    assert await states(three) == [WAITING]
+    # One that is held makes room.
+    family = await work(second)
+    await family.fail(family.root)
+    assert await states(three) == [OPENED]
+    assert await states(four) == [WAITING]
+    # The line goes on, but it waits for its place.
+    await threads.enter(two, "again", go_on=True)
+    assert (await states(two))[-1] == WAITING
+    await projects.change(project, threads_at_work=3)
+    assert await states(four) == [OPENED]
+    assert (await states(two))[-1] == WAITING
+    await projects.change(project, threads_at_work=1)
+    assert await states(four) == [OPENED]
+
+
+async def test_the_console_works_beside_the_threads(
+    project: UUID, thread: UUID, threads: Threads, projects: Projects, states: States
+) -> None:
+    await projects.change(project, threads_at_work=1)
+    *_, console = await threads.of_project(project)
+    await threads.enter(console.id, "a")
+    await threads.enter(thread, "b")
+    assert await states(console.id) == await states(thread) == [OPENED]
+
+
 async def test_what_happens_at_once_leaves_one_run_at_work(
     thread: UUID, threads: Threads, runs: Runs, work: Work, states: States
 ) -> None:

@@ -82,7 +82,7 @@ class Server:
         self._app = httpx.ASGITransport(
             app=create_app(
                 reader,
-                Projects(database, live, catalog),
+                Projects(database, live, self._tasks, catalog),
                 Threads(database, live, self._tasks, catalog),
                 runs,
                 self._messages,

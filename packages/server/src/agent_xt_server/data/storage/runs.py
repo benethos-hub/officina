@@ -100,6 +100,18 @@ class RunTable:
         rows = await self._connection.execute(query)
         return [_run(row) for row in rows]
 
+    async def unfinished(self, project_id: UUID) -> list[Run]:
+        """Return the runs of a project that have not ended.
+
+        The one that was entered first comes first.
+        """
+        rows = await self._connection.execute(
+            _RUNS.where(threads.c.project_id == project_id)
+            .where(runs.c.state.in_((RunState.WAITING, *_AT_WORK)))
+            .order_by(runs.c.opened_at, runs.c.place, runs.c.id)
+        )
+        return [_run(row) for row in rows]
+
     async def of_thread(self, thread_id: UUID) -> list[Run]:
         """Return the runs of a thread in the order of its line."""
         rows = await self._connection.execute(

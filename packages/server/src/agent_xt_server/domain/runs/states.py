@@ -116,8 +116,8 @@ async def set_state_of_run(data: Transaction, run: Run, agent: Agent) -> Effect:
         return Effect(run_changed=True)
     # A run that never began was given nothing to read.
     task_added = agent.turn > 0 and await _remove_files(data, agent)
-    next_run = await after_end(data, run, state)
-    return Effect(run_changed=True, task_added=task_added, next_run=next_run)
+    begun = await after_end(data, run, state)
+    return Effect(run_changed=True, task_added=task_added, begun=begun)
 
 
 async def _remove_files(data: Transaction, root: Agent) -> bool:
