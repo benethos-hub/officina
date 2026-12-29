@@ -35,7 +35,7 @@ from agent_xt_common.subjects import (
 from agent_xt_common.turns import Briefing
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.service import serve
-from agent_xt_server.settings import Settings as ServerSettings
+from agent_xt_server.shared.settings import Settings as ServerSettings
 
 PREFIX = "AGENT_XT_WORKER_"
 TURNED_OFF = ("PYDANTIC_AI_NO_VERSION_CHECK", "PYDANTIC_AI_NO_BANNER")

@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from agent_xt_server.settings import Settings
+from agent_xt_server.shared.settings import Settings
 
 PREFIX = "AGENT_XT_SERVER_"
 

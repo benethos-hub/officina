@@ -15,7 +15,7 @@ from agent_xt_server.data.messaging.connection import MessagingError
 from agent_xt_server.data.storage.address import StorageError
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.service import serve
-from agent_xt_server.settings import Settings
+from agent_xt_server.shared.settings import Settings
 
 
 def main(arguments: Sequence[str] | None = None) -> int:

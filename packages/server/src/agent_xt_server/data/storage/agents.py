@@ -13,8 +13,8 @@ from agent_xt_common.agent_types import AgentType
 from agent_xt_common.states import AgentState
 from agent_xt_common.turns import Step
 from agent_xt_common.workflows import Workflow
-from agent_xt_server.data.records import Agent, NewAgent, StoredTask
 from agent_xt_server.data.storage.tables import agents, steps, tasks
+from agent_xt_server.shared.records import Agent, NewAgent, StoredTask
 
 
 class AgentTable:

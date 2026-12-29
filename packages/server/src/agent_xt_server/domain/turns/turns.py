@@ -22,7 +22,6 @@ from agent_xt_common.turns import (
     StepsPage,
     StepStored,
 )
-from agent_xt_server.data.records import Agent, Run, StoredCall
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.live import Live
@@ -35,6 +34,7 @@ from agent_xt_server.domain.runs.states import (
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import shortened
 from agent_xt_server.domain.turns.events import Effect, store_event
+from agent_xt_server.shared.records import Agent, Run, StoredCall
 
 # The most steps in one answer. Each adds a little to the size of its message.
 _PAGE = 500

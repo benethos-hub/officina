@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from agent_xt_common.events import Event
-from agent_xt_server.data.records import Agent, Run
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.data.storage.runs import NumberTakenError
 from agent_xt_server.domain.runs.live import Live
@@ -13,6 +12,7 @@ from agent_xt_server.domain.runs.states import agent_after, is_at_end, set_state
 from agent_xt_server.domain.runs.stopping import stop_below
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import after_turn
+from agent_xt_server.shared.records import Agent, Run
 
 
 class EventRefusedError(Exception):

@@ -24,7 +24,7 @@ from agent_xt_common.turns import Task
 from agent_xt_server.command import main
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.service import serve
-from agent_xt_server.settings import Settings
+from agent_xt_server.shared.settings import Settings
 
 PREFIX = "AGENT_XT_SERVER_"
 

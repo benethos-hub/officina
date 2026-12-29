@@ -25,8 +25,8 @@ from agent_xt_common.events import (
     WaitingCall,
 )
 from agent_xt_common.texts import cut_text
-from agent_xt_server.data.records import Agent, AgentState, RunState
 from agent_xt_server.domain.runs.states import agent_after, is_at_end, state_of_run
+from agent_xt_server.shared.records import Agent, AgentState, RunState
 
 AGENT = Agent(
     id=uuid4(),

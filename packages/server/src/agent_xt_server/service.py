@@ -25,7 +25,7 @@ from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.intake.events import Intake
 from agent_xt_server.intake.requests import answer_requests
-from agent_xt_server.settings import Settings
+from agent_xt_server.shared.settings import Settings
 from agent_xt_server.web.app import create_app
 
 # How long open connections may take to end when the server stops.

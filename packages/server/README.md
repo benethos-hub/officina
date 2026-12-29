@@ -38,13 +38,17 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 The modules beside these folders are for all of them: in `domain` the
 `catalog` of the types and workflows and the `tasks` for the workers, in `data`
-the `records` and the reading of the `description_files`.
+the reading of the `description_files`.
 
 The test `tests/test_layers.py` holds these rules.
 
-Three modules stand above the layers: `command` holds the command,
-`service` connects the parts to one process, and `settings` reads the
-settings from environment variables.
+Two modules stand above the layers: `command` holds the command, and `service`
+connects the parts to one process.
+
+The folder `shared` holds what several layers use and what belongs to none of
+them: `settings` reads the settings from environment variables, and `records`
+describes what is stored. Every layer may import it. It imports no other part of
+the server and knows no HTTP, no SQL and no NATS.
 
 The agent types and the workflows are files. The server reads them at its start
 from the folders `agent-types` and `workflows` below the folder that

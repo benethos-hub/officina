@@ -14,8 +14,8 @@ from agent_xt_common.events import (
 from agent_xt_common.states import AgentState
 from agent_xt_common.texts import MAX_TEXT
 from agent_xt_common.tree import CallOutcome, TreeCall
-from agent_xt_server.data.records import Agent, StoredCall
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.shared.records import Agent, StoredCall
 
 _CUT = "\n[The end is missing. The text was too long.]"
 

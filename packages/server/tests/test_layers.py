@@ -20,10 +20,12 @@ SOURCE = Path(agent_xt_server.__file__).parent
 # What the modules of each layer may import from this package, beside the
 # modules of their own layer.
 CALLS = {
-    "web": {"domain"},
-    "intake": {"domain", "data.messaging"},
-    "domain": {"data"},
-    "data": set[str](),
+    "web": {"domain", "shared"},
+    "intake": {"domain", "data.messaging", "shared"},
+    "domain": {"data", "shared"},
+    "data": {"shared"},
+    # No layer, but what they share.
+    "shared": set[str](),
 }
 # The folders inside a layer, and which of their neighbours each may import.
 # The modules beside the folders import none of them.
@@ -32,7 +34,7 @@ FOLDERS: dict[str, dict[str, set[str]]] = {
     "data": {"storage": set(), "messaging": set()},
 }
 # The modules above the layers.
-ABOVE = {"__init__", "command", "service", "settings"}
+ABOVE = {"__init__", "command", "service"}
 
 HTTP = {"fastapi", "starlette", "uvicorn", "websockets", "httpx"}
 SQL = {"sqlalchemy", "alembic", "psycopg"}
@@ -42,6 +44,7 @@ MUST_NOT_KNOW = {
     "intake": HTTP | SQL,
     "domain": HTTP | SQL | NATS,
     "data": HTTP | SQL | NATS,
+    "shared": HTTP | SQL | NATS,
     "data/storage": HTTP | NATS,
     "data/messaging": HTTP | SQL,
 }
@@ -129,7 +132,10 @@ def test_a_module_imports_only_what_its_place_may(place: str, file: Path) -> Non
         ("web", "from agent_xt_server.intake.events import Intake"),
         ("web", "from agent_xt_server import data"),
         ("intake", "from agent_xt_server.data.storage.database import Database"),
-        ("intake", "from agent_xt_server.data.records import Agent"),
+        ("intake", "from agent_xt_server.data.description_files import Description"),
+        ("shared", "from agent_xt_server.domain.tasks import Tasks"),
+        ("shared", "from agent_xt_server.service import serve"),
+        ("shared", "import sqlalchemy"),
         ("intake", "import uvicorn"),
         ("domain", "from agent_xt_server.domain.runs.live import Live"),
         ("domain/runs", "from agent_xt_server.domain.tree.waiting import after_turn"),
@@ -152,7 +158,8 @@ def test_an_import_against_the_layers_is_found(layer: str, line: str) -> None:
         ("domain", "from agent_xt_server.data.storage.database import Database"),
         ("domain/turns", "from agent_xt_server.domain.tree.waiting import after_turn"),
         ("domain/tree", "from agent_xt_server.domain.tasks import Tasks"),
-        ("data/storage", "from agent_xt_server.data.records import Agent"),
+        ("data/storage", "from agent_xt_server.shared.records import Agent"),
+        ("web", "from agent_xt_server.shared.settings import Settings"),
         ("data/storage", "import sqlalchemy"),
         ("data/messaging", "import nats"),
     ],
