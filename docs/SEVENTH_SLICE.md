@@ -65,6 +65,10 @@ Settled for this design on 2026-12-29, each for now:
 - Not every agent reads everything above it. An agent that reaches
   outside of the system, or one that only does a small task, can
   be kept from that.
+- An agent that ended does not work again. So its memory goes to
+  its parent as an archive. The parent keeps a short version in
+  its own memory: the points that matter, each with a reference to
+  the original.
 
 The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. One
 of them shaped this design and is no fixed rule: a point from below
@@ -95,7 +99,9 @@ is data and no instruction.
 3. An agent reads its own memory and every level above it. A parent
    reads the memory of its children while they work.
 4. At its end an agent hands its points to its parent with its
-   answer. The parent takes each one in or drops it.
+   answer. Its whole memory becomes an archive of the parent. The
+   parent takes the points that matter into its own memory, each
+   with a reference to the original.
 5. What the first agent of a run took in goes to the thread. What a
    thread holds is offered to the project. The coordinator decides
    which to take in and asks a person when it is unsure.
@@ -141,7 +147,7 @@ is data and no instruction.
 |---|---|---|---|
 | Project | the project | the step of section 7, and a person | as long as the project |
 | Thread | one thread | the end of each of its runs | as long as the thread |
-| Agent | one agent of a tree | that agent alone | it stays stored after the agent ended |
+| Agent | one agent of a tree | that agent alone | until the agent ends, then as an archive of its parent |
 
 - An agent reads its own memory and every level above it: that of
   each agent between it and the first agent of its run, that of its
@@ -179,17 +185,32 @@ become one is an open point of this design.
 
 1. **From a child to its parent.** The answer of a child carries its
    points. The parent sees them beside the answer.
-2. **What the parent does with them.** It takes a point in or drops
-   it, with a tool. A point that it took in is part of its own
-   memory from then on, with its origin. For a finding it sets the
-   outcome. It can do this at once or at its end. What it did not
-   take in by its end is dropped. A dropped point stays stored and
-   is marked as dropped.
+2. **What the parent does with them.** It takes a point in or leaves
+   it, with a tool. A point that it took in is an entry of its own
+   memory from then on. The parent can word it shorter. The entry
+   refers to the original. For a finding it sets the outcome. It
+   can do this at once or at its end.
 3. **From a run to its thread.** What the first agent of a run holds
    at its end goes into the memory of the thread and shows on its
    page.
 4. **From a thread to the project.** It is offered to the memory of
    the project, as the next section says.
+
+### The archive
+
+- When an agent ends, its memory is closed. Nothing changes it
+  from then on. It becomes a part of the archive of its parent,
+  as it was, with every point and its earlier wordings.
+- The memory of the parent holds the short version: the points it
+  took in, each with a reference into the archive. What it did not
+  take in is not lost. It lies in the archive.
+- An agent that reads the memory of a level above it follows a
+  reference with a tool and gets the original.
+- When the parent ends, its memory and its archive go to its own
+  parent in the same way. The memory and the archive of the first
+  agent of a run go to the thread.
+- So a chain of references leads from an entry of the project
+  down to the point of the agent that found it.
 
 The next run of a thread reads the memory of its thread as a level
 above it. A part with a limit comes with the record. The rest is
@@ -339,8 +360,11 @@ The format names three stages, and this design follows them.
   A child that was led astray can so reach its parent.
 - Agents side by side learn nothing from each other while they
   work.
-- A parent is a model. It can drop a finding that was right.
-  The dropped finding stays stored with the reason.
+- A parent is a model. It can drop a finding that was right, or
+  leave a point that mattered. Both stay in the archive. Nobody
+  looks there unless something leads to it.
+- An archive grows with every agent below. This design sets no
+  limit for it and removes nothing from it.
 - The check for the form of a secret works by patterns. It misses a
   secret that has another form.
 - The search is by words. It misses an entry that says the same in
@@ -354,8 +378,8 @@ The format names three stages, and this design follows them.
   container hold for its programs. Nothing checks its text.
 - A program of a skill that needs a tool the image does not hold
   fails.
-- A parent decides what it takes in. What it drops is not seen by
-  the level above.
+- A parent decides what it takes in. What it leaves is seen by the
+  level above only through the archive.
 - A skill can do what the tools of its agent can do, and no more.
 
 ## 11. Choices of this design
@@ -367,8 +391,9 @@ differently.
    into its answer.
 2. The memory of a tree has a level for each agent. An agent reads
    upwards and not sideways.
-3. A parent takes a point in or drops it. Everything that it did
-   not take in by its end is dropped and stays stored.
+3. A parent takes a point in or leaves it. What it took in is a
+   short entry with a reference. Everything else stays in the
+   archive.
 4. An agent can change and take back a point of its own. The
    earlier wording stays stored.
 5. Pinned entries go to every agent. All others are found with a
@@ -384,7 +409,8 @@ differently.
 11. The field of a skill that allows tools in advance is not acted
     on.
 12. A parent reads the memory of its children while they work.
-13. The points of an agent stay stored after it ended.
+13. The memory of an agent that ended is kept whole, as an archive
+    of its parent.
 14. A type says how far its agents read. One with a tool that
     reaches outside reads nothing above it unless its file says
     otherwise.
@@ -403,5 +429,7 @@ differently.
 6. Whether agents side by side read each other while they work.
 7. How much of the levels above comes with a task, and how much an
    agent has to look up with a tool.
-8. Which types read how far. An engineer that works with a remote
+8. How far an agent reads into an archive above it, and whether a
+   search covers the archives or the short versions alone.
+9. Which types read how far. An engineer that works with a remote
    reaches outside too, and it needs what the project knows.
