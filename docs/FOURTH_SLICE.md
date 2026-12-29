@@ -456,8 +456,9 @@ before it differ, this section says what is built.
    name of a repository may also hold capitals, a dot and an
    underscore, at most 100 characters.
 8. The name and the repository of a project cannot be changed after
-   it was entered. A name of a repository that the worker would not
-   find is refused then.
+   it was entered. The server refuses a name of a repository whose
+   form is not valid. Whether a worker has a folder of that name
+   shows when a run starts. The run then fails with that reason.
 9. A message of a person has at most 8,000 characters. An agent that
    has not begun takes one as well. An agent in the API shows the
    messages that are on their way to it.

@@ -324,20 +324,57 @@ Read in the installed version 2.85.0 of Pydantic AI on 2026-12-29:
   network unless told otherwise, and it takes a list of hosts and
   limits of time and size.
 
+### What a trial showed
+
+A trial with three searches ran on 2026-12-29, with the cheapest
+Claude model.
+
+- The search at the provider works through the gateway, with the
+  key that a worker has. Nothing at the gateway had to change, and
+  no new package came in.
+- Our code sees the question that the model searched for and the
+  list of results, each with a title and an address. The text of
+  a result comes encrypted. Readable text is what the model
+  writes, with the passages it quotes and their addresses.
+- One search cost about 1.2 cents by the count of the gateway.
+  That is about as much as the whole run of the fourth slice
+  against a real model. The results count as input of the model.
+- Two pages that a search returned became readable text with the
+  standard library alone. A page that a script builds in the
+  browser was not tried.
+- The framework holds a guarded download. It refuses addresses
+  inside the network and limits time and size. It lies in a
+  module whose name marks it as private, so it can change with a
+  release.
+- A library for the provider takes an address and headers from the
+  environment of its process by itself. In the trial a credential
+  of the shell reached the local gateway that way, in one request
+  that failed.
+
 ### The tool
 
-- One tool searches the web. It takes a question and returns a
-  few results, each with a title, an address and a short text.
+- One tool searches the web. It takes a question. It returns lines
+  that a model wrote from the results, each with its source, and
+  the list of titles and addresses.
+- A search is a request of its own to a model that the settings
+  name, with the search of the provider as its only tool. It is
+  not a tool of the model of the agent. So an agent on any model
+  can search, each search is counted, and the agent with its tools
+  does not read the raw results.
 - A type names the tool, as every tool. A type without it does not
   search. A setting of the worker switches the search on and says
   which way it uses. Without the setting no agent searches.
-- The first way to try is the search at the provider, since no new
-  package comes in and the worker contacts no new machine. A trial
-  shows whether it works through the gateway. If it does not, a
-  search service that the settings name is the other way.
 - An agent reads a page that a search of its run returned, with
   the tool that reads a link. It reads no other address.
-- An agent has a limit of searches for each turn.
+- A page is fetched with the guarded download of the framework,
+  enclosed in one module. When that part is missing, no page is
+  read. A way on is followed on the same host alone.
+- The limits for a turn are 3 searches and 5 pages. A page has 15
+  seconds and 2 megabytes. An agent gets 20,000 characters of a
+  page at a time.
+- A worker builds each request to a model from its own settings
+  alone. An address, a key or a header in the environment of its
+  process that the settings do not name reaches no request.
 - Every search shows in the timeline with its question, so a
   person sees what left the system.
 - What a search returns counts as information and is marked as
@@ -379,8 +416,13 @@ Read in the installed version 2.85.0 of Pydantic AI on 2026-12-29:
 - The question of a search leaves the system. An agent that was
   led astray can put into it what it read. The limit of searches
   and the timeline make that visible and do not prevent it.
-- A search costs money at the provider or at a search service. What
-  it costs was not read.
+- A search costs about 1.2 cents. Three searches in a turn cost
+  more than a whole small run. Nothing limits the searches of a
+  run as a whole.
+- The search is tied to one provider. Another model for the agent
+  does not change that.
+- A page that a script builds in the browser gives little or no
+  text.
 - A file can hold a secret that an agent found, and nothing checks
   for that. A person can remove the file.
 - A link returns text from outside. An instruction in it can reach
