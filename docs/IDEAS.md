@@ -431,6 +431,11 @@ attacks.
   engineer allows the network as a whole, a container reaches the
   sources of packages and nothing else, or adding a package is a
   fixed step outside of the commands of the agent.
+  - **Decided 2026-12-29, for now.** The type of the engineer
+    allows the network. Every command still passes the fixed
+    rules, the judge and a person. A command with a network can
+    send the content of the working copy out. Which of the other
+    two ways follows is open.
 - **Idea.** The worker gives a container a store of packages that
   were loaded before, so that a new container does not load them
   all again. The design of the third slice gives a container one

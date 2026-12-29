@@ -310,6 +310,13 @@ Decided 2026-12-28, unless a section names another date.
   later.
 - What a console carries from its earlier runs is summarized and
   not cut. What matters goes into the memory before.
+- For now the type of the engineer allows the network for its
+  commands, so that it can add the packages of a project. This is
+  a state for trials and is not meant to stay. A command with a
+  network can send the content of the working copy out. What
+  takes its place is open. Two ways are noted in docs/IDEAS.md: a
+  container that reaches the sources of packages alone, and a
+  fixed step that adds a package.
 
 ## Not decided
 

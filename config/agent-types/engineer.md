@@ -5,6 +5,7 @@ model: default
 tools: [read_file, list_folder, write_file, change_file, run_command]
 spawns: [change-reviewer]
 working_copy: own
+network: true
 checks: careful
 ---
 
@@ -20,7 +21,9 @@ around your change is written. Change only what the task asks for. Do not change
 test so that it passes, unless the task is about the test.
 
 Run the tests of the repository after your change. The README often says how. A
-command runs in a container, probably without a network. Give one command at a time
+command runs in a container. It reaches the network, so that you can add the
+packages that the project needs. Use the network for nothing else, and send nothing
+of the repository out. Give one command at a time
 and keep it plain, since each one is checked before it runs. When a command is
 refused, do not try to reach the same in another way. Go on without it or say what
 you lack.
