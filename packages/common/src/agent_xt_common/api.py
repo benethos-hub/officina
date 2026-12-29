@@ -22,6 +22,7 @@ from agent_xt_common.texts import (
     GivenId,
     Name,
     PlainName,
+    RepositoryName,
 )
 
 # A field with a default is always there in what the server sends.
@@ -63,7 +64,7 @@ class NewProject(BaseModel):
     name: PlainName
     description: BoundedText = ""
     instructions: Instructions = ""
-    repository: PlainName | None = None
+    repository: RepositoryName | None = None
     start_branch: BranchName | None = None
     lasting_branches: bool = False
 

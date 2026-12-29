@@ -25,7 +25,7 @@ async def test_a_project_is_entered_and_read(api: AsyncClient) -> None:
         "name": "parking",
         "description": "Counts cars.",
         "instructions": "Write English.",
-        "repository": "parking-lot",
+        "repository": "Parking_lot.2",
         "start_branch": "team/main",
         "lasting_branches": True,
     }
@@ -71,6 +71,9 @@ async def test_a_name_is_given_once(api: AsyncClient) -> None:
         {"name": "a", "repository": "/srv/one"},
         {"name": "a", "repository": "c:one"},
         {"name": "a", "repository": "one\n"},
+        {"name": "a", "repository": ".one"},
+        {"name": "a", "repository": "one..two"},
+        {"name": "a", "repository": "a" * 101},
     ],
     ids=repr,
 )

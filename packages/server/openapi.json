@@ -2298,8 +2298,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 60,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
               },
               {
                 "type": "null"

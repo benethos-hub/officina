@@ -18,6 +18,7 @@ MAX_TEXT = 16_000
 MAX_NAME = 200
 MAX_NAMES = 100
 MAX_PLAIN_NAME = 60
+MAX_REPOSITORY_NAME = 100
 
 _UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
 _REPLACEMENT = "\ufffd"
@@ -34,6 +35,12 @@ def _without_outer_space(text: str) -> str:
     if text != text.strip():
         raise ValueError("the text begins or ends with white space")
     return text
+
+
+def _without_two_dots(name: str) -> str:
+    if ".." in name:
+        raise ValueError("two dots follow each other")
+    return name
 
 
 def _as_branch(name: str) -> str:
@@ -55,6 +62,12 @@ Names = Annotated[tuple[Name, ...], Field(max_length=MAX_NAMES)]
 # joined by a hyphen. It leads out of no folder.
 PlainName = Annotated[
     str, Field(max_length=MAX_PLAIN_NAME, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+]
+# The folder of a repository, as a person named it. It leads to no other place.
+RepositoryName = Annotated[
+    str,
+    Field(max_length=MAX_REPOSITORY_NAME, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$"),
+    AfterValidator(_without_two_dots),
 ]
 # A branch as a person names it. Git takes more, but none of these reads like an
 # option or leads elsewhere.

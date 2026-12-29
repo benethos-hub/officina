@@ -14,11 +14,31 @@ it. A task that is at hand then goes to another worker.
 The command turns off the banner of Pydantic AI and its daily check for
 updates, because a worker is to reach only what its settings name.
 
+## The repository of a run
+
+A run without a project works on the folder that `--workdir` names. An agent
+without a working copy reads that folder as it is.
+
+A project can name a repository. The option `--repositories` names a folder, and
+the folder of that name directly below it is the repository of the project:
+
+```
+agent-xt-agents work --workdir path/to/folder --repositories path/to/repositories
+```
+
+- A name holds letters, digits, dots, underscores and hyphens. It begins with a
+  letter or a digit and holds no two dots in a row, so it leads to no other place.
+- An agent fails and says why when the worker has no such folder, or when the
+  folder is no Git repository with a commit.
+- The agents of a project without a repository work on text alone. The server
+  gives them no tool for files, no command and no working copy, whatever their
+  type says.
+
 ## Working copies
 
 An agent whose type asks for a working copy changes files. The worker makes the
-copy as a clone of its working directory, which has to be a Git repository with
-a commit then. The option `--copies` names the folder in which the copies lie:
+copy as a clone of the repository of the run, which needs a commit then. The
+option `--copies` names the folder in which the copies lie:
 
 ```
 agent-xt-agents work --workdir path/to/repository --copies path/to/copies
@@ -27,8 +47,8 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 - A copy holds what is committed. Changes that a person did not commit are not
   in it. The same holds for the copy of an agent below another one: it is made
   from what the agent above has committed.
-- The working directory itself is never changed.
-- All workers of one pool need the same two folders, so they run on one machine.
+- The files of the repository itself are never changed.
+- All workers of one pool need the same folders, so they run on one machine.
 - Without the option an agent that needs a copy fails and says why.
 - Git runs without the settings of the person who started the worker. A
   repository that keeps files with Git LFS gives a copy with their placeholders.
@@ -111,6 +131,8 @@ The modules lie in six folders.
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `copies/copies` | makes the working copies, stores the work in them and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
+| `copies/repositories` | finds the repository of a run |
+| `copies/errors` | the error for what cannot be done with a copy |
 | `copies/folders` | removes a folder with everything in it |
 | `copies/git` | runs Git, on the machine of the worker or in a container |
 | `connection/opening` | opens the connection and closes it |

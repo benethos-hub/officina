@@ -34,7 +34,7 @@ from agent_xt_common.texts import (
     BranchName,
     GivenId,
     Name,
-    PlainName,
+    RepositoryName,
 )
 
 # NATS carries messages of up to 1 MiB. A step travels as base64, which is a
@@ -52,7 +52,7 @@ class Source(Message):
     """The repository of a run in a project, and where in it the run starts."""
 
     # A folder below the folder of repositories of the worker.
-    repository: PlainName
+    repository: RepositoryName
     # Without one the run starts from what is checked out.
     branch: BranchName | None
     # Missing until a worker has looked it up. All agents of a run start from it.

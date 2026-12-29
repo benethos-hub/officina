@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -66,8 +67,26 @@ def test_a_worker_without_the_folder_says_so(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    ["", ".", "..", "../parking", "a/b", "a\\b", "/parking", "c:parking", "parking\n"],
+    ["", ".", "..", "../parking", "a/b", "a\\b", "/parking", "c:parking", "parking\n"]
+    + [".git", ".parking", "a..b", "-a", "a b", "ä", "a" * 101],
 )
 def test_a_name_leads_out_of_the_folder_in_no_task(name: str) -> None:
     with pytest.raises(ValidationError):
         _source(name)
+
+
+@pytest.mark.parametrize(
+    "name", ["Parking", "parking_lot", "parking.lot", "2-cars", "a" * 100]
+)
+def test_a_name_leads_directly_below_the_folder(name: str, tmp_path: Path) -> None:
+    _make(tmp_path / name)
+    found = Repositories(tmp_path, tmp_path).of(_source(name))
+    assert found.resolve().parent == tmp_path.resolve()
+
+
+def _make(folder: Path) -> None:
+    author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
+    commit = (*author, "commit", "--quiet", "--allow-empty", "--message", "Begin")
+    folder.mkdir()
+    for arguments in (("init", "--quiet"), commit):
+        subprocess.run(["git", *arguments], cwd=folder, check=True)
