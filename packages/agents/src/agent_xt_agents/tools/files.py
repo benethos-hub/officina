@@ -9,6 +9,7 @@ from typing import TextIO
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.tools.parts import numbered_part
 from agent_xt_agents.tools.surroundings import Context
 from agent_xt_common.texts import MAX_TEXT
 
@@ -72,46 +73,18 @@ def read_text(
         raise FileRefusedError(f"There is no file {path}.")
     try:
         with file.open(encoding="utf-8") as opened:
-            shown, notes, total = _part(opened, first_line, most_lines)
+            part = numbered_part(_lines(opened), first_line, most_lines, _ROOM, "file")
     except UnicodeDecodeError:
         raise FileRefusedError(f"{path} is no text file.") from None
     except OSError:
         raise FileRefusedError(f"{path} cannot be read.") from None
-    if not shown and first_line == 1:
+    if not part.shown and first_line == 1:
         return "The file is empty."
-    if not shown:
+    if not part.shown:
         raise FileRefusedError(
-            f"There is no line {first_line}. The last line of {path} is {total}."
+            f"There is no line {first_line}. The last line of {path} is {part.total}."
         )
-    return "\n".join(shown + notes)
-
-
-def _part(
-    opened: TextIO, first_line: int, most_lines: int | None
-) -> tuple[list[str], list[str], int]:
-    """Return the numbered lines that fit, notes for the model and the last number.
-
-    The whole file is read, but only the part that is returned is kept.
-    """
-    shown: list[str] = []
-    notes: list[str] = []
-    size = total = 0
-    goes_on_at = None
-    for total, line in enumerate(_lines(opened), 1):
-        if total < first_line or goes_on_at is not None:
-            continue
-        text = f"{total}\t{line}"
-        if len(shown) == most_lines or (shown and size + len(text) > _ROOM):
-            goes_on_at = total
-            continue
-        if len(text) > _ROOM:
-            text = text[:_ROOM]
-            notes.append(f"[Line {total} is too long. Its end is missing.]")
-        shown.append(text)
-        size += len(text) + 1
-    if goes_on_at is not None:
-        notes.append(f"[The file goes on at line {goes_on_at}. It has {total} lines.]")
-    return shown, notes, total
+    return "\n".join(part.shown + part.notes)
 
 
 def _lines(opened: TextIO) -> Iterator[str]:

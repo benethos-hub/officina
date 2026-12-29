@@ -38,6 +38,7 @@ def test_the_subjects_begin_with_the_given_prefix() -> None:
         (subjects.copy_closed, "server.copies.closed"),
         (subjects.add_step, "server.steps.add"),
         (subjects.read_steps, "server.steps.read"),
+        (subjects.find_page, "server.pages.find"),
         (subjects.spawn_agent, "server.agents.spawn"),
         (subjects.send_message, "server.agents.message"),
         (subjects.ask_verdict, "server.verdicts.ask"),

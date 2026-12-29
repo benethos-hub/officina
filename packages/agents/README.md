@@ -162,8 +162,18 @@ search fails with a reason. The log says at the start whether the worker searche
   told that they come from outside.
 - Every search is an event of the run, also one that failed. It holds the question, what
   the provider was asked, the pages and the tokens.
-- A turn of an agent has three searches. On 2026-12-29 one cost about 1.2 US cents
-  with `haiku`, by the count of the gateway.
+- The tool `read_page` reads a page as plain text, 20,000 characters at a time. It
+  reads only an address that a search of the same run returned. The server knows
+  which these are.
+- The worker fetches the page itself. It refuses an address inside a network, also when
+  a name leads to one. When a page sends on to another address it follows on the same
+  host alone, three times at most. A page has 15 seconds and 2 megabytes.
+- The guard for this is a part of Pydantic AI that is marked as private. `web/pages`
+  alone uses it. When a release takes it away, no page is read.
+- A page that a script builds in the browser gives little text or none. A page that is
+  no text, such as a PDF, is not read.
+- A turn of an agent has three searches and five pages. On 2026-12-29 one search cost
+  about 1.2 US cents with `haiku`, by the count of the gateway.
 
 ## Messages of a person
 
@@ -185,7 +195,7 @@ The modules lie in seven folders.
 | Folder | What it holds | What it may import |
 |---|---|---|
 | `tools` | what an agent can do, with one module for each group of tools | `commands`, `web`, `shared` |
-| `web` | the search of the web and what it returns | `shared` |
+| `web` | the search of the web and the pages it returns | `shared` |
 | `commands` | the check of a shell command before it runs | `shared` |
 | `copies` | the working copies and the calls of Git | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
@@ -204,7 +214,8 @@ The modules lie in seven folders.
 | `tools/files` | the tools for the files and folders of the working directory |
 | `tools/changes` | the tools that write and change files in a working copy |
 | `tools/commands` | the tool that runs a shell command |
-| `tools/web` | the tool that searches the web |
+| `tools/web` | the tools that search the web and read a page |
+| `tools/parts` | gives a model a long text in parts |
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/calls` | sends what the tools of `tree` ask of the server |
 | `tools/surroundings` | what the tools of an agent work on |
@@ -224,12 +235,15 @@ The modules lie in seven folders.
 | `turns/turn` | works through one turn of an agent |
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
-| `turns/web` | searches the web for an agent in one turn |
+| `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |
+| `web/pages` | fetches a page, with a guard for the network around the worker |
+| `web/text` | turns a page into plain text |
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
 | `shared/settings` | the settings of a worker, read from environment variables |
+| `shared/caller` | how this system names itself to those it asks |
 | `shared/errors` | the errors of the connection that end a turn or the worker |
 
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its

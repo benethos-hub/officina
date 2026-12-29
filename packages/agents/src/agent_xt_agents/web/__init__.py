@@ -1,1 +1,1 @@
-"""The search of the web and what it returns."""
+"""The search of the web and the pages it returns."""

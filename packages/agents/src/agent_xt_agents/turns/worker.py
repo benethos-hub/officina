@@ -30,6 +30,7 @@ from agent_xt_common.messaging.turns import (
     BeginTurn,
     Briefing,
     CloseCopy,
+    FindPage,
     GiveTurnBack,
     NothingToDo,
     ReadSteps,
@@ -225,8 +226,13 @@ class Worker:
                 )
             )
 
+        async def find_page(address: str) -> bool:
+            return await self._connection.find_page(
+                FindPage(agent_id=task.agent_id, turn=briefing.turn, address=address)
+            )
+
         searcher = self._searcher
-        web = None if searcher is None else WebOfAgent(searcher, reporter)
+        web = None if searcher is None else WebOfAgent(searcher, reporter, find_page)
         workplace = Workplace(
             copies, task.run_id, tree, copy, commands, keep_start, web
         )

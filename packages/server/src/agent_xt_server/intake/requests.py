@@ -16,6 +16,7 @@ from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
     CopyClosed,
+    FindPage,
     GiveTurnBack,
     ReadSteps,
     StartFound,
@@ -52,6 +53,7 @@ async def answer_requests(
     )
     await _answer_each(client, subjects.add_step(prefix), AddStep, turns.add_step)
     await _answer_each(client, subjects.read_steps(prefix), ReadSteps, turns.read_steps)
+    await _answer_each(client, subjects.find_page(prefix), FindPage, turns.find_page)
     await _answer_each(client, subjects.spawn_agent(prefix), SpawnAgent, tree.spawn)
     await _answer_each(
         client, subjects.send_message(prefix), SendMessage, messages.send

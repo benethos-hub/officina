@@ -12,7 +12,7 @@ from agent_xt_agents.tools.changes import change_file, write_file
 from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
 from agent_xt_agents.tools.tree import answer_agent, ask_above, spawn_agent
-from agent_xt_agents.tools.web import search_web
+from agent_xt_agents.tools.web import read_page, search_web
 from agent_xt_common.descriptions.agent_types import Tool
 from agent_xt_common.messaging.turns import Briefing
 
@@ -25,6 +25,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "change_file": change_file,
     "run_command": run_command,
     "search_web": search_web,
+    "read_page": read_page,
 }
 
 

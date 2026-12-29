@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime
+from urllib.parse import urldefrag
 from uuid import uuid4
 
 from agent_xt_common.messages import Refused, TurnOver
@@ -15,8 +16,10 @@ from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    FindPage,
     GiveTurnBack,
     NothingToDo,
+    PageLookedUp,
     PersonMessage,
     ReadSteps,
     StartFound,
@@ -177,6 +180,17 @@ class Turns:
                 request.agent_id, request.after, limit=_PAGE, max_bytes=MAX_STEP
             )
         return StepsPage(steps=tuple(steps))
+
+    async def find_page(self, request: FindPage) -> PageLookedUp | TurnOver:
+        """Say whether a search of any agent of the run returned a page."""
+        async with self._database.transaction() as data:
+            agent = await data.agents.lock(request.agent_id)
+            if agent is None or request.turn != agent.turn or not agent.turn_open:
+                return TurnOver()
+            found = await data.events.pages_found(agent.run_id)
+        return PageLookedUp(
+            found=request.address in {urldefrag(address).url for address in found}
+        )
 
     async def _briefing(self, data: Transaction, run: Run, agent: Agent) -> Briefing:
         project = await data.projects.of_run(run.id)

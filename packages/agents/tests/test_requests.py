@@ -17,7 +17,9 @@ from agent_xt_common.messaging import subjects
 from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
+    FindPage,
     NothingToDo,
+    PageLookedUp,
     ReadSteps,
     Step,
     StepsPage,
@@ -70,6 +72,18 @@ async def test_the_answers_of_the_server_come_back(
     with pytest.raises(TurnOverError):
         await worker.add_step(ADD)
     assert await worker.read_steps(ReadSteps(agent_id=uuid4(), after=0)) == page
+
+
+async def test_the_server_says_whether_a_run_found_a_page(
+    worker: WorkerConnection, server: Client, subject_prefix: str
+) -> None:
+    answers = [PageLookedUp(found=True), PageLookedUp(found=False), TurnOver()]
+    await _answer(server, subjects.find_page(subject_prefix), *answers)
+    asked = FindPage(agent_id=uuid4(), turn=1, address="https://pages.example/one")
+    assert await worker.find_page(asked)
+    assert not await worker.find_page(asked)
+    with pytest.raises(TurnOverError):
+        await worker.find_page(asked)
 
 
 @pytest.mark.parametrize(

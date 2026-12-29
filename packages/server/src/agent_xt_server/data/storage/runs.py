@@ -240,6 +240,15 @@ class EventTable:
         )
         return number or 0
 
+    async def pages_found(self, run_id: UUID) -> list[str]:
+        """Return the address of each page that a search of a run returned."""
+        searches = await self._connection.scalars(
+            select(events.c.data["pages"]).where(
+                events.c.run_id == run_id, events.c.kind == "web_searched"
+            )
+        )
+        return [page["address"] for pages in searches for page in pages]
+
     async def of_run(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         """Return the events of a run after a position, in their order."""
         rows = await self._connection.execute(

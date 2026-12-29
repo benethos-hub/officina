@@ -34,6 +34,7 @@ from agent_xt_common.texts import (
     BranchName,
     GivenId,
     Name,
+    PageAddress,
     RepositoryName,
 )
 
@@ -269,6 +270,20 @@ class StepsPage(Message):
     steps: tuple[Step, ...]
 
 
+class FindPage(Message):
+    """A worker asks whether a search of the run returned a page."""
+
+    agent_id: UUID
+    turn: Number
+    # Without the part that names a place in the page.
+    address: PageAddress
+
+
+class PageLookedUp(Message):
+    outcome: Literal["looked_up"] = "looked_up"
+    found: bool
+
+
 AnyTask = Annotated[Task | CloseCopy | RemoveReadingCopy, Field(discriminator="kind")]
 # What reads a message of the queue.
 ANY_TASK: TypeAdapter[AnyTask] = TypeAdapter(AnyTask)
@@ -280,6 +295,7 @@ StartFoundAnswer = Annotated[StartKept | TurnOver | Refused, _BY_OUTCOME]
 CopyClosedAnswer = Annotated[Noted | Refused, _BY_OUTCOME]
 AddStepAnswer = Annotated[StepStored | TurnOver | Refused, _BY_OUTCOME]
 ReadStepsAnswer = Annotated[StepsPage | Refused, _BY_OUTCOME]
+FindPageAnswer = Annotated[PageLookedUp | TurnOver | Refused, _BY_OUTCOME]
 
 # What reads the answers to each request.
 BEGIN_TURN_ANSWER: TypeAdapter[BeginTurnAnswer] = TypeAdapter(BeginTurnAnswer)
@@ -288,3 +304,4 @@ START_FOUND_ANSWER: TypeAdapter[StartFoundAnswer] = TypeAdapter(StartFoundAnswer
 COPY_CLOSED_ANSWER: TypeAdapter[CopyClosedAnswer] = TypeAdapter(CopyClosedAnswer)
 ADD_STEP_ANSWER: TypeAdapter[AddStepAnswer] = TypeAdapter(AddStepAnswer)
 READ_STEPS_ANSWER: TypeAdapter[ReadStepsAnswer] = TypeAdapter(ReadStepsAnswer)
+FIND_PAGE_ANSWER: TypeAdapter[FindPageAnswer] = TypeAdapter(FindPageAnswer)

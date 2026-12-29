@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
 from pydantic_ai import Agent
+from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.anthropic import AnthropicModel
@@ -18,14 +19,16 @@ from agent_xt_agents.command import look_for_searcher
 from agent_xt_agents.models import ModelNameError, searcher_for
 from agent_xt_agents.shared.settings import Settings
 from agent_xt_agents.tools.surroundings import Surroundings
-from agent_xt_agents.tools.web import MAX_QUESTION, search_web
+from agent_xt_agents.tools.web import MAX_QUESTION, read_page, search_web
 from agent_xt_agents.turns.reporting import Reporter
-from agent_xt_agents.turns.web import MAX_SEARCHES, WebOfAgent
+from agent_xt_agents.turns.web import MAX_READ, MAX_SEARCHES, WebOfAgent
+from agent_xt_agents.web.pages import Page, PageError
 from agent_xt_common.messaging.events import MAX_PAGES, Event, FoundPage, WebSearched
 
 PREFIX = "AGENT_XT_WORKER_"
 PAGE = "https://pages.example/one"
 OTHER = "https://pages.example/two"
+NOBODY = AsyncMock(return_value=False)
 
 
 def _result(address: str, title: str) -> dict[str, Any]:
@@ -111,7 +114,7 @@ async def _ask(
 
     searcher = searcher_for(settings)
     reporter = Reporter(uuid4(), uuid4(), 1, 0, report)
-    web = None if searcher is None else WebOfAgent(searcher, reporter)
+    web = None if searcher is None else WebOfAgent(searcher, reporter, NOBODY)
     agent = Agent(FunctionModel(answer), deps_type=Surroundings, tools=[search_web])
     with override_allow_model_requests(True):
         run = await agent.run("Go.", deps=Surroundings(Mock(), Mock(), web=web))
@@ -235,7 +238,7 @@ async def test_without_the_setting_no_agent_searches(
 ) -> None:
     monkeypatch.delenv(f"{PREFIX}SEARCH_MODEL")
     [returned] = await _ask(Settings(), "Which one?")
-    assert "cannot search the web" in returned.model_response_str()
+    assert "does not use the web" in returned.model_response_str()
     assert provider.requests == []
 
 
@@ -275,3 +278,73 @@ def test_a_provider_can_be_asked_directly(
     searcher = searcher_for(Settings())
     assert isinstance(searcher, AnthropicModel)
     assert searcher.base_url.rstrip("/") == "https://api.anthropic.com"
+
+
+@pytest.fixture
+def fetched(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The addresses that were fetched. A page holds as many lines as it needs."""
+    asked = []
+
+    async def fetch(address: str) -> Page:
+        asked.append(address)
+        if address.endswith("away"):
+            raise PageError("Its server answered with status 404.")
+        return Page(address, ["Title", *["a" * 999] * 50])
+
+    monkeypatch.setattr("agent_xt_agents.turns.web.fetch", fetch)
+    return asked
+
+
+def _web(find: Any) -> WebOfAgent:
+    return WebOfAgent(Mock(), Mock(), find)
+
+
+async def _read(web: WebOfAgent, address: str, **lines: int) -> str:
+    context: Any = Mock(deps=Surroundings(Mock(), Mock(), web=web))
+    return await read_page(context, address, **lines)
+
+
+async def test_a_page_that_the_run_found_is_read_in_parts(fetched: list[str]) -> None:
+    web = _web(AsyncMock(return_value=True))
+    first = (await _read(web, f"{PAGE}#part")).splitlines()
+    assert f"come from outside, from {PAGE}" in first[0]
+    assert first[1] == "1\tTitle"
+    assert first[-1] == "[The page goes on at line 21. It has 51 lines.]"
+    second = await _read(web, PAGE, first_line=21, most_lines=1)
+    assert second.splitlines()[1].startswith("21\taaa")
+    # Reading on asks nobody again.
+    assert fetched == [PAGE]
+    for lines in ({"first_line": 0}, {"most_lines": 0}, {"first_line": 52}):
+        with pytest.raises(ToolFailed):
+            await _read(web, PAGE, **lines)
+
+
+@pytest.mark.parametrize(
+    "address", [PAGE, "http://127.0.0.1/", "file:///etc/hosts", "", "a page"]
+)
+async def test_no_other_address_is_read(address: str, fetched: list[str]) -> None:
+    with pytest.raises(ToolFailed, match="No search of this run"):
+        await _read(_web(NOBODY), address)
+    assert fetched == []
+
+
+async def test_a_page_of_this_turn_is_known_at_once(
+    settings: Settings, fetched: list[str]
+) -> None:
+    searcher = searcher_for(settings)
+    assert searcher is not None
+    web = WebOfAgent(searcher, AsyncMock(), NOBODY)
+    with override_allow_model_requests(True):
+        await web.search("1", "Which one?")
+    assert "Title" in await _read(web, OTHER)
+
+
+async def test_a_turn_has_a_limit_of_pages(fetched: list[str]) -> None:
+    web = _web(AsyncMock(return_value=True))
+    with pytest.raises(ToolFailed, match="cannot be read. Its server answered"):
+        await _read(web, f"{PAGE}/away")
+    for number in range(MAX_READ - 1):
+        await _read(web, f"{PAGE}/{number}")
+    with pytest.raises(ToolFailed, match="You have read 5 pages"):
+        await _read(web, OTHER)
+    assert len(fetched) == MAX_READ

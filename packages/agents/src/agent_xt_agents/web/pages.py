@@ -1,0 +1,126 @@
+"""Fetch a page of the web, without a way into the network around the worker.
+
+This is the only module that uses the guarded download of the framework. It
+refuses an address inside a network, also when a name leads to one, and
+connects to the address that it has checked. The module it lies in is marked
+as private, so a release can change it. When it is missing no page is read.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from importlib import import_module
+from typing import Any
+from urllib.parse import urldefrag, urlsplit
+
+import httpx2
+
+from agent_xt_agents.shared.caller import CALLER
+from agent_xt_agents.web.text import lines_of_page, lines_of_text
+
+# How long a page may take, in seconds, and how large it may be, in bytes.
+_WITHIN = 15
+_MOST_BYTES = 2_000_000
+# How many times a page may send on to another address of the same host.
+_MOST_HOPS = 3
+_HTML = frozenset({"", "text/html", "application/xhtml+xml"})
+_OTHER_TEXT = frozenset({"application/json", "application/xml"})
+
+
+class PageError(Exception):
+    """A page is not read. The text says why, in words for the model."""
+
+
+@dataclass(frozen=True)
+class Page:
+    address: str
+    lines: list[str]
+
+
+def without_mark(address: str) -> str:
+    """Return an address without the part that names a place in the page."""
+    return urldefrag(address.strip()).url
+
+
+async def fetch(address: str) -> Page:
+    """Fetch a page and return its text, or raise ``PageError``."""
+    download = _guarded_download()
+    host = _host(address)
+    last = address
+
+    def look_at(request: Any) -> None:
+        """Look at each address before it is asked. The guard has passed it."""
+        nonlocal last
+        if _host(request.url) != host:
+            raise PageError(
+                f"It sends on to another host, to {request.url[:300]}. That one is"
+                " not followed."
+            )
+        last = request.url
+
+    try:
+        async with asyncio.timeout(_WITHIN):
+            response = await download(
+                address,
+                timeout=_WITHIN,
+                max_bytes=_MOST_BYTES,
+                max_redirects=_MOST_HOPS,
+                headers={
+                    "User-Agent": CALLER,
+                    "Accept": "text/html, text/plain;q=0.9",
+                },
+                per_request_headers=look_at,
+            )
+        # A large page takes a while. The worker does other things meanwhile.
+        lines = await asyncio.to_thread(_lines, response)
+    except PageError:
+        raise
+    except TimeoutError:
+        raise PageError(f"It did not come within {_WITHIN} seconds.") from None
+    except httpx2.HTTPStatusError as error:
+        status = error.response.status_code
+        raise PageError(f"Its server answered with status {status}.") from None
+    except ValueError as error:
+        # The guard says what it refuses. The rest of its text is for a programmer.
+        raise PageError(f"{str(error).split('. ')[0][:300]}.") from None
+    except Exception as error:
+        raise PageError(f"It failed: {type(error).__name__}.") from None
+    if not lines:
+        raise PageError("It holds no text. A script may build it in the browser.")
+    return Page(last, lines)
+
+
+def _guarded_download() -> Callable[..., Awaitable[httpx2.Response]]:
+    try:
+        download: Callable[..., Awaitable[httpx2.Response]] = import_module(
+            "pydantic_ai._ssrf"
+        ).safe_download
+    except (ImportError, AttributeError):
+        raise PageError("This worker has no safe way to fetch a page.") from None
+    return download
+
+
+def _host(address: str) -> str:
+    try:
+        parts = urlsplit(address)
+        host = parts.hostname
+    except ValueError:
+        raise PageError("The address is not valid.") from None
+    if parts.scheme not in {"http", "https"} or not host:
+        raise PageError("The address is none of the web.")
+    if parts.username is not None or parts.password is not None:
+        raise PageError("The address holds a name or a password.")
+    return host
+
+
+def _lines(response: httpx2.Response) -> list[str]:
+    kind = response.headers.get("content-type", "").split(";")[0].strip().lower()
+    if kind not in _HTML | _OTHER_TEXT and not kind.startswith("text/"):
+        raise PageError(f"It is no text but {kind[:100]}.")
+    try:
+        text = response.content.decode(response.encoding or "utf-8", "replace")
+    except (LookupError, UnicodeError):
+        raise PageError("Its letters cannot be read.") from None
+    return lines_of_page(text) if kind in _HTML else lines_of_text(text)

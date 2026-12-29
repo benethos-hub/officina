@@ -3,25 +3,35 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
 
 from agent_xt_common.messages import Refused, TurnOver
-from agent_xt_common.messaging.events import AgentFailed, Event
+from agent_xt_common.messaging.events import (
+    AgentFailed,
+    Event,
+    FoundPage,
+    WebSearched,
+    WebSearchedData,
+)
 from agent_xt_common.messaging.turns import (
     MAX_STEP,
     AddStep,
     BeginTurn,
     Briefing,
+    FindPage,
     GiveTurnBack,
     NothingToDo,
+    PageLookedUp,
     ReadSteps,
     Step,
     StepsPage,
     StepStored,
     Task,
 )
+from agent_xt_common.texts import cut_text
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
 from agent_xt_server.domain.turns.events import Events
@@ -266,3 +276,41 @@ async def test_steps_are_read_in_pages_that_a_message_can_hold(
         pages.append([step.number for step in page.steps])
         after = page.steps[-1].number
     assert pages == [[1], [2, 3], [4]]
+
+
+async def test_a_page_counts_as_found_for_every_agent_of_its_run(
+    start: Start, turns: Turns, events: Events
+) -> None:
+    address = "https://pages.example/one"
+    task, other = await start(), await start()
+    for one in (task, other):
+        await turns.begin(_begin(one))
+    ask = FindPage(agent_id=task.agent_id, turn=1, address=address)
+    assert await turns.find_page(ask) == PageLookedUp(found=False)
+    pages = (FoundPage(title="One", address=f"{address}#part"),)
+    await events.take(
+        WebSearched(
+            id=uuid4(),
+            run_id=task.run_id,
+            agent_id=task.agent_id,
+            turn=1,
+            seq=1,
+            time=datetime.now(UTC),
+            data=WebSearchedData(
+                call_id="1",
+                question=cut_text("Which one?"),
+                queries=(),
+                pages=pages,
+                input_tokens=0,
+                output_tokens=0,
+            ),
+        )
+    )
+    assert await turns.find_page(ask) == PageLookedUp(found=True)
+    # Another page, another run and a turn that is over.
+    beside = ask.model_copy(update={"address": f"{address}/more"})
+    assert await turns.find_page(beside) == PageLookedUp(found=False)
+    foreign = FindPage(agent_id=other.agent_id, turn=1, address=address)
+    assert await turns.find_page(foreign) == PageLookedUp(found=False)
+    over = ask.model_copy(update={"turn": 2})
+    assert await turns.find_page(over) == TurnOver()

@@ -88,6 +88,11 @@ def read_steps(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.steps.read"
 
 
+def find_page(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the question whether a run has found a page."""
+    return f"{_token(prefix)}.server.pages.find"
+
+
 def spawn_agent(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request to spawn an agent."""
     return f"{_token(prefix)}.server.agents.spawn"

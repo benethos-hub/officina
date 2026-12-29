@@ -11,6 +11,7 @@ from pydantic_ai import RunContext
 from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
 
 
@@ -32,10 +33,14 @@ class Commands(Protocol):
 
 
 class Web(Protocol):
-    """Searches the web for an agent."""
+    """Searches the web for an agent and reads what a search found."""
 
     async def search(self, call_id: str, question: str) -> Searched:
         """Search once. Raise ``ToolFailed`` when nothing was found."""
+        ...
+
+    async def read(self, address: str) -> Page:
+        """Fetch a page that a search found. Raise ``ToolFailed`` otherwise."""
         ...
 
 

@@ -35,6 +35,7 @@ from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
     COPY_CLOSED_ANSWER,
+    FIND_PAGE_ANSWER,
     GIVE_TURN_BACK_ANSWER,
     READ_STEPS_ANSWER,
     START_FOUND_ANSWER,
@@ -42,6 +43,7 @@ from agent_xt_common.messaging.turns import (
     BeginTurn,
     Briefing,
     CopyClosed,
+    FindPage,
     GiveTurnBack,
     NothingToDo,
     PersonMessage,
@@ -109,6 +111,14 @@ class Requests:
     async def read_steps(self, request: ReadSteps) -> StepsPage:
         subject = subjects.read_steps(self._prefix)
         return _accepted(await self._ask(subject, request, READ_STEPS_ANSWER))
+
+    async def find_page(self, request: FindPage) -> bool:
+        """Ask whether a search of the run found a page, or raise ``TurnOverError``."""
+        subject = subjects.find_page(self._prefix)
+        answer = _accepted(await self._ask(subject, request, FIND_PAGE_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer.found
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted | NotAllowed:
         """Ask for a child of an agent, or raise ``TurnOverError``."""

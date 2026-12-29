@@ -19,7 +19,7 @@ The text holds the instructions of the agent.
 | `name` | the name of the type |
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `run_command`, `search_web`, `read_page`. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `working_copy` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -74,8 +74,8 @@ says how a worker gets one.
 
 ### A search of the web
 
-The type `web-researcher` searches the web with the tool `search_web`. It has no tool
-for files, so no text of a file reaches a question by that way. A question leaves the
+The type `web-researcher` searches the web with the tool `search_web` and reads
+pages that a search returned with `read_page`. It has no tool for files, so no text of a file reaches a question by that way. A question leaves the
 system. It goes to the provider of the model that searches.
 
 A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a

@@ -18,6 +18,7 @@ Tool = Literal[
     "change_file",
     "run_command",
     "search_web",
+    "read_page",
 ]
 # Those that change something. They need a working copy.
 CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(

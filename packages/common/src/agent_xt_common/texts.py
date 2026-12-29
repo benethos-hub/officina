@@ -10,9 +10,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from typing import Annotated
+from typing import Annotated, TypeIs
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+)
 
 MAX_TEXT = 16_000
 MAX_NAME = 200
@@ -64,6 +71,7 @@ Names = Annotated[tuple[Name, ...], Field(max_length=MAX_NAMES)]
 PageAddress = Annotated[
     str, Field(max_length=MAX_ADDRESS, pattern=r"^https?://[!-~]+$")
 ]
+_PAGE_ADDRESS: TypeAdapter[str] = TypeAdapter(PageAddress)
 # A name that is part of a branch or of a path: small letters and digits, in words
 # joined by a hyphen. It leads out of no folder.
 PlainName = Annotated[
@@ -91,6 +99,15 @@ class Text(BaseModel):
 
     text: BoundedText
     cut: bool
+
+
+def is_page_address(text: object) -> TypeIs[str]:
+    """Say whether a text is the address of a page, in the form of the contract."""
+    try:
+        _PAGE_ADDRESS.validate_python(text, strict=True)
+    except ValidationError:
+        return False
+    return True
 
 
 def cut_text(text: str) -> Text:
