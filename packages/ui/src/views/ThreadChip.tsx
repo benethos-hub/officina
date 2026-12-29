@@ -12,7 +12,7 @@ interface Props {
 /** How a thread stands. What needs a person comes first. */
 export function ThreadChip({ thread, runs, asks }: Props) {
   if (asks) return <Chip look="wait">asks</Chip>;
-  if (thread.held) return <Chip look="bad">held</Chip>;
+  if (thread.held_by !== null) return <Chip look="bad">held</Chip>;
   if (runs.some((run) => run.state === "running" || run.state === "opened")) {
     return <Chip look="run">running</Chip>;
   }

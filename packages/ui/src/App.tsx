@@ -7,6 +7,7 @@ import { ProjectList } from "./views/ProjectList";
 import { ProjectView } from "./views/ProjectView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
+import { ThreadView } from "./views/ThreadView";
 import { SideBar } from "./views/SideBar";
 
 function onAddressChange(changed: () => void) {
@@ -37,6 +38,8 @@ function show(page: Page) {
       return <ProjectList />;
     case "project":
       return <ProjectView id={page.id} />;
+    case "thread":
+      return <ThreadView id={page.id} />;
     case "runs":
       return <RunList />;
     case "run":

@@ -106,9 +106,10 @@ async def test_a_run_without_success_holds_the_line(
         await family.fail(family.root)
     else:
         await runs.stop(first)
-    assert (await threads.one(thread)).held
     # What is entered now waits too, also when nothing else does.
     await runs.take_out(second)
+    # The one that was taken out holds nobody up.
+    assert (await threads.one(thread)).held_by == first
     third = await threads.enter(thread, "c")
     await threads.enter(thread, "d")
     assert await states(thread) == [end, STOPPED, WAITING, WAITING]
@@ -279,7 +280,8 @@ async def test_a_thread_is_opened_and_read(api: AsyncClient, project: UUID) -> N
         "Café: Cars & more!",
         "cafe-cars-more",
     )
-    assert (thread["state"], thread["held"], thread["branch"]) == ("open", False, None)
+    assert (thread["state"], thread["held_by"]) == ("open", None)
+    assert thread["branch"] is None
     assert thread["project_id"] == str(project)
     assert (await api.get(f"/api/threads/{thread['id']}")).json() == thread
     second = (await api.post(url, json={"title": "b", "short": "cars"})).json()
@@ -365,7 +367,7 @@ async def test_the_line_is_used_through_the_api(
 
     await api.post(f"/api/runs/{first['id']}/stop")
     released = await api.post(f"/api/threads/{thread}/go-on")
-    assert (released.status_code, released.json()["held"]) == (200, False)
+    assert (released.status_code, released.json()["held_by"]) == (200, None)
     assert (await api.get(url)).json()[1]["state"] == "opened"
 
 

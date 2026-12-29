@@ -1233,8 +1233,8 @@ export interface components {
             /** Short */
             short: string;
             state: components["schemas"]["ThreadState"];
-            /** Held */
-            held: boolean;
+            /** Held By */
+            held_by: string | null;
             /** Branch */
             branch: string | null;
             /**

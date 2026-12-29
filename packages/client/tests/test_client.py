@@ -194,8 +194,8 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert (begun.thread, begun.project) == ("Count cars", "parking")
     assert (await client.take_run_out(waits.id)).state == RunState.STOPPED
     assert (await client.stop_run(begun.id)).state == RunState.STOPPED
-    assert (await client.thread(thread.id)).held
-    assert not (await client.let_line_go_on(thread.id)).held
+    assert (await client.thread(thread.id)).held_by == begun.id
+    assert (await client.let_line_go_on(thread.id)).held_by is None
     last = await client.enter_run(thread.id, "Count.", let_line_go_on=True)
     assert last.state == RunState.OPENED
     assert (await client.close_thread(thread.id)).state == ThreadState.CLOSED

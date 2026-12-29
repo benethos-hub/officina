@@ -52,11 +52,15 @@ class NewThread:
 @dataclass(frozen=True)
 class Thread(NewThread):
     state: ThreadState
-    # A run failed or was stopped, and those behind it wait for a person.
-    held: bool
+    # The run that failed or was stopped, while those behind it wait for a person.
+    held_by: UUID | None
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
     opened_at: datetime
+
+    @property
+    def held(self) -> bool:
+        return self.held_by is not None
 
 
 @dataclass(frozen=True, kw_only=True)

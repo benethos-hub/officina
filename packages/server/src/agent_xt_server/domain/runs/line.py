@@ -41,7 +41,7 @@ async def after_end(data: Transaction, run: Run, state: RunState) -> UUID | None
         return None
     if state == RunState.FINISHED:
         return await begin_next(data, run.thread_id)
-    await data.threads.hold(run.thread_id, held=True)
+    await data.threads.hold(run.thread_id, by=run.id)
     return None
 
 

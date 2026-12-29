@@ -446,6 +446,77 @@ dd {
   overflow-wrap: anywhere;
 }
 
+/* The line of a thread */
+.turn {
+  margin-bottom: 14px;
+}
+
+.task {
+  max-width: 78%;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border-radius: 11px 11px 11px 3px;
+  background: var(--accent-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.task small {
+  display: block;
+  color: var(--faint);
+}
+
+.answer {
+  margin: 10px 0;
+}
+
+.marks > button {
+  margin-left: auto;
+}
+
+.compose textarea {
+  width: 100%;
+  margin-bottom: 8px;
+  resize: vertical;
+}
+
+.compose .hint,
+.message .hint {
+  margin: 0;
+}
+
+.sendbar {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.sendbar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--wait-soft);
+  color: var(--wait);
+  font-size: 13px;
+}
+
+.note p {
+  margin: 0 0 8px;
+}
+
+.turn .note {
+  margin-top: 10px;
+}
+
+.held {
+  margin-bottom: 14px;
+}
+
 /* A run */
 .state.running,
 .state.working {

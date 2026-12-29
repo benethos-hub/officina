@@ -3047,9 +3047,17 @@
           "state": {
             "$ref": "#/components/schemas/ThreadState"
           },
-          "held": {
-            "type": "boolean",
-            "title": "Held"
+          "held_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held By"
           },
           "branch": {
             "anyOf": [
@@ -3075,7 +3083,7 @@
           "title",
           "short",
           "state",
-          "held",
+          "held_by",
           "branch",
           "opened_at"
         ],

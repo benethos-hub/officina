@@ -89,9 +89,9 @@ class Thread(BaseModel):
     # It is part of the name of its branch.
     short: str
     state: ThreadState
-    # A run failed or was stopped. Those behind it wait until a person lets the
-    # line go on.
-    held: bool
+    # The run that failed or was stopped. Those behind it wait until a person lets
+    # the line go on. Nothing holds the line when it is missing.
+    held_by: UUID | None
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
     opened_at: datetime

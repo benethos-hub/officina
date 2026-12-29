@@ -22,7 +22,7 @@ class ThreadTable:
 
     async def add(self, thread: NewThread) -> None:
         await self._connection.execute(
-            insert(threads).values(**asdict(thread), state=ThreadState.OPEN, held=False)
+            insert(threads).values(**asdict(thread), state=ThreadState.OPEN)
         )
 
     async def of_project(self, project_id: UUID) -> list[Thread]:
@@ -44,8 +44,9 @@ class ThreadTable:
     async def close(self, thread_id: UUID) -> None:
         await self._change(thread_id, state=ThreadState.CLOSED)
 
-    async def hold(self, thread_id: UUID, *, held: bool) -> None:
-        await self._change(thread_id, held=held)
+    async def hold(self, thread_id: UUID, by: UUID | None) -> None:
+        """Hold the line behind a run. Without one the line is free."""
+        await self._change(thread_id, held_by=by)
 
     async def set_branch(self, thread_id: UUID, branch: str) -> None:
         await self._change(thread_id, branch=branch)

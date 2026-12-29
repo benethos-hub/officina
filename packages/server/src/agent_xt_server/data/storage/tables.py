@@ -57,8 +57,9 @@ threads = Table(
     # It is part of the name of its branch.
     Column("short", Text, nullable=False),
     Column("state", Text, nullable=False),
-    # A run failed or was stopped, and those behind it wait for a person.
-    Column("held", Boolean, nullable=False),
+    # The run that failed or was stopped, while those behind it wait for a person.
+    # It has no foreign key, since the runs refer to the threads.
+    Column("held_by", Uuid),
     # Its branch with a lasting name, once a run has left work there.
     Column("branch", Text),
     Column(

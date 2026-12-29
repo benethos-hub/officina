@@ -175,7 +175,7 @@ async def _locked(data: Transaction, thread_id: UUID) -> Thread:
 
 async def _release(data: Transaction, thread_id: UUID) -> UUID | None:
     """Let a line that is held go on. Return the run that begins."""
-    await data.threads.hold(thread_id, held=False)
+    await data.threads.hold(thread_id, by=None)
     return await begin_next(data, thread_id)
 
 

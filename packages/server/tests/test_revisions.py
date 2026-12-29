@@ -207,6 +207,36 @@ def test_a_waiting_call_from_before_waits_for_a_result(
     ]
 
 
+def test_a_line_from_before_names_the_run_that_holds_it(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0019")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH project AS (INSERT INTO projects (id, name, description,"
+                " instructions, lasting_branches) VALUES (gen_random_uuid(), 'cars',"
+                " '', '', false) RETURNING id), thread AS (INSERT INTO threads (id,"
+                " project_id, title, short, state, held) SELECT gen_random_uuid(), id,"
+                " held::text, held::text, 'open', held FROM project,"
+                " unnest(ARRAY[true, false]) AS held RETURNING id)"
+                " INSERT INTO runs (id, task, state, thread_id, place)"
+                " SELECT gen_random_uuid(), state, state, id, place FROM thread,"
+                " unnest(ARRAY['stopped', 'failed', 'waiting'])"
+                " WITH ORDINALITY AS runs (state, place)"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        held = connection.execute(
+            text(
+                "SELECT threads.title, runs.state FROM threads"
+                " LEFT JOIN runs ON runs.id = threads.held_by ORDER BY title"
+            )
+        ).all()
+    assert [tuple(one) for one in held] == [("false", None), ("true", "failed")]
+
+
 def test_an_event_from_before_threads_is_still_valid(
     engine: Engine, empty_postgres_url: str
 ) -> None:

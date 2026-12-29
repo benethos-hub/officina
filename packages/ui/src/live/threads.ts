@@ -1,0 +1,41 @@
+// One thread and the line of its runs.
+
+import { post } from "../api/post";
+import type { Change, RunOfThread, Thread } from "../api/types";
+import { useLoaded } from "./loaded";
+import type { Loaded } from "./loaded";
+
+function pathOf(id: string): string {
+  return `/api/threads/${encodeURIComponent(id)}`;
+}
+
+export function useThread(id: string): Loaded<Thread> {
+  // The end of a run can hold the line or give the thread a branch.
+  return useLoaded<Thread>(pathOf(id), (change: Change) => change.thread_id === id);
+}
+
+/** The runs of a thread in the order of its line, or null before the first load. */
+export function useRunsOfThread(id: string): RunOfThread[] | null {
+  return useLoaded<RunOfThread[]>(
+    `${pathOf(id)}/runs`,
+    (change: Change) => change.thread_id === id,
+  ).data;
+}
+
+/** Enter a task at the end of the line. A line that is held can go on with it. */
+export async function enterTask(id: string, task: string, letLineGoOn: boolean) {
+  await post(`${pathOf(id)}/runs`, { task, let_line_go_on: letLineGoOn });
+}
+
+export async function letLineGoOn(id: string) {
+  await post(`${pathOf(id)}/go-on`);
+}
+
+export async function closeThread(id: string) {
+  await post(`${pathOf(id)}/close`);
+}
+
+/** Take a run that waits out of its line. */
+export async function takeOut(runId: string) {
+  await post(`/api/runs/${encodeURIComponent(runId)}/take-out`);
+}

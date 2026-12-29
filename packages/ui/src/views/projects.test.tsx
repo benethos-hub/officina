@@ -116,7 +116,7 @@ test("each thread shows how it stands, with its branch and its last run", async 
   giveProject();
   server.gives.set("/api/projects/parking/threads", [
     aThread("works", { branch: "agent-xt/parking/works" }),
-    aThread("held", { held: true }),
+    aThread("held", { held_by: "held-1" }),
     aThread("asks"),
     aThread("done"),
     aThread("closed", { state: "closed" }),

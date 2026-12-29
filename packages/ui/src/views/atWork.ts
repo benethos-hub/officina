@@ -1,0 +1,28 @@
+import type { Agent } from "../api/types";
+
+const ENDS = new Set<Agent["state"]>(["finished", "failed", "stopped"]);
+
+export function hasEnded(agent: Agent): boolean {
+  return ENDS.has(agent.state);
+}
+
+/**
+ * Find the agents that a message to the run is meant for.
+ *
+ * That is the first agent. When it waits for others, it is those of them that
+ * are not at their end, and so on down the tree.
+ */
+export function atWork(agents: Agent[]): Agent[] {
+  function below(agent: Agent): Agent[] {
+    const waits = agent.state === "waiting" && agent.question === null;
+    if (!waits || agent.commands.length > 0) return [agent];
+    const children = agents.filter(
+      (one) => one.parent_id === agent.id && !hasEnded(one),
+    );
+    // Without a child at work its results are on their way to it.
+    return children.length === 0 ? [agent] : children.flatMap(below);
+  }
+
+  const root = agents.find((agent) => agent.parent_id === null);
+  return root === undefined || hasEnded(root) ? [] : below(root);
+}

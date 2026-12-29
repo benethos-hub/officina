@@ -1,0 +1,245 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { App } from "../App";
+import type { Agent, RunOfThread, Thread } from "../api/types";
+import {
+  FakeServer,
+  aProject,
+  aQuestion,
+  aRunOf,
+  aThread,
+  anAgent,
+  join,
+  settle,
+  tell,
+} from "../live/fakeServer";
+import { FakeSocket } from "../live/fakeSocket";
+
+let server: FakeServer;
+
+beforeEach(() => {
+  server = new FakeServer();
+  server.gives.set(
+    "/api/projects/parking",
+    aProject("parking", { repository: "Parking" }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+function give(runs: RunOfThread[], thread: Partial<Thread> = {}) {
+  server.gives.set("/api/threads/cars", aThread("cars", thread));
+  server.gives.set("/api/threads/cars/runs", runs);
+}
+
+async function open(runs: RunOfThread[], thread: Partial<Thread> = {}) {
+  give(runs, thread);
+  window.location.hash = "#/threads/cars";
+  render(<App />);
+  await join();
+}
+
+function page() {
+  return within(screen.getByRole("main"));
+}
+
+function turn(place: number) {
+  return within(page().getByRole("article", { name: `Run ${String(place)}` }));
+}
+
+function nextTask() {
+  return page().getByLabelText<HTMLTextAreaElement>("The next task");
+}
+
+async function press(name: string) {
+  fireEvent.click(page().getByRole("button", { name }));
+  await settle();
+}
+
+const FIRST = aRunOf("cars", 1, {
+  state: "finished",
+  answer: "There are nine cars.",
+  start_branch: "main",
+  start_commit: "1111111aaaa",
+  branch: "agent-xt/first/agent",
+  commit: "2222222bbbb",
+});
+
+test("the runs stand in their order with state, answer and branch", async () => {
+  await open([
+    FIRST,
+    aRunOf("cars", 2, { state: "running" }),
+    aRunOf("cars", 3, { state: "waiting" }),
+  ]);
+  const turns = page().getAllByRole("article");
+  expect(turns.map((one) => one.querySelector(".chip")?.textContent)).toEqual([
+    "finished",
+    "running",
+    "waiting",
+  ]);
+  expect(turns[0]?.textContent).toContain("task cars-1");
+  expect(turn(1).getByText("There are nine cars.")).toBeTruthy();
+  expect(turn(1).getByText("agent-xt/first/agent")).toBeTruthy();
+  expect(turn(1).getByText("2222222").title).toBe("2222222bbbb");
+  expect(turn(1).getByRole("link", { name: "Run 1" }).getAttribute("href")).toBe(
+    "#/runs/cars-1",
+  );
+  const path = page().getByRole("navigation", { name: "Path" });
+  expect(path.textContent).toBe("Projects / parking / thread cars");
+});
+
+test("the card at the side shows branch, last commit and start", async () => {
+  const branch = "agent-xt/parking/cars";
+  const second = aRunOf("cars", 2, { state: "failed", start_commit: "2222222bbbb" });
+  await open([FIRST, second], { branch });
+  const card = page().getByRole("heading", { name: "Thread" }).parentElement;
+  expect(card?.textContent).toBe(
+    `ThreadBranch${branch}Last commit2222222Started atmain 1111111`,
+  );
+  expect(page().getByText(/Nothing is pushed/)).toBeTruthy();
+});
+
+test("a thread without a repository has no branch", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  await open([]);
+  expect(page().getByText(/work on text alone/)).toBeTruthy();
+  expect(page().queryByRole("heading", { name: "Thread" })).toBeNull();
+});
+
+test("a task is entered and shows up", async () => {
+  await open([FIRST]);
+  fireEvent.change(nextTask(), { target: { value: "Count again." } });
+  await press("Add the task");
+  expect(server.sent).toEqual([
+    {
+      method: "POST",
+      path: "/api/threads/cars/runs",
+      body: { task: "Count again.", let_line_go_on: false },
+    },
+  ]);
+  expect(nextTask().value).toBe("");
+  give([FIRST, aRunOf("cars", 2)]);
+  await tell({ what: "run", run_id: "cars-2", thread_id: "cars" });
+  expect(page().getAllByRole("article")).toHaveLength(2);
+});
+
+test("a task that is refused stays in the field", async () => {
+  await open([]);
+  const detail = "The thread is closed.";
+  server.answers.set("/api/threads/cars/runs", { status: 409, body: { detail } });
+  fireEvent.change(nextTask(), { target: { value: "Count." } });
+  await press("Add the task");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  expect(nextTask().value).toBe("Count.");
+});
+
+test("a run that waits can be taken out", async () => {
+  await open([aRunOf("cars", 1), aRunOf("cars", 2, { state: "waiting" })]);
+  await press("Take out");
+  expect(server.sent.map((one) => one.path)).toEqual(["/api/runs/cars-2/take-out"]);
+});
+
+const HELD = [
+  aRunOf("cars", 1, { state: "failed" }),
+  aRunOf("cars", 2, { state: "stopped" }),
+  aRunOf("cars", 3, { state: "waiting" }),
+];
+
+test("a held line says why and can go on", async () => {
+  await open(HELD, { held_by: "cars-1" });
+  expect(page().getByText(/^Run 1 failed\. The line is held.* 1 in line\.$/)).toBeTruthy();
+  await press("Let the line go on");
+  expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/cars/go-on"]);
+  give(HELD);
+  await tell({ what: "thread", thread_id: "cars" });
+  expect(page().queryByText(/The line is held/)).toBeNull();
+});
+
+test.each([
+  ["Add it to wait", false],
+  ["Add it and let the line go on", true],
+])("at a held line a person picks: %s", async (button, goesOn) => {
+  await open(HELD, { held_by: "cars-1" });
+  fireEvent.change(nextTask(), { target: { value: "Count." } });
+  await press(button);
+  expect(server.sent.map((one) => one.body)).toEqual([
+    { task: "Count.", let_line_go_on: goesOn },
+  ]);
+});
+
+test("a message that came too late is offered as the next task", async () => {
+  await open([{ ...FIRST, messages_not_taken: ["Use euros."] }]);
+  expect(turn(1).getByText("Use euros.")).toBeTruthy();
+  await press("Use it as the next task");
+  expect(nextTask().value).toBe("Use euros.");
+  expect(server.sent).toEqual([]);
+});
+
+test("a thread can be closed and then takes no task", async () => {
+  await open([FIRST]);
+  await press("Close the thread");
+  expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/cars/close"]);
+  give([FIRST], { state: "closed" });
+  await tell({ what: "thread", thread_id: "cars" });
+  expect(page().queryByLabelText("The next task")).toBeNull();
+  expect(page().getByText(/takes no more tasks/)).toBeTruthy();
+});
+
+test("a run that asks a person says so", async () => {
+  server.gives.set("/api/waiting", [aQuestion("cars-1", { thread_id: "cars" })]);
+  await open([aRunOf("cars", 1, { state: "running" })]);
+  expect(turn(1).getByText("asks")).toBeTruthy();
+});
+
+test("a thread that the server does not know is said", async () => {
+  window.location.hash = "#/threads/other";
+  render(<App />);
+  await join();
+  expect(page().getByRole("alert").textContent).toContain("no thread with this id");
+});
+
+function change(...agents: Agent[]) {
+  act(() => {
+    const socket = FakeSocket.to("/api/live/runs/cars-1?after=0");
+    for (const agent of agents) socket.send({ kind: "agent_changed", agent });
+  });
+}
+
+test("a message goes to the agent that is at work", async () => {
+  await open([aRunOf("cars", 1, { state: "running" })]);
+  expect(page().queryByLabelText(/Message to/)).toBeNull();
+  change(anAgent("root", null, { state: "waiting" }), anAgent("one", "root"));
+  const field = page().getByLabelText<HTMLInputElement>("Message to 2 reader");
+  expect(page().getByText(/before its next request/)).toBeTruthy();
+  fireEvent.change(field, { target: { value: "Use euros." } });
+  await press("Send");
+  expect(server.sent).toEqual([
+    {
+      method: "POST",
+      path: "/api/agents/one/messages",
+      body: { text: "Use euros." },
+    },
+  ]);
+  expect(field.value).toBe("");
+});
+
+test("with several at work the person picks one", async () => {
+  await open([aRunOf("cars", 1, { state: "running" })]);
+  change(
+    anAgent("root", null, { state: "waiting" }),
+    anAgent("one", "root"),
+    anAgent("two", "root", { state: "waiting", question: "Which?" }),
+  );
+  fireEvent.change(page().getByLabelText("Agent"), { target: { value: "two" } });
+  expect(page().getByLabelText("Message to 3 reader")).toBeTruthy();
+  expect(page().getByText(/together with the answer/)).toBeTruthy();
+  // The one that was picked ends.
+  change(anAgent("two", "root", { state: "finished" }));
+  expect(page().getByLabelText("Message to 2 reader")).toBeTruthy();
+  expect(page().queryByLabelText("Agent")).toBeNull();
+});

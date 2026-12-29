@@ -3,7 +3,15 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-import type { Change, Project, Run, Thread, WaitingForPerson } from "../api/types";
+import type {
+  Agent,
+  Change,
+  Project,
+  Run,
+  RunOfThread,
+  Thread,
+  WaitingForPerson,
+} from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
 interface Sent {
@@ -137,7 +145,7 @@ export function aThread(id: string, changes: Partial<Thread> = {}): Thread {
     title: `thread ${id}`,
     short: id,
     state: "open",
-    held: false,
+    held_by: null,
     branch: null,
     opened_at: "2026-01-02T03:04:05Z",
     ...changes,
@@ -148,14 +156,41 @@ export function aThread(id: string, changes: Partial<Thread> = {}): Thread {
 export function aRunOf(
   thread: string,
   place: number,
-  changes: Partial<Run> = {},
-): Run {
-  return aRun(`${thread}-${String(place)}`, {
+  changes: Partial<RunOfThread> = {},
+): RunOfThread {
+  return {
+    ...aRun(`${thread}-${String(place)}`),
     thread_id: thread,
     place,
     thread: `thread ${thread}`,
     project_id: "parking",
     project: "parking",
+    answer: null,
+    messages_not_taken: [],
     ...changes,
-  });
+  };
+}
+
+export function anAgent(
+  id: string,
+  parent: string | null,
+  changes: Partial<Agent> = {},
+): Agent {
+  return {
+    id,
+    parent_id: parent,
+    type: "reader",
+    model: "default",
+    task: "Read it.",
+    state: "working",
+    turn: 1,
+    input_tokens: 12,
+    output_tokens: 34,
+    question: null,
+    commands: [],
+    working_copy: null,
+    branch: null,
+    created_at: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
 }
