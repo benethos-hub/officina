@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
@@ -20,7 +21,8 @@ from agent_xt_common.messaging.turns import (
     StepStored,
     Task,
 )
-from agent_xt_server.domain.runs.reading import StoredRuns
+from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.reading import Agent, StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tree.messages import (
     MessageRefusedError,
@@ -190,6 +192,36 @@ async def test_a_message_that_comes_too_late_is_returned(
     # To stop it again says nothing twice.
     await runs.stop(family.run_id)
     assert await _returned(stored_runs, family.run_id) == returned
+
+
+async def test_an_agent_carries_the_messages_that_wait_for_it(
+    api: AsyncClient, family: Any, messages: Messages, add: Add, live: Live
+) -> None:
+    async def waiting() -> dict[str, list[str]]:
+        agents = (await api.get(f"/api/runs/{family.run_id}/agents")).json()
+        return {one["id"]: [m["text"] for m in one["messages"]] for one in agents}
+
+    root = str(family.root)
+    await family.spawn("one")
+    (child,) = await family.children()
+    news = live.follow(family.run_id, 0)
+    async with asyncio.timeout(10):
+        while not (isinstance(one := await anext(news), Agent) and one.id == child):
+            pass
+        await messages.write(family.root, "first")
+        # Whoever follows the run is told.
+        changed = await anext(news)
+    assert isinstance(changed, Agent)
+    assert _texts(changed.messages) == ["first"]
+    await messages.write(family.root, "second")
+    await messages.write(child, "to the child")
+    assert await waiting() == {root: ["first", "second"], str(child): ["to the child"]}
+    first, _ = await add(family.root, 1)
+    await add(family.root, 2, first)
+    assert (await waiting())[root] == ["second"]
+    await family.finish(family.root)
+    assert await waiting() == {root: [], str(child): []}
+    await news.aclose()
 
 
 async def test_a_message_is_sent_through_the_api(

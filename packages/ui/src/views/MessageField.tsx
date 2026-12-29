@@ -3,6 +3,7 @@ import type { SubmitEvent } from "react";
 
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
+import { OnTheWay } from "./OnTheWay";
 import { useSending } from "./sending";
 
 interface Props {
@@ -26,6 +27,7 @@ export function MessageField({ agent, name }: Props) {
 
   return (
     <form className="message" onSubmit={write}>
+      <OnTheWay messages={agent.messages} />
       <span className="sendbar">
         <input
           aria-label={`Message to ${name}`}

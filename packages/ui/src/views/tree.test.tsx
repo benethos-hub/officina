@@ -3,27 +3,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event } from "../api/types";
 import { RunView } from "./RunView";
+import { anAgent } from "../live/fakeServer";
 import { FakeSocket, installFakeSocket } from "../live/fakeSocket";
-
-function agent(id: string, parent: string | null, changes: Partial<Agent> = {}): Agent {
-  return {
-    id,
-    parent_id: parent,
-    type: "reader",
-    model: "default",
-    task: "Read it.",
-    state: "working",
-    turn: 1,
-    input_tokens: 12,
-    output_tokens: 34,
-    question: null,
-    commands: [],
-    working_copy: null,
-    branch: null,
-    created_at: "2026-01-02T03:04:05Z",
-    ...changes,
-  };
-}
 
 function requested(position: number, agentId: string): Event {
   return {
@@ -89,56 +70,81 @@ function button(name: string): HTMLButtonElement {
   return screen.getByRole<HTMLButtonElement>("button", { name });
 }
 
+/** The entries of the tree. */
+function agents(): HTMLElement[] {
+  const tree = within(screen.getByRole("region", { name: "Agents" }));
+  return tree.getAllByRole("listitem");
+}
+
+/** What the card at the side says about an agent. */
+function card(name: string): string {
+  return screen.getByRole("region", { name: `The agent ${name}` }).textContent;
+}
+
 function timeline(): (string | null)[] {
   return [...document.querySelectorAll(".event")].map((item) => item.textContent);
 }
 
 test("each agent stands below the one that spawned it", () => {
   change(
-    agent("a", null, { type: "dispatcher", state: "waiting" }),
-    agent("b", "a", { type: "researcher", state: "waiting" }),
-    agent("c", "b", { input_tokens: 56, output_tokens: 78 }),
-    agent("d", "b", { state: "stopped" }),
+    anAgent("a", null, { type: "dispatcher", state: "waiting" }),
+    anAgent("b", "a", { type: "researcher", state: "waiting" }),
+    anAgent("c", "b", { input_tokens: 56, output_tokens: 78 }),
+    anAgent("d", "b", { state: "stopped" }),
   );
-  const [root, lead, first, second] = screen.getAllByRole("listitem");
+  const [root, lead, first, second] = agents();
   if (!root || !lead || !first || !second) throw new Error("An agent is missing.");
   expect(within(root).getAllByRole("listitem")).toEqual([lead, first, second]);
   expect(within(lead).getAllByRole("listitem")).toEqual([first, second]);
-  expect(first.textContent).toBe("3 reader is working Tokens: 56 in, 78 out");
-  expect(second.textContent).toContain("4 reader was stopped");
+  expect(first.textContent).toBe("works 3 reader");
+  expect(second.textContent).toBe("stopped 4 reader");
 });
 
-test("the events of one agent are shown alone when it is chosen", () => {
-  change(agent("a", null), agent("b", "a"));
+test("the agent that is picked is shown at the side", () => {
+  change(anAgent("a", null, { state: "waiting" }), anAgent("b", "a"));
+  // Until a person picks one it is the agent that works.
+  expect(card("2 reader")).toContain("is working");
+  expect(button("works 2 reader").getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(button("waits 1 reader"));
+  expect(card("1 reader")).toBe(
+    "1 readerStatewaits for a resultModeldefaultTurn1Tokens12 in, 34 out",
+  );
+  // It stays, whoever works next.
+  change(anAgent("c", "a"));
+  card("1 reader");
+});
+
+test("the events of one agent are shown alone", () => {
+  change(anAgent("a", null), anAgent("b", "a"));
   send(requested(1, "a"), requested(2, "b"), requested(3, "a"));
   expect(timeline()).toHaveLength(3);
   expect(timeline()[1]).toContain("2 reader");
 
-  fireEvent.click(button("2 reader"));
-  expect(button("2 reader").getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(button("works 2 reader"));
+  expect(timeline()).toHaveLength(3);
+  fireEvent.click(button("Only 2 reader"));
   expect(timeline()).toHaveLength(1);
   expect(timeline()[0]).toContain("Request 2");
 
-  fireEvent.click(button("Show all events"));
+  fireEvent.click(button("Only 2 reader"));
   expect(timeline()).toHaveLength(3);
 });
 
 test("an agent waits for its model while another one goes on", () => {
-  change(agent("a", null), agent("b", "a"));
+  change(anAgent("a", null), anAgent("b", "a"));
   send(requested(1, "a"), requested(2, "a"), requested(3, "b"));
   const waiting = timeline().map((item) => item?.includes("Waiting for the answer."));
   expect(waiting).toEqual([false, true, true]);
   // Nobody waits any more once the agent was stopped.
-  change(agent("b", "a", { state: "stopped" }));
+  change(anAgent("b", "a", { state: "stopped" }));
   expect(timeline()[2]).not.toContain("Waiting");
 });
 
 test("the question of the first agent is answered", async () => {
-  const asks = agent("a", null, { state: "waiting", question: "Which one?" });
+  const asks = anAgent("a", null, { state: "waiting", question: "Which one?" });
   change(asks);
-  expect(screen.getAllByRole("listitem")[0]?.textContent).toContain(
-    "waits for an answer",
-  );
+  expect(agents()[0]?.textContent).toBe("asks 1 reader");
+  expect(card("1 reader")).toContain("waits for an answer");
   expect(document.body.textContent).toContain("Which one?");
   const field = screen.getByLabelText<HTMLTextAreaElement>("Answer");
   expect(button("Send the answer").disabled).toBe(true);
@@ -164,7 +170,7 @@ test("the question of the first agent is answered", async () => {
 });
 
 test("an answer that cannot be sent stays in its field", async () => {
-  change(agent("a", null, { state: "waiting", question: "Which one?" }));
+  change(anAgent("a", null, { state: "waiting", question: "Which one?" }));
   const field = screen.getByLabelText<HTMLTextAreaElement>("Answer");
   fireEvent.change(field, { target: { value: "The first." } });
   fireEvent.click(button("Send the answer"));
@@ -176,8 +182,8 @@ test("an answer that cannot be sent stays in its field", async () => {
 
 test("the question of another agent is not for a person", () => {
   change(
-    agent("a", null, { state: "waiting" }),
-    agent("b", "a", { state: "waiting", question: "Which one?" }),
+    anAgent("a", null, { state: "waiting" }),
+    anAgent("b", "a", { state: "waiting", question: "Which one?" }),
   );
   expect(screen.queryByLabelText("Answer")).toBeNull();
 });
@@ -190,11 +196,10 @@ const COMMAND = {
 };
 
 test("a person allows or refuses a command of any agent", async () => {
-  const waits = agent("b", "a", { state: "waiting", commands: [COMMAND] });
-  change(agent("a", null, { state: "waiting" }), waits);
-  expect(screen.getAllByRole("listitem")[1]?.textContent).toContain(
-    "waits for a verdict on a command",
-  );
+  const waits = anAgent("b", "a", { state: "waiting", commands: [COMMAND] });
+  change(anAgent("a", null, { state: "waiting" }), waits);
+  expect(agents()[1]?.textContent).toBe("asks 2 reader");
+  expect(card("2 reader")).toContain("waits for a verdict on a command");
   const shown = within(screen.getByRole("region", { name: "A command of 2 reader" }));
   // A character that turns the order of others around is written out.
   expect(shown.getByText(/rm -r build/).textContent).toBe(
@@ -226,24 +231,131 @@ test("a person allows or refuses a command of any agent", async () => {
 
 test("a person decides on each of several commands", () => {
   const second = { ...COMMAND, call_id: "other", command: "make" };
-  change(agent("a", null, { state: "waiting", commands: [COMMAND, second] }));
+  change(anAgent("a", null, { state: "waiting", commands: [COMMAND, second] }));
   expect(screen.getAllByRole("button", { name: "Allow" })).toHaveLength(2);
 });
 
-test("the tree shows the working copy of an agent and its branch", () => {
+test("the card of an agent says where it works and names its branch", () => {
   change(
-    agent("a", null, { working_copy: "own", branch: "work-1" }),
-    agent("b", "a", { working_copy: "shared" }),
+    anAgent("a", null, { working_copy: "own", branch: "work-1" }),
+    anAgent("b", "a", { working_copy: "shared" }),
   );
-  const [root, shared] = screen.getAllByRole("listitem");
-  expect(root?.textContent).toContain(
-    "in a working copy of its own, stored in the branch work-1",
+  expect(card("1 reader")).toContain("Works ina working copy of its ownBranchwork-1");
+  fireEvent.click(button("works 2 reader"));
+  expect(card("2 reader")).toContain("Works inthe working copy of an agent above");
+});
+
+function called(position: number, tool: string, given: string): Event {
+  return {
+    ...requested(position, "a"),
+    kind: "tool_called",
+    data: {
+      call_id: `call-${String(position)}`,
+      tool,
+      arguments: { text: given, cut: false },
+    },
+  };
+}
+
+function checked(
+  position: number,
+  call: number,
+  stage: "rules" | "judge" | "person",
+  verdict: "allow" | "refuse" | "unsure",
+): Event {
+  return {
+    ...requested(position, "a"),
+    kind: "command_checked",
+    data: {
+      call_id: `call-${String(call)}`,
+      stage,
+      verdict,
+      reason: { text: "", cut: false },
+      input_tokens: 0,
+      output_tokens: 0,
+    },
+  };
+}
+
+test("the commands of the agent stand at the side with who decided", () => {
+  change(anAgent("a", null));
+  expect(screen.queryByRole("region", { name: "Commands" })).toBeNull();
+  send(
+    called(1, "run_command", '{"command":"ls \u202e"}'),
+    checked(2, 1, "rules", "allow"),
+    called(3, "run_command", '{"command":"git push"}'),
+    checked(4, 3, "person", "refuse"),
+    called(5, "run_command", '{"command":"make"}'),
+    checked(6, 5, "judge", "unsure"),
+    called(7, "run_command", '{"command":"a text that was cut'),
+    called(8, "read_file", '{"path":"a.txt"}'),
   );
-  expect(shared?.textContent).toContain("in the working copy of an agent above");
+  const shown = within(screen.getByRole("region", { name: "Commands" }));
+  function commands() {
+    return shown.getAllByRole("listitem").map((one) => one.textContent);
+  }
+  expect(commands()).toEqual([
+    "allowed by the rules ls \\u{202e}",
+    "refused by a person git push",
+    "asks a person make",
+    'not checked yet {"command":"a text that was cut',
+  ]);
+  // The person decides in a later turn.
+  send({ ...checked(9, 5, "person", "allow"), turn: 2 });
+  expect(commands()[2]).toBe("allowed by a person make");
+  // The same id again belongs to another command.
+  const again = called(10, "run_command", '{"command":"ls"}');
+  if (again.kind === "tool_called") again.data.call_id = "call-5";
+  send({ ...again, turn: 3 }, { ...checked(11, 5, "rules", "refuse"), turn: 3 });
+  expect(commands()[2]).toBe("allowed by a person make");
+  expect(commands()[4]).toBe("refused by the rules ls");
+});
+
+test("the timeline is shown under a filter", () => {
+  change(anAgent("a", null));
+  send(
+    requested(1, "a"),
+    {
+      ...requested(2, "a"),
+      kind: "message_taken",
+      data: { id: "m", text: { text: "Use euros.", cut: false } },
+    },
+    called(3, "run_command", '{"command":"make"}'),
+    called(4, "read_file", '{"path":"a.txt"}'),
+  );
+  const counts = ["Messages", "Tools", "Commands", "All"].map((name) => {
+    fireEvent.click(button(name));
+    return timeline().length;
+  });
+  expect(counts).toEqual([1, 2, 1, 4]);
+});
+
+test("a message is sent to the agent that is picked", async () => {
+  const waits = anAgent("a", null, { state: "waiting" });
+  change(waits, anAgent("b", "a", { state: "finished" }));
+  const field = screen.getByLabelText<HTMLInputElement>("Message to 1 reader");
+  fireEvent.change(field, { target: { value: "Use euros." } });
+  fireEvent.click(button("Send"));
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(
+    "/api/agents/a/messages",
+    expect.objectContaining({ method: "POST", body: '{"text":"Use euros."}' }),
+  );
+  await reply(204);
+  expect(field.value).toBe("");
+  const time = "2026-01-02T03:04:05Z";
+  change({ ...waits, messages: [{ id: "m", text: "Use euros.", time }] });
+  const list = screen.getByRole("list", { name: "On the way" });
+  expect(list.textContent).toContain("Use euros.");
+  // The agent has taken it.
+  change(waits);
+  expect(screen.queryByRole("list", { name: "On the way" })).toBeNull();
+  // One at its end takes none.
+  fireEvent.click(button("finished 2 reader"));
+  expect(screen.queryByLabelText(/Message to/)).toBeNull();
 });
 
 test("a run is stopped, and one at its end has no button for it", async () => {
-  change(agent("a", null));
+  change(anAgent("a", null));
   fireEvent.click(button("Stop the run"));
   expect(fetch).toHaveBeenCalledExactlyOnceWith(
     "/api/runs/run/stop",
@@ -253,6 +365,6 @@ test("a run is stopped, and one at its end has no button for it", async () => {
   expect(screen.getByRole("alert").textContent).toContain("could not be stopped");
   fireEvent.click(button("Stop the run"));
   await reply(200);
-  change(agent("a", null, { state: "stopped" }));
+  change(anAgent("a", null, { state: "stopped" }));
   expect(screen.queryByRole("button", { name: "Stop the run" })).toBeNull();
 });

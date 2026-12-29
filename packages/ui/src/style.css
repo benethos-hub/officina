@@ -518,12 +518,30 @@ dd {
 }
 
 /* A run */
-.state.running,
-.state.working {
-  font-weight: bold;
+.three {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 270px;
+  align-items: start;
+  gap: 14px;
 }
 
-.state.failed,
+/* The timeline needs the room. The other two stand above each other. */
+@media (width < 1400px) {
+  .three {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+
+  .three > .middle {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+.asked {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .connection,
 [role="alert"] {
   color: var(--bad);
@@ -541,25 +559,68 @@ dd {
 }
 
 .agents,
-.timeline {
+.timeline,
+.commands,
+.ontheway {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .agents .agents {
-  padding-left: 1.5rem;
+  padding-left: 14px;
 }
 
-.agents li {
-  margin: 0.25rem 0;
+.agents button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
+.agents button:hover,
 .agents button[aria-pressed="true"] {
-  font-weight: bold;
+  background: var(--hover);
 }
 
-.copy {
-  color: var(--faint);
+.commands {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.filters button {
+  padding: 3px 11px;
+  border-radius: 20px;
+  color: var(--soft);
+  font-size: 12.5px;
+}
+
+.filters button[aria-pressed="true"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--panel);
+}
+
+.towrite {
+  padding: 0 14px 10px;
+  border-top: 1px solid var(--line);
+}
+
+.ontheway {
+  padding-top: 10px;
 }
 
 .question {
@@ -575,13 +636,26 @@ dd {
 }
 
 .event {
-  margin-bottom: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--line);
+  padding: 9px 14px;
+}
+
+.event + .event {
+  border-top: 1px solid var(--line);
+}
+
+.event header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.event header time {
+  margin-left: auto;
 }
 
 .event.agent_failed {
-  border-color: var(--bad);
+  border-left: 3px solid var(--bad);
 }
 
 .event p {
@@ -628,11 +702,16 @@ pre {
     border-bottom: 1px solid var(--line);
   }
 
+  .three > .middle {
+    grid-area: auto;
+  }
+
   main {
     padding: 16px;
   }
 
   .two,
+  .three,
   .runs a {
     grid-template-columns: minmax(0, 1fr);
   }

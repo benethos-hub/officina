@@ -40,6 +40,10 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         output_tokens=agent.output_tokens,
         question=agent.question,
         commands=[_command(one) for one in agent.commands],
+        messages=[
+            api.WaitingMessage(id=one.id, text=one.text, time=one.time)
+            for one in agent.messages
+        ],
         working_copy=_working_copy(agent),
         branch=agent.branch,
         created_at=agent.created_at,

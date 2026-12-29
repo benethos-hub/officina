@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Agent, Event, Text } from "../api/types";
 import { RunView } from "../views/RunView";
 import { mergeAgent, mergeEvents, pairResults } from "./events";
+import { anAgent } from "./fakeServer";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
 function text(value: string, cut = false): Text {
@@ -123,22 +124,7 @@ test("a result does not belong to a call of an earlier turn", () => {
 });
 
 function agent(id: string, state: Agent["state"] = "ready"): Agent {
-  return {
-    id,
-    parent_id: null,
-    type: "reader",
-    model: "default",
-    task: "Read it.",
-    state,
-    turn: 1,
-    input_tokens: 12,
-    output_tokens: 34,
-    question: null,
-    commands: [],
-    working_copy: null,
-    branch: null,
-    created_at: "2026-01-02T03:04:05Z",
-  };
+  return anAgent(id, null, { state });
 }
 
 test("a changed agent stays in its place and a new one goes to the end", () => {
@@ -168,7 +154,7 @@ function show(...events: Event[]) {
 }
 
 function shown(): string[] {
-  return screen.queryAllByRole("listitem").map((item) => item.textContent);
+  return [...document.querySelectorAll(".event")].map((item) => item.textContent);
 }
 
 const tokens = { input_tokens: 12, output_tokens: 34 };
@@ -334,9 +320,9 @@ test("the state of the agent is shown and follows its changes", () => {
     act(() => {
       FakeSocket.last.send({ kind: "agent_changed", agent: agent("a", state) });
     });
-    expect(shown()).toHaveLength(1);
-    expect(shown()[0]).toContain(`1 reader ${words}`);
-    expect(shown()[0]).toContain("Tokens: 12 in, 34 out");
+    const card = screen.getByRole("region", { name: "The agent 1 reader" });
+    expect(card.textContent).toContain(words);
+    expect(card.textContent).toContain("12 in, 34 out");
   }
 });
 

@@ -1,29 +1,20 @@
-import { useState } from "react";
-
 import { post } from "../api/post";
+import { useSending } from "./sending";
 
 /** The button to stop a run. It goes away when the run is at its end. */
 export function StopRun({ runId }: { runId: string }) {
-  const [stopping, setStopping] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { sending, failed, send } = useSending();
 
   async function stop() {
-    setStopping(true);
-    setFailed(false);
-    try {
-      await post(`/api/runs/${encodeURIComponent(runId)}/stop`);
-    } catch {
-      setFailed(true);
-      setStopping(false);
-    }
+    await post(`/api/runs/${encodeURIComponent(runId)}/stop`);
   }
 
   return (
-    <div className="form">
-      <button type="button" disabled={stopping} onClick={() => void stop()}>
+    <>
+      <button type="button" disabled={sending} onClick={() => void send(stop)}>
         Stop the run
       </button>
-      {failed && <p role="alert">The run could not be stopped.</p>}
-    </div>
+      {failed !== null && <p role="alert">The run could not be stopped. {failed}</p>}
+    </>
   );
 }

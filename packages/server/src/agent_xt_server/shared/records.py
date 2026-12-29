@@ -11,7 +11,7 @@ from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.events import Event, WentOn
-from agent_xt_common.messaging.turns import WorkingCopy
+from agent_xt_common.messaging.turns import PersonMessage, WorkingCopy
 from agent_xt_common.states import AgentState, RunState, ThreadState
 
 
@@ -151,6 +151,8 @@ class Agent(NewAgent):
     branch: str | None
     # The commands that wait for a person. They are filled in for a reader.
     commands: tuple[StoredCall, ...] = ()
+    # What persons wrote to it and it did not take yet. Filled in for a reader too.
+    messages: tuple[PersonMessage, ...] = ()
 
 
 TaskKind = Literal["turn", "close_copy", "remove_reading_copy"]

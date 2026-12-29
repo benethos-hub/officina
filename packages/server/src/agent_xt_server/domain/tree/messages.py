@@ -100,6 +100,7 @@ class Messages:
                 raise MessageRefusedError("The agent is at its end.")
             message = PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
             await data.person_messages.add(agent_id, message)
+        await self._live.tell(run_id, run_changed=False)
 
     async def _tell(self, run_id: UUID, goes_on: bool) -> None:
         if goes_on:

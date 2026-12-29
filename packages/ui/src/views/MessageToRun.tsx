@@ -31,7 +31,8 @@ export function MessageToRun({ runId }: { runId: string }) {
           ))}
         </select>
       )}
-      <MessageField key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
+      {/* What is written stays when another agent takes over. */}
+      <MessageField agent={agent} name={names.get(agent.id) ?? ""} />
     </>
   );
 }

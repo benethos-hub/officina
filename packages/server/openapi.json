@@ -1094,6 +1094,13 @@
             "type": "array",
             "title": "Commands"
           },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
           "working_copy": {
             "anyOf": [
               {
@@ -1139,6 +1146,7 @@
           "output_tokens",
           "question",
           "commands",
+          "messages",
           "working_copy",
           "branch",
           "created_at"
@@ -3576,6 +3584,32 @@
         ],
         "title": "WaitingForPerson",
         "description": "A question or a command on which a person has to decide.\n\nOne of the two is there."
+      },
+      "WaitingMessage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "time"
+        ],
+        "title": "WaitingMessage",
+        "description": "What a person wrote to an agent that did not take it yet."
       }
     }
   }

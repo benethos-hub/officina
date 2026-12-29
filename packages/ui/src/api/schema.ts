@@ -363,6 +363,8 @@ export interface components {
             question: string | null;
             /** Commands */
             commands: components["schemas"]["WaitingCommand"][];
+            /** Messages */
+            messages: components["schemas"]["WaitingMessage"][];
             /** Working Copy */
             working_copy: ("own" | "shared") | null;
             /** Branch */
@@ -1457,6 +1459,24 @@ export interface components {
             project_id: string | null;
             /** Project */
             project: string | null;
+        };
+        /**
+         * WaitingMessage
+         * @description What a person wrote to an agent that did not take it yet.
+         */
+        WaitingMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
         };
     };
     responses: never;

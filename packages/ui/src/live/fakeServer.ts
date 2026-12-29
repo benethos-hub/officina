@@ -188,6 +188,7 @@ export function anAgent(
     output_tokens: 34,
     question: null,
     commands: [],
+    messages: [],
     working_copy: null,
     branch: null,
     created_at: "2026-01-02T03:04:05Z",

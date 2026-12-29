@@ -88,12 +88,17 @@ class StoredRuns:
     async def agents(self, run_id: UUID) -> list[Agent]:
         async with self._database.transaction() as data:
             agents = await data.agents.of_run(run_id)
-            waiting = await data.calls.commands_of(run_id)
+            commands = await data.calls.commands_of(run_id)
+            messages = await data.person_messages.waiting_in(run_id)
         return [
-            # One that was stopped waits for nobody any more.
-            replace(one, commands=tuple(c for c in waiting if c.agent_id == one.id))
-            if one.state == AgentState.WAITING
-            else one
+            replace(
+                one,
+                # One that was stopped waits for nobody any more.
+                commands=tuple(c for c in commands if c.agent_id == one.id)
+                if one.state == AgentState.WAITING
+                else (),
+                messages=messages.get(one.id, ()),
+            )
             for one in agents
         ]
 

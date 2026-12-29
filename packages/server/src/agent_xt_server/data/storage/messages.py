@@ -10,7 +10,7 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.turns import PersonMessage
-from agent_xt_server.data.storage.tables import person_messages
+from agent_xt_server.data.storage.tables import agents, person_messages
 
 
 class PersonMessageTable:
@@ -36,6 +36,21 @@ class PersonMessageTable:
             .limit(limit)
         )
         return [PersonMessage.model_validate(dict(row._mapping)) for row in rows]
+
+    async def waiting_in(self, run_id: UUID) -> dict[UUID, tuple[PersonMessage, ...]]:
+        """Return what waits in a run, by the agent that it is for."""
+        table = person_messages
+        rows = await self._connection.execute(
+            select(table.c.agent_id, table.c.id, table.c.text, table.c.time)
+            .join(agents, agents.c.id == table.c.agent_id)
+            .where(agents.c.run_id == run_id, table.c.outcome.is_(None))
+            .order_by(table.c.position)
+        )
+        found: dict[UUID, tuple[PersonMessage, ...]] = {}
+        for agent_id, *fields in rows:
+            message = PersonMessage(id=fields[0], text=fields[1], time=fields[2])
+            found[agent_id] = (*found.get(agent_id, ()), message)
+        return found
 
     async def end(
         self, agent_id: UUID, ids: Sequence[UUID], outcome: Literal["taken", "returned"]

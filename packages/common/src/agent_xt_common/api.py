@@ -215,6 +215,14 @@ class WaitingForPerson(BaseModel):
     project: str | None
 
 
+class WaitingMessage(BaseModel):
+    """What a person wrote to an agent that did not take it yet."""
+
+    id: UUID
+    text: str
+    time: datetime
+
+
 class Agent(BaseModel):
     id: UUID
     # The agent that spawned it. The root of a run has none.
@@ -233,6 +241,8 @@ class Agent(BaseModel):
     question: str | None
     # They wait for the verdict of a person.
     commands: list[WaitingCommand]
+    # They are on their way to it, in their order.
+    messages: list[WaitingMessage]
     # Whether it works in a working copy of its own or in that of an agent
     # above it.
     working_copy: Literal["own", "shared"] | None
