@@ -211,6 +211,10 @@ restart are stored by the server.
   data away from several providers, costs less and leaves no foreign
   text that could carry an instruction. The risk is that the detail
   that matters gets lost.
+- **Idea.** An adviser can have tools of its own, such as a search of
+  the web. As an agent type it names them like any other type. A
+  tool for a web search does not exist yet. **Open:** which search
+  it uses and how its foreign text is kept from giving instructions.
 - **Idea.** Strong disagreement among the advisers is a reason to hand
   the matter up.
 - **Idea.** Consultation is possible on every level and graded by

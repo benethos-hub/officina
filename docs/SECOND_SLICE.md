@@ -234,9 +234,11 @@ its call.
 ### Questions
 
 - An agent with a question first asks a larger model. The larger
-  model is an agent type of its own, an adviser, with no tools. It
-  is spawned like any other child and sees only the question. So
-  its tokens and its answer stand in the tree.
+  model is an agent type of its own, an adviser. It is spawned like
+  any other child and sees only the question. So its tokens and its
+  answer stand in the tree.
+- Which tools an adviser has is a matter of its type. The example
+  has none.
 - A further question goes up with the tool `ask_above`. The agent
   waits. Its parent gets the question as the result of its call.
 - The parent answers with the tool `answer_agent`. The child gets a
