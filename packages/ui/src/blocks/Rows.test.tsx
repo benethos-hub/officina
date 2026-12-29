@@ -53,9 +53,13 @@ test("a tile is one link with the name, the state and what goes on", () => {
         about="Fees of a car park."
         foot="2 threads work"
       />
+      <Tile href="#/projects/q" title="trial" quiet />
     </Tiles>,
   );
-  const tile = screen.getByRole("link");
+  const [tile, quiet] = screen.getAllByRole("link");
+  if (tile === undefined) throw new Error("no tile");
+  expect(tile.className).toBe("card tile");
+  expect(quiet?.className).toBe("card tile quiet");
   expect(tile.getAttribute("href")).toBe("#/projects/p");
   expect(tile.parentElement?.className).toBe("tiles");
   expect(within(tile).getByRole("heading", { level: 3 }).textContent).toBe("parking");

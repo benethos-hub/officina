@@ -33,6 +33,12 @@
   margin: 6px 0 0;
 }
 
+/* A text that someone wrote keeps its line breaks. */
+.written {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 /* Names and what they stand for, in two columns */
 .facts {
   display: grid;

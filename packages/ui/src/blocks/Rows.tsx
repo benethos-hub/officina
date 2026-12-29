@@ -69,12 +69,14 @@ interface TileProps {
   about?: ReactNode;
   /** The last line, as what works in it. */
   foot?: ReactNode;
+  /** For something that is put away, as an archived project. */
+  quiet?: boolean;
 }
 
 /** A tile for a project. All of it is the link. */
-export function Tile({ href, title, state, about, foot }: TileProps) {
+export function Tile({ href, title, state, about, foot, quiet = false }: TileProps) {
   return (
-    <a className="card tile" href={href}>
+    <a className={quiet ? "card tile quiet" : "card tile"} href={href}>
       <span className="tilehead">
         <h3>{title}</h3>
         {state}

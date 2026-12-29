@@ -110,6 +110,12 @@
   bottom: 19px;
 }
 
+/* A tile for something that is put away */
+.tile.quiet {
+  background: transparent;
+  box-shadow: none;
+}
+
 .tilehead {
   display: flex;
   align-items: center;

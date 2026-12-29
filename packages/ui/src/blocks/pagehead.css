@@ -30,6 +30,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  /* As high as a button, so that the head is as high on every tab. */
+  min-height: 35px;
   margin-top: 2px;
 }
 

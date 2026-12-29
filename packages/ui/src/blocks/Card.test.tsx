@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { Card, Fact, Facts } from "./Card";
+import { Card, Fact, Facts, Written } from "./Card";
 
 afterEach(cleanup);
 
@@ -16,6 +16,7 @@ test("a card has a title, its tools and names with what they stand for", () => {
       </Card>
       <Card title="Archive" dashed>
         <p>Nothing is deleted.</p>
+        <Written>{"Write English.\nTest first."}</Written>
       </Card>
     </>,
   );
@@ -31,4 +32,7 @@ test("a card has a title, its tools and names with what they stand for", () => {
   expect(screen.getByRole("region", { name: "Archive" }).className).toBe(
     "card pad dashed",
   );
+  const written = screen.getByText(/Write English/);
+  expect(written.className).toBe("written");
+  expect(written.textContent).toBe("Write English.\nTest first.");
 });

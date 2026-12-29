@@ -24,6 +24,11 @@ export function Card({ title, tools, dashed = false, children }: Props) {
   );
 }
 
+/** A text that someone wrote, with its line breaks. */
+export function Written({ children }: { children: string }) {
+  return <p className="written">{children}</p>;
+}
+
 /** Names and what they stand for, in two columns. */
 export function Facts({ children }: { children: ReactNode }) {
   return <dl className="facts">{children}</dl>;
