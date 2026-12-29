@@ -645,39 +645,6 @@ details > summary {
   padding-top: 10px;
 }
 
-.question {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--wait);
-  border-radius: 11px;
-}
-
-.entry {
-  margin-bottom: 14px;
-}
-
-.entry .meta {
-  margin: 0;
-}
-
-.entry .meta a {
-  color: var(--soft);
-  font-weight: 600;
-}
-
-.entry .meta a:hover {
-  color: var(--accent);
-}
-
-.entry .question {
-  margin: 12px 0 0;
-}
-
-.question h3,
-.question p,
-.question pre {
-  margin: 0;
-}
-
 .event {
   padding: 9px 14px;
 }

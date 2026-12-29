@@ -2,7 +2,10 @@ import { useState } from "react";
 
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
+import { Ask } from "../blocks/Ask";
+import { Button, Buttons } from "../blocks/Button";
 import { showHidden } from "./hidden";
+import type { Asked } from "./Question";
 import { useSending } from "./sending";
 
 type Command = Agent["commands"][number];
@@ -24,14 +27,14 @@ export function keyOf(command: Command): string {
   return `${String(command.step)} ${command.call_id}`;
 }
 
-interface Props {
+interface Props extends Asked {
   agentId: string;
   name: string;
   command: Command;
 }
 
 /** One command, with the choice to allow or refuse it. */
-export function WaitingCommand({ agentId, name, command }: Props) {
+export function WaitingCommand({ agentId, name, command, way, since, note }: Props) {
   // The command goes away when the server says that the agent changed.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
@@ -48,26 +51,33 @@ export function WaitingCommand({ agentId, name, command }: Props) {
   }
 
   return (
-    <section className="form question" aria-label={`A command of ${name}`}>
+    <Ask label={`A command of ${name}`} way={way} since={since}>
       <h3>May the agent {name} run this command?</h3>
       <pre>{showHidden(command.command)}</pre>
-      <p>The judge is unsure:</p>
-      <pre>{showHidden(command.reason)}</pre>
-      <span className="marks">
-        {(["allow", "refuse"] as const).map((verdict) => (
-          <button
-            key={verdict}
-            type="button"
-            disabled={sending || sent}
-            onClick={() => {
-              decide(verdict);
-            }}
-          >
-            {verdict === "allow" ? "Allow" : "Refuse"}
-          </button>
-        ))}
-      </span>
+      <p className="reason">
+        The judge is unsure. <span className="asked">{showHidden(command.reason)}</span>
+      </p>
+      {note !== undefined && <p className="hint">{note}</p>}
+      <Buttons>
+        <Button
+          look="main"
+          disabled={sending || sent}
+          onClick={() => {
+            decide("allow");
+          }}
+        >
+          Allow
+        </Button>
+        <Button
+          disabled={sending || sent}
+          onClick={() => {
+            decide("refuse");
+          }}
+        >
+          Refuse
+        </Button>
+      </Buttons>
       {failed !== null && <p role="alert">The verdict could not be sent. {failed}</p>}
-    </section>
+    </Ask>
   );
 }

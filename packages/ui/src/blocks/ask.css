@@ -51,3 +51,16 @@
 .ask .write {
   margin-top: 8px;
 }
+
+/* What an agent wrote keeps its lines. */
+.ask .asked {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ask .reason,
+.ask .hint {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 13px;
+}

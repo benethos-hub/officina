@@ -200,7 +200,7 @@ test("a person allows or refuses a command of any agent", async () => {
   change(anAgent("a", null, { state: "waiting" }), waits);
   expect(agents()[1]?.textContent).toBe("asks 2 reader");
   expect(card("2 reader")).toContain("waits for a verdict on a command");
-  const shown = within(screen.getByRole("region", { name: "A command of 2 reader" }));
+  const shown = within(screen.getByRole("article", { name: "A command of 2 reader" }));
   // A character that turns the order of others around is written out.
   expect(shown.getByText(/rm -r build/).textContent).toBe(
     "rm -r build\necho \\u{202e}done",
