@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Run } from "../api/types";
+import { useTabTitle } from "../blocks/tabTitle";
 import { ICON } from "../brand";
 import { useChanges } from "../live/changes";
 import { useProjects } from "../live/projects";
@@ -24,6 +25,9 @@ export function SideBar({ address }: { address: string }) {
   const atWork = useRunsAtWork() ?? [];
   const waiting = useWaiting() ?? [];
   const asking = new Set(waiting.map((one) => one.run_id));
+  useTabTitle(
+    (within) => waiting.filter((one) => within === null || one.project_id === within).length,
+  );
 
   function link(to: string, content: ReactNode, look?: "sub" | "deep") {
     return (

@@ -87,6 +87,15 @@ test("the bar shows the projects, what works and the count of what waits", async
   expect(bar().getByText("Waiting for you").textContent).toBe("Waiting for you");
 });
 
+test("the tab of the browser counts what waits for a person", async () => {
+  server.gives.set("/api/waiting", [aQuestion("a"), aQuestion("b")]);
+  await open();
+  expect(document.title).toBe("(2) agent-xt");
+  server.gives.set("/api/waiting", []);
+  await tell({ what: "waiting" });
+  expect(document.title).toBe("agent-xt");
+});
+
 test("the bar marks the page that is open, also after a reload", async () => {
   await open("#/runs");
   expect(bar().getByText("Runs without a project").getAttribute("aria-current")).toBe(
