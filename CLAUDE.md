@@ -14,12 +14,12 @@ The decisions listed below are settled. Everything else is open. The
 ideas collected so far, with the state of each, are in
 [docs/IDEAS.md](docs/IDEAS.md). The design of the slice is in
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md). The second slice is
-designed in [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md). Three of its
-four parts are built. The server is sorted into its layers. A run
-starts at the server, a free worker takes it, and it survives a lost
-worker. Agents spawn others, ask the level above and can be stopped.
-Their types and the workflows are files in the folder `config`. The
-client of the HTTP API is not built yet.
+designed in [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md) and built.
+The server is sorted into its layers. A run starts at the server, a
+free worker takes it, and it survives a lost worker. Agents spawn
+others, ask the level above and can be stopped. Their types and the
+workflows are files in the folder `config`. The client package holds
+the Python client of the HTTP API.
 
 ## Golden rules
 
@@ -104,7 +104,13 @@ of the user interface and the command line.
 - The server package has four folders for its three layers: `web` and
   `intake` at the top, `domain` in the middle, `data` at the bottom.
   `packages/server/tests/test_layers.py` holds the direction of the
-  imports. A new module belongs to one of the folders.
+  imports. A new module belongs to one of the folders. `data` has the
+  folders `storage` and `messaging`, `domain` the folders `runs`,
+  `tree` and `turns`.
+- The agents package has the folders `tools`, `turns` and
+  `connection`. `packages/agents/tests/test_folders.py` holds which
+  folder may import which. A new tool is a module in `tools`, a line
+  in its table and a name in the shared list of tools.
 
 ## Decisions so far
 

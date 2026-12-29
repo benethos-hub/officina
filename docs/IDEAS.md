@@ -515,13 +515,11 @@ is enough.
   share, the server, a Python client of the server, the agents, and
   the web interface. This cut is provisional.
 - **Decided 2026-12-29.** The client package is the Python client of
-  the HTTP API of the server. It holds nothing else. Its present
-  content, the worker's side of the connection over NATS, moves into
-  the agents package. The move is part of the work on handing out
-  tasks.
+  the HTTP API of the server. It holds nothing else. The worker's
+  side of the connection over NATS is part of the agents package.
 - **Idea.** The agents do not depend on the server package. They reach
-  the server through one module alone, so they run on another machine
-  without a change. Today this module is the client package.
+  the server through one folder of their own package alone, so they
+  run on another machine without a change.
 - **Idea.** Each third-party library is imported in one module, or in
   one package for a framework. Pydantic AI is a framework of the agents
   package.

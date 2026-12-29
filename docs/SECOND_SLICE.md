@@ -1,7 +1,7 @@
 # The second slice
 
 Written 2026-12-29. This file is the design of the second slice of
-agent-xt. The first slice is described in
+agent-xt. The slice is built. The first slice is described in
 [FIRST_SLICE.md](FIRST_SLICE.md). [IDEAS.md](IDEAS.md) holds the ideas
 of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -106,6 +106,11 @@ top layer.
 
 - `web` and `intake` call `domain`. `domain` calls `data`. Nothing calls
   upwards. `intake` may use the NATS parts of `data` directly.
+- `data` has two folders: `storage` for PostgreSQL and `messaging`
+  for NATS. The second is the only part of `data` that `intake`
+  uses.
+- `domain` has three folders by subject: `runs`, `tree` and `turns`.
+  `turns` uses `tree`, and `tree` uses `runs`. There is no circle.
 - The modules that start the server stand above the layers: the
   command, the settings and the module that connects the parts.
 - A decision that needs several writes in one transaction is a function
@@ -216,7 +221,8 @@ top layer.
 - The server notes for each such call what it waits for. When the
   agent waits and every one of its calls has its result, the server
   stores a task for the next turn. The briefing of that turn holds the
-  results.
+  results. Together they have a limit of length. What goes beyond
+  it is cut, and the result says so.
 - Several children that are spawned in one answer of the model run at
   the same time, on as many workers as are free.
 
@@ -238,7 +244,8 @@ its call.
   any other child and sees only the question. So its tokens and its
   answer stand in the tree.
 - Which tools an adviser has is a matter of its type. The example
-  has none.
+  has none. No type of the example set may spawn the adviser, so
+  the shipped example asks no larger model.
 - A further question goes up with the tool `ask_above`. The agent
   waits. Its parent gets the question as the result of its call.
 - The parent answers with the tool `answer_agent`. The child gets a
@@ -253,7 +260,8 @@ its call.
 - A run has at most a set number of agents, and a tree a set depth.
   A request to spawn beyond a limit is refused, and the tool call
   fails with a sentence that says why.
-- A turn has at most a set number of requests to a model.
+- A turn has at most a set number of requests to a model. An agent
+  that goes past it fails.
 - A person can stop a run. Every agent of it that is not at an end
   becomes stopped. The server then begins no turn for it and refuses
   its steps, so a worker ends its turn at the next step.
@@ -294,6 +302,9 @@ review sends work back.
 - The root of a run is a dispatcher unless the request names another
   type. Its briefing lists the workflows. It picks one and spawns its
   lead.
+- Every agent sees the workflows whose lead it may spawn. The
+  dispatcher is no special case. A request to spawn that names a
+  workflow and another type than its lead is refused.
 - A briefing lists the types that the agent may spawn, each with its
   description.
 - The names of the tools are part of the shared contract. The server
@@ -334,7 +345,7 @@ New in the HTTP API:
 
 | Request | What it does |
 |---|---|
-| `POST /api/runs` | starts a run for a task |
+| `POST /api/runs` | starts a run for a task, with the type of its first agent if wanted |
 | `GET /api/runs/{id}/agents` | the agents of a run with parent, type, state and tokens |
 | `POST /api/runs/{id}/stop` | stops a run |
 | `POST /api/agents/{id}/answer` | answers the question of a root that waits |
@@ -348,7 +359,7 @@ New in the HTTP API:
   The server and the client both use it.
 - The client package holds one class with a method for each request of
   the API. Its tests run against the application of the server in the
-  same process.
+  same process. It does not cover the live connections.
 
 ## 11. Known limits
 
