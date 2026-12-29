@@ -134,6 +134,12 @@ Roles collected so far:
 - **Idea.** An admin agent is a role that starts and ends containers
   and sets the conditions under which they run.
   It gets tools of its own for that.
+- **Idea.** Such a role could also only read. It notices what runs
+  out of bounds, such as the memory in use or the number of
+  containers.
+- **Idea.** Some part of the orchestration watches the resources of
+  the machines, acts when a bound is passed and reports it. Whether
+  this part is an agent or plain code is open.
 - **Open.** The full list of roles, their names and the model of each.
 
 ## 4. Workflows
