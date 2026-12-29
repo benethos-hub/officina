@@ -1,7 +1,8 @@
 """The line of a thread: its runs work one after another.
 
 Whoever changes the line has locked the thread. The lock of a run holds that of
-its thread too.
+its thread too, and the lock of a thread that of its project. So all that changes
+the lines of a project happens one after another.
 """
 
 from __future__ import annotations

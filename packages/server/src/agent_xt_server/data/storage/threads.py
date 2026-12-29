@@ -10,7 +10,7 @@ from sqlalchemy import Row, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.states import ThreadState
-from agent_xt_server.data.storage.tables import threads
+from agent_xt_server.data.storage.tables import projects, threads
 from agent_xt_server.shared.records import NewThread, Thread
 
 
@@ -38,7 +38,17 @@ class ThreadTable:
         return await self._one(thread_id, lock=False)
 
     async def lock(self, thread_id: UUID) -> Thread | None:
-        """Return a thread and hold back other writers of its line until the end."""
+        """Return a thread and hold back other writers of its line until the end.
+
+        Its project is held too, and always before the thread. Two transactions
+        that each need several threads of a project never wait for each other then.
+        """
+        project_id = select(threads.c.project_id).where(threads.c.id == thread_id)
+        await self._connection.execute(
+            select(projects.c.id)
+            .where(projects.c.id == project_id.scalar_subquery())
+            .with_for_update()
+        )
         return await self._one(thread_id, lock=True)
 
     async def close(self, thread_id: UUID) -> None:

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.tables import agents, events, projects, runs, threads
+from agent_xt_server.data.storage.threads import ThreadTable
 from agent_xt_server.shared.records import (
     EarlierRun,
     NewRun,
@@ -54,15 +55,14 @@ class RunTable:
     async def lock(self, run_id: UUID) -> Run | None:
         """Return a run and hold back other writers of it until the end.
 
-        Its thread is held too, and always before the run. Two that need both
-        never wait for each other then.
+        Its thread is held too, with the project, and always before the run. Two
+        that need both never wait for each other then.
         """
-        thread_id = select(runs.c.thread_id).where(runs.c.id == run_id)
-        await self._connection.execute(
-            select(threads.c.id)
-            .where(threads.c.id == thread_id.scalar_subquery())
-            .with_for_update()
+        thread_id = await self._connection.scalar(
+            select(runs.c.thread_id).where(runs.c.id == run_id)
         )
+        if thread_id is not None:
+            await ThreadTable(self._connection).lock(thread_id)
         return await self._one(run_id, lock=True)
 
     async def set_state(self, run_id: UUID, state: RunState) -> None:
