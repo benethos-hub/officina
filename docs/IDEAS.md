@@ -392,6 +392,10 @@ attacks.
   get the tools of many languages.
 - **Decided 2026-12-29.** The image for commands gets libraries
   that make documents, tables and charts.
+- **Idea, 2026-12-30.** The image for commands gets a library that
+  reads the text out of a PDF, for example pypdf. An agent can
+  fetch a PDF from the files of a project today and gets no text
+  out of it. Not ordered.
 - **Idea, 2026-12-29.** An agent gets a place for work beside the
   repository: preparations, notes and files in between. Today a
   command can write to the folder for temporary files of its
