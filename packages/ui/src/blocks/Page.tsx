@@ -26,21 +26,35 @@ export function Sheet({ children, slim = false }: Children & { slim?: boolean })
 
 interface SectionProps extends Children {
   title: string;
-  /** What stands in the line of the title: a count, filters, a button. */
+  /** A count beside the title. */
+  mark?: ReactNode;
+  /** What stands in the line of the title: filters, a button. */
   tools?: ReactNode;
+  /** Do not show the title. The head of the page says what the part is. */
+  bare?: boolean;
 }
 
 /** A part of a sheet under a title of its own. */
-export function Section({ title, tools, children }: SectionProps) {
+export function Section({ title, mark, tools, bare = false, children }: SectionProps) {
   return (
     <section aria-label={title}>
-      <div className="sechead">
-        <h2>{title}</h2>
-        {tools}
-      </div>
+      {!bare && (
+        <div className="sechead">
+          <h2>
+            {title}
+            {mark !== undefined && <> {mark}</>}
+          </h2>
+          {tools}
+        </div>
+      )}
       {children}
     </section>
   );
+}
+
+/** Says that a list is empty, or that nothing fits its filters. */
+export function None({ children }: Children) {
+  return <p className="none">{children}</p>;
 }
 
 /**

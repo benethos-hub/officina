@@ -1,0 +1,9 @@
+/* A link has the accent colour and a line under it when a pointer is on it. */
+.link {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
