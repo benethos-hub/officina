@@ -17,6 +17,7 @@ from agent_xt_common.messaging.turns import PersonMessage, Workplace
 from agent_xt_common.states import (
     AgentState,
     Author,
+    FilePlace,
     HeldFor,
     NoticeReason,
     ProjectFilter,
@@ -60,6 +61,8 @@ class NewProject:
     # Who confirms the result of a thread, and who answers its question.
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+    # Where its files lie.
+    files_at: FilePlace = FilePlace.SERVER
 
 
 @dataclass(frozen=True, kw_only=True)

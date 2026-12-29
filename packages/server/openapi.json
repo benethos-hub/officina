@@ -492,6 +492,9 @@
           "404": {
             "description": "Unknown project"
           },
+          "409": {
+            "description": "The project has files already"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3167,6 +3170,15 @@
         "title": "Failure",
         "description": "Why the first agent of a run failed."
       },
+      "FilePlace": {
+        "type": "string",
+        "enum": [
+          "server",
+          "disk"
+        ],
+        "title": "FilePlace",
+        "description": "Where the files of a project lie."
+      },
       "Found": {
         "properties": {
           "projects": {
@@ -3831,6 +3843,10 @@
           "questions": {
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
+          },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace",
+            "default": "server"
           }
         },
         "additionalProperties": false,
@@ -4165,6 +4181,9 @@
           "questions": {
             "$ref": "#/components/schemas/Mode"
           },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4202,6 +4221,7 @@
           "papers",
           "results",
           "questions",
+          "files_at",
           "created_at",
           "archived_at"
         ],
@@ -4309,6 +4329,10 @@
           "questions": {
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
+          },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace",
+            "default": "server"
           }
         },
         "additionalProperties": false,
@@ -4558,6 +4582,9 @@
           "questions": {
             "$ref": "#/components/schemas/Mode"
           },
+          "files_at": {
+            "$ref": "#/components/schemas/FilePlace"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4630,6 +4657,7 @@
           "papers",
           "results",
           "questions",
+          "files_at",
           "created_at",
           "archived_at",
           "standing",

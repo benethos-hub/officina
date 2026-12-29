@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from agent_xt_common.api import NewProject, Project, ProjectChange, ProjectReturn
 from agent_xt_server.domain.projects.projects import (
+    FilesStayError,
     NameTakenError,
     ProjectAtWorkError,
     ProjectFields,
@@ -58,7 +59,8 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     @app.patch(
         "/api/projects/{project_id}",
         dependencies=[Depends(refuse_other_sites)],
-        responses=UNKNOWN_PROJECT,
+        responses=UNKNOWN_PROJECT
+        | {409: {"description": "The project has files already"}},
     )
     async def change_project(project_id: UUID, change: ProjectChange) -> Project:
         """Change a project. A field that is left out stays as it is."""
@@ -68,6 +70,12 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
                 return project_sent(await projects.change(project_id, **fields))
         except UnknownProjectError:
             raise unknown_project() from None
+        except FilesStayError:
+            raise HTTPException(
+                409,
+                "The project has files already. Remove them before its files lie at"
+                " another place.",
+            ) from None
 
 
 def add_archive_routes(app: FastAPI, projects: Projects) -> None:

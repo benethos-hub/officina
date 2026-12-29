@@ -14,6 +14,8 @@ from agent_xt_agents.connection.opening import WorkerConnection, connect
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_common.messages import Refused, TurnOver, from_bytes, to_bytes
 from agent_xt_common.messaging import subjects
+from agent_xt_common.messaging.files import FileSaved, ReportFile
+from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
@@ -84,6 +86,20 @@ async def test_the_server_says_whether_a_run_found_a_page(
     assert not await worker.find_page(asked)
     with pytest.raises(TurnOverError):
         await worker.find_page(asked)
+
+
+async def test_the_server_takes_the_report_of_a_file_or_not(
+    worker: WorkerConnection, server: Client, subject_prefix: str
+) -> None:
+    refused = NotAllowed(reason="That is too much.")
+    answers = [FileSaved(version=2), refused, TurnOver()]
+    asked = await _answer(server, subjects.report_file(subject_prefix), *answers)
+    report = ReportFile(agent_id=uuid4(), turn=1, name="a.txt", version=2, size=3)
+    assert await worker.report_file(report) == FileSaved(version=2)
+    assert from_bytes(ReportFile, asked[0]) == report
+    assert await worker.report_file(report) == refused
+    with pytest.raises(TurnOverError):
+        await worker.report_file(report)
 
 
 @pytest.mark.parametrize(

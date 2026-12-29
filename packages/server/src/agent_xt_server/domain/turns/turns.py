@@ -32,7 +32,7 @@ from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.briefing import console_briefing
 from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.copies import source_of
+from agent_xt_server.domain.copies import files_folder_of, source_of
 from agent_xt_server.domain.projects.record import record_for
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
@@ -215,6 +215,7 @@ class Turns:
                 "thread_branch": source and source.thread_branch,
                 "lacks_repository": project is not None and project.repository is None,
                 "largest_file": source and source.largest_file,
+                "files_folder": project and files_folder_of(project),
                 "last_step": await data.steps.last_number(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,

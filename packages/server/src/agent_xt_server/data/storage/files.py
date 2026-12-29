@@ -7,7 +7,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, delete, func, select, update
+from sqlalchemy import Select, delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -74,6 +74,26 @@ class FileTable:
         )
         version: int = rows.scalar_one()
         return version
+
+    async def put_in_list(self, new: NewFile, version: int) -> None:
+        """Store a version of a file that lies elsewhere, in place of the same one."""
+        await self._connection.execute(
+            delete(files)
+            .where(files.c.project_id == new.project_id, files.c.name == new.name)
+            .where(files.c.version == version)
+        )
+        await self._connection.execute(
+            insert(files).values(asdict(new) | {"version": version})
+        )
+
+    async def any(self, project_id: UUID) -> bool:
+        """Say whether a project has a file."""
+        found = await self._connection.scalar(
+            select(files.c.id)
+            .where(files.c.project_id == project_id, _IS_WHOLE)
+            .limit(1)
+        )
+        return found is not None
 
     async def one(self, file_id: UUID) -> StoredFile | None:
         """Return a file by its id, also when parts of it are missing."""

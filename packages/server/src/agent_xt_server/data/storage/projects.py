@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.console import Mode
+from agent_xt_common.states import FilePlace
 from agent_xt_server.data.storage.tables import credentials, projects, runs, threads
 from agent_xt_server.shared.records import NewProject, Project
 
@@ -105,5 +106,6 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "papers": tuple(row.papers),
         "results": Mode(row.results),
         "questions": Mode(row.questions),
+        "files_at": FilePlace(row.files_at),
     }
     return Project(**fields)

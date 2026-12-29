@@ -16,10 +16,12 @@ from agent_xt_common.messaging.files import (
     PartRead,
     ProjectFile,
     ReadPart,
+    ReportFile,
     SavePart,
     parts_of,
 )
 from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_common.states import FilePlace
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.runs.live import Change, Live
@@ -34,6 +36,10 @@ _MOST_OF_PROJECT: Final = 1_000_000_000
 _LISTED: Final = 500
 # A worker that is lost leaves a file without its last parts.
 _WAITS_FOR_PARTS: Final = timedelta(hours=1)
+_ON_DISK: Final = (
+    "The files of this project lie on a disk of the workers. The server keeps their"
+    " list alone."
+)
 
 
 class UnknownFileError(Exception):
@@ -45,7 +51,10 @@ class FileRefusedError(Exception):
 
 
 class Files:
-    """The files of each project, which the server keeps in parts."""
+    """The files of each project.
+
+    The server keeps them in parts, or their list alone when they lie on a disk.
+    """
 
     def __init__(self, database: Database, live: Live) -> None:
         self._database = database
@@ -58,8 +67,10 @@ class Files:
         """
         new = NewFile(uuid4(), project_id, name, len(content), run_id=None)
         async with self._database.transaction() as data:
-            if await data.projects.lock(project_id) is None:
+            project = await data.projects.lock(project_id)
+            if project is None:
                 raise UnknownProjectError(str(project_id))
+            _refuse_disk(project)
             await _begin(data, new)
             for number in range(1, parts_of(new.size) + 1):
                 part = content[(number - 1) * FILE_PART : number * FILE_PART]
@@ -90,8 +101,13 @@ class Files:
     async def find(
         self, project_id: UUID, name: str, version: int | None = None
     ) -> StoredFile:
-        """Return a version of a file, or the newest. Raise ``UnknownFileError``."""
+        """Return a version of a file that can be handed out, or the newest.
+
+        Raise ``UnknownFileError``, or ``FileRefusedError`` when it lies on a disk.
+        """
         async with self._database.transaction() as data:
+            if project := await data.projects.one(project_id):
+                _refuse_disk(project)
             return _known(await data.files.version(project_id, name, version), name)
 
     async def part(self, file: StoredFile, number: int) -> bytes:
@@ -103,7 +119,10 @@ class Files:
         return found
 
     async def remove(self, project_id: UUID, name: str) -> None:
-        """Remove a file with all its versions, or raise ``UnknownFileError``."""
+        """Remove a file with all its versions, or raise ``UnknownFileError``.
+
+        One on a disk stays there and leaves the list.
+        """
         async with self._database.transaction() as data:
             await data.projects.lock(project_id)
             if not await data.files.remove(project_id, name):
@@ -121,6 +140,8 @@ class Files:
             project = await _project_of(data, request, lock=True)
             if not isinstance(project, Project):
                 return project
+            if project.files_at == FilePlace.DISK:
+                return NotAllowed(reason=_ON_DISK)
             run_id = await data.agents.run_of(request.agent_id)
             new = NewFile(
                 request.file_id, project.id, request.name, request.size, run_id
@@ -142,6 +163,26 @@ class Files:
         self._live.put(Change("project", project_id=project.id))
         return FileSaved(version=version)
 
+    async def report_file(
+        self, request: ReportFile
+    ) -> FileSaved | NotAllowed | TurnOver:
+        """Take a file into the list that a worker saved on the disk."""
+        async with self._database.transaction() as data:
+            project = await _project_of(data, request, lock=True)
+            if not isinstance(project, Project):
+                return project
+            if project.files_at == FilePlace.SERVER:
+                return NotAllowed(reason="The server keeps the files of this project.")
+            run_id = await data.agents.run_of(request.agent_id)
+            new = NewFile(uuid4(), project.id, request.name, request.size, run_id)
+            try:
+                await _refuse_too_much(data, new)
+            except FileRefusedError as error:
+                return NotAllowed(reason=str(error))
+            await data.files.put_in_list(new, request.version)
+        self._live.put(Change("project", project_id=project.id))
+        return FileSaved(version=request.version)
+
     async def list_files(
         self, request: ListFiles
     ) -> FilesListed | NotAllowed | TurnOver:
@@ -160,6 +201,8 @@ class Files:
             project = await _project_of(data, request)
             if not isinstance(project, Project):
                 return project
+            if project.files_at == FilePlace.DISK:
+                return NotAllowed(reason=_ON_DISK)
             file = await data.files.version(project.id, request.name, request.version)
             if file is None:
                 which = f"version {request.version} of " if request.version else ""
@@ -173,7 +216,10 @@ class Files:
 
 
 async def _project_of(
-    data: Transaction, request: SavePart | ListFiles | ReadPart, *, lock: bool = False
+    data: Transaction,
+    request: SavePart | ReportFile | ListFiles | ReadPart,
+    *,
+    lock: bool = False,
 ) -> Project | NotAllowed | TurnOver:
     """Return the project of the agent whose turn a worker has."""
     run_id = await data.agents.run_of(request.agent_id)
@@ -192,13 +238,22 @@ async def _project_of(
 async def _begin(data: Transaction, new: NewFile) -> None:
     """Take in a new file in a locked project, or raise ``FileRefusedError``."""
     await data.files.remove_unfinished(new.project_id, _WAITS_FOR_PARTS)
+    await _refuse_too_much(data, new)
+    await data.files.begin(new)
+
+
+def _refuse_disk(project: Project) -> None:
+    if project.files_at == FilePlace.DISK:
+        raise FileRefusedError(_ON_DISK)
+
+
+async def _refuse_too_much(data: Transaction, new: NewFile) -> None:
     if await data.files.size_of_all(new.project_id) + new.size > _MOST_OF_PROJECT:
         raise FileRefusedError(
             f"The files of the project would have more than"
             f" {_MOST_OF_PROJECT // 1_000_000} megabytes with this one. A person can"
             " remove files."
         )
-    await data.files.begin(new)
 
 
 def _is_same(file: StoredFile, new: NewFile) -> bool:

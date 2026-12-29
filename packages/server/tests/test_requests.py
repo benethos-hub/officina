@@ -17,9 +17,11 @@ from agent_xt_common.messaging.files import (
     FILE_PART,
     LIST_ANSWER,
     READ_ANSWER,
+    REPORT_ANSWER,
     SAVE_ANSWER,
     ListFiles,
     ReadPart,
+    ReportFile,
     SavePart,
 )
 from agent_xt_common.messaging.tree import NotAllowed
@@ -114,8 +116,10 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     asks = {"agent_id": task.agent_id, "turn": briefing.turn}
     named = {**asks, "name": "a.bin", "number": 1}
     part = SavePart(**named, file_id=uuid4(), size=FILE_PART, content=bytes(FILE_PART))
+    report = ReportFile(**asks, name="a.bin", version=1, size=1)
     for subject, asked, form in (
         (subjects.save_file, part, SAVE_ANSWER),
+        (subjects.report_file, report, REPORT_ANSWER),
         (subjects.list_files, ListFiles(**asks), LIST_ANSWER),
         (subjects.read_file, ReadPart(**named, version=None), READ_ANSWER),
     ):

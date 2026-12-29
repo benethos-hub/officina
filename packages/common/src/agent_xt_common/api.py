@@ -19,6 +19,7 @@ from agent_xt_common.messaging.turns import Instructions
 from agent_xt_common.states import (
     AgentState,
     Author,
+    FilePlace,
     HeldFor,
     NoticeReason,
     RunState,
@@ -86,6 +87,8 @@ class Project(BaseModel):
     # Who confirms the result of a thread, and who answers its question.
     results: Mode
     questions: Mode
+    # Where its files lie.
+    files_at: FilePlace
     created_at: datetime
     # An archived project can be read and takes no task. Its name is free for another.
     archived_at: datetime | None
@@ -112,6 +115,7 @@ class NewProject(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+    files_at: FilePlace = FilePlace.SERVER
 
     @model_validator(mode="after")
     def _names_no_other_repository(self) -> Self:
@@ -141,6 +145,7 @@ class ProjectChange(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+    files_at: FilePlace = FilePlace.SERVER
 
 
 class ProjectReturn(BaseModel):

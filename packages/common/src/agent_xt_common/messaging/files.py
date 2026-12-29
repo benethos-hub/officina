@@ -97,6 +97,17 @@ class PartKept(Message):
     outcome: Literal["kept"] = "kept"
 
 
+class ReportFile(Message):
+    """A worker saved a file on the disk with the files of a project."""
+
+    agent_id: UUID
+    turn: Number
+    name: FileName
+    # The disk says which one it is. A report that comes again changes nothing.
+    version: Number
+    size: FileSize
+
+
 class FileSaved(Message):
     """The file is whole now."""
 
@@ -145,6 +156,10 @@ SAVE_ANSWER: TypeAdapter[SaveAnswer] = TypeAdapter(SaveAnswer)
 ListAnswer = Annotated[
     FilesListed | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")
 ]
+ReportAnswer = Annotated[
+    FileSaved | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")
+]
+REPORT_ANSWER: TypeAdapter[ReportAnswer] = TypeAdapter(ReportAnswer)
 LIST_ANSWER: TypeAdapter[ListAnswer] = TypeAdapter(ListAnswer)
 ReadAnswer = Annotated[
     PartRead | NotAllowed | TurnOver | Refused, Field(discriminator="outcome")

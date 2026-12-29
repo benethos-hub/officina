@@ -20,6 +20,16 @@ class ThreadState(StrEnum):
     CLOSED = "closed"
 
 
+class FilePlace(StrEnum):
+    """Where the files of a project lie."""
+
+    # The server keeps them and hands them out.
+    SERVER = "server"
+    # They lie in a folder that the workers were started with. The server has only the
+    # list of what agents saved there.
+    DISK = "disk"
+
+
 class ProjectFilter(StrEnum):
     """Which projects a list holds. One can need a person and work at once."""
 

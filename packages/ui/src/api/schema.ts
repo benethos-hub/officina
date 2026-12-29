@@ -1133,6 +1133,12 @@ export interface components {
             message: string;
         };
         /**
+         * FilePlace
+         * @description Where the files of a project lie.
+         * @enum {string}
+         */
+        FilePlace: "server" | "disk";
+        /**
          * Found
          * @description What the search found, one group for each kind of thing.
          */
@@ -1455,6 +1461,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             /** @default auto */
             questions: components["schemas"]["Mode"];
+            /** @default server */
+            files_at: components["schemas"]["FilePlace"];
         };
         /**
          * NewRun
@@ -1600,6 +1608,7 @@ export interface components {
             papers: string[];
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
+            files_at: components["schemas"]["FilePlace"];
             /**
              * Created At
              * Format: date-time
@@ -1655,6 +1664,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             /** @default auto */
             questions: components["schemas"]["Mode"];
+            /** @default server */
+            files_at: components["schemas"]["FilePlace"];
         };
         /**
          * ProjectFile
@@ -1751,6 +1762,7 @@ export interface components {
             papers: string[];
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
+            files_at: components["schemas"]["FilePlace"];
             /**
              * Created At
              * Format: date-time
@@ -2730,6 +2742,13 @@ export interface operations {
             };
             /** @description Unknown project */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The project has files already */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

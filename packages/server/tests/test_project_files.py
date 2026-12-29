@@ -21,9 +21,11 @@ from agent_xt_common.messaging.files import (
     PartKept,
     PartRead,
     ReadPart,
+    ReportFile,
     SavePart,
 )
 from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_common.states import FilePlace
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Project, Projects
 from agent_xt_server.domain.projects.threads import Threads
@@ -286,3 +288,99 @@ def test_the_largest_part_fits_into_a_message() -> None:
     # NATS carries messages of up to 1 MiB.
     assert len(sent) < 1_000_000
     assert from_bytes(SavePart, sent) == part
+
+
+@pytest.fixture
+async def on_disk(projects: Projects, project: Project) -> Project:
+    return await projects.change(project.id, files_at=FilePlace.DISK)
+
+
+def _report(agent_id: UUID, name: str, version: int, size: int = 5) -> ReportFile:
+    return ReportFile(agent_id=agent_id, turn=1, name=name, version=version, size=size)
+
+
+async def test_the_server_lists_what_agents_saved_on_a_disk(
+    api: AsyncClient, files: Files, on_disk: Project, agent_id: UUID
+) -> None:
+    for version in (1, 2):
+        answer = await files.report_file(_report(agent_id, "fees.csv", version))
+        assert answer == FileSaved(version=version)
+    # A report that comes again changes nothing.
+    await files.report_file(_report(agent_id, "fees.csv", 1))
+    url = f"/api/projects/{on_disk.id}/files"
+    (listed,) = (await api.get(url)).json()
+    assert (listed["name"], listed["version"], listed["size"]) == ("fees.csv", 2, 5)
+    assert listed["thread"] == "Count"
+    versions = (await api.get(f"{url}/fees.csv")).json()
+    assert [one["version"] for one in versions] == [2, 1]
+    told = await files.list_files(ListFiles(agent_id=agent_id, turn=1))
+    assert isinstance(told, FilesListed)
+    assert [one.name for one in told.files] == ["fees.csv"]
+
+    said = "The files of this project lie on a disk of the workers."
+    refused = [
+        await api.post(f"{url}/fees.csv", content=b"a"),
+        await api.get(f"{url}/fees.csv/content"),
+    ]
+    for one in refused:
+        assert one.status_code == 409
+        assert one.json()["detail"].startswith(said)
+    part = _parts(agent_id, "a.txt", b"a")[0]
+    read = ReadPart(agent_id=agent_id, turn=1, name="fees.csv", version=None, number=1)
+    for answer in (await files.save_part(part), await files.read_part(read)):
+        assert isinstance(answer, NotAllowed)
+        assert answer.reason.startswith(said)
+    # It leaves the list. The disk is the matter of a person.
+    assert (await api.delete(f"{url}/fees.csv")).status_code == 204
+    assert (await api.get(url)).json() == []
+
+
+async def test_a_report_is_refused_where_it_does_not_belong(
+    files: Files, on_disk: Project, agent_id: UUID, projects: Projects
+) -> None:
+    late = _report(agent_id, "a.txt", 1).model_copy(update={"turn": 2})
+    assert isinstance(await files.report_file(late), TurnOver)
+    # 50 files of the largest size are all that a project has room for.
+    for version in range(1, 51):
+        report = _report(agent_id, "a.bin", version, MAX_FILE)
+        assert isinstance(await files.report_file(report), FileSaved)
+    answer = await files.report_file(_report(agent_id, "a.txt", 1))
+    assert isinstance(answer, NotAllowed)
+    assert "1000 megabytes" in answer.reason
+    await files.remove(on_disk.id, "a.bin")
+    await projects.change(on_disk.id, files_at=FilePlace.SERVER)
+    answer = await files.report_file(_report(agent_id, "a.txt", 1))
+    assert answer == NotAllowed(reason="The server keeps the files of this project.")
+
+
+async def test_the_place_changes_only_while_there_are_no_files(
+    api: AsyncClient, project: Project
+) -> None:
+    url = f"/api/projects/{project.id}"
+    assert (await api.get(url)).json()["files_at"] == "server"
+    assert (await api.post(f"{url}/files/a.txt", content=b"a")).status_code == 201
+    refused = await api.patch(url, json={"files_at": "disk"})
+    assert refused.status_code == 409
+    assert "has files already" in refused.json()["detail"]
+    assert (await api.patch(url, json={"files_at": "server"})).status_code == 200
+    await api.delete(f"{url}/files/a.txt")
+    changed = await api.patch(url, json={"files_at": "disk"})
+    assert changed.json()["files_at"] == "disk"
+    assert (await api.patch(url, json={"files_at": "attic"})).status_code == 422
+    new = {"name": "lots", "files_at": "disk"}
+    assert (await api.post("/api/projects", json=new)).json()["files_at"] == "disk"
+
+
+async def test_a_worker_learns_the_folder_of_the_files(
+    projects: Projects, threads: Threads, work: Work
+) -> None:
+    for place, ends in ((FilePlace.SERVER, None), (FilePlace.DISK, "lots_")):
+        project = await projects.enter(f"{place}-lots", files_at=place)
+        thread = await threads.open(project.id, "Count", None)
+        family = await work(await threads.enter(thread.id, "a"))
+        await family.spawn("one")
+        await family.wait("one")
+        (child,) = await family.children()
+        briefing = await family.begin(child)
+        whole = None if ends is None else f"{place}-{ends}{project.id}"
+        assert briefing.files_folder == whole

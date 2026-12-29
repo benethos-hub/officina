@@ -156,6 +156,10 @@ table that an agent made. The server keeps them in PostgreSQL.
   file whose last part is missing is seen by nobody. The next save in the project
   removes it after an hour.
 - The kind of a file follows from the ending of its name. Nobody looks inside.
+- The setting `files_at` of a project says where its files lie. With `disk` they lie in a
+  folder of the workers, and the server keeps the list of what agents saved there. Then it
+  takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on
+  the disk. The setting changes only while the project has no files.
 
 ## The credential for a Git remote
 
