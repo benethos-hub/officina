@@ -16,7 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.tables import agents, events, projects, runs, threads
-from agent_xt_server.shared.records import EarlierRun, NewRun, Run, StoredEvent
+from agent_xt_server.shared.records import (
+    EarlierRun,
+    NewRun,
+    Run,
+    RunOfThread,
+    StoredEvent,
+)
 
 # A run with the title of its thread and the name of its project.
 _RUNS = (
@@ -100,6 +106,33 @@ class RunTable:
             _RUNS.where(runs.c.thread_id == thread_id).order_by(runs.c.place)
         )
         return [_run(row) for row in rows]
+
+    async def read_in_thread(self, thread_id: UUID) -> list[RunOfThread]:
+        """Return the runs of a thread with their answers, in the order of its line."""
+        answer = (
+            select(events.c.data["result"]["text"].astext)
+            .join(agents, agents.c.id == events.c.agent_id)
+            .where(events.c.run_id == runs.c.id, events.c.kind == "agent_finished")
+            .where(agents.c.parent_id.is_(None))
+            .scalar_subquery()
+        )
+        message = events.c.data["text"]["text"].astext
+        not_taken = (
+            select(func.array_agg(aggregate_order_by(message, events.c.position)))
+            .where(events.c.run_id == runs.c.id, events.c.kind == "message_not_taken")
+            .scalar_subquery()
+        )
+        rows = await self._connection.execute(
+            _RUNS.add_columns(answer.label("answer"), not_taken.label("not_taken"))
+            .where(runs.c.thread_id == thread_id)
+            .order_by(runs.c.place)
+        )
+        found = []
+        for row in rows:
+            fields = {**row._mapping, "state": RunState(row.state)}
+            too_late = tuple(fields.pop("not_taken") or ())
+            found.append(RunOfThread(**fields, messages_not_taken=too_late))
+        return found
 
     async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:
         """Return the runs before a place that began, in the order of the line."""

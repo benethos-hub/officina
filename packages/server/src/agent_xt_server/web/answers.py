@@ -19,6 +19,10 @@ def run_sent(run: reading.Run) -> api.Run:
     return api.Run(**asdict(run))
 
 
+def run_of_thread_sent(run: threads.RunOfThread) -> api.RunOfThread:
+    return api.RunOfThread.model_validate(asdict(run))
+
+
 def thread_sent(thread: threads.Thread) -> api.Thread:
     return api.Thread(**asdict(thread))
 

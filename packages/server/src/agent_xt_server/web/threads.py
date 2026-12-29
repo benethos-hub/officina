@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from agent_xt_common.api import NewRun, NewThread, Run, Thread
+from agent_xt_common.api import NewRunOfThread, NewThread, Run, RunOfThread, Thread
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.projects.threads import (
     ShortTakenError,
@@ -19,7 +19,7 @@ from agent_xt_server.domain.projects.threads import (
 )
 from agent_xt_server.domain.runs.reading import Reader
 from agent_xt_server.web.actions import refuse_unknown_type
-from agent_xt_server.web.answers import run_sent, thread_sent
+from agent_xt_server.web.answers import run_of_thread_sent, run_sent, thread_sent
 from agent_xt_server.web.origin import refuse_other_sites
 from agent_xt_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
@@ -71,9 +71,9 @@ def add_thread_routes(app: FastAPI, reader: Reader, threads: Threads) -> None:
 
 def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
     @app.get("/api/threads/{thread_id}/runs", responses=_UNKNOWN)
-    async def list_runs_of_thread(thread_id: UUID) -> list[Run]:
+    async def list_runs_of_thread(thread_id: UUID) -> list[RunOfThread]:
         with _refuse():
-            return [run_sent(one) for one in await threads.runs(thread_id)]
+            return [run_of_thread_sent(one) for one in await threads.runs(thread_id)]
 
     @app.post(
         "/api/threads/{thread_id}/runs",
@@ -81,10 +81,15 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
         dependencies=_CHANGES,
         responses=_UNKNOWN | {409: {"description": "The thread is closed"}},
     )
-    async def enter_run(thread_id: UUID, new: NewRun) -> Run:
-        """Enter a run at the end of the line. It waits when another one works."""
+    async def enter_run(thread_id: UUID, new: NewRunOfThread) -> Run:
+        """Enter a run at the end of the line. It waits when another one works.
+
+        It also waits when the line is held, unless the line goes on with it.
+        """
         with _refuse(), refuse_unknown_type():
-            run_id = await threads.enter(thread_id, new.task, new.type)
+            run_id = await threads.enter(
+                thread_id, new.task, new.type, go_on=new.let_line_go_on
+            )
         return run_sent(await reader.run(run_id))
 
 

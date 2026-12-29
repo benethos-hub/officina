@@ -709,7 +709,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Run"
+                    "$ref": "#/components/schemas/RunOfThread"
                   },
                   "title": "Response List Runs Of Thread Api Threads  Thread Id  Runs Get"
                 }
@@ -733,7 +733,7 @@
       },
       "post": {
         "summary": "Enter Run",
-        "description": "Enter a run at the end of the line. It waits when another one works.",
+        "description": "Enter a run at the end of the line. It waits when another one works.\n\nIt also waits when the line is held, unless the line goes on with it.",
         "operationId": "enter_run_api_threads__thread_id__runs_post",
         "parameters": [
           {
@@ -752,7 +752,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewRun"
+                "$ref": "#/components/schemas/NewRunOfThread"
               }
             }
           }
@@ -2504,6 +2504,41 @@
         "title": "NewRun",
         "description": "What a person gives to start a run."
       },
+      "NewRunOfThread": {
+        "properties": {
+          "task": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Task"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "let_line_go_on": {
+            "type": "boolean",
+            "title": "Let Line Go On",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task"
+        ],
+        "title": "NewRunOfThread",
+        "description": "What a person gives to enter a run in the line of a thread."
+      },
       "NewThread": {
         "properties": {
           "title": {
@@ -2795,6 +2830,166 @@
           "opened_at"
         ],
         "title": "Run"
+      },
+      "RunOfThread": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RunState"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
+          "start_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Branch"
+          },
+          "start_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Commit"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "messages_not_taken": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Messages Not Taken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "task",
+          "state",
+          "thread_id",
+          "place",
+          "thread",
+          "project_id",
+          "project",
+          "start_branch",
+          "start_commit",
+          "branch",
+          "commit",
+          "opened_at",
+          "answer",
+          "messages_not_taken"
+        ],
+        "title": "RunOfThread",
+        "description": "A run with what a person reads of it in its thread."
       },
       "RunState": {
         "type": "string",

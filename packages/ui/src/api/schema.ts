@@ -226,6 +226,8 @@ export interface paths {
         /**
          * Enter Run
          * @description Enter a run at the end of the line. It waits when another one works.
+         *
+         *     It also waits when the line is held, unless the line goes on with it.
          */
         post: operations["enter_run_api_threads__thread_id__runs_post"];
         delete?: never;
@@ -1034,6 +1036,21 @@ export interface components {
             type?: string | null;
         };
         /**
+         * NewRunOfThread
+         * @description What a person gives to enter a run in the line of a thread.
+         */
+        NewRunOfThread: {
+            /** Task */
+            task: string;
+            /** Type */
+            type?: string | null;
+            /**
+             * Let Line Go On
+             * @default false
+             */
+            let_line_go_on: boolean;
+        };
+        /**
          * NewThread
          * @description What a person gives to open a thread in a project.
          */
@@ -1139,6 +1156,47 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+        };
+        /**
+         * RunOfThread
+         * @description A run with what a person reads of it in its thread.
+         */
+        RunOfThread: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Task */
+            task: string;
+            state: components["schemas"]["RunState"];
+            /** Thread Id */
+            thread_id: string | null;
+            /** Place */
+            place: number | null;
+            /** Thread */
+            thread: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Project */
+            project: string | null;
+            /** Start Branch */
+            start_branch: string | null;
+            /** Start Commit */
+            start_commit: string | null;
+            /** Branch */
+            branch: string | null;
+            /** Commit */
+            commit: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Answer */
+            answer: string | null;
+            /** Messages Not Taken */
+            messages_not_taken: string[];
         };
         /**
          * RunState
@@ -1970,7 +2028,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Run"][];
+                    "application/json": components["schemas"]["RunOfThread"][];
                 };
             };
             /** @description Unknown thread */
@@ -2002,7 +2060,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewRun"];
+                "application/json": components["schemas"]["NewRunOfThread"];
             };
         };
         responses: {

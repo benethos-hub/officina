@@ -15,8 +15,8 @@ The class `Client` has one method for each request of the API:
 | `change_project` | changes the description, the instructions or the settings of a project |
 | `open_thread`, `close_thread` | open a thread in a project and close it |
 | `threads`, `thread` | read every thread of a project or one thread |
-| `enter_run` | enters a run at the end of the line of a thread |
-| `runs_of_thread` | reads the runs of a thread in their order |
+| `enter_run` | enters a run at the end of the line of a thread, and lets a held line go on when it is told to |
+| `runs_of_thread` | reads the runs of a thread in their order, with their answers |
 | `take_run_out` | takes a run that waits out of its line |
 | `let_line_go_on` | lets the line go on after a run that failed or was stopped |
 | `start_run` | starts a run without a thread |

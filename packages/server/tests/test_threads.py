@@ -15,9 +15,11 @@ from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.tree.messages import Messages
 
 OPENED, WAITING, RUNNING = RunState.OPENED, RunState.WAITING, RunState.RUNNING
 FINISHED, FAILED, STOPPED = RunState.FINISHED, RunState.FAILED, RunState.STOPPED
@@ -138,6 +140,69 @@ async def test_a_line_that_is_let_go_on_with_nobody_in_it_is_free(
     await threads.go_on(thread)
     await threads.enter(thread, "b")
     assert await states(thread) == [STOPPED, OPENED]
+
+
+async def test_a_held_line_goes_on_with_a_run_that_is_entered(
+    thread: UUID, threads: Threads, runs: Runs, states: States, live: Live
+) -> None:
+    async def enter(task: str) -> UUID:
+        return await threads.enter(thread, task, go_on=True)
+
+    await runs.stop(await enter("a"))
+    assert (await threads.one(thread)).held
+    # Nothing waits, so the new one begins.
+    second = await enter("b")
+    assert not (await threads.one(thread)).held
+    assert await states(thread) == [STOPPED, OPENED]
+    # What waits already comes first.
+    await threads.enter(thread, "c")
+    await runs.stop(second)
+    with live.changes() as changes:
+        await enter("d")
+        told = [(await changes.next()).what for _ in range(3)]
+    assert told == ["run", "run", "thread"]
+    assert await states(thread) == [STOPPED, STOPPED, OPENED, WAITING]
+    # A line that nothing holds stays as it is.
+    await enter("e")
+    assert await states(thread) == [STOPPED, STOPPED, OPENED, WAITING, WAITING]
+
+
+async def test_a_run_that_is_refused_leaves_the_line_held(
+    api: AsyncClient, thread: UUID, threads: Threads, runs: Runs
+) -> None:
+    await runs.stop(await threads.enter(thread, "a"))
+    url = f"/api/threads/{thread}/runs"
+    body = {"task": "b", "let_line_go_on": True}
+    assert (await api.post(url, json=body | {"type": "writer"})).status_code == 422
+    assert (await threads.one(thread)).held
+    entered = await api.post(url, json=body)
+    assert (entered.status_code, entered.json()["state"]) == (201, "opened")
+    # A run without a thread has no line.
+    assert (await api.post("/api/runs", json=body)).status_code == 422
+
+
+async def test_the_runs_of_a_thread_come_with_their_answers(
+    api: AsyncClient, thread: UUID, threads: Threads, work: Work, messages: Messages
+) -> None:
+    first, second = [await threads.enter(thread, one) for one in "ab"]
+    family = await work(first)
+    # The answer of a child is not the one of the run.
+    await family.spawn("call-1")
+    (child,) = await family.children()
+    await family.wait("call-1")
+    await family.begin(child)
+    await messages.write(child, "Use euros.")
+    await messages.write(child, "And cents.")
+    await family.finish(child, "Counted.")
+    await family.begin(family.root)
+    await family.finish(family.root, "There are nine cars.")
+    family = await work(second)
+    await family.fail(family.root)
+    read = (await api.get(f"/api/threads/{thread}/runs")).json()
+    assert [(one["answer"], one["messages_not_taken"]) for one in read] == [
+        ("There are nine cars.", ["Use euros.", "And cents."]),
+        (None, []),
+    ]
 
 
 async def test_a_run_that_is_taken_out_is_passed_over(
@@ -291,7 +356,8 @@ async def test_the_line_is_used_through_the_api(
     assert (second["state"], second["place"]) == ("waiting", 2)
     (agent,) = (await api.get(f"/api/runs/{second['id']}/agents")).json()
     assert agent["type"] == "reader"
-    assert (await api.get(url)).json() == [first, second]
+    unread: dict[str, Any] = {"answer": None, "messages_not_taken": []}
+    assert (await api.get(url)).json() == [first | unread, second | unread]
     alone = await runs.start("c")
     listed = (await api.get("/api/runs")).json()
     assert [one["id"] for one in listed] == [str(alone), second["id"], first["id"]]

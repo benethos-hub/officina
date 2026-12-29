@@ -188,13 +188,16 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     begun = await client.enter_run(thread.id, "Count.")
     waits = await client.enter_run(thread.id, "Count again.", type="reader")
     assert [begun.state, waits.state] == [RunState.OPENED, RunState.WAITING]
-    assert await client.runs_of_thread(thread.id) == [begun, waits]
+    first, second = await client.runs_of_thread(thread.id)
+    assert (first.id, first.answer, second.id) == (begun.id, None, waits.id)
     assert await client.runs(project.id) == [waits, begun]
     assert (begun.thread, begun.project) == ("Count cars", "parking")
     assert (await client.take_run_out(waits.id)).state == RunState.STOPPED
     assert (await client.stop_run(begun.id)).state == RunState.STOPPED
     assert (await client.thread(thread.id)).held
     assert not (await client.let_line_go_on(thread.id)).held
+    last = await client.enter_run(thread.id, "Count.", let_line_go_on=True)
+    assert last.state == RunState.OPENED
     assert (await client.close_thread(thread.id)).state == ThreadState.CLOSED
     return {
         str(project.id): "{project_id}",
@@ -213,7 +216,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert await client.run(run.id) == run
     assert (run.thread, run.project_id, run.project) == (None, None, None)
     assert await client.runs(alone=True, at_work=True) == [run]
-    assert len(await client.runs()) == 3
+    assert len(await client.runs()) == 4
 
     agent_id = await server.ask_a_person(run.id)
     (agent,) = await client.agents(run.id)

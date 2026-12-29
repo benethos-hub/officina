@@ -135,6 +135,15 @@ class Run(BaseModel):
     opened_at: datetime
 
 
+class RunOfThread(Run):
+    """A run with what a person reads of it in its thread."""
+
+    # The result of its first agent. One that failed or was stopped has none.
+    answer: str | None
+    # What persons wrote to its agents too late. No model has read it.
+    messages_not_taken: list[str]
+
+
 class NewRun(BaseModel):
     """What a person gives to start a run."""
 
@@ -143,6 +152,13 @@ class NewRun(BaseModel):
     task: GivenText
     # The type of the first agent. Without it the server takes its own choice.
     type: GivenId | None = None
+
+
+class NewRunOfThread(NewRun):
+    """What a person gives to enter a run in the line of a thread."""
+
+    # A line that is held goes on in the same step. Without it the run waits.
+    let_line_go_on: bool = False
 
 
 class Answer(BaseModel):

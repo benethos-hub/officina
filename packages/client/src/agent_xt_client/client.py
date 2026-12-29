@@ -16,10 +16,12 @@ from agent_xt_common.api import (
     NewMessage,
     NewProject,
     NewRun,
+    NewRunOfThread,
     NewThread,
     Project,
     ProjectChange,
     Run,
+    RunOfThread,
     StoredEvent,
     Thread,
     Verdict,
@@ -30,6 +32,7 @@ from agent_xt_common.api import (
 _PROJECTS = TypeAdapter(list[Project])
 _THREADS = TypeAdapter(list[Thread])
 _RUNS = TypeAdapter(list[Run])
+_RUNS_OF_THREAD = TypeAdapter(list[RunOfThread])
 _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
 _WAITING = TypeAdapter(list[WaitingForPerson])
@@ -132,20 +135,28 @@ class Client:
         answer = await self._ask("POST", f"/api/threads/{thread_id}/go-on")
         return Thread.model_validate_json(answer)
 
-    async def runs_of_thread(self, thread_id: UUID) -> list[Run]:
-        """Return the runs of a thread in the order of its line."""
-        return _RUNS.validate_json(
+    async def runs_of_thread(self, thread_id: UUID) -> list[RunOfThread]:
+        """Return the runs of a thread with their answers, in the order of its line."""
+        return _RUNS_OF_THREAD.validate_json(
             await self._ask("GET", f"/api/threads/{thread_id}/runs")
         )
 
     async def enter_run(
-        self, thread_id: UUID, task: str, type: str | None = None
+        self,
+        thread_id: UUID,
+        task: str,
+        type: str | None = None,
+        *,
+        let_line_go_on: bool = False,
     ) -> Run:
         """Enter a run at the end of the line of a thread.
 
-        It waits when another one works or the line is held.
+        It waits when another one works. It also waits when the line is held,
+        unless the line goes on with it.
         """
-        body = _body(NewRun, task=task, type=type)
+        body = _body(
+            NewRunOfThread, task=task, type=type, let_line_go_on=let_line_go_on
+        )
         answer = await self._ask("POST", f"/api/threads/{thread_id}/runs", body)
         return Run.model_validate_json(answer)
 

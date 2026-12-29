@@ -14,13 +14,14 @@ from agent_xt_server.domain.runs.line import ENDS, Effect, begin_next, pass_on
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.runs.runs import add_run, first_agent
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.shared.records import NewRun, NewThread, Run, Thread
+from agent_xt_server.shared.records import NewRun, NewThread, RunOfThread, Thread
 
 # The most characters of a short form that is made from a title.
 _SHORT = 40
 
 # The layers above take this from here and not from the data.
 __all__ = [
+    "RunOfThread",
     "ShortTakenError",
     "Thread",
     "ThreadClosedError",
@@ -88,16 +89,26 @@ class Threads:
         async with self._database.transaction() as data:
             return _known(await data.threads.one(thread_id), thread_id)
 
-    async def runs(self, thread_id: UUID) -> list[Run]:
-        """Return the runs of a thread in the order of its line."""
+    async def runs(self, thread_id: UUID) -> list[RunOfThread]:
+        """Return the runs of a thread with their answers, in the order of its line."""
         async with self._database.transaction() as data:
             _known(await data.threads.one(thread_id), thread_id)
-            return await data.runs.of_thread(thread_id)
+            return await data.runs.read_in_thread(thread_id)
 
-    async def enter(self, thread_id: UUID, task: str, kind: str | None = None) -> UUID:
+    async def enter(
+        self,
+        thread_id: UUID,
+        task: str,
+        kind: str | None = None,
+        *,
+        go_on: bool = False,
+    ) -> UUID:
         """Enter a run at the end of the line and return its id.
 
         It begins at once when no other run works and nothing holds the line.
+        With ``go_on`` a line that is held goes on first. The runs that wait in
+        it still come before the new one.
+
         Raise ``ThreadClosedError`` when the thread is closed, and what
         ``first_agent`` raises.
         """
@@ -108,8 +119,11 @@ class Threads:
             root = first_agent(self._catalog, run_id, task, kind, project)
             if thread.state == ThreadState.CLOSED:
                 raise ThreadClosedError(str(thread_id))
+            released = thread.held and go_on
+            next_run = await _release(data, thread_id) if released else None
             before = await data.runs.of_thread(thread_id)
-            waits = thread.held or any(one.state not in ENDS for one in before)
+            held = thread.held and not released
+            waits = held or any(one.state not in ENDS for one in before)
             run = NewRun(
                 id=run_id,
                 task=task,
@@ -118,8 +132,10 @@ class Threads:
                 place=len(before) + 1,
             )
             await add_run(data, run, root)
-        effect = Effect(run_changed=True, task_added=not waits)
+        effect = Effect(run_changed=True, task_added=not waits, next_run=next_run)
         await pass_on(effect, run_id, self._tasks, self._live)
+        if released:
+            self._tell(thread)
         return run_id
 
     async def go_on(self, thread_id: UUID) -> Thread:
@@ -131,8 +147,7 @@ class Threads:
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
             if thread.held:
-                await data.threads.hold(thread_id, held=False)
-                next_run = await begin_next(data, thread_id)
+                next_run = await _release(data, thread_id)
             thread = _known(await data.threads.one(thread_id), thread_id)
         if next_run is not None:
             effect = Effect(run_changed=True, task_added=True)
@@ -156,6 +171,12 @@ class Threads:
 
 async def _locked(data: Transaction, thread_id: UUID) -> Thread:
     return _known(await data.threads.lock(thread_id), thread_id)
+
+
+async def _release(data: Transaction, thread_id: UUID) -> UUID | None:
+    """Let a line that is held go on. Return the run that begins."""
+    await data.threads.hold(thread_id, held=False)
+    return await begin_next(data, thread_id)
 
 
 def _known(thread: Thread | None, thread_id: UUID) -> Thread:
