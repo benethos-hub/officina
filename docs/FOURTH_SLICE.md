@@ -64,7 +64,10 @@ several runs. Both are ideas in [IDEAS.md](IDEAS.md), section 10.
 Settled for this design on 2026-12-29, each for now:
 
 - The level between project and run is called a thread.
-- A run without a project stays possible.
+- A run without a project stays possible. A decision of
+  2026-12-29 replaces this: chats take the place of runs without a
+  project. Until chats are built, the run without a project
+  stays as it is.
 - A thread does not get a branch with a lasting name in every
   repository. Whether it does depends on the repository and its
   guidelines.
@@ -128,7 +131,9 @@ larger goal into tasks and hands them over together.
 ## 5. Projects
 
 - A project has a name and a description. The name is unique at
-  the server.
+  the server. A decision of 2026-12-29 changes this: a project can
+  be archived, and the name of an archived project is free again.
+  That is not built yet.
 - A project can name one repository. A project without one is
   possible. Its threads pass on text alone, and its agents get no
   tool for files.

@@ -337,6 +337,29 @@ Decided 2026-12-28, unless a section names another date.
   settings of Git of its working copy. A command there can read
   it. This holds until something better is built. A gate between
   the container and the remote was tried and is put back.
+- The branch of a thread is named
+  `agent-xt/<name of the project>_<id>/<short name of the thread>_<id>`.
+  The name comes first and each id is whole.
+- Branches with the old name are not converted. After the rework
+  of the web interface the data of the trials is removed: the
+  database of the server and the old branches in the repositories
+  for trials. The user starts that, nobody else.
+- A project can be archived. The name of an archived project is
+  free again.
+- Chats take the place of runs without a project. For now only a
+  chat can be taken into a project, not a thread with work.
+- The search of the web interface is small. It covers titles and
+  descriptions. A search through the full text of tasks and of
+  what agents wrote is not planned.
+- Writing rules for all projects are a default, and a project
+  comes before them. An agent gets its texts in the order type,
+  all projects, project.
+- In the input field of a chat the Enter key sends. Shift and
+  Enter make a new line.
+- Petrol is the accent colour of the web interface for now.
+- The web interface is reworked from shared building blocks. A
+  draft with made-up data comes first. It is built after the user
+  agreed to the draft.
 
 ## Not decided
 
