@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
-from agent_xt_common.messaging.turns import Step
+from agent_xt_common.messaging.turns import Step, WorkingCopy
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.tables import agents, steps, tasks
 from agent_xt_server.shared.records import Agent, NewAgent, StoredTask
@@ -33,6 +33,8 @@ class AgentTable:
                 type=agent.type.model_dump(mode="json"),
                 workflow=agent.workflow and agent.workflow.model_dump(mode="json"),
                 check=agent.check and agent.check.model_dump(mode="json"),
+                copy_owner=agent.working_copy and agent.working_copy.owner,
+                copy_origin=agent.working_copy and agent.working_copy.origin,
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -179,9 +181,14 @@ class TaskTable:
         )
 
 
-_TASKS = select(tasks.c.id, agents.c.run_id, tasks.c.agent_id, tasks.c.ended).join_from(
-    tasks, agents, tasks.c.agent_id == agents.c.id
-)
+_TASKS = select(
+    tasks.c.id,
+    agents.c.run_id,
+    tasks.c.agent_id,
+    agents.c.copy_owner,
+    agents.c.copy_origin,
+    tasks.c.ended,
+).join_from(tasks, agents, tasks.c.agent_id == agents.c.id)
 
 
 def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
@@ -200,6 +207,7 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
             if row.check is None
             else Check.model_validate_json(json.dumps(row.check))
         ),
+        working_copy=_copy(row),
         task=row.task,
         created_at=row.created_at,
         state=AgentState(row.state),
@@ -220,5 +228,15 @@ def _step(row: Row[*tuple[Any, ...]]) -> Step:
 
 def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:
     return StoredTask(
-        id=row.id, run_id=row.run_id, agent_id=row.agent_id, ended=row.ended
+        id=row.id,
+        run_id=row.run_id,
+        agent_id=row.agent_id,
+        working_copy=_copy(row),
+        ended=row.ended,
     )
+
+
+def _copy(row: Row[*tuple[Any, ...]]) -> WorkingCopy | None:
+    if row.copy_owner is None:
+        return None
+    return WorkingCopy(owner=row.copy_owner, origin=row.copy_origin)

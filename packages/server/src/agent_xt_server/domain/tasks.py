@@ -50,7 +50,7 @@ class Tasks:
                         id=one.id,
                         run_id=one.run_id,
                         agent_id=one.agent_id,
-                        working_copy=None,
+                        working_copy=one.working_copy,
                     )
                 )
                 async with self._database.transaction() as data:

@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.copies import copy_for
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import set_state_of_run
@@ -34,7 +35,8 @@ class Runs:
         """Store a run with its first agent and a task for a worker.
 
         The first agent has the type for that, unless ``kind`` names another
-        one. Raise ``UnknownTypeError`` when there is no such type.
+        one. Raise ``UnknownTypeError`` when there is no such type, and
+        ``NoCopyAboveError`` when its agents work in the copy of a parent.
         """
         root_type = self._catalog.root if kind is None else self._catalog.type(kind)
         if root_type is None:
@@ -47,6 +49,7 @@ class Runs:
             type=root_type,
             workflow=None,
             check=self._catalog.check_of(root_type),
+            working_copy=copy_for(root_type, agent_id, None),
             task=task,
         )
         async with self._database.transaction() as data:

@@ -48,6 +48,10 @@ agents = Table(
     Column("workflow", JSONB(none_as_null=True)),
     # What its commands have to pass, in the same way.
     Column("check", JSONB(none_as_null=True)),
+    # The agent that its working copy was made for, which can be itself, and the
+    # one whose copy that was made from.
+    Column("copy_owner", Uuid, ForeignKey("agents.id", name="agents_copy_owner")),
+    Column("copy_origin", Uuid, ForeignKey("agents.id", name="agents_copy_origin")),
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
     # The number of the newest turn and whether it is still going on.

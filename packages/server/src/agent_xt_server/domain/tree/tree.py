@@ -10,6 +10,7 @@ from agent_xt_common.messaging.tree import Accepted, NotAllowed, SpawnAgent
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.copies import NoCopyAboveError, copy_for
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.tree.waiting import agent_at_work, is_known
@@ -54,13 +55,19 @@ class Tree:
             kind = self._catalog.type(request.type)
             if reason is not None or kind is None:
                 return NotAllowed(reason=reason or _unknown(request.type))
+            child_id = uuid4()
+            try:
+                working_copy = copy_for(kind, child_id, parent)
+            except NoCopyAboveError:
+                return NotAllowed(reason=_no_copy(kind.name))
             child = NewAgent(
-                id=uuid4(),
+                id=child_id,
                 run_id=parent.run_id,
                 parent_id=parent.id,
                 type=kind,
                 workflow=self._catalog.workflow(request.workflow),
                 check=self._catalog.check_of(kind),
+                working_copy=working_copy,
                 task=request.task,
             )
             await data.agents.add(child, AgentState.READY)
@@ -111,6 +118,13 @@ class Tree:
 
 def _unknown(kind: str) -> str:
     return f"There is no agent type {kind}."
+
+
+def _no_copy(kind: str) -> str:
+    return (
+        f"An agent of the type {kind} works in the working copy of the agent that"
+        " spawns it. You have none."
+    )
 
 
 def _level(agent: Agent, agents: list[Agent]) -> int:

@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from agent_xt_common.api import Answer, NewRun, Run
 from agent_xt_common.messaging.tree import Answer as AnswerToAgent
+from agent_xt_server.domain.copies import NoCopyAboveError
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
 from agent_xt_server.domain.runs.runs import Runs, UnknownTypeError
 from agent_xt_server.domain.tree.messages import (
@@ -30,6 +31,10 @@ def add_action_routes(
             run_id = await runs.start(new.task, new.type)
         except UnknownTypeError:
             raise HTTPException(422, "There is no such agent type.") from None
+        except NoCopyAboveError:
+            raise HTTPException(
+                422, "An agent of this type works in the working copy of its parent."
+            ) from None
         return run_sent(await reader.run(run_id))
 
     @app.post(

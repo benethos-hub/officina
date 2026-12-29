@@ -24,8 +24,6 @@ from agent_xt_common.messaging.turns import (
 )
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
 
@@ -68,21 +66,15 @@ async def test_the_first_turn_brings_a_briefing(
 
 
 async def test_a_briefing_carries_the_check_of_the_type(
-    runs: Runs,
-    stored_runs: StoredRuns,
-    tasks: Tasks,
-    published: list[Task],
-    turns: Turns,
-    catalog: Catalog,
+    start: Start, stored_runs: StoredRuns, turns: Turns, catalog: Catalog
 ) -> None:
-    run_id = await runs.start("Change a file.", "engineer")
-    await tasks.publish()
-    briefing = await turns.begin(_begin(published[-1]))
+    task = await start("Change a file.", "engineer")
+    briefing = await turns.begin(_begin(task))
     assert isinstance(briefing, Briefing)
     assert briefing.check is not None
     assert briefing.check == catalog.check_of(briefing.type)
     # The agent keeps the check that it began with.
-    (agent,) = await stored_runs.agents(run_id)
+    (agent,) = await stored_runs.agents(task.run_id)
     assert agent.check == briefing.check
 
 

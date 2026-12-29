@@ -53,6 +53,7 @@ AGENT = Agent(
     question=None,
     workflow=None,
     check=None,
+    working_copy=None,
 )
 FRAME: dict[str, Any] = {
     "id": uuid4(),

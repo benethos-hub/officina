@@ -122,10 +122,13 @@ def catalog() -> Catalog:
     return Catalog(
         [
             kind("dispatcher", "helper", "reader"),
-            kind("reader", "helper", "reader"),
+            kind("reader", "helper", "reader", "change-reviewer"),
             kind("helper"),
-            kind("engineer").model_copy(
+            kind("engineer", "engineer", "change-reviewer", "reader").model_copy(
                 update={"working_copy": "own", "checks": "careful"}
+            ),
+            kind("change-reviewer", "engineer").model_copy(
+                update={"working_copy": "parent"}
             ),
         ],
         [
@@ -179,8 +182,8 @@ def events(database: Database, live: Live, tasks: Tasks) -> Events:
 def start(runs: Runs, tasks: Tasks, published: list[Task]) -> Start:
     """Start a run and return its first task."""
 
-    async def start(task: str = "a task") -> Task:
-        run_id = await runs.start(task)
+    async def start(task: str = "a task", kind: str | None = None) -> Task:
+        run_id = await runs.start(task, kind)
         await tasks.publish()
         assert published[-1].run_id == run_id
         return published[-1]
@@ -388,6 +391,7 @@ class Family:
 
 @pytest.fixture
 async def family(
+    request: pytest.FixtureRequest,
     start: Start,
     turns: Turns,
     tree: Tree,
@@ -397,8 +401,8 @@ async def family(
     published: list[Task],
     stored_runs: StoredRuns,
 ) -> Family:
-    family = Family(
-        await start(), turns, tree, messages, events, tasks, published, stored_runs
-    )
+    """A run whose root began. A test can name the type of the root."""
+    root = await start(kind=getattr(request, "param", None))
+    family = Family(root, turns, tree, messages, events, tasks, published, stored_runs)
     await family.begin(family.root)
     return family

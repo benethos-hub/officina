@@ -37,7 +37,8 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
 The modules beside these folders are for all of them: in `domain` the
-`catalog` of the types and workflows and the `tasks` for the workers, in `data`
+`catalog` of the types, checks and workflows, the `tasks` for the workers and
+the `copies` in which agents work, in `data`
 the reading of the `description_files`.
 
 The test `tests/test_layers.py` holds these rules.

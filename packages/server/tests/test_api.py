@@ -70,8 +70,10 @@ async def test_a_run_can_begin_with_another_type(api: AsyncClient) -> None:
 @pytest.mark.parametrize(
     "body",
     [{}, {"task": ""}, {"task": " \n"}, {"task": "a" * 16_001}, {"task": "a\0"}]
-    + [{"task": "a", "more": 1}, {"task": "a", "type": "writer"}],
-    ids=["none", "empty", "blank", "long", "null", "more", "type"],
+    + [{"task": "a", "more": 1}, {"task": "a", "type": "writer"}]
+    # This one works in the copy of a parent, and a first agent has none.
+    + [{"task": "a", "type": "change-reviewer"}],
+    ids=["none", "empty", "blank", "long", "null", "more", "type", "no copy"],
 )
 async def test_a_task_that_does_not_fit_starts_nothing(
     body: dict[str, object], api: AsyncClient
