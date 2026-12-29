@@ -20,7 +20,12 @@ ignores. It writes two files there:
 | `server.env` | the settings of the server |
 | `worker.env` | how a worker reaches NATS |
 
-A second call keeps the passwords and the data. The README of the
+It also creates `credentials_key` there. The server encrypts the credentials
+for Git remotes with this key before it stores them. `server.env` names the
+file with a path from the root of the repository, so start the server there.
+When the key is lost, every credential has to be entered again.
+
+A second call keeps the passwords, the key and the data. The README of the
 repository says how to start the server, the web interface and a run.
 
 Stop both and keep their data:

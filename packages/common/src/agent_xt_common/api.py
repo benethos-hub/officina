@@ -10,9 +10,8 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, RootModel
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from agent_xt_common.messaging import events
 from agent_xt_common.messaging.console import MAX_NOTE, Mode, Papers
 from agent_xt_common.messaging.events import Number
 from agent_xt_common.messaging.signs import Phase
@@ -30,15 +29,14 @@ from agent_xt_common.texts import (
     MAX_MESSAGE,
     BoundedText,
     BranchName,
+    CredentialSecret,
+    CredentialUser,
     GivenId,
     Name,
     PlainName,
     RemoteAddress,
     RepositoryName,
 )
-
-# A field with a default is always there in what the server sends.
-_SENT = ConfigDict(json_schema_serialization_defaults_required=True)
 
 
 def _not_blank(text: str) -> str:
@@ -67,6 +65,8 @@ class Project(BaseModel):
     start_branch: str | None
     # The address of the repository at a Git server.
     remote: str | None
+    # Whether the server holds a credential for it. The API never shows one.
+    has_credential: bool
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool
     # The type of the agent in its console. Without one the server takes its own
@@ -125,6 +125,16 @@ class ProjectChange(BaseModel):
     papers: Papers = ()
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+
+
+class NewCredential(BaseModel):
+    """What a person gives so that workers can sign in at the remote of a project."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Many Git servers take any name beside a token.
+    user: CredentialUser = "agent-xt"
+    secret: CredentialSecret
 
 
 class Thread(BaseModel):
@@ -398,97 +408,3 @@ class Change(BaseModel):
     run_id: UUID | None
     thread_id: UUID | None
     project_id: UUID | None
-
-
-class _Stored(BaseModel):
-    model_config = _SENT
-
-    position: int
-
-
-class AgentStarted(events.AgentStarted, _Stored):
-    pass
-
-
-class AgentWentOn(events.AgentWentOn, _Stored):
-    pass
-
-
-class ModelRequested(events.ModelRequested, _Stored):
-    pass
-
-
-class ModelResponded(events.ModelResponded, _Stored):
-    pass
-
-
-class ToolCalled(events.ToolCalled, _Stored):
-    pass
-
-
-class ToolReturned(events.ToolReturned, _Stored):
-    pass
-
-
-class CommandChecked(events.CommandChecked, _Stored):
-    pass
-
-
-class WebSearched(events.WebSearched, _Stored):
-    pass
-
-
-class BranchStored(events.BranchStored, _Stored):
-    pass
-
-
-class BranchPushed(events.BranchPushed, _Stored):
-    pass
-
-
-class CopyKept(events.CopyKept, _Stored):
-    pass
-
-
-class MessageTaken(events.MessageTaken, _Stored):
-    pass
-
-
-class MessageNotTaken(events.MessageNotTaken, _Stored):
-    pass
-
-
-class AgentWaits(events.AgentWaits, _Stored):
-    pass
-
-
-class AgentFinished(events.AgentFinished, _Stored):
-    pass
-
-
-class AgentFailed(events.AgentFailed, _Stored):
-    pass
-
-
-StoredEvent = (
-    AgentStarted
-    | AgentWentOn
-    | ModelRequested
-    | ModelResponded
-    | ToolCalled
-    | ToolReturned
-    | CommandChecked
-    | WebSearched
-    | BranchStored
-    | BranchPushed
-    | CopyKept
-    | MessageTaken
-    | MessageNotTaken
-    | AgentWaits
-    | AgentFinished
-    | AgentFailed
-)
-
-
-class Event(RootModel[Annotated[StoredEvent, Field(discriminator="kind")]]):
-    """An event of the contract and its position on the server."""

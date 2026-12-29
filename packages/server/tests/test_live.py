@@ -21,6 +21,7 @@ from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
+from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Change, Changes, Live
@@ -59,6 +60,7 @@ class System:
 async def system(
     stored_runs: StoredRuns,
     projects: Projects,
+    credentials: Credentials,
     threads: Threads,
     runs: Runs,
     messages: Messages,
@@ -69,7 +71,15 @@ async def system(
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
     app = create_app(
-        stored_runs, projects, threads, runs, messages, verdicts, notes, live
+        stored_runs,
+        projects,
+        credentials,
+        threads,
+        runs,
+        messages,
+        verdicts,
+        notes,
+        live,
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)

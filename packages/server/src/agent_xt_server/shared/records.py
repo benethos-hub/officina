@@ -59,6 +59,8 @@ class NewProject:
 
 @dataclass(frozen=True, kw_only=True)
 class Project(NewProject):
+    # Whether a credential for its remote is stored.
+    has_credential: bool
     created_at: datetime
 
 

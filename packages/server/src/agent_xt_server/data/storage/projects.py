@@ -6,13 +6,20 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, select, update
+from sqlalchemy import Row, exists, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.console import Mode
-from agent_xt_server.data.storage.tables import projects, runs, threads
+from agent_xt_server.data.storage.tables import credentials, projects, runs, threads
 from agent_xt_server.shared.records import NewProject, Project
+
+# A project and whether a credential for its remote is stored. The credential itself is
+# never read with it.
+_PROJECTS = select(
+    projects,
+    exists().where(credentials.c.project_id == projects.c.id).label("has_credential"),
+)
 
 
 class ProjectTable:
@@ -33,7 +40,7 @@ class ProjectTable:
 
     async def every(self) -> list[Project]:
         """Return every project in the order of the names."""
-        rows = await self._connection.execute(select(projects).order_by("name"))
+        rows = await self._connection.execute(_PROJECTS.order_by("name"))
         return [_project(row) for row in rows]
 
     async def one(self, project_id: UUID) -> Project | None:
@@ -42,8 +49,7 @@ class ProjectTable:
     async def of_run(self, run_id: UUID) -> Project | None:
         """Return the project of a run, or ``None`` when it has none."""
         rows = await self._connection.execute(
-            select(projects)
-            .join(threads, threads.c.project_id == projects.c.id)
+            _PROJECTS.join(threads, threads.c.project_id == projects.c.id)
             .join(runs, runs.c.thread_id == threads.c.id)
             .where(runs.c.id == run_id)
         )
@@ -55,9 +61,9 @@ class ProjectTable:
         return await self._one(project_id, lock=True)
 
     async def _one(self, project_id: UUID, *, lock: bool) -> Project | None:
-        query = select(projects).where(projects.c.id == project_id)
+        query = _PROJECTS.where(projects.c.id == project_id)
         rows = await self._connection.execute(
-            query.with_for_update() if lock else query
+            query.with_for_update(of=projects) if lock else query
         )
         row = rows.one_or_none()
         return None if row is None else _project(row)

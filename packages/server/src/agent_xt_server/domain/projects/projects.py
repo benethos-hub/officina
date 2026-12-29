@@ -111,10 +111,14 @@ class Projects:
 
         Raise ``UnknownTypeError`` when it names an unknown type for its coordinator,
         and ``RemoteRefusedError``.
-        What was handed to an agent before stays as it was.
+        What was handed to an agent before stays as it was. A project whose remote
+        changes loses the credential for it.
         """
         async with self._database.transaction() as data:
-            await data.projects.lock(project_id)
+            before = await data.projects.lock(project_id)
+            if before and fields.get("remote", before.remote) != before.remote:
+                # It was given for the other address and must not reach a new one.
+                await data.credentials.remove(project_id)
             if fields:
                 await data.projects.change(project_id, dict(fields))
             project = self._usable(await data.projects.one(project_id), project_id)

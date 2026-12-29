@@ -42,6 +42,7 @@ def test_an_empty_database_gets_the_tables(
         "calls",
         "events",
         "notes",
+        "credentials",
         "notices",
         "person_messages",
         "projects",

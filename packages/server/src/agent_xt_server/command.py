@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from agent_xt_server.data.description_files import DescriptionError
 from agent_xt_server.data.messaging.connection import MessagingError
+from agent_xt_server.data.sealing import KeyFileError
 from agent_xt_server.data.storage.address import StorageError
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.service import serve
@@ -40,7 +41,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     except ValidationError as error:
         print(_about_settings(error), file=sys.stderr)
         return 2
-    except (DescriptionError, MessagingError, StorageError) as error:
+    except (DescriptionError, KeyFileError, MessagingError, StorageError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0

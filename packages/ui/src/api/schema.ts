@@ -140,6 +140,30 @@ export interface paths {
         patch: operations["change_project_api_projects__project_id__patch"];
         trace?: never;
     };
+    "/api/projects/{project_id}/credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Credential
+         * @description Store the credential for the remote. No request returns it.
+         */
+        put: operations["set_credential_api_projects__project_id__credential_put"];
+        post?: never;
+        /**
+         * Remove Credential
+         * @description Forget the credential. A project that has none stays as it is.
+         */
+        delete: operations["remove_credential_api_projects__project_id__credential_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads": {
         parameters: {
             query?: never;
@@ -1142,6 +1166,22 @@ export interface components {
             context_window?: number | null;
         };
         /**
+         * NewCredential
+         * @description What a person gives so that workers can sign in at the remote of a project.
+         */
+        NewCredential: {
+            /**
+             * User
+             * @default agent-xt
+             */
+            user: string;
+            /**
+             * Secret
+             * Format: password
+             */
+            secret: string;
+        };
+        /**
          * NewMessage
          * @description What a person writes to an agent while its run goes on.
          */
@@ -1327,6 +1367,8 @@ export interface components {
             start_branch: string | null;
             /** Remote */
             remote: string | null;
+            /** Has Credential */
+            has_credential: boolean;
             /** Lasting Branches */
             lasting_branches: boolean;
             /** Coordinator */
@@ -2168,6 +2210,93 @@ export interface operations {
                 "application/json": components["schemas"]["ProjectChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_credential_api_projects__project_id__credential_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCredential"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No credential can be stored for the project */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_credential_api_projects__project_id__credential_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

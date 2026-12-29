@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     # the summary of the conversation. It has a limit of its own.
     summaries_of_runs: Annotated[int, Field(ge=200, le=20_000)] = 6_000
     summary_of_conversation: Annotated[int, Field(ge=200, le=10_000)] = 4_000
+    # The file with the key that encrypts the credentials for remotes. Without it the
+    # server stores none.
+    credentials_key_file: Path | None = None
     # The hosts whose remotes are reached over plain HTTP, each with its port and with a
     # comma between two. It is for a Git server on this machine.
     remotes_without_tls: Annotated[

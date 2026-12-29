@@ -5,11 +5,15 @@ from __future__ import annotations
 from typing import Annotated, Any, cast
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from agent_xt_common.api import Agent, Event, Run, WaitingForPerson
+from agent_xt_common.api import Agent, Run, WaitingForPerson
+from agent_xt_common.stored_events import Event
 from agent_xt_server.domain.console.notes import Notes
+from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -19,6 +23,7 @@ from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.web.actions import add_action_routes
 from agent_xt_server.web.answers import agent_sent, event_sent, run_sent, waiting_sent
+from agent_xt_server.web.credentials import add_credential_routes
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.notes import add_note_routes
 from agent_xt_server.web.projects import add_project_routes
@@ -32,6 +37,7 @@ Limit = Annotated[int, Query(ge=1, le=1000)]
 def create_app(
     reader: Reader,
     projects: Projects,
+    credentials: Credentials,
     threads: Threads,
     runs: Runs,
     messages: Messages,
@@ -55,6 +61,14 @@ def create_app(
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", host]
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def refuse(_: Request, error: Exception) -> JSONResponse:
+        """Name the fields that are wrong. What was sent can be a secret."""
+        problems = error.errors() if isinstance(error, RequestValidationError) else ()
+        told = ("type", "loc", "msg")
+        said = [{name: one[name] for name in told} for one in problems]
+        return JSONResponse({"detail": said}, 422)
 
     @app.get("/api/runs")
     async def list_runs(
@@ -97,6 +111,7 @@ def create_app(
         return [waiting_sent(one) for one in await reader.waiting(project)]
 
     add_project_routes(app, projects)
+    add_credential_routes(app, credentials)
     add_thread_routes(app, reader, threads)
     add_note_routes(app, notes)
     add_action_routes(app, reader, runs, messages, verdicts)
@@ -110,6 +125,7 @@ def describe() -> dict[str, Any]:
     return create_app(
         reader,
         cast(Projects, None),
+        cast(Credentials, None),
         cast(Threads, None),
         cast(Runs, None),
         cast(Messages, None),

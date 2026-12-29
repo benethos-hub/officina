@@ -147,6 +147,7 @@ async def test_a_remote_is_set_changed_and_removed(api: AsyncClient) -> None:
     for address in ("https://git.example/one", "https://git.example/two", None):
         after = await api.patch(url, json={"remote": address})
         assert after.json() == before | {"remote": address}
+        assert after.json()["has_credential"] is False
 
 
 async def test_plain_http_is_for_the_hosts_that_the_server_names(

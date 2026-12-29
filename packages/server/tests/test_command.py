@@ -174,6 +174,7 @@ def test_a_missing_variable_is_named(
         ("serve", "PORT", "many", f"The variable {PREFIX}PORT is not valid."),
         ("serve", "NATS_PASSWORD", uuid4().hex, "cannot connect to NATS"),
         ("serve", "CONFIG_FOLDER", "no-such-folder", "There is no folder"),
+        ("serve", "CREDENTIALS_KEY_FILE", "no-such-file", "key file no-such-file"),
         ("migrate", "DATABASE_URL", "nonsense", "address of the database is not"),
         (
             "migrate",

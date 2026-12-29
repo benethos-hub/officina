@@ -1,0 +1,106 @@
+"""The events as the HTTP API sends them: each with its position on the server."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, RootModel
+
+from agent_xt_common.messaging import events
+
+# A field with a default is always there in what the server sends.
+_SENT = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+class _Stored(BaseModel):
+    model_config = _SENT
+
+    position: int
+
+
+class AgentStarted(events.AgentStarted, _Stored):
+    pass
+
+
+class AgentWentOn(events.AgentWentOn, _Stored):
+    pass
+
+
+class ModelRequested(events.ModelRequested, _Stored):
+    pass
+
+
+class ModelResponded(events.ModelResponded, _Stored):
+    pass
+
+
+class ToolCalled(events.ToolCalled, _Stored):
+    pass
+
+
+class ToolReturned(events.ToolReturned, _Stored):
+    pass
+
+
+class CommandChecked(events.CommandChecked, _Stored):
+    pass
+
+
+class WebSearched(events.WebSearched, _Stored):
+    pass
+
+
+class BranchStored(events.BranchStored, _Stored):
+    pass
+
+
+class BranchPushed(events.BranchPushed, _Stored):
+    pass
+
+
+class CopyKept(events.CopyKept, _Stored):
+    pass
+
+
+class MessageTaken(events.MessageTaken, _Stored):
+    pass
+
+
+class MessageNotTaken(events.MessageNotTaken, _Stored):
+    pass
+
+
+class AgentWaits(events.AgentWaits, _Stored):
+    pass
+
+
+class AgentFinished(events.AgentFinished, _Stored):
+    pass
+
+
+class AgentFailed(events.AgentFailed, _Stored):
+    pass
+
+
+StoredEvent = (
+    AgentStarted
+    | AgentWentOn
+    | ModelRequested
+    | ModelResponded
+    | ToolCalled
+    | ToolReturned
+    | CommandChecked
+    | WebSearched
+    | BranchStored
+    | BranchPushed
+    | CopyKept
+    | MessageTaken
+    | MessageNotTaken
+    | AgentWaits
+    | AgentFinished
+    | AgentFailed
+)
+
+
+class Event(RootModel[Annotated[StoredEvent, Field(discriminator="kind")]]):
+    """An event of the contract and its position on the server."""

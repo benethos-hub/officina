@@ -13,7 +13,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from agent_xt_common.api import (
     Agent,
     Answer,
-    Event,
+    NewCredential,
     NewMessage,
     NewProject,
     NewRun,
@@ -25,12 +25,12 @@ from agent_xt_common.api import (
     ProjectChange,
     Run,
     RunOfThread,
-    StoredEvent,
     Thread,
     Verdict,
     WaitingCommand,
     WaitingForPerson,
 )
+from agent_xt_common.stored_events import Event, StoredEvent
 
 _PROJECTS = TypeAdapter(list[Project])
 _NOTES = TypeAdapter(list[Note])
@@ -106,6 +106,23 @@ class Client:
         return Project.model_validate_json(
             await self._ask("PATCH", path, _sent(change))
         )
+
+    async def set_credential(
+        self, project_id: UUID, secret: str, user: str | None = None
+    ) -> Project:
+        """Give the server the credential for the remote of a project.
+
+        ``user`` is the name beside it. Many Git servers take any name beside a token.
+        No request returns the credential.
+        """
+        named = {} if user is None else {"user": user}
+        body = _body(NewCredential, secret=secret, **named)
+        path = f"/api/projects/{project_id}/credential"
+        return Project.model_validate_json(await self._ask("PUT", path, body))
+
+    async def remove_credential(self, project_id: UUID) -> Project:
+        path = f"/api/projects/{project_id}/credential"
+        return Project.model_validate_json(await self._ask("DELETE", path))
 
     async def notes(self, project_id: UUID) -> list[Note]:
         """Return the notes of the coordinator in the order of their names."""

@@ -58,6 +58,19 @@ projects = Table(
     UniqueConstraint("name", name="projects_name"),
 )
 
+credentials = Table(
+    "credentials",
+    metadata,
+    Column(
+        "project_id",
+        Uuid,
+        ForeignKey("projects.id", name="credentials_project"),
+        primary_key=True,
+    ),
+    # What signs in at the remote, encrypted. The key is not in the database.
+    Column("sealed", LargeBinary, nullable=False),
+)
+
 threads = Table(
     "threads",
     metadata,

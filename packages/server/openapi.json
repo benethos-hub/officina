@@ -482,6 +482,105 @@
         }
       }
     },
+    "/api/projects/{project_id}/credential": {
+      "put": {
+        "summary": "Set Credential",
+        "description": "Store the credential for the remote. No request returns it.",
+        "operationId": "set_credential_api_projects__project_id__credential_put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCredential"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "No credential can be stored for the project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Credential",
+        "description": "Forget the credential. A project that has none stays as it is.",
+        "operationId": "remove_credential_api_projects__project_id__credential_delete",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/threads": {
       "get": {
         "summary": "List Threads",
@@ -2855,6 +2954,33 @@
         ],
         "title": "ModelRespondedData"
       },
+      "NewCredential": {
+        "properties": {
+          "user": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[!-9;-~]+$",
+            "title": "User",
+            "default": "agent-xt"
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 8,
+            "format": "password",
+            "title": "Secret",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "NewCredential",
+        "description": "What a person gives so that workers can sign in at the remote of a project."
+      },
       "NewMessage": {
         "properties": {
           "text": {
@@ -3271,6 +3397,10 @@
             ],
             "title": "Remote"
           },
+          "has_credential": {
+            "type": "boolean",
+            "title": "Has Credential"
+          },
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches"
@@ -3333,6 +3463,7 @@
           "repository",
           "start_branch",
           "remote",
+          "has_credential",
           "lasting_branches",
           "coordinator",
           "coordinator_model",

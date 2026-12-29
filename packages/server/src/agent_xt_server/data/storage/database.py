@@ -16,6 +16,7 @@ from agent_xt_server.data.storage.console import (
     NoticeTable,
 )
 from agent_xt_server.data.storage.conversations import ConversationTable
+from agent_xt_server.data.storage.credentials import CredentialTable
 from agent_xt_server.data.storage.messages import PersonMessageTable
 from agent_xt_server.data.storage.projects import ProjectTable
 from agent_xt_server.data.storage.runs import EventTable, RunTable
@@ -28,6 +29,7 @@ class Transaction:
 
     def __init__(self, connection: AsyncConnection) -> None:
         self.projects = ProjectTable(connection)
+        self.credentials = CredentialTable(connection)
         self.threads = ThreadTable(connection)
         self.runs = RunTable(connection)
         self.events = EventTable(connection)

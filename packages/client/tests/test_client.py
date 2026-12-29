@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
@@ -10,7 +11,7 @@ import httpx
 import pytest
 
 from agent_xt_client import Client, RefusedError, ServerAwayError
-from agent_xt_common.api import AgentStarted, NewProject, ProjectChange
+from agent_xt_common.api import NewProject, ProjectChange
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.messaging.events import AgentStarted as Reported
@@ -23,12 +24,14 @@ from agent_xt_common.messaging.events import (
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_common.states import AgentState, RunState, ThreadState
+from agent_xt_common.stored_events import AgentStarted
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
+from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -91,6 +94,7 @@ class Server:
             app=create_app(
                 reader,
                 Projects(database, live, self._tasks, catalog),
+                Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Threads(database, live, self._tasks, catalog),
                 runs,
                 self._messages,
@@ -184,13 +188,22 @@ async def client(server: Server) -> AsyncIterator[Client]:
 async def _use_a_project(client: Client) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
-        NewProject(name="parking", description="Lots.")
+        NewProject(name="parking", description="Lots.", repository="Parking")
     )
     assert await client.projects() == [project]
     change = ProjectChange(instructions="Write English.")
     project = await client.change_project(project.id, change)
     assert (project.description, project.instructions) == ("Lots.", "Write English.")
     assert await client.project(project.id) == project
+
+    remote = ProjectChange(remote="https://git.example/parking")
+    assert not (await client.change_project(project.id, remote)).has_credential
+    secret = secrets.token_hex()
+    assert (await client.set_credential(project.id, secret, "one")).has_credential
+    with pytest.raises(RefusedError) as refused:
+        await client.set_credential(project.id, f"{secret} ")
+    assert secret not in str(refused.value)
+    assert not (await client.remove_credential(project.id)).has_credential
 
     note = await client.write_note(project.id, "goals", "Know the cars.")
     assert await client.notes(project.id) == [note]

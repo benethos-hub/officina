@@ -115,6 +115,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     instructions: "",
     start_branch: null,
     remote: null,
+    has_credential: false,
     lasting_branches: false,
     coordinator: null,
     coordinator_model: null,

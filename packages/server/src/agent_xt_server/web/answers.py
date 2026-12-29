@@ -7,6 +7,7 @@ from typing import Literal
 
 from agent_xt_common import api
 from agent_xt_common.messaging.signs import RequestSign
+from agent_xt_common.stored_events import Event
 from agent_xt_server.domain.projects import projects, threads
 from agent_xt_server.domain.runs import reading
 from agent_xt_server.shared.records import StoredCall
@@ -98,7 +99,7 @@ def _working_copy(agent: reading.Agent) -> Literal["own", "shared"] | None:
     return "own" if agent.working_copy.owner == agent.id else "shared"
 
 
-def event_sent(stored: reading.StoredEvent) -> api.Event:
-    return api.Event.model_validate(
+def event_sent(stored: reading.StoredEvent) -> Event:
+    return Event.model_validate(
         {**stored.event.model_dump(), "position": stored.position}
     )

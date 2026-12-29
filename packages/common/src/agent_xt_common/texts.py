@@ -17,6 +17,8 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PlainSerializer,
+    SecretStr,
     TypeAdapter,
     ValidationError,
 )
@@ -34,6 +36,7 @@ MAX_REMOTE_ADDRESS = 500
 MAX_MESSAGE = 8_000
 
 _UNSENDABLE = re.compile("[\x00\ud800-\udfff]")
+_VISIBLE = re.compile("[!-~]+")
 _REPLACEMENT = "\ufffd"
 _CUT_NAME_END = "\u2026"
 
@@ -64,6 +67,13 @@ def _as_branch(name: str) -> str:
     ):
         raise ValueError("Git takes no branch with this name")
     return name
+
+
+def _visible(secret: SecretStr) -> SecretStr:
+    """Refuse what could end the line of a header or of a setting."""
+    if not _VISIBLE.fullmatch(secret.get_secret_value()):
+        raise ValueError("the secret holds a character other than visible ASCII")
+    return secret
 
 
 def _as_remote(address: str) -> str:
@@ -118,6 +128,19 @@ RemoteAddress = Annotated[
         r"(/[A-Za-z0-9._~%+-]+)+$",
     ),
     AfterValidator(_as_remote),
+]
+# The name beside a password or a token. A colon would end it.
+CredentialUser = Annotated[
+    str, Field(min_length=1, max_length=MAX_NAME, pattern=r"^[!-9;-~]+$")
+]
+# A password or a token. No text shows it. Only the JSON of a form holds it, since a
+# message has to carry it. A short one would be found in texts that have nothing to do
+# with it.
+CredentialSecret = Annotated[
+    SecretStr,
+    Field(min_length=8, max_length=2_000),
+    AfterValidator(_visible),
+    PlainSerializer(SecretStr.get_secret_value, when_used="json"),
 ]
 # A file or a folder of a repository, with "/" between the parts. It begins at the
 # top of the repository and leads to no place outside.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
 from datetime import UTC, datetime
@@ -63,6 +64,7 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -94,8 +96,8 @@ async def database(tables: str) -> AsyncIterator[Database]:
     """The shared database without any run."""
     with psycopg.connect(tables) as connection:
         connection.execute(
-            "TRUNCATE projects, threads, runs, agents, steps, tasks, calls,"
-            " person_messages, notices, notes, answered_requests, events"
+            "TRUNCATE projects, credentials, threads, runs, agents, steps, tasks,"
+            " calls, person_messages, notices, notes, answered_requests, events"
         )
     database = Database(tables)
     yield database
@@ -219,6 +221,12 @@ def projects(
     database: Database, live: Live, tasks: Tasks, catalog: Catalog
 ) -> Projects:
     return Projects(database, live, tasks, catalog, ["git.test:3000"])
+
+
+@pytest.fixture
+def credentials(database: Database, live: Live) -> Credentials:
+    """The credentials for the remotes, sealed with a key of this test."""
+    return Credentials(database, live, Seal(secrets.token_bytes(32)))
 
 
 @pytest.fixture
@@ -578,6 +586,7 @@ async def family(request: pytest.FixtureRequest, start: Start, work: Work) -> Fa
 async def api(
     stored_runs: StoredRuns,
     projects: Projects,
+    credentials: Credentials,
     threads: Threads,
     runs: Runs,
     messages: Messages,
@@ -586,7 +595,15 @@ async def api(
     live: Live,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
-        stored_runs, projects, threads, runs, messages, verdicts, notes, live
+        stored_runs,
+        projects,
+        credentials,
+        threads,
+        runs,
+        messages,
+        verdicts,
+        notes,
+        live,
     )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:

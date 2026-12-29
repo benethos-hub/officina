@@ -113,6 +113,11 @@ def ask_console(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.console.ask"
 
 
+def ask_credential(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request for the credential of a remote."""
+    return f"{_token(prefix)}.server.credentials.ask"
+
+
 def show_sign(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the signs of running requests. No stream keeps them."""
     return f"{_token(prefix)}.server.signs.show"

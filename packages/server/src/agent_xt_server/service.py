@@ -18,6 +18,11 @@ from agent_xt_server.domain.catalog import Catalog, read_catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.projects.credentials import (
+    Credentials,
+    Seal,
+    read_seal,
+)
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -61,15 +66,21 @@ class _WebServer(uvicorn.Server):
 async def serve(settings: Settings, stop: asyncio.Event | None = None) -> None:
     """Run the server until a signal arrives or ``stop`` is set."""
     catalog = read_catalog(settings.config_folder)
+    file = settings.credentials_key_file
+    seal = None if file is None else read_seal(file)
     database = Database(settings.database_url.get_secret_value())
     try:
-        await _serve(settings, database, catalog, stop or asyncio.Event())
+        await _serve(settings, database, catalog, seal, stop or asyncio.Event())
     finally:
         await database.close()
 
 
 async def _serve(
-    settings: Settings, database: Database, catalog: Catalog, stop: asyncio.Event
+    settings: Settings,
+    database: Database,
+    catalog: Catalog,
+    seal: Seal | None,
+    stop: asyncio.Event,
 ) -> None:
     reader = StoredRuns(database)
     live = Live(reader)
@@ -109,11 +120,13 @@ async def _serve(
         tree = Tree(database, live, tasks, catalog, limits)
         messages = Messages(database, live, tasks)
         verdicts = Verdicts(database, live, tasks)
+        credentials = Credentials(database, live, seal)
         events = Events(database, live, tasks, catalog, summaries)
         intake = Intake(client, prefix, events.take)
         app = create_app(
             reader,
             Projects(database, live, tasks, catalog, settings.remotes_without_tls),
+            credentials,
             Threads(database, live, tasks, catalog),
             runs,
             messages,
@@ -157,6 +170,7 @@ async def _serve(
                 messages,
                 verdicts,
                 Console(database, live, tasks, catalog, summaries),
+                credentials,
             )
             await web.serve()
             stop.set()
