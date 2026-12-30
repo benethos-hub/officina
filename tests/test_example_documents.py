@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.texts import is_file_name
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.skills import Skill
 
@@ -50,6 +51,12 @@ def test_a_writer_leaves_files_of_the_project_and_nothing_else(
     workflow = catalog.workflow("make-a-document")
     assert workflow is not None
     assert workflow.lead == writer.name
+
+
+def test_a_writer_sees_how_a_new_file_is_named(writer: AgentType) -> None:
+    """The words of a person seldom hold a name. The tools refuse one with a space."""
+    (example,) = re.findall(r"`([^`]+\.xlsx)`", writer.instructions)
+    assert is_file_name(example)
 
 
 def test_a_writer_has_the_tools_that_the_skill_for_word_names(

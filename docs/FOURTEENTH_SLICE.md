@@ -233,11 +233,12 @@ It works in this order:
    statement and which number comes from where.
 2. **Plan.** It settles the kind of file, who reads it, and its chapters
    or columns. When the task does not say who reads it, the writer takes
-   the most likely reader and says so in its answer. It asks the level
-   above only when no useful file can come out otherwise.
+   the most likely reader and says so in its answer. When it names no kind
+   of file, the writer takes one that this reader can open and change. It
+   asks the level above only when no useful file can come out otherwise.
 3. **Fetch.** A fact that only the web can say comes from a
    web-researcher. No text of a file and nothing private goes into that
-   task.
+   task. The file names the page of such a fact and the day of the search.
 4. **Make.** It loads a skill when one fits. Otherwise it writes a short
    program into the part `temp` and runs it.
 5. **Check.** It opens the file with a program once more. Every chapter
@@ -257,6 +258,9 @@ It works in this order:
   type names these settings.
 - What nobody said, such as a length of time, a price or a name, is
   marked as an assumption or left as a gap that one sees.
+- A file is in the language of its reader, or else in the one of the task.
+  A new version keeps the name and the language of the file. The name of a
+  new file says what it holds, since the search looks at names alone.
 - A project plan is a table first. It has a row for each task, with its
   length, the tasks that it waits for, who does it, and its start and
   end. A program computes the last two. The chart is drawn from the
@@ -290,7 +294,7 @@ work.
 | What is open | each question with a proposal, and what would be different with another answer |
 
 - It writes in the language of the task. The names of the parts stand in
-  that language too.
+  that language too. A file that is there keeps its language.
 - It asks the level above at once only when it cannot tell what the goal
   is. All other questions go into the file. So a person answers them
   together, and no run waits for that.
@@ -318,6 +322,8 @@ files, the engineer puts it there with the change.
    list of all numbers follows.
 
 - That is a run of the same thread. Its copy begins with the work there.
+  When the thread changed nothing so far, it compares what the project
+  holds.
 - Each requirement that is not met becomes a finding. The next run of the
   thread gets the findings with its task. The answer of a later
   comparison names those that are mended, and the dispatcher settles
@@ -348,6 +354,8 @@ each other and looks into the repository where an entry speaks of it.
   ask a person.
 - Its answer lists what it offers, what should be marked as out of date,
   what it could not settle, and how far it got.
+- A point is in the language of the entry that it corrects. The answer is
+  in the language of the task.
 - The coordinator asks a person about a point that speaks against an
   entry. One run of the keeper can offer several of them. The coordinator
   puts them into one question with their numbers, and not one after the
@@ -446,8 +454,8 @@ The engineer works in this order:
 3. **Number.** By the rule of the project. Without one it proposes a
    number and says why.
 4. **Write.** The list of changes, and the version at every place that
-   holds it. In a project that keeps no such list it stands in the answer
-   alone.
+   holds it, in the form and the language of the last release. In a
+   project that keeps no such list it stands in the answer alone.
 5. **Test.** All checks that the project has.
 6. **Commit** and have it reviewed once.
 7. **Answer.** The number, the list, how the tests ended, and what a
@@ -477,6 +485,12 @@ way lacks its line.
 It also learns what to do with a question from below that its own task
 does not answer. It passes the question on with `ask_above`, in the same
 words.
+
+It hands the words of the person on unchanged. Behind them it only
+reports what earlier runs of the thread did. So each type says by itself
+what such words can leave open: the kind of a file, its name, its language
+and where it goes. The report can be in another language than the words.
+For this reason the types speak of the language in which a task begins.
 
 **The coordinator** gets these lines, each in the section that it fits:
 

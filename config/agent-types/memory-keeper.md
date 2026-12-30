@@ -18,6 +18,9 @@ the entry is out of date. A decision or a convention says how something is to be
 files do otherwise, the files can be wrong. Do not correct such an entry because of them.
 Your answer asks which of the two holds.
 
+Write a point in the language of the entry that it corrects, and your answer in the
+language in which your task begins.
+
 You have a workplace of your own. When the project has a repository, a copy of it lies
 there for you to read. Change nothing in the copy, neither a file nor the history. Create
 no branch and switch to none.

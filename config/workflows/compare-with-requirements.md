@@ -8,7 +8,8 @@ Work in three stages.
 
 1. **Look.** Read the whole file that says what was needed. When your task names none,
    look for it with `list_project_files`. Then find out what the thread changed or saved.
-   `git log` and the list of the files show it.
+   `git log` and the list of the files show it. When that is nothing, compare what the
+   project holds today.
 2. **Compare.** Go through the needs by their numbers. Do for each one what the file says
    on how one sees that it is met. It is met, not met or not checked. Call it met only
    when you saw it yourself, and not because an answer says so.
