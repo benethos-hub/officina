@@ -20,6 +20,7 @@ from benethos_officina_worker.tools.changes import (
 from benethos_officina_worker.tools.commands import run_command
 from benethos_officina_worker.tools.files import list_folder, read_file
 from benethos_officina_worker.tools.folders import add_folder, remove_folder
+from benethos_officina_worker.tools.instructions import change_instructions
 from benethos_officina_worker.tools.links import add_link, remove_link
 from benethos_officina_worker.tools.memory import (
     ask_about_point,
@@ -86,6 +87,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "remove_link": remove_link,
     "add_folder": add_folder,
     "remove_folder": remove_folder,
+    "change_instructions": change_instructions,
     "save_attachment": save_attachment,
     "remove_attachment": remove_attachment,
     "remove_result": remove_result,

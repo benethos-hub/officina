@@ -618,6 +618,7 @@ The modules lie in nine folders.
 | `tools/threads` | the tools for the threads of a project, which the coordinator has |
 | `tools/links` | the tools with which the coordinator changes the links of its project |
 | `tools/folders` | the tools with which the coordinator changes the folders of its project |
+| `tools/instructions` | the tool with which the coordinator changes the instructions of its project |
 | `tools/removing` | the tools with which the coordinator removes a file of its project |
 | `tools/notes` | the tool with which the coordinator writes a note |
 | `tools/memory` | the tools for the memory: keep a point, search, list and read |

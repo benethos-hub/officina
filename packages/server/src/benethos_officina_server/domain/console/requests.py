@@ -5,6 +5,7 @@ from __future__ import annotations
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.console import (
     AskConsole,
+    ChangeInstructions,
     ConsoleAnswer,
     SummarizeConversation,
     SummarizeRun,
@@ -19,6 +20,9 @@ from benethos_officina_server.domain.console.files import FileRequest, remove_fi
 from benethos_officina_server.domain.console.folders import (
     FolderRequest,
     do_with_folders,
+)
+from benethos_officina_server.domain.console.instructions import (
+    change_instructions,
 )
 from benethos_officina_server.domain.console.links import LinkRequest, do_with_links
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
@@ -35,7 +39,7 @@ from benethos_officina_server.shared.records import Agent, Project, Run
 
 _SUMMARIES = (SummarizeRun, SummarizeConversation)
 # What the coordinator does only when a person asks for it.
-_FOR_A_PERSON = FileRequest | FolderRequest | LinkRequest
+_FOR_A_PERSON = FileRequest | FolderRequest | LinkRequest | ChangeInstructions
 
 
 class Console:
@@ -104,6 +108,8 @@ class Console:
                 return await remove_file(data, project, person, call.request)
             if isinstance(call.request, FolderRequest):
                 return await do_with_folders(data, project, person, call.request)
+            if isinstance(call.request, ChangeInstructions):
+                return await change_instructions(data, project, person, call.request)
             return await do_with_links(data, project, person, call.request)
         return await read_run(data, run, call.request)
 

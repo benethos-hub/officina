@@ -127,11 +127,12 @@ These tools are for the coordinator. The server answers each of them at once.
 | `remove_link` | removes a link of the project |
 | `add_folder` | adds a folder to the project, by the name that it has at the workers |
 | `remove_folder` | takes a folder away from the project. It stays where it lies. |
+| `change_instructions` | changes a passage of the instructions of the project, or adds a text at their end |
 | `save_attachment` | saves a text among the attachments of the project |
 | `remove_attachment` | removes a file among the attachments, with all its versions |
 | `remove_result` | removes a file that an agent saved, with all its versions |
 
-The last seven work only in a run in which a person took part: one began it, wrote to the
+The last eight work only in a run in which a person took part: one began it, wrote to the
 coordinator or answered a question of it. The same holds when the coordinator changes an
 attachment with `change_project_file` or `save_text`.
 
@@ -139,6 +140,12 @@ What opens something new, or cannot be taken back, takes more. A new address has
 in what that person wrote, or in a question or the newest answer that the person got. The
 same holds for the name of a folder that is added, and for the name of a file that is to
 go.
+
+The instructions of the project reach every agent of every later run. So the exact words
+have to have stood before the person in this very run, those that come and those that go: in
+what the person wrote, in a question that the person answered, or in the answer that the
+task of the run replies to. The coordinator gets the earlier text back. It stands in the
+timeline of the run and nowhere else.
 
 The coordinator cannot let a link lead into the network of the workers. A link that gets a
 new address loses the mark for that. When the files of the project lie on a disk, the
