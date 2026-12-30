@@ -46,3 +46,12 @@ export async function writeNote(projectId: string, text: string): Promise<number
 export async function takeNoteBack(number: number) {
   await post(`/api/points/${String(number)}/take-back`, {});
 }
+
+/** The server begins with it what it answers a coordinator on a note. */
+const ON_NOTE = /^Note (\d+)\b/;
+
+/** The number of the note that an answer to the coordinator is about, if it is about one. */
+export function noteIn(answer: string): number | null {
+  const [, number] = ON_NOTE.exec(answer) ?? [];
+  return number === undefined ? null : Number(number);
+}

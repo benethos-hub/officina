@@ -2,12 +2,15 @@ import type { Event, Project, RunOfThread, Thread } from "../api/types";
 import { actsIn, useStoredEvents } from "../live/acts";
 import type { Act } from "../live/acts";
 import { useTimeline } from "../live/events";
-import { threadAddress } from "./address";
+import { usePoint } from "../live/points";
+import { entryAddress, threadAddress } from "./address";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
+import { showHidden } from "./hidden";
 import { PointsGone } from "./PointsGone";
+import { shortOf } from "./short";
 import "./turn.css";
 
 interface Props {
@@ -44,38 +47,48 @@ function OfRunAtEnd(props: OfRunProps) {
 function Both({ threads, ...rest }: OfRunProps & { events: Event[] }) {
   return (
     <>
-      <List events={rest.events} threads={threads} />
+      <List events={rest.events} threads={threads} project={rest.project} />
       <PointsGone {...rest} />
     </>
   );
 }
 
-const WORDS: Record<Act["tool"], [Look, string]> = {
+const WORDS: Record<Act["did"], [Look, string]> = {
   open_thread: ["run", "opened"],
   add_task: ["run", "task"],
   message_thread: ["idle", "message"],
   answer_thread: ["ok", "answered"],
   release_thread: ["run", "let go on"],
   close_thread: ["idle", "closed"],
+  // A note had a name once. A new one that was refused has the same word.
   write_note: ["idle", "note"],
   remove_note: ["idle", "note removed"],
+  wrote_note: ["idle", "wrote a note"],
+  changed_note: ["idle", "changed a note"],
+  took_note_back: ["idle", "took a note back"],
   ask_above: ["wait", "asked you"],
 };
 
-function List({ events, threads }: { events: Event[]; threads: Thread[] }) {
+function List({ events, threads, project }: Omit<Props, "run"> & { events: Event[] }) {
   const acts = actsIn(events);
   if (acts.length === 0) return null;
   return (
     <ul className="acts" aria-label="What the coordinator did">
       {acts.map((act) => (
-        <One key={act.position} act={act} thread={find(act, threads)} />
+        <One key={act.position} act={act} thread={find(act, threads)} project={project} />
       ))}
     </ul>
   );
 }
 
-function One({ act, thread }: { act: Act; thread: Thread | undefined }) {
-  const [look, word] = WORDS[act.tool];
+interface OneProps {
+  act: Act;
+  thread: Thread | undefined;
+  project: Project;
+}
+
+function One({ act, thread, project }: OneProps) {
+  const [look, word] = WORDS[act.did];
   return (
     <li>
       <span className="marks">
@@ -86,10 +99,13 @@ function One({ act, thread }: { act: Act; thread: Thread | undefined }) {
         )}
         {thread !== undefined ? (
           <Link href={threadAddress(thread.id)}>{thread.title}</Link>
+        ) : typeof act.note === "number" ? (
+          <ToNote projectId={project.id} number={act.note} text={act.text} />
         ) : (
           (act.note ?? nameIn(act))
         )}
       </span>
+      {act.reason !== "" && <p className="because">{showHidden(act.reason)}</p>}
       {act.refused !== null && <p className="hint">{act.refused}</p>}
       {act.text !== null && (
         <Fold summary="What it wrote">
@@ -99,6 +115,27 @@ function One({ act, thread }: { act: Act; thread: Thread | undefined }) {
       {act.answer !== null && <p className="quoted">{act.answer}</p>}
     </li>
   );
+}
+
+interface NoteProps {
+  projectId: string;
+  number: number;
+  /** What the coordinator wrote. Null when it took the note back. */
+  text: string | null;
+}
+
+/** The way to a note, by its first line. */
+function ToNote({ projectId, number, text }: NoteProps) {
+  if (text === null) return <ToNoteByNumber projectId={projectId} number={number} />;
+  return (
+    <Link href={entryAddress(projectId, number)}>{showHidden(shortOf(text))}</Link>
+  );
+}
+
+function ToNoteByNumber({ projectId, number }: Omit<NoteProps, "text">) {
+  const { data: note } = usePoint(number);
+  const text = note?.text ?? `Note ${String(number)}`;
+  return <ToNote projectId={projectId} number={number} text={text} />;
 }
 
 function find({ thread }: Act, threads: Thread[]): Thread | undefined {

@@ -897,6 +897,39 @@ test("the notes stand beside the talk by their first lines, and lead to the memo
   expect(box.textContent).toBe("Notes of the coordinatorNone yet.");
 });
 
+test("a turn shows what the coordinator did with its notes", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["write_note", { text: "Goals\nCount." }, "Note 57 is written."],
+      ["change_point", { point: 57, text: "Goals\nCount all." }, "Note 57 is changed."],
+      ["take_back_point", { point: 58, reason: "It is done." }, "Note 58 is taken back."],
+      ["write_note", { text: "x" }, "There are 30 notes, which is the limit.", true],
+      // Both have to do with other points, and stand in the line of the points.
+      ["change_point", { point: 9, text: "x" }, "Point 9 is changed."],
+      ["take_back_point", { point: 9 }, "Point 9 is taken back."],
+      // The words of a person can begin like those of the server.
+      ["ask_above", { question: "Which?" }, "Note 57 is wrong."],
+    ),
+  );
+  server.gives.set("/api/points/58", aNote(58, "Ask first.\nThen go on.", { state: "taken_back" }));
+  await open();
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "wrote a noteGoalsWhat it wroteGoals\nCount.",
+    "changed a noteGoalsWhat it wroteGoals\nCount all.",
+    "took a note backAsk first.It is done.",
+    "not done: noteThere are 30 notes, which is the limit.What it wrotex",
+    "asked youWhat it wroteWhich?Note 57 is wrong.",
+  ]);
+  expect(acts.getAllByRole("link").map((one) => one.getAttribute("href"))).toEqual([
+    "#/projects/parking/memory/57",
+    "#/projects/parking/memory/57",
+    "#/projects/parking/memory/58",
+  ]);
+});
+
 test("the console is reached from the project, the bar and its thread", async () => {
   await open("#/projects/parking/threads");
   const way = page().getByRole("link", { name: "Console" });

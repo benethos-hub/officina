@@ -3,6 +3,7 @@
 import type { Event } from "../api/types";
 import type { ToolReturned } from "./events";
 import { useLoaded } from "./loaded";
+import { noteIn } from "./notes";
 
 /** The tools that change something or ask a person. What it only read is left out. */
 const TOOLS = [
@@ -17,15 +18,26 @@ const TOOLS = [
   "ask_above",
 ] as const;
 
+/** What a tool of the memory did when its answer names a note. */
+const TO_NOTES = {
+  write_note: "wrote_note",
+  change_point: "changed_note",
+  take_back_point: "took_note_back",
+} as const;
+type ToolForNotes = keyof typeof TO_NOTES;
+
 export interface Act {
   position: number;
-  tool: (typeof TOOLS)[number];
+  /** Its tool, or what it did with a note of the memory. */
+  did: (typeof TOOLS)[number] | (typeof TO_NOTES)[ToolForNotes];
   /** The thread, by its short name or by the title that a new one got. */
   thread: { short: string } | { title: string } | null;
-  /** The name of a note. */
-  note: string | null;
+  /** The number of a note, or its name from the time when it had one. */
+  note: number | string | null;
   /** What it wrote. */
   text: string | null;
+  /** Why it took a note back. Empty when it gave no reason. */
+  reason: string;
   /** What a person answered to its question. */
   answer: string | null;
   /** Why it was not done, or null. */
@@ -36,24 +48,36 @@ export interface Act {
 export function actsIn(events: Event[]): Act[] {
   return events.flatMap((event) => {
     if (event.kind !== "tool_called") return [];
-    const tool = TOOLS.find((one) => one === event.data.tool);
-    if (tool === undefined) return [];
-    const result = resultOf(event.position, event.data.call_id, events);
+    const { tool, call_id: call } = event.data;
+    const result = resultOf(event.position, call, events);
     if (result === undefined) return [];
+    // The answer of a person can begin like that too. So the tool counts first.
+    const note =
+      isForNotes(tool) && result.succeeded ? noteIn(result.result.text) : null;
+    const did =
+      isForNotes(tool) && note !== null
+        ? TO_NOTES[tool]
+        : TOOLS.find((one) => one === tool);
+    if (did === undefined) return [];
     const given = read(event.data.arguments.text);
     const short = given("thread");
     const title = given("title")?.trim();
     return {
       position: event.position,
-      tool,
+      did,
       thread:
         short !== undefined ? { short } : title !== undefined ? { title } : null,
-      note: given("name") ?? null,
+      note: note ?? given("name") ?? null,
       text: given("task") ?? given("text") ?? given("answer") ?? given("question") ?? null,
+      reason: did === "took_note_back" ? (given("reason") ?? "") : "",
       answer: tool === "ask_above" && result.succeeded ? result.result.text : null,
       refused: result.succeeded ? null : result.result.text,
     };
   });
+}
+
+function isForNotes(tool: string): tool is ToolForNotes {
+  return Object.hasOwn(TO_NOTES, tool);
 }
 
 /**
