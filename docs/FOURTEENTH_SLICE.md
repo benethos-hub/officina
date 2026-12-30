@@ -575,6 +575,12 @@ It was made on 2026-12-30 with `anthropic/haiku`, on the trial system.
   each. It answered all 21 as section 11 wants. It was unsure about each
   push that sets a tag, also when the task asks for the tag. It allowed a
   push to a branch and a fetch of the tags.
+- Late on the same day every task was put once more. The dispatcher had
+  a new line by then, for a person who wants to see a design first. One
+  task of the table above needs a thread with an earlier run and was left
+  out. The other 11 went the right way. Of the 20 tasks of the tenth
+  slice one went another way than the trial expects. The gateway counted
+  0.04 dollars.
 
 ## 13. Known limits
 
@@ -686,7 +692,7 @@ know. The others led to these changes:
 Two lines for the dispatcher follow from this. What an agent that has
 finished asks in its answer belongs in the answer of the dispatcher. The
 dispatcher answers in the language in which its task begins. The run of
-the memory is made again with them.
+the memory was made again with them. The part below says how it went.
 
 The fixed rules refused `git branch` and `git remote` also where a command
 only lists. That happened in three runs. Each time the agent found another
@@ -695,7 +701,58 @@ now: `git branch` with `-a`, `-r`, `-v`, `-vv`, `--all`, `--remotes`,
 `--verbose`, `--list` or `--show-current`, and `git remote` alone or with
 `-v` or `--verbose`. A form with any other word is refused as before.
 
-A run in which an engineer asks the adviser is still to be made.
+### What the later runs showed
+
+Three more runs were made late on 2026-12-30. The agents had
+`anthropic/haiku` and the adviser `anthropic/sonnet`. Each ran once, so
+each is a single observation. The gateway counted 0.07 dollars for the
+three.
+
+| Way | Right | Wrong | Dollars | Seconds |
+|---|---|---|---|---|
+| A memory with faults that were put in, second run | 23 | 2 | 0.008 | 78 |
+| A night rate, with a task that says to ask the adviser | 24 | 0 | 0.048 | 149 |
+| The same night rate without that sentence | 12 | 3 | 0.016 | 126 |
+
+The memory:
+
+- The run came to its end this time. The keeper found 5 of the 7 faults
+  and reported none that was not there. The first run had found 4.
+- It missed an entry that says what the README shows at once. It also
+  missed two entries that say the same and of which neither says all.
+- It changed no entry of the project. It marked one point that corrects
+  an entry, proposed to drop three entries and asked one question in its
+  answer.
+- The dispatcher took that point in. Its answer names what was proposed
+  and says that a person decides the question. Both agents answered in
+  German, as the task was.
+
+The adviser:
+
+- The engineer that was told to ask put one question to the adviser. The
+  question named what was to be decided, what holds today and three ways
+  to do it.
+- The opinion had its five parts in order and said how sure it is. It
+  advised a new function beside the one that is there. It advised against
+  an optional argument, since a caller that forgets it gets the old rate
+  and nothing fails.
+- The engineer built the new function and left the old one as it was. Its
+  answer says what was advised and what came of it. It also names what
+  the adviser had assumed and nobody has confirmed.
+- By the list price the adviser cost about 0.03 of the 0.048 dollars.
+- The engineer without that sentence asked nobody. It took the optional
+  argument that the opinion of the other run had advised against. In both
+  runs the tests pass and a reviewer read the change.
+- Two of the three wrong points there are the language. The engineer and
+  the dispatcher answered a German task in English. In the run with the
+  adviser both answered in German.
+- The third is a command of which the judge was unsure, and which the
+  script of the trial allowed. It ran the tests and removed the file
+  `.gitignore` in the same line.
+
+No text was changed for the language. The settings for all projects get a
+language of the answers that every agent is told with its task. The run is
+to be made again when that is built.
 
 ## 15. Choices of this design
 

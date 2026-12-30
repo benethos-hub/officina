@@ -137,6 +137,22 @@ export type NewEntry = Pick<Schemas["NewEntry"], "kind" | "text"> &
 /** What changes in an entry. The rest stays as it is. */
 export type EntryChange = Partial<Schemas["EntryChange"]>;
 
+/** How the server stands, and the workers that it heard of. */
+export type ServerState = Schemas["ServerState"];
+/** A worker that gave a sign of late. It has no name, since that would name a machine. */
+export type SeenWorker = Schemas["SeenWorker"];
+/** What a worker can do beside running agents, and `model` for a model that it has. */
+export type Ability = Schemas["Ability"];
+/** Something that a project or a type needs and no worker has. */
+export type Missing = Schemas["Missing"];
+/** A type of agents as the server read it from its file. */
+export type AgentType = Schemas["AgentType"];
+export type Workflow = Schemas["Workflow"];
+/** A check for commands: what runs at once, what never runs, and who judges the rest. */
+export type Check = Schemas["Check"];
+/** The files of the folder with the configuration, as the server read them at its start. */
+export type Configuration = Schemas["Configuration"];
+
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {
   kind: "agent_changed";

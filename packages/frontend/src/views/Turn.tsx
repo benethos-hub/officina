@@ -1,3 +1,4 @@
+import type { ChatRun } from "../api/ahead";
 import type { Failure, RunOfThread } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
@@ -9,6 +10,7 @@ import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
 import { FileCards } from "./FileCards";
+import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
@@ -18,7 +20,8 @@ import { Time } from "./Time";
 import "./turn.css";
 
 interface Props {
-  run: RunOfThread;
+  /** A run that was a text of a chat names the files that went with the text. */
+  run: ChatRun;
   /** One of its agents waits for a person. */
   asks: boolean;
   /** The branch of the thread. It stands beside the runs, not in each of them. */
@@ -50,6 +53,7 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
           <ToBringIn purpose={run.purpose} task={run.task} />
         )}
       </Said>
+      <FilesOfText files={run.attachments ?? []} />
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
         {run.answer !== null && (

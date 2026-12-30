@@ -1,5 +1,6 @@
 // Long lists. The server gives them in pages, and a page of the interface shows them as one.
 
+import type { ChatInList, ChatPage } from "../api/ahead";
 import type {
   FilePage,
   Point,
@@ -84,6 +85,14 @@ const SIGN_INS: Paged<SignInPage, SignInEntry> = {
   joined: (first, entries, older) => ({ ...first, entries, older }),
 };
 
+const CHATS: Paged<ChatPage, ChatInList> = {
+  rows: ({ chats }) => chats,
+  id: ({ id }) => id,
+  more: ({ older }) => older,
+  behind: (chats) => ["after", String(chats.at(-1)?.id)],
+  joined: (first, chats, older) => ({ ...first, chats, older }),
+};
+
 /**
  * Read the points of a project under a filter to their end, the newest first. The path
  * holds the filter.
@@ -97,6 +106,9 @@ export const readSomePoints = readerOf(POINTS);
 
 /** Read as many threads of a project as `most` in the path says, the newest first. */
 export const readSomeThreads = readerOf(THREADS);
+
+/** Read as many chats as `most` in the path says, the one with the newest text first. */
+export const readSomeChats = readerOf(CHATS);
 
 /** Read as many files of a project as `most` in the path says, in the order it names. */
 export const readSomeFiles = readerOf(FILES);

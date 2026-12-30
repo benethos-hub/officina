@@ -3,6 +3,7 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
+import type { ChatInList, ChatPage } from "../api/ahead";
 import type { components } from "../api/schema";
 import type {
   Agent,
@@ -95,7 +96,8 @@ export class FakeServer {
     const { pathname, searchParams: asked } = new URL(path, "http://localhost");
     if (this.gives.has(path)) return partOf(this.gives.get(path), new URLSearchParams());
     const part = new URLSearchParams();
-    for (const name of ["most", "after", "skip"]) {
+    // A list reads the first three. The last one changes with the day of the test.
+    for (const name of ["most", "after", "skip", "day_began"]) {
       const value = asked.get(name);
       if (value !== null) part.set(name, value);
       asked.delete(name);
@@ -134,6 +136,7 @@ export class FakeServer {
 const LISTS = [
   ["points", "older"],
   ["threads", "older"],
+  ["chats", "older"],
   ["files", "more"],
   ["entries", "older"],
 ] as const;
@@ -609,6 +612,22 @@ export function anAgent(
     working_copy: null,
     branch: null,
     created_at: "2026-01-02T03:04:05Z",
+    ...changes,
+  };
+}
+
+/** A chat as a list gives it. */
+export function aChat(id: string, changes: Partial<ChatInList> = {}): ChatInList {
+  return { id, title: `chat ${id}`, last_text_at: "2026-01-02T03:04:05Z", ...changes };
+}
+
+/** A page of chats. Without counts of its own every chat on it is of today. */
+export function aChatPage(chats: ChatInList[], changes: Partial<ChatPage> = {}): ChatPage {
+  const every = chats.length;
+  return {
+    chats,
+    older: false,
+    by_age: { every, today: every, week: every, older: 0 },
     ...changes,
   };
 }

@@ -47,3 +47,12 @@ test("a card has a title, its tools and names with what they stand for", () => {
   expect(written.className).toBe("written");
   expect(written.textContent).toBe("Write English.\nTest first.");
 });
+
+test("facts with sentences say that they stand below their names in a narrow window", () => {
+  render(
+    <Facts stacks>
+      <Fact name="Database">Its tables have the revision that this server needs.</Fact>
+    </Facts>,
+  );
+  expect(screen.getByRole("term").parentElement?.className).toBe("facts stacks");
+});
