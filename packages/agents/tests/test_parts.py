@@ -14,7 +14,7 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.origin import SETTINGS
 from agent_xt_agents.copies.repositories import Repositories
-from agent_xt_agents.shared.parts import PartGoneError, Parts
+from agent_xt_agents.shared.parts import CACHE, PartGoneError, Parts
 from agent_xt_common.messaging.turns import Workplace
 
 RUN = uuid4()
@@ -54,7 +54,7 @@ def test_a_workplace_has_three_parts(copies: Copies, folder: Path) -> None:
     copy = _copy()
     parts = copies.open(RUN, copy, new=True)
     assert parts.folder == folder / str(copy.owner)
-    assert {one.name for one in parts.folder.iterdir()} == NAMES
+    assert {one.name for one in parts.folder.iterdir()} == NAMES | {CACHE}
     assert (parts.working_copy / ".git").is_dir()
     assert list(parts.temp.iterdir()) == list(parts.skills.iterdir()) == []
 
@@ -90,7 +90,8 @@ def test_a_workplace_without_a_copy_leaves_nothing(
         copies = Copies(Repositories(source), folder)
         workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
         parts = copies.open(RUN, workplace, new=True)
-        assert {one.name for one in parts.folder.iterdir()} == NAMES - {"working-copy"}
+        names = {one.name for one in parts.folder.iterdir()}
+        assert names == NAMES - {"working-copy"} | {CACHE}
         assert parts.of(None) == parts.temp
         with pytest.raises(PartGoneError, match="has no working copy"):
             parts.of("working-copy")
@@ -134,6 +135,10 @@ def test_an_empty_part_comes_back_and_the_copy_does_not(copies: Copies) -> None:
     for name in ("temp", "skills"):
         (parts.folder / name).rmdir()
         assert _part(parts, name).is_dir()
+    # What programs keep has no part of its own. It is there before each command.
+    (parts.folder / CACHE).rmdir()
+    parts.make()
+    assert (parts.folder / CACHE).is_dir()
     parts.working_copy.rename(parts.folder / "away")
     with pytest.raises(PartGoneError, match="working-copy"):
         _ = parts.working_copy
