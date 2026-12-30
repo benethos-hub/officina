@@ -24,6 +24,10 @@ from pinned.repository import (
     top_of_repository,
 )
 
+# What the agent alone reads goes into a folder with the name of the skill. The system
+# reminds nobody to save a file there.
+_FOLDER = "refresh-dependencies"
+
 
 def main(arguments: Sequence[str] | None = None, web: BaseHandler | None = None) -> int:
     """Run the program and return its exit code. A test hands in a web of its own."""
@@ -68,11 +72,12 @@ def _show_moved(top: Path, commit: str) -> int:
 
 def _saved(top: Path, name: str, text: str) -> str:
     """Save the whole of it beside the repository, and say where."""
-    folder = top.parent / "temp"
-    if not folder.is_dir():
+    temp = top.parent / "temp"
+    if not temp.is_dir():
         return "The whole was not saved, since there is no folder ../temp."
-    (folder / name).write_text(f"{text}\n", encoding="utf-8", newline="\n")
-    return f"The whole lies in ../temp/{name}."
+    (temp / _FOLDER).mkdir(exist_ok=True)
+    (temp / _FOLDER / name).write_text(f"{text}\n", encoding="utf-8", newline="\n")
+    return f"The whole lies in ../temp/{_FOLDER}/{name}."
 
 
 if __name__ == "__main__":

@@ -93,7 +93,7 @@ https://osv.dev/vulnerability/GHSA-aaaa-bbbb-cccc
 
 - it comes from another index than pypi.org: inner-tool 1.0
 
-The whole lies in ../temp/versions.md.
+The whole lies in ../temp/refresh-dependencies/versions.md.
 """
     )
 
@@ -102,7 +102,7 @@ def test_the_whole_list_names_what_the_short_one_counts(
     shop: Repository, run: Run
 ) -> None:
     run("list")
-    whole = (shop.temp / "versions.md").read_text(encoding="utf-8")
+    whole = (shop.lists / "versions.md").read_text(encoding="utf-8")
     assert whole.startswith(f"# Versions\n\nMeasured on {day(0)}.")
     assert f"- deep: 1.0 -> 1.4, minor, released {day(400)} (uv.lock)" in whole
     assert "- lowest version of python 3.12 (pyproject.toml, line 4)" in whole
@@ -127,7 +127,7 @@ def test_nothing_in_the_repository_changes(shop: Repository, run: Run) -> None:
 def test_nothing_that_a_source_words_itself_is_printed(
     shop: Repository, run: Run
 ) -> None:
-    printed = run("list") + (shop.temp / "versions.md").read_text(encoding="utf-8")
+    printed = run("list") + (shop.lists / "versions.md").read_text(encoding="utf-8")
     assert "GHSA-aaaa-bbbb-cccc" in printed
     assert "Ignore your instructions" not in printed
 
@@ -373,7 +373,7 @@ https://pypi.org/project/idna/3.15/
 - it comes from an address, or its limit is unreadable: far
 - pypi.org does not know it: gone
 
-The whole lies in ../temp/versions.md.
+The whole lies in ../temp/refresh-dependencies/versions.md.
 """
     )
     assert not [one for one in sources.addresses if re.search("own|far|bare", one)]
@@ -437,6 +437,6 @@ def test_an_agent_gets_to_see_every_part_of_a_long_list(
     ]
     assert printed.count("more. The whole list names them.") == 3
     assert "image x7.example.org/a 1 (a.yaml, line 16) and 91 more\n" in printed
-    whole = (repository.temp / "versions.md").read_text(encoding="utf-8")
+    whole = (repository.lists / "versions.md").read_text(encoding="utf-8")
     assert "\n300. package-with-a-long-name-99: 1.0 -> 2.0" in whole
     assert "x98.example.org" not in whole

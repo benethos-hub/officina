@@ -360,7 +360,8 @@ with them when its type names these tools:
 - An agent with a workplace of its own and the tool `save_result` can leave files behind.
   It is reminded once before it ends: of the files in `temp` when it saved nothing, and
   of files that are too large for a commit. Whether it then saves one is its choice. The
-  reminder costs one more request to the model, and the timeline shows it.
+  reminder costs one more request to the model, and the timeline shows it. It leaves out
+  a folder of `temp` that has the name of a skill which the agent loaded.
 
 ### The folders of a project
 
@@ -430,6 +431,10 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 - A program of a skill runs in the container of the agent, after the same check as every
   command. An agent without a network does not get a skill that needs what the image for
   commands does not hold.
+- A program can write a file that the agent alone is to read, such as a long list. It
+  makes a folder with the name of the skill in the part `temp` and writes it there. A
+  file that can be a result belongs beside that folder. The agent is then reminded to
+  save it.
 
 The skill `word-document` makes a Word document from a text in Markdown, and it changes
 one that exists without touching the rest of it. The skill `refresh-dependencies` brings

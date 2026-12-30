@@ -83,7 +83,7 @@ packages.example.org/team/base 1.2 (Dockerfile, line 8)
 - auth.docker.io does not know it: image ghost 5 (Dockerfile, line 9)
 - a variable stands in it: image python $NOWHERE (Dockerfile, line 10)
 
-The whole lies in ../temp/versions.md.
+The whole lies in ../temp/refresh-dependencies/versions.md.
 """
     )
     assert not [one for one in sources.addresses if "example.org" in one]
@@ -270,7 +270,7 @@ newest, minor. https://github.com/acme/hook/releases
 10), hook for commits https://git.example.org/acme/hook 1.0.0 \
 (.pre-commit-config.yaml, line 9)
 
-The whole lies in ../temp/versions.md.
+The whole lies in ../temp/refresh-dependencies/versions.md.
 """
     )
 
@@ -335,7 +335,7 @@ no more repairs. https://endoflife.date/ruby
 - it is no version with numbers: language python system (.tool-versions, line 4)
 - this program does not ask for it: language java temurin-21 (.tool-versions, line 5)
 
-The whole lies in ../temp/versions.md.
+The whole lies in ../temp/refresh-dependencies/versions.md.
 """
     )
 
@@ -394,7 +394,7 @@ patch. The project allows `~20.1.0`. {page}/@types/node/v/20.1.9
 - it does not come from registry.npmjs.org: inner 1.0.0, Node package inner 1.0.0 \
 (package.json, line 6)
 
-The whole lies in ../temp/versions.md.
+The whole lies in ../temp/refresh-dependencies/versions.md.
 """
     )
     sent = [str(one.data) for one in sources.asked if one.data]
