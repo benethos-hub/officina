@@ -3,15 +3,14 @@ import { Link } from "../blocks/Link";
 import { Story, StoryStep } from "../blocks/Story";
 import { pointAddress, pointOfThread } from "./address";
 import { showHidden } from "./hidden";
-import { storyOf } from "./ofPoints";
+import { sayAbove, storyOf } from "./ofPoints";
 import type { Known, StepOfStory } from "./ofPoints";
 import { Time } from "./Time";
 
-const DONE: Record<PointStep["what"], string> = {
+const DONE: Record<Exclude<PointStep["what"], "handed_on">, string> = {
   marked: "marked it",
   written: "wrote it",
   taken_in: "took it in",
-  handed_on: "handed it to the thread",
   offered: "offered it to the project",
   reworded: "changed it",
   taken_back: "took it back",
@@ -57,7 +56,7 @@ export function StoryOf({ point, known, agent }: Props) {
           key={index}
           what={
             <>
-              <Who one={one} known={known} agent={agent} /> <What {...one} />
+              <Who one={one} known={known} agent={agent} /> <What one={one} known={known} />
               {one.words !== null && ", in these words"}
             </>
           }
@@ -88,12 +87,14 @@ function Who({ one: { step, point }, known, agent }: WhoProps) {
 }
 
 /** What was done. A point that went to the thread leads to the one that it became there. */
-function What({ step, point }: StepOfStory) {
+function What({ one: { step, point }, known }: Omit<WhoProps, "agent">) {
   const { outcome, steps, thread_id: thread, taken_in_as: entry } = point;
-  if (step.what === "handed_on" && thread !== null && entry !== null) {
+  if (step.what === "handed_on") {
+    const above = sayAbove(known);
+    if (known.inConsole || thread === null || entry === null) return `handed it to ${above}`;
     return (
       <>
-        handed it to <Link href={pointOfThread(thread, entry)}>the thread</Link>
+        handed it to <Link href={pointOfThread(thread, entry)}>{above}</Link>
       </>
     );
   }

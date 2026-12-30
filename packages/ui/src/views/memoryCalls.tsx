@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Event, Point } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import type { ToolReturned } from "../live/events";
+import { usePoint } from "../live/points";
 import { FoundPoints, OnePoint } from "./FoundPoints";
 import { evidenceIn, kindIn, numberIn, numbersIn, read, textIn } from "./given";
 import type { Given } from "./given";
@@ -48,6 +49,8 @@ export function sayMemoryCall(
       return takenIn(given, known);
     case "leave_points":
       return left(given, known);
+    case "mark_out_of_date":
+      return outOfDate(given, known);
     case "set_outcome":
       return outcomeSet(given, known);
     case "search_memory":
@@ -133,13 +136,19 @@ function takenBack(given: Given, known: Known): Said {
 function takenIn(given: Given, known: Known): Said {
   const number = numberIn(given, "point");
   const point = pointOf(number, known);
+  const what = sayPoint(number, known);
   const ownWords = textIn(given, "text");
   const words = ownWords ?? point?.text;
   const replaces = numberIn(given, "replaces");
   return {
-    title: `The agent took in ${sayPoint(number, known)}${sayFrom([point], known)}`,
+    title: known.inConsole
+      ? `The agent took ${what} into the memory of the project`
+      : `The agent took in ${what}${sayFrom([point], known)}`,
     body: (
       <>
+        {words === undefined && known.inConsole && number !== null && (
+          <OfProject numbers={[number]} />
+        )}
         {words !== undefined && (
           <p>
             {showHidden(words)}
@@ -158,7 +167,7 @@ function takenIn(given: Given, known: Known): Said {
 }
 
 function left(given: Given, known: Known): Said | null {
-  const numbers = numbersIn(given, "points");
+  const numbers = [...new Set(numbersIn(given, "points"))];
   // The server says itself that such a call left nothing.
   if (numbers.length === 0) return null;
   const points = numbers.map((number) => pointOf(number, known));
@@ -168,17 +177,38 @@ function left(given: Given, known: Known): Said | null {
       ? sayPoint(only, known)
       : `${String(numbers.length)} points`;
   return {
-    title: `The agent left ${what}${sayFrom(points, known)}`,
+    title: known.inConsole
+      ? `The agent left ${what} out of the memory of the project`
+      : `The agent left ${what}${sayFrom(points, known)}`,
     body: (
       <>
-        <ul className="given">
-          {points.map(
-            (point) =>
-              point !== undefined && (
-                <OnePoint key={point.id} kind={point.kind} text={point.text} />
-              ),
-          )}
-        </ul>
+        {known.inConsole ? (
+          <OfProject numbers={numbers} />
+        ) : (
+          <ul className="given">
+            {points.map(
+              (point) =>
+                point !== undefined && (
+                  <OnePoint key={point.id} kind={point.kind} text={point.text} />
+                ),
+            )}
+          </ul>
+        )}
+        <Because given={given} />
+      </>
+    ),
+  };
+}
+
+/** Only a coordinator does this, to an entry of the project. */
+function outOfDate(given: Given, known: Known): Said | null {
+  const number = numberIn(given, "point");
+  if (number === null) return null;
+  return {
+    title: `The agent said that ${sayPoint(number, known)} does not hold any more`,
+    body: (
+      <>
+        <OfProject numbers={[number]} />
         <Because given={given} />
       </>
     ),
@@ -215,6 +245,8 @@ function sayList(given: Given): string {
       return `the ${what} of the agents above it`;
     case "thread":
       return `the ${what} of its thread`;
+    case "offered":
+      return `the ${what} that threads offer to its project`;
     default:
       return `the ${what} of its project`;
   }
@@ -241,6 +273,23 @@ function sayFrom(points: (Point | undefined)[], known: Known): string {
 
 function nameOf(id: string | null, { names }: Known): string {
   return (id === null ? undefined : names.get(id)) ?? "another agent";
+}
+
+/** Points of the project. They are loaded, since the run does not hold them. */
+function OfProject({ numbers }: { numbers: number[] }) {
+  return (
+    <ul className="given">
+      {numbers.map((number) => (
+        <OneOfProject key={number} number={number} />
+      ))}
+    </ul>
+  );
+}
+
+function OneOfProject({ number }: { number: number }) {
+  const point = usePoint(number);
+  if (point === null) return <li>{`Point ${String(number)}`}</li>;
+  return <OnePoint kind={point.kind} text={point.text} />;
 }
 
 function Quoted({ text }: { text: string }) {

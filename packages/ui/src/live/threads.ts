@@ -14,6 +14,12 @@ export function useThread(id: string): Loaded<Thread> {
   return useLoaded<Thread>(pathOf(id), (change: Change) => change.thread_id === id);
 }
 
+/** What a thread is for, or null before that is known. It stays the same for good. */
+export function useKindOf(id: string | null): Thread["kind"] | null {
+  const path = id === null ? null : pathOf(id);
+  return useLoaded<Thread>(path, () => false).data?.kind ?? null;
+}
+
 /**
  * The runs of a thread in the order of its line, or null before the first load.
  *

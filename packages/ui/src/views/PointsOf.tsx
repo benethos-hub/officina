@@ -4,7 +4,7 @@ import type { Agent, Point } from "../api/types";
 import { AboutPoint } from "./AboutPoint";
 import { hasEnded } from "./atWork";
 import { ListOfPoints } from "./ListOfPoints";
-import { fateOf } from "./ofPoints";
+import { fateOf, sayAbove } from "./ofPoints";
 import type { Known } from "./ofPoints";
 import { StoryOf } from "./StoryOf";
 
@@ -97,13 +97,13 @@ function findingsFor(agent: Agent, agents: Agent[], { points }: Known): Point[] 
 
 /**
  * Where points of an agent go when it ends. Of the first agent of a run that is known
- * only afterwards, since not every run hands points to a thread.
+ * only afterwards, since not every run hands points on.
  */
-function sayWay(agent: Agent, points: Point[], { names }: Known): string {
+function sayWay(agent: Agent, points: Point[], known: Known): string {
   if (points.some((point) => point.above === "handed_on")) {
-    return "When it ended, they went to the thread.";
+    return `When it ended, they went to ${sayAbove(known)}.`;
   }
-  const above = agent.parent_id === null ? undefined : names.get(agent.parent_id);
+  const above = agent.parent_id === null ? undefined : known.names.get(agent.parent_id);
   if (above === undefined || !points.some((point) => point.state === "in_use")) return "";
   return hasEnded(agent)
     ? `When it ended, they went to ${above}, the agent above it.`

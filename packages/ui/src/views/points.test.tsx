@@ -3,7 +3,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event, Point, PointStep } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aPoint, aRun, anAgent, join, settle } from "../live/fakeServer";
+import {
+  FakeServer,
+  aPoint,
+  aRun,
+  aThread,
+  anAgent,
+  join,
+  settle,
+} from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 
 let server: FakeServer;
@@ -273,6 +281,29 @@ test("the points of the first agent say that they went to the thread", async () 
   );
   // The next run reads an open finding, so it is still open.
   expect(rows("Findings it made")[0]?.querySelector(".chip")?.textContent).toBe("open");
+});
+
+test("the points of a run of the console go to the project", async () => {
+  const ofConsole = { thread_id: "talk", thread: "Console", project_id: "parking", place: 1 };
+  server.gives.set("/api/runs/one", aRun("one", ofConsole));
+  server.gives.set("/api/threads/talk", aThread("talk", { kind: "console" }));
+  const warning = { kind: "warning", level: "project", text: "Dates break." } as const;
+  server.gives.set("/api/points/20", aPoint(20, warning));
+  const handing: PointStep = { ...step("handed_on", "top"), by: "server", agent: null };
+  const steps = [step("marked", "top"), handing];
+  await open([marked(1, "top", { above: "handed_on", taken_in_as: 30, thread_id: "talk", steps })]);
+  await pick("waits 1 dispatcher");
+  const [fact] = rows("Points it marked");
+  expect(fact?.textContent).toContain("The server handed it to the project");
+  expect(fact?.querySelector("a")).toBeNull();
+  expect(page().getByRole("region", { name: "Points it marked" }).textContent).toContain(
+    "When it ended, they went to the project.",
+  );
+  // What a thread offered is not among the points of the run.
+  follow(...called(1, "take_in_point", { point: 20 }));
+  await settle();
+  const entry = page().getByText("The agent took point 20 into the memory of the project");
+  expect(entry.closest("li")?.textContent).toContain("Warning Dates break.");
 });
 
 test("what a point puts right is said in its own words", async () => {

@@ -9,14 +9,26 @@ export interface Known {
   points: Map<number, Point>;
   /** The names of its agents, by their ids. */
   names: Map<string, string>;
+  /** It is a run of the console. Its agents decide on the memory of the project. */
+  inConsole: boolean;
 }
 
 /** Null stands for points that are not loaded, or that the server does not give. */
-export function knownOf(points: Point[] | null, agents: Agent[]): Known {
+export function knownOf(
+  points: Point[] | null,
+  agents: Agent[],
+  inConsole = false,
+): Known {
   return {
     points: new Map(points?.map((point) => [point.id, point])),
     names: nameAgents(agents),
+    inConsole,
   };
+}
+
+/** Where the points of the first agent of a run go when the run ends. */
+export function sayAbove({ inConsole }: Known): string {
+  return inConsole ? "the project" : "the thread";
 }
 
 /** The point that the agent above made from one, unless it took that back. */
@@ -40,7 +52,8 @@ const ABOVE = {
   undecided: "not decided",
   taken_in: "taken in",
   left: "left",
-  // The first agent of a run hands its points to the thread. Nobody decides on them there.
+  // The first agent of a run hands its points to the thread, or from the console to the
+  // project.
   handed_on: "handed on",
 } as const satisfies Record<NonNullable<Point["above"]>, string>;
 
@@ -120,7 +133,8 @@ function newWords(point: Point, index: number, { points }: Known): string | null
 }
 
 /** Say what an agent handed up at its end, or null when that was nothing. */
-export function sayHanded(agent: Agent, { points, names }: Known): string | null {
+export function sayHanded(agent: Agent, known: Known): string | null {
+  const { points, names } = known;
   const handed = [...points.values()].filter(
     (point) => point.agent?.id === agent.id && point.above !== null,
   );
@@ -132,7 +146,7 @@ export function sayHanded(agent: Agent, { points, names }: Known): string | null
   ].filter((part) => part !== null);
   const above =
     agent.parent_id === null
-      ? "the thread"
+      ? sayAbove(known)
       : (names.get(agent.parent_id) ?? "the agent above it");
   return `It handed ${said.join(" and ")} to ${above}.`;
 }

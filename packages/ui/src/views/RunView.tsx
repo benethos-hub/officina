@@ -10,6 +10,7 @@ import { useTimeline } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { usePointsOfRun } from "../live/points";
 import { useRun } from "../live/runs";
+import { useKindOf } from "../live/threads";
 import {
   OVERVIEW,
   RUNS,
@@ -56,8 +57,12 @@ export function RunView({ runId, point }: Props) {
   const { agents, unknown } = timeline;
   const run = useRun(runId);
   const points = usePointsOfRun(runId, timeline.events);
+  const inConsole = useKindOf(run?.thread_id ?? null) === "console";
   // A long timeline draws anew what gets another one.
-  const known = useMemo(() => knownOf(points, agents), [points, agents]);
+  const known = useMemo(
+    () => knownOf(points, agents, inConsole),
+    [points, agents, inConsole],
+  );
   useProjectOfPage(run?.project_id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);

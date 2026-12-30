@@ -11,6 +11,7 @@ const CHANGING = new Set([
   "take_in_point",
   "leave_points",
   "set_outcome",
+  "mark_out_of_date",
 ]);
 
 /** The tools with which an agent only reads. */

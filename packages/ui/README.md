@@ -135,6 +135,11 @@ shows these entries alone. A call that was refused is shown as the call of any o
 What a search or a list found is a text that the server wrote for the agent.
 `views/FoundPoints.tsx` reads the points in it, and shows a line of another form as it is.
 
+In a run of the console the agents decide on the memory of the project. The page asks for
+the thread of the run to know that. It then says that the points go to the project, and
+the timeline says what the coordinator took in, left out or marked as out of date. Those
+points are not of the run, so the page loads each one by its number.
+
 The server tells no change of a point. The page loads the points again when an event of
 the run says that a tool changed one or that an agent ended.
 

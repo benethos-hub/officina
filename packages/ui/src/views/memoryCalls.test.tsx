@@ -43,11 +43,12 @@ interface Changes {
   succeeded?: boolean;
   cut?: boolean;
   points?: Point[];
+  inConsole?: boolean;
 }
 
 /** What the timeline says about a call, as its title and the text below it. */
 function say(tool: string, given: unknown, result = "", changes: Changes = {}) {
-  const { succeeded = true, cut = false, points = POINTS } = changes;
+  const { succeeded = true, cut = false, points = POINTS, inConsole = false } = changes;
   const text = JSON.stringify(given);
   const call: Extract<Event, { kind: "tool_called" }> = {
     ...frame,
@@ -65,7 +66,7 @@ function say(tool: string, given: unknown, result = "", changes: Changes = {}) {
     kind: "tool_returned",
     data: { tool, call_id: "c", succeeded, result: { text: result, cut: false } },
   };
-  const said = sayMemoryCall(call, returned, knownOf(points, AGENTS));
+  const said = sayMemoryCall(call, returned, knownOf(points, AGENTS, inConsole));
   if (said === null) return null;
   cleanup();
   const { container } = render(<>{said.body}</>);
@@ -164,6 +165,28 @@ test("what an agent does with the points from below names the agent they came fr
     "The agent left 2 points of 2 engineer and 3 reviewer",
     "Warning A date turns into a number.Finding The chart has no title.Known.",
   ]);
+});
+
+test("a coordinator decides on the memory of its project", () => {
+  const sayThere = (tool: string, given: unknown) =>
+    say(tool, given, "", { points: [], inConsole: true });
+  expect(sayThere("take_in_point", { point: 63, text: "Dates break.", replaces: 7 })).toEqual([
+    "The agent took point 63 into the memory of the project",
+    "Dates break. (in its own words)It takes the place of: point 7",
+  ]);
+  // A model can name a point twice.
+  expect(sayThere("leave_points", { points: [64, 65, 64], reason: "Known." })).toEqual([
+    "The agent left 2 points out of the memory of the project",
+    "Point 64Point 65Known.",
+  ]);
+  expect(sayThere("mark_out_of_date", { point: 7, reason: "It reads commas now." })).toEqual([
+    "The agent said that point 7 does not hold any more",
+    "Point 7It reads commas now.",
+  ]);
+  expect(sayThere("mark_out_of_date", { number: 7 })).toBeNull();
+  expect(sayThere("list_points", { level: "offered", kind: "warning" })?.[0]).toBe(
+    "The agent listed the warnings that threads offer to its project",
+  );
 });
 
 test("the outcome of a finding is said in words", () => {

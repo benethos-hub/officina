@@ -163,3 +163,15 @@ test("what was loaded stays while another path loads, and a known one is known a
   await settle();
   expect(result.current).toEqual({ data: "a", unknown: false });
 });
+
+test("without a path it waits until the page has one", async () => {
+  const { result, rerender } = renderHook(
+    ({ path }) => useLoaded<unknown>(path, () => false),
+    { wrapper: ChangesProvider, initialProps: { path: null as string | null } },
+  );
+  await join();
+  expect(server.asked).toHaveLength(0);
+  rerender({ path: "/api/runs?alone=true" });
+  await settle();
+  expect(result.current.data).toEqual([]);
+});

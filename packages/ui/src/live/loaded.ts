@@ -26,12 +26,13 @@ export interface Loaded<Data> {
  * `concerns` says which changes make it out of date. After a lost connection
  * everything is loaded again, since a change can have been missed. When the path
  * changes, as with a filter, what was loaded stays until the new answer is there.
+ * With null as its path a page does not know yet what to load.
  *
  * Of some things the server tells no change. A page that learns of one in another way
  * gives a `stand`, and a new one makes what was loaded out of date as well.
  */
 export function useLoaded<Data>(
-  path: string,
+  path: string | null,
   concerns: (change: Change) => boolean,
   stand = 0,
 ): Loaded<Data> {
@@ -47,7 +48,8 @@ export function useLoaded<Data>(
   }, [stand]);
 
   useEffect(() => {
-    if (!connected) return;
+    if (!connected || path === null) return;
+    const from = path;
     const ended = new AbortController();
     const loading = { now: false, again: false };
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -58,7 +60,7 @@ export function useLoaded<Data>(
       if (loading.now) return;
       loading.now = true;
       try {
-        const answer = await fetch(path, { signal: ended.signal });
+        const answer = await fetch(from, { signal: ended.signal });
         const isKnown = !NOT_KNOWN.includes(answer.status);
         if (isKnown && !answer.ok) throw new Error("The server did not give it.");
         const given = isKnown ? ((await answer.json()) as Data) : null;
