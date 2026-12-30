@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from httpx import AsyncClient
 
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.messaging.memory import (
@@ -274,3 +275,25 @@ async def test_a_secret_is_not_taken_in(marking: Any, child: UUID) -> None:
         assert "a token of GitLab" in await marking.refused(request)
     assert f"- {number}," in await marking.told(ListUndecided())
     assert "at most 600" in await marking.refused(_take(number, text="a" * 601))
+
+
+async def test_a_settled_finding_goes_no_further(
+    marking: Any, child: UUID, api: AsyncClient
+) -> None:
+    grandchild = await marking.spawn("all", child)
+    found = [
+        await marking.mark(grandchild, point_kind=FINDING, text=text)
+        for text in ("Mended.", "Taste.", "Open.")
+    ]
+    await marking.family.finish(grandchild)
+    settled, dropped, left_open = [
+        await _taken(marking, number, child) for number in found
+    ]
+    await marking.told(_settle(settled), child)
+    await marking.told(_settle(dropped, "dropped", "That is taste."), child)
+    await marking.family.finish(child)
+    undecided = await marking.told(ListUndecided())
+    numbers = [int(line[2:].partition(",")[0]) for line in undecided.splitlines()]
+    assert numbers == [dropped, left_open]
+    answers = [await api.get(f"/api/points/{one}") for one in (settled, dropped)]
+    assert [one.json()["above"] for one in answers] == [None, "undecided"]

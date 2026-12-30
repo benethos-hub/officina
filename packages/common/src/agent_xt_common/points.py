@@ -72,8 +72,8 @@ class Point(BaseModel):
     # The point that took its place.
     replaced_by: int | None
     # What the agent above did with it. It is missing when the point was not handed up:
-    # its agent still works or is the first one of its run, the point is a note, or it
-    # is not in use.
+    # its agent still works or is the first one of its run, or the point is a note, a
+    # settled finding or not in use.
     above: DoneAbove | None
     # The point that the agent above made from it last.
     taken_in_as: int | None

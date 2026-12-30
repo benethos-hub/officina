@@ -248,8 +248,8 @@ fits, behind the text of the type and before the instructions of the project.
 | `marks` | those with the tool `mark_point` |
 | `spawns` | those with the tool `take_in_point` |
 
-- An agent hands its points up once, when it ends. Its notes stay with it. What the agent
-  above takes in becomes a point of its own and names the one that it was made from. What
+- An agent hands its points up once, when it ends. Its notes stay with it, and
+  so do the findings that are settled. What the agent above takes in becomes a point of its own and names the one that it was made from. What
   it leaves stays stored and goes no further.
 - An agent that is about to end is reminded once of the points that it did not decide on.
   The reminder costs one more request to the model.

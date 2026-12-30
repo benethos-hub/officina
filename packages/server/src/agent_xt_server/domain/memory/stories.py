@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from agent_xt_common.messaging.memory import PointKind
-from agent_xt_common.states import PointChange, PointState
+from agent_xt_common.states import PointChange
 from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.memory.from_below import goes_up
 from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.shared.memory import Change, Origin, Point
@@ -113,10 +113,10 @@ def _above(
     """Say what the agent above did with a point that it was handed."""
     if owner is None or owner.parent_id is None or not is_at_end(owner):
         return None
-    if point.kind == PointKind.NOTE or point.state != PointState.IN_USE:
-        return None
     by_parent = [one.what for one in changes if one.agent_id == owner.parent_id]
     # It can take in what it left before.
     if PointChange.TAKEN_IN in by_parent:
         return "taken_in"
-    return "left" if PointChange.LEFT in by_parent else "undecided"
+    if PointChange.LEFT in by_parent:
+        return "left"
+    return "undecided" if goes_up(point) else None
