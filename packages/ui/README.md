@@ -117,7 +117,8 @@ together.
 
 The server enters runs of its own into a thread to bring its result in. The history
 names them and folds their task, which is written for the agent. What they leave is not
-shown as work of the thread.
+shown as work of the thread. Of every other long task the first lines stand there, and a
+line below them opens the whole of it.
 
 The console lists the threads whose work the server did not bring into the start of the
 project, so that nobody takes that work for lost or for brought in. It shows five of them
@@ -335,7 +336,8 @@ page could not tell a removed point from one that is still on its way.
 The console shows the newest 20 runs until a person asks for older ones. It loads the
 events of each run that it shows, to say what the coordinator did there. The console
 and the page of a thread stay at their end while they grow, until a person scrolls up.
-In a narrow window the page scrolls as a whole, and the field is its end then.
+What a person opens there stays in sight from its beginning. In a narrow window the page
+scrolls as a whole, and the field is its end then.
 What waits for a person there stands above the field for the next text. The console
 says there how far the coordinator is with it, when it can deal with it too. In the
 field the Enter key sends, and Shift with Enter makes a new line.

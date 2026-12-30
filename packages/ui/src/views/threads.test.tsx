@@ -167,6 +167,24 @@ test("a thread and a task of the coordinator say so", async () => {
   expect(page().getByText(/^Task 1 from the coordinator/)).toBeTruthy();
 });
 
+test("a long task shows its first lines and opens in place", async () => {
+  const lines = Array.from({ length: 12 }, (_, at) => `${String(at + 1)}. Count a car.`);
+  await open([
+    aRunOf("cars", 1, { state: "finished", task: "Count the cars." }),
+    aRunOf("cars", 2, {
+      state: "running",
+      entered_by: "coordinator",
+      task: lines.join("\n"),
+    }),
+  ]);
+  expect(turn(1).queryByRole("group")).toBeNull();
+  const task = turn(2).getByRole<HTMLDetailsElement>("group");
+  expect(task.open).toBe(false);
+  expect(task.querySelector("summary")?.textContent).toBe("The whole task, 12 lines");
+  expect(task.querySelector(".folded")?.textContent).toBe(lines.join("\n"));
+  expect(turn(2).getByText(/^Task 2 from the coordinator/)).toBeTruthy();
+});
+
 test("a run that waits can be taken out", async () => {
   await open([aRunOf("cars", 1), aRunOf("cars", 2, { state: "waiting" })]);
   await press("Take out run 2");
