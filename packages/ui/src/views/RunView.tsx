@@ -67,7 +67,7 @@ export function RunView({ runId, point }: Props) {
     () => knownOf(points, agents, { inConsole, projectId, isWhole }),
     [points, agents, inConsole, projectId, isWhole],
   );
-  useProjectOfPage(projectId);
+  useProjectOfPage(projectId, inConsole);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);
   const withPoint = point === undefined ? undefined : known.points.get(point)?.agent?.id;
@@ -85,7 +85,7 @@ export function RunView({ runId, point }: Props) {
   return (
     <Page>
       <PageHead
-        steps={run === null ? undefined : stepsTo(run)}
+        steps={run === null ? undefined : stepsTo(run, inConsole)}
         title={nameOf(run)}
         lead={run === null ? undefined : <Began run={run} />}
         tabName={run?.thread == null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
@@ -206,16 +206,23 @@ function nameOf(run: Run | null): string {
 }
 
 /** The way to a run, through its project and its thread when it has them. */
-function stepsTo(run: Run): Step[] {
+function stepsTo(run: Run, inConsole: boolean): Step[] {
   const overview = { label: "Overview", address: OVERVIEW };
   if (run.project_id === null || run.thread_id === null) {
     return [overview, { label: "Runs", address: RUNS }, { label: "Run" }];
   }
+  const ofProject = projectAddress(run.project_id);
+  // The console is in no list of threads. It is the first page of its project.
+  const above = inConsole
+    ? [{ label: "Console", address: ofProject }]
+    : [
+        { label: "Threads", address: threadsAddress(run.project_id) },
+        { label: run.thread ?? "", address: threadAddress(run.thread_id) },
+      ];
   return [
     overview,
-    { label: run.project ?? "", address: projectAddress(run.project_id) },
-    { label: "Threads", address: threadsAddress(run.project_id) },
-    { label: run.thread ?? "", address: threadAddress(run.thread_id) },
+    { label: run.project ?? "", address: ofProject },
+    ...above,
     { label: nameOf(run) },
   ];
 }

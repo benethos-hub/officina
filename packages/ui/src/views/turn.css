@@ -19,7 +19,8 @@
   gap: 8px;
 }
 
-.runhead small {
+.runhead small,
+.marks small {
   color: var(--faint);
   font-size: 12.5px;
 }
@@ -62,6 +63,11 @@
   padding: 5px 0;
   border-top: 1px dashed var(--line);
   font-size: 13px;
+}
+
+/* What was done is over. A mark that pulses would say that something works. */
+.acts .chip::before {
+  animation: none;
 }
 
 .marks {

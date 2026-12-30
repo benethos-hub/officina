@@ -137,7 +137,8 @@ function Notices({ notices }: { notices: Notice[] }) {
               <Chip look={look}>{word}</Chip>
               <Link href={threadAddress(notice.thread_id)}>{notice.thread}</Link>
               <small>
-                <a href={runAddress(notice.run_id)}>its run</a>, <Time value={notice.time} />
+                <Link href={runAddress(notice.run_id)}>its run</Link>,{" "}
+                <Time value={notice.time} />
               </small>
             </span>
             {notice.text !== "" && (

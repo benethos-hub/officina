@@ -39,6 +39,25 @@ test("a piece names the file, the commit or the run", () => {
   ]);
 });
 
+test("the words behind the name of a file have no look of a name", () => {
+  for (const [name, words] of [
+    ["fees.py:12-14", " adds the fee"],
+    ["fees.py:12,15", " and 20-24"],
+    ["fees.py:12-14", ", 20-24 (the fee)"],
+    ["README.md", " part Tests: 'pytest'"],
+    ["docs/fees.md", " row two (whole euros)"],
+    ["takings 1.2 src/fees.py:12", " calls it"],
+    ["fees July 2026.PDF", " page 2"],
+    ["report (1).pdf", " (page 2)"],
+    ["the price list", " (a page), row 2"],
+    ["https://example.org/fees", " (a list: fees.md, plan.md)"],
+    ["fees July 2026.pdf", ""],
+    ["LICENSE", ""],
+  ] as const) {
+    expect(say("file", name + words)).toEqual([`the file ${name}${words}`, name]);
+  }
+});
+
 test("a sentence stands there as the agent wrote it", () => {
   for (const [sort, text] of [
     ["commit", 'The state is the same: commit 41c09ab "Begin", no files'],

@@ -40,8 +40,9 @@ interface Props {
 /** One thread: its runs in their order and a field for the next task. */
 export function ThreadView({ id, point }: Props) {
   const { data: thread, unknown } = useThread(id);
-  useProjectOfPage(thread?.project_id ?? null);
-  if (thread?.kind === "console") return <ConsoleView projectId={thread.project_id} />;
+  const isConsole = thread?.kind === "console";
+  useProjectOfPage(thread?.project_id ?? null, isConsole);
+  if (isConsole) return <ConsoleView projectId={thread.project_id} />;
   if (unknown) return <Unknown what="thread" />;
   return thread === null ? null : <Known thread={thread} point={point} />;
 }

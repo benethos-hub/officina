@@ -5,7 +5,7 @@ import type { Event } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import type { CommandChecked, SkillLoadEnded, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
-import { sayAnswer } from "./answers";
+import { sayAnswer, sayTokens } from "./answers";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
 import { sayMemoryCall } from "./memoryCalls";
@@ -149,7 +149,9 @@ function describe({
         title: `Tool ${event.data.tool}`,
         body: (
           <>
-            <Block text={event.data.arguments} hidden fold="What it was called with" />
+            {event.data.arguments.text !== "{}" && (
+              <Block text={event.data.arguments} hidden fold="What it was called with" />
+            )}
             {check !== undefined && <Check event={check} />}
             {result !== undefined && <Result event={result} />}
             {result === undefined && last && (
@@ -315,14 +317,6 @@ function Reason({ event }: { event: CommandChecked }) {
   );
 }
 
-function Tokens({
-  data,
-}: {
-  data: { input_tokens: number; output_tokens: number };
-}) {
-  return (
-    <p className="tokens">
-      Tokens: {data.input_tokens} in, {data.output_tokens} out
-    </p>
-  );
+function Tokens({ data }: { data: Parameters<typeof sayTokens>[0] }) {
+  return <p className="tokens">Tokens: {sayTokens(data)}</p>;
 }

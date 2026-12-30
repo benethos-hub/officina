@@ -29,6 +29,8 @@ test("a link opens a page of its own that knows nothing of this one", () => {
     "https://example.org/b",
   ]);
   for (const link of links) {
+    // It looks like every other link.
+    expect(link.className).toBe("link");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   }

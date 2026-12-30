@@ -49,14 +49,15 @@ export function SideBar({ page }: { page: Page }) {
   useSearchKeys(() => {
     setSearching(true);
   });
-  const { chosen: chosenId, open } = useChosenProject();
+  const { chosen: chosenId, open, ofConsole } = useChosenProject();
   const chosen = projects.find((one) => one.id === chosenId);
   useTabTitle(
     (within) => waiting.filter((one) => within === null || one.project_id === within).length,
   );
 
-  // A thread and a run show no pages of their project. They belong to its threads.
-  const isBelow = page.name === "thread" || page.name === "run";
+  // A thread and a run are no page of their project. They belong to its threads, and those of
+  // the coordinator to its console.
+  const isBelow = (page.name === "thread" || page.name === "run") && open === chosen?.id;
   const inProject = (name: Page["name"]) => page.name === name && open === chosen?.id;
   return (
     <Bar narrow={narrow}>
@@ -119,11 +120,11 @@ export function SideBar({ page }: { page: Page }) {
                 icon="console"
                 href={projectAddress(chosen.id)}
                 label="Console"
-                current={inProject("console")}
+                current={inProject("console") || (isBelow && ofConsole)}
               />
               <ThreadsEntry
                 projectId={chosen.id}
-                current={inProject("threads") || (isBelow && open === chosen.id)}
+                current={inProject("threads") || (isBelow && !ofConsole)}
               />
               <BarEntry
                 icon="memory"

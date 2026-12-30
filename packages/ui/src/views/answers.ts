@@ -18,6 +18,11 @@ export function sayAnswer({ phase, seconds, tokens }: Answer): string {
   return `${SAID[phase]}, ${time} since the request${size}.`;
 }
 
+/** Say how many tokens went to a model and how many came back. */
+export function sayTokens(sum: Pick<Agent, "input_tokens" | "output_tokens">): string {
+  return `${sum.input_tokens.toLocaleString()} in, ${sum.output_tokens.toLocaleString()} out`;
+}
+
 /** Say how full the context is, or null when no answer has told it yet. */
 export function sayContext(agent: Agent): string | null {
   const { context_tokens: used, context_window: window } = agent;

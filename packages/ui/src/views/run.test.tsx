@@ -163,7 +163,7 @@ test("the result of an agent stands in the timeline once, and formatted", async 
   const answer = entry("The model answered");
   expect(answer?.querySelector("pre")).toBeNull();
   expect(answer?.textContent).toContain("This is the result of the agent.");
-  expect(answer?.textContent).toContain("1200 in, 80 out");
+  expect(answer?.textContent).toContain(`${(1200).toLocaleString()} in, 80 out`);
   const end = entry("The agent finished");
   expect(end?.querySelector("pre")).toBeNull();
   expect(end?.querySelector("strong + time")).toBeTruthy();

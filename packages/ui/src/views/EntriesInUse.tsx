@@ -3,7 +3,7 @@ import { Count } from "../blocks/Chip";
 import { Meter } from "../blocks/Meter";
 import { None, Section } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
-import { usePinned } from "../live/memory";
+import { isSearch, usePinned } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import "./memory.css";
 import { PagesOfPoints } from "./PagesOfPoints";
@@ -55,7 +55,7 @@ export function EntriesInUse({ project, filter, page, none }: Props) {
             Pinned entries. An agent gets them whole when it begins, if it reads the memory of the
             project.
           </p>
-          <Unfolds label="Pinned entries">
+          <Unfolds label="Pinned entries" whole={isSearch(filter)}>
             <PagesOfPoints
               key={key}
               project={project}
@@ -71,7 +71,7 @@ export function EntriesInUse({ project, filter, page, none }: Props) {
           <p className="hint onpage">
             The agents of every thread can look these up. They find them by their words.
           </p>
-          <Unfolds label="Entries">
+          <Unfolds label="Entries" whole={isSearch(filter)}>
             <PagesOfPoints
               key={key}
               project={project}

@@ -15,10 +15,12 @@ export function RestsOn({ evidence }: { evidence: Piece[] }) {
 
 /**
  * The name of a thing, and the words that an agent can add to it: "report.py: the sum",
- * "41c09ab Add the sum" or "run 2".
+ * "report.py:12-14 adds it", "41c09ab Add the sum" or "run 2".
  */
 const NAMED = {
-  file: /^(.+?)(: .+| \(.+\))?$/s,
+  // The name of a file can hold a blank. It ends behind its ending and the lines, before a
+  // colon or before a remark in brackets.
+  file: /^(.+?)((?<=\.[a-z]\w*(?::[\d,-]+)?)[,;]?\s.*|: .*| \([^)]*\)(?![\w.]).*)?$/is,
   commit: /^([0-9a-f]{7,40}(?!\w)|\S+$)(.*)$/s,
   run: /^(?:run )?(\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})($|[:,].*)$/is,
 };

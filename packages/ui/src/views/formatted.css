@@ -45,9 +45,11 @@
   border-collapse: collapse;
 }
 
+/* A column is as wide as its longest word. Where that is too much, the table scrolls. */
 .formatted :is(th, td) {
   padding: 4px 10px;
   border: 1px solid var(--line);
+  overflow-wrap: break-word;
   text-align: left;
 }
 

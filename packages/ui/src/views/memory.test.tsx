@@ -249,6 +249,8 @@ test("what no agent reads says why", async () => {
 
 test("the server filters the entries by their state, their kind and their words", async () => {
   await open([anEntry(5, { text: "The fee is rounded." })]);
+  const look = () => page().getByRole("list", { name: "Entries" }).className;
+  expect(look()).toBe("card unfolds");
   const kinds = page().getByRole<HTMLSelectElement>("combobox", { name: "Kind" });
   expect([...kinds.options].map((option) => option.text)).toEqual([
     "All kinds",
@@ -268,6 +270,8 @@ test("the server filters the entries by their state, their kind and their words"
   fireEvent.change(page().getByRole("searchbox"), { target: { value: " whole euros " } });
   await settle();
   expect(lines().map((line) => line[1])).toEqual(["point 6"]);
+  // What was found can stand at the end of a long text, so no row is cut.
+  expect(look()).toBe("card unfolds whole");
   // The filters stay when a person comes back to an empty list.
   server.gives.set(IN_USE, aPointPage([]));
   fireEvent.change(page().getByRole("searchbox"), { target: { value: "" } });

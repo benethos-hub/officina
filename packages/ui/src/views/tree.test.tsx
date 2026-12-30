@@ -300,8 +300,12 @@ test("long arguments and long results of a tool are folded", () => {
     returned(4, 3, long),
     called(5, "read_file", '{"path":"b.txt"}'),
     returned(6, 5, long, false),
+    called(7, "list_files", "{}"),
+    returned(8, 7, "There is none."),
+    called(9, "read_file", '{"path":"c.json"}'),
+    returned(10, 9, "a".repeat(500)),
   );
-  const [short, folded, failed] = [...document.querySelectorAll(".event")];
+  const [short, folded, failed, bare, oneLine] = [...document.querySelectorAll(".event")];
   // A short text is shown as it is.
   expect(short?.querySelector("details")).toBeNull();
   expect(short?.textContent).toContain("Result1 place was changed.");
@@ -316,6 +320,12 @@ test("long arguments and long results of a tool are folded", () => {
   const wrong = failed?.querySelector("details");
   expect(wrong?.querySelector("summary")?.textContent).toBe("The call failed, 12 lines");
   expect(wrong?.open).toBe(true);
+  // A call without arguments shows no empty box.
+  expect([...(bare?.querySelectorAll("pre") ?? [])].map((one) => one.textContent)).toEqual([
+    "There is none.",
+  ]);
+  // A single line can fill many on the page.
+  expect(oneLine?.querySelector("summary")?.textContent).toBe("Result");
 });
 
 test("the commands of the agent stand at the side with who decided", () => {

@@ -7,7 +7,7 @@ import { PickFrom, Picks, SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
-import { canChangeMemory, useArchive, usePointPage } from "../live/memory";
+import { canChangeMemory, isSearch, useArchive, usePointPage } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { useThread } from "../live/threads";
@@ -147,7 +147,7 @@ function Entries({ project, from, writing, close }: EntriesProps) {
     filter === atFirst &&
     from === undefined &&
     ALL_STATES.every((one) => first.by_state[one] === 0);
-  const isNarrowed = kind !== null || text.trim() !== "" || from !== undefined;
+  const isNarrowed = kind !== null || isSearch(filter) || from !== undefined;
   const none = isNarrowed ? "No entry fits." : STATES[state].none;
   const asks = waiting > 0 && state !== "offered";
   return (
@@ -296,7 +296,7 @@ function Others({ project, filter, page, none, isNarrowed }: OthersProps) {
         <OnPoints key={nameOf(one)} question={one} inProject />
       ))}
       {hasRows && (
-        <Unfolds label="Entries">
+        <Unfolds label="Entries" whole={isSearch(filter)}>
           {/* Another filter begins with its first page again. */}
           <PagesOfPoints
             key={JSON.stringify(filter)}
