@@ -4952,6 +4952,10 @@
             "type": "integer",
             "title": "Threads Working"
           },
+          "threads_outside": {
+            "type": "integer",
+            "title": "Threads Outside"
+          },
           "last_run_at": {
             "anyOf": [
               {
@@ -4996,6 +5000,7 @@
           "threads_waiting",
           "runs_working",
           "threads_working",
+          "threads_outside",
           "last_run_at"
         ],
         "title": "ProjectInList",
@@ -5786,7 +5791,8 @@
           "open",
           "closed",
           "working",
-          "waiting"
+          "waiting",
+          "outside"
         ],
         "title": "ThreadFilter",
         "description": "Which threads a list holds. A thread can fit more than one of them."
@@ -6106,6 +6112,10 @@
           "waiting": {
             "type": "integer",
             "title": "Waiting"
+          },
+          "outside": {
+            "type": "integer",
+            "title": "Outside"
           }
         },
         "type": "object",
@@ -6114,7 +6124,8 @@
           "open",
           "closed",
           "working",
-          "waiting"
+          "waiting",
+          "outside"
         ],
         "title": "ThreadsByState",
         "description": "How many threads each filter for the state would show."

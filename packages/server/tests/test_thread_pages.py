@@ -118,6 +118,7 @@ async def test_each_thread_says_how_it_stands(
         "closed": 1,
         "working": 3,
         "waiting": 2,
+        "outside": 0,
     }
     # A thread that asks is at work too.
     assert _titles(await page(state="working")) == ["confirms", "asks", "works"]

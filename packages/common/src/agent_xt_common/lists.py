@@ -30,6 +30,8 @@ class ProjectInList(Project):
     # How many runs are at work, and in how many threads. The console is one too.
     runs_working: int
     threads_working: int
+    # How many threads left work that new threads do not start with.
+    threads_outside: int
     # When a run was entered last. Missing when it has none.
     last_run_at: datetime | None
 
@@ -87,6 +89,7 @@ class ThreadsByState(BaseModel):
     closed: int
     working: int
     waiting: int
+    outside: int
 
 
 class ThreadsByOpener(BaseModel):

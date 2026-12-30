@@ -1928,6 +1928,8 @@ export interface components {
             runs_working: number;
             /** Threads Working */
             threads_working: number;
+            /** Threads Outside */
+            threads_outside: number;
             /** Last Run At */
             last_run_at: string | null;
         };
@@ -2181,7 +2183,7 @@ export interface components {
          * @description Which threads a list holds. A thread can fit more than one of them.
          * @enum {string}
          */
-        ThreadFilter: "open" | "closed" | "working" | "waiting";
+        ThreadFilter: "open" | "closed" | "working" | "waiting" | "outside";
         /**
          * ThreadHit
          * @description A thread that the search found, with its project.
@@ -2315,6 +2317,8 @@ export interface components {
             working: number;
             /** Waiting */
             waiting: number;
+            /** Outside */
+            outside: number;
         };
         /** ToolCalled */
         ToolCalled: {

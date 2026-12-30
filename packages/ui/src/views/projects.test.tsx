@@ -157,7 +157,7 @@ test("each thread shows how it stands, with its runs and who opened it", async (
     aThreadInPage("stopped", { standing: "stopped", runs: 2 }),
   ] as const;
   const counts = {
-    by_state: { every: 8, open: 7, closed: 1, working: 2, waiting: 1 },
+    by_state: { every: 8, open: 7, closed: 1, working: 2, waiting: 1, outside: 0 },
     by_opener: { every: 7, person: 6, coordinator: 1 },
   };
   server.gives.set(`${THREADS}?state=open`, aThreadPage([...threads], counts));
@@ -214,7 +214,7 @@ test("the server narrows the threads by state, opener and title", async () => {
   server.gives.set(`${THREADS}?state=working&opened_by=coordinator`, one("both"));
   server.gives.set(`${THREADS}?state=working&opened_by=coordinator&title=week+end`, {
     ...aThreadPage([]),
-    by_state: { every: 3, open: 2, closed: 1, working: 0, waiting: 0 },
+    by_state: { every: 3, open: 2, closed: 1, working: 0, waiting: 0, outside: 0 },
   });
   await open("#/projects/parking/threads");
   const titles = () => rows().map(([title]) => title);
@@ -304,7 +304,7 @@ test("the open threads are counted at the tab and at the entry of the bar", asyn
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set(`${THREADS}?most=1`, {
     ...aThreadPage([aThreadInPage("a")], { older: true }),
-    by_state: { every: 5, open: 4, closed: 1, working: 1, waiting: 0 },
+    by_state: { every: 5, open: 4, closed: 1, working: 1, waiting: 0, outside: 0 },
   });
   await open("#/projects/parking/threads");
   const tab = page().getByRole("link", { name: "Threads 4" });

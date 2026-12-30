@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.selectable import LateralFromClause
 
 from agent_xt_common.states import Author, RunState, ThreadFilter, ThreadKind
+from agent_xt_server.data.storage.outside import threads_outside
 from agent_xt_server.data.storage.tables import runs, threads
 from agent_xt_server.data.storage.threads import thread_of
 from agent_xt_server.data.storage.waiting import every_waiting
@@ -129,9 +130,11 @@ def _counted(project_id: UUID, title: str) -> Subquery:
         .group_by(waits.c.thread_id)
         .subquery()
     )
+    outside = threads_outside()
     query = (
         select(
             threads,
+            outside.c.id.is_not(None).label("outside"),
             *(
                 func.coalesce(one, 0).label(one.name)
                 for one in (
@@ -145,6 +148,7 @@ def _counted(project_id: UUID, title: str) -> Subquery:
         )
         .outerjoin(of_runs, of_runs.c.thread_id == threads.c.id)
         .outerjoin(of_waits, of_waits.c.thread_id == threads.c.id)
+        .outerjoin(outside, outside.c.id == threads.c.id)
         .where(threads.c.project_id == project_id, threads.c.kind == ThreadKind.WORK)
     )
     if title:
@@ -171,6 +175,8 @@ def _in_state(every: Subquery, state: ThreadFilter | None) -> ColumnElement[bool
             return every.c.at_work > 0
         case ThreadFilter.WAITING:
             return every.c.questions_waiting + every.c.commands_waiting > 0
+        case ThreadFilter.OUTSIDE:
+            return every.c.outside
         case ThreadFilter.OPEN | ThreadFilter.CLOSED:
             return every.c.state == state
 

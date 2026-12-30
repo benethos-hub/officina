@@ -102,6 +102,7 @@ class ListedProject:
     # How many runs are at work, and in how many threads.
     runs_working: int
     threads_working: int
+    threads_outside: int
     # When a run was entered last.
     last_run_at: datetime | None
 

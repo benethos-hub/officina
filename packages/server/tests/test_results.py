@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from agent_xt_common.messaging.turns import BringIn, BroughtIn
+from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
 from agent_xt_server.domain.projects.threads import Threads
@@ -200,6 +201,53 @@ async def test_the_console_and_an_unknown_task_have_no_result(
     assert (await yard.api.post(path)).status_code == 409
     unknown = BroughtIn(task=uuid4(), state="brought_in", branch="main")
     await results.brought_in(unknown)
+
+
+async def _outside(yard: Any) -> tuple[list[str], int, int]:
+    """Return the titles in the filter, its number and the one at the project."""
+    path = f"/api/projects/{yard.project_id}/threads/page"
+    page = (await yard.api.get(path, params={"state": "outside"})).json()
+    (project,) = (await yard.api.get("/api/overview/projects")).json()["projects"]
+    titles = sorted(one["title"] for one in page["threads"])
+    return titles, page["by_state"]["outside"], project["threads_outside"]
+
+
+async def test_work_that_new_threads_lack_can_be_found(
+    yard: Any, results: Results, database: Database
+) -> None:
+    async def closed(title: str, commit: str | None, *, take: bool) -> UUID:
+        thread: UUID = await yard.thread(title)
+        await yard.run(thread, commit)
+        await yard.close(thread, take)
+        return thread
+
+    assert await _outside(yard) == ([], 0, 0)
+    await closed("given up", ONE, take=False)
+    await closed("nothing left", None, take=False)
+    # An open thread is at work on its result.
+    await yard.run(await yard.thread("open"), ONE)
+    for state in ("brought_in", "in_use", "beside"):
+        await closed(state, ONE, take=True)
+        (task,) = await yard.handed_out()
+        await results.brought_in(_brought(task, state))
+    before = await closed("before", ONE, take=False)
+    # The server did not keep results then.
+    async with database.transaction() as data:
+        await data.threads.forget_result(before)
+    await closed("on its way", ONE, take=True)
+    titles = ["before", "beside", "given up", "in_use"]
+    assert await _outside(yard) == (titles, 4, 4)
+
+
+async def test_a_project_that_moves_nothing_misses_no_work(yard_of: YardOf) -> None:
+    yard = await yard_of(repository="parking", notices=False)
+    thread = await yard.thread("Count")
+    await yard.run(thread, ONE)
+    await yard.close(thread)
+    assert await _outside(yard) == ([], 0, 0)
+    url = f"/api/projects/{yard.project_id}"
+    await yard.api.patch(url, json={"moves_start": True})
+    assert await _outside(yard) == (["Count"], 1, 1)
 
 
 async def test_an_archived_project_moves_nothing(yard: Any, projects: Projects) -> None:

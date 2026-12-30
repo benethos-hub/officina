@@ -171,6 +171,9 @@ async def test_a_start_stays_when_the_first_agent_does_not_get_there(
     }
     # It is open, and nothing holds its line.
     assert await yard.state(thread) == "open"
+    path = f"/api/projects/{yard.project_id}/threads/page"
+    page = (await yard.api.get(path, params={"state": "outside"})).json()
+    assert [one["id"] for one in page["threads"]] == [str(thread)]
     assert await yard.handed_out() == []
     run_id = await threads.enter(thread, "Do it in another way.", "engineer")
     assert await yard.result(thread) is None

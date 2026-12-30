@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, Subquery, and_, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.states import ProjectFilter, RunState
+from agent_xt_server.data.storage.outside import threads_outside
 from agent_xt_server.data.storage.projects import PROJECTS, project_of
 from agent_xt_server.data.storage.tables import runs, threads
 from agent_xt_server.data.storage.waiting import every_waiting
@@ -36,6 +37,7 @@ class ProjectListTable:
                 threads_waiting=row.threads_waiting,
                 runs_working=row.runs_working,
                 threads_working=row.threads_working,
+                threads_outside=row.threads_outside,
                 last_run_at=row.last_run_at,
             )
             for row in rows
@@ -79,12 +81,19 @@ def _counted(text: str) -> Subquery:
         .group_by(waits.c.project_id)
         .subquery()
     )
+    outside = threads_outside()
+    of_outside = (
+        select(outside.c.project_id, func.count().label("threads_outside"))
+        .group_by(outside.c.project_id)
+        .subquery()
+    )
     numbers = (
         of_waits.c.questions_waiting,
         of_waits.c.commands_waiting,
         of_waits.c.threads_waiting,
         of_runs.c.runs_working,
         of_runs.c.threads_working,
+        of_outside.c.threads_outside,
     )
     projects = PROJECTS.subquery()
     query = (
@@ -95,6 +104,7 @@ def _counted(text: str) -> Subquery:
         )
         .outerjoin(of_runs, of_runs.c.project_id == projects.c.id)
         .outerjoin(of_waits, of_waits.c.project_id == projects.c.id)
+        .outerjoin(of_outside, of_outside.c.project_id == projects.c.id)
     )
     if text:
         in_text = (

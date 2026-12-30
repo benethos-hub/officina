@@ -178,8 +178,18 @@ with the work of the thread, not with what the agents made of it.
 `GET /api/projects/{id}/threads/page` lists the threads of a project without its console,
 the one that was opened last first.
 
-- `state` is `open`, `closed`, `working` or `waiting`. The last one leaves the threads in
-  which a question or a command waits for a person. A thread can fit more than one of them.
+- `state` is `open`, `closed`, `working`, `waiting` or `outside`. A thread can fit more than
+  one of them.
+- `waiting` leaves the threads in which a question or a command waits for a person.
+- `outside` leaves the threads whose work new threads do not start with, and that nobody is
+  bringing in. That is a closed thread that left a commit, unless its result is brought in
+  or on its way. An open one is there when its result stayed out. Only a project that moves
+  its start has such threads. The list of the projects says how many, in
+  `threads_outside`.
+- A thread that was closed before the server kept results is in `outside` too, also when a
+  person has brought its work in by hand. So the list can be long once after an update.
+  `POST /api/threads/{id}/bring-in` settles such a thread. It changes nothing when the
+  branch holds the work already.
 - `opened_by` is `person` or `coordinator`, and `title` is a part of the title.
 - `most` says how many threads the answer holds at most, 20 without it. `after` is the id
   of the last thread that the reader has. The older ones follow.

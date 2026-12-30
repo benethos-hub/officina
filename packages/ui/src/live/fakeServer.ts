@@ -177,6 +177,7 @@ export function aProjectInList(
     threads_waiting: 0,
     runs_working: 0,
     threads_working: 0,
+    threads_outside: 0,
     last_run_at: null,
     ...changes,
   };
@@ -268,7 +269,7 @@ export function aThreadPage(
   return {
     threads,
     older: false,
-    by_state: { every, open: every, closed: 0, working: 0, waiting: 0 },
+    by_state: { every, open: every, closed: 0, working: 0, waiting: 0, outside: 0 },
     by_opener: { every, person: every, coordinator: 0 },
     ...changes,
   };

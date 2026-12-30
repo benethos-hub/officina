@@ -52,6 +52,9 @@ class ThreadFilter(StrEnum):
     WORKING = "working"
     # A question or a command of one of its runs waits for a person.
     WAITING = "waiting"
+    # It left work that is not in the branch that new threads start from, and nobody is
+    # bringing it in. A project that does not move this branch has none.
+    OUTSIDE = "outside"
 
 
 class ThreadStanding(StrEnum):
