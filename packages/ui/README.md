@@ -306,6 +306,11 @@ page also says how full the context of each agent at work is. The page of a run 
 for every agent. `live/signs.ts` counts the seconds on between two signs and drops one
 that is older than 30 seconds.
 
+The server gives the points of a run and of a thread in pages, the oldest first, and what
+a project made from the points of a thread as well. `live/pages.ts` reads such a list to
+its end before the page shows it. A part of it would leave out the newest points, and the
+page could not tell a removed point from one that is still on its way.
+
 The console shows the newest 20 runs until a person asks for older ones. It loads the
 events of each run that it shows, to say what the coordinator did there. The console
 and the page of a thread stay at their end while they grow, until a person scrolls up.

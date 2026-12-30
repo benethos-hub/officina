@@ -12,7 +12,8 @@ import type {
   Project,
 } from "../api/types";
 import { useLoaded } from "./loaded";
-import type { Loaded } from "./loaded";
+import type { Loaded, Options } from "./loaded";
+import { readEntries } from "./pages";
 
 /** The most characters of an entry, and of the reason for a decision. */
 export const MAX_POINT = 600;
@@ -86,7 +87,7 @@ export function useArchive(projectId: string | null, stand = 0): MemoryArchive |
   return useLoaded<MemoryArchive>(
     projectId === null ? null : pathOfArchive(projectId),
     (change) => change.what === "memory" && change.project_id === projectId,
-    stand,
+    { stand },
   ).data;
 }
 
@@ -159,11 +160,13 @@ export function usePinned(projectId: string, filter: PointFilter, some: boolean)
 
 /**
  * What the project did with the points of a thread: its own points that were made from
- * them, in every state and the newest first. Of a very long thread the oldest are missing.
+ * them, in every state and the newest first.
  */
 export function useEntriesFrom(projectId: string, threadId: string): Loaded<PointPage> {
-  const asked = new URLSearchParams({ thread_id: threadId, most: "100" });
-  return usePageAt(projectId, `${pathOfPoints(projectId)}?${asked.toString()}`);
+  const asked = new URLSearchParams({ thread_id: threadId });
+  return usePageAt(projectId, `${pathOfPoints(projectId)}?${asked.toString()}`, {
+    read: readEntries,
+  });
 }
 
 /** How many characters all pinned entries of a project take together, or null at first. */
@@ -184,12 +187,17 @@ function pathOfPage(projectId: string, filter: PointFilter, after?: number): str
   return `${pathOfPoints(projectId)}?${asked.toString()}`;
 }
 
-function usePageAt(projectId: string, path: string | null): Loaded<PointPage> {
+function usePageAt(
+  projectId: string,
+  path: string | null,
+  options?: Options<PointPage>,
+): Loaded<PointPage> {
   return useLoaded<PointPage>(
     path,
     // An entry also says whether the result of its thread was brought in.
     (change) =>
       (change.what === "memory" || change.what === "thread") &&
       change.project_id === projectId,
+    options,
   );
 }

@@ -57,12 +57,23 @@ export class FakeServer {
     );
   }
 
+  /** One page of a list that a test put under its path without a query. */
+  private pageOf(path: string): Point[] | undefined {
+    const { pathname, searchParams: asked } = new URL(path, "http://localhost");
+    if (!asked.has("most") || !this.gives.has(pathname)) return undefined;
+    const after = Number(asked.get("after") ?? 0);
+    return (this.gives.get(pathname) as Point[])
+      .filter(({ id }) => id > after)
+      .slice(0, Number(asked.get("most")));
+  }
+
   private answer(path: string, request?: RequestInit): Response {
     const method = request?.method ?? "GET";
     if (method === "GET") {
       this.asked.push(path);
-      if (!this.gives.has(path)) return new Response(null, { status: 404 });
-      return Response.json(this.gives.get(path));
+      const given = this.gives.has(path) ? this.gives.get(path) : this.pageOf(path);
+      if (given === undefined) return new Response(null, { status: 404 });
+      return Response.json(given);
     }
     // A file is sent as it is, everything else as JSON.
     const body: unknown =

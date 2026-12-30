@@ -228,6 +228,25 @@ test("a point that stands there stays when new ones come", async () => {
   expect(page().getByRole("button", { name: "Show 4 older ones" })).toBeTruthy();
 });
 
+test("nothing is said of a long list before all of it is there", async () => {
+  // The server gives it in pages, the oldest first. The first page holds no newest point.
+  const path = "/api/threads/cars/points?most=100&after=100";
+  let answer: (() => void) | undefined;
+  const fetched = globalThis.fetch;
+  vi.stubGlobal("fetch", async (asked: string, request?: RequestInit) => {
+    if (asked === path) await new Promise<void>((resolve) => (answer = resolve));
+    return fetched(asked, request);
+  });
+  await open(many(150), "#/threads/cars/150");
+  expect(answer).toBeDefined();
+  expect(rows("Points for later")).toEqual([]);
+  expect(page().queryByRole("region", { name: "Point 150" })).toBeNull();
+  answer?.();
+  await settle();
+  expect(numbersIn("Points for later")).toEqual([150, 149, 148, 147, 146]);
+  expect(rows("Points for later")[0]?.open).toBe(true);
+});
+
 test("a single older point stands there itself, not a button for it", async () => {
   await open(many(6));
   expect(numbersIn("Points for later")).toHaveLength(6);
