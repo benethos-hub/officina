@@ -4,7 +4,7 @@ import { useCallback } from "react";
 const NEAR = 60;
 
 /**
- * Keep a history at its end while it grows, as in every talk.
+ * Keep a history at its end while it grows or gets less room, as in every talk.
  *
  * It begins there. A person who scrolls up stays where they are. The function that
  * this gives is the `ref` of the part that grows. The element around it scrolls.
@@ -30,6 +30,8 @@ export function useStayAtEnd(): (part: HTMLElement | null) => (() => void) | und
       before = around.scrollTop;
     });
     growth.observe(part);
+    // It gets less room when the field below it grows or a question comes in.
+    growth.observe(around);
     around.addEventListener("scroll", look);
     return () => {
       growth.disconnect();

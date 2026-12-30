@@ -27,6 +27,10 @@ test("a history stays at its end until a person scrolls up", () => {
   }
   expect(grow(500)).toBe(500);
   expect(grow(900)).toBe(900);
+  // The field below it grew. Nothing in the history did.
+  history.scrollTop = 840;
+  FakeGrowth.grow(history);
+  expect(history.scrollTop).toBe(900);
   history.scrollTop = 200;
   fireEvent.scroll(history);
   expect(grow(1200)).toBe(200);
