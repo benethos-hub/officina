@@ -17,8 +17,13 @@ const TOOLS = [
   "remove_note",
   "add_link",
   "remove_link",
+  "save_text",
+  "change_project_file",
   "ask_above",
 ] as const;
+
+/** What these saved stands below the answer of the run. So only a refusal counts here. */
+const WITH_FILES = new Set<string>(["save_text", "change_project_file"]);
 
 /** What a tool of the memory did when its answer names a note. */
 const TO_NOTES = {
@@ -36,7 +41,7 @@ export interface Act {
   thread: { short: string } | { title: string } | null;
   /** The number of a note. */
   note: number | null;
-  /** The name of a link, or that of a note from the time when it had one. */
+  /** The name of a link or of a file, or that of a note from the time when it had one. */
   name: string | null;
   /** The address of a link. */
   address: string | null;
@@ -71,7 +76,7 @@ export function actsIn(events: Event[]): Act[] {
         : tool === "add_link" && gone !== null
           ? "changed_link"
           : TOOLS.find((one) => one === tool);
-    if (did === undefined) return [];
+    if (did === undefined || (WITH_FILES.has(did) && result.succeeded)) return [];
     const given = read(event.data.arguments.text);
     const short = given("thread");
     const title = given("title")?.trim();

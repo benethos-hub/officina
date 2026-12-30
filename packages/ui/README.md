@@ -314,8 +314,8 @@ server answered, also when the card is gone by then.
 ## The files of a project
 
 The page of the files lists the newest version of each file, with its size, its kind
-and who saved it: a person, or the thread of an agent. The versions of a file are
-loaded when a person asks for them. A file is handed out as a download. The page shows
+and who saved it: a person, the coordinator in a run of the console, or the thread of an
+agent. The versions of a file are loaded when a person asks for them. A file is handed out as a download. The page shows
 no file inside itself, also no picture.
 
 A person adds a file with a form. The name of a file is one word with an ending, and
@@ -332,7 +332,8 @@ the project has no files. With a disk the page of the files shows the list alone
 takes no file and hands none out. A removal takes a file out of the list and leaves it
 on the disk.
 
-The pages of a thread and of a console show at each run the versions that it saved.
+The pages of a thread and of a console show at each run the versions that it saved. A turn
+of the console also says which file the coordinator could not save, and why.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.

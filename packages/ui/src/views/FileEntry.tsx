@@ -105,8 +105,15 @@ function FileName({ projectId, file, onDisk }: Props) {
   );
 }
 
-/** Who saved a version: a person, or an agent of a thread or of a run. */
+/** Who saved a version: a person, the coordinator, or an agent of a thread or of a run. */
 export function SavedBy({ file }: { file: ProjectFile }) {
+  if (file.by_coordinator === true && file.run_id !== null) {
+    return (
+      <>
+        the coordinator in <Link href={runAddress(file.run_id)}>a run</Link>
+      </>
+    );
+  }
   if (file.thread_id !== null) {
     return (
       <>

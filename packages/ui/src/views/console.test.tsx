@@ -943,6 +943,30 @@ test("a turn shows which links the coordinator added, changed and removed", asyn
   expect(acts.queryByRole("link")).toBeNull();
 });
 
+test("a turn shows which file the coordinator could not save, and why", async () => {
+  const files = [aFile("plan.md", { version: 2, run_id: "talk-1", by_coordinator: true })];
+  give([aRunOf("talk", 1, { state: "finished", answer: "The plan is written.", files })]);
+  const saved = "plan.md was saved to the files of the project as version 2.";
+  const twice = "The passage stands in plan.md more than once. Give more of the text around it.";
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["save_text", { name: "plan.docx", text: "# Plan" }, "A text cannot become this.", true],
+      ["save_text", { name: "plan.md", text: "# Plan" }, saved],
+      ["change_project_file", { name: "plan.md", passage: "a", new: "b" }, twice, true],
+      ["change_project_file", { name: "plan.md", passage: "ab", new: "b" }, saved],
+    ),
+  );
+  await open();
+  // What was saved stands once, with the files of the run.
+  expect(turn(1).getByRole("list", { name: "Files of run 1" }).textContent).toMatch(/^plan\.md/);
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "not done: file savedplan.docxA text cannot become this.What it wrote# Plan",
+    `not done: file changedplan.md${twice}`,
+  ]);
+});
+
 test("a turn shows what the coordinator did with its notes", async () => {
   give([aRunOf("talk", 1, { state: "finished" })]);
   server.gives.set(

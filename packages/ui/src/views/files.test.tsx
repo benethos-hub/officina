@@ -101,6 +101,27 @@ test("a file shows its size, its kind and who saved it, and its name saves it", 
   );
 });
 
+test("a file of the coordinator leads to its run in the console", async () => {
+  const saved = { run_id: "talk-3", thread_id: "talk", thread: "Console" };
+  const kind = "text/markdown";
+  const plan = aFile("plan.md", { version: 2, kind, by_coordinator: true, ...saved });
+  await open([plan]);
+  const row = entry("plan.md");
+  expect(row.getByText(/^Version 2, Markdown text, saved/).textContent).toMatch(
+    /by the coordinator in a run$/,
+  );
+  expect(row.getByRole("link", { name: "a run" }).getAttribute("href")).toBe("#/runs/talk-3");
+  // The console is named like a thread and is none of the threads.
+  expect(row.queryByText(/thread|Console/)).toBeNull();
+
+  server.gives.set(`${FILES}/plan.md`, [plan, aFile("plan.md")]);
+  await press("All versions of plan.md");
+  const versions = within(page().getByRole("list", { name: "Versions of plan.md" }));
+  const [newest, first] = versions.getAllByRole("listitem");
+  expect(newest?.textContent).toMatch(/ by the coordinator in a run$/);
+  expect(first?.textContent).toMatch(/ by a person$/);
+});
+
 test("the versions of a file are loaded when a person asks for them", async () => {
   await open([aFile("fees.csv", { version: 2, thread_id: "t", thread: "Rates" })]);
   expect(server.asked).not.toContain(`${FILES}/fees.csv`);
