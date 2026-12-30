@@ -196,11 +196,13 @@ def give_branch(
     commit: str,
     start: str,
     packed: Path,
+    given: str = "HEAD",
 ) -> str:
-    """Bring the work of a copy into its origin and return the name of the branch.
+    """Bring work of a copy into its origin and return the name of the branch.
 
-    The work crosses as the file ``packed``. A name that stands for other work in
-    the origin gets a number at its end.
+    ``given`` is what the copy calls it, and ``commit`` is its last commit. The work
+    crosses as the file ``packed``. A name that stands for other work in the origin
+    gets a number at its end.
     """
     name = branch
     for number in count(2):
@@ -213,9 +215,9 @@ def give_branch(
     try:
         # The origin has the first commit and everything before it.
         copy.git(
-            *("bundle", "create", "--quiet", "-", "HEAD", f"^{start}"), target=packed
+            *("bundle", "create", "--quiet", "-", given, f"^{start}"), target=packed
         )
-        origin.take(packed, f"HEAD:refs/heads/{name}")
+        origin.take(packed, f"{given}:refs/heads/{name}")
     finally:
         packed.unlink(missing_ok=True)
     if stored_commit(origin, name) != commit:

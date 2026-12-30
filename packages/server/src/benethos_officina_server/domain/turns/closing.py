@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from benethos_officina_common.messaging.events import (
+    BranchLeft,
     BranchStored,
     CopyKept,
 )
@@ -61,6 +62,11 @@ class Closing:
                 # what an agent left that did not finish.
                 if agent.state == AgentState.FINISHED:
                     run_changed = await keep_branch(data, run, agent, request.branch)
+            # The last turn can have brought them and still have left the copy.
+            known = await data.events.branches_left(run_id, agent.id)
+            for one in request.left:
+                if one.branch not in known:
+                    await add_event(data, agent, BranchLeft, one)
             if request.kept is not None:
                 await add_event(data, agent, CopyKept, request.kept)
             await data.tasks.end_one(task.id)

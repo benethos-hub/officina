@@ -277,14 +277,14 @@ def test_a_copy_whose_work_does_not_count_leaves_no_branch(
     assert list((tmp_path / "copies").iterdir()) == []
 
 
-def test_work_below_a_copy_that_does_not_count_goes_no_further(
+def test_work_below_a_copy_that_does_not_count_goes_along(
     trial_repository: Path, git: Git, tmp_path: Path
 ) -> None:
     (tmp_path / "copies").mkdir()
     copies = Copies(Repositories(trial_repository), tmp_path / "copies")
     above = Workplace(owner=uuid4(), origin=None, keeps_work=False)
     below = Workplace(owner=uuid4(), origin=above.owner)
-    before, run = git("for-each-ref"), uuid4()
+    run = uuid4()
     copy = copies.open(run, above, new=True).working_copy
     (copies.open(run, below, new=True).working_copy / "part.txt").write_text("x")
     stored = copies.store(run, below)
@@ -294,9 +294,14 @@ def test_work_below_a_copy_that_does_not_count_goes_no_further(
     there = git("-C", str(copy), "show", "--name-only", "--format=", stored.branch)
     assert there.split() == ["part.txt"]
     copies.remove(below)
+    # To merge it there is of no use, since that copy is not stored.
+    git("-C", str(copy), "merge", "--quiet", "--no-edit", stored.branch)
     assert copies.store(run, above) is None
+    (left,) = copies.store_from_below(run, above)
+    assert (left.branch, left.commit) == (stored.branch, stored.commit)
     copies.remove(above)
-    assert git("for-each-ref") == before
+    names = git("for-each-ref", "--format=%(refname:short)", "refs/heads/officina")
+    assert names.splitlines() == [stored.branch]
 
 
 def test_without_a_branch_nothing_can_be_said(

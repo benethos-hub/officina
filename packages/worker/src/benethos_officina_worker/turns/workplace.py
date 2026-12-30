@@ -10,7 +10,7 @@ from functools import partial
 from uuid import UUID
 
 from benethos_officina_common.messaging.console import Papers
-from benethos_officina_common.messaging.events import BranchStoredData
+from benethos_officina_common.messaging.events import BranchLeftData, BranchStoredData
 from benethos_officina_common.messaging.turns import Workplace
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
@@ -150,22 +150,30 @@ class PlaceOfAgent:
     async def store_work(self) -> BranchStoredData | None:
         """Store what an agent did in a copy of its own, once it has finished.
 
-        Return ``None`` when there is nothing to store. When it fails the copy
-        stays, and the agent finishes all the same.
+        Return ``None`` when there is nothing to store.
+        """
+        return await self._stored(self._copies.store, None)
+
+    async def store_from_below(self) -> tuple[BranchLeftData, ...]:
+        """Store what agents below left in that copy and this one did not merge."""
+        return await self._stored(self._copies.store_from_below, ())
+
+    async def _stored[T](self, store: Callable[[UUID, Workplace], T], nothing: T) -> T:
+        """Store something out of a workplace of the agent's own.
+
+        When it fails the copy stays, and the agent finishes all the same.
         """
         one = self._workplace
         if one is None or not one.own:
-            return None
+            return nothing
         try:
-            return await asyncio.to_thread(
-                self._copies.store, self._run_id, one.workplace
-            )
+            return await asyncio.to_thread(store, self._run_id, one.workplace)
         except CopyError as error:
             _log.warning(
                 "The workplace of agent %s stays. %s", one.workplace.owner, error
             )
             self._workplace = None
-            return None
+            return nothing
 
     async def leave(self) -> None:
         """Remove a workplace of its own whose work is stored and reported."""

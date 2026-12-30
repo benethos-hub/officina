@@ -4310,6 +4310,111 @@
         "title": "Author",
         "description": "Who opened a thread or entered a run."
       },
+      "BranchLeft": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "branch_left",
+            "title": "Kind",
+            "default": "branch_left"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BranchLeftData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "BranchLeft"
+      },
+      "BranchLeftData": {
+        "properties": {
+          "branch": {
+            "type": "string",
+            "maxLength": 250,
+            "title": "Branch"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+            "title": "Commit"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "branch",
+          "commit",
+          "origin"
+        ],
+        "title": "BranchLeftData",
+        "description": "Where work of an agent below went that is not in the work of this one."
+      },
       "BranchPushed": {
         "properties": {
           "position": {
@@ -4894,6 +4999,9 @@
             "$ref": "#/components/schemas/BranchStored"
           },
           {
+            "$ref": "#/components/schemas/BranchLeft"
+          },
+          {
             "$ref": "#/components/schemas/BranchPushed"
           },
           {
@@ -4929,6 +5037,7 @@
             "agent_started": "#/components/schemas/AgentStarted",
             "agent_waits": "#/components/schemas/AgentWaits",
             "agent_went_on": "#/components/schemas/AgentWentOn",
+            "branch_left": "#/components/schemas/BranchLeft",
             "branch_pushed": "#/components/schemas/BranchPushed",
             "branch_stored": "#/components/schemas/BranchStored",
             "command_checked": "#/components/schemas/CommandChecked",

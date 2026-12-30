@@ -24,6 +24,8 @@ from benethos_officina_common.messaging.events import (
     AgentWaitsData,
     AgentWentOn,
     AgentWentOnData,
+    BranchLeft,
+    BranchLeftData,
     BranchPushed,
     BranchPushedData,
     BranchStored,
@@ -147,6 +149,10 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 origin=uuid4(),
                 thread=ThreadBranchData(branch=name, outcome="beside"),
             ),
+        ),
+        BranchLeft(
+            **_frame(),
+            data=BranchLeftData(branch=name, commit="0a" * 20, origin=uuid4()),
         ),
         BranchPushed(
             **_frame(),

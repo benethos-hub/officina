@@ -148,9 +148,14 @@ async def test_agents_share_a_copy_or_have_one_of_their_own(
     (told,) = [one for one in events if one["kind"] == "agent_reminded"]
     assert told["agent_id"] == agents[0]["id"]
     assert f"- {own['branch']}\n" in told["data"]["text"]["text"]
-    # The event comes before the end of the agent.
-    kinds = [one["kind"] for one in events if one["agent_id"] == agents[0]["id"]]
-    assert kinds[-2:] == ["branch_stored", "agent_finished"]
+    # What it did not merge lies beside its work.
+    of_root = [one for one in events if one["agent_id"] == agents[0]["id"]]
+    left = of_root[-2]["data"]
+    assert left == {"branch": own["branch"], "commit": own["commit"], "origin": None}
+    assert _git(trial_repository, "show", f"{own['branch']}:shared.txt") == "other"
+    # Both events come before the end of the agent.
+    kinds = [one["kind"] for one in of_root]
+    assert kinds[-3:] == ["branch_stored", "branch_left", "agent_finished"]
     # The working state of the person is as it was, and the copies are gone.
     assert _git(trial_repository, "status", "--short") == ""
     assert list(copies.iterdir()) == []
@@ -290,6 +295,12 @@ async def test_the_work_of_agents_that_wait_is_kept_when_the_run_is_stopped(
     assert (root["state"], own["state"]) == ("stopped", "stopped")
     branches = await _branches(api, run_id)
     assert branches[own["id"]]["origin"] == root["id"]
+    # The root was stopped before it could merge that branch.
+    events = (await api.get(f"/api/runs/{run_id}/events")).json()
+    (left,) = [event for event in events if event["kind"] == "branch_left"]
+    assert (left["agent_id"], left["data"]["origin"]) == (root["id"], None)
+    assert left["data"]["branch"] == branches[own["id"]]["branch"]
+    assert _git(trial_repository, "show", f"{left['data']['branch']}:own.txt") == "2"
     name = branches[root["id"]]["branch"]
     assert _git(trial_repository, "show", f"{name}:root.txt") == "1"
     assert _git(trial_repository, "status", "--short") == ""

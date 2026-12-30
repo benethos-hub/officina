@@ -327,6 +327,17 @@ class EventTable:
         )
         return [page["address"] for pages in searches for page in pages]
 
+    async def branches_left(self, run_id: UUID, agent_id: UUID) -> list[str]:
+        """Return the branches from below that an agent did not merge."""
+        names = await self._connection.scalars(
+            select(events.c.data["branch"].as_string()).where(
+                events.c.run_id == run_id,
+                events.c.agent_id == agent_id,
+                events.c.kind == "branch_left",
+            )
+        )
+        return list(names)
+
     async def of_run(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
         """Return the events of a run after a position, in their order."""
         rows = await self._connection.execute(

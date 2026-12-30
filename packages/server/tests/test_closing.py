@@ -7,7 +7,12 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from benethos_officina_common.messaging.events import BranchStoredData, CopyKeptData
+from benethos_officina_common.messaging.events import (
+    BranchLeft,
+    BranchLeftData,
+    BranchStoredData,
+    CopyKeptData,
+)
 from benethos_officina_common.messaging.tree import Accepted
 from benethos_officina_common.messaging.turns import (
     CloseCopy,
@@ -23,6 +28,7 @@ from benethos_officina_server.domain.runs.reading import (
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.turns.closing import Closing
+from benethos_officina_server.domain.turns.events import Events
 
 pytestmark = pytest.mark.parametrize("family", ["engineer"], indirect=True)
 BRANCH = BranchStoredData(branch="work", commit="0a" * 20, origin=None, thread=None)
@@ -92,6 +98,45 @@ async def test_a_branch_that_comes_later_is_stored_with_its_agent(
     events = await stored_runs.events(family.run_id, 0, 100)
     assert [(one.event.kind, one.event.seq) for one in events] == [("branch_stored", 1)]
     assert await _new(tasks, to_close) == []
+
+
+async def test_a_branch_that_an_agent_did_not_merge_is_named_once(
+    family: Any,
+    tasks: Tasks,
+    to_close: list[CloseCopy],
+    closing: Closing,
+    events: Events,
+    stored_runs: StoredRuns,
+) -> None:
+    left = [
+        BranchLeftData(branch=name, commit="0a" * 20, origin=None)
+        for name in ("one", "two")
+    ]
+    # The turn named the first one and was lost before it could remove the copy.
+    await events.take(BranchLeft(**family._frame(family.root), data=left[0]))
+    await family.finish(family.root)
+    await _new(tasks, to_close)
+    closed = CopyClosed(
+        task=to_close[0].id,
+        owner=family.root,
+        branch=BRANCH,
+        kept=None,
+        left=tuple(left),
+    )
+    for _ in range(2):
+        await closing.closed(closed)
+    stored = [one.event for one in await stored_runs.events(family.run_id, 0, 100)]
+    named = [one.data for one in stored if one.kind == "branch_left"]
+    assert named == left
+    assert [one.kind for one in stored][-3:] == [
+        "agent_finished",
+        "branch_stored",
+        "branch_left",
+    ]
+    # Neither the agent nor its run has another branch because of them.
+    (agent,) = await family.agents()
+    run = await stored_runs.run(family.run_id)
+    assert (agent.branch, run.branch) == ("work", "work")
 
 
 async def test_a_copy_that_stays_in_its_folder_shows_in_the_events(

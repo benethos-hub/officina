@@ -7,8 +7,13 @@ from contextlib import suppress
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from benethos_officina_common.messaging.events import BranchStoredData, ThreadBranchData
+from benethos_officina_common.messaging.events import (
+    BranchLeftData,
+    BranchStoredData,
+    ThreadBranchData,
+)
 from benethos_officina_common.messaging.turns import BringIn, Remote, Source, Workplace
+from benethos_officina_common.texts import MAX_NAMES
 from benethos_officina_worker.copies.branches import (
     CommitGoneError,
     branch_of,
@@ -235,7 +240,7 @@ class Copies:
         """
         try:
             copy = self._places.at_work(workplace.owner)
-            return list(not_held(copy, run_id, workplace.owner))
+            return list(not_held(copy, run_id, workplace.owner, "HEAD"))
         except (CopyError, GitError, PartGoneError):
             return []
 
@@ -282,6 +287,42 @@ class Copies:
         return BranchStoredData(
             branch=branch, commit=commit, origin=workplace.origin, thread=thread
         )
+
+    def store_from_below(
+        self, run_id: UUID, workplace: Workplace
+    ) -> tuple[BranchLeftData, ...]:
+        """Take the branches from below that are not merged along to the same place.
+
+        The work in the copy itself is stored before. When that does not count, all of
+        them are taken along. To do it twice does no harm. Raise ``CopyError`` when one
+        of them stays where it is.
+        """
+        folder = self._places.withdrawn(workplace.owner)
+        if folder is None or not workplace.has_copy:
+            return ()
+        try:
+            note = read_note(self._places.of(workplace.owner))
+            work = self._places.repository(
+                workplace.owner, folder, contained=note.container
+            )
+            start = note.start or ""
+            held_by = (start, "HEAD") if workplace.keeps_work else (start,)
+            found = not_held(work, run_id, workplace.owner, *held_by)
+            if not found:
+                return ()
+            origin, packed = self._origin(workplace), folder.with_suffix(".bundle")
+            left = []
+            for name, commit in list(found.items())[:MAX_NAMES]:
+                given = f"refs/heads/{name}"
+                there = give_branch(work, origin, name, commit, start, packed, given)
+                left.append(
+                    BranchLeftData(branch=there, commit=commit, origin=workplace.origin)
+                )
+            return tuple(left)
+        except PartGoneError:
+            return ()  # An agent whose work does not count can remove its copy.
+        except (GitError, OSError, ValueError):
+            raise CopyError("A branch from below could not be stored.") from None
 
     def _move_thread(self, workplace: Workplace, work: str) -> ThreadBranchData | None:
         """Move the branch of the thread to stored work, when the thread gets one."""

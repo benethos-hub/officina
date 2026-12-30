@@ -290,6 +290,15 @@ const each: [string, Event, string[]][] = [
     ["work-1", "0a".repeat(20), "lasting was not moved"],
   ],
   [
+    "branch_left",
+    {
+      ...frame(1),
+      kind: "branch_left",
+      data: { branch: "work-2", commit: "0b".repeat(20), origin: null },
+    },
+    ["The branch work-2 from below is not merged into the work", "0b".repeat(20)],
+  ],
+  [
     "copy_kept",
     { ...frame(1), kind: "copy_kept", data: { folder: "one.closing" } },
     ["could not be closed", "one.closing"],

@@ -264,6 +264,9 @@ benethos-officina-worker work --workdir path/to/repository --copies path/to/copi
   a name that does not fit. Only an agent without a copy can name one. Two agents can
   begin with the same work. Each then has a copy and a branch of its own.
 - An agent that changed nothing leaves no branch.
+- A branch of an agent below that the agent did not merge goes along to the same place,
+  beside its work. An event of the agent names it. When the work of the agent itself does
+  not count, every branch from below goes along. So no work is lost with a copy.
 - When the result of a thread is confirmed, the server asks a worker to move the branch
   that threads start from. The worker moves it forward only. It does not touch a file that
   a person changed. No agent and no container takes part.

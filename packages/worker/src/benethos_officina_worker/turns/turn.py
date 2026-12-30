@@ -41,6 +41,7 @@ from benethos_officina_common.messaging.events import (
     AgentWaits,
     AgentWentOn,
     AgentWentOnData,
+    BranchLeft,
     BranchStored,
     CommandChecked,
     MessageTaken,
@@ -128,6 +129,8 @@ async def work_turn(
     branch = await workplace.store_work()
     if branch is not None:
         await reporter.add(BranchStored, branch)
+    for left in await workplace.store_from_below():
+        await reporter.add(BranchLeft, left)
     await workplace.leave()
     responses = conversation.responses
     finished = AgentFinishedData(
