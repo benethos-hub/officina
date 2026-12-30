@@ -4,7 +4,7 @@ import type { Agent, Event, Run } from "../api/types";
 import { Picks } from "../blocks/Filters";
 import { History, Said } from "../blocks/History";
 import { None, Tools } from "../blocks/Page";
-import { answersAtEnd, pairChecks, pairResults } from "../live/events";
+import { answersAtEnd, pairChecks, pairLoads, pairResults } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { hasEnded } from "./atWork";
 import { EventView } from "./EventView";
@@ -33,9 +33,12 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
   const { names } = known;
   const results = pairResults(events);
   const checks = pairChecks(events);
-  // A result and the check of a command are shown with their call.
+  const loads = pairLoads(events);
+  // A result, the check of a command and the load of a skill are shown with their call.
   const paired = new Set(
-    [...results.values(), ...checks.values()].map((event) => event.position),
+    [...results.values(), ...checks.values(), ...loads.values()].map(
+      (event) => event.position,
+    ),
   );
   const atEnd = answersAtEnd(events);
   const newest = new Map(events.map((event) => [event.agent_id, event.position]));
@@ -94,6 +97,7 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
                     agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
                     result={results.get(event.position)}
                     check={checks.get(event.position)}
+                    load={loads.get(event.position)}
                     last={
                       event.position === newest.get(event.agent_id) &&
                       !ended.has(event.agent_id)

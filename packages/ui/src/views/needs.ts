@@ -11,6 +11,12 @@ export function sayNeeds({ programs, python_packages: packages }: Needs): string
   return said.length === 0 ? null : said.join(" and ");
 }
 
+/** Say what the image did not hold when an agent loaded a skill, or null for nothing. */
+export function sayLacked(missing: Needs): string | null {
+  const lacked = sayNeeds(missing);
+  return lacked === null ? null : `The image for commands lacked ${lacked}.`;
+}
+
 function name(all: string[], one: string): string | null {
   if (all.length === 0) return null;
   return `the ${one}${all.length === 1 ? "" : "s"} ${all.join(", ")}`;

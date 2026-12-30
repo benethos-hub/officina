@@ -8,6 +8,7 @@ import { connect } from "./live";
 
 export type ToolReturned = Extract<Event, { kind: "tool_returned" }>;
 export type CommandChecked = Extract<Event, { kind: "command_checked" }>;
+export type SkillLoadEnded = Extract<Event, { kind: "skill_load_ended" }>;
 
 /** Add events by their position. A known position is ignored. */
 export function mergeEvents(known: Event[], incoming: Event[]): Event[] {
@@ -47,7 +48,12 @@ export function pairChecks(events: Event[]): Map<number, CommandChecked> {
   return pairWithCalls(events, (event) => event.kind === "command_checked");
 }
 
-function pairWithCalls<Kind extends ToolReturned | CommandChecked>(
+/** Find how it went when a call loaded a skill, in the same way. */
+export function pairLoads(events: Event[]): Map<number, SkillLoadEnded> {
+  return pairWithCalls(events, (event) => event.kind === "skill_load_ended");
+}
+
+function pairWithCalls<Kind extends ToolReturned | CommandChecked | SkillLoadEnded>(
   events: Event[],
   isWanted: (event: Event) => event is Kind,
 ): Map<number, Kind> {

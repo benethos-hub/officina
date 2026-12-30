@@ -85,6 +85,11 @@ agents that allow it and how its newest load went. A name in the project for whi
 is no skill stays in sight, so that a person can take it out. What is wrong with the
 skills at the server stands below them in every project.
 
+The timeline of a run names the skill that an agent loaded, and the file of a skill that
+it read. The event that says how a load went belongs to the entry of its call. The entry
+names what the image for commands lacked. A load that was refused says so in its title.
+`views/skillCalls.tsx` holds these words.
+
 When the server refuses a field, the form names the field and gives the reason of the
 server.
 
