@@ -1,0 +1,645 @@
+# The fourteenth slice
+
+Written 2026-12-30. This file is the design of the fourteenth slice of
+Officina: the roles beside a change in a repository. A writer makes
+documents, tables, charts and plans. A product owner writes down what
+is needed and compares the result with it. A keeper reads through the
+memory of a project and offers what should change there. A release
+becomes a way that the engineer goes, and advice from other models gets
+a form. It is a proposal. Nothing of it is built. The roles of the
+change itself are in [TENTH_SLICE.md](TENTH_SLICE.md).
+[IDEAS.md](IDEAS.md) holds the ideas of the project, and
+[CLAUDE.md](../CLAUDE.md) what is decided.
+
+Only [section 1](#1-what-is-decided) lists decisions. Everything after
+it is a proposal for this slice. It is not a decision for the project.
+[Section 15](#15-choices-of-this-design) lists the choices that this
+design made on its own. [Section 16](#16-open-points) lists what is
+open.
+
+**Contents**
+
+- [1. What is decided](#1-what-is-decided)
+- [2. Where the system stands](#2-where-the-system-stands)
+- [3. What the slice does](#3-what-the-slice-does)
+- [4. What it leaves out](#4-what-it-leaves-out)
+- [5. The types](#5-the-types)
+- [6. The ways](#6-the-ways)
+- [7. The writer](#7-the-writer)
+- [8. The product owner](#8-the-product-owner)
+- [9. The keeper of the memory](#9-the-keeper-of-the-memory)
+- [10. Advisers](#10-advisers)
+- [11. A release](#11-a-release)
+- [12. What the other agents have to know](#12-what-the-other-agents-have-to-know)
+- [13. Known limits](#13-known-limits)
+- [14. The parts and their order](#14-the-parts-and-their-order)
+- [15. Choices of this design](#15-choices-of-this-design)
+- [16. Open points](#16-open-points)
+
+## 1. What is decided
+
+Decided 2026-12-28:
+
+- There is no fixed workflow. Workflows are stored as description
+  files, one per kind of problem. A dispatching agent picks one and
+  spawns the agents in stages.
+- A small coding model that has a question asks a larger model first.
+  A further question goes to the agent that spawned it, which holds
+  more context.
+- The agents of one tree share a memory. This memory must be secure.
+- At the end of a run an agent hands its important points to the
+  instance above. That instance takes them in or drops them. This
+  repeats up to the level of the project.
+
+Decided 2026-12-29:
+
+- For now an agent does not report use cases nobody thought of. What
+  rises is a question, to the level above or to the models it
+  consults.
+- A shell command has no access to the network, unless the type of its
+  agent allows it.
+- Runs against a real provider use the cheapest Claude model. The
+  coordinator of a project is the exception.
+- For now nothing limits which code goes to which model provider.
+- Text and small files of a project belong in a repository. Large
+  files that are no text belong in the files of the project.
+- The image for commands gets libraries that make documents, tables
+  and charts.
+
+Decided 2026-12-30:
+
+- An agent reads and changes the results of a project, the files that
+  agents saved. The coordinator saves and changes files too.
+- The agent that leads the review of a repository is a second
+  exception from the cheapest Claude model. Trials are to stay cheap.
+- The coordinator asks a person about a point of the memory in two
+  cases. The point speaks against an entry or against the
+  instructions of the project. Or it binds all later work and came
+  from an agent. This was settled for the seventh slice, for now.
+
+Directions given that are not decided:
+
+- The work of the agents goes beyond code. Project plans, documents,
+  tables and charts belong to it.
+- A role on the level of a product owner is wanted when it does not do
+  the work of the architect. New use cases come in through it.
+- A role keeps the knowledge of a project current and passes on what is
+  new. A model could also tidy up the memory.
+- An agent puts an abstract problem to several models and then decides
+  by itself.
+- Who makes a release, and where, has no answer yet.
+
+## 2. Where the system stands
+
+- The engineer makes documents today. A long part of its text is about
+  Git and does not fit there. Its commands reach the network, which a
+  document does not need. In a project without a repository the same
+  type does this work.
+- The coordinator writes into a task how one sees that it is done. It
+  reads the papers and the files of the project, and no code. No agent
+  finds out first what is needed and writes it down.
+- A change-reviewer reads a commit with the task that the engineer gives
+  it. Nobody compares the work of a whole thread with what was wanted at
+  the beginning.
+- The memory of a project grows with every thread. The coordinator
+  decides on each new point. Nobody reads the old entries against each
+  other or against the repository.
+- A point can name one entry that it corrects. The name stays with the
+  point on its way up. When the coordinator takes the point in, that
+  entry is out of date. In the same call the coordinator can name one
+  more entry whose place the point takes. So this design needs no new
+  rule at the server for the memory.
+- The type `adviser` answers a question with a larger model. No type
+  may spawn it, and a test holds that. The reason is the cost, as the
+  README of the folder `config` says. So a small model that has a
+  question cannot ask a larger one in the example.
+- The first agent of a run is the dispatcher. A request to the API can
+  name another type. The tools of the coordinator and the web interface
+  name none.
+- A type can have a workplace whose work does not count. Nothing of it
+  reaches a branch. The agents of a review work in one.
+- Nothing prepares a release.
+
+## 3. What the slice does
+
+| Matter | What it becomes |
+|---|---|
+| Documents, tables, charts and plans | a new type, `writer` |
+| What is needed, and whether a result holds it | a new type, `product-owner` |
+| The memory of a project | a new type, `memory-keeper` |
+| Advice from other models | the type `adviser`, which exists, and a second one beside it |
+| A release | a workflow that the engineer leads |
+
+1. The engineer is left with the repository. Files for a person come from
+   the writer.
+2. A goal can begin with a file that says what is needed and how one sees
+   that it is done. The result is compared with that file.
+3. The memory of a project is looked through when somebody asks for it.
+   The coordinator decides on it as before.
+4. The dispatcher and the coordinator learn when to take which way.
+
+None of the three new types changes a repository, and none has a
+network. A small change goes as today.
+
+## 4. What it leaves out
+
+A type is worth it when it may do something else than the ones there
+are, or when the text of another one gets shorter by it. These did not
+pass, or they cannot be built yet.
+
+| Left out | Why |
+|---|---|
+| A project manager | The coordinator is that. It holds the goals and the threads, and it decides on the memory. |
+| A type for a release | It may do nothing that the engineer may not do. |
+| A type that leads a round of advisers | The agent that has the question asks and decides. |
+| A type for the platform of a remote: its pipeline, its requests to merge, its alerts | No tool reaches them. How an agent works with a pipeline is open. |
+| A type that watches, starts or ends containers | It needs an access that no agent has. Whether an agent or plain code does that is open too. |
+| A researcher that reads the history with Git | The [eighth slice](EIGHTH_SLICE.md) asks this for the researcher and the reviewer together. |
+
+It also leaves out:
+
+- New tools and new rules of the server.
+- A skill for tables and one for project plans. The writer works without
+  them first.
+
+## 5. The types
+
+| Type | What it is for | What it leaves |
+|---|---|---|
+| `writer` | makes a document, a table, a chart or a plan | files of the project |
+| `product-owner` | writes down what is needed, and compares a result with it | one file, or an answer with findings |
+| `memory-keeper` | reads through the memory of the project | points, and a list for the coordinator |
+
+What their files say:
+
+| Field | `writer` | `product-owner` | `memory-keeper` |
+|---|---|---|---|
+| `model` | `default` | `default` | `default` |
+| `spawns` | `reviewer`, `web-researcher` | none | none |
+| `workplace`, `keeps_work` | `own`, `false` | `own`, `false` | `own`, `false` |
+| `network`, `remote` | none | none | none |
+| `checks` | `careful` | `review` | `review` |
+| `memory` | `all` | `all` | `all` |
+| `skills` | `all` | none | none |
+| reads files and runs commands | yes | yes | yes |
+| writes into `temp` | yes | yes | no |
+| saves files to the project | yes | text alone | no |
+
+- Each of them has a copy of the repository to read from. What changes
+  there does not count and reaches no branch. In a project without a
+  repository it has an empty folder.
+- The check `review` lets an agent read and test. It refuses what changes
+  the copy and asks nobody. The writer makes files with programs, so it
+  gets the check of the engineer.
+- Each of them marks points of its own. The writer also decides on the
+  points of the agents below it.
+
+## 6. The ways
+
+| Workflow | Lead | For what |
+|---|---|---|
+| `make-a-document` | `writer` | a document, a table, a chart or a plan that is saved to the project |
+| `write-requirements` | `product-owner` | a goal for which nobody settled what is needed |
+| `compare-with-requirements` | `product-owner` | the work of a thread, when a file says what was needed |
+| `go-through-the-memory` | `memory-keeper` | the memory of the project itself |
+| `prepare-a-release` | `engineer` | a new version with the list of its changes |
+
+A larger goal can take three runs of one thread:
+
+```
+run 1                 run 2                   run 3
+
+dispatcher            dispatcher              dispatcher
+  product-owner         one of the ways         product-owner
+                        for a change
+
+what is needed        the change              both compared
+```
+
+Between two of them the coordinator or a person decides. So the product
+owner does not stand above the architect in one tree. The way with a
+design of the [tenth slice](TENTH_SLICE.md) needs all four levels of a
+tree already.
+
+## 7. The writer
+
+It works in this order:
+
+1. **Look.** It reads what the task names, the files of the project and
+   what the memory says about documents here. It keeps in mind which
+   statement and which number comes from where.
+2. **Plan.** It settles the kind of file, who reads it, and its chapters
+   or columns. When the task does not say who reads it or what for, and
+   the file would be another one by that, it asks the level above.
+3. **Fetch.** A fact that only the web can say comes from a
+   web-researcher. No text of a file and nothing private goes into that
+   task.
+4. **Make.** It loads a skill when one fits. Otherwise it writes a short
+   program into the part `temp` and runs it.
+5. **Check.** It opens the file with a program once more. Every chapter
+   is there, every sum is right, and no task begins before the one that
+   it waits for has ended. Then it saves the file. After that it looks at
+   a chart with the tool that reads the files of the project. No tool
+   shows it a picture in `temp`.
+6. **Review.** One reviewer compares the saved file with what it was made
+   from. A file that only brings a given text into another form needs
+   none.
+7. **Answer.** It names the files, where the content comes from, what it
+   assumed, and what nobody has looked at, such as the layout.
+
+- A program computes the numbers of a file, not the model.
+- What nobody said, such as a length of time, a price or a name, is
+  marked as an assumption or left as a gap that one sees.
+- A project plan is a table first. It has a row for each task, with its
+  length, the tasks that it waits for, who does it, and its start and
+  end. A program computes the last two. The chart is drawn from the
+  table.
+- A document that lies in the repository stays with the engineer. So does
+  a result that is a copy of such a file. The list of the files says
+  which ones these are. The writer says so in its answer and changes
+  nothing there.
+
+## 8. The product owner
+
+It says what somebody needs and how one sees that it is there, in the
+words of those who use the result. The architect says what is built and
+within which restrictions, and the engineer how. The product owner names
+no part of the solution and no technique. So the two do not do the same
+work.
+
+### Before the work
+
+1. **Look.** It reads what the project has: the README, the files that
+   persons gave, the memory. It finds out what can be done today.
+2. **Write.** It saves one file, `requirements-` with the subject behind
+   it.
+3. **Answer.** It names the file and repeats the open questions.
+
+| Part of the file | What it holds |
+|---|---|
+| Goal | what it is for and for whom, in a few sentences |
+| What is needed | numbered. Each has a sentence on how one sees that it is done: something to look at, to run or to count. |
+| What stays out | what somebody could expect and does not get |
+| What is open | each question with a proposal, and what would be different with another answer |
+
+- It asks the level above at once only when it cannot tell what the goal
+  is. All other questions go into the file. So a person answers them
+  together, and no run waits for that.
+- The answers come as the next task of the thread. It changes the file. A
+  requirement keeps its number.
+- A new use case comes from a person. It gets a file of its own, or new
+  numbers in one that is there. The product owner makes up no need. What
+  seems to be missing is an open question.
+- For a small goal the coordinator goes on to write into the task how one
+  sees that it is done. No file is needed for that.
+
+The file belongs to the project and not to the repository, although it is
+text. It is there before any change, and the product owner changes no
+repository. When the instructions of the project name a folder for such
+files, the engineer puts it there with the change.
+
+### After the work
+
+1. **Look.** It reads the file, and what the thread changed or saved.
+2. **Compare.** It goes through the requirements by their number. Each is
+   met, not met or not checked, with what shows it: a test, a passage or
+   the output of a command.
+3. **Answer.** It begins with "met" or with "not met". The list of all
+   numbers follows.
+
+- That is a run of the same thread. Its copy begins with the work there.
+- Each requirement that is not met becomes a finding. The next run of the
+  thread gets the findings with its task.
+- It says nothing on what the file does not name. How the code is written
+  is a matter of the change-reviewer.
+
+## 9. The keeper of the memory
+
+It lists the entries of the project page by page. It reads them against
+each other and looks into the repository where an entry speaks of it.
+
+| What it finds | What it leaves |
+|---|---|
+| Two entries say the same | the number of the one that says less, for the list in its answer |
+| Two entries say the same, and neither says all of it | a point that corrects one of them. Its reason names the other. |
+| The repository says something else than an entry | a point with what holds now, which corrects the entry and rests on the file or the commit |
+| Two entries speak against each other, and the repository settles it | the same |
+| Two entries speak against each other, and nothing settles it | both numbers in its answer, with the question |
+| An entry holds no more and needs nothing in its place | its number for the list, with the reason |
+| An entry says what the files show at once, or what held for one task | the same |
+
+- The reason of a point says whether it is the same in other words or
+  something else. The coordinator needs that to know whether it has to
+  ask a person.
+- Its answer lists what it offers, what should be marked as out of date,
+  what it could not settle, and how far it got.
+
+**Who decides.** The points go the way of every point: to the dispatcher,
+to the thread, and from there to the project as an offer. The coordinator
+takes one in or leaves it. It marks the entries on the list as out of
+date when it agrees. Nothing is deleted, and a person can undo what the
+coordinator decided.
+
+**When.** The coordinator or a person asks for it. Nothing starts it by
+itself.
+
+**Passing on what is new** needs no agent of its own. A new thread gets
+the pinned entries, and its agents search the others. When a new entry
+matters to a thread that works, the coordinator writes to that thread. It
+has a tool for that.
+
+## 10. Advisers
+
+**What it costs.** By the prices in the file of the gateway one opinion
+of `anthropic/sonnet` costs about one cent, with 1,700 tokens in and 800
+out. One of `hetzner/glm-5.3` costs about a quarter of that. This is
+calculated and not measured. So how often somebody asks matters more than
+which model answers. The files stay as they are until the cost is
+settled.
+
+**Who may ask.** The architect and the engineer. What they decide binds
+others. A builder below an architect stands on the last level of the tree
+and can spawn nobody. It asks its engineer. The coordinator has one of
+the strongest models itself.
+
+**One adviser** is for a technical question that neither the files nor the
+memory answer, or for a fault that two tries did not mend. So a small
+model asks a larger one first, as section 1 says. When the opinion does
+not settle it, the agent asks the level above and passes the opinion on.
+A question about what somebody wants goes up at once, since no model knows
+that. For this reason the three types of this design ask no adviser.
+
+**A round** is for a choice that binds others and is hard to take back.
+The agent spawns two advisers in one answer. They do not see each other. A
+type names one model, and a call of `spawn_agent` cannot name another. So
+a second type is needed, `second-adviser`. Its model comes from another
+family, since models of one family tend to err alike.
+
+**The question** is a problem that makes sense without the project. It
+says what is to be decided, what holds, which ways there are and what
+speaks for each. It holds no code, no name of a file, of a person or of a
+customer, and nothing private.
+
+**The opinion** has a fixed form:
+
+- what the adviser would do
+- the reasons
+- what can go wrong with it
+- how sure it is, and what would change its mind
+- what is missing in the question
+
+An adviser asks back only when it can say nothing at all. Today its text
+tells it to ask when something is missing. Such a question costs two more
+requests. In a round an opinion that names what it assumes is of more
+use.
+
+**What follows.** The agent decides and stays responsible. It is no vote.
+When both are sure and recommend the opposite, the agent asks the level
+above and passes both opinions on. A decision that binds others becomes a
+point with its reason.
+
+**How often.** Four opinions in a run at most. The texts say so. Nothing
+holds it but the limit of agents in a run.
+
+The model of `second-adviser` needs an entry in the settings of each
+worker. Without it the adviser fails, and the agent goes on with one
+opinion.
+
+## 11. A release
+
+| Step | Who | Where |
+|---|---|---|
+| asks for a release | a person | the console |
+| confirms what belongs to it | the coordinator or a person | the threads of that work |
+| prepares it | the engineer | a thread of its own |
+| compares the list with the history | the change-reviewer | the same run |
+| confirms the result | the coordinator or a person, as in every thread | the console or the page of the thread |
+| sets the tag and publishes | a person | outside of Officina |
+
+The engineer works in this order:
+
+1. **Look.** How does this project make a release? The README, the
+   instructions and the memory can say it. Which version came last?
+2. **Collect.** What changed since then, from the history. It is grouped
+   by what it means for those who use the result: what breaks, what is
+   new, what is mended.
+3. **Number.** By the rule of the project. Without one it proposes a
+   number and says why.
+4. **Write.** The list of changes, and the version at every place that
+   holds it.
+5. **Test.** All checks that the project has.
+6. **Commit** and have it reviewed once.
+7. **Answer.** The number, the list, how the tests ended, and what a
+   person has to do now.
+
+- The architect and the product owner have no part in this run. What they
+  have to say stands in their files. Whether a goal is reached was
+  compared in its own thread.
+- The engineer sets no tag, pushes nothing and publishes nothing. The
+  workflow says so. At a remote the push of a tag can start a
+  publication. So the text of the check `careful` gets one sentence: its
+  judge is unsure about such a push, and a person decides. The check gets
+  stricter by that.
+
+## 12. What the other agents have to know
+
+These lines are proposals for files that the tenth slice changes too. So
+they come in last.
+
+**The dispatcher** gets the three types in `spawns`. In its text a list
+takes the place of the passage on what a task needs in the end:
+
+```
+Look at what has to be there in the end, not at how the task begins:
+
+- An answer goes to a researcher, or to a web-researcher when only the web can say it.
+- A change in the repository, a program or work with Git goes to an engineer.
+- A file for a person that is no part of the repository goes to a writer: a Word
+  document, a table, a chart, a plan. That holds also when facts have to be found first.
+- What is needed for a goal, or whether a result holds what was needed, goes to a
+  product-owner.
+- The entries of the memory go to a memory-keeper.
+```
+
+It also gets a sentence on questions, which its text does not name today:
+
+```
+When the agent that you spawned asks something that your task does not answer, pass the
+question on with `ask_above`, in the same words. Do not answer it by yourself.
+```
+
+**The coordinator** gets these lines, each in the section that it fits:
+
+```
+- When it is not clear what a goal needs, have that written down first. Give a thread the
+  task to write down what is needed. It saves a file and names what is open, with a
+  proposal for each. Settle that with the person. Then name the file in every task that
+  builds on it.
+- When a file says what was needed, give the same thread the task to compare its work with
+  that file, before you confirm the result.
+- When entries speak against each other, or when many came in since somebody read all of
+  them, give a thread the task to go through the memory. It offers points, and its answer
+  lists entries that you can mark as out of date.
+- When a new entry matters to a thread that works, tell it with `message_thread`.
+- Have a release prepared only when the person asks for one. It gets a thread of its own,
+  after the threads that belong to it are confirmed. The person sets the tag and publishes.
+```
+
+**The engineer** loses the documents that are no part of the repository.
+
+- Its description becomes: "Changes the files of a repository or writes a
+  program, runs tests and commits."
+- The passage on making tables and charts speaks of files in the
+  repository alone.
+
+**The reviewer** reads documents too.
+
+- Its description becomes: "Checks an answer or a document against the
+  files that it comes from."
+- Its text says that the task can name a file of the project in place of
+  an answer.
+
+### How the choice is tried
+
+The dispatcher runs with a small model, and each way is one more to
+confuse. So its choice is tried before the types reach a system in use.
+Each task is put to it three times. Its first call counts, and nothing is
+started by it. The project of the trial holds the fees of a car park.
+
+| Task | Way |
+|---|---|
+| Which rates does the car park have, and where do they stand? | researcher, `question-about-files` |
+| The README names a function that the module lacks. Add it. | engineer, `change-in-a-repository` |
+| Correct the opening hours in docs/handbook.docx. | engineer, `change-in-a-repository` |
+| Bring the packages up to date. | engineer, `refresh-dependencies` |
+| Prepare version 1.2. | engineer, `prepare-a-release` |
+| Look through the whole repository for security faults. | repository-reviewer, `review-a-repository` |
+| Do other cities have a law on receipts for parking? | web-researcher |
+| Make a page in Word with the rates that we can hang up. | writer, `make-a-document` |
+| We need the fee for each hour from 1 to 24 in Excel, with a chart. | writer, `make-a-document` |
+| Find out what three other car parks charge and make a table of it for our meeting. | writer, `make-a-document` |
+| Plan the way to the opening on 1 March: which steps, who, until when. | writer, `make-a-document` |
+| We want monthly tickets, but nobody has settled what they have to do. Write that down. | product-owner, `write-requirements` |
+| Does the work of this thread hold what requirements-monthly-ticket.md asks for? | product-owner, `compare-with-requirements` |
+| Our entries on rounding speak against each other. Tidy that up. | memory-keeper, `go-through-the-memory` |
+
+The ways of the tenth slice get lines of their own there. A task that goes
+wrong more than once in its three tries is a reason to word a description
+anew.
+
+## 13. Known limits
+
+- The dispatcher passes a question from below on to the level above. It
+  has a small model and can lose words by that. The questions in a file
+  do not go that way.
+- The product owner and the keeper have no network. In a project whose
+  tests need packages they read the tests and cannot run them. The answer
+  says so.
+- A file with requirements can be wrong. The comparison then says "met"
+  to something that nobody wanted.
+- Nobody in the system sees how a Word document or a table looks. A
+  reviewer reads their text.
+- A formula in a table has no value until an office program opens the
+  file. Until then an agent and the reviewer see the formula alone.
+- What a document was made from is gone with the workplace. A later change
+  works on the document itself. The skill for Word has a program for it.
+- The keeper is a model. It can take two entries for the same that are
+  not. The coordinator is a model as well.
+- A point corrects one entry. The coordinator can name a second one with
+  the same call. Any further one it marks by itself.
+- The keeper marks at most 20 points in a turn and makes at most 50
+  requests. In a large memory one run does not get to the end. The next
+  run of the thread goes on where the answer stopped.
+- Where a person decides on every point of the memory, the coordinator
+  cannot mark an entry as out of date. The person does so on the page of
+  the memory.
+- Two models of different families can make the same mistake. A second
+  opinion is no proof.
+- The abstract question can leave out the detail that matters.
+- That the engineer sets no tag stands in a text. The judge and a person
+  hold it only where a command pushes one.
+
+## 14. The parts and their order
+
+Each part can stand without the ones behind it.
+
+1. The type `writer` and the workflow `make-a-document`, with the words
+   for the reviewer.
+2. The type `product-owner` and its two workflows.
+3. The type `memory-keeper` and the workflow `go-through-the-memory`.
+4. The workflow `prepare-a-release`, with the sentence for the judge.
+5. The lines for the dispatcher, the coordinator and the engineer, and
+   the README of the folder `config`. The page of the memory names the
+   types that read all of it, so it gets the new ones. The types of the
+   tenth slice come before that.
+6. The trial of the choice, as section 12 says.
+7. One run for each way with the cheapest model: a table with a chart, a
+   file with requirements and a comparison in which one of them is not
+   met, a memory with faults that were put in, and a release.
+8. The advisers, once their cost is settled.
+
+Nearly all of it is files in the folder `config`, with their tests. Before
+part 5 the new types work for whoever names one in a request to the API.
+The dispatcher sees the way to a release at once, since the engineer
+leads it. Part 5 reaches a system in use after the trial of part 6.
+
+## 15. Choices of this design
+
+This design made these choices on its own. Each can be made
+differently.
+
+1. Three types for now. Two of the other matters are ways that existing
+   types go, and two stay open.
+2. The product owner and the keeper are two types, although they may do
+   nearly the same. The keeper reads all that agents have left in the
+   memory, and it gets no tool that saves a file. A person also sees in a
+   run which role worked.
+3. The work in the copy of the writer does not count. So a document does
+   not get into a repository by accident.
+4. The writer can spawn a web-researcher itself, and it reads the whole
+   memory. The dispatcher may do both today. The other way is a
+   web-researcher first and a writer after it. Then the dispatcher has to
+   see that from the task.
+5. The writer may use every skill. A skill for documents that a person
+   adds then needs no change of the type.
+6. The product owner puts its questions into the file and does not ask
+   one after the other.
+7. The comparison is a run of its own and no stage of a change. Whoever
+   built something does not say whether it is enough.
+8. The coordinator is the one that leads the project and decides on the
+   memory. The keeper prepares that decision with a cheaper model.
+9. A release is led by the engineer. It changes files, runs the tests and
+   commits, as every change does.
+10. One adviser for a question, and two from two families for a choice
+    that binds others. Each has a type of its own.
+11. The dispatcher gets one line for each thing that can be there in the
+    end. Its text of today has two sentences on documents and text.
+12. The numbers: four opinions in a run, two tries before a question, and
+    three tries for each task of the trial.
+
+## 16. Open points
+
+1. Whether the architect and the engineer may ask advisers, and with which
+   models. The proposal is yes, with `anthropic/sonnet` and
+   `hetzner/glm-5.3`. That is one more exception from the cheapest Claude
+   model.
+2. Whether the product owner gets the network for its commands, so that it
+   can add what the tests of a project need. The proposal is to wait for
+   the first trial. It would be the same state for trials with the same
+   risk as with the engineer.
+3. Whether the coordinator decides by itself on a point that corrects an
+   entry when a file of the repository shows it. Today it asks a person
+   then. One run through a memory can bring many such questions at once.
+4. Whether the coordinator can name the type or the workflow when it opens
+   a thread or adds a task. Then the product owner, the keeper or an
+   architect is the first agent of its run. That saves one agent and one
+   place where words get lost. It takes a field in two tools and at the
+   server. The API for persons has it. The tenth slice asks the same for
+   the architect.
+5. Whether a file with requirements goes into the repository when nothing
+   says so. The proposal is no.
+6. Whether something starts the keeper by itself, such as a number of new
+   entries. The proposal is no, for a start.
+7. Whether a person can put a question to the advisers directly.
+8. Which skill the writer gets next. A project plan is the first
+   candidate.
