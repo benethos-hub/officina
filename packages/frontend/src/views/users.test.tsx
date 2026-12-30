@@ -287,6 +287,26 @@ test("an address of a user who is gone says so", async () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("No such user");
 });
 
+test("a long record comes in parts, and each request says how long its part is", async () => {
+  const all = Array.from({ length: 45 }, (_, at) => anEntry(45 - at));
+  server.gives.set("/api/sign-ins", { entries: all, older: false, total: all.length });
+  await open("#/sign-ins");
+  const rows = () =>
+    within(screen.getByRole("list", { name: "Record of the sign-ins" })).getAllByRole(
+      "listitem",
+    );
+  expect(rows()).toHaveLength(20);
+  // The server gives 50 of these when nobody names a number.
+  expect(server.asked.filter((path) => path.startsWith("/api/sign-ins"))).toEqual([
+    "/api/sign-ins?most=20",
+  ]);
+  await press("Show more");
+  expect(rows()).toHaveLength(40);
+  await press("Show more");
+  expect(rows()).toHaveLength(45);
+  expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+});
+
 test("the record says what happened, to whom and from where", async () => {
   server.gives.set(
     "/api/sign-ins",
