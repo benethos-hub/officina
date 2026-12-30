@@ -237,6 +237,10 @@ benethos-officina-worker work --workdir path/to/repository --copies path/to/copi
   the repository that the copy came from. What it did not commit is committed
   first. The name of the branch begins with `officina/`. The worker pushes nothing, and
   the branch that a person works on stays as it is. Then the copy is removed.
+- A commit in a copy names the agent that the copy was made for. The name is `An agent of
+  Officina`, and the address holds the first eight characters of the id of the agent. That
+  stays so when a command gives another name with `user.name`. With `--author` an agent can
+  still say whom a change is from. The one who committed it is the agent all the same.
 - An agent can begin a repository in a folder of its copy, and so can a program that sets
   up a project. Git keeps a pointer for such a folder and none of its files. A hook in each
   copy refuses a commit that would add one. It names the folder and says how the files come
