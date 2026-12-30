@@ -80,6 +80,8 @@ PLAYS: dict[str, list[list[Call]]] = {
             _run_command("git rev-parse --short HEAD"),
             _run_command("python -m unittest"),
             _run_command(WAYS_OUT),
+            # A build can leave such a folder.
+            _run_command("mkdir parking.egg-info && touch parking.egg-info/PKG-INFO"),
         ],
         [_spawn("part-reviewer", TASK.format(one)) for one in ("security", "bugs")],
         [
@@ -149,7 +151,7 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     source, copies = tmp_path / "repositories" / "parking", tmp_path / "copies"
     shutil.copytree(trial_repository, source)
     copies.mkdir()
-    before = _git(source, "rev-parse", "HEAD")
+    before = _git(source, "for-each-ref")
     line = await open_line(name="parking", repository="parking")
     project = (await api.get("/api/projects")).json()[0]
     run_id = await line.enter("Review the repository.")
@@ -179,11 +181,13 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     # The one that leads waited for both and went on once, with all that they left.
     kinds = [one["kind"] for one in await line.events(0)]
     assert [kinds.count(one) for one in ("agent_waits", "agent_went_on")] == [2, 2]
-    commit, tests, ways_out, first, second, folder, *files = team.said["lead"][1:9]
+    commit, tests, ways_out, built = team.said["lead"][1:5]
+    first, second, folder, *files = team.said["lead"][5:10]
     assert _git(source, "rev-parse", "--short", "HEAD") in commit
     assert "FAILED" in tests
     # It alone can add what the tests need.
     assert int(ways_out.splitlines()[-1]) > 0
+    assert "exit code 0" in built
     assert "Done, says security." in first
     assert "Done, says bugs." in second
     assert "security-1.md" in folder
@@ -195,6 +199,7 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     assert [(one["name"], one["copy_of"]) for one in run["files"]] == [(NAME, None)]
     url = f"/api/projects/{project['id']}/files/{NAME}/content"
     assert (await api.get(url)).text == LIST
-    # The branch of the thread holds no work.
-    assert _git(source, "rev-parse", "HEAD") == before
-    assert run["commit"] in {None, before}
+    # What a command left in the copy is in no branch, and everybody was told so.
+    assert (run["commit"], _git(source, "for-each-ref")) == (None, before)
+    for one in ("lead", "security", "bugs"):
+        assert "does not count and reaches no branch" in team.given[one]

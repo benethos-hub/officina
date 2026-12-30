@@ -513,14 +513,30 @@ async def test_an_agent_hears_which_files_are_not_committed(
     assert said == (largest is not None)
 
 
-async def _told(directory: Path, briefing: Briefing) -> str:
+async def _told(directory: Path, briefing: Briefing, **more: bool) -> str:
     """Return the instructions of an agent."""
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse([TextPart(str(info.instructions))])
 
-    agent = build_agent(briefing, FunctionModel(answer))
+    agent = build_agent(briefing, FunctionModel(answer), **more)
     return str((await agent.run("Go.", deps=_around(directory))).output)
+
+
+@pytest.mark.parametrize("counts", [True, False])
+@pytest.mark.parametrize("place", ["own", "parent"])
+async def test_an_agent_hears_whether_its_copy_becomes_a_branch(
+    place: str, counts: bool, tmp_path: Path
+) -> None:
+    briefing = _briefing(largest_file=10_000_000)
+    kind = briefing.type.model_copy(update={"workplace": place})
+    briefing = briefing.model_copy(update={"type": kind})
+    told = await _told(tmp_path, briefing, work_counts=counts)
+    assert ("it alone becomes the branch. The part temp" in told) == counts
+    assert ("Nothing in it reaches the branch. Both parts" in told) == counts
+    assert ("does not count and reaches no branch. The part" in told) != counts
+    # Without a branch nothing is committed, however large it is.
+    assert ("megabytes is not committed" in told) == counts
 
 
 async def test_an_agent_hears_how_a_file_lasts(tmp_path: Path) -> None:

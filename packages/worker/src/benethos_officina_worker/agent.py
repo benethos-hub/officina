@@ -14,7 +14,6 @@ from benethos_officina_common.descriptions.agent_types import (
     CHANGING_TOOLS,
     CONSOLE_TOOLS,
     SAVING_TOOLS,
-    AgentType,
 )
 from benethos_officina_common.messaging.console import ConsoleBriefing, Mode
 from benethos_officina_common.messaging.skills import SkillInList
@@ -45,8 +44,13 @@ RunnableAgent = Agent[Surroundings, Output]
 _ONE_BY_ONE = CHANGING_TOOLS | CONSOLE_TOOLS | SAVING_TOOLS
 
 
-def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
-    """Build an agent of the type that a briefing names."""
+def build_agent(
+    briefing: Briefing, model: Model, *, work_counts: bool = True
+) -> RunnableAgent:
+    """Build an agent of the type that a briefing names.
+
+    ``work_counts`` says whether what changes in its copy is stored as a branch.
+    """
     tools = FunctionToolset[Surroundings]()
     for tool in tools_for(briefing):
         # Two calls of one answer must not change a file at the same time, and a
@@ -60,7 +64,7 @@ def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
         name=briefing.type.name,
         deps_type=Surroundings,
         output_type=_ends(briefing),
-        instructions=_instructions(briefing),
+        instructions=_instructions(briefing, work_counts=work_counts),
         model_settings=_settings(briefing, model),
         toolsets=[Noted(Struck(tools))],
     )
@@ -216,16 +220,21 @@ _WHO_ANSWERS = {
 }
 
 
-def _about_workplace(kind: AgentType, largest_file: int | None) -> str:
+def _about_workplace(briefing: Briefing, *, work_counts: bool) -> str:
     """Tell an agent of the parts of its workplace."""
+    kind, largest_file = briefing.type, briefing.largest_file
+    about_copy = ", and it alone becomes the branch."
+    about_temp = " Nothing in it reaches the branch."
+    if not work_counts:
+        about_copy = ". What changes in it does not count and reaches no branch."
+        about_temp = ""
     text = (
         "You have a workplace with two parts. The part working-copy holds the copy of"
-        " the repository. It is your working directory, and it alone becomes the"
-        " branch. The part temp is for work in between, such as preparations and what a"
-        " program wrote. Nothing in it reaches the branch. Both parts are removed at"
-        " the end. The tools for files take the name of a part as the place of a"
-        " path. In a command the part temp is the folder ../temp. The tools take such a"
-        " path too, without a place."
+        f" the repository. It is your working directory{about_copy} The part temp is"
+        " for work in between, such as preparations and what a program"
+        f" wrote.{about_temp} Both parts are removed at the end. The tools for files"
+        " take the name of a part as the place of a path. In a command the part temp is"
+        " the folder ../temp. The tools take such a path too, without a place."
     )
     if kind.workplace == "parent":
         text += " You share both parts with the agent above you."
@@ -234,7 +243,7 @@ def _about_workplace(kind: AgentType, largest_file: int | None) -> str:
                 " When your result is long, write it into a file in the part temp and"
                 " name the file in your answer."
             )
-    if largest_file is not None:
+    if work_counts and largest_file is not None:
         text += (
             f" A file above {largest_file / 1_000_000:g} megabytes is not committed in"
             " this repository."
@@ -323,11 +332,11 @@ def _marked(text: str) -> str:
     return "\n".join(f"> {line}" for line in text.splitlines())
 
 
-def _about_places(briefing: Briefing) -> list[str]:
+def _about_places(briefing: Briefing, *, work_counts: bool) -> list[str]:
     """Tell an agent where it works and what others open for it."""
     parts = []
     if briefing.type.workplace != "none" and not briefing.lacks_repository:
-        parts.append(_about_workplace(briefing.type, briefing.largest_file))
+        parts.append(_about_workplace(briefing, work_counts=work_counts))
     if briefing.lacks_repository and briefing.console is None:
         parts.append(_without_repository(briefing))
     if others := _about_what_others_open(briefing):
@@ -375,7 +384,7 @@ def _about_choices(briefing: Briefing) -> list[str]:
     return parts
 
 
-def _instructions(briefing: Briefing) -> str:
+def _instructions(briefing: Briefing, *, work_counts: bool) -> str:
     system = () if briefing.system is None else (briefing.system,)
     parts = [*system, briefing.type.instructions]
     # The task of a run that folds the conversation says what it does with the memory.
@@ -404,7 +413,7 @@ def _instructions(briefing: Briefing) -> str:
             " origin/... in your copy are as old as the start of the run or as your"
             " last git fetch. git pull is refused. Fetch and merge instead."
         )
-    parts += _about_places(briefing)
+    parts += _about_places(briefing, work_counts=work_counts)
     if briefing.workflow is not None:
         parts.append(f"Work in this way:\n\n{briefing.workflow.instructions}")
     parts += _about_choices(briefing)
