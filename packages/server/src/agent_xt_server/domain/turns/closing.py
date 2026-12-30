@@ -11,14 +11,12 @@ from agent_xt_common.messaging.events import (
 from agent_xt_common.messaging.turns import CopyClosed, Noted
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.results import (
-    HandedOut,
-    hand_out,
-    tell_settled,
-)
+from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.ending import add_event
+from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.results import hand_out
 from agent_xt_server.domain.runs.states import keep_branch
 from agent_xt_server.domain.tasks import Tasks
 
@@ -26,10 +24,13 @@ from agent_xt_server.domain.tasks import Tasks
 class Closing:
     """Answers a worker that closed a copy outside of a turn."""
 
-    def __init__(self, database: Database, live: Live, tasks: Tasks) -> None:
+    def __init__(
+        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    ) -> None:
         self._database = database
         self._live = live
         self._tasks = tasks
+        self._catalog = catalog
 
     async def closed(self, request: CopyClosed) -> Noted:
         """Store the branch and let the next copy be closed. Twice does no harm."""
@@ -65,12 +66,10 @@ class Closing:
             await data.tasks.end_one(task.id)
             task_added = await close_copies(data, run_id)
             # The result of its thread can have waited for this copy.
-            handed_out = HandedOut()
+            effect = Effect(run_changed, task_added)
             if run.project_id is not None:
-                handed_out = await hand_out(data, run.project_id)
-        if task_added or handed_out.task_added:
-            self._tasks.wake()
-        if run.project_id is not None:
-            tell_settled(self._live, run.project_id, handed_out)
-        await self._live.tell(run_id, run_changed=run_changed)
+                effect = effect.with_other(
+                    await hand_out(data, self._catalog, run.project_id)
+                )
+        await pass_on(effect, run_id, self._tasks, self._live)
         return Noted()

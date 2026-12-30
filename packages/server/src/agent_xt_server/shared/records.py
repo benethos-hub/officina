@@ -21,12 +21,13 @@ from agent_xt_common.states import (
     HeldFor,
     NoticeReason,
     ProjectFilter,
-    ResultState,
+    RunPurpose,
     RunState,
     ThreadFilter,
     ThreadKind,
     ThreadState,
 )
+from agent_xt_server.shared.results import StoredResult
 
 
 class LinkFields(TypedDict):
@@ -151,17 +152,6 @@ class NewThread:
 
 
 @dataclass(frozen=True, kw_only=True)
-class StoredResult:
-    """What became of the result of a closed thread."""
-
-    state: ResultState
-    commit: str | None
-    # The branch that threads start from, once a worker looked it up.
-    start_branch: str | None
-    asked_at: datetime
-
-
-@dataclass(frozen=True, kw_only=True)
 class Thread(NewThread):
     state: ThreadState
     # The run behind which the others wait until somebody lets the line go on, and
@@ -172,7 +162,8 @@ class Thread(NewThread):
     notice_runs: int
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
-    # Missing while it is open, or when it was closed before this was kept.
+    # Missing until somebody closes the thread or asks for it, and again once the thread
+    # goes on.
     result: StoredResult | None
     opened_at: datetime
 
@@ -254,6 +245,8 @@ class NewRun:
     place: int | None = None
     # A run of a console that folds the summaries up to this place into one.
     folds_to: int | None = None
+    # What it is for, when the server entered it to bring the result of its thread in.
+    purpose: RunPurpose | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

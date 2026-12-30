@@ -138,7 +138,12 @@ class Copies:
         folder = self._repositories.of(task.source)
         try:
             return bring_in(
-                folder, task.commit, task.start_branch, with_files=task.with_files
+                folder,
+                task.commit,
+                task.start_branch,
+                with_files=task.with_files,
+                joins=task.joins,
+                in_doubt=task.in_doubt,
             )
         except GitError:
             raise CopyError("Git could not move the branch.") from None
@@ -220,13 +225,13 @@ class Copies:
         """Take the work in a copy into the repository that the copy came from.
 
         What is not committed is committed first. Return ``None`` when nothing was
-        changed or there is no copy. From then on the workplace cannot be opened any
-        more. Raise ``CopyError`` when the work stays where it is. To store it twice
-        does no harm. The branch of the thread moves to work that came into the
-        repository of the run.
+        changed, when there is no copy or when its work does not count. From then on
+        the workplace cannot be opened any more. Raise ``CopyError`` when the work stays
+        where it is. To store it twice does no harm. The branch of the thread moves to
+        work that came into the repository of the run.
         """
         folder = self._withdrawn(workplace.owner)
-        if not workplace.has_copy:
+        if not workplace.has_copy or not workplace.keeps_work:
             return None
         branch = branch_of(run_id, workplace.owner)
         if folder is None:

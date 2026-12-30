@@ -230,8 +230,13 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   begin with the same work. Each then has a copy and a branch of its own.
 - An agent that changed nothing leaves no branch.
 - When the result of a thread is confirmed, the server asks a worker to move the branch
-  that threads start from. The worker moves it forward only and merges nothing. It does
-  not touch a file that a person changed. No agent and no container takes part.
+  that threads start from. The worker moves it forward only. It does not touch a file that
+  a person changed. No agent and no container takes part.
+- When an agent brought that branch and a result together, the worker first lets Git merge
+  the same two commits and compares. That merge is made in the store of the repository
+  alone. No branch and no file shows it, and it is never used as work. It needs Git 2.38 or
+  newer.
+- What the agent changes that checks such a merge is not stored. Its copy goes with it.
 - Work that cannot be stored stays in its workplace, whose name then ends with
   `.closing`. The log of the worker says so.
 - An agent can fail or be stopped while no worker has it. The server then hands

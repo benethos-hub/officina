@@ -1270,7 +1270,7 @@ export interface components {
              * Tests
              * @enum {string}
              */
-            tests: "passed" | "failed" | "none";
+            tests: "passed" | "failed" | "not_run" | "none";
         };
         /**
          * LastRun
@@ -1675,7 +1675,7 @@ export interface components {
          * @description Why the server tells the console about a thread.
          * @enum {string}
          */
-        NoticeReason: "finished" | "failed" | "stopped" | "asks";
+        NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out";
         /**
          * PersonMessageData
          * @description What a person wrote to an agent while its run went on.
@@ -1981,7 +1981,7 @@ export interface components {
         };
         /**
          * ResultOfThread
-         * @description What became of the result of a closed thread.
+         * @description What became of the result of a thread.
          */
         ResultOfThread: {
             state: components["schemas"]["ResultState"];
@@ -1989,15 +1989,24 @@ export interface components {
             commit: string | null;
             /** Start Branch */
             start_branch: string | null;
+            reason?: components["schemas"]["ResultReason"] | null;
+            /** Said */
+            said?: string | null;
         };
         /**
+         * ResultReason
+         * @description Why a result stays beside the branch that the threads start from.
+         * @enum {string}
+         */
+        ResultReason: "no_agent" | "not_finished" | "gave_up" | "tests_failed" | "work_missing" | "refused" | "unsure" | "moved_again";
+        /**
          * ResultState
-         * @description What became of the result of a closed thread.
+         * @description What became of the confirmed result of a thread.
          *
          *     The threads of a project start at a branch. A confirmed result is brought into it.
          * @enum {string}
          */
-        ResultState: "not_asked" | "waiting" | "brought_in" | "beside" | "in_use" | "nothing" | "failed";
+        ResultState: "not_asked" | "waiting" | "joining" | "brought_in" | "beside" | "in_use" | "nothing" | "failed";
         /** Run */
         Run: {
             /**

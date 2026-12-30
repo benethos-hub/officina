@@ -27,12 +27,13 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.turns.closing import bring_result_in
-from agent_xt_common.messaging.turns import BringIn, BroughtIn, Source
+from agent_xt_common.messaging.turns import BringIn, BroughtIn, Source, Workplace
 
 Git = Callable[..., str]
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
 CommitFile = Callable[[Path, str, str], str]
+Both = Callable[..., tuple[str, str]]
 
 
 @pytest.fixture
@@ -126,6 +127,109 @@ def test_a_file_of_a_person_is_not_written_over(
     assert (trial_repository / "new.txt").read_text() == "mine"
 
 
+@pytest.fixture
+def both(trial_repository: Path, git: Git, start: str, commit_file: CommitFile) -> Both:
+    """Two lines of work that changed the same file or two different ones."""
+
+    def both(*, same: bool) -> tuple[str, str]:
+        git("switch", "--quiet", "--create", "work")
+        name = "both.txt" if same else "mine.txt"
+        work = commit_file(trial_repository, name, "of the thread")
+        git("switch", "--quiet", start)
+        return work, commit_file(trial_repository, "both.txt", "of the start")
+
+    return both
+
+
+def _join(folder: Path, git: Git, work: str, start: str, *, text: str | None) -> str:
+    """Merge the start into the work as an agent does, and return the commit."""
+    git("switch", "--quiet", "--create", "joined", work)
+    subprocess.run(
+        ["git", "merge", "--no-edit", start], cwd=folder, capture_output=True
+    )
+    if text is not None:
+        (folder / "both.txt").write_text(text)
+        git("add", "both.txt")
+        git("commit", "--quiet", "--message", "Bring both together")
+    joined = git("rev-parse", "HEAD")
+    git("switch", "--quiet", start)
+    return joined
+
+
+def test_a_merge_that_git_makes_too_moves_the_start(
+    trial_repository: Path, git: Git, start: str, both: Both
+) -> None:
+    work, _ = both(same=False)
+    joined = _join(trial_repository, git, work, start, text=None)
+    found = bring_in(trial_repository, joined, start, with_files=True, joins=work)
+    assert found == Brought(start, "brought_in")
+    assert git("rev-parse", start) == joined
+    assert (trial_repository / "mine.txt").read_text() == "of the thread"
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_what_an_agent_did_on_its_own_is_to_be_checked(
+    trial_repository: Path, git: Git, start: str, both: Both, *, same: bool
+) -> None:
+    """It solved a conflict, or it changed a file that had none."""
+    work, known = both(same=same)
+    joined = _join(trial_repository, git, work, start, text="of both")
+    found = bring_in(trial_repository, joined, start, with_files=True, joins=work)
+    assert found == Brought(start, "to_check", known, ("both.txt",))
+    # Looking at it changed nothing.
+    assert git("rev-parse", start) == known
+    assert git("status", "--short") == ""
+    # Once somebody has checked it, it is brought in.
+    found = bring_in(trial_repository, joined, start, with_files=True)
+    assert found == Brought(start, "brought_in")
+
+
+def test_a_doubt_is_looked_at_although_git_does_the_same(
+    trial_repository: Path, git: Git, start: str, both: Both
+) -> None:
+    work, known = both(same=False)
+    joined = _join(trial_repository, git, work, start, text=None)
+    ways = {"with_files": True, "joins": work, "in_doubt": True}
+    found = bring_in(trial_repository, joined, start, **ways)
+    assert found == Brought(start, "to_check", known)
+
+
+def test_a_merge_has_to_hold_the_newest_start_and_the_work(
+    trial_repository: Path,
+    git: Git,
+    start: str,
+    both: Both,
+    commit_file: CommitFile,
+) -> None:
+    work, known = both(same=False)
+    joined = _join(trial_repository, git, work, start, text=None)
+    # The agent began anew from the start and left the work out.
+    git("switch", "--quiet", "--detach", known)
+    without = commit_file(trial_repository, "other.txt", "x")
+    git("switch", "--quiet", start)
+    found = bring_in(trial_repository, without, start, with_files=True, joins=work)
+    assert found == Brought(start, "lost")
+    commit_file(trial_repository, "later.txt", "x")
+    found = bring_in(trial_repository, joined, start, with_files=True, joins=work)
+    assert found == Brought(start, "beside")
+
+
+def test_a_copy_whose_work_does_not_count_leaves_no_branch(
+    trial_repository: Path, git: Git, tmp_path: Path
+) -> None:
+    (tmp_path / "copies").mkdir()
+    copies = Copies(Repositories(trial_repository), tmp_path / "copies")
+    place = Workplace(owner=uuid4(), origin=None, keeps_work=False)
+    before = git("for-each-ref")
+    run = uuid4()
+    folder = copies.open(run, place, new=True).working_copy
+    (folder / "left.txt").write_text("x")
+    assert copies.store(run, place) is None
+    copies.remove(place)
+    assert git("for-each-ref") == before
+    assert list((tmp_path / "copies").iterdir()) == []
+
+
 def test_without_a_branch_nothing_can_be_said(
     trial_repository: Path, git: Git, work: str
 ) -> None:
@@ -202,6 +306,8 @@ async def test_a_thread_finds_the_confirmed_work_of_the_one_before(
             "state": "brought_in",
             "commit": run["commit"],
             "start_branch": "main",
+            "reason": None,
+            "said": None,
         }
         path = f"/api/projects/{closed.json()['project_id']}/threads"
         other = (await api.post(path, json={"title": "Other"})).json()["id"]

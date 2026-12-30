@@ -118,6 +118,9 @@ threads = Table(
     Column("result_commit", Text),
     Column("result_branch", Text),
     Column("result_asked_at", DateTime(timezone=True)),
+    # Why it stayed beside that branch, and what the agent said about it.
+    Column("result_reason", Text),
+    Column("result_said", Text),
     Column(
         "opened_at",
         DateTime(timezone=True),
@@ -157,6 +160,8 @@ runs = Table(
     # A run that folds the summaries of a console up to this place into the summary of
     # the conversation, and that summary.
     Column("folds_to", BigInteger),
+    # What a run is for that the server entered to bring a result in.
+    Column("purpose", Text),
     Column("conversation", Text),
     Column(
         "opened_at",
@@ -187,6 +192,8 @@ agents = Table(
     Column("has_copy", Boolean, nullable=False),
     # The commit with which the copy begins, when that is the work of another agent.
     Column("copy_start", Text),
+    # Whether what changes in the workplace is stored as a branch.
+    Column("copy_counts", Boolean, nullable=False),
     Column("task", Text, nullable=False),
     Column("state", Text, nullable=False),
     # The number of the newest turn and whether it is still going on.

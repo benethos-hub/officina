@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.events import Event, event_from_bytes
 from agent_xt_common.messaging.turns import RemoteState
-from agent_xt_common.states import AgentState, Author, RunState
+from agent_xt_common.states import AgentState, Author, RunPurpose, RunState
 from agent_xt_server.data.storage.tables import (
     agents,
     events,
@@ -347,6 +347,7 @@ def _fields(row: Row[*tuple[Any, ...]]) -> dict[str, Any]:
         **row._mapping,
         "state": RunState(row.state),
         "entered_by": Author(row.entered_by),
+        "purpose": None if row.purpose is None else RunPurpose(row.purpose),
     }
 
 

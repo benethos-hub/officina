@@ -58,8 +58,16 @@ async def tell_of_rest(
     unfinished = await data.runs.unfinished(thread.project_id)
     if not thread.held and any(one.thread_id == thread.id for one in unfinished):
         return ()
-    text = await _last_words(data, run.id)
+    text = await last_words(data, run.id)
     return await _enter(data, catalog, thread, run, _REASONS[state], text)
+
+
+async def tell_of_result(
+    data: Transaction, catalog: Catalog, thread: Thread, run: Run, why: str
+) -> tuple[UUID, ...]:
+    """Enter a notice that a result stayed out after a run. Return the same."""
+    reason = NoticeReason.STAYED_OUT
+    return await _enter(data, catalog, thread, run, reason, why)
 
 
 async def tell_of_question(
@@ -79,7 +87,7 @@ async def tell_of_question(
     return await _enter(data, catalog, thread, run, NoticeReason.ASKS, question)
 
 
-async def _last_words(data: Transaction, run_id: UUID) -> str:
+async def last_words(data: Transaction, run_id: UUID) -> str:
     """Return the answer of a run, or why it failed. One that was stopped has none."""
     match await data.events.end_of(run_id):
         case AgentFinished(data=finished):

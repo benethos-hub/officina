@@ -12,12 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from agent_xt_common.states import (
     Author,
     HeldFor,
+    ResultReason,
     ResultState,
     ThreadKind,
     ThreadState,
 )
 from agent_xt_server.data.storage.tables import projects, threads
-from agent_xt_server.shared.records import NewThread, StoredResult, Thread
+from agent_xt_server.shared.records import NewThread, Thread
+from agent_xt_server.shared.results import StoredResult
 
 
 class ThreadTable:
@@ -62,6 +64,9 @@ class ThreadTable:
     async def close(self, thread_id: UUID) -> None:
         await self._change(thread_id, state=ThreadState.CLOSED)
 
+    async def reopen(self, thread_id: UUID) -> None:
+        await self._change(thread_id, state=ThreadState.OPEN)
+
     async def hold(self, thread_id: UUID, by: UUID, why: HeldFor) -> None:
         """Hold the line behind a run."""
         await self._change(thread_id, held_by=by, held_for=why)
@@ -84,8 +89,15 @@ class ThreadTable:
             result_state=state,
             result_commit=None,
             result_branch=None,
+            result_reason=None,
+            result_said=None,
             result_asked_at=func.clock_timestamp(),
         )
+
+    async def forget_result(self, thread_id: UUID) -> None:
+        """Take a result back, since the thread goes on."""
+        names = [name for name in threads.c.keys() if name.startswith("result_")]
+        await self._change(thread_id, **dict.fromkeys(names))
 
     async def set_result_commit(self, thread_id: UUID, commit: str) -> None:
         await self._change(thread_id, result_commit=commit)
@@ -95,9 +107,17 @@ class ThreadTable:
         thread_id: UUID,
         state: ResultState,
         branch: str | None = None,
+        reason: ResultReason | None = None,
+        said: str | None = None,
     ) -> None:
-        """Store what became of a result."""
-        await self._change(thread_id, result_state=state, result_branch=branch)
+        """Store what became of a result, and why it stays out."""
+        await self._change(
+            thread_id,
+            result_state=state,
+            result_branch=branch,
+            result_reason=reason,
+            result_said=said,
+        )
 
     async def _change(self, thread_id: UUID, **fields: object) -> None:
         await self._connection.execute(
@@ -138,4 +158,6 @@ def _result_of(row: Row[*tuple[Any, ...]]) -> StoredResult | None:
         commit=row.result_commit,
         start_branch=row.result_branch,
         asked_at=row.result_asked_at,
+        reason=None if row.result_reason is None else ResultReason(row.result_reason),
+        said=row.result_said,
     )

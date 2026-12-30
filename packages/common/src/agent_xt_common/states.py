@@ -72,7 +72,7 @@ class ThreadStanding(StrEnum):
 
 
 class ResultState(StrEnum):
-    """What became of the result of a closed thread.
+    """What became of the confirmed result of a thread.
 
     The threads of a project start at a branch. A confirmed result is brought into it.
     """
@@ -81,6 +81,8 @@ class ResultState(StrEnum):
     NOT_ASKED = "not_asked"
     # A worker is to do it.
     WAITING = "waiting"
+    # An agent brings it together with that branch, or a second one checks that.
+    JOINING = "joining"
     # The branch went forward to it.
     BROUGHT_IN = "brought_in"
     # The branch holds something that the result does not, so it cannot go forward.
@@ -91,6 +93,32 @@ class ResultState(StrEnum):
     NOTHING = "nothing"
     # No worker could do it.
     FAILED = "failed"
+
+
+class ResultReason(StrEnum):
+    """Why a result stays beside the branch that the threads start from."""
+
+    # The project moved on, and there is no type of agent to bring both together.
+    NO_AGENT = "no_agent"
+    # The agent failed or was stopped, or it ended without saying how it went.
+    NOT_FINISHED = "not_finished"
+    # The agent could not bring both together.
+    GAVE_UP = "gave_up"
+    TESTS_FAILED = "tests_failed"
+    # What the agent left does not hold the work of the thread.
+    WORK_MISSING = "work_missing"
+    # The second agent found something wrong, or could not say.
+    REFUSED = "refused"
+    UNSURE = "unsure"
+    # The branch moved again and again while the agents worked.
+    MOVED_AGAIN = "moved_again"
+
+
+class RunPurpose(StrEnum):
+    """What a run is for that the server enters to bring a result in."""
+
+    JOINING = "joining"
+    CHECK = "check"
 
 
 class ThreadKind(StrEnum):
@@ -126,6 +154,8 @@ class NoticeReason(StrEnum):
     STOPPED = "stopped"
     # The first agent of its run has a question.
     ASKS = "asks"
+    # Its confirmed result could not be brought in, and it is open again.
+    STAYED_OUT = "stayed_out"
 
 
 class AgentState(StrEnum):

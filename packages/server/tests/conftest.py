@@ -30,6 +30,8 @@ from agent_xt_common.messaging.events import (
     AgentStartedData,
     AgentWaits,
     AgentWaitsData,
+    BranchStored,
+    BranchStoredData,
     Event,
     ModelRequested,
     ModelRequestedData,
@@ -37,6 +39,7 @@ from agent_xt_common.messaging.events import (
     ModelRespondedData,
     WaitingCall,
 )
+from agent_xt_common.messaging.outcomes import Outcome
 from agent_xt_common.messaging.subjects import tasks_stream
 from agent_xt_common.messaging.tree import (
     Accepted,
@@ -52,6 +55,7 @@ from agent_xt_common.messaging.turns import (
     Briefing,
     BringIn,
     CloseCopy,
+    CopyClosed,
     NothingToDo,
     RemoveReadingCopy,
     Task,
@@ -323,13 +327,13 @@ def console_requests(
 
 
 @pytest.fixture
-def closing(database: Database, live: Live, tasks: Tasks) -> Closing:
-    return Closing(database, live, tasks)
+def closing(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Closing:
+    return Closing(database, live, tasks, catalog)
 
 
 @pytest.fixture
-def results(database: Database, live: Live, tasks: Tasks) -> Results:
-    return Results(database, live, tasks)
+def results(database: Database, live: Live, tasks: Tasks, catalog: Catalog) -> Results:
+    return Results(database, live, tasks, catalog)
 
 
 @pytest.fixture
@@ -552,9 +556,15 @@ class Family:
         )
         await self._events.take(ModelResponded(**self._frame(self.root), data=data))
 
-    async def finish(self, agent_id: UUID, result: str = "done") -> None:
+    async def finish(
+        self, agent_id: UUID, result: str = "done", outcome: Outcome | None = None
+    ) -> None:
         data = AgentFinishedData(
-            result=cut_text(result), requests=1, input_tokens=2, output_tokens=3
+            result=cut_text(result),
+            requests=1,
+            input_tokens=2,
+            output_tokens=3,
+            outcome=outcome,
         )
         await self._events.take(AgentFinished(**self._frame(agent_id), data=data))
 
@@ -643,3 +653,111 @@ async def api(
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         yield client
+
+
+class Yard:
+    """A project whose threads leave work, and the queue of its tasks."""
+
+    def __init__(
+        self,
+        project_id: UUID,
+        api: AsyncClient,
+        threads: Threads,
+        work: Work,
+        events: Events,
+        tasks: Tasks,
+        closing: Closing,
+        queues: tuple[list[CloseCopy], list[BringIn]],
+    ) -> None:
+        self.project_id = project_id
+        self.api = api
+        self._threads = threads
+        self._work = work
+        self._events = events
+        self._tasks = tasks
+        self._closing = closing
+        self._to_close, self._to_bring_in = queues
+
+    async def thread(self, title: str) -> UUID:
+        return (await self._threads.open(self.project_id, title, None)).id
+
+    async def run(
+        self, thread: UUID, commit: str | None = None, *, closed: bool = True
+    ) -> CloseCopy:
+        """Let a run finish and leave a commit. Return the task to close its copy."""
+        family = await self._work(await self._threads.enter(thread, "a", "engineer"))
+        if commit is not None:
+            await self._leave(family, commit)
+        await family.finish(family.root)
+        await self._tasks.publish()
+        task = self._to_close[-1]
+        if closed:
+            await self.close_copy(task)
+        return task
+
+    async def close_copy(self, task: CloseCopy) -> None:
+        owner = task.workplace.owner
+        await self._closing.closed(
+            CopyClosed(task=task.id, owner=owner, branch=None, kept=None)
+        )
+
+    async def close(self, thread: UUID, take: bool | None = True) -> Any:
+        """Close a thread and return its result."""
+        body = None if take is None else {"take_result": take}
+        answer = await self.api.post(f"/api/threads/{thread}/close", json=body)
+        assert answer.status_code == 200, answer.text
+        return answer.json()["result"]
+
+    async def result(self, thread: UUID) -> Any:
+        return (await self.api.get(f"/api/threads/{thread}")).json()["result"]
+
+    async def state(self, thread: UUID) -> Any:
+        return (await self.api.get(f"/api/threads/{thread}")).json()["state"]
+
+    async def begin_last(self, thread: UUID) -> Family:
+        """Begin the run at the end of the line of a thread."""
+        *_, last = (await self.api.get(f"/api/threads/{thread}/runs")).json()
+        return await self._work(UUID(last["id"]))
+
+    async def end(
+        self, family: Family, commit: str | None, outcome: Outcome | None, said: str
+    ) -> None:
+        """Let a run finish with a commit and with what the server acts on."""
+        if commit is not None:
+            await self._leave(family, commit)
+        await family.finish(family.root, said, outcome)
+        await self._tasks.publish()
+        await self.close_copy(self._to_close[-1])
+
+    async def _leave(self, family: Family, commit: str) -> None:
+        data = BranchStoredData(
+            branch=commit[:4], commit=commit, origin=None, thread=None
+        )
+        frame = family._frame(family.root)
+        await self._events.take(BranchStored(**frame, data=data))
+
+    async def handed_out(self) -> list[BringIn]:
+        """Return the tasks to bring a result in that are new since the last look."""
+        before = len(self._to_bring_in)
+        await self._tasks.publish()
+        return self._to_bring_in[before:]
+
+
+@pytest.fixture
+def yard_of(
+    projects: Projects,
+    api: AsyncClient,
+    threads: Threads,
+    work: Work,
+    events: Events,
+    tasks: Tasks,
+    closing: Closing,
+    to_close: list[CloseCopy],
+    to_bring_in: list[BringIn],
+) -> Callable[..., Awaitable[Yard]]:
+    async def yard(**fields: Any) -> Yard:
+        project = await projects.enter("parking", **fields)
+        queues = (to_close, to_bring_in)
+        return Yard(project.id, api, threads, work, events, tasks, closing, queues)
+
+    return yard

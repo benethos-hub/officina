@@ -230,6 +230,7 @@ class Turns:
                 "check": agent.check,
                 "results": _results(await data.calls.newest(agent.id)),
                 "console": console,
+                "ends": run.purpose.value if is_first and run.purpose else None,
                 "messages": await _waiting(data, agent),
             }
         )

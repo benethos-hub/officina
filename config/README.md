@@ -312,3 +312,13 @@ let commands pass that only read or run the tests of a Python project, and refus
 some that lead out of the container. A person is asked where the judge is unsure.
 The work ends as a branch in the repository of the project, or in the one on which
 the worker was started when the run has no project.
+
+The server itself uses the workflow `bring-together`, and only by this name. It starts an
+agent of the type `lead` when the confirmed result of a thread and the branch that threads
+start from hold different work, and one of the type `reviewer` when that has to be
+checked. Both end with a tool of their own that says how it went. A folder without this
+workflow or without its types is fine. Such a result then stays beside the branch. The
+README of the server says what follows from each end.
+
+The copy of an agent in a project without a remote names that branch `agent-xt/start`. The
+check `careful` lets `git merge agent-xt/start` pass without its judge, and no other merge.

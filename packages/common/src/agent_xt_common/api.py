@@ -17,13 +17,13 @@ from agent_xt_common.messaging.events import Number
 from agent_xt_common.messaging.links import ProjectLink, ProjectLinks
 from agent_xt_common.messaging.signs import Phase
 from agent_xt_common.messaging.turns import Instructions
+from agent_xt_common.results import ResultOfThread
 from agent_xt_common.states import (
     AgentState,
     Author,
     FilePlace,
     HeldFor,
     NoticeReason,
-    ResultState,
     RunState,
     ThreadKind,
     ThreadState,
@@ -199,16 +199,6 @@ class NewCredential(BaseModel):
     # Many Git servers take any name beside a token.
     user: CredentialUser = "agent-xt"
     secret: CredentialSecret
-
-
-class ResultOfThread(BaseModel):
-    """What became of the result of a closed thread."""
-
-    state: ResultState
-    # The commit that was brought in or was to be.
-    commit: str | None
-    # The branch that threads start from, once a worker looked it up.
-    start_branch: str | None
 
 
 class Thread(BaseModel):

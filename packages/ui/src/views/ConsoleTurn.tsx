@@ -108,6 +108,7 @@ const REASONS: Record<Notice["reason"], [Look, string]> = {
   failed: ["bad", "failed"],
   stopped: ["idle", "stopped"],
   asks: ["wait", "asks"],
+  stayed_out: ["wait", "not brought in"],
 };
 
 /** What the server told the coordinator about threads. */

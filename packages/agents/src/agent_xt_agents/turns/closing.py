@@ -9,7 +9,7 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_common.messaging.events import CopyKeptData
 from agent_xt_common.messaging.turns import BringIn, BroughtIn, CloseCopy, CopyClosed
-from agent_xt_common.texts import cut_name
+from agent_xt_common.texts import cut_name, cut_names
 
 # After so many attempts the work stays in its folder.
 _ATTEMPTS = 3
@@ -55,4 +55,10 @@ async def bring_result_in(copies: Copies, task: BringIn, attempt: int) -> Brough
             raise
         _log.error("A result of run %s was not brought in. %s", task.run_id, error)
         return BroughtIn(task=task.id, state="failed", branch=None)
-    return BroughtIn(task=task.id, state=brought.state, branch=brought.branch)
+    return BroughtIn(
+        task=task.id,
+        state=brought.state,
+        branch=brought.branch,
+        start=brought.start,
+        files=cut_names(brought.files)[0],
+    )

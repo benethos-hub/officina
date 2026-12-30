@@ -104,6 +104,9 @@ async def enter_run(
     root = first_agent(catalog, run_id, task.text, kind, project)
     if thread.state == ThreadState.CLOSED:
         raise ThreadClosedError(str(thread.id))
+    if thread.result is not None:
+        # It stayed out, and the thread goes on from there.
+        await data.threads.forget_result(thread.id)
     if task.go_on:
         await data.threads.release(thread.id)
     if thread.kind == ThreadKind.CONSOLE:

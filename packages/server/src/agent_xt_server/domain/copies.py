@@ -63,7 +63,10 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
         repository=project.repository,
         branch=branch,
         commit=run.start_commit,
-        thread_branch=await _branch_of_thread(data, project, run),
+        # What brings a result in counts only once it is in.
+        thread_branch=(
+            await _branch_of_thread(data, project, run) if run.purpose is None else None
+        ),
         remote=remote,
         # Once a run has started there, a folder that is missing is a loss. An empty
         # one in its place would hide that.
@@ -117,7 +120,9 @@ async def _left_in_thread(data: Transaction, project: Project, run: Run) -> str 
     if project.lasting_branches and thread is not None and thread.branch is not None:
         return thread.branch
     before = (await data.runs.of_thread(run.thread_id))[: run.place - 1]
-    left = [one.branch for one in before if one.branch is not None]
+    left = [
+        one.branch for one in before if one.branch is not None and one.purpose is None
+    ]
     return left[-1] if left else None
 
 

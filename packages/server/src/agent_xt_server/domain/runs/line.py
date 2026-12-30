@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 from agent_xt_common.states import Author, HeldFor, RunState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
-from agent_xt_server.domain.runs.live import Live
+from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import Run, Thread
 
@@ -34,6 +34,18 @@ class Effect:
     task_added: bool = False
     # Other runs that are new, begin now or got something to read.
     others: tuple[UUID, ...] = ()
+    # What else a list shows in another way now.
+    changes: tuple[Change, ...] = ()
+
+    def with_other(self, other: Effect) -> Effect:
+        """Return what changed here and there."""
+        more = tuple(one for one in other.others if one not in self.others)
+        return Effect(
+            self.run_changed or other.run_changed,
+            self.task_added or other.task_added,
+            self.others + more,
+            self.changes + other.changes,
+        )
 
 
 async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID, ...]:
@@ -46,7 +58,9 @@ async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID,
     if run.thread_id is None or run.state == RunState.WAITING:
         return ()
     # Nothing is lost by a run that did not fold. The next ones get every summary.
-    if state != RunState.FINISHED and run.folds_to is None:
+    # The same holds for one that did not bring a result in. The thread is as it was.
+    counts = run.folds_to is None and run.purpose is None
+    if state != RunState.FINISHED and counts:
         await data.threads.hold(run.thread_id, run.id, HeldFor.FAILURE)
     return await begin_waiting(data, run.project_id, before_others=run.thread_id)
 
@@ -77,7 +91,8 @@ async def begin_waiting(
         thread = threads[run.thread_id]
         if thread.held or (thread.id not in consoles and room <= 0):
             continue
-        if run.entered_by == Author.SERVER and not await _may_begin(data, thread, run):
+        by_notice = thread.id in consoles and run.entered_by == Author.SERVER
+        if by_notice and not await _may_begin(data, thread, run):
             continue
         room -= thread.id not in consoles
         await _begin(data, run.id)
@@ -133,9 +148,16 @@ async def _begin(data: Transaction, run_id: UUID) -> None:
 
 async def pass_on(effect: Effect, run_id: UUID, tasks: Tasks, live: Live) -> None:
     """Tell what is new about a run once the transaction has ended."""
+    await live.tell(run_id, run_changed=effect.run_changed)
+    await pass_on_the_rest(effect, tasks, live)
+
+
+async def pass_on_the_rest(effect: Effect, tasks: Tasks, live: Live) -> None:
+    """Do the same for what changed beside a run."""
     if effect.task_added:
         tasks.wake()
-    await live.tell(run_id, run_changed=effect.run_changed)
+    for change in effect.changes:
+        live.put(change)
     await tell_others(effect.others, tasks, live)
 
 

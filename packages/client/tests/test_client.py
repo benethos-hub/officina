@@ -106,7 +106,7 @@ class Server:
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Files(database, live),
                 Threads(database, live, self._tasks, catalog),
-                Results(database, live, self._tasks),
+                Results(database, live, self._tasks, catalog),
                 Lists(database),
                 runs,
                 self._messages,

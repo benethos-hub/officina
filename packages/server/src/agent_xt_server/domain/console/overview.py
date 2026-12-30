@@ -16,6 +16,7 @@ from agent_xt_common.states import (
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.projects.record import write_record
 from agent_xt_server.domain.runs.line import ENDS
+from agent_xt_server.domain.runs.results import WORDS
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.shared.records import Project, Run, Thread, WaitingForPerson
 
@@ -85,8 +86,10 @@ def in_words(standing: Standing) -> str:
     parts = [f"Opened by {_BY[thread.opened_by]}."]
     if thread.state == ThreadState.CLOSED:
         parts.append("Closed.")
-        if thread.result is not None:
-            parts.append(_RESULTS[thread.result.state])
+    if thread.result is not None:
+        parts.append(_RESULTS[thread.result.state])
+        if thread.result.reason is not None:
+            parts.append(WORDS[thread.result.reason])
     parts += _line_of(standing)
     for one in standing.waiting:
         if one.command is not None:
@@ -119,9 +122,10 @@ _RESULTS = {
     ResultState.NOT_ASKED: "Its result was not brought into the start of new threads.",
     ResultState.WAITING: "A worker is to bring its result into the start of new"
     " threads.",
+    ResultState.JOINING: "The start of new threads holds other work. An agent brings"
+    " its result together with that.",
     ResultState.BROUGHT_IN: "New threads start with its result.",
-    ResultState.BESIDE: "Its result was not brought in. The start of new threads holds"
-    " other work that the result does not have.",
+    ResultState.BESIDE: "Its result was not brought in.",
     ResultState.IN_USE: "Its result was not brought in. The branch that new threads"
     " start from is in use in the repository.",
     ResultState.NOTHING: "It left nothing to bring in.",

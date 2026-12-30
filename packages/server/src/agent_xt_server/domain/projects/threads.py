@@ -24,9 +24,13 @@ from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.projects.results import (
     ThreadAtWorkError,
     end_thread,
-    tell_settled,
 )
-from agent_xt_server.domain.runs.line import Effect, pass_on, tell_others
+from agent_xt_server.domain.runs.line import (
+    Effect,
+    pass_on,
+    pass_on_the_rest,
+    tell_others,
+)
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import (
@@ -164,14 +168,12 @@ class Threads:
             project = await data.projects.one(thread.project_id)
             if project is None:
                 raise UnknownProjectError(str(thread.project_id))
-            handed_out = await end_thread(
-                data, project, thread, take_result=take_result
+            effect = await end_thread(
+                data, self._catalog, project, thread, take_result=take_result
             )
             thread = known(await data.threads.one(thread_id), thread_id)
-        if handed_out.task_added:
-            self._tasks.wake()
         self._tell(thread)
-        tell_settled(self._live, thread.project_id, handed_out)
+        await pass_on_the_rest(effect, self._tasks, self._live)
         return thread
 
     def _tell(self, thread: Thread) -> None:

@@ -112,9 +112,10 @@ The name of the package is a placeholder.
 
 A thread is closed with `POST /api/threads/{id}/close`. The body `{"take_result": true}`
 says that its result is confirmed. A worker then moves the branch that the threads of the
-project start from forward to it. No agent is asked, and nothing is merged.
+project start from forward to it. That code merges nothing.
 
-- The branch moves only when it holds nothing that the result does not. Otherwise it stays.
+- The branch moves only when it holds nothing that the result does not. Otherwise agents
+  bring both together first, as described below.
 - It moves in every repository that the system made. The files that are checked out there
   go along.
 - For a repository that a person named, the project says so with `moves_start`. The branch
@@ -124,20 +125,53 @@ project start from forward to it. No agent is asked, and nothing is merged.
 - A result is not taken while a run of the thread works or waits. The answer is 409 then.
 - The results of a project are brought in one after the other.
 
-The field `result` of a thread says what became of it. It is missing while the thread is
-open, and for a thread that was closed before the server kept this.
+The field `result` of a thread says what became of it. It is missing for an open thread,
+unless its result stayed out, and for a thread that was closed before the server kept this.
 
 | State | Meaning |
 |---|---|
 | `not_asked` | nobody confirmed the result, or the project moves nothing |
 | `waiting` | a worker is to bring it in |
+| `joining` | the branch holds other work, and agents bring both together |
 | `brought_in` | new threads start with it |
-| `beside` | the branch holds other work that the result does not have |
+| `beside` | the branch holds other work, and both could not be brought together |
 | `in_use` | the branch is checked out where a person works, or files there are changed |
 | `nothing` | the thread left no commit |
 | `failed` | no worker could do it |
 
-`POST /api/threads/{id}/bring-in` asks again for a closed thread.
+`POST /api/threads/{id}/bring-in` asks again for a closed thread. It takes an open one too
+whose result stayed out, and closes it.
+
+### When the branch holds other work
+
+The server enters a run at the end of the line of the thread. Its agent merges the branch
+into the work, solves the conflicts and runs the tests. A worker then lets Git merge the
+same two commits, without touching a file, and compares.
+
+- Git comes to the same: the branch moves to the commit of the agent.
+- The agent did something else, so there was a conflict or it changed a file on its own: the
+  server enters a second run. Its agent reads the code and checks it. The branch moves only
+  after a "yes", and only to the commit that was checked. The same happens when the project
+  has tests and they could not run.
+
+The thread stays closed meanwhile, and the other results of the project wait. Neither a
+person nor the coordinator is asked. The comparison needs Git 2.38 or newer at the worker.
+
+When it does not work, the branch stays. The thread is open again and nothing holds its
+line. The state is `beside`, the field `reason` says why, and `said` holds what the agent
+said. The coordinator gets a notice. A new task sets the result back, and its run goes on
+with the work of the thread, not with what the agents made of it.
+
+| Reason | Meaning |
+|---|---|
+| `no_agent` | the folder of the types has no workflow `bring-together`. The thread stays closed, and there is no notice. |
+| `not_finished` | an agent failed, was stopped or did not say how it went |
+| `gave_up` | the agent could not bring both together |
+| `tests_failed` | a test failed after the merge |
+| `work_missing` | the commit of the agent does not hold the work of the thread |
+| `refused` | the second agent found something wrong |
+| `unsure` | the second agent could not say |
+| `moved_again` | the branch moved again during each of two attempts |
 
 ## Threads in pages
 

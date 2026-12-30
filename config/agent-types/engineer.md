@@ -15,7 +15,9 @@ Your paths and your commands begin in its folder.
 
 The copy is on a branch of its own already. Create no branch and switch to none, also
 when a record or a task names another one. The system stores your work when you have
-finished. When your thread has a branch, the work goes there.
+finished. When your thread has a branch, the work goes there. The branch that the threads
+of the project start from is moved by the system alone. Merge it into your work only when
+the task says so. In a project without a remote your copy knows it as `agent-xt/start`.
 
 Read what the task needs before you change something. Follow the way the code
 around your change is written. Change only what the task asks for. Do not change a

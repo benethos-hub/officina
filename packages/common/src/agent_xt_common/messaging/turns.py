@@ -39,6 +39,7 @@ from agent_xt_common.texts import (
     BranchName,
     FolderNames,
     GivenId,
+    Names,
     PageAddress,
     RemoteAddress,
     RepositoryName,
@@ -108,6 +109,8 @@ class Workplace(Message):
     # The commit in the repository of the run with which the copy begins. Without one
     # that is the start of the run, or the last commit of the copy above.
     start: Commit | None = None
+    # Whether what changes in it is stored as a branch. Otherwise it goes with it.
+    keeps_work: bool = True
 
 
 class Task(Message):
@@ -149,8 +152,12 @@ class BringIn(Message):
     source: Source
     # The branch that threads start from. Without one it is what is checked out.
     start_branch: BranchName | None
-    # What the thread left.
+    # What the thread left, or what an agent made of it and the start.
     commit: Commit
+    # What the thread left, when nobody has looked yet at what the agent made of it.
+    joins: Commit | None = None
+    # Whether a second agent looks at it in any case. It counts only with ``joins``.
+    in_doubt: bool = False
     # Whether the files that are checked out go along. Otherwise a branch that is
     # checked out stays.
     with_files: bool
@@ -318,9 +325,15 @@ class BroughtIn(Message):
 
     # The id of the task that asked for it.
     task: UUID
-    state: Literal["brought_in", "beside", "in_use", "failed"]
+    # "to_check" says that a second agent has to look at what the first one did, and
+    # "lost" that the work of the thread is not in it.
+    state: Literal["brought_in", "beside", "in_use", "failed", "to_check", "lost"]
     # The branch that threads start from. Missing when it was not found.
     branch: AnyBranch | None
+    # Only with "to_check": where that branch is, and the files that differ from what
+    # Git does by itself. A long list is cut.
+    start: Commit | None = None
+    files: Names = ()
 
 
 class Noted(Message):

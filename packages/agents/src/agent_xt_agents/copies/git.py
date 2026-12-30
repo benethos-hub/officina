@@ -90,7 +90,10 @@ class OnMachine:
         self._folder = folder
         self._sign_in = sign_in
 
-    def git(self, *arguments: str, target: Path | None = None) -> str:
+    def git(
+        self, *arguments: str, target: Path | None = None, or_ends_with: int = 0
+    ) -> str:
+        """Do as the protocol says. ``or_ends_with`` is a code that is no failure."""
         environment = {
             name: value for name in _PASSED_ON if (value := os.environ.get(name))
         }
@@ -102,8 +105,10 @@ class OnMachine:
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 timeout=_TIME_LIMIT,
-                check=True,
+                check=False,
             )
+            if done.returncode != or_ends_with:
+                done.check_returncode()
             if target is not None:
                 target.write_bytes(done.stdout)
                 return ""

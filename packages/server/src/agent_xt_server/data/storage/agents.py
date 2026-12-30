@@ -37,6 +37,7 @@ class AgentTable:
                 has_copy=agent.workplace is not None and agent.workplace.has_copy,
                 copy_origin=agent.workplace and agent.workplace.origin,
                 copy_start=agent.workplace and agent.workplace.start,
+                copy_counts=agent.workplace is None or agent.workplace.keeps_work,
                 task=agent.task,
                 state=state,
                 turn=0,
@@ -231,6 +232,7 @@ _TASKS = select(
     agents.c.has_copy,
     agents.c.copy_origin,
     agents.c.copy_start,
+    agents.c.copy_counts,
     tasks.c.ended,
 ).join_from(tasks, agents, tasks.c.agent_id == agents.c.id)
 
@@ -293,4 +295,5 @@ def _workplace(row: Row[*tuple[Any, ...]]) -> Workplace | None:
         has_copy=row.has_copy,
         origin=row.copy_origin,
         start=row.copy_start,
+        keeps_work=row.copy_counts,
     )

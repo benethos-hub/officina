@@ -24,6 +24,7 @@ from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.runs.line import ENDS, Effect, after_end
 from agent_xt_server.domain.runs.notices import tell_of_rest
+from agent_xt_server.domain.runs.results import after_joining
 from agent_xt_server.shared.records import Agent, Run
 
 # After so many turns in a row that began and never ended an agent fails.
@@ -133,10 +134,15 @@ async def set_state_of_run(
     # A run that never began was given nothing to read.
     task_added = agent.turn > 0 and await _remove_files(data, agent)
     others = await after_end(data, run, state)
+    effect = Effect(run_changed=True, task_added=task_added, others=others)
+    if run.purpose is not None:
+        # The thread is closed. What follows is about its result alone.
+        return effect.with_other(await after_joining(data, catalog, run))
     # One that was taken out of the line changed nothing in its thread.
     if run.state != RunState.WAITING:
-        others += await tell_of_rest(data, catalog, run, state)
-    return Effect(run_changed=True, task_added=task_added, others=others)
+        rest = await tell_of_rest(data, catalog, run, state)
+        effect = effect.with_other(Effect(others=rest))
+    return effect
 
 
 async def _remove_files(data: Transaction, root: Agent) -> bool:

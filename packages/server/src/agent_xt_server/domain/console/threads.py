@@ -120,7 +120,7 @@ async def _with_one(
         case ReleaseThread():
             return await _release(data, standing.thread)
         case CloseThread():
-            return await _close(data, project, standing, request)
+            return await _close(data, catalog, project, standing, request)
 
 
 async def _add(
@@ -178,13 +178,19 @@ async def _release(data: Transaction, thread: Thread) -> Outcome:
 
 
 async def _close(
-    data: Transaction, project: Project, standing: Standing, request: CloseThread
+    data: Transaction,
+    catalog: Catalog,
+    project: Project,
+    standing: Standing,
+    request: CloseThread,
 ) -> Outcome:
     thread = standing.thread
     if thread.state == ThreadState.CLOSED:
         return Outcome("The thread is closed already.")
     try:
-        await end_thread(data, project, thread, take_result=request.take_result)
+        effect = await end_thread(
+            data, catalog, project, thread, take_result=request.take_result
+        )
     except ThreadAtWorkError:
         raise NotDoneError(
             "A run of the thread works or waits, so its result is not final."
@@ -194,12 +200,13 @@ async def _close(
         text += _TAKEN if moves_start(project) else _NOT_MOVED
     if standing.runs:
         text += " What is at work in it or waits in its line still has its turn."
-    return Outcome(text, thread=thread)
+    return Outcome(text, runs=effect.others, thread=thread)
 
 
 _TAKEN = (
-    " A worker brings its result into the branch that new threads start from. The list"
-    " of threads says what became of it."
+    " A worker brings its result into the branch that new threads start from. When that"
+    " branch has moved, agents bring both together first. The list of threads says what"
+    " became of it. When the result stays out, you get a notice."
 )
 _NOT_MOVED = (
     " The project does not move the branch that new threads start from. So a new thread"

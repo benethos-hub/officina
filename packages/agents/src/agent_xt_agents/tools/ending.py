@@ -86,7 +86,8 @@ async def end_joining(answer: str, start_is_in: bool, tests: Tests) -> Ended:
         start_is_in: Whether your last commit holds both the start and the work of
             this thread.
         tests: "passed" when the tests ran after the merge and all passed. "failed" when
-            one failed or they could not run. "none" when the project has none.
+            one ran and failed. "not_run" when there are some and they could not run.
+            Your answer then says why. "none" when the project has none.
     """
     _refuse_empty("answer", answer)
     return Ended(answer, Joined(start_is_in=start_is_in, tests=tests))

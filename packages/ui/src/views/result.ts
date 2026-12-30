@@ -46,6 +46,11 @@ const WORDS: Record<Exclude<State, "not_asked">, Words> = {
     short: "being brought in",
     long: "A worker brings the result into the start of the project.",
   },
+  joining: {
+    look: "run",
+    short: "being brought together",
+    long: `Other work came into the start of the project first. An agent brings both together. ${KEPT}`,
+  },
   brought_in: {
     look: "ok",
     short: "brought in",

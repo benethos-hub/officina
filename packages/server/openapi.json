@@ -3463,6 +3463,7 @@
             "enum": [
               "passed",
               "failed",
+              "not_run",
               "none"
             ],
             "title": "Tests"
@@ -4310,7 +4311,8 @@
           "finished",
           "failed",
           "stopped",
-          "asks"
+          "asks",
+          "stayed_out"
         ],
         "title": "NoticeReason",
         "description": "Why the server tells the console about a thread."
@@ -5130,6 +5132,27 @@
               }
             ],
             "title": "Start Branch"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "said": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said"
           }
         },
         "type": "object",
@@ -5139,13 +5162,29 @@
           "start_branch"
         ],
         "title": "ResultOfThread",
-        "description": "What became of the result of a closed thread."
+        "description": "What became of the result of a thread."
+      },
+      "ResultReason": {
+        "type": "string",
+        "enum": [
+          "no_agent",
+          "not_finished",
+          "gave_up",
+          "tests_failed",
+          "work_missing",
+          "refused",
+          "unsure",
+          "moved_again"
+        ],
+        "title": "ResultReason",
+        "description": "Why a result stays beside the branch that the threads start from."
       },
       "ResultState": {
         "type": "string",
         "enum": [
           "not_asked",
           "waiting",
+          "joining",
           "brought_in",
           "beside",
           "in_use",
@@ -5153,7 +5192,7 @@
           "failed"
         ],
         "title": "ResultState",
-        "description": "What became of the result of a closed thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it."
+        "description": "What became of the confirmed result of a thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it."
       },
       "Run": {
         "properties": {

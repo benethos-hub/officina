@@ -105,5 +105,7 @@ _REASONS = {
     NoticeReason.FINISHED: "It is at rest. Run {run} has finished with this answer:",
     NoticeReason.FAILED: "Its line is held, since run {run} failed:",
     NoticeReason.STOPPED: "Its line is held, since run {run} was stopped.",
+    NoticeReason.STAYED_OUT: "Its result was taken and could not be brought into the"
+    " start of new threads. The thread is open again. This is known after run {run}:",
     NoticeReason.ASKS: "The first agent of run {run} asks and waits for an answer:",
 }

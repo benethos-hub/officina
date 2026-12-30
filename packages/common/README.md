@@ -20,6 +20,7 @@ agent-xt is a system of AI agents that work together on IT projects. The
 | `lists` | what that API answers for a list with filters |
 | `stored_events` | the events as that API sends them |
 | `messages` | the form of a message, and the error for one that does not have it |
+| `results` | what the HTTP API says about the confirmed result of a thread |
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |
 | `texts` | texts and names of a bounded length |
 

@@ -14,8 +14,9 @@ from agent_xt_common.messages import Message
 
 # Which of the two an agent is to give.
 Ends = Literal["joining", "check"]
-# How the tests ended. "none" says that no test was run.
-Tests = Literal["passed", "failed", "none"]
+# How the tests ended. "not_run" says that there are some and that they could not run,
+# "none" that the project has none.
+Tests = Literal["passed", "failed", "not_run", "none"]
 Verdict = Literal["yes", "no", "unsure"]
 
 

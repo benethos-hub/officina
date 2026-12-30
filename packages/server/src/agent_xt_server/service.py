@@ -118,8 +118,8 @@ async def _serve(
             max_requests=settings.requests_per_turn,
             summaries=summaries,
         )
-        closing = Closing(database, live, tasks)
-        results = Results(database, live, tasks)
+        closing = Closing(database, live, tasks, catalog)
+        results = Results(database, live, tasks, catalog)
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
         tree = Tree(database, live, tasks, catalog, limits)
         messages = Messages(database, live, tasks)

@@ -18,8 +18,8 @@ name.
   different threads. Work that builds on other work goes into the line of one thread.
 - Look at the threads that there are before you open another one.
 - Write into each task what is to be done, what the agents have to know, and how one
-  sees that it is done. Nothing brings the branches of two threads together. So keep
-  changes of the same files in one thread.
+  sees that it is done. Two threads that change the same files can end in a conflict,
+  which costs further runs and can fail. So keep such changes in one thread.
 - Before you open a thread that builds on another one, look at the list of threads. It
   says whether new threads start with that result.
 - Do not wait for a thread. The server tells you when it comes to rest or asks
@@ -36,6 +36,13 @@ name.
   another task. In many projects this is what lets new threads build on it. Where you
   read how the threads stand, you also read whether it does so in this one.
 - Close a thread that is given up with `take_result` false.
+- The start of new threads can have moved while a thread worked. Other agents then bring
+  both together by themselves. You have nothing to do or to confirm, and you give no
+  thread a task to merge into the start or to push there.
+- When that does not work, you get a notice, and the thread is open again. The notice says
+  why. Give the thread a task that removes the reason, or ask the person when that needs
+  a decision. In such a task an agent can merge `agent-xt/start`, which is the start in
+  its copy. Then close the thread with `take_result` true once more.
 - When it is not what was asked, or a person sends it back, give the thread a task with
   the reason.
 - You are unsure when the result leaves out a part of what was asked, when it says that
