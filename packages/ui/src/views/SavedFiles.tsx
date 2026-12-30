@@ -1,6 +1,7 @@
 import type { ProjectFile } from "../api/types";
 import { Link } from "../blocks/Link";
 import { contentAddress } from "../live/files";
+import { resultsAddress } from "./address";
 import { saySize } from "./size";
 import "./files.css";
 
@@ -19,7 +20,13 @@ interface Props {
 export function SavedFiles({ label, projectId, files, onDisk }: Props) {
   return (
     <div className="saved">
-      <p>{onDisk ? "Saved on the disk of the project" : "Saved in the files of the project"}</p>
+      {onDisk || projectId === null ? (
+        <p>Saved on the disk of the project</p>
+      ) : (
+        <p>
+          Saved in the <Link href={resultsAddress(projectId)}>results</Link> of the project
+        </p>
+      )}
       <ul aria-label={label}>
         {files.map((file) => (
           <li key={`${file.name} ${String(file.version)}`}>

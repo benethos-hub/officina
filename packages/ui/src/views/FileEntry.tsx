@@ -4,9 +4,10 @@ import type { ProjectFile } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
-import { contentAddress, removeFile, useVersions } from "../live/files";
+import { contentAddress, removeFile, sideOf, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
 import { sayKind } from "./fileKind";
+import { NewVersion } from "./NewVersion";
 import { Removing } from "./Removing";
 import { saySize } from "./size";
 import { Time } from "./Time";
@@ -20,20 +21,24 @@ interface Props {
   onDisk: boolean;
 }
 
-type Open = "versions" | "removing" | null;
+type Open = "adding" | "versions" | "removing" | null;
 
-/** One file in the list of a project, with the ways to its versions and to remove it. */
+/** One file in a list of a project, with the ways to its versions and to remove it. */
 export function FileEntry({ projectId, file, onDisk }: Props) {
   const [open, setOpen] = useState<Open>(null);
   const flip = (one: Open) => {
     setOpen(open === one ? null : one);
+  };
+  const close = () => {
+    setOpen(null);
   };
   return (
     <Entry
       title={<FileName projectId={projectId} file={file} onDisk={onDisk} />}
       about={
         <>
-          {beginOf(file)} <Time value={file.saved_at} /> by <SavedBy file={file} />
+          {beginOf(file)} <Time value={file.saved_at} />
+          <Who file={file} />
         </>
       }
       when={saySize(file.size)}
@@ -51,6 +56,18 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
               All versions
             </Button>
           )}
+          {!onDisk && (
+            <Button
+              small
+              aria-label={`New version of ${file.name}`}
+              aria-expanded={open === "adding"}
+              onClick={() => {
+                flip("adding");
+              }}
+            >
+              New version
+            </Button>
+          )}
           <Button
             small
             aria-label={`Remove ${file.name}`}
@@ -64,7 +81,9 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
         </>
       }
     >
-      {open === "versions" ? (
+      {open === "adding" ? (
+        <NewVersion projectId={projectId} file={file} close={close} />
+      ) : open === "versions" ? (
         <Versions projectId={projectId} name={file.name} onDisk={onDisk} />
       ) : open === "removing" ? (
         <Removing
@@ -75,9 +94,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
           }
           button={onDisk ? "Take it out" : "Remove the file"}
           remove={() => removeFile(projectId, file.name)}
-          keep={() => {
-            setOpen(null);
-          }}
+          keep={close}
         />
       ) : undefined}
     </Entry>
@@ -105,8 +122,19 @@ function FileName({ projectId, file, onDisk }: Props) {
   );
 }
 
-/** Who saved a version: a person, the coordinator, or an agent of a thread or of a run. */
-export function SavedBy({ file }: { file: ProjectFile }) {
+/** Who saved a version of a result. An attachment is from a person alone. */
+function Who({ file }: { file: ProjectFile }) {
+  if (sideOf(file) === "attachments") return null;
+  return (
+    <>
+      {" "}
+      by <SavedBy file={file} />
+    </>
+  );
+}
+
+/** Who saved it: a person, the coordinator, or an agent of a thread or of a run. */
+function SavedBy({ file }: { file: ProjectFile }) {
   if (file.by_coordinator === true && file.run_id !== null) {
     return (
       <>
@@ -153,8 +181,8 @@ function Versions({ projectId, name, onDisk }: VersionsProps) {
             </Link>
           )}
           <small>
-            {saySize(one.size)}, saved <Time value={one.saved_at} /> by{" "}
-            <SavedBy file={one} />
+            {saySize(one.size)}, saved <Time value={one.saved_at} />
+            <Who file={one} />
           </small>
         </li>
       ))}

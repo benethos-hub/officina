@@ -31,6 +31,12 @@ export function whyNot(name: string): string | null {
   return null;
 }
 
+/** The last ending of a name in small letters, without its point. Empty without one. */
+export function endingOf(name: string): string {
+  const at = name.lastIndexOf(".");
+  return at < 0 ? "" : name.slice(at + 1).toLowerCase();
+}
+
 /**
  * Offer a name that the server takes, as close to the given one as it gets.
  *

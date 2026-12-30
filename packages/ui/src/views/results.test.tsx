@@ -1,0 +1,273 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import type { Project, ProjectFile } from "../api/types";
+import { App } from "../App";
+import { FakeServer, aFile, aProject, join, settle, tell } from "../live/fakeServer";
+
+let server: FakeServer;
+
+beforeEach(() => {
+  server = new FakeServer();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+const PROJECT = "/api/projects/parking";
+const FILES = `${PROJECT}/files`;
+
+async function open(files: ProjectFile[], project: Partial<Project> = {}) {
+  server.gives.set("/api/projects", [aProject("parking")]);
+  server.gives.set(PROJECT, aProject("parking", project));
+  server.gives.set(FILES, files);
+  window.location.hash = "#/projects/parking/results";
+  render(<App />);
+  await join();
+}
+
+/** A file that an agent of a thread saved first. */
+function aResult(name: string, changes: Partial<ProjectFile> = {}): ProjectFile {
+  return aFile(name, { run_id: "r", thread_id: "t", thread: "Rates", ...changes });
+}
+
+const OF_PERSON = { run_id: null, thread_id: null, thread: null, belongs_to: "results" } as const;
+
+function page() {
+  return within(screen.getByRole("main"));
+}
+
+function names() {
+  const rows = within(page().getByRole("list", { name: "Results" })).getAllByRole("listitem");
+  return rows.map((one) => one.querySelector("a, .filename")?.textContent);
+}
+
+function entry(name: string) {
+  const list = within(page().getByRole("list", { name: "Results" }));
+  const found = list.getAllByRole("listitem").find((one) => one.textContent.startsWith(name));
+  if (found === undefined) throw new Error(`no result ${name}`);
+  return within(found);
+}
+
+async function press(name: string, where = page()) {
+  fireEvent.click(where.getByRole("button", { name }));
+  await settle();
+}
+
+async function pick(file: File) {
+  fireEvent.change(page().getByLabelText("File"), { target: { files: [file] } });
+  await settle();
+}
+
+test("the results are a page of the project, and what a person gave is not there", async () => {
+  await open([aFile("fees.csv"), aResult("report.docx"), aResult("signs.md")]);
+  const rows = page().getByRole("navigation", { name: "Pages of parking" });
+  const tab = within(rows).getByRole("link", { name: "Results" });
+  expect(tab.getAttribute("aria-current")).toBe("page");
+  expect(tab.getAttribute("href")).toBe("#/projects/parking/results");
+  expect(screen.getByTitle("Results of the project").getAttribute("aria-current")).toBe("page");
+  expect(document.title).toBe("Results of parking - agent-xt");
+  expect(page().getByText(/^Agents save here what they made\./)).toBeTruthy();
+  expect(names()).toEqual(["report.docx", "signs.md"]);
+  // A person adds what agents read, and that has a page of its own.
+  expect(page().queryByRole("button", { name: /^Add/ })).toBeNull();
+});
+
+test("a result shows its size, its kind and who saved it, and its name saves it", async () => {
+  await open([
+    aResult("fees.csv", { version: 3, size: 48_600, thread: "Weekend rates" }),
+    aFile("notes.md", { kind: "text/markdown", size: 1, ...OF_PERSON }),
+    aFile("table.xlsx", { run_id: "alone", kind: "application/octet-stream" }),
+  ]);
+  const fees = entry("fees.csv");
+  const [name, thread] = fees.getAllByRole("link");
+  expect(name?.getAttribute("href")).toBe(`${FILES}/fees.csv/content?version=3`);
+  expect(name?.hasAttribute("download")).toBe(true);
+  expect(thread?.textContent).toBe("Weekend rates");
+  expect(thread?.getAttribute("href")).toBe("#/threads/t");
+  expect(fees.getByText(/^Version 3, CSV table, saved/)).toBeTruthy();
+  expect(fees.getByText("49 kB")).toBeTruthy();
+  expect(fees.getByRole("button", { name: "All versions of fees.csv" })).toBeTruthy();
+
+  // One version alone has no list of versions.
+  const notes = entry("notes.md");
+  expect(notes.getByText(/^Markdown text, saved .*by a person$/)).toBeTruthy();
+  expect(notes.getByText("1 byte")).toBeTruthy();
+  expect(notes.queryByRole("button", { name: /All versions/ })).toBeNull();
+
+  // A run without a thread leads to the run. Nothing is said of a kind nobody knows.
+  expect(entry("table.xlsx").getByText(/^Saved .*by an agent of/)).toBeTruthy();
+  expect(entry("table.xlsx").getByRole("link", { name: "a run" }).getAttribute("href")).toBe(
+    "#/runs/alone",
+  );
+});
+
+test("a file of the coordinator leads to its run in the console", async () => {
+  const saved = { run_id: "talk-3", thread_id: "talk", thread: "Console" };
+  const kind = "text/markdown";
+  const plan = aFile("plan.md", { version: 2, kind, by_coordinator: true, ...saved });
+  await open([plan]);
+  const row = entry("plan.md");
+  expect(row.getByText(/^Version 2, Markdown text, saved/).textContent).toMatch(
+    /by the coordinator in a run$/,
+  );
+  expect(row.getByRole("link", { name: "a run" }).getAttribute("href")).toBe("#/runs/talk-3");
+  // The console is named like a thread and is none of the threads.
+  expect(row.queryByText(/thread|Console/)).toBeNull();
+});
+
+test("the versions of a result are loaded when a person asks for them", async () => {
+  await open([aResult("fees.csv", { version: 2 })]);
+  expect(server.asked).not.toContain(`${FILES}/fees.csv`);
+  server.gives.set(`${FILES}/fees.csv`, [
+    aResult("fees.csv", { version: 2 }),
+    aFile("fees.csv", { size: 999, ...OF_PERSON }),
+  ]);
+  await press("All versions of fees.csv");
+  expect(server.asked).toContain(`${FILES}/fees.csv`);
+  const versions = within(page().getByRole("list", { name: "Versions of fees.csv" }));
+  const [newest, first] = versions.getAllByRole("listitem");
+  expect(newest?.querySelector("a")?.getAttribute("href")).toBe(
+    `${FILES}/fees.csv/content?version=2`,
+  );
+  expect(newest?.textContent).toMatch(/^Version 22\.3 kB, saved .* by the thread Rates$/);
+  expect(first?.querySelector("a")?.getAttribute("href")).toBe(
+    `${FILES}/fees.csv/content?version=1`,
+  );
+  expect(first?.textContent).toMatch(/^Version 1999 bytes, saved .* by a person$/);
+
+  await press("All versions of fees.csv");
+  expect(page().queryByRole("list", { name: "Versions of fees.csv" })).toBeNull();
+});
+
+test("a person gives a result a new version, and it stays a result", async () => {
+  await open([aResult("report.docx", { version: 2 })]);
+  await press("New version of report.docx");
+  const form = () => within(page().getByRole("form", { name: "A new version of report.docx" }));
+  expect(form().getByText(/^It becomes version 3 of report\.docx\./)).toBeTruthy();
+  // The name stays, so nobody is asked for one.
+  expect(form().queryByRole("textbox")).toBeNull();
+  const save = form().getByRole("button", { name: "Save the version" });
+  expect(save).toHaveProperty("disabled", true);
+  fireEvent.submit(page().getByRole("form", { name: "A new version of report.docx" }));
+  await settle();
+  expect(server.sent).toEqual([]);
+
+  await pick(new File(["x"], "report with corrections.DOCX"));
+  expect(form().queryByText(/another ending/)).toBeNull();
+  await pick(new File(["x"], "report.pdf"));
+  expect(form().getByText(/has another ending\. It is kept as report\.docx/)).toBeTruthy();
+  const file = new File(["x"], "corrected.docx");
+  await pick(file);
+  await press("Save the version");
+  expect(server.sent).toEqual([
+    { method: "POST", path: `${FILES}/report.docx?belongs_to=results`, body: file },
+  ]);
+  expect(page().queryByRole("form")).toBeNull();
+});
+
+test("a version that is refused says why, and one that is too large is not sent", async () => {
+  await open([aResult("film.mp4")]);
+  await press("New version of film.mp4");
+  const large = new File(["x"], "film.mp4");
+  Object.defineProperty(large, "size", { value: 20_000_001 });
+  await pick(large);
+  expect(page().getByRole("alert").textContent).toBe(
+    "The file has 20 MB. A file has at most 20 MB.",
+  );
+  expect(page().getByRole("button", { name: "Save the version" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+
+  const detail = "The files of the project are too large together.";
+  server.answers.set(`${FILES}/film.mp4?belongs_to=results`, { status: 409, body: { detail } });
+  await pick(new File(["x"], "film.mp4"));
+  await press("Save the version");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  await press("Cancel");
+  expect(page().queryByRole("form")).toBeNull();
+});
+
+test("a field finds a result by its name", async () => {
+  await open([aResult("fees.csv"), aResult("Report.docx"), aResult("report-2.docx")]);
+  const field = page().getByRole("searchbox", { name: "Find a result" });
+  fireEvent.change(field, { target: { value: " report" } });
+  expect(names()).toEqual(["Report.docx", "report-2.docx"]);
+  // What stands beside the name is not searched.
+  fireEvent.change(field, { target: { value: "Rates" } });
+  expect(page().queryByRole("list", { name: "Results" })).toBeNull();
+  expect(page().getByText("No result fits.")).toBeTruthy();
+  fireEvent.change(field, { target: { value: "" } });
+  expect(names()).toHaveLength(3);
+});
+
+test("a result is removed after a question, with all its versions", async () => {
+  await open([aResult("fees.csv", { version: 3 }), aResult("notes.md")]);
+  await press("Remove fees.csv");
+  expect(
+    entry("fees.csv").getByText(
+      "Remove fees.csv with all its 3 versions? Nobody can take that back.",
+    ),
+  ).toBeTruthy();
+  await press("Keep it");
+  expect(page().queryByText(/Nobody can take that back/)).toBeNull();
+  expect(server.sent).toEqual([]);
+
+  await press("Remove notes.md");
+  expect(
+    entry("notes.md").getByText("Remove notes.md? Nobody can take that back."),
+  ).toBeTruthy();
+  await press("Remove the file");
+  expect(server.sent).toEqual([
+    { method: "DELETE", path: `${FILES}/notes.md`, body: undefined },
+  ]);
+  server.gives.set(FILES, [aResult("fees.csv", { version: 3 })]);
+  await tell({ what: "project", project_id: "parking" });
+  expect(names()).toEqual(["fees.csv"]);
+});
+
+test("a project without a result says who makes one", async () => {
+  await open([aFile("fees.csv")]);
+  expect(page().getByText(/^Agents save here what they made\./)).toBeTruthy();
+  expect(page().getByText("No result yet.")).toBeTruthy();
+  // There is nothing to find.
+  expect(page().queryByRole("searchbox")).toBeNull();
+});
+
+test("results on a disk are listed, and the server hands none out", async () => {
+  await open([aResult("fees.csv", { version: 2 })], { files_at: "disk" });
+  expect(page().getByText(/lie on a disk of the workers.*You open them there\.$/)).toBeTruthy();
+  // The name is no download. The thread is still a link.
+  const links = entry("fees.csv").getAllByRole("link");
+  expect(links.map((link) => link.textContent)).toEqual(["Rates"]);
+  expect(page().queryByRole("button", { name: /^New version/ })).toBeNull();
+
+  server.gives.set(`${FILES}/fees.csv`, [
+    aResult("fees.csv", { version: 2 }),
+    aResult("fees.csv"),
+  ]);
+  await press("All versions of fees.csv");
+  const versions = page().getByRole("list", { name: "Versions of fees.csv" });
+  expect(versions.querySelector("a:not([href^='#/threads/'])")).toBeNull();
+  expect(versions.textContent).toMatch(/Version 2.*Version 1/);
+
+  await press("Remove fees.csv");
+  expect(
+    page().getByText("Take fees.csv out of the list? The file stays on the disk."),
+  ).toBeTruthy();
+  await press("Take it out");
+  expect(server.sent).toEqual([
+    { method: "DELETE", path: `${FILES}/fees.csv`, body: undefined },
+  ]);
+});
+
+test("a server that does not tell the sides apart leaves who saved the newest", async () => {
+  const older = [aFile("fees.csv"), aResult("report.docx")];
+  for (const one of older) delete one.belongs_to;
+  await open(older);
+  expect(names()).toEqual(["report.docx"]);
+});

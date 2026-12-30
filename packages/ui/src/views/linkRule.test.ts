@@ -1,67 +1,62 @@
 import { expect, test } from "vitest";
 
-import type { ProjectLink } from "../api/types";
-import { MAX_LINKS, whyNot } from "./linkRule";
+import { whyNot } from "./linkRule";
 
-function link(name: string, address = "https://docs.example.org/guide"): ProjectLink {
-  return { name, address, inside: false };
+function whyNoName(name: string, taken: string[] = []) {
+  return whyNot({ name, address: "https://docs.example.org/guide", inside: false }, taken);
 }
 
-test("links that the server takes are taken", () => {
-  expect(whyNot([])).toBeNull();
-  expect(
-    whyNot([
-      link("docs"),
-      link("Wiki_2026", "http://wiki.example:8080/a?b=c#d"),
-      { name: "inside.api", address: "http://127.0.0.1:9000/", inside: true },
-    ]),
-  ).toBeNull();
-  const many = Array.from({ length: MAX_LINKS }, (_, at) => link(`link-${String(at)}`));
-  expect(whyNot(many)).toBeNull();
-  expect(whyNot([...many, link("one-more")])).toBe("A project names at most 20 links.");
+function whyNoAddress(address: string) {
+  return whyNot({ name: "docs", address, inside: false }, []);
+}
+
+test("a link that the server takes is taken", () => {
+  expect(whyNoName("docs", ["wiki"])).toBeNull();
+  expect(whyNoName("Wiki_2026")).toBeNull();
+  expect(whyNoName("inside.api")).toBeNull();
+  expect(whyNoAddress("http://wiki.example:8080/a?b=c#d")).toBeNull();
+  expect(whyNoAddress("http://127.0.0.1:9000/")).toBeNull();
+  // An at sign in the path is no name.
+  expect(whyNoAddress("https://docs.example.org/@team")).toBeNull();
+});
+
+test("nothing is said of a field that is still empty", () => {
+  expect(whyNoName("")).toBeNull();
+  expect(whyNoAddress("")).toBeNull();
+  expect(whyNot({ name: "my docs", address: "", inside: false }, [])).toMatch(/is no name/);
 });
 
 test("a name that the server refuses is refused with a reason", () => {
-  expect(whyNot([link("")])).toBe("Each link needs a name.");
-  expect(whyNot([link("my docs")])).toMatch(/^"my docs" is no name of a link/);
-  expect(whyNot([link(".docs")])).toMatch(/is no name of a link/);
-  expect(whyNot([link("a..b")])).toMatch(/is no name of a link/);
-  expect(whyNot([link("a".repeat(101))])).toBe("A name has at most 100 characters.");
-  expect(whyNot([link("docs"), link("wiki"), link("docs")])).toBe(
-    "Two links have the same name.",
-  );
+  expect(whyNoName("my docs")).toMatch(/^"my docs" is no name of a link/);
+  expect(whyNoName(".docs")).toMatch(/is no name of a link/);
+  expect(whyNoName("a..b")).toMatch(/is no name of a link/);
+  expect(whyNoName("a".repeat(101))).toBe("A name has at most 100 characters.");
+  expect(whyNoName("docs", ["wiki", "docs"])).toBe("The project has a link docs already.");
 });
 
 test("an address that the server refuses is refused with a reason", () => {
-  expect(whyNot([link("docs", "")])).toBe("The link docs needs an address.");
-  expect(whyNot([link("docs", "docs.example.org")])).toMatch(
-    /^The address of docs begins with http:\/\/ or https:\/\//,
-  );
-  expect(whyNot([link("docs", "ftp://docs.example.org")])).toMatch(/begins with http/);
-  expect(whyNot([link("docs", "https://docs.example.org/a b")])).toMatch(/no space/);
-  expect(whyNot([link("docs", "https://b\u00fccher.example/")])).toMatch(/no letter/);
-  expect(whyNot([link("docs", "https:///guide")])).toBe(
-    "The address of docs names no host.",
-  );
-  expect(whyNot([link("docs", "https://docs.example.org:0/")])).toBe(
-    "The address of docs names no host.",
-  );
-  expect(whyNot([link("docs", "https://:8080/guide")])).toBe(
-    "The address of docs names no host.",
-  );
-  expect(whyNot([link("docs", "https://docs.example.org:port/")])).toBe(
-    "The address of docs names no host.",
-  );
+  const begins = /^The address begins with http:\/\/ or https:\/\//;
+  for (const wrong of [
+    "docs.example.org",
+    "ftp://docs.example.org",
+    "https://docs.example.org/a b",
+    "https://b\u00fccher.example/",
+  ]) {
+    expect(whyNoAddress(wrong)).toMatch(begins);
+  }
+  for (const wrong of [
+    "https:///guide",
+    "https://docs.example.org:0/",
+    "https://:8080/guide",
+    "https://docs.example.org:port/",
+  ]) {
+    expect(whyNoAddress(wrong)).toBe("The address names no host.");
+  }
+  const named = "The address holds a name or a password. A link takes none.";
+  expect(whyNoAddress("https://reader@docs.example.org/")).toBe(named);
   // An empty name before the host counts as a name too.
-  expect(whyNot([link("docs", "https://@docs.example.org/")])).toMatch(
-    /holds a name or a password/,
-  );
-  // An at sign in the path is no name.
-  expect(whyNot([link("docs", "https://docs.example.org/@team")])).toBeNull();
-  expect(whyNot([link("docs", "https://reader@docs.example.org/")])).toBe(
-    "The address of docs holds a name or a password. A link takes none.",
-  );
-  expect(whyNot([link("docs", `https://docs.example.org/${"a".repeat(2000)}`)])).toBe(
-    "The address of docs has more than 2000 characters.",
+  expect(whyNoAddress("https://@docs.example.org/")).toBe(named);
+  expect(whyNoAddress(`https://docs.example.org/${"a".repeat(2000)}`)).toBe(
+    "An address has at most 2000 characters.",
   );
 });

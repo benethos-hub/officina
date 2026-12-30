@@ -8,11 +8,12 @@ import { ChangesProvider } from "./live/changes";
 import { OVERVIEW, pageOf } from "./views/address";
 import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
+import { AttachmentsView } from "./views/AttachmentsView";
 import { ConsoleView } from "./views/ConsoleView";
-import { FilesView } from "./views/FilesView";
 import { InstructionsView } from "./views/InstructionsView";
 import { MemoryView } from "./views/MemoryView";
 import { Overview } from "./views/Overview";
+import { ResultsView } from "./views/ResultsView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { SettingsView } from "./views/SettingsView";
@@ -96,10 +97,10 @@ function show(page: Page) {
           />
         </OfProject>
       );
-    case "files":
+    case "attachments":
       return (
         <OfProject id={page.id}>
-          <FilesView projectId={page.id} />
+          <AttachmentsView projectId={page.id} />
         </OfProject>
       );
     case "instructions":
@@ -112,6 +113,12 @@ function show(page: Page) {
       return (
         <OfProject id={page.id}>
           <SkillsView projectId={page.id} />
+        </OfProject>
+      );
+    case "results":
+      return (
+        <OfProject id={page.id}>
+          <ResultsView projectId={page.id} />
         </OfProject>
       );
     case "settings":

@@ -47,7 +47,7 @@ export function Section(props: SectionProps) {
         <div className="sechead">
           <h2>
             {title}
-            {mark !== undefined && <> {mark}</>}
+            {mark !== undefined && mark !== false && <> {mark}</>}
           </h2>
           {tools}
         </div>

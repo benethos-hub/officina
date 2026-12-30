@@ -89,6 +89,7 @@ from agent_xt_server.domain.memory.requests import Memory
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
@@ -276,6 +277,11 @@ def credentials(database: Database, live: Live) -> Credentials:
 @pytest.fixture
 def files(database: Database, live: Live) -> Files:
     return Files(database, live)
+
+
+@pytest.fixture
+def folders_and_links(database: Database, live: Live) -> FoldersAndLinks:
+    return FoldersAndLinks(database, live)
 
 
 @pytest.fixture
@@ -658,6 +664,7 @@ async def api(
     projects: Projects,
     credentials: Credentials,
     files: Files,
+    folders_and_links: FoldersAndLinks,
     threads: Threads,
     results: Results,
     lists: Lists,
@@ -673,6 +680,7 @@ async def api(
         projects,
         credentials,
         files,
+        folders_and_links,
         threads,
         results,
         lists,

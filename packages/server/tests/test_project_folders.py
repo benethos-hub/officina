@@ -15,16 +15,40 @@ from agent_xt_server.domain.projects.threads import Threads
 Work = Callable[[UUID], Awaitable[Any]]
 
 
-async def test_a_person_names_the_folders_of_a_project(api: AsyncClient) -> None:
+async def test_a_person_adds_and_removes_a_folder(api: AsyncClient) -> None:
     new = {"name": "lots", "folders": ["plans"]}
     project = (await api.post("/api/projects", json=new)).json()
     assert project["folders"] == ["plans"]
     url = f"/api/projects/{project['id']}"
-    changed = await api.patch(url, json={"folders": ["plans", "Old_papers.2026"]})
-    assert changed.json()["folders"] == ["plans", "Old_papers.2026"]
-    # What is left out stays.
+    old = {"name": "Old_papers.2026"}
+    added = await api.post(f"{url}/folders", json=old)
+    assert (added.status_code, added.json()) == (201, old)
     changed = await api.patch(url, json={"description": "All lots."})
     assert changed.json()["folders"] == ["plans", "Old_papers.2026"]
+    # A whole list would undo what somebody else did meanwhile, so none is taken.
+    assert (await api.patch(url, json={"folders": []})).status_code == 422
+    assert (await api.delete(f"{url}/folders/plans")).status_code == 204
+    assert (await api.get(url)).json()["folders"] == ["Old_papers.2026"]
+
+
+async def test_what_does_not_fit_changes_no_folder(api: AsyncClient) -> None:
+    many = [f"folder-{number}" for number in range(20)]
+    new = {"name": "lots", "folders": many}
+    url = f"/api/projects/{(await api.post('/api/projects', json=new)).json()['id']}"
+    for name, said in (
+        ("folder-3", "The project has a folder folder-3 already."),
+        ("plans", "The project has 20 folders, which is the limit."),
+    ):
+        refused = await api.post(f"{url}/folders", json={"name": name})
+        assert (refused.status_code, refused.json()["detail"]) == (409, said)
+    # An agent could not tell this one from a part of its workplace.
+    for name in ("temp", "../plans", ""):
+        refused = await api.post(f"{url}/folders", json={"name": name})
+        assert refused.status_code == 422
+    gone = await api.delete(f"{url}/folders/plans")
+    assert gone.status_code == 404
+    assert gone.json()["detail"] == "The project has no folder plans."
+    assert (await api.get(url)).json()["folders"] == many
 
 
 @pytest.mark.parametrize(

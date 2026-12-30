@@ -12,6 +12,7 @@ dist/
 
 # Node, for the web interface
 node_modules/
+.vite/
 *.tsbuildinfo
 npm-debug.log*
 

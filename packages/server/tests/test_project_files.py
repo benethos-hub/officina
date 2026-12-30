@@ -17,6 +17,7 @@ from agent_xt_common.messaging.files import (
     FILE_PART,
     MAX_FILE,
     FileSaved,
+    FileSide,
     FilesListed,
     ListFiles,
     Outdated,
@@ -317,7 +318,7 @@ async def test_a_file_that_is_made_from_an_older_version_is_not_saved(
 
     # It was removed meanwhile, or was never there.
     assert await save(b"a", 1) == [Outdated(), Outdated()]
-    await files.save(project.id, "a.txt", b"one")
+    await files.save_part(_parts(agent_id, "a.txt", b"one")[0])
     # An answer that was lost comes again, although the version is the older one then.
     assert await save(b"two", 1) == [FileSaved(version=2)] * 2
     assert await save(b"three", 1) == [Outdated(), Outdated()]
@@ -328,7 +329,7 @@ async def test_a_file_that_is_made_from_an_older_version_is_not_saved(
     )
     assert await files.save_part(first) == PartKept()
     assert await files.save_part(second) == PartKept()
-    await files.save(project.id, "a.txt", b"three")
+    await files.save(project.id, "a.txt", b"three", FileSide.RESULTS)
     assert await files.save_part(last) == Outdated()
     assert len(await files.versions(project.id, "a.txt")) == 3
 

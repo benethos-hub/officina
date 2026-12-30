@@ -65,8 +65,6 @@ test("the settings are a tab of the project, with a card for each matter", async
     "Project",
     "Coordinator and threads",
     "Repository",
-    "Folders",
-    "Links",
     "Files",
     "Archive",
   ]);
@@ -317,12 +315,21 @@ test("the place of the files is changed while the project has none", async () =>
 
 test("the place of the files stays once the project has files", async () => {
   giveProject();
-  server.gives.set(`${PATH}/files`, [aFile("fees.csv"), aFile("notes.md")]);
+  server.gives.set(`${PATH}/files`, [
+    aFile("fees.csv"),
+    aFile("notes.md"),
+    aFile("report.docx", { run_id: "r" }),
+  ]);
   await open();
   expect(card("Files").queryByRole("button", { name: "Change" })).toBeNull();
   expect(card("Files").getByText(/stays as it is, since the project has files/)).toBeTruthy();
-  const files = card("Files").getByRole("link", { name: "2 files" });
-  expect(files.getAttribute("href")).toBe("#/projects/parking/files");
+  // Each of the two pages is named with how many it lists.
+  expect(card("Files").getByText(/in Attachments/).closest("dd")?.textContent).toBe(
+    "2 in Attachments, 1 in Results",
+  );
+  const [attached, results] = card("Files").getAllByRole("link");
+  expect(attached?.getAttribute("href")).toBe("#/projects/parking/attachments");
+  expect(results?.getAttribute("href")).toBe("#/projects/parking/results");
 });
 
 test("the card says why the server refused another place", async () => {
@@ -349,191 +356,6 @@ test("the place of the files is not offered before the files are known", async (
   // The path of the files gives nothing here, as on a server of an earlier version.
   expect(card("Files").getByText("loading")).toBeTruthy();
   expect(card("Files").queryByRole("button", { name: "Change" })).toBeNull();
-});
-
-test("the folders that the agents read are shown and changed", async () => {
-  giveProject({ folders: ["plans"] });
-  await open();
-  const names = within(card("Folders").getByRole("list", { name: "Folders of the project" }));
-  expect(names.getAllByRole("listitem").map((one) => one.textContent)).toEqual(["plans"]);
-  expect(card("Folders").getByText(/papers that the agents of the project read/)).toBeTruthy();
-  await press("Change", card("Folders"));
-  fill("Folders that the agents read", "plans\n\n Contracts_2026 \n");
-  await press("Keep the folders");
-  expect(server.sent).toEqual([
-    { method: "PATCH", path: PATH, body: { folders: ["plans", "Contracts_2026"] } },
-  ]);
-  expect(page().queryByLabelText("Folders that the agents read")).toBeNull();
-});
-
-test("a project without folders says so, and all of them can be taken away", async () => {
-  giveProject({ folders: [] });
-  await open();
-  expect(card("Folders").getByText(/^None\./)).toBeTruthy();
-  giveProject({ folders: ["plans"] });
-  await tell({ what: "project", project_id: "parking" });
-  await press("Change", card("Folders"));
-  fill("Folders that the agents read", "");
-  await press("Keep the folders");
-  expect(server.sent).toEqual([{ method: "PATCH", path: PATH, body: { folders: [] } }]);
-});
-
-test("a name of a folder that the server refuses is not sent", async () => {
-  giveProject({ folders: [] });
-  await open();
-  await press("Change", card("Folders"));
-  fill("Folders that the agents read", "plans\ntemp");
-  expect(card("Folders").getByRole("alert").textContent).toMatch(/part of a workplace/);
-  const keep = card("Folders").getByRole("button", { name: "Keep the folders" });
-  expect(keep).toHaveProperty("disabled", true);
-  fireEvent.submit(page().getByRole("form", { name: "Change the folders" }));
-  await settle();
-  expect(server.sent).toEqual([]);
-  fill("Folders that the agents read", "plans\nplans");
-  expect(card("Folders").getByRole("alert").textContent).toBe("A name stands there twice.");
-  await press("Cancel", card("Folders"));
-  expect(card("Folders").getByText(/^None\./)).toBeTruthy();
-});
-
-test("a server that knows no folders gets no card for them", async () => {
-  const older = aProject("parking");
-  delete older.folders;
-  server.gives.set(PATH, older);
-  await open();
-  expect(page().queryByRole("region", { name: "Folders" })).toBeNull();
-  expect(page().getByRole("region", { name: "Files" })).toBeTruthy();
-});
-
-function link(at: number) {
-  return within(card("Links").getByRole("group", { name: `Link ${String(at)}` }));
-}
-
-function write(where: ReturnType<typeof link>, label: string, value: string) {
-  fireEvent.change(where.getByLabelText(label), { target: { value } });
-}
-
-test("the links that the agents read are shown with their marks", async () => {
-  giveProject({
-    links: [
-      { name: "docs", address: "https://docs.example.org/guide", inside: false },
-      { name: "wiki", address: "http://wiki.example:8080/", inside: true },
-    ],
-  });
-  await open();
-  const links = within(card("Links").getByRole("list", { name: "Links of the project" }));
-  expect(links.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
-    "docshttps://docs.example.org/guide",
-    "wikihttp://wiki.example:8080/inside the network",
-  ]);
-  // An address is shown and is no link of the page.
-  expect(card("Links").queryByRole("link")).toBeNull();
-  expect(card("Links").getByText(/is not told the address/)).toBeTruthy();
-});
-
-test("a link is added, changed and removed, and all links go as one list", async () => {
-  giveProject({
-    links: [
-      { name: "docs", address: "https://docs.example.org/guide", inside: false },
-      { name: "old", address: "https://old.example.org/", inside: false },
-    ],
-  });
-  await open();
-  await press("Change", card("Links"));
-  expect(link(1).getByLabelText("Name")).toHaveProperty("value", "docs");
-  expect(link(1).getByText(/asks addresses inside its own network/)).toBeTruthy();
-  write(link(1), "Address", " https://docs.example.org/v2 ");
-  await press("Remove", link(2));
-  await press("Add a link", card("Links"));
-  write(link(2), "Name", "wiki");
-  write(link(2), "Address", "http://127.0.0.1:8080/");
-  fireEvent.click(link(2).getByLabelText(/may lead inside the network/));
-  // A row that stays empty is no link.
-  await press("Add a link", card("Links"));
-  await press("Keep the links");
-  expect(server.sent).toEqual([
-    {
-      method: "PATCH",
-      path: PATH,
-      body: {
-        links: [
-          { name: "docs", address: "https://docs.example.org/v2", inside: false },
-          { name: "wiki", address: "http://127.0.0.1:8080/", inside: true },
-        ],
-      },
-    },
-  ]);
-  expect(card("Links").queryByRole("form")).toBeNull();
-});
-
-test("a link that the server refuses is not sent", async () => {
-  giveProject({ links: [] });
-  await open();
-  expect(card("Links").getByText(/^None\./)).toBeTruthy();
-  await press("Change", card("Links"));
-  expect(card("Links").getByText("The project names no link.")).toBeTruthy();
-  await press("Add a link", card("Links"));
-  write(link(1), "Name", "docs");
-  expect(card("Links").getByRole("alert").textContent).toBe(
-    "The link docs needs an address.",
-  );
-  const keep = () => card("Links").getByRole("button", { name: "Keep the links" });
-  expect(keep()).toHaveProperty("disabled", true);
-  write(link(1), "Address", "https://reader:word@docs.example.org/");
-  expect(card("Links").getByRole("alert").textContent).toMatch(/holds a name or a password/);
-  fireEvent.submit(page().getByRole("form", { name: "Change the links" }));
-  await settle();
-  expect(server.sent).toEqual([]);
-  write(link(1), "Address", "https://docs.example.org/");
-  expect(card("Links").queryByRole("alert")).toBeNull();
-  expect(keep()).toHaveProperty("disabled", false);
-  await press("Cancel", card("Links"));
-  expect(card("Links").getByText(/^None\./)).toBeTruthy();
-});
-
-test("the card of the links says what the server answers to a refused link", async () => {
-  giveProject({ links: [] });
-  server.answers.set(PATH, {
-    status: 422,
-    body: {
-      detail: [
-        {
-          loc: ["body", "links", 0, "address"],
-          msg: "Value error, the address names no host",
-        },
-      ],
-    },
-  });
-  await open();
-  await press("Change", card("Links"));
-  await press("Add a link", card("Links"));
-  write(link(1), "Name", "docs");
-  write(link(1), "Address", "https://docs.example.org/");
-  await press("Keep the links");
-  expect(card("Links").getByRole("alert").textContent).toBe(
-    "The server does not take the field address: the address names no host",
-  );
-});
-
-test("a project takes no more than 20 links", async () => {
-  const links = Array.from({ length: 20 }, (_, at) => ({
-    name: `link-${String(at)}`,
-    address: "https://docs.example.org/",
-    inside: false,
-  }));
-  giveProject({ links });
-  await open();
-  await press("Change", card("Links"));
-  const add = card("Links").getByRole("button", { name: "Add a link" });
-  expect(add).toHaveProperty("disabled", true);
-});
-
-test("a server that knows no links gets no card for them", async () => {
-  const older = aProject("parking");
-  delete older.links;
-  server.gives.set(PATH, older);
-  await open();
-  expect(page().queryByRole("region", { name: "Links" })).toBeNull();
-  expect(page().getByRole("region", { name: "Folders" })).toBeTruthy();
 });
 
 test("a repository that the system makes says where the work lies", async () => {

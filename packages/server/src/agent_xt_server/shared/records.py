@@ -14,6 +14,7 @@ from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.console import Mode
 from agent_xt_common.messaging.events import Event, WentOn
+from agent_xt_common.messaging.files import FileSide
 from agent_xt_common.messaging.turns import PersonMessage, Workplace
 from agent_xt_common.states import (
     AgentState,
@@ -153,6 +154,13 @@ class StoredFile(NewFile):
     thread: str | None
     # Whether that is the console of the project.
     by_coordinator: bool
+    # Whether a person saved the first version of its name.
+    begun_by_person: bool
+
+    @property
+    def belongs_to(self) -> FileSide:
+        """The first save of a name decides for all its versions."""
+        return FileSide.ATTACHMENTS if self.begun_by_person else FileSide.RESULTS
 
 
 @dataclass(frozen=True)

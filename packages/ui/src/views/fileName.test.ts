@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { MAX_NAME, fittingName, whyNot } from "./fileName";
+import { MAX_NAME, endingOf, fittingName, whyNot } from "./fileName";
 
 test("a name of one word with an ending is taken", () => {
   for (const name of ["fees.csv", "Fees_2026-12.tar.gz", "a.b", "9.txt"]) {
@@ -58,4 +58,10 @@ test("a name without an ending stays without one", () => {
   expect(fittingName("my notes")).toBe("my-notes");
   expect(whyNot(fittingName("my notes"))).toMatch(/one word with an ending/);
   expect(fittingName("???")).toBe("");
+});
+
+test("the ending of a name is its last one, in small letters", () => {
+  expect(endingOf("Fees 2026.CSV")).toBe("csv");
+  expect(endingOf("fees.tar.gz")).toBe("gz");
+  expect(endingOf("notes")).toBe("");
 });

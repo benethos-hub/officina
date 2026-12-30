@@ -766,25 +766,34 @@ documentation calls each of them a filter, not a security boundary.
   reviews that says how the work is cut and how findings are
   checked. Its findings come back as a file when the list is
   long.
-- **Idea, 2026-12-30.** Skills for coding that exist for other agent
-  systems are taken in, first of all one for the review of a whole
-  repository. Such a skill has the same format, so its files fit as
-  they are.
-  **Found** when that skill was read: no type of agent fits it yet.
+- **Decided 2026-12-30.** Two skills for coding that exist for other
+  agent systems are taken in. One refreshes what a project depends on,
+  and one reviews a repository. Both are adapted to this system.
+  **Found** when they were read. The format is the same, the ways in
+  them are not. The check of commands refuses `curl` and `docker`. The
+  image for commands holds neither Node nor a command line for a
+  platform such as GitHub. No type of agent fits the review yet:
   `reviewer` checks an answer, and `change-reviewer` checks one change.
-  **Proposed:**
+  **Proposed** for the refresh:
+  - An engineer works with it. A program of the skill asks the sources
+    for the newest versions and for known vulnerabilities.
+  - What the container cannot refresh or try is listed and not changed.
+    Today these are packages of Node and images of containers.
+  - What has to stay as it is stands in the files of the project or in
+    its memory. The answer of a person on that goes into the memory.
+  **Proposed** for the review:
   - A new type reviews a repository. It has a copy of its own, runs the
     checks of the project and spawns readers, one for each angle. It
-    changes nothing. It can have a stronger model than the agents that
-    build.
+    reads every finding in the code itself, and it changes nothing.
   - Its list is saved as a result of the project. There the coordinator
     and the threads read it.
   - Its questions for a person go up in one round, with `ask_above`.
-  - A second skill works through such a list. The coordinator opens a
-    thread for each package of it, and the engineer makes a commit for
-    each finding. That skill needs more change, since it was written
-    for one agent that does all of it.
-  Not ordered.
+  **Open:** which model reviews, and whether its commands may reach the
+  network. The tests of a project need its packages.
+- **Idea, 2026-12-30.** A third skill works through the list of a
+  review. The coordinator opens a thread for each package of it, and
+  the engineer makes a commit for each finding. Without that skill the
+  coordinator can hand out the packages as ordinary tasks.
 - **Idea, 2026-12-29.** A project has a place for programs and
   the like that agents wrote and that later runs use again.
   **Open:** what happens when someone changes such a file while

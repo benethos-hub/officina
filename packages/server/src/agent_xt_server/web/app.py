@@ -18,6 +18,7 @@ from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
@@ -40,6 +41,7 @@ from agent_xt_server.web.clearing import add_clearing_routes
 from agent_xt_server.web.credentials import add_credential_routes
 from agent_xt_server.web.entries import add_entry_routes
 from agent_xt_server.web.files import add_file_routes
+from agent_xt_server.web.folders_and_links import add_folder_and_link_routes
 from agent_xt_server.web.lists import add_list_routes
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.notes import add_note_routes
@@ -58,6 +60,7 @@ def create_app(
     projects: Projects,
     credentials: Credentials,
     files: Files,
+    folders_and_links: FoldersAndLinks,
     threads: Threads,
     results: Results,
     lists: Lists,
@@ -148,6 +151,7 @@ def create_app(
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
+    add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
     add_list_routes(app, lists)
     add_note_routes(app, points, memory)
@@ -168,6 +172,7 @@ def describe() -> dict[str, Any]:
         cast(Projects, None),
         cast(Credentials, None),
         cast(Files, None),
+        cast(FoldersAndLinks, None),
         cast(Threads, None),
         cast(Results, None),
         cast(Lists, None),

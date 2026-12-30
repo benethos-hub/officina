@@ -84,9 +84,14 @@ class ProjectFields(TypedDict, total=False):
     thread_points_size: int
     archive_size: int
     files_at: FilePlace
+    skills: AllowedSkills
+
+
+class NewProjectFields(ProjectFields, total=False):
+    """What a person says of a new project. Its folders and links change one by one."""
+
     folders: tuple[str, ...]
     links: tuple[LinkFields, ...]
-    skills: AllowedSkills
 
 
 class Projects:
@@ -116,7 +121,7 @@ class Projects:
         repository: str | None = None,
         *,
         makes_repository: bool = False,
-        **fields: Unpack[ProjectFields],
+        **fields: Unpack[NewProjectFields],
     ) -> Project:
         """Store a project with its console.
 

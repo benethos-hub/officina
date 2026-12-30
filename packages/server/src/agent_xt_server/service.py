@@ -29,6 +29,7 @@ from agent_xt_server.domain.projects.credentials import (
     read_seal,
 )
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
@@ -148,6 +149,7 @@ async def _serve(
             Projects(database, live, tasks, catalog, settings.remotes_without_tls),
             credentials,
             files,
+            FoldersAndLinks(database, live),
             Threads(database, live, tasks, catalog),
             results,
             Lists(database),

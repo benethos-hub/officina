@@ -26,12 +26,15 @@ from agent_xt_common.api import (
     WaitingForPerson,
 )
 from agent_xt_common.lists import Found, HeldLine, Opener, ProjectList, ThreadPage
+from agent_xt_common.messaging.files import FileSide
+from agent_xt_common.messaging.links import ProjectLink
 from agent_xt_common.projects import (
     NewCredential,
     NewProject,
     Project,
     ProjectChange,
     ProjectFile,
+    ProjectFolder,
     ProjectReturn,
 )
 from agent_xt_common.skills import SkillList
@@ -141,13 +144,21 @@ class Client(MemoryRequests):
         return _FILES.validate_json(await self._ask("GET", path))
 
     async def save_file(
-        self, project_id: UUID, name: str, content: bytes
+        self,
+        project_id: UUID,
+        name: str,
+        content: bytes,
+        side: FileSide = FileSide.ATTACHMENTS,
     ) -> ProjectFile:
-        """Save a file. A name that exists gets a new version."""
+        """Save a file. A name that exists gets a new version.
+
+        A new name is an attachment. A result of an agent gets a new version when
+        ``side`` says so.
+        """
         path = _file(project_id, name)
         kind = "application/octet-stream"
         return ProjectFile.model_validate_json(
-            await self._send("POST", path, content, kind, {})
+            await self._send("POST", path, content, kind, {"belongs_to": side})
         )
 
     async def versions_of_file(self, project_id: UUID, name: str) -> list[ProjectFile]:
@@ -164,6 +175,27 @@ class Client(MemoryRequests):
     async def remove_file(self, project_id: UUID, name: str) -> None:
         """Remove a file with all its versions."""
         await self._ask("DELETE", _file(project_id, name))
+
+    async def add_folder(self, project_id: UUID, name: str) -> None:
+        """Name one more folder at the workers that the agents of a project read."""
+        body = body_of(ProjectFolder, name=name)
+        await self._ask("POST", f"/api/projects/{project_id}/folders", body)
+
+    async def remove_folder(self, project_id: UUID, name: str) -> None:
+        """Take a folder away from the agents. It stays at the workers."""
+        path = f"/api/projects/{project_id}/folders/{quote(name, safe='')}"
+        await self._ask("DELETE", path)
+
+    async def add_link(self, project_id: UUID, link: ProjectLink) -> None:
+        """Name one more page that the agents of a project read."""
+        await self._ask("POST", f"/api/projects/{project_id}/links", sent(link))
+
+    async def change_link(self, project_id: UUID, name: str, link: ProjectLink) -> None:
+        """Change the link of a name. Its name can be a new one."""
+        await self._ask("PUT", _link(project_id, name), sent(link))
+
+    async def remove_link(self, project_id: UUID, name: str) -> None:
+        await self._ask("DELETE", _link(project_id, name))
 
     async def open_thread(
         self, project_id: UUID, title: str, short: str | None = None
@@ -359,6 +391,10 @@ class Client(MemoryRequests):
 
 def _file(project_id: UUID, name: str) -> str:
     return f"/api/projects/{project_id}/files/{quote(name, safe='')}"
+
+
+def _link(project_id: UUID, name: str) -> str:
+    return f"/api/projects/{project_id}/links/{quote(name, safe='')}"
 
 
 def _in_project(project_id: UUID | None) -> dict[str, str]:

@@ -25,6 +25,7 @@ def file_sent(file: files.StoredFile) -> project_forms.ProjectFile:
         version=file.version or 1,
         size=file.size,
         kind=kind_of(file.name),
+        belongs_to=file.belongs_to,
         saved_at=file.saved_at,
         run_id=file.run_id,
         thread_id=file.thread_id,
