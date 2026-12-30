@@ -1,9 +1,9 @@
-"""Remind an agent of what would be lost at its end: files, and points from below."""
+"""Remind an agent of what would be lost at its end: branches, files and points."""
 
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Final
@@ -27,6 +27,12 @@ from benethos_officina_worker.shared.parts import (
 )
 
 _BEGIN: Final = "[A note of the system]"
+_BRANCHES: Final = "Your last commit does not hold these branches of agents below you:"
+_ABOUT_BRANCHES: Final = (
+    "What only they hold is not part of your work. An agent that failed can have left"
+    " one too. Merge what belongs to your work, or have it merged. Name in your answer"
+    " each one that you leave out, and say why."
+)
 _FILES: Final = "You have not saved these files:"
 _ABOUT_FILES: Final = (
     "They are removed when you end. Save what is a result of your task with"
@@ -71,15 +77,19 @@ def reminder(
     works_in: Path | Parts | None,
     messages: list[ModelMessage],
     points: str = "",
+    branches: Sequence[str] = (),
 ) -> str | None:
     """Return what an agent is told once before it ends, or ``None``.
 
     ``points`` lists those that it did not decide on. They come from the agents below
-    it, or from the threads of a project for its coordinator.
+    it, or from the threads of a project for its coordinator. ``branches`` names those
+    from below that it did not merge.
     """
     if not can_be_reminded(briefing, messages):
         return None
     parts = []
+    if branches:
+        parts += [_BRANCHES, *_lines(branches), _ABOUT_BRANCHES]
     if files := _files_not_saved(briefing, works_in, messages):
         parts += [_FILES, *files, _ABOUT_FILES]
     if points:
@@ -128,8 +138,13 @@ def _files_not_saved(
             and max(state.st_mtime, state.st_ctime) > begun
             and (WORKING_COPY, path) not in saved
         ]
-    lines = [f"- {one}" for one in sorted(found)[:_MOST_NAMES]]
-    if (more := len(found) - _MOST_NAMES) > 0:
+    return _lines(found)
+
+
+def _lines(names: Sequence[str]) -> list[str]:
+    """Return a line for each name, up to the most that an agent is told."""
+    lines = [f"- {one}" for one in sorted(names)[:_MOST_NAMES]]
+    if (more := len(names) - _MOST_NAMES) > 0:
         lines.append(f"- {more} more")
     return lines
 

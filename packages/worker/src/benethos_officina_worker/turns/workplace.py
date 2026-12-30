@@ -122,14 +122,17 @@ class PlaceOfAgent:
         )
         if self._remote is not None:
             await self._remote.begin()
-        in_repository = None
+        in_repository = not_merged = None
         if one.workplace.has_copy:
             in_repository = partial(self._copies.in_repository, one.workplace)
+        if one.workplace.has_copy and one.workplace.keeps_work and one.own:
+            not_merged = partial(self._copies.not_merged, self._run_id, one.workplace)
         return Surroundings(
             parts,
             self._tree,
             commands=self._commands,
             in_repository=in_repository,
+            not_merged=not_merged,
             web=self._web,
             files=self._files,
             folders=self._folders,

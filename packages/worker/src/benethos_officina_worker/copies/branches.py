@@ -24,9 +24,14 @@ _WITHOUT_LOG = ("-c", "core.logAllRefUpdates=false")
 _log = logging.getLogger(__name__)
 
 
+def folder_of(run_id: UUID) -> str:
+    """Return what the names of all branches of a run begin with."""
+    return f"officina/{run_id.hex[:8]}"
+
+
 def branch_of(run_id: UUID, owner: UUID) -> str:
     """Return the name of the branch on which the agents of a copy work."""
-    return f"officina/{run_id.hex[:8]}/{owner.hex[:8]}"
+    return f"{folder_of(run_id)}/{owner.hex[:8]}"
 
 
 class CommitGoneError(GitError):

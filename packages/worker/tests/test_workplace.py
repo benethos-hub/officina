@@ -144,6 +144,10 @@ async def test_agents_share_a_copy_or_have_one_of_their_own(
     own = by_agent[agents[3]["id"]]
     assert own["origin"] == agents[0]["id"]
     assert f"stored in the branch {own['branch']}." in model.said["root"][-2]
+    # The root merged nothing, and it hears so once. The two in its copy do not.
+    (told,) = [one for one in events if one["kind"] == "agent_reminded"]
+    assert told["agent_id"] == agents[0]["id"]
+    assert f"- {own['branch']}\n" in told["data"]["text"]["text"]
     # The event comes before the end of the agent.
     kinds = [one["kind"] for one in events if one["agent_id"] == agents[0]["id"]]
     assert kinds[-2:] == ["branch_stored", "agent_finished"]

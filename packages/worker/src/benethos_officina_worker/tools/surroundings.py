@@ -185,6 +185,9 @@ class Surroundings:
     # with the work. It takes the path from the top and the size in bytes. Missing
     # without a working copy.
     in_repository: Callable[[str, int], bool] | None = None
+    # Names the branches of agents below that the last commit of the copy does not hold.
+    # Missing when the copy is not the agent's own, and when its work does not count.
+    not_merged: Callable[[], list[str]] | None = None
     # Missing when the worker does not search.
     web: Web | None = None
     # Missing when the run has no project, and when the files of the project lie on a

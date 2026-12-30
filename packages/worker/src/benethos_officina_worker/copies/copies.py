@@ -24,6 +24,7 @@ from benethos_officina_worker.copies.branches import (
 from benethos_officina_worker.copies.bringing_in import Brought, bring_in
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.folders import remove_folder
+from benethos_officina_worker.copies.from_below import not_held
 from benethos_officina_worker.copies.git import (
     GitError,
     OnMachine,
@@ -226,6 +227,17 @@ class Copies:
             return comes_along(self._places.at_work(workplace.owner), path)
         except (CopyError, GitError, PartGoneError):
             return False
+
+    def not_merged(self, run_id: UUID, workplace: Workplace) -> list[str]:
+        """Return the branches from below that the last commit of a copy does not hold.
+
+        When Git cannot say it, there is none.
+        """
+        try:
+            copy = self._places.at_work(workplace.owner)
+            return list(not_held(copy, run_id, workplace.owner))
+        except (CopyError, GitError, PartGoneError):
+            return []
 
     def store(self, run_id: UUID, workplace: Workplace) -> BranchStoredData | None:
         """Take the work in a copy into the repository that the copy came from.
