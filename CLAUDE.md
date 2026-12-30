@@ -89,10 +89,15 @@ agents that build them.
 [docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
 attachments and the settings for all projects.
 [docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) proposes users, the
-sign-in and the profile of a person. All six are proposals. Drafts
-of the web interface are in the folder `docs/ui-draft`. Each is one
-page with made-up data. The rework of the web interface followed the
-page `sidebar.html` and is built.
+sign-in and the profile of a person.
+[docs/FOURTEENTH_SLICE.md](docs/FOURTEENTH_SLICE.md) proposes the
+roles beside a change: a writer of documents, a product owner and a
+keeper of the memory. All seven are proposals. The tenth and the
+fourteenth are being built.
+
+Drafts of the web interface are in the folder `docs/ui-draft`. Each
+is one page with made-up data. The rework of the web interface
+followed the page `sidebar.html` and is built.
 
 ## Golden rules
 
@@ -488,6 +493,8 @@ Decided 2026-12-28, unless a section names another date.
   cheapest one. Trials are to stay cheap.
 - For now the type of that agent allows the network for its commands,
   as the engineer does. The risk is the same.
+- The agents that are still missing get a design and are built from
+  it. For a start no person has to read the design before.
 - The gateway names each model `<provider>/<model>`. The Claude
   models are `anthropic/haiku`, `anthropic/sonnet`,
   `anthropic/opus` and `anthropic/fable`. For now these names leave
@@ -530,5 +537,5 @@ docs/SIXTH_SLICE.md and the sixth slice, for
 docs/SEVENTH_SLICE.md and the seventh slice, and for
 docs/THIRTEENTH_SLICE.md and the thirteenth slice.
 docs/PROJECT_LEVEL.md, docs/EIGHTH_SLICE.md, docs/NINTH_SLICE.md,
-docs/TENTH_SLICE.md, docs/ELEVENTH_SLICE.md and docs/TWELFTH_SLICE.md
-are proposals as a whole.
+docs/TENTH_SLICE.md, docs/ELEVENTH_SLICE.md, docs/TWELFTH_SLICE.md
+and docs/FOURTEENTH_SLICE.md are proposals as a whole.

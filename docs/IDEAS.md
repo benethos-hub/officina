@@ -175,6 +175,11 @@ Roles collected so far:
   the machines, acts when a bound is passed and reports it. Whether
   this part is an agent or plain code is open.
 - **Open.** The full list of roles, their names and the model of each.
+- **Proposed 2026-12-30.** [TENTH_SLICE.md](TENTH_SLICE.md) holds the
+  roles of a change, and [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md)
+  those beside it: a writer of documents, a product owner and a keeper
+  of the memory. The coordinator of a project does the work of a
+  project manager there. Both slices are being built.
 
 ## 4. Workflows
 
@@ -273,6 +278,10 @@ restart are stored by the server.
   for an instance.
 - **Open.** Which levels and occasions get a consultation, and with how
   many advisers.
+- **Proposed 2026-12-30** in [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md).
+  The architect and the engineer ask one adviser about a hard question,
+  and two about a choice that binds others. **Open:** whether they may,
+  since a larger model costs more.
 
 Several things collected elsewhere are one consultation each: a small
 model that asks a large one, a model that judges a tool call, a review
@@ -354,6 +363,10 @@ A run that tidies the memory:
   wrote. How one entry can take the place of several. How a loss is
   noticed, since a shorter text says less. Whether the archive is a part
   of it. Fixed code clears that today, when a person asks for it.
+- **Proposed 2026-12-30** in [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md):
+  a keeper reads the entries against each other and against the
+  repository. It offers changes and changes nothing itself. It begins
+  only when a person asks for it.
 
 The harness has a memory part with a store on PostgreSQL. It knows two
 levels, a namespace and the name of the agent. Its documentation says
@@ -875,6 +888,10 @@ documentation calls each of them a filter, not a security boundary.
   architect and the engineer, or the engineer after agreeing with
   both. Open too is which step a person has to confirm, and what
   the pipeline of a remote does of it by itself.
+  **Proposed 2026-12-30** in
+  [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md): the engineer prepares
+  the version and the list of changes. A person sets the tag and
+  publishes.
 - **Decided 2026-12-29.** For now an engineer works with Git on
   the command line, the remote included. Not every agent talks
   to a remote. The pipeline of a remote and the like come later
@@ -1695,7 +1712,8 @@ Read on 2026-12-28.
 8. How the rules are written that say which code may go to which
    model provider (section 12).
 9. Which role keeps the knowledge of the project current: a project
-   manager or a knowledge keeper (section 3).
+   manager or a knowledge keeper (section 3). The proposal is a keeper
+   that offers changes and the coordinator that decides on them.
 10. The final cut of the packages and their names (section 15).
 11. Which roles the API of the server knows, what each may do and how
     a caller proves who it is (section 10). This is decided when it is
