@@ -891,37 +891,29 @@ documentation calls each of them a filter, not a security boundary.
   Excel table and of slides. That takes a program that draws their
   pages. The page could show their text before, once a worker can read
   it.
-- **Idea, 2026-12-30.** A document is changed step by step. A person
-  asks for a change, an agent makes the next version, and so on.
-  **What works today:** an agent with a workplace takes the newest
-  version of a file into it, changes it with a program of its own and
-  saves it under the same name. The earlier versions stay. A trial in
-  the image for commands changed a word in a Word document and a number
-  in an Excel table. The bold text, the formula and a chart were kept.
-  No run with a real model has done it so far.
-  **What is missing:**
-  - The skill for Word documents makes a document. It changes none that
-    exists.
-  - The text and the program that a document was made from are gone
-    with the workplace of its run.
-  - No agent sees how its document looks.
-  **Idea:** what a document was made from is kept, the text and the
-  program. A later change is made there, and the document is made anew.
-  That does not fit a document that a person gave the project or
-  changed by hand.
-  **Proposed:** a change in place is the ordinary way, for every
-  document. It keeps what a person did by hand, and nothing has to be
-  kept beside the file. The skill gets a program for it, since Word cuts
-  a sentence into pieces inside of the file, and each agent would have
-  to deal with that anew. The source is worth keeping for a large
-  rebuild alone. It would then belong to the version of the file and not
-  to its name, since a version that a person saved has none.
-  Both ways take little time by themselves. With a text of 442 lines the
+- **Decided 2026-12-30.** An agent changes a Word document that exists
+  in place. The skill for Word documents gets a program for that. It
+  replaces text, adds and removes paragraphs and chapters, and changes
+  values in tables. The format stays, and so does what a person changed
+  by hand. It is built directly after the thirteenth slice.
+  Today the program of the skill makes a document and changes none. An
+  agent takes the newest version into its workplace, writes a program of
+  its own for the change and saves the file under the same name.
+  **Put off,** and kept as ideas:
+  - What a document was made from is kept, the text and the program. A
+    large rebuild is easier there. It would belong to the version of
+    the file and not to its name, since a version that a person saved
+    has none.
+  - A program in the image draws the pages of a document. An agent then
+    looks at them as pictures and mends what it sees, and the web
+    interface can show them too.
+  **Measured** in the image for commands with a text of 442 lines: the
   program made the document in 0.3 seconds, and a change in place took
   0.2 seconds. What costs time and money are the requests to the model.
-  Later a program in the image draws the pages. An agent then looks at
-  them as pictures, and the web interface can show them too. Not
-  ordered.
+  **Open:** the other formats of an office program. The image has a
+  library for Excel tables and none for slides. No skill covers either.
+  **Proposed:** one skill for each format, since an agent loads the text
+  of a skill as a whole.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The

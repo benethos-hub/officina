@@ -456,6 +456,13 @@ Decided 2026-12-28, unless a section names another date.
   a preview all the same when that is simple without such a program.
 - This is built directly after the memory and the skills. The card and
   the preview come behind the pages Attachments and Results.
+- An agent changes a Word document that exists in place. The skill for
+  Word documents gets a program for that. It replaces text, adds and
+  removes paragraphs and chapters, and changes values in tables. The
+  format stays, and so does what a person changed by hand. It is built
+  directly after the thirteenth slice.
+- To keep what a document was made from, and to draw the pages of a
+  document as pictures, are both put off. They stay as ideas.
 
 ## Not decided
 
