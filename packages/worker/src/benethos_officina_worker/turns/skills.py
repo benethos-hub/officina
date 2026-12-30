@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import time
+from collections import defaultdict
 from collections.abc import Mapping
+from contextlib import suppress
+from pathlib import Path
 from typing import Protocol
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai.exceptions import ToolFailed
@@ -25,7 +29,14 @@ from benethos_officina_common.messaging.skills import (
 )
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import Briefing
-from benethos_officina_worker.shared.below import remove_whole, root_of, write
+from benethos_officina_worker.shared.below import (
+    entries_of,
+    move,
+    open_to_read,
+    remove_whole,
+    root_of,
+    write,
+)
 from benethos_officina_worker.shared.containers import ContainerError
 from benethos_officina_worker.shared.contents import Contents
 from benethos_officina_worker.shared.parts import SKILLS, PartGoneError, Parts
@@ -36,6 +47,8 @@ from benethos_officina_worker.turns.reporting import Reporter
 
 # The files that can be run as programs. The format gives them this folder.
 _PROGRAMS = "scripts/"
+# How often a skill is brought to its place, and the seconds between two attempts.
+_ATTEMPTS, _PAUSE = 10, 0.05
 _PATH: TypeAdapter[str] = TypeAdapter(SkillPath)
 
 
@@ -157,7 +170,7 @@ class SkillsAtServer:
         """Put the files of a skill into a workplace, in place of an earlier load."""
         files = {one.path: await self._whole(name, one.path) for one in skill.files}
         try:
-            await asyncio.to_thread(_replace, parts, name, files)
+            await asyncio.to_thread(_put, parts, name, files)
         except OSError:
             raise ToolFailed(
                 f"Its files could not be written into the folder ../{SKILLS}/{name}."
@@ -184,9 +197,63 @@ class SkillsAtServer:
             raise ToolFailed(f"There is no skill {name} that you can use.")
 
 
-def _replace(parts: Parts, name: str, files: Mapping[str, bytes]) -> None:
+def _put(parts: Parts, name: str, files: Mapping[str, bytes]) -> None:
+    """Put the files of a skill into its folder, in place of what lies there.
+
+    Agents that share a workplace load the same skill, each at a worker of its own. What
+    one of them reads or runs there must not go away. So a folder that holds these files
+    and nothing else stays as it is. Any other one gives way to a whole new one.
+    """
     # A command can have put a link in the place of each of these folders.
     root = root_of(parts.skills)
-    remove_whole(root, root / name)
-    for path, content in files.items():
-        write(root, root / name / path, content, runs=path.startswith(_PROGRAMS))
+    folder = root / name
+    if _holds(root, folder, files):
+        return
+    # The name of a skill never begins with a dot.
+    beside = root / f".{name}-{uuid4().hex}"
+    try:
+        for path, content in files.items():
+            place = beside / "new" / path
+            write(root, place, content, runs=path.startswith(_PROGRAMS))
+        for number in range(_ATTEMPTS):
+            # This fails when something lies there.
+            with suppress(OSError):
+                move(root, beside / "new", folder)
+                return
+            if _holds(root, folder, files):
+                # Another worker was faster.
+                return
+            try:
+                move(root, folder, beside / f"old-{number}")
+            except OSError:
+                # Another worker is at it.
+                time.sleep(_PAUSE)
+        raise OSError("The folder of a skill does not give way.")
+    finally:
+        with suppress(OSError):
+            remove_whole(root, beside)
+
+
+def _holds(root: Path, folder: Path, files: Mapping[str, bytes]) -> bool:
+    """Say whether a folder holds these files and nothing else."""
+    names: defaultdict[Path, set[str]] = defaultdict(set)
+    for path in files:
+        place = folder / path
+        while place != folder:
+            names[place.parent].add(place.name)
+            place = place.parent
+    try:
+        # Each of the files is opened below. So the number of names tells of any other.
+        return all(
+            entries_of(root, one, 0)[1] == len(inside) for one, inside in names.items()
+        ) and all(
+            _begin_of(root, folder / path, len(content) + 1) == content
+            for path, content in files.items()
+        )
+    except OSError:
+        return False
+
+
+def _begin_of(root: Path, file: Path, most: int) -> bytes:
+    with open_to_read(root, file) as opened:
+        return opened.read(most)

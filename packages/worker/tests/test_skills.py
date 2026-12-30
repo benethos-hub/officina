@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import shutil
+from collections.abc import Callable
 from dataclasses import replace
+from itertools import count
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar
@@ -33,6 +36,7 @@ from benethos_officina_worker.shared.contents import Contents
 from benethos_officina_worker.shared.parts import Parts
 from benethos_officina_worker.tools import skills as tools
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns import skills as turns
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.skills import skills_for
 
@@ -195,28 +199,121 @@ async def test_the_files_of_a_skill_lie_in_the_workplace(
     agent: Any = Agent(server, parts, Image())
     text = await tools.load_skill(agent, "letter")
     assert "the files of the skill lie in the folder ../skills/letter." in text
-    skill = parts.skills / "letter"
-    found = {
-        one.relative_to(skill).as_posix(): one.read_bytes()
-        for one in skill.rglob("*")
-        if one.is_file()
-    }
-    assert found == server.files
-    # What an agent changed goes with the next load.
-    (skill / "SKILL.md").write_text("changed")
-    (skill / "new.txt").write_text("new")
-    await tools.load_skill(agent, "letter")
-    assert (skill / "SKILL.md").read_bytes() == server.files["SKILL.md"]
-    assert not (skill / "new.txt").exists()
+    assert _lies_in(parts) == server.files
     nothing = MissingNeeds(programs=(), python_packages=())
     done = SkillLoadEndedData(
         call_id="call-1", skill="letter", loaded=True, missing=nothing
     )
-    assert agent.reported == [done, done]
+    assert agent.reported == [done]
     # Without the tool for commands the agent hears of no folder.
     reader: Any = Agent(server, parts)
     assert "../skills" not in await tools.load_skill(reader, "letter")
     assert reader.reported[0].missing is None
+
+
+def _lies_in(parts: Parts) -> dict[str, bytes | None]:
+    """Return the files of the one skill, and each empty folder without a content."""
+    assert [one.name for one in parts.skills.iterdir()] == ["letter"]
+    skill = parts.skills / "letter"
+    return {
+        one.relative_to(skill).as_posix(): one.read_bytes() if one.is_file() else None
+        for one in skill.rglob("*")
+        if one.is_file() or not any(one.iterdir())
+    }
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda skill: (skill / "SKILL.md").write_text("changed"),
+        lambda skill: (skill / "references" / "long.txt").write_bytes(LONG + b"!"),
+        lambda skill: (skill / "SKILL.md").unlink(),
+        lambda skill: (skill / "assets" / "new.txt").write_text("new"),
+        lambda skill: (skill / "references" / "new").mkdir(),
+        lambda skill: (skill / "assets" / "logo.png").replace(skill / "logo.png"),
+        lambda skill: (skill / "link").symlink_to(skill / "SKILL.md"),
+        lambda skill: (
+            (skill / "SKILL.md").replace(skill.parent.parent / "SKILL.md"),
+            (skill / "SKILL.md").symlink_to(skill.parent.parent / "SKILL.md"),
+        ),
+        shutil.rmtree,
+        lambda skill: (shutil.rmtree(skill), skill.write_text("a file")),
+    ],
+)
+async def test_what_an_agent_changed_in_a_skill_goes_with_the_next_load(
+    change: Callable[[Path], object], server: Server, parts: Parts
+) -> None:
+    agent: Any = Agent(server, parts, Image())
+    await tools.load_skill(agent, "letter")
+    try:
+        change(parts.skills / "letter")
+    except OSError:
+        pytest.skip("this machine makes no links")
+    await tools.load_skill(agent, "letter")
+    assert _lies_in(parts) == server.files
+    assert not any(one.is_symlink() for one in parts.skills.rglob("*"))
+
+
+async def test_a_skill_stays_in_its_place_when_another_agent_loads_it(
+    server: Server, parts: Parts
+) -> None:
+    first, second = (Agent(server, parts, Image()) for _ in range(2))
+
+    def places() -> dict[Path, int]:
+        return {one: one.stat().st_ino for one in parts.skills.rglob("*")}
+
+    await tools.load_skill(first, "letter")  # type: ignore[arg-type]
+    before = places()
+    await tools.load_skill(second, "letter")  # type: ignore[arg-type]
+    assert places() == before
+
+
+@pytest.mark.parametrize(
+    ("changed", "move"), [(False, 1), (True, 1), (True, 2), (True, 3)]
+)
+async def test_another_worker_can_be_faster_with_the_same_skill(
+    changed: bool,
+    move: int,
+    server: Server,
+    parts: Parts,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The other one does all of its work right before a move of the first one."""
+    first, second = (Agent(server, parts, Image()) for _ in range(2))
+    if changed:
+        (parts.skills / "letter").mkdir()
+        (parts.skills / "letter" / "SKILL.md").write_text("changed")
+    does, moves = turns.move, count(1)
+
+    def late(root: Path, place: Path, target: Path) -> None:
+        if next(moves) == move:
+            asyncio.run(tools.load_skill(second, "letter"))  # type: ignore[arg-type]
+        does(root, place, target)
+
+    monkeypatch.setattr(turns, "move", late)
+    await tools.load_skill(first, "letter")  # type: ignore[arg-type]
+    assert _lies_in(parts) == server.files
+    assert [one.reported[0].loaded for one in (first, second)] == [True, True]
+
+
+async def test_many_agents_load_a_skill_at_once(server: Server, parts: Parts) -> None:
+    agents: list[Any] = [Agent(server, parts, Image()) for _ in range(8)]
+    await asyncio.gather(*(tools.load_skill(one, "letter") for one in agents))
+    assert _lies_in(parts) == server.files
+
+
+async def test_a_skill_that_does_not_reach_its_place_is_not_loaded(
+    server: Server, parts: Parts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_: Path) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(turns, "move", refuse)
+    monkeypatch.setattr(turns, "_PAUSE", 0)
+    agent: Any = Agent(server, parts, Image())
+    with pytest.raises(ToolFailed, match=r"could not be written into the folder"):
+        await tools.load_skill(agent, "letter")
+    assert list(parts.skills.iterdir()) == []
 
 
 async def test_a_link_in_the_workplace_leads_no_file_out(
