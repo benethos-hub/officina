@@ -28,7 +28,7 @@
 /* Above a history the filters have no band. */
 .talk > .tools {
   padding-top: 12px;
-  padding-bottom: 0;
+  padding-bottom: 8px;
   border: 0;
   background: transparent;
 }
@@ -81,19 +81,20 @@
 .columns {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   min-height: 0;
 }
 
+/* On both sides a scroll bar can stand, its own or that of the history. */
 .beside {
   min-height: 0;
-  padding: 18px 20px 18px 0;
+  padding: 18px 20px;
   overflow: auto;
   font-size: 13px;
 }
 
 .beside.left {
-  padding: 18px 0 18px 20px;
+  padding-right: 12px;
 }
 
 .beside h2 {
@@ -156,7 +157,7 @@
 .columns.three {
   --col: 860px;
 
-  grid-template-columns: 230px minmax(0, 1fr) 300px;
+  grid-template-columns: 240px minmax(0, 1fr) 320px;
 }
 
 .columns.three > .talk {
@@ -181,7 +182,7 @@
 @media (width < 1400px) {
   /* The two columns stand in one. It scrolls as a whole. */
   .columns.three {
-    grid-template-columns: minmax(0, 1fr) 290px;
+    grid-template-columns: minmax(0, 1fr) 310px;
   }
 
   .columns.three > .talk {
@@ -197,7 +198,7 @@
   }
 
   .sides > .beside {
-    padding: 18px 20px 0 0;
+    padding-bottom: 0;
     overflow: visible;
   }
 

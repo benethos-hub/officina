@@ -20,6 +20,10 @@
   --run-soft: light-dark(#e3eefc, #172a45);
   --code: light-dark(#f1f3f6, #222733);
   --shadow: 0 1px 2px light-dark(rgb(20 28 45 / 8%), rgb(0 0 0 / 40%));
+  --grip: light-dark(#87909d, #5f6876);
+
+  /* A scroll bar shows its grip alone. The track takes the colour below it. */
+  scrollbar-color: var(--grip) transparent;
 }
 
 /* The choice of a person counts more than the system. */

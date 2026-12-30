@@ -1,5 +1,9 @@
-/* The column of a history */
+/*
+ * The column of a history. What scrolls in it is measured by the column and not by
+ * what a scroll bar leaves. So it stands above the field, with a bar and without one.
+ */
 .talk {
+  container-type: inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -10,8 +14,14 @@
 .history {
   flex: 1;
   min-height: 0;
-  padding: 18px 28px;
+  padding: 18px 0;
   overflow: auto;
+}
+
+/* On the right the box ends before the bar. */
+.entries {
+  width: calc(100cqw - 28px);
+  padding-left: 28px;
 }
 
 .entries > * {
@@ -52,13 +62,12 @@
 .pinned {
   flex: none;
   max-height: 45%;
-  padding: 0 28px;
   overflow: auto;
 }
 
 .pinned > * {
-  max-width: var(--col);
-  margin: 0 auto 8px;
+  width: min(var(--col), calc(100cqw - 56px));
+  margin: 0 0 8px max(28px, calc((100cqw - var(--col)) / 2));
 }
 
 .pinned:empty {
