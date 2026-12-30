@@ -224,10 +224,12 @@ README of the package `agents` says more.
 ### A long result
 
 An agent in the workplace of the agent above it shares the part `temp` with that one. It
-writes a long result into a file there and names the file in its answer. A type that must
-not change the working copy names the tool `write_in_temp` for it. That tool writes a text
-into `temp` and nowhere else. `write_file` can write there too, and into the working copy
-as well.
+writes a long result into a file there and names the file in its answer.
+
+The tool `write_in_temp` writes a text into `temp` and nowhere else. `write_file` can write
+there too, and into the working copy as well. A type that must not change the copy names
+the first tool alone. A type that changes the copy can name both. It then has a tool of its
+own for what helps only on the way, such as a script that it runs once.
 
 ### The memory
 
