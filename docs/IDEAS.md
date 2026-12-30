@@ -868,6 +868,28 @@ documentation calls each of them a filter, not a security boundary.
 - **Decided 2026-12-30.** The coordinator also saves and changes the
   files of its project. [SIXTH_SLICE.md](SIXTH_SLICE.md), section 7,
   says how.
+- **Idea, 2026-12-30.** A project tells apart what goes in and what
+  comes out. What goes in is context for the agents: files that a
+  person put there, links and folders. What comes out are results:
+  files that agents saved. Today both kinds of files stand in one
+  list, which names who saved each, and links and folders stand in
+  the settings. **Proposed** for it:
+  - One page shows both, each in a part of its own. The links and the
+    folders move there from the settings.
+  - An agent is told at its start what a person gave the project, as
+    it is told the links and folders today. Results it looks up.
+  - Agents read what a person gave and change none of it. An agent
+    that is to change such a file saves what it made as a result. The
+    original stays.
+  - What a person gave is removed by a person alone. The coordinator
+    can remove a result when a person asks for it.
+  - A result that was saved from the working copy names its place in
+    the repository. So a person and the coordinator see that it is a
+    copy, and of what.
+
+  **Open:** whether it is done at all, what becomes of a name that
+  both kinds use, and how the two are called on the page. The word
+  context stands there for the tokens of a model already.
 - **Idea, 2026-12-30.** The page shows a text file of the project,
   formatted as an answer is. Today a person loads it down to read
   it. Not ordered.
