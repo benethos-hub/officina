@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from uuid import UUID, uuid4
 from zipfile import ZipFile
@@ -70,8 +70,13 @@ from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users.brakes import Brakes
+from benethos_officina_server.domain.users.passwords import Passwords
+from benethos_officina_server.domain.users.sessions import SessionLimits, Sessions
+from benethos_officina_server.domain.users.users import Users
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.web.app import create_app, describe
+from benethos_officina_server.web.who_asks import SignIn
 
 
 class Server:
@@ -119,6 +124,9 @@ class Server:
             summaries=SummarySizes(),
         )
         runs = Runs(database, live, self._tasks, catalog)
+        passwords = Passwords()
+        self.users = Users(database, passwords)
+        limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
         self._app = httpx.ASGITransport(
             app=create_app(
                 reader,
@@ -138,6 +146,11 @@ class Server:
                 SkillLists(database, catalog),
                 System(database, catalog, Workers(), _NoQueue()),
                 live,
+                SignIn(
+                    Sessions(database, passwords, Brakes(), limits),
+                    "officina_session",
+                    required=False,
+                ),
             )
         )
 
@@ -407,6 +420,25 @@ async def test_a_download_from_a_server_that_is_away() -> None:
             await anext(client.download_project(uuid4()))
 
 
+async def _sign_in(client: Client, server: Server) -> None:
+    """Come with a one-time password, choose another one and sign out."""
+    assert (await client.session()).state == "nobody"
+    made = await server.users.create_administrator("Ada")
+    with pytest.raises(RefusedError, match="is wrong") as refused:
+        await client.sign_in("Ada", "a wrong password")
+    assert refused.value.status == 403
+    assert (await client.sign_in("Ada", made.password)).state == "password_due"
+    first, second = "a password of my own", "another one of my own"
+    assert (await client.change_password(first)).state == "signed_in"
+    # A request that changes something goes through with a session.
+    await client.start_run("a task")
+    session = await client.change_password(second, first)
+    assert session == await client.session()
+    assert session.user is not None and session.user.name == "Ada"
+    await client.sign_out()
+    assert (await client.session()).state == "nobody"
+
+
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
@@ -461,6 +493,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
         await client.write_to_agent(agent_id, "Look at c.txt.")
 
     await _look_at_the_server(client)
+    await _sign_in(client, server)
 
     ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
     for number in (1, 2, 7):

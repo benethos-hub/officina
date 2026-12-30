@@ -45,7 +45,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
-| `domain/users` | make a user, give one a one-time password, hash a password and compare one | none |
+| `domain/users` | make a user, give one a one-time password, hash a password and compare one, begin and end a session, and slow down who guesses | none |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
@@ -533,8 +533,8 @@ start. The README of the folder `config` says what a skill is.
 
 ## The users
 
-A user has a name, a password and maybe the mark of an administrator. The server has no
-sign-in yet, so nothing asks for a user. Two commands work on the machine of the server:
+A user has a name, a password and maybe the mark of an administrator. Two commands work
+on the machine of the server:
 
 | Command | What it does |
 |---|---|
@@ -542,12 +542,52 @@ sign-in yet, so nothing asks for a user. Two commands work on the machine of the
 | `benethos-officina-server users set-password NAME` | puts a new password in place of the one of a user |
 
 - Both print a one-time password. It is the only thing on the standard output, and it is
-  shown once. It is meant for one sign-in and holds for seven days.
+  shown once. It holds for one sign-in and for seven days.
 - A name has up to 60 characters. Upper and lower case make no second name, and neither
   does another way to store the same letter.
 - The database holds a password as a hash made with Argon2id, with 64 MiB of memory and
   two passes. The server works on two of them at a time at most.
 - A user who is switched off gets no password.
+- A new password from the command ends the sessions of that user.
+
+### The sign-in
+
+While the sign-in is built, the server lets everybody in as before. With
+`OFFICINA_SERVER_SIGN_IN_REQUIRED=true` every path asks for a user. This variable goes
+away as soon as that is so for all.
+
+| Request | What it does |
+|---|---|
+| `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
+| `POST /api/session` | takes a name and a password and sets a cookie |
+| `DELETE /api/session` | signs out |
+| `PUT /api/me/password` | takes a new password of 15 to 256 characters. `proof` holds the one until now. |
+
+- After a one-time password the state is `password_due`. Nothing else opens before a new
+  password was chosen, and `proof` is left out for it. Whoever loses the session before
+  that needs another one-time password.
+- One place in front of all paths looks who asks. Without a session every path but those
+  of `/api/session` answers 401, and nothing else gives that status. What a user may not
+  do gets 403.
+- A wrong name, a wrong password, a user who is switched off and a one-time password that
+  is over get the same answer after the same work.
+- Ten wrong tries from one address within 15 minutes close the sign-in for that address,
+  for 15 minutes. Ten for one name, from any address, let that name wait for a minute. The
+  status is 429 then, and `Retry-After` holds the seconds. A right sign-in clears no wrong
+  tries. A restart clears them all.
+- The database holds a hash of the session, not what the cookie holds. A session outlasts
+  a restart of the server.
+- A session ends 8 hours after its last use, and after 24 hours in any case. Two settings
+  change that. A request with the header `Officina-Follows` is no use, and neither is a
+  live connection. The web interface sends the header when no person caused a request.
+- A user has at most ten sessions. A new one ends the one whose last use is the longest
+  ago. A new password ends all of them and begins a new one.
+- A request that changes something and comes with a session has to name the server as its
+  `Origin`.
+- A live connection closes with the code 4401 without a session, and within a minute after
+  its session ended.
+- The name of the cookie holds the port of the server, since a browser does not keep the
+  cookies of two ports apart.
 
 ## The credential for a Git remote
 

@@ -16,6 +16,20 @@ class User:
     administrator: bool
     # One that is switched off cannot sign in.
     active: bool
-    # Until when a one-time password holds. Missing with a password of the own choice.
+    # Until when a one-time password holds. It is over once somebody signed in with it.
+    # Missing with a password of the own choice.
     one_time_until: datetime | None
     created_at: datetime
+    last_sign_in_at: datetime | None
+
+
+@dataclass(frozen=True)
+class Session:
+    """What lasts from a sign-in to its end. Its secret is never read with it."""
+
+    id: UUID
+    user_id: UUID
+    # What the browser said of itself.
+    browser: str
+    begun_at: datetime
+    used_at: datetime

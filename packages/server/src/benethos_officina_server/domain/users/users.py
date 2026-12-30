@@ -61,6 +61,8 @@ class Users:
     async def give_one_time_password(self, name: str) -> OneTimePassword:
         """Put a one-time password in place of the password of a user.
 
+        The sessions of the user end.
+
         Raise ``UserRefusedError`` when there is no such user or it is switched off.
         """
         given = _one_time(name)
@@ -72,6 +74,7 @@ class Users:
             if not user.active:
                 raise UserRefusedError("This user is switched off.")
             await data.users.give_password(user.id, hashed, given.holds_until)
+            await data.sessions.end_of_user(user.id)
         return OneTimePassword(user.name, given.password, given.holds_until)
 
 

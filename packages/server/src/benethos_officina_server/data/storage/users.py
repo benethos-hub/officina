@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -20,6 +20,7 @@ _USER = (
     users.c.active,
     users.c.one_time_until,
     users.c.created_at,
+    users.c.last_sign_in_at,
 )
 
 
@@ -59,6 +60,24 @@ class UserTable:
         )
         return added is not None
 
+    async def exist(self) -> bool:
+        """Say whether there is any user."""
+        return bool(await self._connection.scalar(select(exists().select_from(users))))
+
+    async def one(self, user_id: UUID) -> User | None:
+        rows = await self._connection.execute(
+            select(*_USER).where(users.c.id == user_id)
+        )
+        row = rows.one_or_none()
+        return None if row is None else User(**row._mapping)
+
+    async def password_of(self, name_key: str) -> str | None:
+        """Return the hash of the password of the user with a name."""
+        found: str | None = await self._connection.scalar(
+            select(users.c.password).where(users.c.name_key == name_key)
+        )
+        return found
+
     async def lock(self, name_key: str) -> User | None:
         """Return the user with a name and hold back other writers of it."""
         rows = await self._connection.execute(
@@ -75,4 +94,15 @@ class UserTable:
             update(users)
             .where(users.c.id == user_id)
             .values(password=password, one_time_until=one_time_until)
+        )
+
+    async def signed_in(self, user_id: UUID, time: datetime) -> None:
+        await self._connection.execute(
+            update(users).where(users.c.id == user_id).values(last_sign_in_at=time)
+        )
+
+    async def use_up_one_time_password(self, user_id: UUID, time: datetime) -> None:
+        """Let the one-time password of a user hold no longer than until a time."""
+        await self._connection.execute(
+            update(users).where(users.c.id == user_id).values(one_time_until=time)
         )

@@ -11,6 +11,7 @@ from pydantic import TypeAdapter
 
 from benethos_officina_client.connection import body_of, sent
 from benethos_officina_client.memory import MemoryRequests
+from benethos_officina_client.sign_in import SignInRequests
 from benethos_officina_common.api import (
     Agent,
     Answer,
@@ -61,7 +62,7 @@ _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
 
 
-class Client(MemoryRequests):
+class Client(MemoryRequests, SignInRequests):
     """Asks the server. It has a method for each request of the API.
 
     Every method raises ``ServerAwayError`` or ``RefusedError`` when it fails.

@@ -30,6 +30,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.users.sessions import Sessions
 from benethos_officina_server.web.actions import add_action_routes
 from benethos_officina_server.web.answers import (
     agent_sent,
@@ -49,9 +50,11 @@ from benethos_officina_server.web.live import After, add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
+from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
 from benethos_officina_server.web.threads import add_thread_routes
+from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
@@ -76,6 +79,7 @@ def create_app(
     skills: SkillLists,
     system: System,
     live: Live,
+    sign_in: SignIn,
     *,
     host: str = "127.0.0.1",
 ) -> FastAPI:
@@ -88,8 +92,9 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    # A page of another site can point its own name at this machine. The
-    # server has no login, so it answers under its own names only.
+    app.add_middleware(WhoAsks, sign_in=sign_in)
+    # A page of another site can point its own name at this machine. So the server
+    # answers under its own names only. This comes before everything else.
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", host]
     )
@@ -151,6 +156,7 @@ def create_app(
         """
         return [held_line_sent(one) for one in await reader.held_lines(project)]
 
+    add_session_routes(app, sign_in)
     add_project_routes(app, projects)
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
@@ -191,4 +197,5 @@ def describe() -> dict[str, Any]:
         cast(SkillLists, None),
         cast(System, None),
         Live(reader),
+        SignIn(cast(Sessions, None), "", required=True),
     ).openapi()

@@ -1,0 +1,128 @@
+"""Slow down whoever guesses a password.
+
+A try is counted from its begin, before the password is checked. So of many tries at the
+same time no more are let through than one after the other. A right one does not clear
+the wrong ones before it. Whoever has a user of their own could otherwise guess the
+password of another one without an end.
+
+The counts are kept in memory. A restart clears them.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+from collections import OrderedDict
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+
+_MOST_WRONG = 10
+_WITHIN = 15 * 60.0
+# How long an address is closed, and how long a name waits.
+_ADDRESS_WAITS = 15 * 60.0
+_NAME_WAITS = 60.0
+# More are forgotten, the least recent first, so that made-up names fill no memory.
+_MOST_KEPT = 10_000
+
+Clock = Callable[[], float]
+
+
+class TooManyTriesError(Exception):
+    """An address or a name has to wait."""
+
+    def __init__(self, seconds: int) -> None:
+        super().__init__(f"Too many wrong tries. Try again in {seconds} seconds.")
+        self.seconds = seconds
+
+
+class Try:
+    """One try. It counts as wrong until somebody says that it was right."""
+
+    right = False
+
+
+@dataclass
+class _Tries:
+    wrong: list[float] = field(default_factory=list)
+    at_work: int = 0
+    closed_until: float = 0.0
+
+
+class Brake:
+    """Counts the tries for each key, which is an address or a name."""
+
+    def __init__(self, waits: float, clock: Clock = time.monotonic) -> None:
+        self._waits = waits
+        self._clock = clock
+        self._kept: OrderedDict[str, _Tries] = OrderedDict()
+
+    def begin(self, key: str) -> None:
+        """Begin a try, or raise ``TooManyTriesError`` while the key has to wait."""
+        self._of(key).at_work += 1
+
+    def end(self, key: str, *, wrong: bool) -> None:
+        """End a try that was begun."""
+        tries = self._kept[key]
+        tries.at_work -= 1
+        if wrong:
+            self._count(tries)
+
+    def _of(self, key: str) -> _Tries:
+        now = self._clock()
+        tries = self._kept.get(key)
+        if tries is None:
+            self._forget(now)
+            tries = self._kept[key] = _Tries()
+        self._kept.move_to_end(key)
+        if tries.closed_until > now:
+            raise TooManyTriesError(math.ceil(tries.closed_until - now))
+        tries.wrong = [one for one in tries.wrong if now - one < _WITHIN]
+        if len(tries.wrong) + tries.at_work >= _MOST_WRONG:
+            # Those at work can all be wrong. They are done in a moment.
+            raise TooManyTriesError(1)
+        return tries
+
+    def _count(self, tries: _Tries) -> None:
+        now = self._clock()
+        tries.wrong.append(now)
+        if len(tries.wrong) >= _MOST_WRONG:
+            tries.closed_until = now + self._waits
+            # After the wait the count begins anew.
+            tries.wrong = []
+
+    def _forget(self, now: float) -> None:
+        """Make room for one more. One that is closed or at work stays."""
+        if len(self._kept) < _MOST_KEPT:
+            return
+        for key, tries in self._kept.items():
+            if not tries.at_work and tries.closed_until <= now:
+                del self._kept[key]
+                return
+
+
+class Brakes:
+    """The brake for addresses and the one for names."""
+
+    def __init__(self, clock: Clock = time.monotonic) -> None:
+        self._addresses = Brake(_ADDRESS_WAITS, clock)
+        self._names = Brake(_NAME_WAITS, clock)
+
+    @contextmanager
+    def trying(self, address: str, name_key: str) -> Iterator[Try]:
+        """Begin a try from an address for a name, whether or not a user has it.
+
+        Raise ``TooManyTriesError`` while one of the two has to wait. That is no try.
+        """
+        self._addresses.begin(address)
+        try:
+            self._names.begin(name_key)
+        except TooManyTriesError:
+            self._addresses.end(address, wrong=False)
+            raise
+        one = Try()
+        try:
+            yield one
+        finally:
+            self._addresses.end(address, wrong=not one.right)
+            self._names.end(name_key, wrong=not one.right)

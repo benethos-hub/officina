@@ -137,7 +137,8 @@ Some users carry a mark: administrator. There are no other roles.
 - **A new user** gets a one-time password. The administrator sees it
   once and hands it on. It holds for one sign-in and for seven days.
 - An administrator can give another user a new one-time password. It
-  ends the sessions of that user and leaves the second factor.
+  ends the sessions of that user and leaves the second factor. The
+  command below does the same. A user who is switched off gets none.
 - An administrator can take away the second factor of another user and
   end the sessions and the tokens of that user.
 - A user who is switched off cannot sign in. Their sessions and
@@ -186,7 +187,9 @@ the standard library, took more than ten times as long there with half
 of the memory. The stored text holds the numbers, so they can be raised
 later. At most two checks run at a time, because of the memory.
 
-**Brakes:**
+**Brakes:** a right sign-in does not clear the wrong tries before it.
+Whoever has a user could otherwise guess the password of another one
+without an end.
 
 - Ten wrong tries from one address within 15 minutes close the sign-in
   for that address, for 15 minutes. A wrong token counts like a wrong
@@ -246,7 +249,8 @@ that works.
 - A session ends eight hours after its last use, and after 24 hours
   in any case. Both are settings. A page that only follows what
   happens does not count as a use.
-- A user has at most ten sessions. A new one ends the oldest.
+- A user has at most ten sessions. A new one ends the one whose last
+  use is the longest ago.
 - A live connection is opened with the session. The server closes it
   at most a minute after the session ended.
 - A request that changes something and comes with a session has to
@@ -415,6 +419,10 @@ parts 6 to 8 can come later than the ones before them.
 - Whoever tries wrong passwords for a name makes its user wait too, for
   a minute at a time.
 - The counts of the brakes are kept in memory. A restart clears them.
+- Two names that look alike and use letters of two scripts are two
+  names. An administrator makes every user.
+- A browser sends the cookie to every port of the machine. So another
+  program that serves pages there under the same name can read it.
 - A new password is not compared with a list of known ones. The
   guideline of NIST asks for that.
 - When the file with the key is lost, the apps and the recovery codes

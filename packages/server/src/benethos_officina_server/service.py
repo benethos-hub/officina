@@ -7,6 +7,7 @@ import logging
 import signal
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 
 import uvicorn
 from uvicorn.server import HANDLED_SIGNALS
@@ -48,12 +49,16 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users.brakes import Brakes
+from benethos_officina_server.domain.users.passwords import Passwords
+from benethos_officina_server.domain.users.sessions import SessionLimits, Sessions
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.intake.events import Intake
 from benethos_officina_server.intake.requests import answer_requests
 from benethos_officina_server.intake.signs import take_signs, take_worker_signs
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.who_asks import SignIn
 
 # How long open connections may take to end when the server stops.
 _LAST_SECONDS = 5
@@ -166,6 +171,7 @@ async def _serve(
             SkillLists(database, catalog),
             System(database, catalog, workers, queue),
             live,
+            _sign_in(settings, database),
             host=settings.host,
         )
         web = _WebServer(
@@ -212,3 +218,15 @@ async def _serve(
             )
             await web.serve()
             stop.set()
+
+
+def _sign_in(settings: Settings, database: Database) -> SignIn:
+    limits = SessionLimits(
+        unused=timedelta(hours=settings.session_unused_hours),
+        whole=timedelta(hours=settings.session_hours),
+    )
+    return SignIn(
+        Sessions(database, Passwords(), Brakes(), limits),
+        cookie=f"officina_session_{settings.port}",
+        required=settings.sign_in_required,
+    )
