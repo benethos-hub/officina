@@ -212,10 +212,13 @@ class GitRemote:
     """A Git server on this machine that asks for a credential.
 
     Git itself answers. This only checks who asks. ``repository`` is a bare one with
-    the address ``address``.
+    the address ``address``. One that is ``public`` answers everybody.
     """
 
-    def __init__(self, folder: Path, host: str = "127.0.0.1") -> None:
+    def __init__(
+        self, folder: Path, host: str = "127.0.0.1", public: bool = False
+    ) -> None:
+        self.public = public
         self.user, self.secret = "one", secrets.token_urlsafe(24)
         self.repository = folder / "parking.git"
         self.repository.mkdir()
@@ -271,7 +274,10 @@ class GitRemote:
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
-                if self.headers["Authorization"] != f"Basic {pair}":
+                if (
+                    not remote.public
+                    and self.headers["Authorization"] != f"Basic {pair}"
+                ):
                     remote.refused += 1
                     self.send_response(401)
                     self.send_header("WWW-Authenticate", "Basic")
@@ -331,13 +337,13 @@ def git_remote(git_remote_at: Callable[[str], GitRemote]) -> Iterator[GitRemote]
 
 
 @pytest.fixture
-def git_remote_at(tmp_path: Path) -> Callable[[str], GitRemote]:
+def git_remote_at(tmp_path: Path) -> Callable[..., GitRemote]:
     """Make such a server at another address of this machine."""
 
-    def at(host: str) -> GitRemote:
+    def at(host: str, public: bool = False) -> GitRemote:
         folder = tmp_path / "remotes"
         folder.mkdir()
-        return GitRemote(folder, host)
+        return GitRemote(folder, host, public)
 
     return at
 

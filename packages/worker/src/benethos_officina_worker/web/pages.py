@@ -2,7 +2,8 @@
 
 A page that a person marked as inside is the exception. Its address may lead there.
 
-This is the only module that uses the guarded download of the framework. It
+This is the only module that uses the guarded download of the framework, and the look at
+an address that belongs to it. It
 refuses an address inside a network, also when a name leads to one, and
 connects to the address that it has checked. The module it lies in is marked
 as private, so a release can change it. When it is missing no page is read.
@@ -33,6 +34,16 @@ _OTHER_TEXT = frozenset({"application/json", "application/xml"})
 
 class PageError(Exception):
     """A page is not read. The text says why, in words for the model."""
+
+
+@dataclass(frozen=True)
+class Checked:
+    """Where an address of the web leads, after it was looked at."""
+
+    host: str
+    port: int
+    # The address that was checked. A name can lead somewhere else a moment later.
+    ip: str
 
 
 @dataclass(frozen=True)
@@ -101,6 +112,28 @@ async def fetch(address: str, *, inside: bool = False) -> Page:
     if not lines:
         raise PageError("It holds no text. A script may build it in the browser.")
     return Page(last, lines)
+
+
+async def checked(address: str, *, inside: bool = False) -> Checked:
+    """Look where an address leads, for a program that connects by itself.
+
+    What ``fetch`` refuses is refused here too, with ``PageError``.
+    """
+    _host(address)
+    try:
+        resolve = import_module("pydantic_ai._ssrf").validate_and_resolve_url
+    except (ImportError, AttributeError):
+        raise PageError("This worker has no safe way to look at it.") from None
+    try:
+        async with asyncio.timeout(_WITHIN):
+            found = await resolve(address, inside)
+    except TimeoutError:
+        raise PageError(f"Its host did not come within {_WITHIN} seconds.") from None
+    except ValueError as error:
+        raise PageError(f"{str(error).split('. ')[0][:300]}.") from None
+    except OSError as error:
+        raise PageError(f"It failed: {type(error).__name__}.") from None
+    return Checked(found.hostname, found.port, found.resolved_ip)
 
 
 def _guarded_download() -> Callable[..., Awaitable[httpx2.Response]]:

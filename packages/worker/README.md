@@ -553,6 +553,31 @@ search fails with a reason. The log says at the start whether the worker searche
 - A turn of an agent has three searches and five pages. One search costs about 1.2 US
   cents with Claude Haiku, at the prices of December 2026.
 
+### Source code behind a link
+
+A link can lead to a Git repository that is open to everybody. An agent that reads links
+then looks into its files with `list_folder` and `read_file`, and gives the name of the
+link as the place.
+
+- The worker fetches the newest state of the main branch, without the history. Git runs
+  in a container of its own that sees no folder of this machine and is gone afterwards.
+  So a worker without containers for commands fetches none.
+- Git gets no credential of any kind, also not the one for the remote of the project. A
+  repository that asks for one is refused, and so is an address with a name or a
+  password in it.
+- The worker looks at the address first, by the rules for a page. Git connects to the
+  address that was looked at and follows no other one that the server sends it to. When
+  the address leads to no repository, the same one with `.git` at its end is tried.
+- Fetching has 120 seconds. The files may have 100 megabytes together, and there may be
+  20,000 of them. A repository above a limit is refused as a whole.
+- The files lie in the folder `sources` below `--copies`, apart for each project. A copy
+  is used for a day. The first reading after that fetches a new one. A copy older than
+  two days is removed when the next one of the same address comes.
+- No command sees the files, and nothing of them is run. A link in the repository becomes
+  a small text file with the path that it names. Parts that lie in other repositories
+  are not fetched, and a large file that Git keeps elsewhere is only named.
+- The agent is told to take over ideas and to copy no code. Nothing checks that.
+
 ## Signs of an answer
 
 A model can think for minutes. While it answers the worker sends signs to the
@@ -706,6 +731,7 @@ The modules lie in nine folders.
 | `copies/large_files` | leaves files above a limit out when the work is stored |
 | `copies/remotes` | fetches from the remote of a project into its folder |
 | `copies/origin` | lets the commands in a copy work with the remote |
+| `copies/sources` | fetches the source code behind a link of a project |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
 | `copies/errors` | the error for what cannot be done with a copy |
 | `copies/folders` | removes a folder with everything in it |
@@ -728,6 +754,7 @@ The modules lie in nine folders.
 | `turns/files` | reads and saves the files of a project, at the server or on a disk |
 | `turns/skills` | the skills of an agent, which the server has |
 | `turns/results` | reminds an agent of branches from below that it did not merge, of files that would not last and of points that it did not decide on |
+| `turns/sources` | finds the source code behind a link for an agent |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |
 | `web/pages` | fetches a page, with a guard for the network around the worker |

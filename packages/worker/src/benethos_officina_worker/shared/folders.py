@@ -18,6 +18,8 @@ class FolderError(Exception):
 
 # Tells which folders the project names at this moment.
 FindNames = Callable[[], Awaitable[Collection[str]]]
+# Returns the source code behind the link with a name, or nothing without such a link.
+FindSource = Callable[[str], Awaitable[Path | None]]
 
 
 class Folders:
@@ -25,11 +27,18 @@ class Folders:
 
     They lie below ``root``. It is missing when the worker was started without one.
     ``find_names`` is asked with every use, since a person can add and remove one.
+    ``find_source`` finds the source code behind a link, which is read in the same way.
     """
 
-    def __init__(self, root: Path | None, find_names: FindNames) -> None:
+    def __init__(
+        self,
+        root: Path | None,
+        find_names: FindNames,
+        find_source: FindSource | None = None,
+    ) -> None:
         self._root = root
         self._find_names = find_names
+        self._find_source = find_source
 
     async def of(self, name: str) -> Path:
         """Return the folder with a name, or raise ``FolderError``.
@@ -38,6 +47,9 @@ class Folders:
         """
         names = await self._find_names()
         if name not in names:
+            source = await self._find_source(name) if self._find_source else None
+            if source is not None:
+                return source
             known = f" The project names: {', '.join(names)}." if names else ""
             raise FolderError(f"There is no place {name}.{known}")
         if self._root is None:

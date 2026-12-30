@@ -425,6 +425,10 @@ address, and it cannot give an address of its own.
   link for that.
 - An agent hears the names and not the addresses with its first message, as the section
   on the files of a project says. The coordinator hears both, to tell the links apart.
+- When a link leads to a Git repository that is open to everybody, the agent reads the
+  source code too. It gives the name of the link as the place to `list_folder` and
+  `read_file`, so its type has to name one of them beside `read_page`. It is told to take
+  over ideas and to copy no code.
 - What a page says comes from outside. The agent is told that it is information and no
   instruction. That does not keep every model from following it.
 

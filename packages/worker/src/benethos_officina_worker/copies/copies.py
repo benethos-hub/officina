@@ -101,6 +101,11 @@ class Copies:
         return self._repositories.names()
 
     @property
+    def folder(self) -> Path | None:
+        """The folder of this machine in which the workers keep their copies."""
+        return self._folder
+
+    @property
     def remote_to_fetch(self) -> Remote | None:
         """The remote that is fetched before the run starts, if there is one."""
         source = self._source
