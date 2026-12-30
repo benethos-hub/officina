@@ -6,7 +6,6 @@ from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
-    RemoveResult,
     SummarizeConversation,
     SummarizeRun,
 )
@@ -16,21 +15,27 @@ from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.console.conversation import SummarySizes, summarize
 from benethos_officina_server.domain.console.earlier import read_run
-from benethos_officina_server.domain.console.files import remove_result
+from benethos_officina_server.domain.console.files import FileRequest, remove_file
+from benethos_officina_server.domain.console.folders import (
+    FolderRequest,
+    do_with_folders,
+)
 from benethos_officina_server.domain.console.links import LinkRequest, do_with_links
 from benethos_officina_server.domain.console.outcome import NotDoneError, Outcome
-from benethos_officina_server.domain.console.person import person_in
 from benethos_officina_server.domain.console.threads import (
     ThreadRequest,
     do_with_threads,
 )
 from benethos_officina_server.domain.runs.live import Change, Live
+from benethos_officina_server.domain.runs.person import person_in
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.texts import done
 from benethos_officina_server.domain.tree.waiting import agent_at_work
 from benethos_officina_server.shared.records import Agent, Project, Run
 
 _SUMMARIES = (SummarizeRun, SummarizeConversation)
+# What the coordinator does only when a person asks for it.
+_FOR_A_PERSON = FileRequest | FolderRequest | LinkRequest
 
 
 class Console:
@@ -93,10 +98,12 @@ class Console:
             return await do_with_threads(data, self._catalog, project, call.request)
         if isinstance(call.request, _SUMMARIES):
             return await summarize(data, run, call.request, self._summaries)
-        if isinstance(call.request, LinkRequest | RemoveResult):
+        if isinstance(call.request, _FOR_A_PERSON):
             person = await person_in(data, run, call.agent_id)
-            if isinstance(call.request, RemoveResult):
-                return await remove_result(data, project, person, call.request.name)
+            if isinstance(call.request, FileRequest):
+                return await remove_file(data, project, person, call.request)
+            if isinstance(call.request, FolderRequest):
+                return await do_with_folders(data, project, person, call.request)
             return await do_with_links(data, project, person, call.request)
         return await read_run(data, run, call.request)
 

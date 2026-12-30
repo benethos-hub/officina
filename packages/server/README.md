@@ -375,13 +375,14 @@ does not look into tasks or into what agents wrote.
 ## The files of a project
 
 A project has files beside its repository. What a person gives is an attachment, and what
-an agent saves is a result. The server keeps both in PostgreSQL.
+an agent saves is a result. The coordinator adds and changes an attachment too, when a
+person asks for it. The server keeps both in PostgreSQL.
 
 - A name is one word with an ending, such as `fees.csv`. Saving under a name that
   exists makes a new version, and the earlier ones stay.
 - The first version of a name decides on which side all of them are. The field
-  `belongs_to` of a file says `attachments` or `results`. Nothing stores it, since the
-  first version is there as long as the file. A name that was removed is free for both.
+  `belongs_to` of a file says `attachments` or `results`, and each version holds it. A name
+  that was removed is free for both.
 - `POST /api/projects/{id}/files/{name}` saves the body of the request. `GET` on the
   same path lists the versions, and `/content` behind it hands one out. `DELETE` removes
   the file with all versions. `GET /api/projects/{id}/files` lists the newest version of
@@ -398,14 +399,18 @@ an agent saves is a result. The server keeps both in PostgreSQL.
 
   The answer says in `more` whether others follow. `total` counts all files of the side.
   `by_group` counts those that hold the words, for every group.
-- A person removes a file. The coordinator of the project can remove a result, when a
-  person took part in its run and the name of the file stood before that person. It cannot
-  do so when the files lie on a disk.
+- A person removes a file. The coordinator of the project can do so when a person took part
+  in its run and the name of the file stood before that person. Nobody can bring the file
+  back.
+- The coordinator saves an attachment, or gives one a new version, when a person took part
+  in its run. The field `by_coordinator` of a version says that it did. The name of a
+  result it cannot take for that.
+- It does none of this when the files lie on a disk.
 - With `belongs_to=results` the `POST` gives a result a new version. Without it the file is
   an attachment. The answer is 409 when the name belongs to the other side, and 404 when a
   person means a result that is not there.
-- No agent changes an attachment. A worker that saves under the name of one is refused,
-  also when a person was faster between two parts of its file.
+- No other agent changes an attachment. A worker that saves under the name of one is
+  refused, also when a person was faster between two parts of its file.
 - A result can be a copy of a file in the repository. The field `copy_of` of a version
   holds the path there. An agent saved it from its working copy then. The two do not
   follow each other. What a person saves has no path, and neither has a text that an agent

@@ -26,7 +26,10 @@ Play = Generator[list[Call] | str, str]
 MakeCast = Callable[[list[Callable[[str], Play]]], Any]
 
 GOAL = "What do the files show? Write a report."
-CLEAR = "I need report.md no more, and rules.md neither. Remove both."
+CLEAR = (
+    "I need report.md no more, and rules.md neither. Remove both. Note down for all"
+    " that we are open day and night, and that they may read the folder plans."
+)
 TASK = "Write the report on the sign."
 # A PDF that consists of plain characters alone.
 FEES = b"""%PDF-1.4
@@ -111,6 +114,9 @@ class Yard:
         listed = await self._get(f"{self.url}/files")
         return {one["name"]: (one["belongs_to"], one["version"]) for one in listed}
 
+    async def folders(self) -> list[str]:
+        return list((await self._get(self.url))["folders"])
+
     async def _get(self, path: str) -> Any:
         return (await self._api.get(path)).json()
 
@@ -150,7 +156,7 @@ class Team:
         self.told["researcher"] = told
         names = ("sign.jpg", "rules.md")
         self.read.append((yield [("read_project_file", {"name": n}) for n in names]))
-        # Nobody but a person changes what a person gave.
+        # No agent of a thread changes what a person gave.
         changed = {"name": "rules.md", "text": "Nobody pays."}
         self.refused.append((yield [("save_text", changed)]))
         yield [("save_text", {"name": "report.md", "text": "The sign is red."})]
@@ -168,9 +174,15 @@ class Team:
 
     def clears(self, told: str) -> Play:
         self.told["removal"] = told
-        # The person has named both. What a person gave stays all the same.
+        # The person has named both. Each side has a tool of its own.
         self.refused.append((yield [("remove_result", {"name": "rules.md"})]))
         self.read.append((yield [("remove_result", {"name": "report.md"})]))
+        self.read.append((yield [("remove_attachment", {"name": "rules.md"})]))
+        hours = {"name": "hours.md", "text": "Open day and nihgt."}
+        self.read.append((yield [("save_attachment", hours)]))
+        change = {"name": "hours.md", "passage": "nihgt", "new": "night"}
+        self.read.append((yield [("change_project_file", change)]))
+        self.read.append((yield [("add_folder", {"name": "plans"})]))
         self.read.append((yield [("list_project_files", {})]))
         yield [("end_run", {"answer": "That is done.", "summary": "Cleared."})]
 
@@ -216,25 +228,8 @@ async def test_what_a_person_gives_becomes_a_result(
         await yard.say(CLEAR)
         await yard.rests(4)
 
-    # Everybody heard of the files with the first message. The first of the thread opens
-    # none and hands the names on.
-    for who in ("coordinator", "dispatcher", "researcher"):
-        for name in ATTACHMENTS:
-            assert f"{name} (" in team.told[who], who
-    assert "You cannot open the files yourself." in team.told["dispatcher"]
-    assert "Read a file with read_project_file." in team.told["researcher"]
-    by_coordinator, by_researcher, report, listed = team.read[:4]
-    # The photo stands upright, and it was made smaller.
-    about = "sign.jpg, version 1, is a picture of 3024 x 4032 pixels. It was turned"
-    for read in (by_coordinator, by_researcher):
-        assert about in read
-        assert "You get it with 1659 x 2212 pixels." in read
-    assert "Three euros" in by_coordinator
-    assert "A: Monday | B: 12" in by_coordinator
-    assert "1\tEverybody pays." in by_researcher
-    # The coordinator saw the photo again in the turn after the answer.
-    assert cast.pictures[:4] == [0, 0, 1, 1]
-
+    _heard_and_seen(team, cast)
+    report, listed = team.read[2:4]
     assert "It is at rest. Run 1 has finished" in team.told["notice"]
     assert "1\tThe sign is red." in report
     given, saved_by_agents = listed.split("Results, which agents saved:")
@@ -242,8 +237,10 @@ async def test_what_a_person_gives_becomes_a_result(
     assert "report.md (version 2" in saved_by_agents
     assert "by the coordinator)" in saved_by_agents
     if place == "server":
-        for refusal in team.refused:
-            assert "A person gave the project this file" in refusal
+        by_thread, by_notice, wrong_tool = team.refused
+        assert "Only the coordinator changes one" in by_thread
+        assert "No person asked for this in this run." in by_notice
+        assert wrong_tool == "rules.md is an attachment. remove_attachment removes it."
         assert kept == {
             "fees.pdf": ("attachments", 1),
             "report.md": ("results", 2),
@@ -263,15 +260,53 @@ async def test_what_a_person_gives_becomes_a_result(
     assert [(one["name"], one["version"]) for one in second["files"]] == [
         ("report.md", 2)
     ]
+    await _done_as_asked(place, team, yard, kept)
+    assert (folder / "rules.md").exists() == (place == "disk")
 
-    # The person names the result, and the coordinator removes it for good.
-    removed, left = team.read[4:]
+
+def _heard_and_seen(team: Team, cast: Any) -> None:
+    # Everybody heard of the files with the first message. The first of the thread opens
+    # none and hands the names on.
+    for who in ("coordinator", "dispatcher", "researcher"):
+        for name in ATTACHMENTS:
+            assert f"{name} (" in team.told[who], who
+    assert "You cannot open the files yourself." in team.told["dispatcher"]
+    assert "Read a file with read_project_file." in team.told["researcher"]
+    by_coordinator, by_researcher = team.read[:2]
+    # The photo stands upright, and it was made smaller.
+    about = "sign.jpg, version 1, is a picture of 3024 x 4032 pixels. It was turned"
+    for read in (by_coordinator, by_researcher):
+        assert about in read
+        assert "You get it with 1659 x 2212 pixels." in read
+    assert "Three euros" in by_coordinator
+    assert "A: Monday | B: 12" in by_coordinator
+    assert "1\tEverybody pays." in by_researcher
+    # The coordinator saw the photo again in the turn after the answer.
+    assert cast.pictures[:4] == [0, 0, 1, 1]
+
+
+async def _done_as_asked(
+    place: str, team: Team, yard: Yard, kept: dict[str, tuple[str, int]]
+) -> None:
+    """Check what the coordinator changed when the person asked for it."""
+    gone, given_away, noted, changed, folder_added, left = team.read[4:]
+    assert folder_added.startswith("The folder plans is added.")
+    assert (await yard.folders()) == ["plans"]
     if place == "server":
-        assert removed == "The result report.md is removed. Its 2 versions are gone."
-        assert "report.md" not in left
-        del kept["report.md"]
+        assert gone == "The result report.md is removed. Its 2 versions are gone."
+        said = "The attachment rules.md is removed. It had one version."
+        assert given_away == said
+        assert noted.endswith("as version 1.")
+        assert changed.endswith("as version 2.")
+        assert "Results" not in left
+        assert "hours.md (version 2" in left
+        assert "by the coordinator)" in left
+        del kept["report.md"], kept["rules.md"]
+        kept["hours.md"] = ("attachments", 2)
     else:
-        assert "Only a person removes one there" in removed
+        for refusal in (gone, given_away):
+            assert "Only a person removes one there" in refusal
+        assert "Only a person puts an attachment there" in noted
+        assert "has no file hours.md" in changed
         assert "report.md (version 2" in left
     assert await yard.files() == kept
-    assert (folder / "rules.md").exists() == (place == "disk")

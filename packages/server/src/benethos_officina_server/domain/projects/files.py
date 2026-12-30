@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection
+from dataclasses import fields
 from datetime import timedelta
 from typing import Final
 from uuid import UUID, uuid4
@@ -33,6 +34,10 @@ from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.copies import is_in_console
+from benethos_officina_server.domain.projects.attachments import (
+    side_of,
+    why_not_there,
+)
 from benethos_officina_server.domain.projects.file_lists import (
     ChosenFiles,
     WantedFiles,
@@ -53,12 +58,17 @@ _LISTED: Final = 500
 # A worker that is lost leaves a file without its last parts.
 _WAITS_FOR_PARTS: Final = timedelta(hours=1)
 # A tool that changes a file reads it first.
-_READING_TOOLS: Final = PROJECT_FILE_TOOLS - {"save_text", "save_result"}
+_READING_TOOLS: Final = PROJECT_FILE_TOOLS - {
+    "save_text",
+    "save_result",
+    "save_attachment",
+}
 _ON_DISK: Final = (
     "The files of this project lie on a disk of the workers. The server keeps their"
     " list alone."
 )
-# What an agent is told that saves under the name of an attachment.
+# What an agent is told that saves under the name of an attachment on a disk. Not even
+# the coordinator changes one there.
 _OF_A_PERSON: Final = (
     "A person gave the project this file, and no agent changes it. Save yours under"
     " another name."
@@ -75,8 +85,7 @@ _BY_ITSELF: Final = (
 # What a person is told whose file has a name of the other side.
 _ON_OTHER_SIDE: Final = {
     FileSide.ATTACHMENTS: (
-        "A file of a person has this name. Give it a new version on the page"
-        " Attachments."
+        "An attachment has this name. Give it a new version on the page Attachments."
     ),
     FileSide.RESULTS: (
         "A result has this name. Give this file another name, or give the result a new"
@@ -116,7 +125,8 @@ class Files:
         Raise ``UnknownProjectError`` or ``FileRefusedError``, and ``UnknownFileError``
         when no result has the name.
         """
-        new = NewFile(uuid4(), project_id, name, len(content), run_id=None)
+        size = len(content)
+        new = NewFile(uuid4(), project_id, name, size, run_id=None, belongs_to=side)
         async with self._database.transaction() as data:
             project = await data.projects.lock(project_id)
             if project is None:
@@ -208,20 +218,21 @@ class Files:
                 return project
             if project.files_at == FilePlace.DISK:
                 return NotAllowed(reason=_ON_DISK)
-            run_id = await data.agents.run_of(request.agent_id)
+            newest = await data.files.version(project.id, request.name, None)
             new = NewFile(
                 request.file_id,
                 project.id,
                 request.name,
                 request.size,
-                run_id,
+                await data.agents.run_of(request.agent_id),
                 request.copy_of,
+                side_of(newest, request),
             )
             file = await data.files.one(new.id)
             is_saved = file is not None and file.version is not None
             if not is_saved:
                 # Somebody can save one of this name between two parts.
-                refusal = await _why_not(data, project, request)
+                refusal = await _why_not(data, newest, request)
                 if refusal is not None:
                     return refusal
             if file is None and request.number == 1:
@@ -365,12 +376,11 @@ async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) ->
 
 
 async def _why_not(
-    data: Transaction, project: Project, request: SavePart
+    data: Transaction, newest: StoredFile | None, request: SavePart
 ) -> NotAllowed | Outdated | None:
     """Say why an agent cannot save a file, or return ``None``."""
-    newest = await data.files.version(project.id, request.name, None)
-    if newest is not None and newest.belongs_to == FileSide.ATTACHMENTS:
-        return NotAllowed(reason=_OF_A_PERSON)
+    if (reason := await why_not_there(data, newest, request)) is not None:
+        return NotAllowed(reason=reason)
     if (refusal := await _why_no_text(data, newest, request)) is not None:
         return refusal
     version = 0 if newest is None else newest.version
@@ -414,13 +424,9 @@ async def _refuse_too_much(data: Transaction, new: NewFile) -> None:
 
 
 def _is_same(file: StoredFile, new: NewFile) -> bool:
-    return (file.project_id, file.name, file.size, file.run_id, file.copy_of) == (
-        new.project_id,
-        new.name,
-        new.size,
-        new.run_id,
-        new.copy_of,
-    )
+    """Say whether a part belongs to the file whose first part is stored."""
+    names = [one.name for one in fields(NewFile)]
+    return all(getattr(file, name) == getattr(new, name) for name in names)
 
 
 def _known(file: StoredFile | None, name: str) -> StoredFile:

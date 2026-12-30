@@ -311,12 +311,12 @@ def _without_repository(briefing: Briefing) -> str:
             " for files and commands, when its type works on files. That folder"
             " is empty at the start and is removed when the agent ends."
         )
-    # One that changes a file makes no new one.
-    saving = sorted((SAVING_TOOLS - {"change_project_file"}) & set(kind.tools))
+    # One that changes a file makes no new one, and an attachment is no result.
+    saving = {"save_text", "save_result"} & set(kind.tools)
     if saving:
         lasts = (
             f"A file lasts only when you save it to the files of the project with"
-            f" {' or '.join(saving)}. Name it in your answer."
+            f" {' or '.join(sorted(saving))}. Name it in your answer."
         )
     elif any(SAVING_TOOLS & set(one.tools) for one in briefing.spawns):
         lasts = (

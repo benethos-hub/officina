@@ -19,6 +19,7 @@ from benethos_officina_worker.tools.changes import (
 )
 from benethos_officina_worker.tools.commands import run_command
 from benethos_officina_worker.tools.files import list_folder, read_file
+from benethos_officina_worker.tools.folders import add_folder, remove_folder
 from benethos_officina_worker.tools.links import add_link, remove_link
 from benethos_officina_worker.tools.memory import (
     ask_about_point,
@@ -40,10 +41,11 @@ from benethos_officina_worker.tools.project_files import (
     fetch_project_file,
     list_project_files,
     read_project_file,
+    save_attachment,
     save_result,
     save_text,
 )
-from benethos_officina_worker.tools.results import remove_result
+from benethos_officina_worker.tools.removing import remove_attachment, remove_result
 from benethos_officina_worker.tools.runs import read_run
 from benethos_officina_worker.tools.skills import load_skill, read_skill_file
 from benethos_officina_worker.tools.threads import (
@@ -82,6 +84,10 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "read_run": read_run,
     "add_link": add_link,
     "remove_link": remove_link,
+    "add_folder": add_folder,
+    "remove_folder": remove_folder,
+    "save_attachment": save_attachment,
+    "remove_attachment": remove_attachment,
     "remove_result": remove_result,
     "list_project_files": list_project_files,
     "read_project_file": read_project_file,

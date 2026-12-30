@@ -525,3 +525,48 @@ def test_a_stored_type_loses_the_tools_for_the_old_notes(
     with engine.connect() as connection:
         stored = connection.scalar(text("SELECT type FROM agents"))
     assert stored == {"name": "coordinator", "tools": ["read_run", "write_note"]}
+
+
+def test_a_file_from_before_gets_its_side(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    """The first version of a name decided, whoever saved the later ones."""
+    upgrade(empty_postgres_url, "0046")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO projects (id, name, description, instructions,"
+                " makes_repository, lasting_branches, moves_start, notices,"
+                " threads_at_work, papers, results, questions, files_at, folders,"
+                " links, memory, pinned_size, thread_points_size, archive_size,"
+                " skills) VALUES (gen_random_uuid(), 'cars', '', '', false, false,"
+                " false, true, 3, '[]', 'auto', 'auto', 'server', '[]', '[]',"
+                " 'auto', 4000, 2000, 1000, '\"all\"')"
+            )
+        )
+        # Of a file without a version some parts are missing.
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state, entered_by) VALUES"
+                " (gen_random_uuid(), 'a task', 'opened', 'person') RETURNING id)"
+                " INSERT INTO files (id, project_id, name, size, version, run_id)"
+                " SELECT gen_random_uuid(), projects.id, old.name, 1, old.version,"
+                " CASE WHEN by_agent THEN run.id END FROM projects, run, (VALUES"
+                " ('fees.csv', 1, false), ('fees.csv', 2, true),"
+                " ('fees.csv', NULL, true), ('new.csv', NULL, false),"
+                " ('new.md', NULL, true), ('report.md', 1, true),"
+                " ('report.md', 2, false), ('report.md', NULL, false))"
+                " AS old (name, version, by_agent)"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        sides = connection.execute(
+            text("SELECT DISTINCT name, belongs_to FROM files ORDER BY name")
+        ).all()
+    assert [tuple(one) for one in sides] == [
+        ("fees.csv", "attachments"),
+        ("new.csv", "attachments"),
+        ("new.md", "results"),
+        ("report.md", "results"),
+    ]

@@ -31,9 +31,10 @@ PathOfCopy = Annotated[Name, Field(min_length=1)]
 
 
 class FileSide(StrEnum):
-    """Where a file of a project belongs. Its first version decides for all of them."""
+    """Where a file of a project belongs, with all its versions."""
 
-    # A person gave it to the project. No agent changes it.
+    # A person gave it to the project, or the coordinator put it there when a person
+    # asked for it. No other agent changes it.
     ATTACHMENTS = "attachments"
     # An agent saved it.
     RESULTS = "results"
@@ -175,6 +176,8 @@ class SavePart(_FileOfAgent):
     # The version that this one was made from. It has to be the newest one still. With 0
     # the project has no file of this name yet.
     made_from: Count | None = None
+    # Whether the coordinator saves it among the attachments.
+    as_attachment: bool = False
 
     @model_validator(mode="after")
     def _has_its_length(self) -> Self:
