@@ -341,6 +341,11 @@ the findings of the first round with their outcome.
   limit below what is pinned.
 - An entry that is no longer in use loses its pin. One that takes
   the place of a pinned entry gets the pin, when it fits.
+- What is blocked or out of date in the project is so in its thread
+  as well. The point of the thread that the entry was made from gets
+  the same state in the same step. Otherwise the later runs of that
+  thread would go on reading it. An undo brings both back. An entry
+  that was left out stays in use in its thread.
 
 ### How a point gets in
 
@@ -349,6 +354,9 @@ the findings of the first round with their outcome.
 - The coordinator gets them with the notice of that thread. It
   takes each one in or drops it, with a reason. It also marks an
   entry of the memory as out of date when a new point replaces it.
+- An offer names the entry that it touches. That is the entry that
+  the point corrects. Or it is the entry that was made from another
+  point of the thread, whose place the new point took there.
 - When the coordinator is unsure about a point, it asks a person.
   The question shows in the console and in the list of what waits
   for a person.
@@ -588,6 +596,8 @@ differently.
     on.
 24. The fixed text on the memory is a file in the folder `config`, as
     the texts of the types are.
+25. A block and the loss of its place reach from an entry down to the
+    point of its thread.
 
 ## 12. Open points
 

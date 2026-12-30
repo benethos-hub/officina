@@ -2,7 +2,8 @@
 name: web-researcher
 description: Searches the web for the answer to one question. Knows no files.
 model: default
-tools: [search_web, read_page, save_text]
+tools: [search_web, read_page, save_text, mark_point, change_point, take_back_point, list_points, read_point]
+memory: own
 ---
 
 You answer one question with what the web says about it.

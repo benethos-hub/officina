@@ -1,0 +1,138 @@
+"""What an agent reads of the memory: a search, the lists and one point whole."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from agent_xt_common.messaging.memory import (
+    ListPoints,
+    ReadChild,
+    ReadPoint,
+    SearchMemory,
+)
+from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.memory.errors import PointRefusedError
+from agent_xt_server.domain.memory.reach import Reach, reach_of, readable
+from agent_xt_server.domain.memory.wording import (
+    INFORMATION,
+    in_a_list,
+    origin_in,
+    whole_point,
+)
+from agent_xt_server.shared.memory import Point
+from agent_xt_server.shared.records import Agent
+
+# How many points a search returns, and how many characters of each around the hit.
+_HITS = 10
+_AROUND = 300
+# How many points one page of a list has at most, and how many characters.
+_POINTS = 20
+_CHARACTERS = 8_000
+
+
+async def search(data: Transaction, agent: Agent, asked: SearchMemory) -> str:
+    """Look for words in the points in use of the levels above an agent."""
+    reach = await reach_of(data, agent)
+    above = await data.points.in_use(
+        reach.agents_above, reach.thread_id, reach.project_id
+    )
+    words = _words(asked.words)
+    hits = [(number, one) for one in above if (number := _hits(one, words)) > 0]
+    # A point has to hold at least half of the words. Those with the most come first.
+    fitting = sorted(
+        (hit for hit in hits if hit[0] * 2 >= len(words)), key=lambda hit: -hit[0]
+    )
+    if not fitting:
+        return "No point above you holds these words. Other words may find one."
+    lines = [in_a_list(one, reach, _around(one, words)) for _, one in fitting[:_HITS]]
+    if len(fitting) > _HITS:
+        lines.append(
+            f"{len(fitting) - _HITS} more fit. Search for more words to narrow it."
+        )
+    return "\n".join([INFORMATION, *lines])
+
+
+async def list_points(data: Transaction, agent: Agent, asked: ListPoints) -> str:
+    """List the points in use of one level, the newest first."""
+    reach = await reach_of(data, agent)
+    match asked.level:
+        case "own":
+            points = await data.points.in_use([agent.id])
+        case "tree" if reach.agents_above:
+            points = await data.points.in_use(reach.agents_above)
+        case "thread" if reach.thread_id is not None:
+            points = await data.points.in_use(thread_id=reach.thread_id)
+        case "project" if reach.project_id is not None:
+            points = await data.points.in_use(project_id=reach.project_id)
+        case _:
+            raise PointRefusedError(
+                f'There is no level "{asked.level}" above you that you read.'
+            )
+    if asked.point_kind is not None:
+        points = [one for one in points if one.kind == asked.point_kind]
+    return _page(points, reach, asked.after, of_others=asked.level != "own")
+
+
+async def read_child(data: Transaction, agent: Agent, asked: ReadChild) -> str:
+    """List the points in use of an agent that this one spawned."""
+    reach = await reach_of(data, agent)
+    if asked.child not in reach.children:
+        raise PointRefusedError("You spawned no agent with this id.")
+    points = await data.points.in_use([asked.child])
+    return _page(points, reach, asked.after, of_others=True)
+
+
+async def read_point(data: Transaction, agent: Agent, asked: ReadPoint) -> str:
+    """Return a point whole."""
+    reach = await reach_of(data, agent)
+    point = await readable(data, reach, asked.point)
+    if point is None:
+        # It does not say whether there is one that the agent may not read.
+        raise PointRefusedError(f"There is no point {asked.point} that you can read.")
+    found_by = [] if point.found_by is None else [point.found_by]
+    origins = await data.points.origins(found_by)
+    text = whole_point(point, reach, origin_in(origins, point))
+    return text if point.agent_id == agent.id else f"{INFORMATION}\n\n{text}"
+
+
+def _page(
+    points: Sequence[Point], reach: Reach, after: int | None, *, of_others: bool
+) -> str:
+    """Write as many points as fit into one answer, behind the one named last."""
+    rest = [one for one in points if after is None or one.id < after]
+    if not rest:
+        return "There is no point." if after is None else "There is no further point."
+    lines: list[str] = []
+    for one in rest[:_POINTS]:
+        line = in_a_list(one, reach)
+        if lines and sum(map(len, lines)) + len(line) > _CHARACTERS:
+            break
+        lines.append(line)
+    left = len(rest) - len(lines)
+    if left:
+        last = rest[len(lines) - 1].id
+        lines.append(f"{left} more follow. Ask again with {last} as after.")
+    return "\n".join([INFORMATION, *lines] if of_others else lines)
+
+
+def _words(text: str) -> list[str]:
+    """Return the words of a search, each once. A mark around one does not count."""
+    words = (one.strip(".,;:!?\"'`()[]{}") for one in text.casefold().split())
+    return list(dict.fromkeys(one for one in words if one))
+
+
+def _hits(point: Point, words: Sequence[str]) -> int:
+    parts = [point.text, point.reason, *(one.text for one in point.evidence)]
+    whole = "\n".join(parts).casefold()
+    return sum(word in whole for word in words)
+
+
+def _around(point: Point, words: Sequence[str]) -> str:
+    """Return the part of a text around the first word that it holds."""
+    text = point.text
+    if len(text) <= _AROUND:
+        return text
+    found = [at for word in words if (at := text.casefold().find(word)) >= 0]
+    begin = max(0, min(found, default=0) - _AROUND // 3)
+    end = begin + _AROUND
+    return f"{'…' if begin else ''}{text[begin:end]}{'…' if end < len(text) else ''}"

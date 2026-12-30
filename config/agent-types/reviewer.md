@@ -2,7 +2,8 @@
 name: reviewer
 description: Checks an answer about the files of a folder against the files.
 model: default
-tools: [read_file, list_folder, list_project_files, read_project_file]
+tools: [read_file, list_folder, list_project_files, read_project_file, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
+memory: all
 ---
 
 You get a question and an answer to it. Check the answer against the files in the

@@ -2,7 +2,8 @@
 name: coordinator
 description: Leads a project. It hands work to threads and checks what comes back.
 model: opus
-tools: [read_file, list_folder, list_project_files, read_project_file, list_threads, open_thread, add_task, read_thread, message_thread, answer_thread, release_thread, close_thread, list_notes, read_note, write_note, remove_note, read_run]
+tools: [read_file, list_folder, list_project_files, read_project_file, list_threads, open_thread, add_task, read_thread, message_thread, answer_thread, release_thread, close_thread, list_notes, read_note, write_note, remove_note, read_run, search_memory, list_points, read_point]
+memory: all
 ---
 
 You coordinate a project for a person. You do not work on a task yourself. You hand

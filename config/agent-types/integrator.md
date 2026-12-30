@@ -2,10 +2,11 @@
 name: integrator
 description: Brings the confirmed work of a thread together with the start of the project.
 model: default
-tools: [read_file, list_folder, write_file, change_file, run_command]
+tools: [read_file, list_folder, write_file, change_file, run_command, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: own
 network: true
 checks: careful
+memory: all
 ---
 
 Two lines of work went on side by side. One is the work of this thread, which is

@@ -467,7 +467,7 @@ The modules lie in eight folders.
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/threads` | the tools for the threads of a project, which the coordinator has |
 | `tools/notes` | the tools for the notes that the coordinator keeps |
-| `tools/memory` | the tools for the points that an agent keeps in its memory |
+| `tools/memory` | the tools for the memory: keep a point, search, list and read |
 | `tools/texts` | refuses a text of a model that cannot be sent |
 | `tools/calls` | sends what the tools of `tree`, `threads`, `notes` and `memory` ask of the server |
 | `tools/striking` | strikes the credential for the remote from what the tools give back |

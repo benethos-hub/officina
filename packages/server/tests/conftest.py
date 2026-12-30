@@ -17,10 +17,16 @@ from nats.js.errors import NotFoundError
 
 from agent_xt_agents.connection.opening import WorkerConnection
 from agent_xt_agents.connection.opening import connect as connect_worker
-from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS, AgentType
+from agent_xt_common.descriptions.agent_types import (
+    CONSOLE_TOOLS,
+    MEMORY_TOOLS,
+    AgentType,
+    MemoryReach,
+)
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import TurnOver
+from agent_xt_common.messaging.console import ConsoleAnswer, Done
 from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
@@ -39,7 +45,13 @@ from agent_xt_common.messaging.events import (
     ModelRespondedData,
     WaitingCall,
 )
-from agent_xt_common.messaging.memory import PointKind
+from agent_xt_common.messaging.memory import (
+    AskMemory,
+    Evidence,
+    MarkPoint,
+    MemoryRequest,
+    PointKind,
+)
 from agent_xt_common.messaging.outcomes import Outcome
 from agent_xt_common.messaging.subjects import tasks_stream
 from agent_xt_common.messaging.tree import (
@@ -771,3 +783,104 @@ def yard_of(
         return Yard(project.id, api, threads, work, events, tasks, closing, queues)
 
     return yard
+
+
+@pytest.fixture
+def memory_types() -> list[AgentType]:
+    """Types that read as far in the memory as their names say."""
+
+    def kind(name: str, memory: MemoryReach) -> AgentType:
+        return AgentType(
+            name=name,
+            description="Works.",
+            model="default",
+            tools=() if memory == "none" else tuple(MEMORY_TOOLS),
+            spawns=("all", "parent", "own", "none"),
+            memory=memory,
+            instructions="Work.",
+        )
+
+    return [
+        kind("dispatcher", "all"),
+        kind("coordinator", "all"),
+        kind("all", "all"),
+        kind("parent", "parent"),
+        kind("own", "own"),
+        kind("none", "none"),
+    ]
+
+
+class Marking:
+    """The agents of one run and what they ask of the memory."""
+
+    def __init__(self, memory: Memory, family: Any) -> None:
+        self._memory = memory
+        self.family = family
+        self.root: UUID = family.root
+        self._step = 10
+
+    async def ask(
+        self, request: MemoryRequest, agent_id: UUID | None = None, turn: int = 1
+    ) -> ConsoleAnswer:
+        self._step += 2
+        return await self._memory.ask(self.call(request, agent_id, turn))
+
+    def call(
+        self, request: MemoryRequest, agent_id: UUID | None = None, turn: int = 1
+    ) -> AskMemory:
+        return AskMemory(
+            agent_id=agent_id or self.root,
+            turn=turn,
+            step=self._step,
+            call_id="a",
+            request=request,
+        )
+
+    async def mark(self, agent_id: UUID | None = None, **fields: Any) -> int:
+        """Mark a point and return its number."""
+        given = {
+            "point_kind": PointKind.FACT,
+            "text": "The fee is rounded up.",
+            "reason": "Two tests depend on it.",
+            "evidence": (Evidence(sort="file", text="fees.py:12"),),
+            "corrects": None,
+        }
+        answer = await self.ask(MarkPoint(**given | fields), agent_id)
+        assert isinstance(answer, Done), answer
+        return int(answer.text.split()[1])
+
+    async def told(self, request: MemoryRequest, agent_id: UUID | None = None) -> str:
+        answer = await self.ask(request, agent_id)
+        assert isinstance(answer, Done), answer
+        return answer.text
+
+    async def refused(
+        self, request: MemoryRequest, agent_id: UUID | None = None
+    ) -> str:
+        answer = await self.ask(request, agent_id)
+        assert isinstance(answer, NotAllowed), answer
+        return answer.reason
+
+    async def spawn(self, kind: str, by: UUID | None = None) -> UUID:
+        """Spawn an agent and begin its turn."""
+        before = {one.id for one in await self.family.agents()}
+        call_id = f"{kind}-{len(before)}"
+        await self.family.spawn(call_id, kind, by)
+        (new,) = {one.id for one in await self.family.agents()} - before
+        await self.family.begin(new)
+        return UUID(str(new))
+
+
+@pytest.fixture
+def marking_of(memory: Memory) -> Callable[[Any], Marking]:
+    return lambda family: Marking(memory, family)
+
+
+@pytest.fixture
+async def marking(
+    memory: Memory, threads: Threads, console: UUID, work: Any
+) -> Marking:
+    """A run in a thread of a project."""
+    project_id = (await threads.one(console)).project_id
+    thread = await threads.open(project_id, "Fees", None)
+    return Marking(memory, await work(await threads.enter(thread.id, "a task")))

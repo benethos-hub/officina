@@ -1,4 +1,4 @@
-"""The tools for the points that an agent keeps in its memory.
+"""The tools for the memory: keep a point, look for one and read it.
 
 The server keeps the points. It decides what an agent may do with one.
 """
@@ -6,11 +6,13 @@ The server keeps the points. It decides what an agent may do with one.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Literal
 
 from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.tools.surroundings import Context
 from agent_xt_agents.tools.texts import refuse_unfit
+from agent_xt_agents.tools.tree import id_of
 from agent_xt_common.messaging.memory import (
     MAX_EVIDENCE,
     MAX_NOTE_POINT,
@@ -19,6 +21,7 @@ from agent_xt_common.messaging.memory import (
     PointKind,
     most_characters,
 )
+from agent_xt_common.texts import MAX_NAME
 
 
 async def mark_point(
@@ -101,6 +104,70 @@ async def take_back_point(context: Context, point: int, reason: str) -> str:
     _refuse_credential(context, [reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "take_back_point", point=point, reason=reason
+    )
+
+
+async def search_memory(context: Context, words: str) -> str:
+    """Search what other agents found out: the points of the levels above you.
+
+    It finds a point that holds at least half of the words, or a part of a longer word.
+
+    Args:
+        words: A few words that such a point would hold.
+    """
+    refuse_unfit("search", words, MAX_NAME)
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "search_memory", words=words
+    )
+
+
+async def list_points(
+    context: Context,
+    level: Literal["own", "tree", "thread", "project"],
+    kind: PointKind | None = None,
+    after: int | None = None,
+) -> str:
+    """List the points of one level of the memory, the newest first.
+
+    Args:
+        level: Whose points: your own, those of the agents above you in the tree of this
+            run, those of this thread, or those of the project.
+        kind: Leaves only the points of this kind.
+        after: The number of the last point that you have, to go on behind it.
+    """
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id),
+        "list_points",
+        level=level,
+        point_kind=kind,
+        after=after,
+    )
+
+
+async def read_point(context: Context, point: int) -> str:
+    """Read a point whole, with its reason, what it rests on and where it came from.
+
+    A point that was taken in names the one that it was made from. You can read that
+    one too.
+
+    Args:
+        point: The number of the point.
+    """
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "read_point", point=point
+    )
+
+
+async def read_child(context: Context, agent_id: str, after: int | None = None) -> str:
+    """List the points of an agent that you spawned, its notes too.
+
+    Args:
+        agent_id: The id of the agent.
+        after: The number of the last point that you have, to go on behind it.
+    """
+    child = id_of(agent_id)
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "read_child", child=child, after=after
     )
 
 

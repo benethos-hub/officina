@@ -11,7 +11,15 @@ from collections.abc import Awaitable, Callable
 from agent_xt_agents.tools.changes import change_file, write_file, write_in_temp
 from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
-from agent_xt_agents.tools.memory import change_point, mark_point, take_back_point
+from agent_xt_agents.tools.memory import (
+    change_point,
+    list_points,
+    mark_point,
+    read_child,
+    read_point,
+    search_memory,
+    take_back_point,
+)
 from agent_xt_agents.tools.notes import (
     list_notes,
     read_note,
@@ -73,6 +81,10 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "mark_point": mark_point,
     "change_point": change_point,
     "take_back_point": take_back_point,
+    "search_memory": search_memory,
+    "list_points": list_points,
+    "read_point": read_point,
+    "read_child": read_child,
 }
 
 

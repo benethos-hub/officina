@@ -31,7 +31,7 @@ async def spawn_agent(
             they were at the start and does not see the work of any other agent.
     """
     refuse_unfit("task", task)
-    work_of = None if begin_from is None else _id_of(begin_from)
+    work_of = None if begin_from is None else id_of(begin_from)
     call_id = str(context.tool_call_id)
     return await context.deps.tree.spawn(call_id, type, task, workflow, work_of)
 
@@ -61,11 +61,12 @@ async def answer_agent(context: Context, agent_id: str, answer: str) -> str:
         answer: The answer.
     """
     refuse_unfit("answer", answer)
-    message = {"kind": "answer", "to": _id_of(agent_id), "text": answer}
+    message = {"kind": "answer", "to": id_of(agent_id), "text": answer}
     return await context.deps.tree.send(str(context.tool_call_id), message)
 
 
-def _id_of(given: str) -> UUID:
+def id_of(given: str) -> UUID:
+    """Return the id of an agent as a model gave it, or tell the model."""
     try:
         return UUID(given)
     except ValueError:

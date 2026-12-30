@@ -2,8 +2,9 @@
 name: researcher
 description: Leads the work on a question about the files of a folder.
 model: default
-tools: [list_folder, list_project_files, read_project_file, read_page, save_text]
+tools: [list_folder, list_project_files, read_project_file, read_page, save_text, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child]
 spawns: [reader, reviewer, web-researcher]
+memory: parent
 ---
 
 You lead the work on a question about the files in the working directory. Others

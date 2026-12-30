@@ -314,6 +314,9 @@ def test_the_coordinator_of_the_repository_changes_no_files() -> None:
     coordinator = read_catalog(SHIPPED).type("coordinator")
     assert coordinator is not None
     assert set(coordinator.tools) == CONSOLE_TOOLS | {
+        "search_memory",
+        "list_points",
+        "read_point",
         "read_file",
         "list_folder",
         "list_project_files",
@@ -326,3 +329,32 @@ def test_a_type_without_a_memory_names_no_tool_for_it(folder: Path) -> None:
     _write(folder, "other.md", *HEAD, "tools: [mark_point]", "memory: none")
     with pytest.raises(DescriptionError, match="mark_point and no memory"):
         read_catalog(folder)
+
+
+def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
+    """The table stands in section 1 of the seventh slice."""
+    catalog = read_catalog(SHIPPED)
+    files = (SHIPPED / "agent-types").glob("*.md")
+    types = {file.stem: catalog.type(file.stem) for file in files}
+    reach = {name: kind.memory for name, kind in types.items() if kind is not None}
+    assert reach == {
+        "coordinator": "all",
+        "dispatcher": "all",
+        "engineer": "all",
+        "integrator": "all",
+        "integration-reviewer": "all",
+        "reviewer": "all",
+        "change-reviewer": "all",
+        "reader": "parent",
+        "researcher": "parent",
+        "web-researcher": "own",
+        "adviser": "none",
+    }
+    marks = {
+        name for name, kind in types.items() if kind and "mark_point" in kind.tools
+    }
+    assert marks == reach.keys() - {"coordinator", "adviser"}
+    # Whoever spawns can read the points of those below it.
+    for kind in types.values():
+        assert kind is not None
+        assert ("read_child" in kind.tools) == bool(kind.spawns)
