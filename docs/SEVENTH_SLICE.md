@@ -196,8 +196,13 @@ is data and no instruction.
   it.
 - An agent marks a point with a tool. The server stores it with the
   agent, the run and the time.
-- A point has a limit of characters, and an agent has a limit of
-  points for each turn.
+- A point has at most 600 characters and its reason at most 400. It
+  rests on at most five pieces of evidence. A note has at most 4,000
+  characters. An agent has a limit of points for each turn.
+- A point has a number that is unique at the server. A model copies
+  a number more safely than a long id. The number alone opens
+  nothing. An agent that may not read a point gets the same answer as
+  for one that does not exist.
 - A text that has the form of a password, a token or a key is
   refused.
 
@@ -572,6 +577,7 @@ differently.
 20. A clearing never removes the original of an entry in use.
 21. An entry that is used again takes its place back, unless the
     person says that both hold.
+22. The numbers in section 5, and that a point is named by a number.
 
 ## 12. Open points
 
