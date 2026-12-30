@@ -14,7 +14,7 @@ from uuid import UUID
 
 from pydantic import Field, TypeAdapter
 
-from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.agent_types import AgentType, Tool
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
@@ -205,11 +205,15 @@ class TypeChoice(Message):
 
     name: GivenId
     description: BoundedText
+    # What such an agent can use. The one that chooses is told what follows from it.
+    tools: tuple[Tool, ...] = ()
 
 
-class WorkflowChoice(TypeChoice):
+class WorkflowChoice(Message):
     """A workflow as an agent sees it that chooses one."""
 
+    name: GivenId
+    description: BoundedText
     # The type of the agent that leads it.
     lead: GivenId
 

@@ -106,7 +106,11 @@ class Catalog:
     def choices(self, names: Sequence[str]) -> tuple[TypeChoice, ...]:
         """Describe types to an agent that chooses one of them."""
         return tuple(
-            TypeChoice(name=name, description=self._types[name].description)
+            TypeChoice(
+                name=name,
+                description=self._types[name].description,
+                tools=self._types[name].tools,
+            )
             for name in names
             if name in self._types
         )

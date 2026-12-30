@@ -21,7 +21,10 @@ from agent_xt_server.domain.console.overview import (
     list_of_threads,
     standings,
 )
-from agent_xt_server.domain.console.repository import about_repository
+from agent_xt_server.domain.console.repository import (
+    about_places,
+    about_repository,
+)
 from agent_xt_server.domain.runs.notices import MAX_NOTICE
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.shared.records import Note, Notice, Project, Run
@@ -64,7 +67,8 @@ def write_overview(
     Of too many threads the last ones are left out. Every note is named.
     """
     of_notes = f"Your notes, each with its first line:\n{list_of_notes(notes)}"
-    before = f"{about_repository(project)}\n\nThe threads of the project:\n"
+    about = [about_repository(project), about_places(project)]
+    before = "\n\n".join([*filter(None, about), "The threads of the project:\n"])
     room = MAX_OVERVIEW - len(of_notes) - len(before) - 2
     return f"{before}{list_of_threads(threads, room)}\n\n{of_notes}"
 

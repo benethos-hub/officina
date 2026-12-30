@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_server.domain.console.repository import about_repository
+from agent_xt_server.domain.console.repository import about_places, about_repository
 from agent_xt_server.shared.records import Project
 
 NO_REMOTE = "It has no remote. So there is no origin"
@@ -18,7 +18,11 @@ REMOTE = "https://git.example/team/parking"
 
 
 def _about(**fields: Any) -> str:
-    project = Project(
+    return about_repository(_project(**fields))
+
+
+def _project(**fields: Any) -> Project:
+    return Project(
         id=uuid4(),
         name="parking",
         has_credential=False,
@@ -26,7 +30,6 @@ def _about(**fields: Any) -> str:
         archived_at=None,
         **fields,
     )
-    return about_repository(project)
 
 
 @pytest.mark.parametrize(
@@ -64,7 +67,21 @@ def test_it_says_what_there_is_and_what_moves(
     assert "You have no Git" in text
 
 
+def test_folders_and_links_are_named_without_their_address() -> None:
+    link = {"name": "notice", "address": "https://example.org/", "inside": False}
+    assert about_places(_project()) is None
+    text = about_places(_project(folders=("handbook", "plans"), links=(link,)))
+    assert text is not None
+    assert "these folders: handbook, plans and these links to pages: notice." in text
+    assert "example.org" not in text
+    assert "You cannot." in text
+    text = about_places(_project(folders=("handbook",)))
+    assert text is not None
+    assert "links to pages" not in text
+
+
 def test_a_project_without_a_repository_says_so() -> None:
     text = _about()
+    assert "what it saves to the files of the project" in text
     assert text.startswith("The project has no repository.")
     assert "origin" not in text

@@ -1,6 +1,7 @@
-"""Tell the coordinator what kind of repository its project has.
+"""Tell the coordinator what its project has: a repository, folders and links.
 
-It has no Git itself. Without this it gives a person advice that does not fit.
+It has no Git itself and opens no folder and no link. Without this it gives a person
+advice that does not fit, and a thread a task without what the thread needs.
 """
 
 from __future__ import annotations
@@ -11,9 +12,9 @@ from agent_xt_server.shared.records import Project
 _NO_REPOSITORY = (
     "The project has no repository. An agent whose type works on files has an empty"
     " folder there, in which it can write files and run commands. The folder is removed"
-    " when the agent ends, so only its answer lasts. Do not hand a task to a thread"
-    " that needs a repository or a file that lasts. Tell the person that the project"
-    " has no repository and that this is why."
+    " when the agent ends. Its answer lasts, and what it saves to the files of the"
+    " project. Do not hand a task to a thread that needs a repository. Tell the person"
+    " that the project has no repository and that this is why."
 )
 _NO_GIT = (
     "You have no Git and run no command. The agents of the threads do. Suggest a"
@@ -26,6 +27,22 @@ def about_repository(project: Project) -> str:
     if project.repository is None:
         return _NO_REPOSITORY
     return " ".join([*_where(project), *_start(project), _NO_GIT])
+
+
+def about_places(project: Project) -> str | None:
+    """Name the folders and links of a project, when it has any."""
+    names = (
+        ("folders", project.folders),
+        ("links to pages", [one["name"] for one in project.links]),
+    )
+    has = [f"these {what}: {', '.join(those)}" for what, those in names if those]
+    if not has:
+        return None
+    return (
+        f"The project has {' and '.join(has)}. The agents of the threads can read them."
+        " You cannot. When a task needs one, give its name in the task and say that it"
+        " is a folder or a link of the project."
+    )
 
 
 def _where(project: Project) -> list[str]:

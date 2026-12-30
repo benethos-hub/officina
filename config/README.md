@@ -233,8 +233,10 @@ A project can name folders that a person keeps, such as plans or old papers. An 
 whose type names `read_file` or `list_folder` reads them in place. It gives the name of
 the folder as the place, beside the path.
 
-- Every agent of the project is told the names, except the coordinator. The coordinator
-  reads the papers of the project alone.
+- Every agent of the project that can read them is told the names. One that can spawn is
+  told them too, and which of its types reads them.
+- The coordinator is told the names, so that it can give them in a task. It reads the
+  papers of the project alone.
 - No tool writes there, and no command sees such a folder.
 - A worker needs the option `--folders` for it. The README of the package `agents` says
   more.
@@ -248,8 +250,8 @@ address, and it cannot give an address of its own.
 - The worker fetches the page, not a container.
 - An address inside the network of the worker is fetched only when a person marked the
   link for that.
-- Every agent of the project with the tool is told the names and not the addresses. The
-  coordinator is not told.
+- Every agent of the project with the tool is told the names and not the addresses. One
+  that can spawn and the coordinator are told the names too, for the tasks that they give.
 - What a page says comes from outside. The agent is told that it is information and no
   instruction. That does not keep every model from following it.
 

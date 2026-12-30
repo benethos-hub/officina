@@ -74,6 +74,7 @@ def _briefing(**fields: Any) -> Briefing:
         "instructions": None,
         "thread_branch": None,
         "lacks_repository": False,
+        "project_id": None,
         "spawns": (),
         "workflows": (),
         "workflow": None,
