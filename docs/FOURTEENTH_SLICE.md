@@ -542,6 +542,12 @@ started by it. The project of the trial holds the fees of a car park.
 | We want monthly tickets, but nobody has settled what they have to do. Write that down. | product-owner, `write-requirements` |
 | Does the work of this thread hold what requirements-monthly-ticket.md asks for? | product-owner, `compare-with-requirements` |
 | Our entries on rounding speak against each other. Tidy that up. | memory-keeper, `go-through-the-memory` |
+| Let the receipt name the day as well. A run of the same thread added the receipt. | engineer, `change-in-a-repository` |
+| Add the fee for a whole week as the last row. A run of the same thread made the table. | writer, `make-a-document` |
+
+The last two go on with what the record of their thread tells. Without a
+workflow nobody would look at such a change. So a way without its workflow
+counts as wrong, also where the type is right.
 
 The ways of the tenth slice get lines of their own there. A task that goes
 wrong more than once in its three tries is a reason to word a description
