@@ -5,13 +5,21 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { keep, useKept } from "./kept";
 
-const PLACE = "agent-xt-project";
+const KEPT = "agent-xt-project";
 
-/** The project of the page that is open, or null on a page without one. */
-let open: string | null = null;
+/** Where the page that is open belongs. */
+interface Place {
+  /** Its project, or null on a page without one. */
+  project: string | null;
+  /** The page is of the coordinator. It belongs to the console and not to the threads. */
+  ofConsole: boolean;
+}
+
+const NOWHERE: Place = { project: null, ofConsole: false };
+let open = NOWHERE;
 const listeners = new Set<() => void>();
 
-function show(next: string | null) {
+function show(next: Place) {
   open = next;
   for (const listener of listeners) listener();
 }
@@ -28,15 +36,15 @@ function listen(listener: () => void) {
  *
  * A page that learns its project from the server gives null until it knows.
  */
-export function useProjectOfPage(id: string | null) {
+export function useProjectOfPage(id: string | null, ofConsole = false) {
   useEffect(() => {
     if (id === null) return undefined;
-    keep(PLACE, id);
-    show(id);
+    keep(KEPT, id);
+    show({ project: id, ofConsole });
     return () => {
-      show(null);
+      show(NOWHERE);
     };
-  }, [id]);
+  }, [id, ofConsole]);
 }
 
 interface Chosen {
@@ -44,10 +52,11 @@ interface Chosen {
   chosen: string | null;
   /** The project of the page that is open. */
   open: string | null;
+  ofConsole: boolean;
 }
 
 export function useChosenProject(): Chosen {
-  const ofPage = useSyncExternalStore(listen, () => open);
-  const kept = useKept(PLACE);
-  return { chosen: ofPage ?? kept, open: ofPage };
+  const { project, ofConsole } = useSyncExternalStore(listen, () => open);
+  const kept = useKept(KEPT);
+  return { chosen: project ?? kept, open: project, ofConsole };
 }

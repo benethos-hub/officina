@@ -8,6 +8,7 @@ import {
   aProject,
   aQuestion,
   aRun,
+  aThread,
   join,
   settle,
   tell,
@@ -216,6 +217,24 @@ test("a thread and a run belong to the threads of their project in the bar", asy
   // The bar keeps the project. The run belongs to none.
   expect(bar().getByRole("link", { name: "Threads" }).getAttribute("aria-current")).toBeNull();
   expect(bar().getByRole("link", { name: "Runs" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("a run of the coordinator belongs to the console of its project", async () => {
+  server.gives.set("/api/projects", [aProject("parking")]);
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  const inProject = { project_id: "parking", project: "parking" };
+  const ofConsole = { thread_id: "talk", thread: "Console", place: 3 };
+  server.gives.set("/api/runs/a", aRun("a", { ...inProject, ...ofConsole }));
+  server.gives.set("/api/threads/talk", aThread("talk", { kind: "console" }));
+  const isOpen = (name: string) => bar().getByRole("link", { name }).getAttribute("aria-current");
+  await open("#/runs/a");
+  const path = screen.getByRole("navigation", { name: "Path" });
+  expect(path.textContent).toBe("Overview / parking / Console / Run 3");
+  expect([isOpen("Console"), isOpen("Threads")]).toEqual(["page", null]);
+  // The thread of the coordinator has no page of its own. It shows the console.
+  await go("#/threads/talk");
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("parking");
+  expect([isOpen("Console"), isOpen("Threads")]).toEqual(["page", null]);
 });
 
 test("the bar is made narrow and the browser keeps it", async () => {

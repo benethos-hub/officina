@@ -38,7 +38,9 @@ own beside it. `style.css` holds the colours, the sizes and the frame.
 
 A bar at the side leads to every page. Its first part is for all projects, its
 second for the project that is picked, its third for runs without a project.
-The bar is narrow in a small window, and a person can change its width.
+A page of a thread or a run is marked there at the threads of its project, and one of
+the coordinator at the console. The bar is narrow in a small window, and a person can
+change its width.
 
 | Page | Address | What it is for |
 |---|---|---|
@@ -204,9 +206,9 @@ is not in use says why in a line above that.
 
 An entry opens in its row, as a point of a run does. While a person searches, the closed
 rows show the whole text too, since what was found can stand at its end. What an entry was
-made from is loaded when a person opens it. Its story begins with the agent that marked it. On its way up the server
-moves a point from one level to the next. The story leaves these steps out, since nobody
-decided them.
+made from is loaded when a person opens it. Its story begins with the agent that marked it.
+On its way up the server moves a point from one level to the next. The story leaves these
+steps out, since nobody decided them.
 
 The entries in use stand in two parts. Those that are pinned go along with every task and
 share a limit of characters. The agents look up the others. `views/EntriesInUse.tsx` asks
