@@ -210,7 +210,8 @@ of the user interface and the command line.
   `packages/server/tests/test_layers.py` holds the direction of the
   imports. A new module belongs to one of the folders. `data` has the
   folders `storage` and `messaging`, `domain` the folders `console`,
-  `memory`, `points`, `projects`, `runs`, `tree` and `turns`. The
+  `memory`, `points`, `projects`, `runs`, `tree`, `turns` and
+  `users`. The
   folder `shared` is no layer. Every layer may import it, and it
   imports none.
 - The worker package has the folders `tools`, `turns`, `connection`,
@@ -221,7 +222,7 @@ of the user interface and the command line.
 - The common package has the folders `messaging` and `descriptions`.
   The modules beside them are `api`, `lists`, `points`, `projects`,
   `results`, `skills`, `stored_events`, `states`, `system`,
-  `messages` and `texts`.
+  `users`, `messages` and `texts`.
   `packages/common/tests/test_folders.py` holds which part may import
   which.
 - A folder `shared` holds what at least two folders of its package
