@@ -552,7 +552,8 @@ on 2026-12-30. Its address is in [IDEAS.md](IDEAS.md), section 17.
   alone, since skills for other systems have some.
 - A skill that is refused does not stop the server. The log and the
   web interface name it with the reason. The same holds for a name
-  in a type or a project for which there is no skill.
+  in a type or a project for which there is no skill. A project can
+  name one that comes later.
 - The instructions in `SKILL.md` have at most 50,000 characters, and
   the whole file at most 60,000. A skill has at most 200 files and
   10 MB. One that holds a link is refused, since the link could lead
@@ -569,6 +570,10 @@ on 2026-12-30. Its address is in [IDEAS.md](IDEAS.md), section 17.
   both allow. So a project narrows what a type may do and does not
   widen it.
 - Without a project the type alone decides.
+- A skill that an agent may not use gets the same answer as one that
+  does not exist.
+- The setting of a project counts at once, also for an agent under
+  way. A changed skill counts after the next start of the server.
 
 ### How an agent loads one
 
@@ -639,7 +644,8 @@ The format names three stages, and this design follows them.
 - An agent without the tool for commands gets the instructions in
   any case. No container is asked for it.
 - The server does not know what the image holds. The web interface
-  shows what a skill needs and how the newest load of it went.
+  shows what a skill needs. How a load went, and what was missing,
+  stands in the timeline of the run.
 
 ## 10. Known limits
 
