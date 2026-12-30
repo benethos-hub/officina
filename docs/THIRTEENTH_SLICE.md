@@ -193,8 +193,11 @@ From earlier decisions:
   they change between two turns, the cache of the provider no longer
   holds for the earlier part of the talk. A newer Claude model then
   also refuses its earlier thinking, and the library sends the request
-  again without it. The links and the folders stand in the
-  instructions today. They move.
+  again without it. The links and the folders stood in the
+  instructions before.
+- The worker asks the server for a link or a folder each time an agent
+  opens one. One that a person adds can be opened at once when somebody
+  names it, and one that is removed is gone at once.
 - An agent is not told of the results. `list_project_files` lists
   both, each in a part of its own.
 - What an attachment says is information and not an instruction, as
@@ -399,6 +402,9 @@ One run against a real model proves all parts together.
   the repository changed since then.
 - An agent that works is not told of an attachment that comes later.
   It finds it in the list.
+- In a project without a repository, some types get the tools that read
+  a folder only when the project has one. An agent that works already
+  does not get them with the first folder.
 - A result that is removed is gone.
 - A person can change the instructions or the skills of a project while
   an agent works. The agent is told so from its next turn on. The cache
