@@ -42,11 +42,17 @@ takes a goal, opens threads, hands them tasks, reads what comes
 back and asks a person. One run of it against a real model was
 made on 2026-12-29.
 
+The sixth slice is designed in
+[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) and built. A project has
+files of its own beside its repository. An agent works in a workplace
+of its own, with a place for work in between, also in a project
+without a repository. A project names folders and links that its
+agents read. An agent can search the web with a provisional tool. The
+image for commands has libraries for documents, tables and charts.
+No run of the whole against a real model was made yet.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
-[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) proposes the files of a
-project and context from outside. Of it the provisional search of
-the web is built.
 [docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) proposes the memory
 and the skills of a project.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
@@ -58,7 +64,7 @@ against a real model was made on 2026-12-29.
 history of an agent that works for long is compacted.
 [docs/TENTH_SLICE.md](docs/TENTH_SLICE.md) proposes the roles of
 a change: an architect, an engineer that cuts work packages, and
-agents that build them. All six are proposals. Drafts
+agents that build them. All five are proposals. Drafts
 of the web interface are in the folder `docs/ui-draft`. Each is
 one page with made-up data. The page `sidebar.html` is the draft
 for the rework of the web interface.
@@ -410,7 +416,7 @@ docs/THIRD_SLICE.md beyond its first section is the design of the
 third slice. It is not a decision for the project either.
 docs/FOURTH_SLICE.md beyond its first section is the design of the
 fourth slice. It is not a decision for the project either. The
-same holds for docs/FIFTH_SLICE.md and the fifth slice.
-docs/PROJECT_LEVEL.md, docs/SIXTH_SLICE.md, docs/SEVENTH_SLICE.md,
-docs/EIGHTH_SLICE.md, docs/NINTH_SLICE.md and docs/TENTH_SLICE.md
-are proposals as a whole.
+same holds for docs/FIFTH_SLICE.md and the fifth slice, and for
+docs/SIXTH_SLICE.md and the sixth slice.
+docs/PROJECT_LEVEL.md, docs/SEVENTH_SLICE.md, docs/EIGHTH_SLICE.md,
+docs/NINTH_SLICE.md and docs/TENTH_SLICE.md are proposals as a whole.

@@ -29,8 +29,9 @@ runs whole IT projects, not only changes to code.
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
 [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),
 [docs/THIRD_SLICE.md](docs/THIRD_SLICE.md),
-[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md) and
-[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) are the designs of the parts
+[docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md),
+[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) and
+[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) are the designs of the parts
 built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
 which of them are decided.
 
@@ -41,7 +42,7 @@ which of them are decided.
 | the server | starts the runs, hands out the work, stores every step in PostgreSQL and offers all of it through an API |
 | a worker | takes one task after another, runs the agent and asks the language model |
 | NATS | carries the messages between the server and the workers, and keeps tasks and events until they are read |
-| the web interface | starts and stops runs, shows their agents and events as they arrive, and takes answers to questions and verdicts on commands |
+| the web interface | keeps the projects with their threads, files and settings, starts and stops runs, shows their agents and events as they arrive, and takes answers to questions and verdicts on commands |
 
 - Several workers can run, also on other machines. A worker reaches the
   server through NATS alone and never the database.
@@ -232,12 +233,31 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
   the field `makes_repository`. A worker makes the repository when the first run
   begins.
 - A project can have no repository. An agent that works on files then has an empty
-  folder, which is removed when the agent ends. Only its answer lasts.
+  folder, which is removed when the agent ends. Its answer lasts, and what it saved to
+  the files of the project.
 - A project can also name a remote, with the address of its repository at a Git server.
   A run then starts at what the remote has. The page "Settings" of the project
   takes the credential for it. The engineer of the example pushes a branch when the task says so.
 - A run starts at what is committed. The branch lies in the repository of the
   project. The worker does not push it.
+
+### What a project holds beside its repository
+
+- **Files.** The page "Files" of a project lists them. A person adds a paper there and
+  takes a result out. An agent lists, reads and saves files with tools, when its type
+  names them. The files lie at the server, or on a disk of the workers when the project
+  says so. The workers then need the option `--files`.
+- **Folders.** The settings of a project name folders that its agents read. The workers
+  need the option `--folders` for them. No agent writes there.
+- **Links.** The settings name pages that its agents read, each under a name.
+- **The archive.** A project can be put away with all that it holds. It takes no task
+  until it is taken back.
+
+The [README of the agents](packages/agents/README.md) describes the options, and the
+[README of the server](packages/server/README.md) the limits of files, folders and links.
+
+The search opens from the bar and with Ctrl and K. It finds projects by name and
+description, and threads by title.
 
 ### The coordinator of a project
 

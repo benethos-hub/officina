@@ -1,16 +1,16 @@
 # The sixth slice
 
 Written 2026-12-29. This file is the design of the sixth slice of
-agent-xt: the files of a project and context from outside. It is a
-proposal. Of it only the provisional search of the web in
-[section 10](#10-a-provisional-search-of-the-web) is built. It follows the fourth slice in
+agent-xt: the files of a project and context from outside. The slice
+is built. [Section 15](#15-what-the-build-showed) says where the build
+differs from the text before it. It follows the fourth slice in
 [FOURTH_SLICE.md](FOURTH_SLICE.md) and the fifth in
 [FIFTH_SLICE.md](FIFTH_SLICE.md). [PROJECT_LEVEL.md](PROJECT_LEVEL.md)
 draws the picture that they belong to. [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
-it is a proposal for this slice. It is not a decision for the project.
+it is the design for this slice. It is not a decision for the project.
 [Section 13](#13-choices-of-this-design) lists the choices that this
 design made on its own. [Section 14](#14-open-points) lists what is
 open.
@@ -31,6 +31,7 @@ open.
 - [12. Known limits](#12-known-limits)
 - [13. Choices of this design](#13-choices-of-this-design)
 - [14. Open points](#14-open-points)
+- [15. What the build showed](#15-what-the-build-showed)
 
 ## 1. What is decided
 
@@ -74,6 +75,8 @@ Settled for this design on 2026-12-29, for now:
 - Work in between does not reach the next run of a thread.
 
 ## 2. Where the system stands
+
+This is the state before the slice was built.
 
 - A run leaves an answer and, when an agent changed files of a
   repository, a branch. Nothing else lasts.
@@ -423,8 +426,8 @@ Claude model.
 
 ### What is built and what a run showed
 
-The provisional search is built on 2026-12-29. The rest of this
-file is not. One run against a real model was made the same day,
+The provisional search was built first, on 2026-12-29. One run
+against a real model was made the same day,
 with the cheapest Claude model for the agent and for the search.
 The agent searched once and read one page. The run took 12
 seconds. The gateway counted about 1.3 US cents for it, of that
@@ -571,3 +574,54 @@ differently.
    no more. The server holds no repository, so today it shows a
    branch and a commit and no content. A worker would have to hand
    the content to the server.
+
+## 15. What the build showed
+
+The slice was built on 2026-12-29 and 2026-12-30. Where this section
+and a section before it differ, this section says what is built.
+
+### What was settled while building
+
+1. Nothing limits the size of a workplace. The number that section 1
+   leaves open was not set.
+2. The files of a project have at most 1000 megabytes together, over
+   all versions.
+3. A place for files can be changed only while the project has no
+   files.
+4. On a disk the first version has its plain name, such as
+   `fees.csv`, and the next one is `fees (2).csv`. Two names that
+   differ in small and large letters alone are refused there. A paper
+   that a person puts into the folder counts as a file of the
+   project.
+5. The list at the server holds what agents saved on a disk, and not
+   what a person did in the folder.
+6. A project has up to 20 folders and up to 20 links.
+7. The setting of the limit for a file in a repository that a person
+   brought is not built. Only a repository that the system made has
+   the limit of 10 megabytes. A hook in each copy refuses the commit.
+   An agent can go around the hook, and nothing looks at its commits
+   again.
+8. A sixth tool was added. `write_in_temp` writes one text into the
+   part for work in between. The type that checks a change has it. It
+   changes no file of the repository, and it can hand over a long
+   list.
+9. The reminder before the end of an agent is an event of its run. It
+   costs one more request to the model.
+10. The server hands a worker the files of a project only for an
+    agent whose turn that worker has, and only when the type of the
+    agent names one of the tools.
+11. The image for commands got three libraries: `python-docx`,
+    `openpyxl` and `matplotlib`. They belong to the Python of the
+    image, and the environment of a repository does not see them. The
+    image grew from 386 to 658 megabytes.
+
+### What was tried
+
+- Tests with models that stand in for a real one play the whole way
+  through: a run saves a file, the next run finds it in its record,
+  and an agent without a repository works in an empty folder. They do
+  so with the files at the server and on a disk.
+- With a real model agents searched the web, and they worked in a
+  workplace with a repository and without one. No agent with a real
+  model has saved or read a file of a project yet, and none read a
+  folder or a link.

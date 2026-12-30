@@ -51,12 +51,13 @@ thread, the record and the queue of tasks.
 
 1. Projects with instructions and a repository that is optional,
    threads with a record and a line of runs, and a message to an
-   agent that works. This is the fourth slice.
+   agent that works. This is the fourth slice. It is built.
 2. The console of the coordinator: an agent with tools for threads,
    and the notice that wakes it when a thread has ended.
-   [FIFTH_SLICE.md](FIFTH_SLICE.md) proposes its design.
-3. The place for files, and folders and links as context.
-   [SIXTH_SLICE.md](SIXTH_SLICE.md) proposes its design.
+   This is the fifth slice, in [FIFTH_SLICE.md](FIFTH_SLICE.md). It
+   is built.
+3. The place for files, and folders and links as context. This is the
+   sixth slice, in [SIXTH_SLICE.md](SIXTH_SLICE.md). It is built.
 4. The memory and the skills of a project.
    [SEVENTH_SLICE.md](SEVENTH_SLICE.md) proposes its design.
 
