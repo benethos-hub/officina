@@ -58,7 +58,7 @@
   padding: 5px 11px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--card);
+  background: var(--panel);
   color: var(--text);
   font: inherit;
   cursor: pointer;
