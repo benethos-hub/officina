@@ -139,11 +139,19 @@ Roles collected so far:
 | Product owner | What is needed, and how is it known to be done? | requirements, acceptance criteria, scope |
 | Architect | What is built, and within which restrictions? | the parts of the solution, interfaces, restrictions that can be checked |
 | Engineer | How is it built? | the detailed design, work packages, their order |
-| Worker | builds one work package | the change, with its tests |
-| Integration agent | merges the results of the workers | one integrated state |
+| Builder | builds one work package | the change, with its tests |
+| Integration agent | merges the results of the builders | one integrated state |
 | Reviewer | judges and rates the result | findings, each with its place and evidence |
 | Dispatcher | picks the workflow for a problem | a started run |
 | Knowledge keeper | keeps the knowledge of the project current | the memory of the project, notices of what is new |
+
+**Built 2026-12-30.** Each of these roles has an agent type in the folder
+`config` now. The integration agent is two types. The `integrator` works
+on the result of a thread and the `package-integrator` on the packages of
+one change. There are several reviewers, one for each kind of work. The
+`memory-keeper` does a part of what a knowledge keeper does. It goes
+through the memory when a person asks for it. A builder is not called a
+worker, since that is the program that runs the agents.
 
 - **Decided.** An integration agent merges the results of the workers.
 - **Idea.** The architect says what is built and within which

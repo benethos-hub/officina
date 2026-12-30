@@ -326,7 +326,8 @@ leads to it.
   person writes to the coordinator.
 - A worker does one turn at a time. For threads that work side by side, start as many
   workers as threads are to work. A project lets three of them work at a time unless its
-  settings say otherwise.
+  settings say otherwise. Agents that one agent lets work side by side need a free worker
+  each as well.
 - The coordinator changes no file and runs no command. It reads the files and folders of
   the repository that the settings name as papers, and nothing else there.
 - When a thread is closed with its result confirmed, the branch that new threads start
