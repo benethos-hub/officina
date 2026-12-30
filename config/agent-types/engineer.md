@@ -2,7 +2,7 @@
 name: engineer
 description: Changes the files of a repository, runs its tests and commits.
 model: default
-tools: [read_file, list_folder, write_file, change_file, run_command, list_project_files, read_project_file, fetch_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child]
+tools: [read_file, list_folder, write_file, change_file, run_command, list_project_files, read_project_file, fetch_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
 spawns: [change-reviewer]
 workplace: own
 network: true

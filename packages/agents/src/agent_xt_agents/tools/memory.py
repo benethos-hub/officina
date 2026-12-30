@@ -16,8 +16,10 @@ from agent_xt_agents.tools.tree import id_of
 from agent_xt_common.messaging.memory import (
     MAX_EVIDENCE,
     MAX_NOTE_POINT,
+    MAX_POINT,
     MAX_REASON,
     Evidence,
+    FindingOutcome,
     PointKind,
     most_characters,
 )
@@ -168,6 +170,76 @@ async def read_child(context: Context, agent_id: str, after: int | None = None) 
     child = id_of(agent_id)
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "read_child", child=child, after=after
+    )
+
+
+async def take_in_point(
+    context: Context,
+    point: int,
+    text: str | None = None,
+    reason: str = "",
+    replaces: int | None = None,
+) -> str:
+    """Take a point of an agent that you spawned into your own memory.
+
+    At your end the level above you gets it. What you do not take in goes no further. It
+    stays in the archive.
+
+    Args:
+        point: The number of the point, as its agent handed it to you.
+        text: The point in fewer or better words. Without it the words stay.
+        reason: Why you take it in.
+        replaces: The number of a point of your own that this one takes the place of.
+    """
+    if text is not None:
+        refuse_unfit("text", text, MAX_POINT)
+    _refuse_long_reason(reason)
+    _refuse_credential(context, [text or "", reason])
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id),
+        "take_in_point",
+        point=point,
+        text=text,
+        reason=reason,
+        replaces=replaces,
+    )
+
+
+async def leave_points(context: Context, points: list[int], reason: str) -> str:
+    """Leave points of agents that you spawned, since nobody later needs them.
+
+    Args:
+        points: The numbers of the points, at most twenty.
+        reason: Why you leave them.
+    """
+    refuse_unfit("reason", reason, MAX_REASON)
+    _refuse_credential(context, [reason])
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id), "leave_points", points=tuple(points), reason=reason
+    )
+
+
+async def set_outcome(
+    context: Context, point: int, outcome: FindingOutcome, reason: str
+) -> str:
+    """Say what became of a finding of an agent that you spawned.
+
+    That takes the finding into your memory as well, when you did not do so before.
+
+    Args:
+        point: The number of the finding.
+        outcome: settled when it is mended, dropped when it is wrong or stays as it is,
+            open when somebody still has to look at it.
+        reason: What was done, or why nothing is.
+    """
+    _refuse_long_reason(reason)
+    _refuse_credential(context, [reason])
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id),
+        "set_outcome",
+        point=point,
+        outcome=outcome,
+        reason=reason,
     )
 
 

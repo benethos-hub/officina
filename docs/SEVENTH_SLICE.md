@@ -437,15 +437,16 @@ the findings of the first round with their outcome.
 
 ### What a skill is
 
-The specification of Agent Skills was read on 2026-12-29. Its
-address is in [IDEAS.md](IDEAS.md), section 17.
+The specification of Agent Skills was read on 2026-12-29 and again
+on 2026-12-30. Its address is in [IDEAS.md](IDEAS.md), section 17.
 
 - A skill is a folder. It holds a file `SKILL.md` with a head and
   the instructions as text. The head names the skill and describes
   what it does and when to use it.
 - The name has at most 64 characters: small letters, digits and
-  hyphens. It is the name of the folder. The description has at
-  most 1024 characters.
+  hyphens. A hyphen stands neither at its beginning nor at its end, and
+  no two follow each other. It is the name of the folder. The
+  description has at most 1024 characters.
 - A skill can hold more: a folder `scripts` with programs, a folder
   `references` with texts and a folder `assets` with templates and
   data.
@@ -455,24 +456,35 @@ address is in [IDEAS.md](IDEAS.md), section 17.
 - A person puts a skill there. Its text counts as instructions, as
   the text of a type does.
 - The server reads the skills and refuses one whose head breaks the
-  format.
+  format. A field that the specification does not name is left
+  alone, since skills for other systems have some.
+- A skill that is refused does not stop the server. The log and the
+  web interface name it with the reason. The same holds for a name
+  in a type or a project for which there is no skill.
+- `SKILL.md` has at most 50,000 characters. A skill has at most 200
+  files and 10 MB. One that holds a link is refused, since the link
+  could lead out of its folder.
 
 ### Who may use which
 
 - A type names the skills its agents may use, or says that it may
-  use all.
-- A project names the skills that are on for it. An agent may use
-  what both allow. So a project narrows what a type may do and does
-  not widen it.
+  use all. The field is called `skills`. A type without it has none.
+- A project says the same. It begins with all. An agent may use what
+  both allow. So a project narrows what a type may do and does not
+  widen it.
+- Without a project the type alone decides.
 
 ### How an agent loads one
 
 The format names three stages, and this design follows them.
 
 - An agent gets the list of its skills with its task: the name and
-  the description of each. It does not get their text.
-- A tool loads a skill. It returns the instructions. Another tool
-  reads a file of the skill.
+  the description of each. It does not get their text. The list has
+  at most 8,000 characters. A skill that does not fit any more
+  stands there with its name alone.
+- The tool `load_skill` returns the instructions. The tool
+  `read_skill_file` reads a file of the skill. An agent that may use
+  at least one skill has both. Its type does not name them.
 - A skill that was loaded stays in the stored steps of the agent, so
   a later turn has it without loading it again.
 - The web interface shows in the timeline which skill an agent
@@ -485,27 +497,53 @@ The format names three stages, and this design follows them.
   command. It has a network only when the type of its agent allows
   one.
 - When an agent with a workplace loads a skill, the files of the
-  skill are copied into a folder of the workplace. The worker gets
-  them from the server. A container still sees one folder from
-  outside.
+  skill are copied into the part `skills` of the workplace, into a
+  folder with the name of the skill. The worker gets them from the
+  server. A container still sees one folder from outside.
+- The files in `scripts` can be run as programs there. An agent can
+  change its copy. That stays in its workplace. Loading the skill
+  again copies it anew.
 - An agent without the tool for commands reads a program of a
   skill and cannot run it.
-- The head of a skill says what it needs beyond the image for
-  commands, in a form that code can check. The agent gets it with
-  the instructions.
-- An agent whose type allows the network adds what is missing with
-  an ordinary command. It goes into the workplace, since the files
-  of the container cannot be written. So a package of a language
-  can be added and a package of the system cannot. Nothing is kept
-  between two containers, so every run adds it anew.
-- For an agent without a network the worker looks whether the
-  image holds what the skill needs. When it does not, the skill is
-  not loaded, and the agent is told why.
-- The server does not know what the image holds. The web interface
-  shows what a skill needs and how the newest load of it went.
 - The head of a skill can name tools that are allowed in advance.
   The specification marks that field as experimental. This design
   does not act on it. A skill does not widen what an agent may do.
+- The first skill makes a Word document out of a text in Markdown.
+  It has a program of its own and needs a library that the image
+  holds.
+
+### What a skill needs
+
+- The head of a skill says what it needs, in a form that code can
+  check. The specification has the field `metadata` for what a
+  system adds, a list of keys with a text each. Two keys belong to
+  agent-xt.
+
+| Key | What it holds |
+|---|---|
+| `agent-xt-programs` | the names of programs, with a space between two |
+| `agent-xt-python-packages` | the names of Python packages, in the same way |
+
+- A name stands there without a version. A skill that needs a
+  certain version says so in its instructions.
+- The field `compatibility` is free text. The agent reads it with the
+  instructions, and no code acts on it. A skill that has it and none
+  of the two keys is loaded without a check.
+- The worker looks whether the image for commands holds what is
+  named. It asks in a container of that image without a network,
+  with fixed code that gets the names as arguments. It asks once for
+  each name and image.
+- An agent whose type allows the network is told what is missing.
+  It adds that with an ordinary command. It goes into the workplace,
+  since the files of the container cannot be written. So a package
+  of a language can be added and a package of the system cannot.
+  Nothing is kept between two containers, so every run adds it anew.
+- For an agent without a network a skill that misses something is
+  not loaded, and the agent is told what is missing.
+- An agent without the tool for commands gets the instructions in
+  any case. No container is asked for it.
+- The server does not know what the image holds. The web interface
+  shows what a skill needs and how the newest load of it went.
 
 ## 10. Known limits
 
@@ -598,6 +636,12 @@ differently.
     the texts of the types are.
 25. A block and the loss of its place reach from an entry down to the
     point of its thread.
+26. What a skill needs stands in two keys of its head, as names
+    without a version.
+27. A skill that is refused does not stop the server.
+28. A project begins with all skills that its types may use.
+29. The limits of a skill and of the list of skills, and what the
+    first skill does.
 
 ## 12. Open points
 

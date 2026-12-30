@@ -496,7 +496,7 @@ The modules lie in eight folders.
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
 | `turns/files` | reads and saves the files of a project, at the server or on a disk |
-| `turns/results` | reminds an agent of files that would not last |
+| `turns/results` | reminds an agent of files that would not last and of points that it did not decide on |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |
 | `web/pages` | fetches a page, with a guard for the network around the worker |

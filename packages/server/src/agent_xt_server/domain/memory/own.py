@@ -52,7 +52,9 @@ async def mark(
         raise PointRefusedError(f"This kind is not in use. Take one of: {kinds}.")
     refuse_secrets([asked.text, asked.reason, *(one.text for one in asked.evidence)])
     own = await data.points.of_agent(agent.id)
-    if sum(one.turn == agent.turn for one in own) >= limits.in_a_turn:
+    # What it took in from below does not count.
+    marked = [one for one in own if one.turn == agent.turn and one.made_from is None]
+    if len(marked) >= limits.in_a_turn:
         raise PointRefusedError(
             f"You marked {limits.in_a_turn} points in this turn, which is the limit."
             " Word one of them anew when it can say more."
@@ -77,13 +79,13 @@ async def mark(
             corrects=asked.corrects,
         )
     )
-    await data.points.note(_change(agent, number, PointChange.MARKED, "", {}))
+    await data.points.note(change_by(agent, number, PointChange.MARKED, "", {}))
     return f"Point {number} is marked."
 
 
 async def change(data: Transaction, agent: Agent, asked: ChangePoint) -> str:
     """Word a point of an agent anew. The words from before stay stored."""
-    point = await _own(data, agent.id, asked.point)
+    point = await own_point(data, agent.id, asked.point)
     given = {"text": asked.text, "reason": asked.reason, "evidence": asked.evidence}
     fields = {
         name: value
@@ -92,11 +94,8 @@ async def change(data: Transaction, agent: Agent, asked: ChangePoint) -> str:
     }
     if not fields:
         raise PointRefusedError(f"Nothing would change in point {point.id}.")
-    if asked.text is not None and len(asked.text) > most_characters(point.kind):
-        raise PointRefusedError(
-            f"A point has at most {most_characters(point.kind)} characters. Only a"
-            f" note may have {MAX_NOTE_POINT}."
-        )
+    if asked.text is not None:
+        refuse_long_text(point.kind, asked.text)
     refuse_secrets(
         [
             asked.text or "",
@@ -105,19 +104,27 @@ async def change(data: Transaction, agent: Agent, asked: ChangePoint) -> str:
         ]
     )
     before = {name: getattr(point, name) for name in fields}
-    done = _change(agent, point.id, PointChange.REWORDED, "", before)
+    done = change_by(agent, point.id, PointChange.REWORDED, "", before)
     await data.points.change(done, fields)
     return f"Point {point.id} is changed."
 
 
 async def take_back(data: Transaction, agent: Agent, asked: TakeBackPoint) -> str:
     """Take a point of an agent back. It stays stored and counts no more."""
-    point = await _own(data, agent.id, asked.point)
+    point = await own_point(data, agent.id, asked.point)
     refuse_secrets([asked.reason])
     before = {"state": point.state}
-    done = _change(agent, point.id, PointChange.TAKEN_BACK, asked.reason, before)
+    done = change_by(agent, point.id, PointChange.TAKEN_BACK, asked.reason, before)
     await data.points.change(done, {"state": PointState.TAKEN_BACK})
     return f"Point {point.id} is taken back."
+
+
+def refuse_long_text(kind: PointKind, text: str) -> None:
+    if len(text) > most_characters(kind):
+        raise PointRefusedError(
+            f"A point has at most {most_characters(kind)} characters. Only a note may"
+            f" have {MAX_NOTE_POINT}."
+        )
 
 
 def refuse_secrets(texts: Iterable[str]) -> None:
@@ -130,7 +137,7 @@ def refuse_secrets(texts: Iterable[str]) -> None:
             )
 
 
-async def _own(data: Transaction, agent_id: UUID, number: int) -> Point:
+async def own_point(data: Transaction, agent_id: UUID, number: int) -> Point:
     """Return a point of an agent that is in use, and lock it."""
     point = await data.points.lock(number)
     if point is None or point.agent_id != agent_id:
@@ -152,12 +159,18 @@ async def _refuse_what_is_not_above(
         )
 
 
-def _change(
-    agent: Agent, number: int, what: PointChange, reason: str, before: dict[str, Any]
+def change_by(
+    agent: Agent,
+    number: int,
+    what: PointChange,
+    reason: str,
+    before: dict[str, Any],
+    decision: UUID | None = None,
 ) -> NewChange:
+    """Say what an agent did with a point. A decision can hold several changes."""
     return NewChange(
         point_id=number,
-        decision=uuid4(),
+        decision=decision or uuid4(),
         what=what,
         by=PointAuthor.AGENT,
         agent_id=agent.id,

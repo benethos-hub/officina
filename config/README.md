@@ -209,8 +209,9 @@ as well.
 
 An agent keeps points in a memory of its own at the server. A point is a decision, a fact,
 a convention, a warning, a question, a finding or a note. The memory has three levels: an
-agent, a thread and a project. An agent writes into its own alone. So far nothing brings a
-point from one level to the next.
+agent, a thread and a project. An agent writes into its own alone. When it ends, the agent
+that spawned it gets its points beside the answer and decides on each one. So far nothing
+brings a point from there to the thread or the project.
 
 | `memory` | What the agent reads |
 |---|---|
@@ -232,7 +233,15 @@ question. The example says otherwise for the engineer, the reader and the resear
 | `list_points` | lists the points of one level, the newest first, also of one kind |
 | `read_point` | returns one point whole. It leads from a point that was taken in to the one below it. |
 | `read_child` | lists the points of an agent that this one spawned |
+| `take_in_point` | takes a point of such an agent into the own memory, also in shorter words |
+| `leave_points` | leaves points of such agents where they are, with a reason |
+| `set_outcome` | says what became of a finding of such an agent: open, settled or dropped |
 
+- An agent hands its points up once, when it ends. Its notes stay with it. What the agent
+  above takes in becomes a point of its own and names the one that it was made from. What
+  it leaves stays stored and goes no further.
+- An agent that is about to end is reminded once of the points that it did not decide on.
+  The reminder costs one more request to the model.
 - The server decides what an agent reads, by its place in the tree and by its type. Agents
   that work side by side do not read each other.
 - A point has a number. An agent that may not read it gets the same answer as for a number

@@ -20,12 +20,15 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.memory import (
     change_point,
+    leave_points,
     list_points,
     mark_point,
     read_child,
     read_point,
     search_memory,
+    set_outcome,
     take_back_point,
+    take_in_point,
 )
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_common.messaging.console import Done
@@ -33,6 +36,7 @@ from agent_xt_common.messaging.memory import AskMemory
 from agent_xt_common.messaging.tree import NotAllowed
 
 EVIDENCE = [{"sort": "file", "text": "fees.py:12"}]
+OUTCOME = {"point": 7, "outcome": "settled"}
 CHILD = "5f0c1f0e-0000-4000-8000-000000000001"
 STRUCK = "made-up-credential"
 
@@ -75,6 +79,9 @@ async def _call(server: Any, name: str, given: dict[str, Any]) -> tuple[str, str
             list_points,
             read_point,
             read_child,
+            take_in_point,
+            leave_points,
+            set_outcome,
         ],
     )
     await agent.run("Go.", deps=around)
@@ -136,6 +143,32 @@ MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests nee
             {"agent_id": CHILD, "after": 9},
             {"kind": "read_child", "child": CHILD, "after": 9},
         ),
+        (
+            "take_in_point",
+            {"point": 7, "text": "Shorter."},
+            {
+                "kind": "take_in_point",
+                "point": 7,
+                "text": "Shorter.",
+                "reason": "",
+                "replaces": None,
+            },
+        ),
+        (
+            "leave_points",
+            {"points": [7, 8], "reason": "Known."},
+            {"kind": "leave_points", "points": [7, 8], "reason": "Known."},
+        ),
+        (
+            "set_outcome",
+            {"point": 7, "outcome": "settled", "reason": "Mended."},
+            {
+                "kind": "set_outcome",
+                "point": 7,
+                "outcome": "settled",
+                "reason": "Mended.",
+            },
+        ),
     ],
 )
 async def test_a_tool_asks_the_server(
@@ -167,6 +200,10 @@ async def test_a_refusal_reaches_the_model() -> None:
         ("change_point", {"point": 0, "text": "a"}, "The point is not valid."),
         ("change_point", {"point": 7, "reason": STRUCK}, "holds the credential"),
         ("take_back_point", {"point": 7, "reason": STRUCK}, "holds the credential"),
+        ("take_in_point", {"point": 7, "text": "a" * 601}, "longer than 600"),
+        ("leave_points", {"points": [7], "reason": " "}, "The reason is empty."),
+        ("leave_points", {"points": [], "reason": "a"}, "The points is not valid."),
+        ("set_outcome", OUTCOME | {"reason": STRUCK}, "holds the credential"),
         ("search_memory", {"words": " "}, "The search is empty."),
         ("read_child", {"agent_id": "the reader"}, "The id of the agent is not valid."),
     ],

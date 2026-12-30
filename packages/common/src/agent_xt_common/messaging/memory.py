@@ -166,12 +166,26 @@ class LeavePoints(Message):
 
 
 class SetOutcome(Message):
-    """Says what became of a finding that the agent took in."""
+    """Says what became of a finding from the level below.
+
+    It stands at the entry of the one who took the finding in. One that was not taken in
+    yet is taken in with it.
+    """
 
     kind: Literal["set_outcome"] = "set_outcome"
     point: PointNumber
     outcome: FindingOutcome
     reason: Reason
+
+
+class ListUndecided(Message):
+    """The worker asks which points from the level below nobody decided on yet.
+
+    No model calls it. The worker reminds an agent of them before it ends. The answer is
+    empty when there are none.
+    """
+
+    kind: Literal["list_undecided"] = "list_undecided"
 
 
 class MarkOutOfDate(Message):
@@ -205,6 +219,7 @@ MemoryRequest = Annotated[
     | TakeInPoint
     | LeavePoints
     | SetOutcome
+    | ListUndecided
     | MarkOutOfDate
     | AskAboutPoint,
     Field(discriminator="kind"),

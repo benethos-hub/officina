@@ -13,12 +13,15 @@ from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
 from agent_xt_agents.tools.memory import (
     change_point,
+    leave_points,
     list_points,
     mark_point,
     read_child,
     read_point,
     search_memory,
+    set_outcome,
     take_back_point,
+    take_in_point,
 )
 from agent_xt_agents.tools.notes import (
     list_notes,
@@ -85,6 +88,9 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "list_points": list_points,
     "read_point": read_point,
     "read_child": read_child,
+    "take_in_point": take_in_point,
+    "leave_points": leave_points,
+    "set_outcome": set_outcome,
 }
 
 

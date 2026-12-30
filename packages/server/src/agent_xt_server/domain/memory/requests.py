@@ -7,16 +7,26 @@ from agent_xt_common.messaging.console import ConsoleAnswer, Done
 from agent_xt_common.messaging.memory import (
     AskMemory,
     ChangePoint,
+    LeavePoints,
     ListPoints,
+    ListUndecided,
     MarkPoint,
     ReadChild,
     ReadPoint,
     SearchMemory,
+    SetOutcome,
     TakeBackPoint,
+    TakeInPoint,
 )
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
+from agent_xt_server.domain.memory.from_below import (
+    leave,
+    set_outcome,
+    take_in,
+    undecided,
+)
 from agent_xt_server.domain.memory.own import PointLimits, change, mark, take_back
 from agent_xt_server.domain.memory.reading import (
     list_points,
@@ -24,6 +34,7 @@ from agent_xt_server.domain.memory.reading import (
     read_point,
     search,
 )
+from agent_xt_server.domain.memory.wording import write_undecided
 from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent
 
@@ -59,7 +70,9 @@ class Memory:
         self, data: Transaction, agent: Agent, call: AskMemory
     ) -> ConsoleAnswer:
         kind = call.request.kind
-        if agent.type.memory == "none" or kind not in agent.type.tools:
+        # The worker asks this one by itself.
+        may = kind in agent.type.tools or isinstance(call.request, ListUndecided)
+        if agent.type.memory == "none" or not may:
             return NotAllowed(reason="Your type does not do this with the memory.")
         try:
             return Done(text=await self._do(data, agent, call))
@@ -75,12 +88,27 @@ class Memory:
                 return await change(data, agent, asked)
             case TakeBackPoint() as asked:
                 return await take_back(data, agent, asked)
-            case SearchMemory() as asked:
-                return await search(data, agent, asked)
-            case ListPoints() as asked:
-                return await list_points(data, agent, asked)
-            case ReadPoint() as asked:
-                return await read_point(data, agent, asked)
-            case ReadChild() as asked:
-                return await read_child(data, agent, asked)
-        raise PointRefusedError("The server cannot do this yet.")
+            case TakeInPoint() as asked:
+                return await take_in(data, agent, asked)
+            case LeavePoints() as asked:
+                return await leave(data, agent, asked)
+            case SetOutcome() as asked:
+                return await set_outcome(data, agent, asked)
+            case ListUndecided():
+                return write_undecided(await undecided(data, agent))
+            case _:
+                return await _read(data, agent, call)
+
+
+async def _read(data: Transaction, agent: Agent, call: AskMemory) -> str:
+    """Return what an agent wants to read, or raise ``PointRefusedError``."""
+    match call.request:
+        case SearchMemory() as asked:
+            return await search(data, agent, asked)
+        case ListPoints() as asked:
+            return await list_points(data, agent, asked)
+        case ReadPoint() as asked:
+            return await read_point(data, agent, asked)
+        case ReadChild() as asked:
+            return await read_child(data, agent, asked)
+    raise PointRefusedError("The server cannot do this yet.")

@@ -94,6 +94,16 @@ class Tree:
         request = self._request(AskMemory, call_id, asked)
         return _said(await self._server.ask_memory(request))
 
+    async def undecided(self) -> str:
+        """List the points from below that the agent did not decide on.
+
+        The text is empty when there are none.
+        """
+        fields = {"request": {"kind": "list_undecided"}}
+        request = self._request(AskMemory, "undecided", fields)
+        answer = await self._server.ask_memory(request)
+        return answer.text if isinstance(answer, Done) else ""
+
     def _request[Request: TreeCall](
         self, form: type[Request], call_id: str, fields: dict[str, Any]
     ) -> Request:
@@ -129,9 +139,11 @@ def in_words(result: CallResult) -> str:
     """Say to the model what came back for a call."""
     match result.outcome:
         case "finished":
-            return f"The agent {result.agent_id} has finished:\n{result.text}"
+            said = f"The agent {result.agent_id} has finished:\n{result.text}"
+            return _with_points(said, result.points)
         case "failed":
-            return f"The agent {result.agent_id} has failed.\n{result.text}"
+            said = f"The agent {result.agent_id} has failed.\n{result.text}"
+            return _with_points(said, result.points)
         case "asks":
             return (
                 f"The agent {result.agent_id} has a question and waits for your"
@@ -143,6 +155,10 @@ def in_words(result: CallResult) -> str:
             return "A person allowed the command."
         case "refused":
             return "A person refused the command. It did not run."
+
+
+def _with_points(said: str, points: str | None) -> str:
+    return said if points is None else f"{said}\n\n{points}"
 
 
 def given_id(given: str) -> str:
