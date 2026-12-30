@@ -152,6 +152,10 @@ A turn of the console counts them in one line below the answer. It opens to the 
 each with the reason and the way to its entry. `views/pointActs.ts` reads them from the
 calls of the run. The points are loaded when a person opens the line.
 
+What the coordinator marks itself goes into the memory when its run finishes. In a run that
+sums up the talk, and in one that failed or was stopped, it is only offered. The line says
+which of the two it is.
+
 The server tells no change of a point. The page loads the points again when an event of
 the run says that a tool changed one or that an agent ended.
 

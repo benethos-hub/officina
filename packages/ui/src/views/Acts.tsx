@@ -23,11 +23,13 @@ export function Acts({ run, ...rest }: Props) {
   if (run.state === "opened" || run.state === "running") {
     return <OfRunAtWork runId={run.id} {...rest} />;
   }
-  return <OfRunAtEnd runId={run.id} {...rest} />;
+  return <OfRunAtEnd runId={run.id} offers={run.state !== "finished"} {...rest} />;
 }
 
 interface OfRunProps extends Omit<Props, "run"> {
   runId: string;
+  /** What it marked itself was only offered. */
+  offers?: boolean;
 }
 
 function OfRunAtWork(props: OfRunProps) {
@@ -39,11 +41,11 @@ function OfRunAtEnd(props: OfRunProps) {
 }
 
 /** What it did with threads and notes, and below that what it did with points. */
-function Both({ events, runId, project, threads }: OfRunProps & { events: Event[] }) {
+function Both({ threads, ...rest }: OfRunProps & { events: Event[] }) {
   return (
     <>
-      <List events={events} threads={threads} />
-      <PointsGone events={events} runId={runId} project={project} />
+      <List events={rest.events} threads={threads} />
+      <PointsGone {...rest} />
     </>
   );
 }

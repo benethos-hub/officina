@@ -406,6 +406,42 @@ test("a point that the coordinator marks has no entry before the project gets it
   expect(within(line).queryByText(/You can change/)).toBeNull();
 });
 
+test("what a fold marked is only offered, and so is that of a run that failed", async () => {
+  give([
+    aRunOf("talk", 1, { state: "failed" }),
+    aRunOf("talk", 2, { state: "finished", entered_by: "server", folds_to: 1 }),
+  ]);
+  const marks = (number: number) =>
+    ["mark_point", { kind: "fact", text: "It has a gate." }, `Point ${String(number)} is marked.`] as const;
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(["leave_points", { points: [13], reason: "Known." }, "It is left out."], [...marks(29)]),
+  );
+  server.gives.set("/api/runs/talk-2/events?limit=1000", calls([...marks(30)], [...marks(32)]));
+  server.gives.set("/api/runs/talk-2/points", [
+    aPoint(30, { project_id: "parking", taken_in_as: 31, above: "handed_on" }),
+  ]);
+  await open();
+  const { line: failed } = await openPoints(
+    1,
+    "2 points: 1 offered to the memory, 1 left out",
+  );
+  const later = "The coordinator decides in a later run on what it offered.";
+  expect(failed.querySelector(".hint")?.textContent).toBe(
+    `You can change each of these decisions at its entry. ${later}`,
+  );
+  const { line: fold, points } = await openPoints(2, "2 points: 2 offered to the memory");
+  expect(points.map((one) => one.textContent)).toEqual([
+    "offeredFactIt has a gate. (entry 31)",
+    "offeredFactIt has a gate. ",
+  ]);
+  expect(fold.querySelector(".hint")?.textContent).toBe(later);
+  // In such a project a person decides.
+  server.gives.set("/api/projects/parking", aProject("parking", { memory: "manual" }));
+  await tell({ what: "project", project_id: "parking" });
+  expect(fold.querySelector(".hint")?.textContent).toBe("You decide on what it offered.");
+});
+
 test("a coordinator at work shows its acts as they come and takes a message", async () => {
   give([aRunOf("talk", 1, { state: "running" })]);
   await open();
