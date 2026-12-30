@@ -296,7 +296,7 @@ the project has no files. With a disk the page of the files shows the list alone
 takes no file and hands none out. A removal takes a file out of the list and leaves it
 on the disk.
 
-The page of a thread shows at each run the versions that its agents saved.
+The pages of a thread and of a console show at each run the versions that it saved.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.

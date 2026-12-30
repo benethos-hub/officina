@@ -23,10 +23,9 @@ export function useKindOf(id: string | null): Thread["kind"] | null {
 /**
  * The runs of a thread in the order of its line, or null before the first load.
  *
- * A file that an agent saved arrives as a change of the project. A page that
- * shows the files of the runs names the project, so it hears of them.
+ * They hold the files that they saved. A new one arrives as a change of the project.
  */
-export function useRunsOfThread(id: string, projectId?: string): RunOfThread[] | null {
+export function useRunsOfThread(id: string, projectId: string): RunOfThread[] | null {
   return useLoaded<RunOfThread[]>(
     `${pathOf(id)}/runs`,
     (change: Change) =>

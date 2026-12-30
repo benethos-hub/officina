@@ -11,6 +11,7 @@ import { Formatted } from "./Formatted";
 import { PointsGone } from "./PointsGone";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
+import { SavedFiles } from "./SavedFiles";
 import { Time } from "./Time";
 import { RunHead, TooLate, WhyFailed } from "./Turn";
 import "./turn.css";
@@ -33,6 +34,8 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
     return <Folding run={run} name={name} to={run.folds_to} project={project} />;
   }
   const mine = run.entered_by === "person";
+  // A server of an earlier version says nothing about files.
+  const files = run.files ?? [];
   return (
     <article className="turn" aria-label={name}>
       {run.notices.length === 0 ? (
@@ -55,6 +58,14 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
           <div className="answer">
             <Formatted text={run.answer} />
           </div>
+        )}
+        {files.length > 0 && (
+          <SavedFiles
+            label={`Files of run ${String(run.place)}`}
+            projectId={project.id}
+            files={files}
+            onDisk={project.files_at === "disk"}
+          />
         )}
         {run.summary != null && (
           <Fold summary="What later runs know of this one">
