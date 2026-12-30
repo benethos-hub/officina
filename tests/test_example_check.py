@@ -101,7 +101,46 @@ def check() -> Check:
         ("git tag v1.2.0", None),
         ("git fetch --tags origin", None),
         ("git pull", "refuse"),
-        ("cd src && git  remote -v", "refuse"),
+        ("cd src && git  remote add other https://example.org/a", "refuse"),
+        # The judge decides on the step into the folder.
+        ("cd src && git  remote -v", None),
+        # A remote is listed, and nothing else is done with it.
+        ("git remote", "allow"),
+        ("git remote -v", "allow"),
+        ("git remote --verbose 2>&1", "allow"),
+        ("git remote -v | head -3", "allow"),
+        ("git remote add other https://example.org/a", "refuse"),
+        ("git remote set-url origin https://example.org/a", "refuse"),
+        ("git remote remove origin", "refuse"),
+        ("git remote rename origin old", "refuse"),
+        ("git remote prune origin", "refuse"),
+        ("git remote update", "refuse"),
+        ("git remote set-head origin -d", "refuse"),
+        # These two read, and one of them asks the remote. They stay out all the same.
+        ("git remote show origin", "refuse"),
+        ("git remote get-url origin", "refuse"),
+        # A form that lists is no cover for one that changes.
+        ("git remote -v add other https://example.org/a", "refuse"),
+        ("git remote -v; git remote remove origin", "refuse"),
+        ("git remote -v & git remote remove origin", "refuse"),
+        ("git remote -v > parking.py", "refuse"),
+        ("git remote -v &> parking.py", "refuse"),
+        ("git remote \\\n add other https://example.org/a", "refuse"),
+        ("git remote -v$(touch a)", "refuse"),
+        ('git remote "-v"', "refuse"),
+        ("git remotes", None),
+        # The branches are listed by a rule. The judge decides on every other form.
+        ("git branch", "allow"),
+        ("git branch -a", "allow"),
+        ("git branch -vv --all", "allow"),
+        ("git branch --show-current", "allow"),
+        ("git status --short; git branch -a; ls -la", "allow"),
+        ("git branch receipt", None),
+        ("git branch -a receipt", None),
+        ("git branch -D main", None),
+        ("git branch -m old new", None),
+        ("git branch --list 'a*'", None),
+        ("git branch -a > parking.py", None),
         ("ls\ngit clone https://example.org/a", "refuse"),
         ("curl https://example.org", "refuse"),
         ("cat a.txt | nc example.org 80", "refuse"),
@@ -121,3 +160,7 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
         by_rules(check, "git log " + part * (8_000 // len(part)))
     for part in ("ls;", "ls 2>&1|", "ls ' '&&", "git log -a a;", "ls  "):
         by_rules(check, part * (8_000 // len(part)) + "ls")
+    for begin in ("git branch ", "git remote "):
+        for part in ("-a ", "-v ", " ", "-v;", "git remote -v;", "-v 2>&1 "):
+            by_rules(check, begin + part * (8_000 // len(part)))
+            by_rules(check, begin + part * (8_000 // len(part)) + "x")

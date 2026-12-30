@@ -34,7 +34,44 @@ of the three, and `src/folders.test.ts` holds that. A block has a CSS file of it
 own beside it. `style.css` holds the colours, the sizes and the frame. Every part that
 scrolls has a `position`, and `src/scrolling.test.ts` holds that. Without it a hidden
 text far down in the part would make the whole page longer than the window.
-`main.tsx` starts the interface, and `App.tsx` picks the page.
+Every request to the server goes through `src/api/ask.ts`, and a test beside it holds that.
+It notices when the server asks for a sign-in.
+`main.tsx` starts the interface, `views/Entrance.tsx` lets a person in, and `App.tsx` picks
+the page.
+
+## The sign-in
+
+Nobody sees a page before they signed in. The address stays, so the page opens that the
+person asked for. Whoever signs in with a one-time password sets one of their own first.
+While no user exists, the page shows the command that makes the first one. After too many
+wrong tries it counts down to the next one.
+
+When a session ends, a cover hides the whole page and asks for the password. The page below
+stays as it is, with every text that was not sent. The same user goes on where they were.
+For another user the page begins anew. The tabs of a browser share one session. So the page
+looks who is signed in when a person comes back to its tab. `live/session.ts` keeps who is signed in. While a
+person has to sign in, the live connections rest and nothing is loaded.
+
+A one-time password for another user is shown once, when it is made. The page keeps it only
+while it stands there. What lasts longer than a session asks for the own password again:
+`views/ProofForm.tsx` is the form for that. A user without the mark of an administrator does
+not see the pages of the users, and the page asks the server for nothing there.
+`src/api/users.ts` holds the requests of these pages until the description of the API does.
+
+The page learns of the end from the status 401 of a request, or from the code with which the
+server closes a live connection. A picture and a download are plain addresses that go past
+`src/api/ask.ts`. Between the end of a session and the cover a picture can therefore be
+missing, and a download can fail. The live connection brings the cover soon after.
+
+`src/api/session.ts` holds the requests of the sign-in and their form, since the description
+of the API does not have them yet. A server of an earlier version, or one whose sign-in is not
+in use yet, asks nobody to sign in. The pages open at once then, and the menu of the account
+says that nobody is signed in.
+
+A page that only follows what happens does not keep its session alive. When no person did
+something at the page for ten seconds, a request that reads carries the header
+`Officina-Follows: 1`. `src/api/person.ts` watches for a click, a key, the wheel and a new
+address.
 
 ## The pages
 
@@ -71,6 +108,10 @@ on another page. Context leads to the memory then, and to the instructions else.
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
+
+| the users | `#/users` | for an administrator: see who there is and make a user |
+| one user | `#/users/<id>` | for an administrator: the name, the mark, the ways in and the end of a user, and what happened to the account |
+| the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |
 
 Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { ask } from "../api/ask";
+
 /**
  * Load a file and give it an address of its own for as long as somebody looks at it. It has
  * the type that the page names, whatever the file says of itself. Null means that it could
@@ -13,7 +15,7 @@ export function useOwnAddress(address: string, type: string): string | null | un
     const ended = new AbortController();
     const made: string[] = [];
     async function load() {
-      const answer = await fetch(address, { signal: ended.signal });
+      const answer = await ask(address, { signal: ended.signal });
       const content = answer.ok ? await answer.arrayBuffer() : null;
       if (ended.signal.aborted) return;
       const own =

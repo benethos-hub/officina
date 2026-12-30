@@ -15,6 +15,7 @@ const SHAPES = {
   ),
   results: <path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 8.5h4M6 11h4" />,
   console: <path d="M2 3.5h12v9H2zM5 6.5 7 8 5 9.5M8.5 9.5H11" />,
+  chat: <path d="M2.5 3.5h11v7.5H7.5l-3 2.5V11h-2z" />,
   threads: <path d="M6 4.5h7.5M6 8h7.5M6 11.5h7.5M2.8 4.5h.01M2.8 8h.01M2.8 11.5h.01" />,
   settings: (
     <>
@@ -39,6 +40,12 @@ const SHAPES = {
     <>
       <circle cx="8" cy="5.8" r="2.6" />
       <path d="M3 13.2c.8-2.4 2.6-3.4 5-3.4s4.2 1 5 3.4" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="6" cy="6" r="2.3" />
+      <path d="M1.8 13c.6-2.1 2.1-3.1 4.2-3.1s3.6 1 4.2 3.1M10.4 3.9a2.3 2.3 0 0 1 0 4.2M11.6 10.1c1.4.4 2.3 1.4 2.7 2.9" />
     </>
   ),
   copy: <path d="M5.5 5.5h7v7h-7zM3.5 10.5v-7h7" />,

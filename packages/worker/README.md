@@ -366,7 +366,7 @@ repository or in a folder of the project. A document there is not read.
 
 | Kind | What comes out |
 |---|---|
-| PNG, JPEG, WebP, GIF | The picture, upright, with at most 3 megabytes. No side has more than 2,576 pixels, and it has at most 4,784 fields of 28 by 28 pixels. Of a GIF it is the first one. A photo is a JPEG again. Any other picture is a PNG, or a JPEG on white when that would be too large. |
+| PNG, JPEG, WebP, GIF, HEIC | The picture, upright, with at most 3 megabytes. No side has more than 2,576 pixels, and it has at most 4,784 fields of 28 by 28 pixels. Of a GIF it is the first one. A photo is a JPEG again. Any other picture is a PNG, or a JPEG on white when that would be too large. |
 | PDF | The text page by page, in the order in which the file holds it. A page without a text says so. What was filled into the fields of a form stands at the end. |
 | Word, `.docx` | The headings, paragraphs, lists and tables in their order, with the numbers that Word shows. The place of a picture, a chart or a drawing is named. The headers of the pages stand before the text. The footers, the notes and the comments stand after it. |
 | Excel, `.xlsx` | The rows sheet by sheet. Each row begins with its number, and each value with the letter of its column. Of a formula it is the stored value, or the formula itself when nobody calculated it. |
@@ -395,6 +395,11 @@ repository or in a folder of the project. A document there is not read.
 - A picture with more than 100 million pixels is refused. A WebP needs more memory than
   the others. On 2026-12-30 one with 60 million pixels came through and one with 70
   million did not.
+- A photo in the format HEIC, as many phones store it, is opened by the program
+  `heif-thumbnailer` of the image. An image without it refuses such a photo and says so.
+  On 2026-12-30 one with 12 million pixels took 2.5 seconds and one with 48 million 10
+  seconds. The photo lies upright by the file itself, so the answer does not say that it
+  was turned.
 - A PDF that holds no text is refused as a scan. So is a file that asks for a password.
 - In a Word document with tracked changes the text counts as if all of them were
   accepted.
