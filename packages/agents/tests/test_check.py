@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -21,7 +22,9 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
 from agent_xt_agents.commands.check import CommandCheck, Verdict, by_rules
+from agent_xt_agents.commands.scripts import Scripts
 from agent_xt_agents.models import ModelNameError
+from agent_xt_agents.shared.parts import Parts
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 
@@ -44,6 +47,8 @@ KIND = AgentType(
     checks="careful",
     instructions="Private to the agent.",
 )
+# No judge of these tests reads a file.
+SCRIPTS = Scripts(Parts(Path()))
 
 
 class Judge:
@@ -77,7 +82,7 @@ async def _verdict(judge: Judge, command: str, **fields: Any) -> Verdict:
         return FunctionModel(judge)
 
     check = CommandCheck(CHECK, KIND, "Add a function.", model_for, **fields)
-    return await check.verdict_on(command)
+    return await check.verdict_on(command, SCRIPTS)
 
 
 @pytest.mark.parametrize(
@@ -216,7 +221,7 @@ async def test_the_judge_sees_the_command_the_task_and_the_type() -> None:
         "network": False,
         "remote": False,
     }
-    assert info.function_tools == []
+    assert [tool.name for tool in info.function_tools] == ["read_script"]
     assert "Refuse what leaves the working copy." in str(info.instructions)
     assert "Private to the agent." not in str(info.instructions)
 
@@ -252,7 +257,7 @@ async def test_a_judge_without_a_model_counts_as_unsure() -> None:
         raise ModelNameError(name)
 
     check = CommandCheck(CHECK, KIND, "Look.", model_for)
-    assert (await check.verdict_on("make")).decision == "unsure"
+    assert (await check.verdict_on("make", SCRIPTS)).decision == "unsure"
 
 
 def test_a_pattern_that_is_none_is_refused() -> None:
