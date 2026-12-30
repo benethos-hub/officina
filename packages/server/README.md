@@ -38,7 +38,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. The notes of the coordinator, and what it gets at the begin of a run | `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, read points for a person, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `runs`, `tree` |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `runs` |
-| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | none |
+| `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the points that a run hands on to its thread, the news for open connections, and the signs of answers on their way | none |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
@@ -195,15 +195,20 @@ is in no list, since it holds nobody up.
 | Path | What it returns |
 |---|---|
 | `GET /api/runs/{id}/points` | the points of all agents of a run, the oldest first, also those that went no further |
+| `GET /api/threads/{id}/points` | the points of a thread, the oldest first, also those whose place another one took |
 | `GET /api/points/{number}` | one point, and in `originals` what it was made from, down to the first one |
 
 - Each point has `steps`: what was done with it, by whom, in which run, when and why. A
   step that changed the words has the earlier ones in `words_before`.
-- `above` says what the agent above did with a point that it was handed: `taken_in`, `left`
-  or `undecided`. It is missing when the point was not handed up.
+- At every end of a run the server hands the points of its first agent on to the thread.
+  Notes and settled findings stay behind. A point that corrects one of the thread takes its
+  place.
+- `above` says what the level above did with a point that it was handed. An agent has
+  `taken_in` it, `left` it or is `undecided`. The first agent of a run has its points
+  `handed_on`. It is missing when the point was not handed up.
 - `taken_in_as` is the number of the point that was made from it one level above. Of
   several the newest one counts.
-- The list of a run has no pages yet.
+- The lists of a run and of a thread have no pages yet.
 
 ## Threads in pages
 

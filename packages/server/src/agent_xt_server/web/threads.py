@@ -49,7 +49,7 @@ def add_thread_routes(
 
     @app.get("/api/projects/{project_id}/threads", responses=UNKNOWN_PROJECT)
     async def list_threads(project_id: UUID) -> list[Thread]:
-        with _refuse():
+        with refuse_with_reason():
             return [thread_sent(one) for one in await threads.of_project(project_id)]
 
     @app.post(
@@ -60,12 +60,12 @@ def add_thread_routes(
         | {409: {"description": "The project takes no such thread"}},
     )
     async def open_thread(project_id: UUID, new: NewThread) -> Thread:
-        with _refuse():
+        with refuse_with_reason():
             return thread_sent(await threads.open(project_id, new.title, new.short))
 
     @app.get("/api/threads/{thread_id}", responses=_UNKNOWN)
     async def read_thread(thread_id: UUID) -> Thread:
-        with _refuse():
+        with refuse_with_reason():
             return thread_sent(await threads.one(thread_id))
 
     @app.post(
@@ -81,7 +81,7 @@ def add_thread_routes(
         project stays open.
         """
         take_result = end is not None and end.take_result
-        with _refuse():
+        with refuse_with_reason():
             return thread_sent(await threads.close(thread_id, take_result=take_result))
 
     @app.post(
@@ -95,7 +95,7 @@ def add_thread_routes(
         It can be asked again when the branch stayed before. A result that waits or is
         brought in stays as it is.
         """
-        with _refuse():
+        with refuse_with_reason():
             return thread_sent(await results.ask_again(thread_id))
 
     @app.post(
@@ -103,7 +103,7 @@ def add_thread_routes(
     )
     async def let_line_go_on(thread_id: UUID) -> Thread:
         """Let the runs go on behind one that failed or was stopped."""
-        with _refuse():
+        with refuse_with_reason():
             return thread_sent(await threads.go_on(thread_id))
 
     _add_routes_of_line(app, reader, threads)
@@ -112,7 +112,7 @@ def add_thread_routes(
 def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
     @app.get("/api/threads/{thread_id}/runs", responses=_UNKNOWN)
     async def list_runs_of_thread(thread_id: UUID) -> list[RunOfThread]:
-        with _refuse():
+        with refuse_with_reason():
             return [run_of_thread_sent(one) for one in await threads.runs(thread_id)]
 
     @app.post(
@@ -127,7 +127,7 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
         It also waits when the line is held, unless the line goes on with it. The
         console always goes on, and it takes no type.
         """
-        with _refuse(), refuse_unknown_type():
+        with refuse_with_reason(), refuse_unknown_type():
             run_id = await threads.enter(
                 thread_id, new.task, new.type, go_on=new.let_line_go_on
             )
@@ -135,7 +135,7 @@ def _add_routes_of_line(app: FastAPI, reader: Reader, threads: Threads) -> None:
 
 
 @contextmanager
-def _refuse() -> Iterator[None]:
+def refuse_with_reason() -> Iterator[None]:
     """Refuse what the threads do not take, with a reason."""
     try:
         yield

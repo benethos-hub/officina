@@ -214,6 +214,7 @@ async def _use_files(client: Client, project_id: UUID) -> None:
 
 async def _use_lists(client: Client, thread: Thread) -> None:
     """Read the lists while a thread has two runs."""
+    assert await client.points_of_thread(thread.id) == []
     project_id = thread.project_id
     found = await client.list_of_projects(ProjectFilter.WORKING, "LOTS")
     assert [(one.id, one.runs_working) for one in found.projects] == [(project_id, 1)]

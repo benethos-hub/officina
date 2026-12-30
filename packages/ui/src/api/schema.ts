@@ -559,6 +559,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Points Of Thread
+         * @description List the points of a thread, the oldest first.
+         *
+         *     Each run adds those of its first agent at its end. One whose place another one
+         *     took is among them.
+         */
+        get: operations["list_points_of_thread_api_threads__thread_id__points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/points/{number}": {
         parameters: {
             query?: never;
@@ -1866,7 +1889,7 @@ export interface components {
             /** Replaced By */
             replaced_by: number | null;
             /** Above */
-            above: ("taken_in" | "left" | "undecided") | null;
+            above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
             taken_in_as: number | null;
             /**
@@ -1963,7 +1986,7 @@ export interface components {
             /** Replaced By */
             replaced_by: number | null;
             /** Above */
-            above: ("taken_in" | "left" | "undecided") | null;
+            above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
             taken_in_as: number | null;
             /**
@@ -4301,6 +4324,44 @@ export interface operations {
                 };
             };
             /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_points_of_thread_api_threads__thread_id__points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"][];
+                };
+            };
+            /** @description Unknown thread */
             404: {
                 headers: {
                     [name: string]: unknown;

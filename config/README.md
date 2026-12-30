@@ -211,8 +211,9 @@ as well.
 An agent keeps points in a memory of its own at the server. A point is a decision, a fact,
 a convention, a warning, a question, a finding or a note. The memory has three levels: an
 agent, a thread and a project. An agent writes into its own alone. When it ends, the agent
-that spawned it gets its points beside the answer and decides on each one. So far nothing
-brings a point from there to the thread or the project.
+that spawned it gets its points beside the answer and decides on each one. At the end of a
+run the points of its first agent go into the memory of the thread. So far nothing brings
+a point from there to the project.
 
 | `memory` | What the agent reads |
 |---|---|
@@ -248,9 +249,9 @@ fits, behind the text of the type and before the instructions of the project.
 | `marks` | those with the tool `mark_point` |
 | `spawns` | those with the tool `take_in_point` |
 
-- An agent hands its points up once, when it ends. Its notes stay with it, and
-  so do the findings that are settled. What the agent above takes in becomes a point of its own and names the one that it was made from. What
-  it leaves stays stored and goes no further.
+- An agent hands its points up once, when it ends. Its notes stay with it, and so do the
+  findings that are settled. What the agent above takes in becomes a point of its own and
+  names the one that it was made from. What it leaves stays stored and goes no further.
 - An agent that is about to end is reminded once of the points that it did not decide on.
   The reminder costs one more request to the model.
 - The server decides what an agent reads, by its place in the tree and by its type. Agents

@@ -23,12 +23,14 @@ from agent_xt_server.domain.memory.stories import (
     UnknownPointError,
     UnknownRunError,
 )
+from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.web.threads import refuse_with_reason
 
 # The largest number that the database can hold.
 PointId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
-def add_point_routes(app: FastAPI, stories: PointStories) -> None:
+def add_point_routes(app: FastAPI, stories: PointStories, threads: Threads) -> None:
     """Add the requests that read points."""
 
     @app.get(
@@ -45,6 +47,20 @@ def add_point_routes(app: FastAPI, stories: PointStories) -> None:
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
         return [Point(**_fields(one)) for one in found]
+
+    @app.get(
+        "/api/threads/{thread_id}/points",
+        responses={404: {"description": "Unknown thread"}},
+    )
+    async def list_points_of_thread(thread_id: UUID) -> list[Point]:
+        """List the points of a thread, the oldest first.
+
+        Each run adds those of its first agent at its end. One whose place another one
+        took is among them.
+        """
+        with refuse_with_reason():
+            await threads.one(thread_id)
+        return [Point(**_fields(one)) for one in await stories.of_thread(thread_id)]
 
     @app.get("/api/points/{number}", responses={404: {"description": "Unknown point"}})
     async def read_point(number: PointId) -> PointWithOriginals:

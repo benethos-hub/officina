@@ -16,8 +16,10 @@ from agent_xt_common.states import (
     PointState,
 )
 
-# What the agent above did with a point that was handed up to it.
-DoneAbove = Literal["taken_in", "left", "undecided"]
+# What the level above did with a point that was handed up to it. An agent takes it in,
+# leaves it or did not decide. A run hands the points of its first agent on to its
+# thread.
+DoneAbove = Literal["taken_in", "left", "undecided", "handed_on"]
 
 
 class AgentOfPoint(BaseModel):
@@ -71,11 +73,11 @@ class Point(BaseModel):
     corrects: int | None
     # The point that took its place.
     replaced_by: int | None
-    # What the agent above did with it. It is missing when the point was not handed up:
-    # its agent still works or is the first one of its run, or the point is a note, a
-    # settled finding or not in use.
+    # What the level above did with it. It is missing when the point was not handed up:
+    # its agent still works, its run has no thread, or the point is a note, a settled
+    # finding or not in use.
     above: DoneAbove | None
-    # The point that the agent above made from it last.
+    # The point that was made from it last, one level above.
     taken_in_as: int | None
     created_at: datetime
     # The first one says how it came to its level.

@@ -1910,6 +1910,54 @@
         }
       }
     },
+    "/api/threads/{thread_id}/points": {
+      "get": {
+        "summary": "List Points Of Thread",
+        "description": "List the points of a thread, the oldest first.\n\nEach run adds those of its first agent at its end. One whose place another one\ntook is among them.",
+        "operationId": "list_points_of_thread_api_threads__thread_id__points_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Point"
+                  },
+                  "title": "Response List Points Of Thread Api Threads  Thread Id  Points Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown thread"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/points/{number}": {
       "get": {
         "summary": "Read Point",
@@ -4763,7 +4811,8 @@
                 "enum": [
                   "taken_in",
                   "left",
-                  "undecided"
+                  "undecided",
+                  "handed_on"
                 ]
               },
               {
@@ -5092,7 +5141,8 @@
                 "enum": [
                   "taken_in",
                   "left",
-                  "undecided"
+                  "undecided",
+                  "handed_on"
                 ]
               },
               {

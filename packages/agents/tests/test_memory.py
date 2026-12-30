@@ -181,6 +181,15 @@ async def test_a_tool_asks_the_server(
     assert (request.step, request.turn, request.call_id) == (2, 1, "a")
 
 
+async def test_no_point_to_leave_is_no_mistake() -> None:
+    """A model that decided on every point can still call the tool."""
+    server = MemoryServer(Done(text=""))
+    given = {"points": [], "reason": ""}
+    outcome, said = await _call(server, "leave_points", given)
+    assert (outcome, said) == ("success", "You named no point, so nothing was left.")
+    assert server.asked == []
+
+
 async def test_a_refusal_reaches_the_model() -> None:
     server = MemoryServer(NotAllowed(reason="You marked too many."))
     assert await _call(server, "mark_point", MARKED) == (
@@ -202,7 +211,6 @@ async def test_a_refusal_reaches_the_model() -> None:
         ("take_back_point", {"point": 7, "reason": STRUCK}, "holds the credential"),
         ("take_in_point", {"point": 7, "text": "a" * 601}, "longer than 600"),
         ("leave_points", {"points": [7], "reason": " "}, "The reason is empty."),
-        ("leave_points", {"points": [], "reason": "a"}, "The points is not valid."),
         ("set_outcome", OUTCOME | {"reason": STRUCK}, "holds the credential"),
         ("search_memory", {"words": " "}, "The search is empty."),
         ("read_child", {"agent_id": "the reader"}, "The id of the agent is not valid."),
