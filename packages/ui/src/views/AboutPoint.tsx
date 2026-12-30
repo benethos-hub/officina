@@ -25,13 +25,13 @@ export function AboutPoint({ point, known, children }: Props) {
         </Fact>
       )}
       {children}
-      {point.corrects !== null && (
-        <Fact name="Puts right">
-          <TextOfPoint number={point.corrects} known={known} />
+      {putRightBy(point, known).map((number) => (
+        <Fact key={number} name="Puts right">
+          <TextOfPoint number={number} known={known} />
         </Fact>
-      )}
+      ))}
       {point.replaced_by !== null && (
-        <Fact name="Put right by">
+        <Fact name={sayPutRight(point, known)}>
           <TextOfPoint number={point.replaced_by} known={known} />
         </Fact>
       )}
@@ -39,4 +39,19 @@ export function AboutPoint({ point, known, children }: Props) {
       <Fact name="Number">{point.id}</Fact>
     </Facts>
   );
+}
+
+/**
+ * The points that one puts right. It names a point of a level above. Of its own level
+ * the others name the one that took their place.
+ */
+function putRightBy({ id, corrects }: Point, { points }: Known): number[] {
+  const others = [...points.values()].filter((one) => one.replaced_by === id);
+  return [...(corrects === null ? [] : [corrects]), ...others.map((one) => one.id)];
+}
+
+function sayPutRight(point: Point, { points }: Known): string {
+  const later = points.get(point.replaced_by ?? 0)?.found_by?.place ?? null;
+  if (later === null || later === point.found_by?.place) return "Put right by";
+  return `Put right in run ${String(later)}`;
 }

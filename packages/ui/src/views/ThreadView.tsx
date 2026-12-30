@@ -8,6 +8,7 @@ import { Fact, Facts } from "../blocks/Card";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
+import { usePointsOfThread } from "../live/points";
 import { useProject } from "../live/projects";
 import { useRunsOfThread, useThread } from "../live/threads";
 import { useAsked } from "../live/waiting";
@@ -19,6 +20,7 @@ import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
+import { PointsOfThread } from "./PointsOfThread";
 import { isAtWork, leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { ThreadChip } from "./ThreadChip";
@@ -39,6 +41,7 @@ export function ThreadView({ id }: { id: string }) {
 function Known({ thread }: { thread: Thread }) {
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id, thread.project_id);
+  const points = usePointsOfThread(thread.id);
   // Its own line, when that is held, stands on the page in any case.
   const waiting = useAsked().filter((one) => one.thread_id === thread.id);
   const asking = new Set(waiting.map((one) => one.run_id));
@@ -129,6 +132,9 @@ function Known({ thread }: { thread: Thread }) {
           )}
           {project !== null && runs !== null && (
             <ThreadResult thread={thread} project={project} runs={runs} />
+          )}
+          {points !== null && (
+            <PointsOfThread points={points} open={thread.state === "open"} />
           )}
           {runs !== null && runs.length > 0 && (
             <section aria-label="Runs">

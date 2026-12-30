@@ -50,7 +50,7 @@ The bar is narrow in a small window, and a person can change its width.
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
 | the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
-| a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the next task, a message to the agent at work |
+| a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 
@@ -135,6 +135,16 @@ What a search or a list found is a text that the server wrote for the agent.
 
 The server tells no change of a point. The page loads the points again when an event of
 the run says that a tool changed one or that an agent ended.
+
+## The points of a thread
+
+At its end a run leaves the points of its first agent to its thread. The page of the
+thread shows them beside the runs, the newest first. What the checks found stands by
+itself. A point whose place another one took stays in the list and says so.
+
+Each point names the agent and the run that it came from. The run leads to the point
+there, where every step stands. The page loads the points again when a run of the thread
+changes.
 
 ## The files of a project
 

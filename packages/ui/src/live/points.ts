@@ -35,6 +35,17 @@ export function usePointsOfRun(runId: string, events: Event[]): Point[] | null {
   ).data;
 }
 
+/**
+ * The points of a thread, the oldest first, or null as above. A run leaves its points
+ * there when it ends.
+ */
+export function usePointsOfThread(threadId: string): Point[] | null {
+  return useLoaded<Point[]>(
+    `/api/threads/${encodeURIComponent(threadId)}/points`,
+    (change) => change.what === "run" && change.thread_id === threadId,
+  ).data;
+}
+
 /** One point, or null before the first load. */
 export function usePoint(number: number): Point | null {
   return useLoaded<Point>(`/api/points/${String(number)}`, () => false).data;

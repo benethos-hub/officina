@@ -101,7 +101,7 @@ function findingsFor(agent: Agent, agents: Agent[], { points }: Known): Point[] 
  */
 function sayWay(agent: Agent, points: Point[], { names }: Known): string {
   if (points.some((point) => point.above === "handed_on")) {
-    return "When it ended, they went to the thread. Its next run can read them.";
+    return "When it ended, they went to the thread.";
   }
   const above = agent.parent_id === null ? undefined : names.get(agent.parent_id);
   if (above === undefined || !points.some((point) => point.state === "in_use")) return "";
