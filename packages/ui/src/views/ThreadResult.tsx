@@ -42,8 +42,8 @@ export function ThreadResult({ thread, project, runs }: Props) {
   if (words === null) return null;
   const { result } = thread;
   const way = wayIn({ ...thread, left }, project);
-  // The server enters runs into a thread for this alone.
-  const joining = runs.findLast((run) => run.entered_by === "server");
+  // The last one that the server entered to bring the result in.
+  const run = runs.findLast((one) => one.purpose != null);
   return (
     <section aria-label="Result of the thread">
       <h2>Result of the thread</h2>
@@ -51,9 +51,16 @@ export function ThreadResult({ thread, project, runs }: Props) {
         <ResultChip thread={thread} project={project} left={left} />
       </p>
       <p className="resultwords">{words.long}</p>
-      {result?.state === "joining" && joining !== undefined && <InRun run={joining} />}
+      {result?.state === "joining" && run !== undefined && (
+        <p className="hint">
+          {run.purpose === "check"
+            ? "A second agent checks the work in "
+            : "The agent works in "}
+          <ToRun run={run} /> of this thread.
+        </p>
+      )}
       {result?.state === "brought_in" && <Where result={result} />}
-      {result?.said != null && <AgentSays said={result.said} run={joining} />}
+      {result?.said != null && <AgentSays said={result.said} run={run} />}
       {way !== null && (
         <Ask threadId={thread.id} button={way.button} follows={way.follows} />
       )}
@@ -69,17 +76,17 @@ function AgentSays({ said, run }: { said: string; run: RunOfThread | undefined }
   return (
     <Fold summary="What the agent said" open={said.length <= LONG}>
       <p className="quoted">{said}</p>
-      {run !== undefined && <InRun run={run} />}
+      {run !== undefined && (
+        <p className="hint">
+          From <ToRun run={run} /> of this thread.
+        </p>
+      )}
     </Fold>
   );
 }
 
-function InRun({ run }: { run: RunOfThread }) {
-  return (
-    <p className="hint">
-      It is <Link href={runAddress(run.id)}>run {run.place}</Link> of this thread.
-    </p>
-  );
+function ToRun({ run }: { run: RunOfThread }) {
+  return <Link href={runAddress(run.id)}>run {run.place}</Link>;
 }
 
 /** Where the work lies now, for a person who looks for it in the repository. */

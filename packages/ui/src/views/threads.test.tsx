@@ -477,6 +477,7 @@ test("a closed thread says what became of its result", async () => {
 /** The run in which an agent brings the result together with the start. */
 const JOINING = aRunOf("cars", 2, {
   entered_by: "server",
+  purpose: "joining",
   state: "finished",
   branch: "agent-xt/second/agent",
   commit: "3333333cccc",
@@ -496,15 +497,26 @@ test("a closed thread leads to the agent that brings its result together", async
   const head = within(page().getByRole("banner"));
   expect(head.getByText("running")).toBeTruthy();
   expect(head.getByText("being brought together")).toBeTruthy();
-  expect(theResult().getByRole("link", { name: "run 2" }).getAttribute("href")).toBe(
-    "#/runs/cars-2",
-  );
+  const link = theResult().getByRole("link", { name: "run 2" });
+  expect(link.getAttribute("href")).toBe("#/runs/cars-2");
+  expect(link.parentElement?.textContent).toBe("The agent works in run 2 of this thread.");
   expect(theResult().queryByRole("button")).toBeNull();
   expect(
     page().getByText(
       "The thread is closed. It takes no more tasks. An agent still brings its result together with the start of the project.",
     ),
   ).toBeTruthy();
+
+  // A second agent reads what the first one did.
+  server.gives.set("/api/threads/cars/runs", [
+    FIRST,
+    JOINING,
+    aRunOf("cars", 3, { state: "running", entered_by: "server", purpose: "check" }),
+  ]);
+  await tell({ what: "run", run_id: "cars-3", thread_id: "cars" });
+  expect(
+    theResult().getByRole("link", { name: "run 3" }).parentElement?.textContent,
+  ).toBe("A second agent checks the work in run 3 of this thread.");
 });
 
 test("what the server lets an agent make is not the work of the thread", async () => {
@@ -522,13 +534,20 @@ test("what the server lets an agent make is not the work of the thread", async (
 test("a run that the server entered says what it is for and folds its task", async () => {
   giveMoving();
   const runs = [FIRST, { ...JOINING, task: "Bring both together.", answer: "Both are in." }];
-  await open([...runs, aRunOf("cars", 3, { entered_by: "coordinator" })]);
+  await open([
+    ...runs,
+    aRunOf("cars", 3, { entered_by: "server", purpose: "check" }),
+    aRunOf("cars", 4, { entered_by: "coordinator" }),
+  ]);
   const said = (place: number) =>
     page().getByRole("article", { name: `Run ${String(place)}` }).querySelector(".said");
   expect(said(1)?.querySelector("small")?.textContent).toMatch(/^Task 1, /);
   expect(said(2)?.querySelector("small")?.textContent).toMatch(/^Task 2 from the server, /);
-  expect(said(3)?.querySelector("small")?.textContent).toMatch(/^Task 3 from the coordinator, /);
-  expect(turn(2).getByText(/^The server entered this run to bring the result/)).toBeTruthy();
+  expect(said(3)?.querySelector("small")?.textContent).toMatch(/^Task 3 from the server, /);
+  expect(said(4)?.querySelector("small")?.textContent).toMatch(/^Task 4 from the coordinator, /);
+  expect(said(2)?.textContent).toContain("lets an agent bring the result of this thread");
+  expect(said(3)?.textContent).toContain("lets a second agent check how both were brought");
+  expect(said(4)?.textContent).toContain("task cars-4");
   const task = turn(2).getByText("Bring both together.");
   expect(task.closest("details")?.open).toBe(false);
   expect(turn(2).getByText("Both are in.")).toBeTruthy();

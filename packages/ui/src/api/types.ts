@@ -36,11 +36,12 @@ export type ProjectChange = Partial<Schemas["ProjectChange"]>;
 export type Mode = Schemas["Mode"];
 export type Note = Schemas["Note"];
 export type Notice = Schemas["Notice"];
-export type Run = Schemas["Run"];
 /** The page can be newer than the server. What a server left out counts as null. */
+export type Run = Omit<Schemas["Run"], "purpose"> &
+  Partial<Pick<Schemas["Run"], "purpose">>;
 export type RunOfThread = Omit<Schemas["RunOfThread"], New> &
   Partial<Pick<Schemas["RunOfThread"], New>>;
-type New = "summary" | "folds_to" | "conversation" | "files";
+type New = "summary" | "folds_to" | "conversation" | "files" | "purpose";
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 /** What a server leaves out that is older than the page counts as null. */

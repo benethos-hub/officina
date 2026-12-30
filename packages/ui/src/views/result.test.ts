@@ -66,7 +66,7 @@ test("a project moves its start with a repository, the setting and no remote", (
 test("a run that the server enters is no work of the thread", () => {
   const done = { state: "finished", commit: "1111111aaaa" } as const;
   const own = aRunOf("cars", 1, done);
-  const joining = aRunOf("cars", 2, { ...done, entered_by: "server" });
+  const joining = aRunOf("cars", 2, { ...done, purpose: "joining" });
   expect(ownRuns([own, joining])).toEqual([own]);
   expect(leftWork([own])).toBe(true);
   expect(leftWork([joining])).toBe(false);

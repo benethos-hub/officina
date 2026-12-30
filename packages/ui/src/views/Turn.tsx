@@ -42,7 +42,11 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
           </>
         }
       >
-        {run.entered_by === "server" ? <ToBringIn task={run.task} /> : run.task}
+        {run.purpose == null ? (
+          run.task
+        ) : (
+          <ToBringIn purpose={run.purpose} task={run.task} />
+        )}
       </Said>
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
@@ -91,15 +95,22 @@ const FROM: Record<RunOfThread["entered_by"], string> = {
   server: " from the server",
 };
 
+type Purpose = NonNullable<RunOfThread["purpose"]>;
+
+const PURPOSES: Record<Purpose, string> = {
+  joining:
+    "The server lets an agent bring the result of this thread together with the start of the project.",
+  check: "The server lets a second agent check how both were brought together.",
+};
+
 /**
- * What a run is for that the server entered. Into a thread it enters runs only to
- * bring its result in. The task is written for the agent, so it is folded.
+ * What a run is for that the server entered to bring a result in. The task is
+ * written for the agent, so it is folded.
  */
-function ToBringIn({ task }: { task: string }) {
+function ToBringIn({ purpose, task }: { purpose: Purpose; task: string }) {
   return (
     <>
-      The server entered this run to bring the result of the thread together with the start
-      of the project.
+      {PURPOSES[purpose]}
       <Fold summary="What the agent was told">
         <p className="quoted">{task}</p>
       </Fold>

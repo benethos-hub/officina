@@ -16,7 +16,7 @@ type Ended = Pick<Thread, "state" | "result"> & {
  * which agents bring the result together with the start of the project.
  */
 export function ownRuns(runs: RunOfThread[]): RunOfThread[] {
-  return runs.filter((run) => run.entered_by !== "server");
+  return runs.filter((run) => run.purpose == null);
 }
 
 /** Say whether a run of the thread left work. The server goes by the same rule. */
