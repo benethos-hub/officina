@@ -193,6 +193,7 @@
 /* What is open below a row belongs to it, so no line parts them. */
 .entry .below {
   padding: 0 16px 12px;
+  overflow-wrap: anywhere;
 }
 
 .entry .below > :first-child {
