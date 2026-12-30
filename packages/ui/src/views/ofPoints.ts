@@ -25,23 +25,37 @@ function entryOf(point: Point, { points }: Known): Point | undefined {
   return entry?.state === "taken_back" ? undefined : entry;
 }
 
-export type Fate =
-  | "taken back"
-  | "out of date"
-  | "taken in"
-  | "left"
-  | "not decided"
+/** What became of a point at its own level. One that is in use needs no word. */
+const STATES = {
+  in_use: null,
+  taken_back: "taken back",
+  out_of_date: "out of date",
+  offered: "offered",
+  left_out: "left out",
+  blocked: "blocked",
+} as const satisfies Record<Point["state"], string | null>;
+
+/** What the level above did with a point that it was handed. */
+const ABOVE = {
+  undecided: "not decided",
+  taken_in: "taken in",
+  left: "left",
   // The first agent of a run hands its points to the thread. Nobody decides on them there.
-  | "handed on";
+  handed_on: "handed on",
+} as const satisfies Record<NonNullable<Point["above"]>, string>;
+
+type OneOf<Words> = Words[keyof Words];
 
 /** What became of a point, or null while nothing did. */
-export function fateOf(point: Point, known: Known): Fate | null {
-  if (point.state === "taken_back") return "taken back";
-  if (point.state === "out_of_date") return "out of date";
-  if (point.above === null) return null;
-  if (point.above === "undecided") return "not decided";
-  if (point.above === "handed_on") return "handed on";
-  return entryOf(point, known) === undefined ? "left" : "taken in";
+export function fateOf(
+  point: Point,
+  known: Known,
+): OneOf<typeof STATES> | OneOf<typeof ABOVE> {
+  const state = STATES[point.state];
+  if (state !== null || point.above === null) return state;
+  // The agent above can have taken back what it made from the point.
+  if (point.above === "taken_in" && entryOf(point, known) === undefined) return ABOVE.left;
+  return ABOVE[point.above];
 }
 
 /**
