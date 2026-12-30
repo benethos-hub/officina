@@ -32,7 +32,7 @@ export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
 /** A server of an earlier version counts no lines that are held, and it has no memory. */
 export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
   Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
-type LaterInList = "lines_waiting" | "points_waiting" | OfMemory;
+type LaterInList = "lines_waiting" | "points_waiting" | "archive_full" | OfMemory;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** What changes in a project. The rest stays as it is. */
@@ -104,6 +104,10 @@ export type PointQuestion = Omit<Schemas["PointQuestion"], "points"> & {
 export type OpenPoint = Point & { entries: Point[] };
 export type PointDecision = Pick<Schemas["PointDecision"], "answer"> &
   Partial<Schemas["PointDecision"]>;
+/** What the memory of a project keeps below its entries, and what could be removed. */
+export type MemoryArchive = Schemas["MemoryArchive"];
+/** What a clearing of the archive would remove. */
+export type Clearing = Schemas["Clearing"];
 /** What a person writes into the memory of a project. */
 export type NewEntry = Pick<Schemas["NewEntry"], "kind" | "text"> &
   Partial<Schemas["NewEntry"]>;

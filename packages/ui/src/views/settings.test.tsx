@@ -179,7 +179,11 @@ test("a person sets how much of the memory goes along with a task", async () => 
   expect(page().getByRole("alert").textContent).toBe(detail);
   server.answers.delete(PATH);
   await press("Keep the settings");
-  expect(server.sent.at(-1)?.body).toEqual({ pinned_size: 500, thread_points_size: 0 });
+  expect(server.sent.at(-1)?.body).toEqual({
+    pinned_size: 500,
+    thread_points_size: 0,
+    archive_size: 10_000_000,
+  });
   expect(page().queryByLabelText("Characters of the pinned entries")).toBeNull();
 });
 
@@ -188,6 +192,7 @@ test("a server without a memory has no settings for it", async () => {
   delete older.memory;
   delete older.pinned_size;
   delete older.thread_points_size;
+  delete older.archive_size;
   server.gives.set(PATH, older);
   await open();
   expect(page().queryByRole("region", { name: "Memory" })).toBeNull();

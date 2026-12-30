@@ -1,12 +1,14 @@
-import type { Notice, RunOfThread, Thread } from "../api/types";
+import type { Notice, Project, RunOfThread, Thread } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Said } from "../blocks/History";
 import { Link } from "../blocks/Link";
+import { useStoredEvents } from "../live/acts";
 import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
 import { Formatted } from "./Formatted";
+import { PointsGone } from "./PointsGone";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
 import { Time } from "./Time";
@@ -15,6 +17,7 @@ import "./turn.css";
 
 interface Props {
   run: RunOfThread;
+  project: Project;
   /** The threads in which the work is done. */
   threads: Thread[];
   /** The coordinator waits for a person in this run. */
@@ -24,9 +27,11 @@ interface Props {
 }
 
 /** One run of the console: what was said to the coordinator and what it did. */
-export function ConsoleTurn({ run, threads, asks, offer }: Props) {
+export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
   const name = `Run ${String(run.place)}`;
-  if (run.folds_to != null) return <Folding run={run} name={name} to={run.folds_to} />;
+  if (run.folds_to != null) {
+    return <Folding run={run} name={name} to={run.folds_to} project={project} />;
+  }
   const mine = run.entered_by === "person";
   return (
     <article className="turn" aria-label={name}>
@@ -56,7 +61,7 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
             <p className="quoted">{run.summary}</p>
           </Fold>
         )}
-        <Acts run={run} threads={threads} />
+        <Acts run={run} project={project} threads={threads} />
         {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />
@@ -72,10 +77,11 @@ interface FoldingProps {
   name: string;
   /** The last run that is folded. */
   to: number;
+  project: Project;
 }
 
 /** A run that folds the summaries of older ones into the summary of the conversation. */
-function Folding({ run, name, to }: FoldingProps) {
+function Folding({ run, name, to, project }: FoldingProps) {
   const runs = `the runs up to ${String(to)}`;
   const written = run.state === "finished" ? run.conversation : null;
   const atWork = run.state === "opened" || run.state === "running";
@@ -97,10 +103,17 @@ function Folding({ run, name, to }: FoldingProps) {
             <p className="quoted">{written}</p>
           </Fold>
         )}
+        {!atWork && <Offered runId={run.id} project={project} />}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>
     </article>
   );
+}
+
+/** What such a run marked for the memory, so that it is not lost with the summaries. */
+function Offered({ runId, project }: { runId: string; project: Project }) {
+  const events = useStoredEvents(runId) ?? [];
+  return <PointsGone events={events} runId={runId} project={project} offers />;
 }
 
 /** The state of a thread in a notice, and what its text is. */

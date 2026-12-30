@@ -50,7 +50,7 @@ The bar is narrow in a small window, and a person can change its width.
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. `#/projects/<id>/memory/<number>` shows the entry of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
-| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task, its repository, the folders and the links that its agents read, the place of its files and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task and how much is kept, its repository, the folders and the links that its agents read, the place of its files and its archive. `#/projects/<id>/settings/memory` shows the card of the memory. |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
@@ -145,8 +145,16 @@ What a search or a list found is a text that the server wrote for the agent.
 
 In a run of the console the agents decide on the memory of the project. The page asks for
 the thread of the run to know that. It then says that the points go to the project, and
-the timeline says what the coordinator took in, left out or marked as out of date. Those
-points are not of the run, so the page loads each one by its number.
+the timeline says what the coordinator took in, left out, marked as out of date or left to
+a person. Those points are not of the run, so the page loads each one by its number.
+
+A turn of the console counts them in one line below the answer. It opens to the points,
+each with the reason and the way to its entry. `views/pointActs.ts` reads them from the
+calls of the run. The points are loaded when a person opens the line.
+
+What the coordinator marks itself goes into the memory when its run finishes. In a run that
+sums up the talk, and in one that failed or was stopped, it is only offered. The line says
+which of the two it is.
 
 The server tells no change of a point. The page loads the points again when an event of
 the run says that a tool changed one or that an agent ended.
@@ -206,6 +214,23 @@ it however old it is and whatever state it has. It stays there when a person doe
 with it. In the lists it would go to another one. When it waits for a person, the card
 with the question stands there. Where a point names another one that stands on another
 page, `views/LinkToPoint.tsx` leads there.
+
+Below its entries the memory keeps an archive with what each agent marked. The card
+"Memory" in the settings says how full it is. `views/ClearArchive.tsx` holds the way to
+make room there. A first press shows what each of the two steps would remove, and the
+button of a step names its number. The request sends back the mark `seen` that came with
+these numbers. When the server refuses it, since others would go by now, the card says
+that nothing was removed and loads the numbers anew. Nobody can take a removal back, so
+there is no such button after it.
+
+A full archive stops nothing. The page of the memory says that it is full and leads to the
+card. The overview says it at the project. It does not count as something that waits for a
+person.
+
+Other places can still name a point that a clearing removed. The page then says so in its
+place: at an address with the number of a point, in the timeline of a run, and where a
+point names another one. A run that goes on loses nothing, so the timeline says it only of
+a run at its end.
 
 In an archived project nobody changes the memory, so its entries have no buttons. The same
 holds at a server of an earlier version.
@@ -284,6 +309,11 @@ at the request that waits, and a thread and a console at the run that works. The
 page also says how full the context of each agent at work is. The page of a run says it
 for every agent. `live/signs.ts` counts the seconds on between two signs and drops one
 that is older than 30 seconds.
+
+The server gives the points of a run and of a thread in pages, the oldest first, and what
+a project made from the points of a thread as well. `live/pages.ts` reads such a list to
+its end before the page shows it. A part of it would leave out the newest points, and the
+page could not tell a removed point from one that is still on its way.
 
 The console shows the newest 20 runs until a person asks for older ones. It loads the
 events of each run that it shows, to say what the coordinator did there. The console

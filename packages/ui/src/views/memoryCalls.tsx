@@ -52,6 +52,8 @@ export function sayMemoryCall(
       return left(given, known);
     case "mark_out_of_date":
       return outOfDate(given, known);
+    case "ask_about_point":
+      return askedAbout(given, known);
     case "set_outcome":
       return outcomeSet(given, known);
     case "search_memory":
@@ -113,7 +115,7 @@ function changed(given: Given, known: Known): Said {
       <>
         {text !== null && point?.kind === "note" && <Note text={text} />}
         {text !== null && point?.kind !== "note" && <p>{showHidden(text)}</p>}
-        {text === null && point !== undefined && <Quoted text={point.text} />}
+        {text === null && <WordsOf point={point} known={known} />}
         <Because given={given} />
       </>
     ),
@@ -127,7 +129,7 @@ function takenBack(given: Given, known: Known): Said {
     title: `The agent took back ${sayPoint(number, known)}`,
     body: (
       <>
-        {point !== undefined && <Quoted text={point.text} />}
+        <WordsOf point={point} known={known} />
         <Because given={given} />
       </>
     ),
@@ -150,6 +152,7 @@ function takenIn(given: Given, known: Known): Said {
         {words === undefined && known.inConsole && number !== null && (
           <OfProject numbers={[number]} />
         )}
+        {words === undefined && !known.inConsole && <WordsOf point={point} known={known} />}
         {words !== undefined && (
           <p>
             {showHidden(words)}
@@ -196,14 +199,7 @@ function left(given: Given, known: Known): Said | null {
         {known.inConsole ? (
           <OfProject numbers={numbers} />
         ) : (
-          <ul className="given">
-            {points.map(
-              (point) =>
-                point !== undefined && (
-                  <OnePoint key={point.id} kind={point.kind} text={point.text} />
-                ),
-            )}
-          </ul>
+          <OfRun points={points} known={known} />
         )}
         <Because given={given} />
       </>
@@ -226,6 +222,31 @@ function outOfDate(given: Given, known: Known): Said | null {
   };
 }
 
+/** Only a coordinator does this, with a point that a thread offers. It goes on then. */
+function askedAbout(given: Given, known: Known): Said | null {
+  const number = numberIn(given, "point");
+  const question = textIn(given, "question");
+  if (number === null || question === null) return null;
+  const against = numberIn(given, "against");
+  return {
+    title: `The agent left ${sayPoint(number, known)} to a person`,
+    body: (
+      <>
+        <OfProject numbers={[number]} />
+        <p className="because">{showHidden(question)}</p>
+        {against !== null && (
+          <p className="because">
+            It speaks against: <TextOfPoint number={against} known={known} />
+          </p>
+        )}
+        {given.against_instructions === true && (
+          <p className="because">It speaks against the instructions of the project.</p>
+        )}
+      </>
+    ),
+  };
+}
+
 function outcomeSet(given: Given, known: Known): Said | null {
   const point = pointOf(numberIn(given, "point"), known);
   const finding = `a finding of ${nameOf(point?.found_by?.id ?? null, known)}`;
@@ -239,7 +260,7 @@ function outcomeSet(given: Given, known: Known): Said | null {
     title: `The agent ${did}`,
     body: (
       <>
-        {point !== undefined && <Quoted text={point.text} />}
+        <WordsOf point={point} known={known} />
         <Because given={given} />
       </>
     ),
@@ -303,6 +324,40 @@ function OneOfProject({ number }: { number: number }) {
   return (
     <OnePoint kind={point.kind} text={point.text} about={<LinkToPoint point={point} />} />
   );
+}
+
+/** Points of the run. Of those that are not there any more it says how many they are. */
+function OfRun({ points, known }: { points: (Point | undefined)[]; known: Known }) {
+  const there = points.filter((point) => point !== undefined);
+  const gone = known.isWhole ? points.length - there.length : 0;
+  return (
+    <>
+      {there.length > 0 && (
+        <ul className="given">
+          {there.map((point) => (
+            <OnePoint key={point.id} kind={point.kind} text={point.text} />
+          ))}
+        </ul>
+      )}
+      {gone > 0 && <Removed>{sayGone(gone, points.length)}</Removed>}
+    </>
+  );
+}
+
+function sayGone(gone: number, all: number): string {
+  if (gone === all) return all === 1 ? "The point was" : "They were";
+  return `${String(gone)} of them ${gone === 1 ? "was" : "were"}`;
+}
+
+/** The words of a point of the run. While the run goes on they can still be on their way. */
+function WordsOf({ point, known }: { point: Point | undefined; known: Known }) {
+  if (point !== undefined) return <Quoted text={point.text} />;
+  return known.isWhole && <Removed>The point was</Removed>;
+}
+
+/** Stands in the place of words that a clearing of the archive took away. */
+function Removed({ children }: { children: string }) {
+  return <p className="because">{children} removed from the archive.</p>;
 }
 
 function Quoted({ text }: { text: string }) {

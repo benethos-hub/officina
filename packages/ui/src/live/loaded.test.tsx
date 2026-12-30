@@ -52,7 +52,7 @@ test("many changes during a load bring one more load", async () => {
 
 test("a page that learns of a change itself has it loaded again", async () => {
   const { result, rerender } = renderHook(
-    ({ stand }) => useLoaded<unknown>("/api/runs?alone=true", () => false, stand),
+    ({ stand }) => useLoaded<unknown>("/api/runs?alone=true", () => false, { stand }),
     { wrapper: ChangesProvider, initialProps: { stand: 0 } },
   );
   rerender({ stand: 1 });

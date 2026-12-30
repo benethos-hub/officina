@@ -108,6 +108,7 @@ function Known({ project, console, threads }: KnownProps) {
             <ConsoleTurn
               key={run.id}
               run={run}
+              project={project}
               threads={threads}
               asks={asking.has(run.id)}
               offer={project.archived_at == null ? setText : undefined}

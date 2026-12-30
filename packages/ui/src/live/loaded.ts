@@ -20,6 +20,21 @@ export interface Loaded<Data> {
   unknown: boolean;
 }
 
+export interface Options<Data> {
+  /** A new one makes what was loaded out of date. */
+  stand?: number;
+  /** How to read the path. It gives null for what the server does not know. */
+  read?: (path: string, signal: AbortSignal) => Promise<Data | null>;
+}
+
+/** Read a path of the API once. Null means that the server knows no such thing. */
+export async function read<Data>(path: string, signal: AbortSignal): Promise<Data | null> {
+  const answer = await fetch(path, { signal });
+  if (NOT_KNOWN.includes(answer.status)) return null;
+  if (!answer.ok) throw new Error("The server did not give it.");
+  return (await answer.json()) as Data;
+}
+
 /**
  * Load a path of the API and keep it current.
  *
@@ -30,11 +45,13 @@ export interface Loaded<Data> {
  *
  * Of some things the server tells no change. A page that learns of one in another way
  * gives a `stand`, and a new one makes what was loaded out of date as well.
+ *
+ * A `read` of its own is a function of a module, so that it stays the same one.
  */
 export function useLoaded<Data>(
   path: string | null,
   concerns: (change: Change) => boolean,
-  stand = 0,
+  { stand = 0, read: readPath = read<Data> }: Options<Data> = {},
 ): Loaded<Data> {
   const { connected, listen } = useChanges();
   const [data, setData] = useState<Data | null>(null);
@@ -60,10 +77,7 @@ export function useLoaded<Data>(
       if (loading.now) return;
       loading.now = true;
       try {
-        const answer = await fetch(from, { signal: ended.signal });
-        const isKnown = !NOT_KNOWN.includes(answer.status);
-        if (isKnown && !answer.ok) throw new Error("The server did not give it.");
-        const given = isKnown ? ((await answer.json()) as Data) : null;
+        const given = await readPath(from, ended.signal);
         // An answer that arrives after the path changed is not shown. So an older
         // answer never takes the place of a newer one.
         if (ended.signal.aborted) return;
@@ -92,7 +106,7 @@ export function useLoaded<Data>(
       clearTimeout(timer);
       ended.abort();
     };
-  }, [connected, listen, path]);
+  }, [connected, listen, path, readPath]);
 
   return { data, unknown };
 }

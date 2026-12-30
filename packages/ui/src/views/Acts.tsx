@@ -1,4 +1,4 @@
-import type { Event, RunOfThread, Thread } from "../api/types";
+import type { Event, Project, RunOfThread, Thread } from "../api/types";
 import { actsIn, useStoredEvents } from "../live/acts";
 import type { Act } from "../live/acts";
 import { useTimeline } from "../live/events";
@@ -7,34 +7,47 @@ import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
+import { PointsGone } from "./PointsGone";
 import "./turn.css";
 
 interface Props {
   run: RunOfThread;
+  project: Project;
   /** The threads in which the work is done, the newest first. */
   threads: Thread[];
 }
 
 /** What the coordinator did in a run of the console, while it works and after it. */
-export function Acts({ run, threads }: Props) {
+export function Acts({ run, ...rest }: Props) {
   if (run.state === "waiting") return null;
   if (run.state === "opened" || run.state === "running") {
-    return <OfRunAtWork runId={run.id} threads={threads} />;
+    return <OfRunAtWork runId={run.id} {...rest} />;
   }
-  return <OfRunAtEnd runId={run.id} threads={threads} />;
+  return <OfRunAtEnd runId={run.id} offers={run.state !== "finished"} {...rest} />;
 }
 
-interface OfRunProps {
+interface OfRunProps extends Omit<Props, "run"> {
   runId: string;
-  threads: Thread[];
+  /** What it marked itself was only offered. */
+  offers?: boolean;
 }
 
-function OfRunAtWork({ runId, threads }: OfRunProps) {
-  return <List events={useTimeline(runId).events} threads={threads} />;
+function OfRunAtWork(props: OfRunProps) {
+  return <Both events={useTimeline(props.runId).events} {...props} />;
 }
 
-function OfRunAtEnd({ runId, threads }: OfRunProps) {
-  return <List events={useStoredEvents(runId) ?? []} threads={threads} />;
+function OfRunAtEnd(props: OfRunProps) {
+  return <Both events={useStoredEvents(props.runId) ?? []} {...props} />;
+}
+
+/** What it did with threads and notes, and below that what it did with points. */
+function Both({ threads, ...rest }: OfRunProps & { events: Event[] }) {
+  return (
+    <>
+      <List events={rest.events} threads={threads} />
+      <PointsGone {...rest} />
+    </>
+  );
 }
 
 const WORDS: Record<Act["tool"], [Look, string]> = {

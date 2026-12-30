@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { Card, Fact, Facts, Written } from "./Card";
 
@@ -46,4 +46,20 @@ test("a card has a title, its tools and names with what they stand for", () => {
   const written = screen.getByText(/Write English/);
   expect(written.className).toBe("written");
   expect(written.textContent).toBe("Write English.\nTest first.");
+});
+
+test("a card that a link leads to is in sight and has the focus", () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const { rerender } = render(<Card title="Memory">Kept.</Card>);
+  const card = screen.getByRole("region", { name: "Memory" });
+  expect(scroll).not.toHaveBeenCalled();
+  expect(card.hasAttribute("tabindex")).toBe(false);
+  rerender(
+    <Card title="Memory" led>
+      Kept.
+    </Card>,
+  );
+  expect(scroll.mock.contexts).toEqual([card]);
+  expect(document.activeElement).toBe(card);
+  scroll.mockRestore();
 });

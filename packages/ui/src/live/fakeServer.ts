@@ -7,7 +7,9 @@ import type { components } from "../api/schema";
 import type {
   Agent,
   Change,
+  Clearing,
   HeldLine,
+  MemoryArchive,
   OpenPoint,
   Point,
   PointPage,
@@ -55,12 +57,23 @@ export class FakeServer {
     );
   }
 
+  /** One page of a list that a test put under its path without a query. */
+  private pageOf(path: string): Point[] | undefined {
+    const { pathname, searchParams: asked } = new URL(path, "http://localhost");
+    if (!asked.has("most") || !this.gives.has(pathname)) return undefined;
+    const after = Number(asked.get("after") ?? 0);
+    return (this.gives.get(pathname) as Point[])
+      .filter(({ id }) => id > after)
+      .slice(0, Number(asked.get("most")));
+  }
+
   private answer(path: string, request?: RequestInit): Response {
     const method = request?.method ?? "GET";
     if (method === "GET") {
       this.asked.push(path);
-      if (!this.gives.has(path)) return new Response(null, { status: 404 });
-      return Response.json(this.gives.get(path));
+      const given = this.gives.has(path) ? this.gives.get(path) : this.pageOf(path);
+      if (given === undefined) return new Response(null, { status: 404 });
+      return Response.json(given);
     }
     // A file is sent as it is, everything else as JSON.
     const body: unknown =
@@ -325,6 +338,30 @@ export function aPointPage(points: Point[], changes: Partial<PointPage> = {}): P
       question: count("kind", "question"),
       finding: count("kind", "finding"),
     },
+    ...changes,
+  };
+}
+
+/** What a clearing would remove. It names its points by how many they are. */
+export function aClearing(points: number, changes: Partial<Clearing> = {}): Clearing {
+  return {
+    points,
+    size: points * 1_000,
+    lose_original: 0,
+    seen: `these ${String(points)}`,
+    ...changes,
+  };
+}
+
+/** The archive of a memory, of which nothing can go unless a test says otherwise. */
+export function anArchive(changes: Partial<MemoryArchive> = {}): MemoryArchive {
+  return {
+    points: 0,
+    size: 0,
+    limit: 10_000_000,
+    full: false,
+    unreferenced: aClearing(0),
+    with_originals: aClearing(0),
     ...changes,
   };
 }

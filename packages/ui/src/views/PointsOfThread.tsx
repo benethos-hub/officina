@@ -88,7 +88,7 @@ export function PointsOfThread({ threadId, project, points, entries, open, led }
         {(point) => (
           <AboutPoint point={point} known={known}>
             {point.found_by !== null && (
-              <FoundBy name="Marked by" who={point.found_by} original={point.made_from} />
+              <FoundBy name="Marked by" who={point.found_by} {...originalOf(point)} />
             )}
             {done(point)}
           </AboutPoint>
@@ -102,7 +102,7 @@ export function PointsOfThread({ threadId, project, points, entries, open, led }
         {(point) => (
           <AboutPoint point={point} known={known}>
             {point.found_by !== null && (
-              <FoundBy name="Found by" who={point.found_by} original={point.made_from} />
+              <FoundBy name="Found by" who={point.found_by} {...originalOf(point)} />
             )}
             {point.outcome === "dropped" && point.outcome_reason !== "" && (
               <Fact name="Why it was dropped">{showHidden(point.outcome_reason)}</Fact>
@@ -116,6 +116,11 @@ export function PointsOfThread({ threadId, project, points, entries, open, led }
       </ListOfPoints>
     </>
   );
+}
+
+/** What the thread got it from: a point of the first agent of a run. */
+function originalOf({ made_from: original, original_removed: removed }: Point) {
+  return { original: removed ? null : original, removed };
 }
 
 function sayWho({ found_by: who }: Point): string | undefined {

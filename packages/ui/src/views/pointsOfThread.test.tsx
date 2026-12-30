@@ -106,10 +106,10 @@ test("a thread shows what its runs left for the next one, the newest first", asy
     "DecisionThe fee is rounded down.engineer, run 3",
   );
   expect(older?.querySelector(".chip")?.textContent).toBe("out of date");
-  // What it corrects in the project is known by its number when it cannot be read.
+  // The server does not hold any more what it corrects.
   expect(factsOf(newer)).toEqual([
     ["Marked by", "engineer, run 3"],
-    ["Puts right", "point 7"],
+    ["Puts right", "point 7 (removed from the archive)"],
     ["Puts right", "The fee is rounded up."],
     ["Number", "21"],
   ]);
@@ -171,6 +171,31 @@ test("the address of a point opens it on the page of its thread", async () => {
   expect(server.asked).toHaveLength(loads);
 });
 
+test("a link to a point that is not there any more says so", async () => {
+  const none = () => page().queryByRole("region", { name: "Point 19" });
+  await open([left(20, 1), left(21, 2)], "#/threads/cars/19");
+  expect(none()?.textContent).toMatch(/It is not here\. A clearing of the archive removes/);
+  expect(none()).toBe(document.activeElement);
+  expect(rows("Points for later").map((row) => row.open)).toEqual([false, false]);
+  // The same without any point left
+  cleanup();
+  await open([], "#/threads/cars/19");
+  expect(none()).toBeTruthy();
+  cleanup();
+  await open([left(20, 1)]);
+  expect(page().queryByText(/It is not here/)).toBeNull();
+});
+
+test("a point whose original was removed leads to the run alone", async () => {
+  await open([left(20, 1, { original_removed: true })]);
+  const [point] = rows("Points for later");
+  expect(factsOf(point)[0]).toEqual([
+    "Marked by",
+    "engineer, run 1 (its original was removed from the archive)",
+  ]);
+  expect(point?.querySelector("a")?.getAttribute("href")).toBe("#/runs/run-1");
+});
+
 /** That many points of a thread, with the numbers from 1 on. */
 function many(count: number, changes: Partial<Point> = {}): Point[] {
   return Array.from({ length: count }, (_, index) => left(index + 1, 1, changes));
@@ -201,6 +226,25 @@ test("a point that stands there stays when new ones come", async () => {
   await tell({ what: "run", thread_id: "cars" });
   expect(numbersIn("Points for later")).toEqual([11, 10, 9, 8, 7, 6, 5]);
   expect(page().getByRole("button", { name: "Show 4 older ones" })).toBeTruthy();
+});
+
+test("nothing is said of a long list before all of it is there", async () => {
+  // The server gives it in pages, the oldest first. The first page holds no newest point.
+  const path = "/api/threads/cars/points?most=100&after=100";
+  let answer: (() => void) | undefined;
+  const fetched = globalThis.fetch;
+  vi.stubGlobal("fetch", async (asked: string, request?: RequestInit) => {
+    if (asked === path) await new Promise<void>((resolve) => (answer = resolve));
+    return fetched(asked, request);
+  });
+  await open(many(150), "#/threads/cars/150");
+  expect(answer).toBeDefined();
+  expect(rows("Points for later")).toEqual([]);
+  expect(page().queryByRole("region", { name: "Point 150" })).toBeNull();
+  answer?.();
+  await settle();
+  expect(numbersIn("Points for later")).toEqual([150, 149, 148, 147, 146]);
+  expect(rows("Points for later")[0]?.open).toBe(true);
 });
 
 test("a single older point stands there itself, not a button for it", async () => {

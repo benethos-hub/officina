@@ -45,6 +45,7 @@ interface Changes {
   points?: Point[];
   inConsole?: boolean;
   projectId?: string;
+  isWhole?: boolean;
 }
 
 /** What the timeline says about a call, as its title and the text below it. */
@@ -145,6 +146,38 @@ test("a point that this run does not hold is known by its number", () => {
   ]);
 });
 
+test("a point that was removed from the archive leaves no empty place", () => {
+  const cleared = { isWhole: true };
+  const gone = "The point was removed from the archive.";
+  expect(say("change_point", { point: 9, reason: "Counted." }, "", cleared)?.[1]).toBe(
+    `${gone}Counted.`,
+  );
+  // What the call itself says is still there.
+  expect(say("change_point", { point: 9, text: "New." }, "", cleared)?.[1]).toBe("New.");
+  expect(say("take_back_point", { point: 9, reason: "Done." }, "", cleared)?.[1]).toBe(
+    `${gone}Done.`,
+  );
+  expect(say("take_in_point", { point: 9, reason: "Needed." }, "", cleared)?.[1]).toBe(
+    `${gone}Needed.`,
+  );
+  const outcome = { point: 9, outcome: "settled", reason: "Mended." };
+  expect(say("set_outcome", outcome, "", cleared)).toEqual([
+    "The agent settled a finding of another agent",
+    `${gone}Mended.`,
+  ]);
+  const left = (points: number[]) =>
+    say("leave_points", { points, reason: "Known." }, "", cleared)?.[1];
+  expect(left([9])).toBe(`${gone}Known.`);
+  expect(left([8, 9])).toBe("They were removed from the archive.Known.");
+  expect(left([2, 9])).toBe(
+    "Fact It has 30 files.1 of them was removed from the archive.Known.",
+  );
+  expect(left([2, 8, 9])).toMatch(/2 of them were removed from the archive\./);
+  // While a run goes on, a point can still be on its way to the page.
+  expect(say("leave_points", { points: [8, 9], reason: "Known." })?.[1]).toBe("Known.");
+  expect(screen.queryByRole("list")).toBeNull();
+});
+
 test("what an agent does with the points from below names the agent they came from", () => {
   expect(say("take_in_point", { point: 1, reason: "Needed." })).toEqual([
     "The agent took in a warning of 2 engineer",
@@ -188,6 +221,12 @@ test("a coordinator decides on the memory of its project", () => {
     "Point 7It reads commas now.",
   ]);
   expect(sayThere("mark_out_of_date", { number: 7 })).toBeNull();
+  const asked = { point: 66, question: "Is it so?", against: 7, against_instructions: true };
+  expect(sayThere("ask_about_point", asked)).toEqual([
+    "The agent left point 66 to a person",
+    "Point 66Is it so?It speaks against: point 7It speaks against the instructions of the project.",
+  ]);
+  expect(sayThere("ask_about_point", { point: 66 })).toBeNull();
   expect(sayThere("list_points", { level: "offered", kind: "warning" })?.[0]).toBe(
     "The agent listed the warnings that threads offer to its project",
   );

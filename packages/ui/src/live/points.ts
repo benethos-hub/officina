@@ -3,6 +3,7 @@
 import type { Event, Point, PointWithOriginals } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
+import { readPoints } from "./pages";
 
 /** The tools with which an agent does something to a point. */
 const CHANGING = new Set([
@@ -13,6 +14,7 @@ const CHANGING = new Set([
   "leave_points",
   "set_outcome",
   "mark_out_of_date",
+  "ask_about_point",
 ]);
 
 /** The tools with which an agent only reads. */
@@ -33,7 +35,7 @@ export function usePointsOfRun(runId: string, events: Event[]): Point[] | null {
   return useLoaded<Point[]>(
     `/api/runs/${encodeURIComponent(runId)}/points`,
     (change) => change.run_id === runId,
-    newestChange(events),
+    { stand: newestChange(events), read: readPoints },
   ).data;
 }
 
@@ -45,6 +47,7 @@ export function usePointsOfThread(threadId: string): Point[] | null {
   return useLoaded<Point[]>(
     `/api/threads/${encodeURIComponent(threadId)}/points`,
     (change) => change.what === "run" && change.thread_id === threadId,
+    { read: readPoints },
   ).data;
 }
 

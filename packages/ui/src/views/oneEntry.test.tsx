@@ -14,7 +14,7 @@ import {
   tell,
 } from "../live/fakeServer";
 import { entryAddress } from "./address";
-import { anEntry, step } from "./fakeEntries";
+import { ENGINEER, anEntry, step } from "./fakeEntries";
 
 let server: FakeServer;
 
@@ -83,6 +83,28 @@ test("a link to an entry shows it alone, with everything about it", async () => 
   ]);
   const bar = within(screen.getByRole("navigation", { name: "Pages" }));
   expect(bar.getByRole("link", { name: /^Memory/ }).getAttribute("aria-current")).toBe("page");
+});
+
+test("an entry leads to the point of the agent as long as the archive holds it", async () => {
+  const ofThread = aPoint(11, { level: "thread", thread_id: "report", made_from: 10 });
+  const ofAgent = aPoint(10, { level: "agent", agent: ENGINEER });
+  const run = () => page().getByRole("link", { name: "run 2" });
+  const showing = async (entry: Point, originals: Point[]) => {
+    server.gives.set("/api/points/12", { ...entry, originals, entries: [] });
+    await tell({ what: "memory", project_id: "parking" });
+  };
+  await open(anEntry(12));
+  await showing(anEntry(12), [ofThread, ofAgent]);
+  expect(run().getAttribute("href")).toBe("#/runs/run-2/10");
+  const said = "(its original was removed from the archive)";
+  expect(page().queryByText(said)).toBeNull();
+  // The point of the thread is none of the run.
+  await showing(anEntry(12), [{ ...ofThread, original_removed: true }]);
+  expect(run().getAttribute("href")).toBe("#/runs/run-2");
+  expect(page().getByText(said)).toBeTruthy();
+  await showing(anEntry(12, { original_removed: true }), []);
+  expect(run().getAttribute("href")).toBe("#/runs/run-2");
+  expect(page().getByText(said)).toBeTruthy();
 });
 
 test("an entry stays on its page whatever a person does with it", async () => {

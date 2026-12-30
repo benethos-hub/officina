@@ -13,19 +13,29 @@ export interface Known {
   inConsole: boolean;
   /** The project of the run. A run can have none. */
   projectId: string | null;
+  /**
+   * The run is at its end and its points are loaded. One that is missing then was removed
+   * when a person cleared the archive.
+   */
+  isWhole: boolean;
 }
 
 /** Null stands for points that are not loaded, or that the server does not give. */
 export function knownOf(
   points: Point[] | null,
   agents: Agent[],
-  { inConsole = false, projectId = null }: Partial<Pick<Known, "inConsole" | "projectId">> = {},
+  {
+    inConsole = false,
+    projectId = null,
+    isWhole = false,
+  }: Partial<Omit<Known, "points" | "names">> = {},
 ): Known {
   return {
     points: new Map(points?.map((point) => [point.id, point])),
     names: nameAgents(agents),
     inConsole,
     projectId,
+    isWhole,
   };
 }
 
