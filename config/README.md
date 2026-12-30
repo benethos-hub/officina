@@ -510,9 +510,10 @@ model, and the lines settle it where two descriptions could both fit. For a work
 own write such a line, and enter its lead in the field `spawns` of the dispatcher.
 
 The same text says how the dispatcher hands a task on: in the words of the person, with
-nothing added. Behind them it only reports what the earlier runs of the thread did. It asks
-no question before an agent works, since it does not see the project. A question of that
-agent it passes on.
+nothing added. So the text of a type says by itself what such words can leave open, such as
+the language of a file, its name and where it goes. Behind the words the dispatcher only
+reports what the earlier runs of the thread did. It asks no question before an agent works,
+since it does not see the project. A question of that agent it passes on.
 
 ## The example
 
