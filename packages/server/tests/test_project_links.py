@@ -67,6 +67,8 @@ async def test_two_persons_do_not_undo_each_other(api: AsyncClient) -> None:
     project = (await api.get(url)).json()
     assert [one["name"] for one in project["links"]] == ["wiki", "docs"]
     assert (project["description"], project["folders"]) == ("All lots.", ["plans"])
+    # So nobody sends the whole list any more.
+    assert (await api.patch(url, json={"links": []})).status_code == 422
 
 
 async def test_what_does_not_fit_changes_no_link(api: AsyncClient) -> None:

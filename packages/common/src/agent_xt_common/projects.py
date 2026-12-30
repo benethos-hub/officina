@@ -141,7 +141,11 @@ class NewProject(BaseModel):
 
 
 class ProjectChange(BaseModel):
-    """What a person changes in a project. A field that is left out stays."""
+    """What a person changes in a project. A field that is left out stays.
+
+    A folder and a link are added and removed one by one, each with its own request. A
+    whole list would undo what somebody else changed meanwhile.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -163,8 +167,6 @@ class ProjectChange(BaseModel):
     thread_points_size: PartOfTask = 2_000
     archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
-    folders: FolderNames = ()
-    links: ProjectLinks = ()
     skills: AllowedSkills = "all"
 
 

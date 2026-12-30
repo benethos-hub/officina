@@ -2741,6 +2741,9 @@ export interface components {
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
+         *
+         *     A folder and a link are added and removed one by one, each with its own request. A
+         *     whole list would undo what somebody else changed meanwhile.
          */
         ProjectChange: {
             /**
@@ -2809,16 +2812,6 @@ export interface components {
             archive_size: number;
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
-            /**
-             * Folders
-             * @default []
-             */
-            folders: string[];
-            /**
-             * Links
-             * @default []
-             */
-            links: components["schemas"]["ProjectLink"][];
             /**
              * Skills
              * @default all

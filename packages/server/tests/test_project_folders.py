@@ -25,6 +25,8 @@ async def test_a_person_adds_and_removes_a_folder(api: AsyncClient) -> None:
     assert (added.status_code, added.json()) == (201, old)
     changed = await api.patch(url, json={"description": "All lots."})
     assert changed.json()["folders"] == ["plans", "Old_papers.2026"]
+    # A whole list would undo what somebody else did meanwhile, so none is taken.
+    assert (await api.patch(url, json={"folders": []})).status_code == 422
     assert (await api.delete(f"{url}/folders/plans")).status_code == 204
     assert (await api.get(url)).json()["folders"] == ["Old_papers.2026"]
 
