@@ -115,7 +115,8 @@
   text-transform: uppercase;
 }
 
-.beside section + section {
+.beside section + section,
+.beside > p + section {
   margin-top: 22px;
 }
 
