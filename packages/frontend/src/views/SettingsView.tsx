@@ -8,6 +8,7 @@ import { Page, Section, Sheet } from "../blocks/Page";
 import { changeProject, useProject } from "../live/projects";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
+import { DownloadCard } from "./DownloadCard";
 import { FilesCard } from "./FilesCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
@@ -28,6 +29,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <CoordinatorCard project={project} />
           <RepositoryCard project={project} />
           <FilesCard project={project} />
+          <DownloadCard project={project} />
           <ArchiveCard project={project} />
         </Section>
       </Sheet>
