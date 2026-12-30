@@ -24,7 +24,7 @@ import { Held } from "./Held";
 import { NextTask } from "./NextTask";
 import { NoPoint } from "./NoPoint";
 import { PointsOfThread } from "./PointsOfThread";
-import { isAtWork, leftWork, ownRuns } from "./result";
+import { leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { ThreadChip } from "./ThreadChip";
 import { ResultChip, ThreadResult } from "./ThreadResult";
@@ -121,13 +121,13 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
               <Held thread={thread} runs={runs ?? []} />
             </Pinned>
           )}
-          {closing && thread.state === "open" && (
+          {closing && thread.state === "open" && runs !== null && (
             <Pinned label="Close the thread">
               <CloseThread
                 thread={thread}
                 project={project}
                 entries={entries}
-                atWork={isAtWork(runs ?? [])}
+                runs={runs}
                 held={thread.held_by !== null}
                 cancel={() => {
                   setClosing(false);
