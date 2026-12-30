@@ -10,7 +10,17 @@ import urllib.request
 from pathlib import Path
 
 SECRETS = Path("/run/secrets")
-MODELS = ["haiku", "sonnet", "opus", "glm", "glm-flash", "bienenelfe", "qwen", "bge-m3"]
+MODELS = [
+    "anthropic/haiku",
+    "anthropic/sonnet",
+    "anthropic/opus",
+    "anthropic/fable",
+    "hetzner/glm-5.3",
+    "hetzner/glm-5.3-flash",
+    "hetzner/bienenelfe-1",
+    "hetzner/qwen4-35b",
+    "hetzner/bge-m3",
+]
 RIGHTS = {"models": MODELS, "allowed_routes": ["llm_api_routes"]}
 
 

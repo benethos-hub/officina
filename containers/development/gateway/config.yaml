@@ -3,14 +3,18 @@
 # inside the container.
 
 model_list:
-  # The lists inside the image know the price of this model.
-  - model_name: haiku
+  # Each name has the form provider/model. The four of the Claude models hold no
+  # version. README.md says what to change when a newer one comes out.
+  # The list inside the image knows the prices of this model, also the higher ones
+  # for a prompt of more than 100,000 tokens.
+  - model_name: anthropic/haiku
     litellm_params:
       model: anthropic/claude-haiku-5-5
       api_key: os.environ/ANTHROPIC_API_KEY
-  # They do not know this one. Without a price nothing would be counted. These
-  # are the prices of Anthropic in US dollars per token, read on 2026-12-29.
-  - model_name: sonnet
+  # It does not know the next three. Without a price nothing would be counted. These
+  # are the prices of Anthropic in US dollars per token, read on 2026-12-30:
+  # https://platform.claude.com/docs/en/about-claude/pricing
+  - model_name: anthropic/sonnet
     litellm_params:
       model: anthropic/claude-sonnet-5-6
       api_key: os.environ/ANTHROPIC_API_KEY
@@ -19,9 +23,7 @@ model_list:
       cache_creation_input_token_cost: 0.0000025
       cache_creation_input_token_cost_above_1hr: 0.000004
       cache_read_input_token_cost: 0.0000001
-  # The prices of this one were read at the same place on the same day:
-  # https://platform.claude.com/docs/en/about-claude/pricing
-  - model_name: opus
+  - model_name: anthropic/opus
     litellm_params:
       model: anthropic/claude-opus-5-6
       api_key: os.environ/ANTHROPIC_API_KEY
@@ -30,11 +32,20 @@ model_list:
       cache_creation_input_token_cost: 0.000005
       cache_creation_input_token_cost_above_1hr: 0.000008
       cache_read_input_token_cost: 0.0000002
+  - model_name: anthropic/fable
+    litellm_params:
+      model: anthropic/claude-fable-5-2
+      api_key: os.environ/ANTHROPIC_API_KEY
+      input_cost_per_token: 0.000008
+      output_cost_per_token: 0.00004
+      cache_creation_input_token_cost: 0.00001
+      cache_creation_input_token_cost_above_1hr: 0.000016
+      cache_read_input_token_cost: 0.0000002
   # Models at Hetzner. Its service speaks the protocol of OpenAI, hence the
   # prefix. The prices are those of Hetzner in euros per token. LiteLLM adds
   # them to the count as if they were US dollars. Compare them with the page of
   # the provider before you rely on them.
-  - model_name: glm
+  - model_name: hetzner/glm-5.3
     litellm_params:
       model: openai/zai-org/GLM-5.3
       api_base: https://inference.hetzner.com/v1
@@ -47,7 +58,7 @@ model_list:
     model_info:
       mode: chat
       max_input_tokens: 1048576
-  - model_name: glm-flash
+  - model_name: hetzner/glm-5.3-flash
     litellm_params:
       model: openai/zai-org/GLM-5.3-Flash
       api_base: https://inference.hetzner.com/v1
@@ -60,7 +71,7 @@ model_list:
     model_info:
       mode: chat
       max_input_tokens: 1048576
-  - model_name: bienenelfe
+  - model_name: hetzner/bienenelfe-1
     litellm_params:
       model: openai/Aleph-Alpha/Bienenelfe-1
       api_base: https://inference.hetzner.com/v1
@@ -73,7 +84,7 @@ model_list:
     model_info:
       mode: chat
       max_input_tokens: 262144
-  - model_name: qwen
+  - model_name: hetzner/qwen4-35b
     litellm_params:
       model: openai/Qwen/Qwen4-35B-A3B
       api_base: https://inference.hetzner.com/v1
@@ -87,7 +98,7 @@ model_list:
       mode: chat
       max_input_tokens: 1048576
   # An embedding model at the same service. It has no output to pay for.
-  - model_name: bge-m3
+  - model_name: hetzner/bge-m3
     litellm_params:
       model: openai/BAAI/bge-m3
       api_base: https://inference.hetzner.com/v1

@@ -417,7 +417,7 @@ as a table in JSON. An entry has one of two ways:
 
 ```
 {
-  "default": {"way": "gateway", "name": "haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"},
+  "default": {"way": "gateway", "name": "anthropic/haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"},
   "other": {"way": "gateway", "name": "NAME"},
   "large": {"way": "direct", "name": "anthropic:MODEL", "key": "KEY"},
   "local": {"way": "direct", "name": "openai-chat:MODEL", "address": "http://127.0.0.1:8080/v1", "needs_key": false}
@@ -527,7 +527,7 @@ search fails with a reason. The log says at the start whether the worker searche
 - A page that a script builds in the browser gives little text or none. A page that is
   no text, such as a PDF, is not read.
 - A turn of an agent has three searches and five pages. One search costs about 1.2 US
-  cents with `haiku`, at the prices of December 2026.
+  cents with Claude Haiku, at the prices of December 2026.
 
 ## Signs of an answer
 

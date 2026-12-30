@@ -2,14 +2,20 @@
 
 [LiteLLM](https://docs.litellm.ai) between a worker of Officina and the
 Claude API. A worker is the process that runs an agent. The gateway listens
-on the loopback address, port 44000, without TLS. It offers three models of
-Anthropic:
+on the loopback address, port 44000, without TLS. It names each model
+`<provider>/<model>` and offers four of Anthropic:
 
 | Name | Model |
 |---|---|
-| `haiku` | `claude-haiku-5-5`, the cheaper one, which the examples use |
-| `sonnet` | `claude-sonnet-5-6` |
-| `opus` | `claude-opus-5-6`, which the coordinator of a project uses. A request costs many times more than one to `haiku`. |
+| `anthropic/haiku` | `claude-haiku-5-5`, the cheapest one, which most agents of the example use |
+| `anthropic/sonnet` | `claude-sonnet-5-6`, which the adviser uses and the agent that leads the review of a repository |
+| `anthropic/opus` | `claude-opus-5-6`, which the coordinator of a project uses. A request costs many times more than one to `anthropic/haiku`. |
+| `anthropic/fable` | `claude-fable-5-2`, which no agent of the example uses. It costs twice as much as `anthropic/opus`, but for what it reads from the cache. |
+
+These four names hold no version. Each leads to the newest one of its model, and
+nothing follows by itself. When a newer one comes out, change the model with its
+prices in `config.yaml` and the field `model` in the entries of the workers, also
+in `setup.sh`. Then call that script again.
 
 With a key of a second provider it offers five more. They run at the
 inference service of Hetzner, which speaks the protocol of OpenAI. No type
@@ -17,11 +23,11 @@ of agent of the examples names one of them.
 
 | Name | Model |
 |---|---|
-| `glm` | `zai-org/GLM-5.3` |
-| `glm-flash` | `zai-org/GLM-5.3-Flash` |
-| `bienenelfe` | `Aleph-Alpha/Bienenelfe-1` |
-| `qwen` | `Qwen/Qwen4-35B-A3B` |
-| `bge-m3` | `BAAI/bge-m3`, an embedding model |
+| `hetzner/glm-5.3` | `zai-org/GLM-5.3` |
+| `hetzner/glm-5.3-flash` | `zai-org/GLM-5.3-Flash` |
+| `hetzner/bienenelfe-1` | `Aleph-Alpha/Bienenelfe-1` |
+| `hetzner/qwen4-35b` | `Qwen/Qwen4-35B-A3B` |
+| `hetzner/bge-m3` | `BAAI/bge-m3`, an embedding model |
 
 The key of that service is optional. Enter it in
 `secrets/hetzner_api_key`, one line, the key alone, and call `setup.sh`
@@ -57,14 +63,14 @@ title of IDEAS.md." Each run costs money, and what the agent reads goes to the
 Claude API.
 
 `secrets/worker.env` sets the variable `OFFICINA_WORKER_MODELS`, which says
-what stands behind the names `default` and `opus`:
+what stands behind the names `default`, `sonnet` and `opus`:
 
 ```
-{"default": {"way": "gateway", "name": "haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"}, "opus": {"way": "gateway", "name": "opus", "protocol": "anthropic", "model": "claude-opus-5-6"}}
+{"default": {"way": "gateway", "name": "anthropic/haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"}, "sonnet": {"way": "gateway", "name": "anthropic/sonnet", "protocol": "anthropic", "model": "claude-sonnet-5-6"}, "opus": {"way": "gateway", "name": "anthropic/opus", "protocol": "anthropic", "model": "claude-opus-5-6"}}
 ```
 
-Both are asked with the protocol of Anthropic, which LiteLLM speaks too. The provider
-then keeps the prompts in a cache. The [README of the
+All three are asked with the protocol of Anthropic, which LiteLLM speaks too. The
+provider then keeps the prompts in a cache. The [README of the
 worker](../../../packages/worker/README.md) describes the entries.
 
 ## The spending limit
@@ -78,10 +84,12 @@ as `max_budget`. After a change of it, call `setup.sh` again.
 - LiteLLM computes what a request cost from its tokens. The count can differ
   from the bill of Anthropic. A limit in the account at Anthropic is the
   safer one.
-- The image knows the price of `haiku`. The prices of `sonnet` and `opus` stand in
-  `config.yaml`, taken from the [prices of
+- The image knows the prices of `anthropic/haiku`. A request with more than 100,000
+  tokens in its prompt costs five times as much there, and LiteLLM counts that. What
+  comes from the cache is a part of the prompt.
+- The prices of the other three stand in `config.yaml`, taken from the [prices of
   Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) on
-  2026-12-29. A model without a price would not be counted.
+  2026-12-30. A model without a price would not be counted.
 - The prices of the models at Hetzner stand in `config.yaml` too. They are
   prices in euros, and LiteLLM adds them to the count as if they were US
   dollars. Compare them with the page of the provider before you rely on them.

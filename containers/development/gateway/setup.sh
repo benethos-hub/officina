@@ -32,7 +32,7 @@ chmod 644 secrets/*_key secrets/*_password
 cat > secrets/worker.env <<END
 OFFICINA_WORKER_GATEWAY_ADDRESS=http://127.0.0.1:44000
 OFFICINA_WORKER_GATEWAY_KEY=$(cat secrets/client_key)
-OFFICINA_WORKER_MODELS='{"default": {"way": "gateway", "name": "haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"}, "opus": {"way": "gateway", "name": "opus", "protocol": "anthropic", "model": "claude-opus-5-6"}}'
+OFFICINA_WORKER_MODELS='{"default": {"way": "gateway", "name": "anthropic/haiku", "protocol": "anthropic", "model": "claude-haiku-5-5"}, "sonnet": {"way": "gateway", "name": "anthropic/sonnet", "protocol": "anthropic", "model": "claude-sonnet-5-6"}, "opus": {"way": "gateway", "name": "anthropic/opus", "protocol": "anthropic", "model": "claude-opus-5-6"}}'
 END
 chmod 600 secrets/worker.env
 

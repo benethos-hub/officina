@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import subprocess
@@ -151,11 +152,33 @@ def test_the_gateway_keeps_the_headers_of_a_worker_to_itself() -> None:
         )
 
 
-def test_the_gateway_knows_the_price_of_every_model() -> None:
+def _models_of_the_gateway() -> list[dict[str, Any]]:
     config = CONTAINERS / "development" / "gateway" / "config.yaml"
     models = yaml.safe_load(config.read_text(encoding="utf-8"))["model_list"]
+    assert isinstance(models, list)
+    return models
+
+
+def test_the_gateway_names_each_model_with_its_provider() -> None:
+    names = [model["model_name"] for model in _models_of_the_gateway()]
+    assert len(names) == len(set(names))
+    for name in names:
+        assert re.fullmatch(r"[a-z0-9-]+/[a-z0-9.-]+", name), name
+
+
+def test_a_worker_may_ask_the_models_of_the_gateway_and_no_other() -> None:
+    script = CONTAINERS / "development" / "gateway" / "add_client.py"
+    given = [
+        ast.literal_eval(line.value)
+        for line in ast.parse(script.read_text(encoding="utf-8")).body
+        if isinstance(line, ast.Assign) and ast.unparse(line.targets[0]) == "MODELS"
+    ]
+    assert given == [[model["model_name"] for model in _models_of_the_gateway()]]
+
+
+def test_the_gateway_knows_the_price_of_every_model() -> None:
     known_to_the_image = {"anthropic/claude-haiku-5-5"}
-    for model in models:
+    for model in _models_of_the_gateway():
         settings = model["litellm_params"]
         if settings["model"] not in known_to_the_image:
             assert settings["input_cost_per_token"] > 0, model["model_name"]
@@ -166,10 +189,9 @@ def test_the_gateway_knows_the_price_of_every_model() -> None:
 
 def test_a_worker_knows_the_real_names_of_the_models() -> None:
     folder = CONTAINERS / "development" / "gateway"
-    config = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
     offered = {
-        one["model_name"]: one["litellm_params"]["model"]
-        for one in config["model_list"]
+        model["model_name"]: model["litellm_params"]["model"]
+        for model in _models_of_the_gateway()
     }
     lines = (folder / "setup.sh").read_text(encoding="utf-8").splitlines()
     lines += (CONTAINERS.parent / ".env.example").read_text("utf-8").splitlines()
