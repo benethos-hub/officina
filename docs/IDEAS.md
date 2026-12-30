@@ -861,6 +861,10 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** A project has a console of a coordinator. Everything in
   the project is started there. The coordinator opens threads and
   gives them their tasks.
+- **Decided 2026-12-30.** The coordinator changes certain settings of
+  its project when a person asks for it. For a start these are the
+  links. [SIXTH_SLICE.md](SIXTH_SLICE.md), section 8, says how.
+  **Open:** which other settings follow.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The

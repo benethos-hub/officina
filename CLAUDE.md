@@ -415,6 +415,8 @@ Decided 2026-12-28, unless a section names another date.
 - Every agent gets a short text on the system itself, so that it can
   use the system better. It is a static text in a file of the folder
   `config`. The web interface does not show it.
+- The coordinator of a project changes certain settings of the
+  project when a person asks for it. For a start these are the links.
 
 ## Not decided
 
