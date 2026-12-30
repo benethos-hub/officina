@@ -457,8 +457,12 @@ command reads what the part before it wrote.
 
 Any other command goes to the judge. So does one with another operator of the shell,
 such as a redirection to a file or a variable, and one with an operator inside
-quotes. The judge sees the command, the task of the agent and its type. When it
-fails or gives no clear answer, it counts as unsure.
+quotes. The judge sees the command, the task of the agent and its type. It can read
+three text files of the workplace for one command, such as a script that the command
+runs. When it fails or gives no clear answer, it counts as unsure.
+
+A check is no border. A script can load another one that the judge has not read, and a
+text can mislead the judge. The border is the container.
 
 ## Workflows
 

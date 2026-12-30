@@ -69,7 +69,8 @@ class InOnePart(FunctionModel):
         raise NotImplementedError
 
 def answer(messages, info):
-    if not info.function_tools:
+    # The judge of the command.
+    if info.function_tools[0].name == "read_script":
         verdict = {"reason": "Fine.", "verdict": "allow"}
         return ModelResponse([ToolCallPart(info.output_tools[0].name, verdict)])
     return ModelResponse([ToolCallPart("run_command", {"command": sys.argv[-1]})])
@@ -112,7 +113,7 @@ class Team:
 
     def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         ends = {tool.name for tool in info.output_tools}
-        if not info.function_tools:
+        if info.function_tools[0].name == "read_script":
             verdict = {"reason": "So.", "verdict": "allow"}
             return ModelResponse([ToolCallPart(*ends, verdict)])
         if "end_joining" in ends:

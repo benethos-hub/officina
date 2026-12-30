@@ -25,7 +25,7 @@ from typing import IO, cast
 from uuid import uuid4
 
 # Where the folder lies inside of a container.
-_INSIDE = "/workplace"
+INSIDE = "/workplace"
 _LIMITS = (
     *("--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=256m"),
     *("--cap-drop", "ALL", "--security-opt", "no-new-privileges"),
@@ -78,12 +78,12 @@ class Box:
     @property
     def begins_at(self) -> str:
         """Return the place inside of the container where a program begins."""
-        return posixpath.join(_INSIDE, self.begins)
+        return posixpath.join(INSIDE, self.begins)
 
     @property
     def keeps_at(self) -> str:
         """Return the place inside of the container where a program keeps things."""
-        return posixpath.join(_INSIDE, self.keeps) if self.keeps else "/tmp"
+        return posixpath.join(INSIDE, self.keeps) if self.keeps else "/tmp"
 
     @property
     def variables(self) -> dict[str, str]:
@@ -285,7 +285,7 @@ class Containers:
             *("--name", box.full_name, "--label", "agent-xt=commands"),
             *("--network", box.full_name if box.network else "none"),
             *_inside(),
-            *("--mount", _mount(box.folder), "--workdir", _INSIDE),
+            *("--mount", _mount(box.folder), "--workdir", INSIDE),
             *("--entrypoint", "sleep", self._image, "infinity"),
         )
         if done.returncode == 0:
@@ -449,6 +449,6 @@ def _mount(folder: Path) -> str:
     # Docker reads this as a line of a table. A path can hold a comma.
     line = io.StringIO()
     csv.writer(line, lineterminator="").writerow(
-        ["type=bind", f"source={folder.resolve()}", f"target={_INSIDE}"]
+        ["type=bind", f"source={folder.resolve()}", f"target={INSIDE}"]
     )
     return line.getvalue()

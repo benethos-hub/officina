@@ -8,6 +8,7 @@ from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.models import Model
 
 from agent_xt_agents.commands.check import CommandCheck, Verdict
+from agent_xt_agents.commands.scripts import Scripts
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.shared.containers import ContainerError, Ended
@@ -46,7 +47,9 @@ class CommandsOfAgent:
 
     async def check(self, call_id: str, command: str) -> Verdict:
         """Return the verdict on a command and report it."""
-        verdict = await self._check.verdict_on(command)
+        strike = None if self._remote is None else self._remote.strike
+        scripts = Scripts(self._copies.parts_of(self._workplace), strike)
+        verdict = await self._check.verdict_on(command, scripts)
         await self._reporter.add(CommandChecked, checked(call_id, verdict))
         return verdict
 

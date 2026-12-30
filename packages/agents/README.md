@@ -298,6 +298,13 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   judge is unsure and the check asks a person, the turn ends and the agent waits. A
   person allows or refuses the command through the API of the server. Otherwise
   such a command is refused.
+- The judge can read text files of the workplace, such as a script that the command runs.
+  It reads three for one command, with at most 16,000 characters of each. A longer one is
+  cut and says so. It gets nothing from a folder `.git`, and the credential for the remote
+  is struck out.
+- The judge does not see everything. A script can load another one. What an earlier command
+  left running can change a file after the judge has read it. A text can mislead the judge.
+  The container stays the border.
 - A workplace has one container. It sees the workplace as its only folder, at
   `/workplace`, and has no network. A command begins in the copy, or in `temp` when
   there is none. The file system is read-only apart from the workplace and `/tmp`. The
@@ -599,6 +606,7 @@ The modules lie in nine folders.
 | `tools/striking` | strikes the credential for the remote from what the tools give back |
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
+| `commands/scripts` | gives the judge the text of a script or another file of the workplace |
 | `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |

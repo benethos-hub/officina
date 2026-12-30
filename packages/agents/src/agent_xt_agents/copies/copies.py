@@ -164,19 +164,23 @@ class Copies:
         ``new`` says that its owner did nothing yet. The workplace is then made when
         it is not there.
         """
-        folder = self._of(workplace.owner)
-        if folder.is_dir():
+        parts = self.parts_of(workplace)
+        if parts.folder.is_dir():
             try:
                 self._note(workplace.owner)
             except (OSError, ValueError):
                 raise CopyError(
                     "The workplace is closed, or an older worker has made it."
                 ) from None
-            return Parts(folder, has_copy=workplace.has_copy)
-        if not new:
+        elif new:
+            self._make(run_id, workplace, parts.folder)
+        else:
             raise CopyError("The workplace is not on this machine.")
-        self._make(run_id, workplace, folder)
-        return Parts(folder, has_copy=workplace.has_copy)
+        return parts
+
+    def parts_of(self, workplace: Workplace) -> Parts:
+        """Return the parts of a workplace, also when they are not there."""
+        return Parts(self._of(workplace.owner), has_copy=workplace.has_copy)
 
     @property
     def containers(self) -> Containers | None:
@@ -275,10 +279,7 @@ class Copies:
                 if commit is not None:
                     packed = folder.with_suffix(".bundle")
                     branch = give_branch(work, origin, branch, commit, start, packed)
-            except (
-                *(ContainerError, GitError, PartGoneError),
-                *(OSError, ValueError),
-            ):
+            except (ContainerError, GitError, PartGoneError, OSError, ValueError):
                 raise CopyError("The work in the copy could not be stored.") from None
         if commit is None:
             return None
@@ -315,9 +316,8 @@ class Copies:
     def remove(self, workplace: Workplace) -> None:
         """Remove the workplace of a copy whose work is stored.
 
-        One that is gone does no harm.
-
-        Raise ``CopyError`` or ``OSError`` when something is left over.
+        One that is gone does no harm. Raise ``CopyError`` or ``OSError`` when
+        something is left over.
         """
         folder = self._withdrawn(workplace.owner)
         if folder is not None:
