@@ -96,6 +96,25 @@ For each request without an answer the log names the kind of the request, the er
 the module and line of this project where it came through last. It never holds the text
 of the error, since that can hold data.
 
+## Work that still lies in a copy
+
+An agent with a working copy of its own stores its work as a branch in its last turn. One
+that fails or is stopped does not, and neither can one whose copy has an open one below
+it. A worker then stores the work when it closes the copy, after those below it. Until
+then two things wait:
+
+- The result of the agent. It goes to the agent above once the copy is closed, and names
+  the branch.
+- The next run of the thread. It begins once no run before it has such a copy. The thread
+  keeps its place among those that work side by side.
+
+An agent that changed nothing has no branch either. The server cannot tell the two apart,
+so this copy is waited for as well.
+
+So that nobody waits for good, a worker gives up after three attempts. The work then stays
+in a folder that an event names. A task to close a copy that did not end within ten
+minutes is handed out once more, since the queue can have lost it.
+
 ## The archive
 
 `POST /api/projects/{id}/archive` puts a project into the archive.

@@ -388,6 +388,39 @@ def test_a_copy_that_cannot_be_closed_is_let_go_at_the_third_attempt(
     assert (kept / "working-copy" / "new.txt").read_text() == "words"
 
 
+def test_a_copy_is_let_go_whatever_goes_wrong(
+    trial_repository: Path,
+    copies: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fails(*_: object) -> None:
+        raise RuntimeError("private words")
+
+    copy = Workplace(owner=uuid4(), origin=None)
+    task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=copy)
+    held = Copies(Repositories(trial_repository), copies)
+    held.open(task.run_id, copy, new=True)
+    monkeypatch.setattr(Copies, "store", fails)
+    with pytest.raises(RuntimeError):
+        asyncio.run(close_copy(held, task, 2))
+    closed = asyncio.run(close_copy(held, task, 3))
+    assert closed.kept is not None
+    assert closed.kept.folder == str(copy.owner)
+    assert "RuntimeError" in caplog.text
+    assert "private" not in caplog.text
+
+
+def test_a_worker_without_a_folder_leaves_a_copy_to_another_one(
+    trial_repository: Path,
+) -> None:
+    copy = Workplace(owner=uuid4(), origin=None)
+    task = CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=copy)
+    without = Copies(Repositories(trial_repository), None)
+    with pytest.raises(CopyError, match="no folder for workplaces"):
+        asyncio.run(close_copy(without, task, 3))
+
+
 async def test_commands_pass_the_check_and_run_in_the_copy(
     api: httpx.AsyncClient,
     run_worker: RunWorker,

@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
+import psycopg
 import pytest
 
-from benethos_officina_common.messaging.turns import Task
+from benethos_officina_common.messaging.turns import CloseCopy, CopyClosed, Task
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.turns.closing import Closing
 
 
 class Queue:
@@ -80,3 +83,55 @@ async def test_a_task_that_was_not_published_is_published_later(
     assert [task.run_id for task in queue.kept] == [run_id]
     assert "ConnectionError" in caplog.text
     assert "private" not in caplog.text
+
+
+@pytest.mark.parametrize("family", ["engineer"], indirect=True)
+async def test_a_task_to_close_a_copy_comes_again_when_it_counts_as_lost(
+    family: Any,
+    tasks: Tasks,
+    closing: Closing,
+    tables: str,
+    published: list[Task],
+    to_close: list[CloseCopy],
+) -> None:
+    async def look_after(minutes: int) -> int:
+        """Look for lost tasks and return how often one to close a copy came so far."""
+        with psycopg.connect(tables) as connection:
+            connection.execute(
+                "UPDATE tasks SET published_at = now() - make_interval(mins => %s)",
+                [minutes],
+            )
+        await tasks.find_lost()
+        await tasks.publish()
+        return len(to_close)
+
+    await family.spawn("a", "engineer")
+    (child,) = await family.children()
+    await family.begin(child)
+    await family.fail(child)
+    await tasks.publish()
+    assert await look_after(9) == 1
+    assert await look_after(11) == 2
+    assert to_close[0] == to_close[1]
+    # A turn is no such task. A second worker would take it from the first one.
+    assert [one.agent_id for one in published] == [family.root, child]
+    closed = CopyClosed(task=to_close[0].id, owner=child, branch=None, kept=None)
+    await closing.closed(closed)
+    assert await look_after(11) == 2
+
+
+@pytest.mark.parametrize("family", ["engineer"], indirect=True)
+async def test_the_server_looks_for_lost_tasks_when_it_starts(
+    family: Any, tasks: Tasks, tables: str, to_close: list[CloseCopy]
+) -> None:
+    await family.fail(family.root)
+    await tasks.publish()
+    with psycopg.connect(tables) as connection:
+        connection.execute("UPDATE tasks SET published_at = now() - interval '1 day'")
+    stop = asyncio.Event()
+    async with asyncio.timeout(10), asyncio.TaskGroup() as group:
+        group.create_task(tasks.run(stop, interval=60))
+        while len(to_close) < 2:
+            await asyncio.sleep(0.01)
+        stop.set()
+        tasks.wake()

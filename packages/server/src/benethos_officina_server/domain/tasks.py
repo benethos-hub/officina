@@ -1,7 +1,8 @@
 """Hand the stored tasks to the workers.
 
 A task is stored first and published after. What was not published, since
-the server or the queue was away, is published later.
+the server or the queue was away, is published later. A task to close a copy
+comes once more when it did not end for a long time.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from contextlib import suppress
+from datetime import timedelta
 from typing import Protocol
 
 from benethos_officina_common.messaging.turns import (
@@ -23,6 +25,11 @@ from benethos_officina_server.domain.copies import source_for
 from benethos_officina_server.shared.records import StoredTask
 
 _PAGE = 100
+# When the task to close a copy counts as lost. The queue can have lost it, or a worker
+# did not understand it. The queue has to have forgotten its id by then.
+_LOST_AFTER = timedelta(minutes=10)
+# How often the server looks for such tasks, in seconds.
+_LOOK_EVERY = 60.0
 
 _log = logging.getLogger(__name__)
 
@@ -61,15 +68,28 @@ class Tasks:
             if len(stored) < _PAGE:
                 return
 
+    async def find_lost(self) -> None:
+        """Let a task to close a copy be published again when it counts as lost.
+
+        The agent above and the next run of the thread wait for such a copy. A worker
+        that gets the task twice finds nothing to do the second time.
+        """
+        async with self._database.transaction() as data:
+            await data.tasks.forget_published("close_copy", _LOST_AFTER)
+
     async def run(self, stop: asyncio.Event, *, interval: float = 5.0) -> None:
         """Publish at the start, for each new task and at intervals.
 
         After ``stop`` is set it ends with the next of these. The interval is
         for what could not be published before.
         """
+        clock, look_at = asyncio.get_running_loop().time, 0.0
         while not stop.is_set():
             self._new.clear()
             try:
+                if clock() >= look_at:
+                    look_at = clock() + _LOOK_EVERY
+                    await self.find_lost()
                 await self.publish()
             except Exception as error:
                 _log.warning("A task was not published: %s", type(error).__name__)

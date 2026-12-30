@@ -16,6 +16,7 @@ from benethos_officina_common.states import Author, HeldFor, RunState, ThreadKin
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.past_notices import end_without_news
+from benethos_officina_server.domain.runs.work_in_copies import threads_to_wait_for
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.shared.records import Run, Thread
 
@@ -77,6 +78,8 @@ async def begin_waiting(
     and no other run of it works. The project says how many of its threads work
     side by side. Its console does not count. The run that waits longest comes
     first, but a thread that works goes on with its own line: ``before_others``.
+    It does so once the work of its earlier runs is stored, and keeps its place until
+    then. Otherwise the next run would begin without that work.
     """
     project = None if project_id is None else await data.projects.one(project_id)
     if project is None:
@@ -85,14 +88,19 @@ async def begin_waiting(
     busy = {one.thread_id for one in unfinished if one.state != RunState.WAITING}
     threads = {one.id: one for one in await data.threads.of_project(project.id)}
     consoles = {id for id, one in threads.items() if one.kind == ThreadKind.CONSOLE}
+    firsts = [
+        (threads[one.thread_id], one)
+        for one in _first_of_each_line(unfinished)
+        if one.thread_id is not None and not threads[one.thread_id].held
+    ]
+    if firsts:
+        # Whoever closes the last copy of such a thread asks here again.
+        unstored = await threads_to_wait_for(data, project.id)
+        busy |= unstored & {thread.id for thread, _ in firsts}
     room = project.threads_at_work - len(busy - consoles)
     begun = []
-    firsts = _first_of_each_line(unfinished)
-    for run in sorted(firsts, key=lambda one: one.thread_id != before_others):
-        if run.thread_id is None or run.thread_id in busy:
-            continue
-        thread = threads[run.thread_id]
-        if thread.held or (thread.id not in consoles and room <= 0):
+    for thread, run in sorted(firsts, key=lambda one: one[0].id != before_others):
+        if thread.id in busy or (thread.id not in consoles and room <= 0):
             continue
         by_notice = thread.id in consoles and run.entered_by == Author.SERVER
         if by_notice and await end_without_news(data, project.id, run):

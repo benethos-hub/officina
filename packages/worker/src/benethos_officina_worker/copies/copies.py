@@ -378,12 +378,14 @@ class Copies:
     def give_up(self, workplace: Workplace) -> Path | None:
         """Leave the workplace of a copy that cannot be closed and let it go.
 
-        Return the folder in which it stays, if there is one.
+        Return the folder in which it stays, if there is one. A worker that has no
+        folder for workplaces cannot say so and raises ``CopyError``.
         """
         if self.containers is not None:
             with suppress(ContainerError):
                 self.containers.remove(container_of(workplace.owner))
-        self.let_go(workplace)
+        with suppress(OSError):
+            self.let_go(workplace)
         folder = self._places.of(workplace.owner)
         names = (folder.name, f"{folder.name}.closing", f"{folder.name}.removed")
         places = [folder.with_name(name) for name in names]

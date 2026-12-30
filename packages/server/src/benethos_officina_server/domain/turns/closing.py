@@ -15,11 +15,12 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.runs.closing import close_copies
 from benethos_officina_server.domain.runs.ending import add_event
-from benethos_officina_server.domain.runs.line import Effect, pass_on
+from benethos_officina_server.domain.runs.line import Effect, begin_waiting, pass_on
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.results import hand_out
 from benethos_officina_server.domain.runs.states import keep_branch
 from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.tree.waiting import after_closing
 
 
 class Closing:
@@ -58,8 +59,8 @@ class Closing:
                     agent, branch=request.branch.branch, commit=request.branch.commit
                 )
                 await data.agents.change(agent)
-                # The next run can have begun by now. It does not go on from
-                # what an agent left that did not finish.
+                # The next run does not go on from what an agent left that did
+                # not finish.
                 if agent.state == AgentState.FINISHED:
                     run_changed = await keep_branch(data, run, agent, request.branch)
             # The last turn can have brought them and still have left the copy.
@@ -71,10 +72,14 @@ class Closing:
                 await add_event(data, agent, CopyKept, request.kept)
             await data.tasks.end_one(task.id)
             task_added = await close_copies(data, run_id)
-            # The result of its thread can have waited for this copy.
+            task_added |= await after_closing(data, agent)
             effect = Effect(run_changed, task_added)
             if run.project_id is not None:
-                effect = effect.with_other(
+                # The next run and the result of its thread can have waited for this.
+                begun = await begin_waiting(
+                    data, run.project_id, before_others=run.thread_id
+                )
+                effect = effect.with_other(Effect(others=begun)).with_other(
                     await hand_out(data, self._catalog, run.project_id)
                 )
         await pass_on(effect, run_id, self._tasks, self._live)

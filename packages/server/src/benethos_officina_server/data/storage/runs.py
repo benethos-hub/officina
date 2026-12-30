@@ -7,7 +7,16 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, and_, distinct, func, insert, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Row,
+    and_,
+    distinct,
+    func,
+    insert,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.exc import IntegrityError
@@ -300,10 +309,17 @@ class EventTable:
 
     async def end_of(self, run_id: UUID) -> Event | None:
         """Return the event with which the first agent of a run ended, if any."""
+        return await self._end(run_id, agents.c.parent_id.is_(None))
+
+    async def end_of_agent(self, run_id: UUID, agent_id: UUID) -> Event | None:
+        """Return the event with which an agent finished or failed, if any."""
+        return await self._end(run_id, agents.c.id == agent_id)
+
+    async def _end(self, run_id: UUID, which: ColumnElement[bool]) -> Event | None:
         rows = await self._connection.execute(
             select(events)
             .join(agents, agents.c.id == events.c.agent_id)
-            .where(events.c.run_id == run_id, agents.c.parent_id.is_(None))
+            .where(events.c.run_id == run_id, which)
             .where(events.c.kind.in_(("agent_finished", "agent_failed")))
         )
         row = rows.one_or_none()

@@ -28,7 +28,8 @@ Work in seven stages.
 
    When a builder asks, answer it. When its question shows that the packages are cut
    wrongly, say in the answer how they are cut now. When a builder fails, build its package
-   yourself or spawn another one.
+   yourself or spawn another one. The result of the one that failed names a branch when
+   it left work. Merge that first when it is of use.
 5. **Bring together.** Spawn one `package-integrator` when the builders have ended, also
    when you expect no conflict. Name the branch of each builder, and say what each package
    is for and how they fit together. When packages are left for a next round, go on

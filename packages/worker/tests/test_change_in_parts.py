@@ -337,13 +337,10 @@ async def test_the_work_of_a_builder_that_failed_lies_beside_the_change(
         assert found is not None
         return [("answer_agent", {"agent_id": found[1], "answer": "In euros."})]
 
-    # The branch of an agent that failed comes a moment later.
-    wait = "until [ $(git branch --list 'officina/*' | wc -l) -gt 2 ]; do sleep 1; done"
     plays = _plays(ONE, TWO)
     begin, commit, hand_out, *_ = plays[TASK]
     plays[TASK] = [
         *(begin, commit, hand_out, answers),
-        [_run(wait)],
         # It has forgotten that nothing is merged yet.
         "All of it is in.",
         lambda said: _bring_together(*BRANCH.findall(said[4])),
@@ -360,6 +357,8 @@ async def test_the_work_of_a_builder_that_failed_lies_beside_the_change(
     by_task = {str(one["task"]): one for one in others}
     asked, failed = by_task[ONE], by_task[TWO]
     assert (asked["state"], failed["state"]) == ("finished", "failed")
+    # The answer of the one that failed names its branch, and it is there by then.
+    assert BRANCH.findall(crew.said[TASK][3]) == [failed["branch"]]
     # The engineer hears once what is not in its work, and has one of the two merged.
     (reminded,) = await site.events("agent_reminded")
     assert reminded["agent_id"] == engineer["id"]

@@ -220,7 +220,8 @@ In the way with parts the engineer works in this order:
 - A builder that cannot go on asks the engineer. The engineer answers,
   cuts the package anew or hands the question up.
 - A builder that fails leaves a gap. The engineer builds the package
-  itself or spawns another builder.
+  itself or spawns another builder. What the first one had so far lies
+  in a branch, and its result names that.
 
 ## 9. Bringing the packages together
 
@@ -236,7 +237,7 @@ In the way with parts the engineer works in this order:
   the result of the run. The rule of today for the branch of a run
   stays.
 
-**Nothing gets lost.** Two additions in the worker take care of it:
+**Nothing gets lost.** Three additions take care of it:
 
 1. Before an agent with a copy ends, the worker looks for branches
    that came from below and that its last commit does not hold. It
@@ -245,6 +246,10 @@ In the way with parts the engineer works in this order:
 2. What is still not merged at the end is stored beside the work, as a
    branch in the place that the copy came from. An event names it, and
    the page of the run shows it.
+3. An agent that fails stores no work in its last turn. Neither does
+   one that ends while a builder below it still waits for an answer.
+   Their work comes out a moment later, when a worker closes the copy.
+   The agent above and the next run of the thread go on after that.
 
 ## 10. Known limits
 
@@ -267,7 +272,7 @@ In the way with parts the engineer works in this order:
 
 Each part is of use without the ones behind it.
 
-1. The two additions so that nothing gets lost.
+1. The additions so that nothing gets lost.
 2. The type `builder`, the type `package-integrator` and the workflow
    `change-in-parts`.
 3. A trial: the same task once with one engineer and once in parts,
@@ -354,6 +359,9 @@ These came while it was built:
     still open.
 16. Only large parts are built side by side, and the task of a builder
     begins with its own package. Both follow from the trial.
+17. An agent without a known branch is waited for, also when it changed
+    nothing. The server cannot tell that from work that is still to
+    come. It costs the moment that a worker needs to close a copy.
 
 ## 13. Open points
 

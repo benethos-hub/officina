@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -231,6 +232,18 @@ class TaskTable:
     async def mark_published(self, task_id: UUID) -> None:
         await self._connection.execute(
             update(tasks).where(tasks.c.id == task_id).values(published_at=func.now())
+        )
+
+    async def forget_published(self, kind: TaskKind, age: timedelta) -> None:
+        """Let tasks of a kind be published again when it was so long ago.
+
+        Those that have ended stay as they are.
+        """
+        await self._connection.execute(
+            update(tasks)
+            .where(tasks.c.kind == kind, tasks.c.ended.is_(False))
+            .where(tasks.c.published_at < func.now() - age)
+            .values(published_at=None)
         )
 
 

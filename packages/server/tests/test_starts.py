@@ -26,6 +26,7 @@ from benethos_officina_common.messaging.turns import (
     StartKept,
     Task,
 )
+from benethos_officina_common.states import RunState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.copies import source_of
 from benethos_officina_server.domain.projects.projects import Projects
@@ -451,14 +452,19 @@ async def test_no_run_starts_at_the_work_of_an_agent_that_did_not_finish(
     (task,) = to_close
     assert task.source is not None
     assert task.source.thread_branch is None
-    # The next run begins before the copy is closed.
+    # The next run begins once the copy is closed.
     await threads.go_on(lasting)
-    next_one = await work(second)
+    assert (await stored_runs.run(second)).state == RunState.WAITING
     data = BranchStoredData(branch="leftover", commit=TWO, origin=None, thread=None)
     await closing.closed(
         CopyClosed(task=task.id, owner=family.root, branch=data, kept=None)
     )
+    next_one = await work(second)
     await next_one.finish(next_one.root)
+    await tasks.publish()
+    await closing.closed(
+        CopyClosed(task=to_close[-1].id, owner=next_one.root, branch=None, kept=None)
+    )
     assert (await stored_runs.run(first)).branch is None
     assert (await threads.one(lasting)).branch is None
     async with database.transaction() as opened:

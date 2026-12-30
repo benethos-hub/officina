@@ -176,7 +176,8 @@ larger goal into tasks and hands them over together.
   while another one works waits.
 - The server starts a waiting run when the run before it has
   finished. It does so in the same step in which it stores the end
-  of that run, so the line survives a restart.
+  of that run, so the line survives a restart. When work of that run
+  still lies in a copy, it waits for the step that closes the copy.
 - When a run fails or is stopped, the runs behind it stay waiting. A
   person lets the line go on or takes the waiting runs out.
 - Several threads of one project run side by side. Each has a branch
