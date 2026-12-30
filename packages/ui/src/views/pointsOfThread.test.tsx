@@ -91,7 +91,12 @@ test("a thread shows what its runs left for the next one, the newest first", asy
       state: "out_of_date",
       replaced_by: 21,
     }),
-    left(21, 3, { kind: "decision", text: "The fee is rounded down.", corrects: 7 }),
+    left(21, 3, {
+      kind: "decision",
+      text: "The fee is rounded down.",
+      corrects: 7,
+      took_place_of: [20],
+    }),
   ]);
   const [newer, older, ...others] = rows("Points for later");
   expect(others).toHaveLength(0);
