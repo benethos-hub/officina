@@ -21,6 +21,7 @@ import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
+import { NoPoint } from "./NoPoint";
 import { PointsOfThread } from "./PointsOfThread";
 import { isAtWork, leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
@@ -152,14 +153,19 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
             runs !== null &&
             points !== null &&
             (entries !== null || noMemory) && (
-              <PointsOfThread
-                threadId={thread.id}
-                project={project}
-                points={points}
-                entries={entries?.points ?? null}
-                open={thread.state === "open"}
-                led={point}
-              />
+              <>
+                {point !== undefined && !points.some(({ id }) => id === point) && (
+                  <NoPoint key={point} number={point} />
+                )}
+                <PointsOfThread
+                  threadId={thread.id}
+                  project={project}
+                  points={points}
+                  entries={entries?.points ?? null}
+                  open={thread.state === "open"}
+                  led={point}
+                />
+              </>
             )}
           {runs !== null && runs.length > 0 && (
             <section aria-label="Runs">

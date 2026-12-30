@@ -28,10 +28,12 @@ import { CommandsOf } from "./CommandsOf";
 import { Commit } from "./Commit";
 import { Connection } from "./Connection";
 import { MessageField } from "./MessageField";
+import { NoPoint } from "./NoPoint";
 import { knownOf } from "./ofPoints";
 import { OnTheWay } from "./OnTheWay";
 import { PointsOf } from "./PointsOf";
 import { Question } from "./Question";
+import { isAtWork } from "./result";
 import { RunChip } from "./RunChip";
 import "./run.css";
 import { StopRun } from "./StopRun";
@@ -59,10 +61,11 @@ export function RunView({ runId, point }: Props) {
   const points = usePointsOfRun(runId, timeline.events);
   const inConsole = useKindOf(run?.thread_id ?? null) === "console";
   const projectId = run?.project_id ?? null;
+  const isWhole = points !== null && run !== null && !isAtWork([run]);
   // A long timeline draws anew what gets another one.
   const known = useMemo(
-    () => knownOf(points, agents, { inConsole, projectId }),
-    [points, agents, inConsole, projectId],
+    () => knownOf(points, agents, { inConsole, projectId, isWhole }),
+    [points, agents, inConsole, projectId, isWhole],
   );
   useProjectOfPage(projectId);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -117,6 +120,9 @@ export function RunView({ runId, point }: Props) {
             </Beside>
             <Beside label="The agent that is picked">
               <AgentCard agent={picked} name={known.names.get(picked.id) ?? ""} />
+              {point !== undefined && isWhole && !known.points.has(point) && (
+                <NoPoint key={point} number={point} />
+              )}
               <PointsOf agent={picked} agents={agents} known={known} led={point} />
               <CommandsOf
                 events={timeline.events.filter((event) => event.agent_id === picked.id)}

@@ -106,10 +106,10 @@ test("a thread shows what its runs left for the next one, the newest first", asy
     "DecisionThe fee is rounded down.engineer, run 3",
   );
   expect(older?.querySelector(".chip")?.textContent).toBe("out of date");
-  // What it corrects in the project is known by its number when it cannot be read.
+  // The server does not hold any more what it corrects.
   expect(factsOf(newer)).toEqual([
     ["Marked by", "engineer, run 3"],
-    ["Puts right", "point 7"],
+    ["Puts right", "point 7 (removed from the archive)"],
     ["Puts right", "The fee is rounded up."],
     ["Number", "21"],
   ]);
@@ -169,6 +169,31 @@ test("the address of a point opens it on the page of its thread", async () => {
   // The page stays, so nothing is loaded again.
   expect(isOpen()).toEqual([true, false]);
   expect(server.asked).toHaveLength(loads);
+});
+
+test("a link to a point that is not there any more says so", async () => {
+  const none = () => page().queryByRole("region", { name: "Point 19" });
+  await open([left(20, 1), left(21, 2)], "#/threads/cars/19");
+  expect(none()?.textContent).toMatch(/It is not here\. A clearing of the archive removes/);
+  expect(none()).toBe(document.activeElement);
+  expect(rows("Points for later").map((row) => row.open)).toEqual([false, false]);
+  // The same without any point left
+  cleanup();
+  await open([], "#/threads/cars/19");
+  expect(none()).toBeTruthy();
+  cleanup();
+  await open([left(20, 1)]);
+  expect(page().queryByText(/It is not here/)).toBeNull();
+});
+
+test("a point whose original was removed leads to the run alone", async () => {
+  await open([left(20, 1, { original_removed: true })]);
+  const [point] = rows("Points for later");
+  expect(factsOf(point)[0]).toEqual([
+    "Marked by",
+    "engineer, run 1 (its original was removed from the archive)",
+  ]);
+  expect(point?.querySelector("a")?.getAttribute("href")).toBe("#/runs/run-1");
 });
 
 /** That many points of a thread, with the numbers from 1 on. */

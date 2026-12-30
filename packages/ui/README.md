@@ -223,6 +223,11 @@ A full archive stops nothing. The page of the memory says that it is full and le
 card. The overview says it at the project. It does not count as something that waits for a
 person.
 
+Other places can still name a point that a clearing removed. The page then says so in its
+place: at an address with the number of a point, in the timeline of a run, and where a
+point names another one. A run that goes on loses nothing, so the timeline says it only of
+a run at its end.
+
 In an archived project nobody changes the memory, so its entries have no buttons. The same
 holds at a server of an earlier version.
 

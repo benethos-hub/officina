@@ -11,6 +11,7 @@ import {
   anAgent,
   join,
   settle,
+  tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 
@@ -307,6 +308,23 @@ test("the points of a run of the console go to the project", async () => {
   expect(page().getByRole("link", { name: "entry 20" }).getAttribute("href")).toBe(
     "#/projects/parking/memory/20",
   );
+});
+
+test("a link to a point that was removed from the archive says so", async () => {
+  const none = () => page().queryByRole("region", { name: "Point 9" });
+  await open([WARNING, ENTRY], "#/runs/one/9");
+  follow(...called(1, "take_back_point", { point: 9, reason: "Done." }));
+  await settle();
+  const act = () =>
+    page().getByText("The agent took back point 9").closest("li")?.textContent;
+  // A run that goes on loses nothing. The point can be on its way.
+  expect(none()).toBeNull();
+  expect(act()).not.toContain("removed from the archive");
+  server.gives.set("/api/runs/one", aRun("one", { state: "finished" }));
+  await tell({ what: "run", run_id: "one" });
+  expect(none()?.textContent).toMatch(/It is not here\. A clearing of the archive removes/);
+  expect(none()).toBe(document.activeElement);
+  expect(act()).toContain("The point was removed from the archive.");
 });
 
 test("what a point puts right is said in its own words", async () => {

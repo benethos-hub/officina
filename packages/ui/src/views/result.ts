@@ -27,7 +27,7 @@ export function leftWork(runs: RunOfThread[]): boolean {
 const ENDED = new Set<RunOfThread["state"]>(["finished", "failed", "stopped"]);
 
 /** Say whether a run of the thread works or waits, so that its result is not final. */
-export function isAtWork(runs: RunOfThread[]): boolean {
+export function isAtWork(runs: Pick<RunOfThread, "state">[]): boolean {
   return runs.some((run) => !ENDED.has(run.state));
 }
 

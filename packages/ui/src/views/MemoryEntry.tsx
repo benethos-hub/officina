@@ -104,7 +104,9 @@ function Opened({ entry, project, pinned }: Omit<Props, "open">) {
           <FoundBy
             name="Marked by"
             who={entry.found_by}
-            original={originals.at(-1)?.id ?? null}
+            // The last one is of the agent that marked it, unless a clearing removed it.
+            original={originals.findLast(({ level }) => level === "agent")?.id ?? null}
+            removed={[entry, ...originals].some((one) => one.original_removed)}
             withThread
           />
         )}

@@ -17,8 +17,15 @@ export function TextOfPoint({ number, known }: Props) {
 
 /** A point of another page: one of the thread, or an entry of the project. */
 function FromElsewhere({ number }: { number: number }) {
-  const { data: point } = usePoint(number);
-  if (point === null) return `point ${String(number)}`;
+  const { data: point, unknown } = usePoint(number);
+  if (point === null) {
+    return (
+      <>
+        point {number}
+        {unknown && <small className="aside"> (removed from the archive)</small>}
+      </>
+    );
+  }
   return (
     <>
       {showHidden(point.text)}{" "}
