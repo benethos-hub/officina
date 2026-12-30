@@ -193,9 +193,10 @@ one of them. A coordinator reaches the threads of its own project alone.
 ### An adviser with a larger model
 
 The type `adviser` answers a hard question with a larger model. It has no tools
-and sees the question alone. When something is missing it asks back. No type of
-the example may spawn it, since a larger model costs more. To give a type an
-adviser:
+and sees the question alone. When something is missing it asks back. A larger model
+costs more, so no type of the example may spawn an adviser. In the example only the
+agent that leads the review of a repository is spawned with a larger model. To give a
+type an adviser:
 
 1. Add `adviser` to the field `spawns` of the type that is to ask.
 2. Say in its instructions when it is to ask.
@@ -515,6 +516,11 @@ code and saves a list as a file of the project. Nothing of the repository is cha
 list has packages, and the coordinator can hand out each one as a task for a thread. The
 check `review` stands before the commands. It refuses what changes the copy, and nobody is
 asked during a review.
+
+The model of the repository-reviewer has the logical name `sonnet`, and that of the
+part-reviewers is `default`. Enter what stands behind `sonnet` in the settings of every
+worker, in the variable `OFFICINA_WORKER_MODELS`. Without the entry the
+repository-reviewer fails before it asks a model, and the dispatcher gets the reason.
 
 The server itself uses the workflow `bring-together`, and only by this name. It starts an
 agent of the type `lead` when the confirmed result of a thread and the branch that threads

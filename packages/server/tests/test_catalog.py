@@ -309,14 +309,21 @@ def test_the_repository_names_who_brings_a_result_in_and_who_checks_it() -> None
         assert (kind.network, kind.remote) == (True, False)
 
 
-def test_no_type_of_the_repository_spawns_the_larger_model() -> None:
+def test_a_larger_model_is_spawned_for_the_review_of_a_repository_alone() -> None:
     """It costs more, so whoever wants an adviser enters it."""
     names = [file.stem for file in (SHIPPED / "agent-types").glob("*.md")]
     types = [one for one in map(read_catalog(SHIPPED).type, names) if one]
     assert len(types) == len(names)
-    larger = {one.name for one in types if one.model != "default"}
-    assert larger == {"adviser", "coordinator"}
-    assert not any(larger & set(one.spawns) for one in types)
+    larger = {one.name: one.model for one in types if one.model != "default"}
+    assert larger == {
+        "adviser": "sonnet",
+        "coordinator": "opus",
+        "repository-reviewer": "sonnet",
+    }
+    spawned = {
+        (one.name, below) for one in types for below in one.spawns if below in larger
+    }
+    assert spawned == {("dispatcher", "repository-reviewer")}
 
 
 def test_the_coordinator_of_the_repository_changes_no_repository() -> None:
@@ -351,7 +358,7 @@ def test_a_type_without_a_memory_names_no_tool_for_it(folder: Path) -> None:
 
 
 def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
-    """The table stands in section 1 of the seventh slice."""
+    """Each one reads what its work needs, and most of them mark points."""
     catalog = read_catalog(SHIPPED)
     files = (SHIPPED / "agent-types").glob("*.md")
     types = {file.stem: catalog.type(file.stem) for file in files}
