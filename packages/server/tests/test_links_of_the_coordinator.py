@@ -212,7 +212,7 @@ async def test_the_overview_has_room_for_everything(
     await coordinator.has(*links, folders=folders)
     _, console = await project.brief()
     assert links[-1]["name"] in console.overview
-    assert console.overview.count("aaa...") == 30
+    assert console.overview.count("aaa [...]") == 30
     assert "more are left out." in console.overview
 
 

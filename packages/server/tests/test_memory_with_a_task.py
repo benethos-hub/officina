@@ -95,7 +95,10 @@ async def test_the_thread_has_a_limit_and_a_pinned_point_comes_once(
     assert "Two gates." in (await _told(coordinator))[1]
     told = await _told(await project.begin(thread))
     assert sum("Two gates." in line for line in told) == 1
-    assert max(len(line) for line in told if "aaa" in line) < 230
+    # A long one stays one line of the list, and only this line says that it was cut.
+    (long,) = [line for line in told if "aaa" in line]
+    assert (len(long) < 230, long.endswith("aaa [...]")) == (True, True)
+    assert not [line for line in told if line.startswith("[")]
     await projects.change(project.project_id, thread_points_size=250)
     told = await _told(await project.begin(await project.thread("Gates")))
     assert "From this thread" not in "".join(told)

@@ -10,12 +10,12 @@ from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.domain.memory.reach import reach_of
 from benethos_officina_server.domain.memory.wording import about_its_work
 from benethos_officina_server.domain.points.lines import (
+    cut_line,
     in_one_line,
     kind_of,
     of_entry,
     origin_in,
 )
-from benethos_officina_server.domain.texts import shortened
 from benethos_officina_server.shared.memory import Point
 from benethos_officina_server.shared.records import Agent
 
@@ -89,7 +89,7 @@ def _first_lines(points: Sequence[Point], size: int) -> list[str]:
     lines: list[str] = []
     for one in points:
         first = next((line for line in one.text.splitlines() if line.strip()), "")
-        said = shortened(in_one_line(first), _FIRST_LINE)
+        said = cut_line(in_one_line(first), _FIRST_LINE)
         line = f"- {one.id}, {kind_of(one)}: {said}"
         size -= len(line) + 1
         if size < 0:

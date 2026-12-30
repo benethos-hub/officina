@@ -177,6 +177,16 @@ async def test_points_are_left_together_or_not_at_all(
     await _taken(marking, first)
 
 
+async def test_a_long_point_stays_one_line_of_the_reminder(
+    marking: Any, child: UUID
+) -> None:
+    long = await marking.mark(child, text="a" * 300)
+    await marking.family.finish(child)
+    undecided = await marking.told(ListUndecided())
+    assert undecided.startswith(f"- {long}, fact: aaa")
+    assert (undecided.count("\n"), undecided[-9:]) == (0, "aaa [...]")
+
+
 async def test_whoever_gets_a_finding_sets_its_outcome(
     marking: Any, child: UUID, database: Database
 ) -> None:
