@@ -145,6 +145,66 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("git worktree add ../temp/old HEAD~5", "refuse"),
         ("git config user.name x", "refuse"),
         ("git branch -D main", "refuse"),
+        # The branches are listed, and none is made, moved or removed.
+        ("git branch", "allow"),
+        ("git branch -a", "allow"),
+        ("git branch -r -v", "allow"),
+        ("git branch --all --verbose 2>&1 | head -20", "allow"),
+        ("git branch --list", "allow"),
+        ("git branch --show-current", "allow"),
+        ("git status --short; git branch -a; ls -la", "allow"),
+        # The judge decides on the part that no rule knows.
+        ("git log --oneline | head -5; echo ---; git branch -a", None),
+        ("git branch receipt", "refuse"),
+        ("git branch -a receipt", "refuse"),
+        ("git branch -d old", "refuse"),
+        ("git branch --delete old", "refuse"),
+        ("git branch -m old new", "refuse"),
+        ("git branch -c old new", "refuse"),
+        ("git branch -f main HEAD~1", "refuse"),
+        ("git branch -u origin/main", "refuse"),
+        ("git branch --set-upstream-to=origin/main", "refuse"),
+        ("git branch --unset-upstream", "refuse"),
+        ("git branch --edit-description", "refuse"),
+        # These read too. They name a word behind the option and stay out.
+        ("git branch --list 'a*'", "refuse"),
+        ("git branch --contains HEAD", "refuse"),
+        # A form that lists is no cover for one that changes.
+        ("git branch -a; git branch -D main", "refuse"),
+        ("git branch -a & git branch -D main", "refuse"),
+        ("git branch -a > shop/fees.py", "refuse"),
+        ("git branch -a &> shop/fees.py", "refuse"),
+        ("git branch -a \\\n-D main", "refuse"),
+        ("git branch -a$(touch a)", "refuse"),
+        ('git branch "-a" main', "refuse"),
+        ("git branch -a | xargs git branch -D", None),
+        ("git branch -a | xargs -n1 sh -c 'git branch -D main'", None),
+        ("git tag", "refuse"),
+        # A remote is listed, and nothing else is done with it.
+        ("git remote", "allow"),
+        ("git remote -v", "allow"),
+        ("git remote --verbose 2>&1", "allow"),
+        ("git remote -v | head -3", "allow"),
+        ("git remote add other https://example.org/a", "refuse"),
+        ("git remote set-url origin https://example.org/a", "refuse"),
+        ("git remote remove origin", "refuse"),
+        ("git remote rename origin old", "refuse"),
+        ("git remote prune origin", "refuse"),
+        ("git remote update", "refuse"),
+        ("git remote set-head origin -d", "refuse"),
+        # These two read, and one of them asks the remote. They stay out all the same.
+        ("git remote show origin", "refuse"),
+        ("git remote get-url origin", "refuse"),
+        # A form that lists is no cover for one that changes.
+        ("git remote -v add other https://example.org/a", "refuse"),
+        ("git remote -v; git remote remove origin", "refuse"),
+        ("git remote -v & git remote remove origin", "refuse"),
+        ("git remote -v > shop/fees.py", "refuse"),
+        ("git remote -v &> shop/fees.py", "refuse"),
+        ("git remote \\\n add other https://example.org/a", "refuse"),
+        ("git remote -v$(touch a)", "refuse"),
+        ('git remote "-v"', "refuse"),
+        ("git remotes", None),
         ("ls; git clean -fd", "refuse"),
         ("cd shop && git switch main", "refuse"),
         ("git fetch origin", "refuse"),
@@ -176,9 +236,9 @@ def test_what_an_engineer_must_not_do_a_reviewer_must_not_do_either(
     assert careful is not None
     # Those on Git name more words in a review. The others are the same.
     assert set(careful.refuse[1:]) < set(check.refuse)
-    for word in ("pull", "clone", "remote", "submodule"):
+    for words in ("pull", "clone", "remote add other a", "submodule"):
         for one in (careful, check):
-            verdict = by_rules(one, f"git {word}")
+            verdict = by_rules(one, f"git {words}")
             assert verdict is not None
             assert verdict.decision == "refuse"
 
@@ -187,3 +247,7 @@ def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
     for begin in ("git log ", "git rev-parse ", "date "):
         for part in ("git ", "\n", "; ", "-a ", "git log -a "):
             by_rules(check, begin + part * (8_000 // len(part)))
+    for begin in ("git branch ", "git remote "):
+        for part in ("-a ", "-v ", " ", "-v;", "git branch -a;", "-v 2>&1 "):
+            by_rules(check, begin + part * (8_000 // len(part)))
+            by_rules(check, begin + part * (8_000 // len(part)) + "x")
