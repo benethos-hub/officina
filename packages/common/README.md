@@ -29,7 +29,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `stored_events` | the events as that API sends them |
 | `messages` | the form of a message, and the error for one that does not have it |
 | `skills` | what that API says about the skills |
-| `system` | what that API says about the server itself, its workers and the files that it read |
+| `system` | what that API says about the server itself, its workers, the files that it read and the settings for all projects |
 | `results` | what the HTTP API says about the confirmed result of a thread |
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |
 | `texts` | texts and names of a bounded length |

@@ -1,4 +1,4 @@
-"""Say how the server stands, which workers are there and what none of them can do."""
+"""Say how the server stands and what no worker can do. Keep the settings for all."""
 
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import newest_revision
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.workers import KnownWorker, Workers
-from benethos_officina_server.shared.records import Project
+from benethos_officina_server.shared.records import Project, SettingsForAll
 
 # The layers above take this from here.
-__all__ = ["KnownWorker", "Lack", "Standing", "System"]
+__all__ = ["KnownWorker", "Lack", "SettingsForAll", "Standing", "System"]
 
 
 class Queue(Protocol):
@@ -64,7 +64,10 @@ class Standing:
 
 
 class System:
-    """Reads what the server knows about itself. ``catalog`` is what it runs with."""
+    """Says what the server knows about itself, and keeps what holds for all projects.
+
+    ``catalog`` is what it runs with.
+    """
 
     def __init__(
         self, database: Database, catalog: Catalog, workers: Workers, queue: Queue
@@ -73,6 +76,20 @@ class System:
         self._database = database
         self._workers = workers
         self._queue = queue
+
+    async def settings(self) -> SettingsForAll:
+        """Return what a person set for all projects."""
+        async with self._database.transaction() as data:
+            return await data.settings_for_all.read()
+
+    async def keep_settings(self, settings: SettingsForAll) -> SettingsForAll:
+        """Store the settings in place of the ones before.
+
+        An agent gets a text with its next turn.
+        """
+        async with self._database.transaction() as data:
+            await data.settings_for_all.keep(settings)
+            return await data.settings_for_all.read()
 
     async def standing(self) -> Standing:
         workers = self._workers.there()

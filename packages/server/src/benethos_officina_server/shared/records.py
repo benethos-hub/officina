@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 from uuid import UUID
 
 from benethos_officina_common.descriptions.agent_types import AgentType
@@ -89,6 +89,17 @@ class NewProject:
     links: tuple[LinkFields, ...] = ()
     # The skills that its agents may use, as far as their types allow them.
     skills: AllowedSkills = "all"
+
+
+@dataclass(frozen=True, kw_only=True)
+class SettingsForAll:
+    """What a person sets for all projects."""
+
+    writing_rules: str = ""
+    answer_language: str = ""
+    # The values with which the form of a new project begins, by their names. One that
+    # is missing was never set.
+    new_project: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -94,7 +94,8 @@ arrives.
   - A repository or a folder counts as missing only when every worker with a place for it
     listed that place whole. Upper and lower case are the same here.
   - That a worker names a model does not say that the model answers.
-- Neither answer holds a key, an address of a provider, a path or the name of a machine.
+- None of these answers holds a key, an address of a provider, a path or the name of a
+  machine.
 
 The agent types, the checks, the workflows and the skills are files. The server reads them
 at its start from the folders `agent-types`, `checks`, `workflows` and `skills` below the
@@ -395,6 +396,18 @@ does not look into tasks or into what agents wrote.
 - `most` says how many hits a group holds at most, 10 without it.
 - What belongs to the archive is found too. It comes last and says `archived`.
 - The console of a project is no hit.
+
+## The settings for all projects
+
+- `GET /api/settings` shows them and `PUT` on the same path sets all of them at once. What
+  the request leaves out goes back to its first value.
+- `writing_rules` has at most 4,000 characters, as the instructions of a project.
+- `answer_language` is a short text, such as "German", with at most 60 characters.
+- `new_project` holds the values with which the form of a new project begins: `results`,
+  `questions`, `memory`, `pinned_size`, `thread_points_size`, `archive_size`, `skills`,
+  `coordinator_model`, `notices`, `threads_at_work` and `lasting_branches`. They mean what
+  they mean in a project. The server gives them to none by itself. A project that is
+  entered over the API keeps the values of the request, and one that exists its own.
 
 ## The files of a project
 

@@ -3298,6 +3298,62 @@
         }
       }
     },
+    "/api/settings": {
+      "get": {
+        "summary": "Read Settings",
+        "description": "Show the texts for all projects and the values for a new one.\n\nBefore somebody set them the texts are empty.",
+        "operationId": "read_settings_api_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsForAll"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set Settings",
+        "description": "Set all of them at once. What is left out goes back to its first value.\n\nAn agent gets the texts with its next turn. No project changes. The form of a\nnew one begins with the values of `new_project`, and the server gives them to\nnone by itself.",
+        "operationId": "set_settings_api_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsForAll"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsForAll"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/{run_id}/stop": {
       "post": {
         "summary": "Stop Run",
@@ -8486,6 +8542,96 @@
         "title": "ProjectChange",
         "description": "What a person changes in a project. A field that is left out stays.\n\nA folder and a link are added and removed one by one, each with its own request. A\nwhole list would undo what somebody else changed meanwhile."
       },
+      "ProjectDefaults": {
+        "properties": {
+          "results": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
+          },
+          "questions": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
+          },
+          "pinned_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Pinned Size",
+            "default": 4000
+          },
+          "thread_points_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Thread Points Size",
+            "default": 2000
+          },
+          "archive_size": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1000000.0,
+            "title": "Archive Size",
+            "default": 10000000
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "type": "array",
+                "maxItems": 200
+              }
+            ],
+            "title": "Skills",
+            "default": "all"
+          },
+          "coordinator_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinator Model"
+          },
+          "notices": {
+            "type": "boolean",
+            "title": "Notices",
+            "default": true
+          },
+          "threads_at_work": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Threads At Work",
+            "default": 3
+          },
+          "lasting_branches": {
+            "type": "boolean",
+            "title": "Lasting Branches",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProjectDefaults",
+        "description": "The values with which the form of a new project begins.\n\nThey mean what they mean in a project. The server gives them to no project by\nitself, and one that exists keeps its own."
+      },
       "ProjectFile": {
         "properties": {
           "name": {
@@ -9729,6 +9875,42 @@
           "missing"
         ],
         "title": "ServerState"
+      },
+      "SettingsForAll": {
+        "properties": {
+          "writing_rules": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Writing Rules",
+            "default": ""
+          },
+          "answer_language": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Answer Language",
+            "default": ""
+          },
+          "new_project": {
+            "$ref": "#/components/schemas/ProjectDefaults",
+            "default": {
+              "results": "auto",
+              "questions": "auto",
+              "memory": "auto",
+              "pinned_size": 4000,
+              "thread_points_size": 2000,
+              "archive_size": 10000000,
+              "skills": "all",
+              "notices": true,
+              "threads_at_work": 3,
+              "lasting_branches": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SettingsForAll",
+        "description": "What a person sets for all projects. Empty texts reach no agent."
       },
       "Skill": {
         "properties": {
