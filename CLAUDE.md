@@ -417,6 +417,8 @@ Decided 2026-12-28, unless a section names another date.
   `config`. The web interface does not show it.
 - The coordinator of a project changes certain settings of the
   project when a person asks for it. For a start these are the links.
+- The coordinator of a project also saves and changes the files of the
+  project. Before that it only read them.
 
 ## Not decided
 

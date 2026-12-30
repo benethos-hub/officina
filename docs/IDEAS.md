@@ -865,6 +865,12 @@ documentation calls each of them a filter, not a security boundary.
   its project when a person asks for it. For a start these are the
   links. [SIXTH_SLICE.md](SIXTH_SLICE.md), section 8, says how.
   **Open:** which other settings follow.
+- **Decided 2026-12-30.** The coordinator also saves and changes the
+  files of its project. [SIXTH_SLICE.md](SIXTH_SLICE.md), section 7,
+  says how.
+- **Idea, 2026-12-30.** The page shows a text file of the project,
+  formatted as an answer is. Today a person loads it down to read
+  it. Not ordered.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The

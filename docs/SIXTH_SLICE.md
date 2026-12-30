@@ -290,6 +290,16 @@ work is done belongs to the agent and not to a repository.
   name. So the next run knows what is there without reading it all.
 - The coordinator of a project gets the tools that list and read.
   Its own files stay where the fifth slice puts them.
+- The coordinator also saves and changes the files of its project.
+  That was decided on 2026-12-30. How it does so is a proposal. It
+  saves a text with `save_text`. It replaces one passage of a text
+  file with a tool of its own, `change_project_file`. Each change is a
+  new version, so nobody has to release it. The coordinator has no
+  workplace. So a document, a table or a picture is work for a thread.
+- A file of the project can be a copy of one in the repository.
+  Nothing keeps the two in step. So the coordinator gives a change to
+  such a file to a thread.
+- The coordinator removes no file, as no other agent does.
 
 ## 8. Folders and links
 
