@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { Hit, HitGroup, Hits, Palette, PaletteField } from "./Palette";
@@ -76,6 +77,27 @@ test("the arrow keys go through the field and the hits", () => {
   expect(document.activeElement).toBe(field);
 });
 
+test("the Tab key stays in the window", () => {
+  const { dialog } = show();
+  const field = within(dialog).getByRole("searchbox");
+  const [first, last] = within(dialog).getAllByRole("link");
+  const tab = (shiftKey = false) =>
+    fireEvent.keyDown(document.activeElement ?? field, { key: "Tab", shiftKey });
+  expect(tab(true)).toBe(false);
+  expect(document.activeElement).toBe(last);
+  expect(tab()).toBe(false);
+  expect(document.activeElement).toBe(field);
+  // Between two stops the browser moves the focus.
+  expect(tab()).toBe(true);
+  first?.focus();
+  expect(tab()).toBe(true);
+  expect(tab(true)).toBe(true);
+  // A click between the hits gives the focus to the window itself.
+  dialog.focus();
+  expect(tab(true)).toBe(false);
+  expect(document.activeElement).toBe(last);
+});
+
 test("Enter in the field opens the first hit", () => {
   const { pick, dialog } = show();
   const field = within(dialog).getByRole("searchbox");
@@ -98,6 +120,22 @@ test("the focus goes back to where it was when the window closes", () => {
     </Palette>,
   );
   expect(document.activeElement).not.toBe(button);
+  unmount();
+  expect(document.activeElement).toBe(button);
+});
+
+test("the field has the focus while someone works at the code, too", () => {
+  const button = render(<button type="button">Open</button>).getByRole("button");
+  button.focus();
+  // React runs each effect twice then, with its end in between.
+  const { unmount } = render(
+    <StrictMode>
+      <Palette label="Search" close={vi.fn()}>
+        <PaletteField label="Search" placeholder="" words="" change={vi.fn()} />
+      </Palette>
+    </StrictMode>,
+  );
+  expect(document.activeElement).toBe(screen.getByRole("searchbox"));
   unmount();
   expect(document.activeElement).toBe(button);
 });

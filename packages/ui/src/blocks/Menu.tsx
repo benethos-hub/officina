@@ -43,7 +43,8 @@ interface Props {
 /**
  * A button that opens a list of entries.
  *
- * The list closes on a click on an entry, a click elsewhere and the key Escape.
+ * The list closes on a click on an entry, a click elsewhere and the key Escape. It
+ * also closes when the focus goes on to something behind it.
  */
 export function Menu({ label, button, upwards = false, children }: Props) {
   const [place, setPlace] = useState<CSSProperties | null>(null);
@@ -77,7 +78,15 @@ export function Menu({ label, button, upwards = false, children }: Props) {
   }, [isOpen]);
 
   return (
-    <div className="menu" ref={whole}>
+    <div
+      className="menu"
+      ref={whole}
+      onBlur={({ relatedTarget }) => {
+        // Not every browser says where a click takes the focus. The press closes then.
+        const isElsewhere = relatedTarget !== null && !whole.current?.contains(relatedTarget);
+        if (isElsewhere) setPlace(null);
+      }}
+    >
       <button
         ref={opener}
         type="button"
@@ -100,7 +109,10 @@ export function Menu({ label, button, upwards = false, children }: Props) {
           style={place}
           onClick={(clicked) => {
             const on = clicked.target instanceof Element ? clicked.target : null;
-            if (on?.closest("a, button") != null) setPlace(null);
+            if (on?.closest("a, button") == null) return;
+            setPlace(null);
+            // The entry had the focus and is gone with the list.
+            opener.current?.focus();
           }}
         >
           {children}

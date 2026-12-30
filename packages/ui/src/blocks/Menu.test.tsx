@@ -73,12 +73,25 @@ test("the list closes on a click elsewhere and on Escape, and stays for its fiel
   expect(document.activeElement).toBe(button);
 });
 
+test("the list closes when the focus goes on to something behind it", () => {
+  const button = show();
+  fireEvent.click(button);
+  const field = screen.getByLabelText("Find a project");
+  fireEvent.focusOut(button, { relatedTarget: field });
+  // Some browsers name nothing when a person clicks on a button.
+  fireEvent.focusOut(field, { relatedTarget: null });
+  expect(list()).not.toBeNull();
+  fireEvent.focusOut(field, { relatedTarget: screen.getByText("elsewhere") });
+  expect(list()).toBeNull();
+});
+
 test("a click on an entry does what the entry is for and closes the list", () => {
   const button = show();
   fireEvent.click(button);
   fireEvent.click(screen.getByRole("button", { name: "Dark" }));
   expect(act).toHaveBeenCalledOnce();
   expect(list()).toBeNull();
+  expect(document.activeElement).toBe(button);
   fireEvent.click(button);
   const later = screen.getByRole<HTMLButtonElement>("button", { name: /Sign out/ });
   expect(later.disabled).toBe(true);

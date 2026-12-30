@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
+import { useOwnFocus } from "./ownFocus";
 import "./card.css";
 import "./field.css";
 import "./palette.css";
@@ -19,32 +19,30 @@ interface PaletteProps {
  * A small window above the page, for a search. Escape and a click beside it
  * close it. The arrow keys go through its field and its hits, and Enter in the
  * field opens the first hit. When it closes, the focus goes back to where it was.
+ * Until then it stays in the window.
  */
 export function Palette({ label, close, children }: PaletteProps) {
-  // The field takes the focus as soon as it is there. So what had it is noted
-  // before that.
-  const [before] = useState(() => document.activeElement);
-  useEffect(
-    () => () => {
-      if (before instanceof HTMLElement) before.focus();
-    },
-    [before],
-  );
+  const own = useOwnFocus<HTMLDivElement>();
 
   function onKey(pressed: KeyboardEvent<HTMLDivElement>) {
     const whole = pressed.currentTarget;
+    const stops = [...whole.querySelectorAll<HTMLElement>("input, a")];
+    const at = stops.findIndex((stop) => stop === document.activeElement);
+    let next: HTMLElement | undefined;
     if (pressed.key === "Escape") {
       close();
     } else if (pressed.key === "Enter" && pressed.target instanceof HTMLInputElement) {
       whole.querySelector("a")?.click();
     } else if (pressed.key === "ArrowDown" || pressed.key === "ArrowUp") {
-      const stops = [...whole.querySelectorAll<HTMLElement>("input, a")];
-      const at = stops.findIndex((stop) => stop === document.activeElement);
-      const next = stops[at + (pressed.key === "ArrowDown" ? 1 : -1)];
-      if (next === undefined) return;
-      pressed.preventDefault();
-      next.focus();
+      next = stops[at + (pressed.key === "ArrowDown" ? 1 : -1)];
+    } else if (pressed.key === "Tab") {
+      // Behind the last stop comes the first one, not the page below the window.
+      if (pressed.shiftKey && at <= 0) next = stops.at(-1);
+      if (!pressed.shiftKey && at === stops.length - 1) next = stops[0];
     }
+    if (next === undefined) return;
+    pressed.preventDefault();
+    next.focus();
   }
 
   return (
@@ -55,10 +53,13 @@ export function Palette({ label, close, children }: PaletteProps) {
       }}
     >
       <div
+        ref={own}
         className="card palette"
         role="dialog"
         aria-modal="true"
         aria-label={label}
+        // A click between the hits leaves the focus in the window.
+        tabIndex={-1}
         onKeyDown={onKey}
       >
         {children}
@@ -76,7 +77,7 @@ interface FieldProps {
   change: (words: string) => void;
 }
 
-/** The field of the window. A person writes in it at once. */
+/** The field of the window. It has the focus when the window opens. */
 export function PaletteField({ label, placeholder, words, change }: FieldProps) {
   return (
     <input
@@ -84,7 +85,6 @@ export function PaletteField({ label, placeholder, words, change }: FieldProps) 
       className="field"
       aria-label={label}
       placeholder={placeholder}
-      autoFocus
       value={words}
       onChange={(changed) => {
         change(changed.target.value);
