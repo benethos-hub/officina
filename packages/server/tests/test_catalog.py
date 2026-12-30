@@ -391,6 +391,7 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         "web-researcher": "own",
         "writer": "all",
         "product-owner": "all",
+        "memory-keeper": "all",
         "adviser": "none",
     }
     marks = {

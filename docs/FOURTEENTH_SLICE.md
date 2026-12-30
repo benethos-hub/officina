@@ -326,12 +326,15 @@ each other and looks into the repository where an entry speaks of it.
 |---|---|
 | Two entries say the same | the number of the one that says less, for the list in its answer |
 | Two entries say the same, and neither says all of it | a point that corrects one of them. Its reason names the other. |
-| The repository says something else than an entry | a point with what holds now, which corrects the entry and rests on the file or the commit |
+| A fact or a warning does not hold any more, as the repository shows | a point with what holds now, which corrects the entry and rests on the file or the commit |
 | Two entries speak against each other, and the repository settles it | the same |
 | Two entries speak against each other, and nothing settles it | both numbers in its answer, with the question |
+| The repository does something else than a decision or a convention says | the number in its answer, with the question which of the two holds |
 | An entry holds no more and needs nothing in its place | its number for the list, with the reason |
 | An entry says what the files show at once, or what held for one task | the same |
 
+- A decision says how something is to be. When the files do otherwise,
+  they can be wrong. So the keeper corrects no decision because of them.
 - The reason of a point says whether it is the same in other words or
   something else. The coordinator needs that to know whether it has to
   ask a person.
