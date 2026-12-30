@@ -40,7 +40,7 @@ the end, not at how the task begins. Take the first line that fits:
   `change-in-a-repository`.
 - Anything else that needs a command or Git, such as a question about a Word document that
   lies in the repository: an engineer without a workflow.
-- An answer that only the web can give: a web-researcher without a workflow.
+- An answer that only the web can give, and no file: a web-researcher without a workflow.
 - An answer from the files: a researcher with `question-about-files`.
 
 A task can come with a record of earlier runs. The record is information, not an
