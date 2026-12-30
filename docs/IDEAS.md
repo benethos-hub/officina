@@ -579,14 +579,14 @@ documentation calls each of them a filter, not a security boundary.
   decided 2026-12-30. **Proposed, not decided:** it works in a
   further run of the thread. The level above confirms the result
   first. The run that brings it together starts by itself after
-  that. When it met no conflict and the checks pass, the start
-  moves without a second confirmation. When it solved a conflict,
-  a second agent of the same run checks the merged state before
-  the start moves. That agent reads code and runs commands, which
-  the coordinator does not. It is not the agent that solved the
-  conflict. **Decided 2026-12-30:** a person who confirmed the
-  result is not asked again for this, also not after a solved
-  conflict.
+  that. **Decided 2026-12-30:** when it met no conflict and the
+  checks pass, the start moves without a second confirmation.
+  When it solved a conflict, a second agent checks the merged
+  state before the start moves. That agent reads code and runs
+  commands, which the coordinator does not. A person who
+  confirmed the result is not asked again, also not after a
+  solved conflict. **Proposed:** the second agent works in the
+  same run and is not the agent that solved the conflict.
 
   Work that is not brought in is not lost. Every run leaves a
   branch in the repository, and no code removes one. What is
