@@ -52,7 +52,7 @@
 /* What the coordinator did, one line each */
 .acts {
   display: grid;
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
   overflow-wrap: anywhere;
