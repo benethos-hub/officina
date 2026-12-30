@@ -267,6 +267,11 @@ In the way with parts the engineer works in this order:
   more than the packages saved.
 - The architect can forget a restriction. The review sees only those
   that it was given.
+- The coordinator of a project does not wait for a copy to be closed.
+  The notice that a run failed can reach it some seconds before the
+  branch of that run is stored.
+- When a copy cannot be closed, a worker tries it three times. The agent
+  above waits for about a minute until then.
 
 ## 11. The parts and their order
 
