@@ -817,7 +817,7 @@ documentation calls each of them a filter, not a security boundary.
   - Its list is saved as a result of the project. There the coordinator
     and the threads read it.
   - The run waits for nobody. What a person has to decide stands with
-    numbers in the list and in the answer, and the coordinator puts it
+    letters in the list and in the answer, and the coordinator puts it
     to the person in one go. A check of its own refuses a command that
     is unsure, where the check of the engineer asks a person.
   **Decided 2026-12-30:** the agent that leads the review uses the
@@ -825,6 +825,18 @@ documentation calls each of them a filter, not a security boundary.
   the cheapest one. For now its commands have a network, since the
   tests of a project need its packages. Those of its helpers have
   none, which is a choice of the build.
+  **Tried 2026-12-30** with real models, each skill in a small
+  repository that was made for it:
+  - The refresh took two rounds. The first one brought up to date what
+    needs no decision and named the rest with numbers. The answer of a
+    person was the task of the second one.
+  - The review found all five faults that had been put in, and none of
+    its 13 findings was wrong. The coordinator then put the four open
+    decisions to a person in one answer. Two engineers in one thread
+    mended the first package, with a commit for each finding and a new
+    test for each fault. Review and repair cost 0.88 dollars together.
+    The agent that leads the review took 0.53 of that.
+  - No command of the two trials needed a person.
 - **Idea, 2026-12-30.** A third skill works through the list of a
   review. The coordinator opens a thread for each package of it, and
   the engineer makes a commit for each finding. Without that skill the
