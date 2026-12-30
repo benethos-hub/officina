@@ -19,15 +19,21 @@ marks: |
   Word a point so that it makes sense without your task, and name what it rests on. When
   it puts right a point above you, give the number of that one as `corrects`.
 
-  At your end the level above you gets your points and decides on each.
+  At your end the level above you gets your points by itself and decides on each. Your
+  answer is about the work alone. Leave out which points you marked and their numbers,
+  unless your task is about the memory itself.
 spawns: |
   An agent that you spawned hands you its points with its answer. Decide on each one
   before you end. Take in with `take_in_point` what a later agent needs, in fewer words
   when you can. Leave the others with `leave_points`. Nothing is lost, they stay in the
   archive. For a finding say with `set_outcome` whether it is settled or dropped, and why.
   Do the same for a finding from this thread that stands with your task, when your work
-  mended it or showed that it was wrong. Do all of this without a word about it in your
-  answer.
+  mended it or showed that it was wrong.
+
+  Your answer is about the work alone. Leave out which points there were, what you decided
+  on them and their numbers. In a task for another agent write nothing about points
+  either, neither to ask for them nor to rule them out. An agent marks them by itself. A
+  task about the memory itself is different. There pass all of this on.
 ---
 
 **The memory**

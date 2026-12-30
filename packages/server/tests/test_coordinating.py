@@ -28,6 +28,7 @@ from benethos_officina_common.messaging.console import (
 from benethos_officina_common.messaging.tree import Answer, NotAllowed
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.states import AgentState, Author, RunState, ThreadState
+from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.console.requests import Console
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.projects.projects import Projects
@@ -158,6 +159,21 @@ async def test_a_coordinator_adds_a_task_and_reads_what_came_of_it(
     # The record shortens an answer. The last one is there as a whole.
     assert f"The answer of run 1:\n{answer}" in text
     assert "Run 2 is at work." in text
+
+
+async def test_a_coordinator_reads_the_branch_of_a_thread_once(
+    coordinator: Coordinator, threads: Threads, work: Work, database: Database
+) -> None:
+    await coordinator.told(OPEN)
+    (run,) = await threads.runs((await coordinator.thread()).id)
+    family = await work(run.id)
+    async with database.transaction() as data:
+        await data.runs.set_branch(run.id, "one", "0a" * 20)
+    await family.finish(family.root)
+    text = await coordinator.told(ReadThread(thread="count-cars"))
+    assert "Its work lies in the branch one." in text
+    # What the record says of it is for an agent that goes on with the work.
+    assert text.count("branch") == 1
 
 
 async def test_a_held_line_goes_on_when_the_coordinator_says_so(
