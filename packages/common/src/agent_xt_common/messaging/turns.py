@@ -39,6 +39,7 @@ from agent_xt_common.texts import (
     BranchName,
     FolderNames,
     GivenId,
+    LongText,
     Names,
     PageAddress,
     RemoteAddress,
@@ -229,6 +230,9 @@ class Briefing(Message):
     # What an agent of this type is told about the memory.
     memory: Annotated[BoundedText, Field(min_length=1)] | None = None
     task: Annotated[BoundedText, Field(min_length=1)]
+    # What comes with it from the levels of the memory above the agent. Missing once the
+    # first step is stored.
+    from_memory: Annotated[LongText, Field(min_length=1)] | None = None
     # The project of the run, when it has one.
     project_id: UUID | None
     # What holds for every agent of the project.

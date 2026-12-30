@@ -68,6 +68,9 @@ class AgentStartedData(_Part):
     task: Text
     # What it was told about the earlier runs of its thread.
     record: Text | None
+    # What came with the task from the memory. Missing when nothing did, and in events
+    # from before it was sent.
+    from_memory: Text | None = None
 
 
 # Why a later turn began. A worker that was stopped gave its turn back, and one

@@ -35,6 +35,7 @@ from agent_xt_server.domain.console.briefing import console_briefing
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.copies import files_folder_of, source_of
 from agent_xt_server.domain.memory.from_below import handed_up
+from agent_xt_server.domain.memory.with_task import from_memory
 from agent_xt_server.domain.memory.wording import write_handed_up
 from agent_xt_server.domain.projects.record import record_for
 from agent_xt_server.domain.runs.line import Effect, pass_on
@@ -210,6 +211,9 @@ class Turns:
         is_first = agent.parent_id is None
         source = await source_of(data, run.id)
         console = await console_briefing(data, run, self._summaries)
+        last_step = await data.steps.last_number(agent.id)
+        # What the agent begins with is a part of its first step.
+        begins = last_step == 0 and not (console and console.folds)
         return Briefing.model_validate(
             {
                 "turn": agent.turn,
@@ -217,6 +221,7 @@ class Turns:
                 "type": agent.type,
                 "memory": self._catalog.memory_text(agent.type),
                 "task": agent.task,
+                "from_memory": await from_memory(data, agent) if begins else None,
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
                 "record": await record_for(data, run) if is_first else None,
@@ -226,7 +231,7 @@ class Turns:
                 "files_folder": project and files_folder_of(project),
                 "folders": () if console or project is None else project.folders,
                 "links": _links_of(None if console else project),
-                "last_step": await data.steps.last_number(agent.id),
+                "last_step": last_step,
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
                 "max_requests": self._max_requests,

@@ -166,11 +166,13 @@ async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
     record = briefing.record
     if briefing.console is not None:
         record = briefing.console.conversation
+    memory = briefing.from_memory
     started = AgentStartedData(
         agent=briefing.type.name,
         model=briefing.type.model,
         task=cut_text(briefing.task),
         record=None if record is None else cut_text(record),
+        from_memory=None if memory is None else cut_text(memory),
     )
     await reporter.add(AgentStarted, started)
 

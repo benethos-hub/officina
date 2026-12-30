@@ -3396,6 +3396,16 @@
                 "type": "null"
               }
             ]
+          },
+          "from_memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

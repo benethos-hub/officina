@@ -244,7 +244,12 @@ single one to a person.
   one gets the pin when it fits.
 - `work_missing` says that the result of the thread of an entry is `not_in` yet, or that
   the thread was `given_up`.
-- `thread_points_size` and `archive_size` are stored. Nothing reads them yet.
+- The pinned entries come with the task of every agent whose type reads the project, as
+  many as fit into `pinned_size` characters. The points of its thread come with their
+  first line, the newest first, up to `thread_points_size` characters. The text says how
+  many more there are, and how many points the agents above hold. The event
+  `agent_started` keeps it in `from_memory`.
+- `archive_size` is stored. Nothing reads it yet.
 
 ## Threads in pages
 

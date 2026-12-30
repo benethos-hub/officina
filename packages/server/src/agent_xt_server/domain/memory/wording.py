@@ -43,7 +43,7 @@ def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
     ]
     if point.state != PointState.IN_USE:
         parts.append(_STATES[point.state])
-    parts += _about_its_work(point, origin)
+    parts += about_its_work(point, origin)
     parts.append(_quoted(point.text))
     if point.reason:
         parts.append(f"Why it matters: {in_one_line(point.reason)}")
@@ -71,10 +71,10 @@ def in_a_list(
         f"- {point.id}, {kind_of(point)}, {place_of(point, reach)}:"
         f" {shortened(said, _IN_A_LIST)}"
     )
-    return " ".join([line, *_about_its_work(point, origin)])
+    return " ".join([line, *about_its_work(point, origin)])
 
 
-def _about_its_work(point: Point, origin: Origin | None) -> list[str]:
+def about_its_work(point: Point, origin: Origin | None) -> list[str]:
     """Say when an entry of a project can speak of work that nobody finds there."""
     missing = None if origin is None else origin.work_missing
     if point.level != PointLevel.PROJECT or missing is None:

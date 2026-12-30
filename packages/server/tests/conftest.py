@@ -894,6 +894,11 @@ class Marking:
 
 
 @pytest.fixture
+def by_person(database: Database, live: Live) -> MemoryByPerson:
+    return MemoryByPerson(database, live)
+
+
+@pytest.fixture
 def marking_of(memory: Memory) -> Callable[[Any], Marking]:
     return lambda family: Marking(memory, family)
 
