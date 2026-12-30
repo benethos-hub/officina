@@ -1,0 +1,29 @@
+/* It is as large as the window and lets nothing of the page through. */
+.cover {
+  position: fixed;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  padding: clamp(12px, 9vh, 90px) 12px 24px;
+  overflow: auto;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.cover > .card {
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding: 20px 24px 22px;
+}
+
+.cover h2 {
+  font-size: 16px;
+}
+
+.cover .lead {
+  margin: 4px 0 0;
+  color: var(--soft);
+  font-size: 13px;
+}
