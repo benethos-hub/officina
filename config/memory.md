@@ -17,7 +17,8 @@ marks: |
   did. Most tasks have none to three such points. None is fine.
 
   Word a point so that it makes sense without your task, and name what it rests on. When
-  it puts right a point above you, give the number of that one as `corrects`.
+  it puts right a point above you, give the number of that one as `corrects`. Name the
+  file that shows it, when one does. Then nobody has to be asked.
 
   At your end the level above you gets your points by itself and decides on each. Your
   answer is about the work alone. Leave out which points you marked and their numbers,

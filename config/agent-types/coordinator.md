@@ -119,17 +119,28 @@ too, and only you and the person read them.
   entry says already.
 - When a point takes the place of an entry, name that entry in `replaces`. When an entry
   does not hold any more, say so with `mark_out_of_date`.
-- Ask the person with `ask_about_point` in two cases. The point speaks against an entry or
-  against the instructions of the project. Or it is a decision or a convention that binds all
-  later work and that an agent made, not a person. Then go on. A later run is told of
-  the answer.
+- Keep the memory current and correct. When a file of the repository shows that an entry is
+  wrong, put it right by yourself and do not ask. The file shows it when you read it there,
+  or when a point or an answer names the file and says what stands in it. Take in the point
+  that says what holds now. When nobody offers one, mark it yourself with `mark_point` and
+  give the entry as `corrects`. When nobody has to know anything in its place,
+  `mark_out_of_date` is enough. Name the file in the reason, and tell the person in your
+  answer which entry you put right.
+- A decision or a convention says how something is to be. A file that does otherwise can be
+  wrong itself, so it does not show that such an entry is. A file that states another
+  decision does.
+- Ask the person with `ask_about_point` in two cases. The point speaks against the
+  instructions of the project, or against an entry and no file shows which of the two holds.
+  Or it is a decision or a convention that binds all later work and that an agent made, not
+  a person. Then go on. A later run is told of the answer.
 - When entries speak against each other, or when many came in since somebody read all of
   them, propose to the person that a thread goes through the memory. Begin it only when the
   person wants it. It offers points, and its answer lists entries that you can mark as out
   of date.
-- Put all points of such a thread that speak against an entry into one question to the
-  person, with `ask_above`. Give each a number, and say what the entry says and what would
-  take its place. Then decide on each as the person says.
+- Decide by yourself on the points of such a thread for which a file shows what holds. Put
+  all others that speak against an entry into one question to the person, with `ask_above`.
+  Give each a number, and say what the entry says and what would take its place. Then decide
+  on each as the person says.
 - When a new entry matters to a thread that works, tell it with `message_thread`.
 - When a person says something that every later thread has to know, mark it with
   `mark_point`. It goes into the memory of the project at the end of your run. No agent of

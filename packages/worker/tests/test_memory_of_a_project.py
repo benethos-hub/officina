@@ -387,6 +387,60 @@ async def test_a_person_decides_while_the_run_of_the_console_waits(
     assert ROUNDED in later
 
 
+async def test_the_coordinator_puts_right_what_a_file_shows_to_be_wrong(
+    api: httpx.AsyncClient,
+    console: Console,
+    run_worker: RunWorker,
+    tmp_path: Path,
+    make_cast: MakeCast,
+) -> None:
+    dot, comma = "An amount has a dot.", "An amount has a comma."
+    one, two = "An amount has one decimal place.", "An amount has two decimal places."
+    shown = {"evidence": [{"sort": "file", "text": "fees.txt:1"}]}
+    (project,) = (await api.get("/api/projects")).json()
+    wrong = {}
+    for text in (dot, one):
+        path, body = f"/api/projects/{project['id']}/points", {"kind": "fact"}
+        written = await api.post(path, json=body | {"text": text})
+        assert written.status_code == 201, written.text
+        wrong[text] = written.json()["id"]
+
+    def finds(_: str) -> Play:
+        yield [_mark("fact", comma, corrects=wrong[dot], **shown)]
+        yield "The files have a comma."
+
+    def puts_right(told: str) -> Play:
+        (offer,) = [line for line in told.splitlines() if comma in line]
+        assert "It rests on: file fees.txt:1." in offer
+        assert f"it takes the place of entry {wrong[dot]}." in offer
+        said = {"point": _number(comma, told), "reason": "fees.txt shows it."}
+        # Nobody offers anything on the other entry.
+        yield [
+            ("take_in_point", said),
+            _mark("fact", two, corrects=wrong[one], **shown),
+        ]
+        yield [("end_run", {"answer": "Two are put right.", "summary": "Two."})]
+
+    memory = Memory(api, project["id"])
+    cast = make_cast([puts_right])
+    cast.plays = {"Read about fees.": finds}
+    async with run_worker(cast, tmp_path):
+        await memory.enter("Fees", "Read about fees.", "reviewer")
+        await memory.rests(2)
+    entries = await memory.entries()
+    assert {text: point["state"] for text, point in entries.items()} == {
+        dot: "out_of_date",
+        one: "out_of_date",
+        comma: "in_use",
+        two: "in_use",
+    }
+    assert entries[dot]["replaced_by"] == entries[comma]["id"]
+    assert entries[one]["replaced_by"] == entries[two]["id"]
+    # Nobody had to say anything to it.
+    for path in ("/api/waiting", "/api/waiting/points"):
+        assert (await api.get(path)).json() == []
+
+
 async def test_a_thread_with_many_entries_is_given_up(
     api: httpx.AsyncClient,
     console: Console,

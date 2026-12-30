@@ -308,6 +308,12 @@ fits, behind the text of the type and before the instructions of the project.
   gets the offers with its run and lists the open ones with the level `offered`. What it
   marks itself goes into the memory of the project at the end of its run. What it marks
   while it folds the conversation is only offered.
+- When a file of the repository shows that an entry is wrong, the coordinator puts it right
+  by itself. It asks a person about a point in two cases. The point speaks against the
+  instructions of the project, or against an entry and no file shows which of the two
+  holds. Or it is a decision or a convention that binds all later work and that an agent
+  made. The text of its type says so, and no code holds it. A person sees each decision
+  with its reason and can undo it.
 - An entry of a project says when the result of its thread is not brought in yet, or when
   that thread was given up.
 - The server decides what an agent reads, by its place in the tree and by its type. Agents
