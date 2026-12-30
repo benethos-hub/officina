@@ -8,6 +8,7 @@ import { Fact, Facts } from "../blocks/Card";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
+import { useEntriesFrom } from "../live/memory";
 import { usePointsOfThread } from "../live/points";
 import { useProject } from "../live/projects";
 import { useRunsOfThread, useThread } from "../live/threads";
@@ -48,6 +49,7 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id, thread.project_id);
   const points = usePointsOfThread(thread.id);
+  const { data: entries, unknown: noMemory } = useEntriesFrom(thread.project_id, thread.id);
   // Its own line, when that is held, stands on the page in any case.
   const waiting = useAsked().filter((one) => one.thread_id === thread.id);
   const asking = new Set(waiting.map((one) => one.run_id));
@@ -115,8 +117,9 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
           {closing && thread.state === "open" && (
             <Pinned label="Close the thread">
               <CloseThread
-                threadId={thread.id}
+                thread={thread}
                 project={project}
+                entries={entries}
                 atWork={isAtWork(runs ?? [])}
                 held={thread.held_by !== null}
                 cancel={() => {
@@ -137,12 +140,27 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
             <Work thread={thread} runs={runs ?? []} />
           )}
           {project !== null && runs !== null && (
-            <ThreadResult thread={thread} project={project} runs={runs} />
+            <ThreadResult
+              thread={thread}
+              project={project}
+              runs={runs}
+              entries={entries}
+            />
           )}
           {/* What came in above it would push a point that a link leads to out of sight. */}
-          {project !== null && runs !== null && points !== null && (
-            <PointsOfThread points={points} open={thread.state === "open"} led={point} />
-          )}
+          {project !== null &&
+            runs !== null &&
+            points !== null &&
+            (entries !== null || noMemory) && (
+              <PointsOfThread
+                threadId={thread.id}
+                project={project}
+                points={points}
+                entries={entries?.points ?? null}
+                open={thread.state === "open"}
+                led={point}
+              />
+            )}
           {runs !== null && runs.length > 0 && (
             <section aria-label="Runs">
               <h2>Runs</h2>

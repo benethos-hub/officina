@@ -16,7 +16,7 @@ import "./turn.css";
 
 interface Props {
   title: string;
-  hint?: string;
+  hint?: ReactNode;
   /** The newest first, when there is a `most`. */
   points: Point[];
   /** How many stand there at first. A button shows the older ones. */
@@ -34,7 +34,7 @@ interface Props {
 
 /** Points below a heading, each as a row that opens. Without a point it shows nothing. */
 export function ListOfPoints(props: Props) {
-  const { title, hint = "", points, most = Infinity, known, led, from, mark, children } = props;
+  const { title, hint, points, most = Infinity, known, led, from, mark, children } = props;
   const older = useOlder(points, most);
   const [all, setAll] = useState(false);
   const isLed = older.some((point) => point.id === led);
@@ -43,7 +43,7 @@ export function ListOfPoints(props: Props) {
   return (
     <section aria-label={title}>
       <h2>{title}</h2>
-      {hint !== "" && <p className="hint">{hint}</p>}
+      {Boolean(hint) && <p className="hint">{hint}</p>}
       <Unfolds label={title} tight>
         {shown.map((point) => (
           <Unfold

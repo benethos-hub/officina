@@ -1,7 +1,11 @@
-import type { Point } from "../api/types";
+import type { Point, Project } from "../api/types";
 import { Fact } from "../blocks/Card";
 import { Chip } from "../blocks/Chip";
+import { Link } from "../blocks/Link";
 import { AboutPoint } from "./AboutPoint";
+import { entriesFrom, memoryAddress } from "./address";
+import { DoneByProject } from "./DoneByProject";
+import { EntryChip } from "./EntryChip";
 import { FoundBy } from "./FoundBy";
 import { showHidden } from "./hidden";
 import { ListOfPoints } from "./ListOfPoints";
@@ -12,8 +16,15 @@ const HINT = "What the agents marked, so that the next one does not have to find
 const NEWEST = 5;
 
 interface Props {
+  threadId: string;
+  project: Project;
   /** The points of the thread, the oldest first. */
   points: Point[];
+  /**
+   * What the project made from them, the newest first. Null at a server that is older than
+   * the memory of a project.
+   */
+  entries: Point[] | null;
   /** The thread takes more tasks. */
   open: boolean;
   /** The point that a link led to. */
@@ -21,9 +32,17 @@ interface Props {
 }
 
 /** What the runs of a thread left for the next one. The newest stands first. */
-export function PointsOfThread({ points, open, led }: Props) {
+export function PointsOfThread({ threadId, project, points, entries, open, led }: Props) {
   const known = knownOf(points, []);
   const newest = points.toReversed();
+  // Of several that were made from one point the newest counts.
+  const entryOf = ({ id }: Point) => entries?.find((one) => one.made_from === id);
+  const done = (point: Point) => {
+    const entry = entryOf(point);
+    return (
+      entry !== undefined && <DoneByProject point={point} entry={entry} project={project} />
+    );
+  };
   const rest = {
     known,
     led,
@@ -31,7 +50,10 @@ export function PointsOfThread({ points, open, led }: Props) {
     from: sayWho,
     mark: (point: Point) => {
       const fate = fateOf(point, known);
-      return fate === null ? undefined : <Chip look="idle">{fate}</Chip>;
+      if (fate !== null) return <Chip look="idle">{fate}</Chip>;
+      const entry = entryOf(point);
+      if (entry === undefined) return undefined;
+      return <EntryChip entry={entry} project={project} inUse="in the memory" />;
     },
   };
   return (
@@ -39,7 +61,28 @@ export function PointsOfThread({ points, open, led }: Props) {
       <ListOfPoints
         {...rest}
         title="Points for later"
-        hint={open ? `${HINT} The next run of this thread can read them.` : HINT}
+        hint={
+          <>
+            {HINT}
+            {open && " The next run of this thread can read them."}
+            {entries !== null && (
+              <>
+                {" "}
+                What holds for the whole project goes into its{" "}
+                <Link
+                  href={
+                    entries.length === 0
+                      ? memoryAddress(project.id)
+                      : entriesFrom(project.id, threadId)
+                  }
+                >
+                  memory
+                </Link>
+                .
+              </>
+            )}
+          </>
+        }
         points={newest.filter((point) => point.kind !== "finding")}
       >
         {(point) => (
@@ -47,6 +90,7 @@ export function PointsOfThread({ points, open, led }: Props) {
             {point.found_by !== null && (
               <FoundBy name="Marked by" who={point.found_by} original={point.made_from} />
             )}
+            {done(point)}
           </AboutPoint>
         )}
       </ListOfPoints>
@@ -66,6 +110,7 @@ export function PointsOfThread({ points, open, led }: Props) {
             {point.outcome === "open" && point.state === "in_use" && (
               <Fact name="What became of it">Nobody has dealt with it yet.</Fact>
             )}
+            {done(point)}
           </AboutPoint>
         )}
       </ListOfPoints>

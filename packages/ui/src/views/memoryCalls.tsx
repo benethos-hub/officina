@@ -11,6 +11,7 @@ import { evidenceIn, kindIn, numberIn, numbersIn, read, textIn } from "./given";
 import type { Given } from "./given";
 import { showHidden } from "./hidden";
 import { KINDS } from "./kinds";
+import { LinkToEntry, LinkToPoint } from "./LinkToPoint";
 import "./memory.css";
 import type { Known } from "./ofPoints";
 import { RestsOn } from "./RestsOn";
@@ -56,17 +57,17 @@ export function sayMemoryCall(
     case "search_memory":
       return {
         title: `The agent searched the memory for "${showHidden(textIn(given, "words") ?? "")}"`,
-        body: <FoundPoints result={result} placed />,
+        body: <FoundPoints result={result} known={known} placed />,
       };
     case "list_points":
       return {
         title: `The agent listed ${sayList(given)}`,
-        body: <FoundPoints result={result} />,
+        body: <FoundPoints result={result} known={known} />,
       };
     case "read_child":
       return {
         title: `The agent listed the points of ${nameOf(textIn(given, "agent_id"), known)}`,
-        body: <FoundPoints result={result} />,
+        body: <FoundPoints result={result} known={known} />,
       };
     case "read_point":
       return {
@@ -152,7 +153,17 @@ function takenIn(given: Given, known: Known): Said {
         {words !== undefined && (
           <p>
             {showHidden(words)}
-            {ownWords !== null && <small className="aside"> (in its own words)</small>}
+            {ownWords !== null && (
+              <small className="aside">
+                {" (in its own words"}
+                {known.inConsole && known.projectId !== null && number !== null && (
+                  <>
+                    , <LinkToEntry projectId={known.projectId} number={number} />
+                  </>
+                )}
+                )
+              </small>
+            )}
           </p>
         )}
         <Because given={given} />
@@ -287,9 +298,11 @@ function OfProject({ numbers }: { numbers: number[] }) {
 }
 
 function OneOfProject({ number }: { number: number }) {
-  const point = usePoint(number);
+  const { data: point } = usePoint(number);
   if (point === null) return <li>{`Point ${String(number)}`}</li>;
-  return <OnePoint kind={point.kind} text={point.text} />;
+  return (
+    <OnePoint kind={point.kind} text={point.text} about={<LinkToPoint point={point} />} />
+  );
 }
 
 function Quoted({ text }: { text: string }) {

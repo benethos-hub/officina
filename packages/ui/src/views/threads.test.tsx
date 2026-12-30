@@ -2,10 +2,12 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import type { Agent, RunOfThread, Thread } from "../api/types";
+import type { Agent, Point, ResultOfThread, RunOfThread, Thread } from "../api/types";
 import {
   FakeServer,
   aFile,
+  aPoint,
+  aPointPage,
   aProject,
   aQuestion,
   aRunOf,
@@ -467,6 +469,54 @@ test("the question says why the server refused to take a result", async () => {
   await press("Take the result");
   const asked = within(page().getByRole("article", { name: "Close the thread" }));
   expect(asked.getByRole("alert").textContent).toBe("A run of the thread works or waits.");
+});
+
+const FROM_IT = "/api/projects/parking/points?thread_id=cars&most=100";
+
+/** Entries of the memory that came from the thread, so many of them in use. */
+function giveEntries(inUse: number, changes: Partial<Point> = {}) {
+  const page = aPointPage([aPoint(30, { level: "project", ...changes })]);
+  page.by_state.in_use = inUse;
+  server.gives.set(FROM_IT, page);
+}
+
+test("who gives a result up reads which entries of the memory stay in use", async () => {
+  giveMoving();
+  giveEntries(3);
+  await open([FIRST]);
+  await press("Close the thread");
+  const giveUp = page().getByRole("button", { name: "Give the result up" });
+  const hint = () =>
+    document.getElementById(giveUp.getAttribute("aria-describedby") ?? "")?.textContent;
+  expect(hint()).toMatch(
+    /3 entries of the memory came from this thread\. They stay in use\. See them$/,
+  );
+  expect(page().getByRole("link", { name: "See them" }).getAttribute("href")).toBe(
+    "#/projects/parking/memory/cars",
+  );
+  giveEntries(1);
+  await tell({ what: "memory", project_id: "parking" });
+  expect(hint()).toMatch(/ 1 entry of the memory came from this thread\. It stays in use\. See it$/);
+  giveEntries(0);
+  await tell({ what: "memory", project_id: "parking" });
+  expect(hint()).not.toMatch(/memory/);
+});
+
+test("a thread whose result was given up leads to its entries in use", async () => {
+  giveMoving();
+  giveEntries(2, { work_missing: "given_up" });
+  const result: ResultOfThread = { state: "not_asked", commit: null, start_branch: null };
+  await open([FIRST], { state: "closed", result });
+  const said = () =>
+    page().getByRole("region", { name: "Result of the thread" }).textContent;
+  expect(said()).toMatch(/2 entries of the memory came from this thread\. They stay in use\./);
+  expect(page().getByRole("link", { name: "See them" }).getAttribute("href")).toBe(
+    "#/projects/parking/memory/cars",
+  );
+  // What was not brought in yet is not given up.
+  giveEntries(2, { work_missing: "not_in" });
+  await tell({ what: "memory", project_id: "parking" });
+  expect(said()).not.toMatch(/memory/);
 });
 
 test("a result is taken when every run of the thread is at its end", async () => {

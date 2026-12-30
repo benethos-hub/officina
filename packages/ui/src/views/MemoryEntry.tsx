@@ -10,7 +10,7 @@ import { FoundBy } from "./FoundBy";
 import { showHidden } from "./hidden";
 import { KindOf } from "./kinds";
 import "./memory.css";
-import { knownOf } from "./ofPoints";
+import { knownOf, stepTo } from "./ofPoints";
 import { Origin } from "./Origin";
 import { StoryOf } from "./StoryOf";
 import { UndoStep, WhatToDo } from "./WhatToDo";
@@ -20,13 +20,15 @@ interface Props {
   project: Project;
   /** How many characters all pinned entries of the project take together. */
   pinned: number;
+  /** Open from the start. */
+  open?: boolean;
 }
 
 /**
  * One entry of the memory. It opens to why it is there, how it got here and what can be
  * done with it.
  */
-export function MemoryEntry(props: Props) {
+export function MemoryEntry({ open = false, ...props }: Props) {
   const { entry } = props;
   return (
     <Unfold
@@ -38,6 +40,7 @@ export function MemoryEntry(props: Props) {
           ? `${entry.characters.toLocaleString()} characters`
           : undefined
       }
+      open={open}
       onDemand
     >
       <Opened {...props} />
@@ -47,11 +50,8 @@ export function MemoryEntry(props: Props) {
 
 /** The line below an entry. One that lost its place or was not taken in says why. */
 function About({ entry }: { entry: Point }) {
-  const { state, steps } = entry;
-  // What was done has the name of the state that it led to.
-  const step = steps.findLast(
-    ({ what }) => what === state || (state === "out_of_date" && what === "replaced"),
-  );
+  const { state } = entry;
+  const step = stepTo(entry);
   const reason = step === undefined ? "" : showHidden(step.reason);
   if (step?.what === "replaced") return "Out of date: another one took its place.";
   if (state === "out_of_date") {
@@ -67,8 +67,8 @@ function About({ entry }: { entry: Point }) {
 }
 
 /** What there is to know about an entry. What it was made from is loaded first. */
-function Opened({ entry, project, pinned }: Props) {
-  const whole = usePoint(entry.id, project.id);
+function Opened({ entry, project, pinned }: Omit<Props, "open">) {
+  const { data: whole } = usePoint(entry.id, project.id);
   const [changing, setChanging] = useState(false);
   const originals = whole?.originals ?? [];
   const known = knownOf([entry, ...originals], []);

@@ -48,7 +48,7 @@ The bar is narrow in a small window, and a person can change its width.
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
-| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked |
+| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. `#/projects/<id>/memory/<number>` shows the entry of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
 | the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
@@ -86,6 +86,10 @@ server.
 
 Closing a thread asks whether its result is taken or given up. Neither choice is the
 one that the Enter key picks. Where a project moves nothing, the question says so.
+
+What the project took into its memory from a thread stays in use when the result is given
+up. The question says how many entries that are, and the closed thread says it too. A link
+leads to them, since some can speak of work that is no part of the project then.
 
 A thread says what became of its result, at its head and beside its runs: whether the
 start of the project holds the work, whether a worker or an agent still brings it in,
@@ -161,6 +165,10 @@ Each point names the agent and the run that it came from. The run leads to the p
 there, where every step stands. The page loads the points again when a run of the thread
 changes.
 
+A point also says what the project did with it: taken into its memory, left out, or not
+decided yet. `views/DoneByProject.tsx` names who decided it and leads to the entry. What the
+thread itself says of a point comes first, for example that a later run put it right.
+
 ## The memory of a project
 
 When a thread comes to rest, it offers its points to the project. The coordinator takes a
@@ -192,6 +200,12 @@ A person also uses an entry again that is out of date, takes in a point that was
 and decides on an offered one before the coordinator does. The row says before that which
 entries lose their place, or that none does. The server works that out, and the page does
 not follow the numbers of the entries by itself.
+
+One entry has an address of its own. `views/OneEntry.tsx` shows it alone, so a link leads to
+it however old it is and whatever state it has. It stays there when a person does something
+with it. In the lists it would go to another one. When it waits for a person, the card
+with the question stands there. Where a point names another one that stands on another
+page, `views/LinkToPoint.tsx` leads there.
 
 In an archived project nobody changes the memory, so its entries have no buttons. The same
 holds at a server of an earlier version.

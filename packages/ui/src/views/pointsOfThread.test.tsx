@@ -6,6 +6,7 @@ import type { Point, PointStep } from "../api/types";
 import {
   FakeServer,
   aPoint,
+  aPointPage,
   aProject,
   aRunOf,
   aThread,
@@ -13,6 +14,7 @@ import {
   settle,
   tell,
 } from "../live/fakeServer";
+import { anEntry, step } from "./fakeEntries";
 
 let server: FakeServer;
 
@@ -235,6 +237,104 @@ test("the button says how many of the older findings are open", async () => {
   ]);
   expect(numbersIn("What the checks found")).toHaveLength(5);
   expect(page().getByRole("button", { name: "Show 4 older ones, 1 open" })).toBeTruthy();
+});
+
+const ENTRIES = "/api/projects/parking/points?thread_id=cars&most=100";
+
+/** What the project made from the point 20 of the thread. */
+function entryOf20(changes: Partial<Point>): Point {
+  return anEntry(30, { made_from: 20, text: "point 20", ...changes });
+}
+
+const decided = (what: PointStep["what"], by: PointStep["by"], reason = "") => ({
+  steps: [step("offered", "server", 10), step(what, by, 12, { reason })],
+});
+
+test.each<[string, Partial<Point>, string]>([
+  [
+    "in the memory",
+    decided("put_to_use", "coordinator", "It holds for all."),
+    "The coordinator took it into the memory. It holds for all.See it in the memory",
+  ],
+  [
+    "in the memory",
+    { ...decided("put_to_use", "person"), text: "The fee is rounded." },
+    "A person took it into the memory, in these words: The fee is rounded.See it in the memory",
+  ],
+  [
+    "left out",
+    { ...decided("left_out", "coordinator", "Known."), state: "left_out" },
+    "The coordinator left it out. Known.See it in the memory",
+  ],
+  [
+    "blocked",
+    { ...decided("blocked", "person"), state: "blocked" },
+    "A person blocked it. See it in the memory",
+  ],
+  [
+    "out of date",
+    { ...decided("replaced", "coordinator"), state: "out_of_date" },
+    "Another entry took its place. See it in the memory",
+  ],
+  [
+    "out of date",
+    { ...decided("out_of_date", "coordinator", "The list is new."), state: "out_of_date" },
+    "The coordinator said that it does not hold any more. The list is new.See it in the memory",
+  ],
+  ["offered", { state: "offered" }, "Nobody has decided on it yet. See it in the memory"],
+  [
+    "waits for you",
+    { state: "offered", for_person: true },
+    "It waits for your decision. Decide",
+  ],
+  [
+    "asks you",
+    { state: "offered", for_person: true, question: "Does it hold?" },
+    "The coordinator is unsure and asks you. Decide",
+  ],
+])("a point that is %s says so on the page of its thread, %#", async (chip, entry, said) => {
+  // Of several that were made from it the newest one counts.
+  const older = anEntry(29, { made_from: 20, state: "blocked" });
+  server.gives.set(ENTRIES, aPointPage([entryOf20(entry), older]));
+  await open([left(20, 1), left(21, 1)]);
+  const [other, point] = rows("Points for later");
+  expect(point?.querySelector(".chip")?.textContent).toBe(chip);
+  expect(factsOf(point)).toContainEqual(["In the project", said]);
+  const ways = [...(point?.querySelectorAll("dd a") ?? [])];
+  expect(ways.at(-1)?.getAttribute("href")).toBe("#/projects/parking/memory/30");
+  // The project was not handed this one.
+  expect(other?.querySelector(".chip")).toBeNull();
+  expect(factsOf(other).map(([name]) => name)).not.toContain("In the project");
+});
+
+test("what the thread itself says of a point comes first", async () => {
+  server.gives.set(ENTRIES, aPointPage([entryOf20({})]));
+  await open([
+    left(20, 1, { state: "out_of_date", replaced_by: 21 }),
+    left(21, 2, { took_place_of: [20] }),
+  ]);
+  const [, point] = rows("Points for later");
+  expect(point?.querySelector(".chip")?.textContent).toBe("out of date");
+  expect(factsOf(point).map(([name]) => name)).toContain("In the project");
+});
+
+test("a finding says what became of it, and below that what the project did", async () => {
+  server.gives.set(ENTRIES, aPointPage([entryOf20({ kind: "finding", outcome: "open" })]));
+  await open([left(20, 1, { kind: "finding", outcome: "open" })]);
+  const [finding] = rows("What the checks found");
+  expect(finding?.querySelector(".chip")?.textContent).toBe("open");
+  expect(factsOf(finding).map(([name]) => name)).toContain("In the project");
+});
+
+test("the points of a thread lead to what the memory has from it", async () => {
+  server.gives.set(ENTRIES, aPointPage([]));
+  await open([left(20, 1)]);
+  const way = () => page().getByRole("link", { name: "memory" }).getAttribute("href");
+  expect(way()).toBe("#/projects/parking/memory");
+  server.gives.set(ENTRIES, aPointPage([entryOf20({})]));
+  await tell({ what: "memory", project_id: "parking" });
+  expect(way()).toBe("#/projects/parking/memory/cars");
+  expect(rows("Points for later")[0]?.querySelector(".chip")?.textContent).toBe("in the memory");
 });
 
 test("a closed thread speaks of no next run", async () => {

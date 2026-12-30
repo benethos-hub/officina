@@ -106,6 +106,8 @@ export interface PointFilter {
   text: string;
   /** Those alone that go along with every task. */
   pinned?: true;
+  /** The id of the thread in which they were found. */
+  thread?: string | undefined;
 }
 
 /**
@@ -127,9 +129,26 @@ export function usePinned(projectId: string, filter: PointFilter, some: boolean)
   return usePageAt(projectId, some ? path : null).data;
 }
 
+/**
+ * What the project did with the points of a thread: its own points that were made from
+ * them, in every state and the newest first. Of a very long thread the oldest are missing.
+ */
+export function useEntriesFrom(projectId: string, threadId: string): Loaded<PointPage> {
+  const asked = new URLSearchParams({ thread_id: threadId, most: "100" });
+  return usePageAt(projectId, `${pathOfPoints(projectId)}?${asked.toString()}`);
+}
+
+/** How many characters all pinned entries of a project take together, or null at first. */
+export function usePinnedCharacters(projectId: string): number | null {
+  // The counts come with every page of points, so one point is enough.
+  const path = `${pathOfPoints(projectId)}?pinned=true&most=1`;
+  return usePageAt(projectId, path).data?.pinned_characters ?? null;
+}
+
 function pathOfPage(projectId: string, filter: PointFilter, after?: number): string {
-  const { state, kind, text, pinned } = filter;
+  const { state, kind, text, pinned, thread } = filter;
   const asked = new URLSearchParams({ state });
+  if (thread !== undefined) asked.set("thread_id", thread);
   if (kind !== null) asked.set("kind", kind);
   if (pinned === true) asked.set("pinned", "true");
   if (text.trim() !== "") asked.set("text", text.trim());

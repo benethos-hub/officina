@@ -11,18 +11,21 @@ export interface Known {
   names: Map<string, string>;
   /** It is a run of the console. Its agents decide on the memory of the project. */
   inConsole: boolean;
+  /** The project of the run. A run can have none. */
+  projectId: string | null;
 }
 
 /** Null stands for points that are not loaded, or that the server does not give. */
 export function knownOf(
   points: Point[] | null,
   agents: Agent[],
-  inConsole = false,
+  { inConsole = false, projectId = null }: Partial<Pick<Known, "inConsole" | "projectId">> = {},
 ): Known {
   return {
     points: new Map(points?.map((point) => [point.id, point])),
     names: nameAgents(agents),
     inConsole,
+    projectId,
   };
 }
 
@@ -80,6 +83,18 @@ export function fateOf(
 export function newestOf(finding: Point, known: Known): Point {
   const entry = entryOf(finding, known);
   return entry === undefined ? finding : newestOf(entry, known);
+}
+
+const LED_TO: Partial<Record<Point["state"], PointStep["what"][]>> = {
+  in_use: ["written", "put_to_use"],
+  left_out: ["left_out"],
+  out_of_date: ["replaced", "out_of_date"],
+  blocked: ["blocked"],
+};
+
+/** The newest decision that led to the state of an entry. An offer comes without one. */
+export function stepTo({ state, steps }: Point): PointStep | undefined {
+  return steps.findLast(({ what }) => LED_TO[state]?.includes(what));
 }
 
 /** What the coordinator marks itself is handed on. What a thread marks is offered. */

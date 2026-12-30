@@ -4,18 +4,22 @@ import type { PointPage, Project } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { PickFrom, Picks, SearchField } from "../blocks/Filters";
+import { Link } from "../blocks/Link";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
 import { canChangeMemory, usePointPage } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
+import { useThread } from "../live/threads";
 import { usePointsWaiting } from "../live/waiting";
 import { AboutMemory } from "./AboutMemory";
+import { memoryAddress, threadAddress } from "./address";
 import { EntriesInUse } from "./EntriesInUse";
 import { EntryForm } from "./EntryForm";
 import { IN_MEMORY, KINDS } from "./kinds";
 import { LastAct } from "./LastAct";
 import "./memory.css";
+import { OneEntry } from "./OneEntry";
 import { OnPoints } from "./OnPoints";
 import { PagesOfPoints } from "./PagesOfPoints";
 import { ProjectHead } from "./ProjectHead";
@@ -55,19 +59,29 @@ const MEANS: Record<Exclude<State, "in_use">, string> = {
 const FOR_PERSON =
   "The agents of a thread marked these. In this project a person decides on each of them.";
 
+interface Props {
+  projectId: string;
+  /** The number of the one entry that a link leads to. */
+  entry?: number | undefined;
+  /** The id of a thread. The page shows what came from it alone. */
+  from?: string | undefined;
+}
+
 /**
  * The memory of a project: what its agents learned, what became of each point, and what a
  * person can do with it.
  */
-export function MemoryView({ projectId }: { projectId: string }) {
+export function MemoryView({ projectId, entry, from }: Props) {
   const { data: project, unknown } = useProject(projectId);
   const [writing, setWriting] = useState(false);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
+  if (entry !== undefined) return <OneEntry project={project} number={entry} />;
   return (
     <Page>
       <ProjectHead project={project} open="memory">
-        {canChangeMemory(project) && (
+        {/* What a person writes comes from no thread. */}
+        {canChangeMemory(project) && from === undefined && (
           <Button
             look="main"
             aria-expanded={writing}
@@ -81,6 +95,7 @@ export function MemoryView({ projectId }: { projectId: string }) {
       </ProjectHead>
       <Entries
         project={project}
+        from={from}
         writing={writing}
         close={() => {
           setWriting(false);
@@ -90,9 +105,7 @@ export function MemoryView({ projectId }: { projectId: string }) {
   );
 }
 
-const AT_FIRST: PointFilter = { state: "in_use", kind: null, text: "" };
-
-interface EntriesProps {
+interface EntriesProps extends Pick<Props, "from"> {
   project: Project;
   /** The form for a new entry is open. */
   writing: boolean;
@@ -100,10 +113,18 @@ interface EntriesProps {
 }
 
 /** The server filters the entries and counts what each filter would show. */
-function Entries({ project, writing, close }: EntriesProps) {
-  const [filter, setFilter] = useState(AT_FIRST);
+function Entries({ project, from, writing, close }: EntriesProps) {
+  const [atFirst] = useState<PointFilter>({
+    state: "in_use",
+    kind: null,
+    text: "",
+    thread: from,
+  });
+  const [filter, setFilter] = useState(atFirst);
   const { data: first, unknown } = usePointPage(project.id, filter);
-  const waiting = usePointsWaiting(project.id).flatMap((one) => one.points).length;
+  const waiting = usePointsWaiting(project.id)
+    .filter((one) => from === undefined || one.thread_id === from)
+    .flatMap((one) => one.points).length;
   const { state, kind, text } = filter;
 
   if (first === null) {
@@ -120,8 +141,11 @@ function Entries({ project, writing, close }: EntriesProps) {
     );
   }
   // The filters come with the first entry. Whoever used one of them has seen some.
-  const isEmpty = filter === AT_FIRST && ALL_STATES.every((one) => first.by_state[one] === 0);
-  const isNarrowed = kind !== null || text.trim() !== "";
+  const isEmpty =
+    filter === atFirst &&
+    from === undefined &&
+    ALL_STATES.every((one) => first.by_state[one] === 0);
+  const isNarrowed = kind !== null || text.trim() !== "" || from !== undefined;
   const none = isNarrowed ? "No entry fits." : STATES[state].none;
   const asks = waiting > 0 && state !== "offered";
   return (
@@ -166,8 +190,9 @@ function Entries({ project, writing, close }: EntriesProps) {
       )}
       <Sheet slim>
         <LastAct />
-        {(asks || writing || state === "in_use") && (
+        {(asks || writing || state === "in_use" || from !== undefined) && (
           <Section title="About the memory" bare>
+            {from !== undefined && <OfThread projectId={project.id} id={from} />}
             {asks && (
               <div className="note room">
                 <p>
@@ -178,7 +203,7 @@ function Entries({ project, writing, close }: EntriesProps) {
                 <Button
                   small
                   onClick={() => {
-                    setFilter({ ...AT_FIRST, state: "offered" });
+                    setFilter({ ...atFirst, state: "offered" });
                   }}
                 >
                   Decide
@@ -190,7 +215,9 @@ function Entries({ project, writing, close }: EntriesProps) {
                 <EntryForm project={project} pinned={first.pinned_characters} close={close} />
               </Card>
             )}
-            {state === "in_use" && <AboutMemory project={project} empty={isEmpty} />}
+            {state === "in_use" && from === undefined && (
+              <AboutMemory project={project} empty={isEmpty} />
+            )}
           </Section>
         )}
         {!isEmpty && state === "in_use" && (
@@ -212,6 +239,24 @@ function Entries({ project, writing, close }: EntriesProps) {
         )}
       </Sheet>
     </>
+  );
+}
+
+/** Says that the page shows a part of the memory, with the ways to the thread and to all. */
+function OfThread({ projectId, id }: { projectId: string; id: string }) {
+  const { data: thread } = useThread(id);
+  return (
+    <p className="hint onpage">
+      Only what came from{" "}
+      {thread === null ? (
+        "one thread"
+      ) : (
+        <>
+          the thread <Link href={threadAddress(id)}>{thread.title}</Link>
+        </>
+      )}
+      . <Link href={memoryAddress(projectId)}>Show the whole memory</Link>
+    </p>
   );
 }
 
