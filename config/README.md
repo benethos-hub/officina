@@ -79,13 +79,22 @@ Every agent can ask the level above a question. That is the agent that
 spawned it, or a person for the first agent of a run.
 
 An agent whose type names others in `spawns` can hand them parts of its task. It
-waits until all of them have ended, and goes on with their results. When a new agent
-has to go on with files that another one changed, it names that one. The agent it
-names has to be finished.
+waits until all of them have ended, and goes on with their results. Those that it spawns
+in one answer work at the same time, each on a free worker. An agent that waits holds no
+worker. With fewer workers they work one after another.
 
-Several agents can begin with the work of the same one. Each of them gets a working copy
-and a branch of its own. The branch of the run goes on with the one that ends first. The
-work of the others stays in their own branches. Nothing brings these branches together.
+What a new agent with a workplace of its own begins with depends on the one that spawns
+it.
+
+- **It has a workplace of its own.** The new agent gets a copy that is made from its last
+  commit. The work comes back into that workplace as a branch, and the answer names it. The
+  agent merges the branch, or has another one do so. A branch that nobody merged is kept in
+  the repository of the project, beside the work, and the page of the run names it.
+- **It has none, as the dispatcher.** The new agent begins with the state at the start of
+  the run, or with the work of an agent that has finished, when it names one. Several can
+  begin with the work of the same one. Each of them then gets a branch of its own. The
+  branch of the run goes on with the one that ends first, and nothing brings the others
+  together.
 
 The settings of the server limit how many agents a run has, how deep its tree
 becomes and how many requests to a model one turn makes. When an agent ends,
