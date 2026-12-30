@@ -66,8 +66,9 @@ history of an agent that works for long is compacted.
 a change: an architect, an engineer that cuts work packages, and
 agents that build them.
 [docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
-attachments and the settings for all projects. All six are
-proposals. Drafts
+attachments and the settings for all projects.
+[docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) proposes users, the
+sign-in and the profile of a person. All seven are proposals. Drafts
 of the web interface are in the folder `docs/ui-draft`. Each is
 one page with made-up data. The page `sidebar.html` is the draft
 for the rework of the web interface.
@@ -422,5 +423,5 @@ fourth slice. It is not a decision for the project either. The
 same holds for docs/FIFTH_SLICE.md and the fifth slice, and for
 docs/SIXTH_SLICE.md and the sixth slice.
 docs/PROJECT_LEVEL.md, docs/SEVENTH_SLICE.md, docs/EIGHTH_SLICE.md,
-docs/NINTH_SLICE.md, docs/TENTH_SLICE.md and docs/ELEVENTH_SLICE.md
-are proposals as a whole.
+docs/NINTH_SLICE.md, docs/TENTH_SLICE.md, docs/ELEVENTH_SLICE.md and
+docs/TWELFTH_SLICE.md are proposals as a whole.

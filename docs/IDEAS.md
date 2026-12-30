@@ -850,6 +850,11 @@ documentation calls each of them a filter, not a security boundary.
   a sign-in with a second factor by a code that changes with the
   time (TOTP) and with passkeys, and OAuth. An entry from outside,
   such as an A2A address, waits for it. No order of building is set.
+  **Proposed 2026-12-30.** [TWELFTH_SLICE.md](TWELFTH_SLICE.md) says
+  how a person signs in, which roles there are, how a program proves
+  who it is and what the server stores of who did what. It leaves
+  OAuth out and says where it fits in. **Open:** which use of OAuth
+  is meant.
 - **Idea, 2026-12-29.** The server serves an interactive page of
   its API, such as Swagger UI. Today it serves the description of
   the API alone, under `/api/openapi.json`. The two pages that the
@@ -1454,6 +1459,14 @@ Read on 2026-12-28.
   <https://forgejo.org/faq/>,
   <https://forgejo.org/docs/latest/user/api-usage/>,
   <https://forgejo.org/docs/latest/user/token-scope/>
+- NIST, guideline on signing in, SP 800-63B-4, read on 2026-12-30:
+  <https://pages.nist.gov/800-63-4/sp800-63b.html>
+- OWASP, storing passwords and managing sessions, read on 2026-12-30:
+  <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>,
+  <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html>
+- W3C, passkeys, Web Authentication Level 3, read on 2026-12-30 for
+  the names that a passkey works under:
+  <https://www.w3.org/TR/webauthn-3/>
 - Anthropic, what thinking is tied to, read on 2026-12-30:
   <https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks>
 - Anthropic, compacting a history, read on 2026-12-30:

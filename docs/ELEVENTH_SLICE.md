@@ -104,7 +104,8 @@ Settled for this design on 2026-12-29, for now:
 - A search in what was said. That is decided.
 - To take a thread with work into another project. That is decided.
 - Sound and video.
-- Users, profiles and a sign-in. They need a design of their own.
+- Users, profiles and a sign-in. [TWELFTH_SLICE.md](TWELFTH_SLICE.md)
+  proposes them.
 - To change a type, a workflow or a check on the page.
 
 ## 5. A chat
