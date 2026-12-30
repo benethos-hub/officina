@@ -149,6 +149,30 @@ def test_the_time_for_all_questions_has_an_end(part: Part, sources: Sources) -> 
     assert sources.asked == []
 
 
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("notes.txt", "a:b{spaces}!"),
+        ("pyproject.toml", "[project]\ndependencies = ['a>=1; os_name{spaces}&']"),
+        ("compose.yaml", 'image: a{spaces}b"'),
+        ("compose.yaml", "services:\nimage{spaces}:b"),
+        ("compose.yaml", 'image: a:1 "{quotes}'),
+        ("Dockerfile", "FROM a:1{spaces}!"),
+        ("setup.py", "name{spaces}!"),
+        ("package.json", '{{"dependencies": {{"a": "1.0.0{spaces}"}}}}'),
+        ("pyproject.toml", "[project]\ndependencies = ['a:b{spaces}!']"),
+    ],
+)
+def test_an_odd_line_that_is_very_long_holds_nothing_up(
+    repository: Repository, run: Run, name: str, text: str
+) -> None:
+    odd = {"spaces": " " * 50_000, "quotes": '\\"' * 50_000}
+    repository.write({name: text.format(**odd), "a.txt": "b==1\n"})
+    begin = time.monotonic()
+    run("list")
+    assert time.monotonic() - begin < 10
+
+
 def test_a_large_answer_is_not_read(
     part: Part, sources: Sources, monkeypatch: pytest.MonkeyPatch
 ) -> None:

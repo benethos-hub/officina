@@ -5,11 +5,12 @@ from __future__ import annotations
 import posixpath
 import re
 import tomllib
-from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
+from pinned.pins import OWN
 from pinned.python_versions import Range, Requirement, Version, normal_name
 from pinned.repository import Files, Lines
 
@@ -26,6 +27,10 @@ _MAYBE_OTHER: Final = "the project names another index than pypi.org"
 _SPAN: Final = re.compile(r"P(?:(\d{1,5})W)?(?:(\d{1,5})D)?(?:T(?:(\d{1,6})H)?.*)?")
 _OTHER_INDEX_OPTION: Final = re.compile(
     r"\s*(?:-i|-f|--index-url|--extra-index-url|--find-links)[ =]*(\S+)"
+)
+# The name of a package in the files setup.py and setup.cfg.
+_NAME_IN_SETUP: Final = re.compile(
+    r"(?:^|[\s(,])name\s*=\s*[\"']?([\w.-]+)", re.MULTILINE
 )
 
 
@@ -92,6 +97,18 @@ class Project:
         """Return the packages that the project itself names."""
         return {one.name for one in (*self.limits, *self.overrides)}
 
+    def close(self, names: Iterable[str], why: str) -> None:
+        """Let nobody be asked for some packages.
+
+        A lock file says where each package comes from, and that counts more.
+        """
+        self.closed = dict.fromkeys(names, why) | self.closed
+        if not self.is_locked:
+            self.pinned = {
+                name: replace(one, closed=self.closed.get(name, one.closed))
+                for name, one in self.pinned.items()
+            }
+
 
 def python_projects(files: Files, now: datetime) -> list[Project]:
     """Return everything that names Python packages and that the program can read."""
@@ -107,7 +124,24 @@ def python_projects(files: Files, now: datetime) -> list[Project]:
     for name in files.like(r".+\.(txt|in)"):
         if (listed := _list(name, files.text(name))) is not None:
             projects.append(listed)
+    own = _own_names(files)
+    for project in projects:
+        project.close(own, OWN)
     return [one for one in projects if one.pinned or one.limits or one.to_build]
+
+
+def _own_names(files: Files) -> set[str]:
+    """Return what the packages of the repository itself are called."""
+    names = set()
+    for file in files.like(r"pyproject\.toml"):
+        data = _toml(files.text(file))
+        poetry = _table(_table(data.get("tool")).get("poetry"))
+        names |= {
+            _text(one.get("name")) for one in (_table(data.get("project")), poetry)
+        }
+    for file in files.like(r"setup\.(py|cfg)"):
+        names |= set(_NAME_IN_SETUP.findall(files.text(file)))
+    return {normal_name(one) for one in names if one}
 
 
 def _locked(files: Files, name: str, now: datetime) -> tuple[Project, set[str]]:
@@ -130,6 +164,8 @@ def _locked(files: Files, name: str, now: datetime) -> tuple[Project, set[str]]:
         source = _table(package.get("source"))
         own = source.get("virtual", source.get("editable"))
         if isinstance(own, str):
+            # Its folder can also lie outside of the repository.
+            project.close([normal_name(_text(package.get("name")))], OWN)
             at = posixpath.join(folder, own, "pyproject.toml")
             places.add(posixpath.normpath(at))
         elif (pinned := _package(package, source)) is not None:
@@ -263,11 +299,7 @@ def _list(name: str, text: str) -> Project | None:
         if version:
             project.pinned[limit.name] = Pinned(limit.name, (version,))
     if private:
-        project.closed = dict.fromkeys(project.direct, _MAYBE_OTHER)
-        project.pinned = {
-            one.name: Pinned(one.name, one.versions, closed=_MAYBE_OTHER)
-            for one in project.pinned.values()
-        }
+        project.close(project.direct, _MAYBE_OTHER)
     return project if project.pinned else None
 
 

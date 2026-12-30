@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import posixpath
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final
 
 from pinned.asking import Asking, NoAnswerError
-from pinned.pins import Newer, Pin, entries, yaml_files
+from pinned.pins import Newer, Pin, entries, paths, yaml_files
 from pinned.repository import Files, Lines
 from pinned.steps import newer_alike
 
@@ -75,7 +76,8 @@ def find(files: Files) -> list[Pin]:
     found: list[Pin] = []
     for name in files.like(_CONTAINER_FILE):
         found += _in_container_file(Lines(name, files.text(name)))
-    for lines in yaml_files(files):
+    texts = list(yaml_files(files))
+    for lines in texts:
         for number, key, value in entries(lines):
             if key == "uses" and value.startswith("docker://"):
                 value = value.removeprefix("docker://")
@@ -83,7 +85,36 @@ def find(files: Files) -> list[Pin]:
             elif key == "image":
                 value = _filled(value, {})
                 found += _pins(value, lines, number, lines.remark(number))
-    return found
+    # Any other file can name them too. Nobody outside may know such a name.
+    built = _built(texts)
+    why = "a service of this repository builds it"
+    return [
+        replace(one, closed=why) if _same(one.name) in built else one for one in found
+    ]
+
+
+def _built(texts: Iterable[Lines]) -> set[_Place | str]:
+    """Return the images that a file for Compose builds.
+
+    One file of a folder can name the image of a service, and another one what it is
+    built from. A block that several services share has a name such as ``x-shop``.
+    """
+    building, named = set(), dict[tuple[str, ...], list[str]]()
+    for lines in texts:
+        if not any(one.startswith("services:") for one in lines.all):
+            continue
+        images = {at: value for at, key, value in entries(lines) if key == "image"}
+        for number, path in paths(lines):
+            *above, key = path
+            if path[0] != "services" and not path[0].startswith("x-"):
+                continue
+            block = (posixpath.dirname(lines.file), *above)
+            if key == "build":
+                building.add(block)
+            elif key == "image" and number in images:
+                name, _, _ = _apart(_filled(images[number], {}))
+                named.setdefault(block, []).append(name)
+    return {_same(name) for block in building for name in named.get(block, ())}
 
 
 def _in_container_file(lines: Lines) -> Iterator[Pin]:
@@ -110,11 +141,15 @@ def _filled(text: str, values: dict[str, str]) -> str:
     return _VARIABLE.sub(value, text)
 
 
-def _pins(text: str, lines: Lines, number: int, remark: str) -> Iterator[Pin]:
+def _apart(text: str) -> tuple[str, str, str]:
+    """Return the name, the tag and the checksum of an image."""
     named, _, checksum = text.partition("@")
     name, colon, tag = named.rpartition(":")
-    if not colon or "/" in tag:
-        name, tag = named, ""
+    return (name, tag, checksum) if colon and "/" not in tag else (named, "", checksum)
+
+
+def _pins(text: str, lines: Lines, number: int, remark: str) -> Iterator[Pin]:
+    name, tag, checksum = _apart(text)
     if not (tag or checksum) or "//" in name or " " in text:
         return
     closed = ""
@@ -137,6 +172,11 @@ def _place(name: str) -> _Place | None:
     if registry == _HUB and "/" not in path:
         path = f"library/{path}"
     return _Place(registry, path)
+
+
+def _same(name: str) -> _Place | str:
+    """Return the same for every way to write a name."""
+    return _place(name) or name
 
 
 def ask(asking: Asking, pins: Iterable[Pin]) -> dict[Pin, Newer | NoAnswerError]:

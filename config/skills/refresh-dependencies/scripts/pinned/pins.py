@@ -13,8 +13,15 @@ from pinned.repository import MOST_NAME, Files, Lines, cut
 _ENTRY: Final = re.compile(
     r"\s*(?:-\s+)?[\"']?(?P<key>[\w-]+)[\"']?\s*:\s+"
     # An anchor may stand in front of the value.
-    r"(?:&\S+\s+)?(?P<value>\"[^\"]*\"|'[^']*'|[^\s#\"'].*?)\s*(?:\s#.*)?"
+    r"(?:&\S+\s+)?(?P<value>\"[^\"]*\"|'[^']*'|[^\s#\"']\S*+(?:\s++(?!#)\S++)*+)"
+    r"(?:\s++(?:#.*)?)?"
 )
+_KEY: Final = re.compile(
+    r"(?P<margin>\s*+(?:-\s++)?)[\"']?(?P<key>[^\s:\"'#][^:\"']*+)[\"']?\s*+:(?:\s.*)?"
+)
+# Why nobody is asked for what the repository itself is called. Nobody outside may know
+# such a name.
+OWN: Final = "it is a part of this repository"
 # A release that is younger can still be taken back by its author.
 _YOUNG: Final = timedelta(days=3)
 
@@ -69,6 +76,21 @@ def entries(lines: Lines) -> Iterator[tuple[int, str, str]]:
         found = _ENTRY.fullmatch(line)
         if found is not None:
             yield number, found["key"], found["value"].strip("\"'")
+
+
+def paths(lines: Lines) -> Iterator[tuple[int, tuple[str, ...]]]:
+    """Return each key of a text in YAML behind the ones above it, and its line.
+
+    The entries of a list are not told apart.
+    """
+    above: list[tuple[int, str]] = []
+    for number, line in enumerate(lines.all):
+        found = _KEY.fullmatch(line)
+        if found is not None:
+            column = found.end("margin")
+            above = [one for one in above if one[0] < column]
+            above.append((column, found["key"].rstrip()))
+            yield number, tuple(key for _, key in above)
 
 
 def is_young(day: datetime | None, now: datetime) -> bool:

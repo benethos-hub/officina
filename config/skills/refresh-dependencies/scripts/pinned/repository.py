@@ -14,7 +14,8 @@ _SECONDS: Final = 60
 # What others wrote and somebody committed. The repository does not pin it.
 _OF_OTHERS: Final = re.compile(r"(^|/)(node_modules|site-packages|\.venv|venv)/")
 _REMARK: Final = re.compile(r"#\s*(.*)$")
-_QUOTED: Final = re.compile(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'')
+# A sign behind a backslash begins no text in quotes.
+_QUOTED: Final = re.compile(r'\\.|"(?:[^"\\]|\\.)*"|\'[^\']*\'')
 _MOST_REMARK: Final = 160
 # So much of a name is shown. A real one is shorter.
 MOST_NAME: Final = 100

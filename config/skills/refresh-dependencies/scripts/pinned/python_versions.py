@@ -27,10 +27,10 @@ _PRE: Final = {"alpha": "a", "beta": "b", "c": "rc", "pre": "rc", "preview": "rc
 _CLAUSE: Final = re.compile(r"(===|~=|==|!=|<=|>=|<|>)\s*([^\s,]+)")
 _REQUIREMENT: Final = re.compile(
     r"\s*(?P<name>[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)\s*(?:\[(?P<extras>[^\]]*)\])?"
-    r"\s*(?P<rest>[^;]*?)\s*(?:;(?P<condition>.*))?",
+    r"(?P<rest>[^;]*+)(?:;(?P<condition>.*))?",
     re.ASCII | re.IGNORECASE | re.DOTALL,
 )
-_WORD: Final = re.compile(r"\s*([()]|'[^']*'|\"[^\"]*\"|[<>=!~]+|[A-Za-z_][\w.]*)")
+_WORD: Final = re.compile(r"[()]|'[^']*'|\"[^\"]*\"|[<>=!~]+|[A-Za-z_][\w.]*")
 # What stands on the left side when the version stands on the right one.
 _TURNED: Final = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 _MOST_BRACKETS: Final = 50
@@ -226,7 +226,7 @@ class Requirement:
         found = _REQUIREMENT.fullmatch(text)
         if found is None:
             return None
-        rest = found["rest"]
+        rest = found["rest"].strip()
         if rest.startswith("(") and rest.endswith(")"):
             rest = rest[1:-1]
         return cls(

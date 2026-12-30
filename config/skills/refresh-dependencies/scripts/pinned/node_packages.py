@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Any, Final
 
 from pinned.asking import Asking, NoAnswerError
-from pinned.pins import Newer, Pin, is_young
+from pinned.pins import OWN, Newer, Pin, is_young
 from pinned.repository import Files, Lines
 from pinned.steps import Numbered, newer_alike
 
@@ -19,6 +19,7 @@ KIND: Final = "Node package"
 _PUBLIC: Final = "https://registry.npmjs.org/"
 _SHORT: Final = "application/vnd.npm.install-v1+json"
 _NAME: Final = re.compile(r"(?:@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~-][a-z0-9._~-]*")
+_LOCK_FILE: Final = r"package-lock\.json|npm-shrinkwrap\.json"
 _FIELDS: Final = ("dependencies", "devDependencies", "optionalDependencies")
 # A range that begins with one whole version, such as ^18.2.0.
 _BEGINS: Final = re.compile(r"[\^~=v]{0,2}(\d+\.\d+\.\d+)")
@@ -38,19 +39,42 @@ class LockedNode:
 
 def locked(files: Files) -> list[LockedNode]:
     """Return every package that the lock files of npm hold."""
-    # A setting can name a registry of its own, and then a name can be private.
-    settings = bool(files.like(r"\.npmrc"))
+    own, other = _own_names(files), _why_unknown(files)
     found: dict[LockedNode, None] = {}
-    for file in files.like(r"package-lock\.json|npm-shrinkwrap\.json"):
+    for file in files.like(_LOCK_FILE):
         for path, one in _packages(files, file).items():
-            at = path.rfind(_MODULES)
+            _, inside, folder = path.rpartition(_MODULES)
             version, source = one.get("version"), one.get("resolved")
-            if at < 0 or one.get("link") or not isinstance(version, str):
+            if not inside or one.get("link") or not isinstance(version, str):
                 continue
-            public = str(source).startswith(_PUBLIC) if source else not settings
-            name = one.get("name") or path[at + len(_MODULES) :]
-            found[LockedNode(file, str(name), version, "" if public else OTHER)] = None
+            name = str(one.get("name") or folder)
+            if source:
+                closed = "" if str(source).startswith(_PUBLIC) else OTHER
+            else:
+                closed = OWN if name in own else other
+            found[LockedNode(file, name, version, closed)] = None
     return list(found)
+
+
+def _why_unknown(files: Files) -> str:
+    """Return why nobody is asked where no lock file names the source, or nothing.
+
+    A setting can name a registry of its own, and then a name can be private.
+    """
+    return OTHER if files.like(r"\.npmrc") else ""
+
+
+def _own_names(files: Files) -> set[str]:
+    """Return what the packages of the repository itself are called."""
+    names = [_json(files.text(one)).get("name") for one in files.like(r"package\.json")]
+    for file in files.like(_LOCK_FILE):
+        # A link leads to a folder of the project.
+        names += [
+            path.rpartition(_MODULES)[2]
+            for path, one in _packages(files, file).items()
+            if one.get("link")
+        ]
+    return {one for one in names if isinstance(one, str)}
 
 
 def _packages(files: Files, file: str) -> dict[str, dict[str, Any]]:
@@ -64,10 +88,10 @@ def find(files: Files) -> list[Pin]:
     """Return the packages that a ``package.json`` names itself."""
     locks = {
         posixpath.dirname(file): _packages(files, file)
-        for file in files.like(r"package-lock\.json|npm-shrinkwrap\.json")
+        for file in files.like(_LOCK_FILE)
     }
     known = {(one.name, one.version): one.closed for one in locked(files)}
-    settings = bool(files.like(r"\.npmrc"))
+    own, other = _own_names(files), _why_unknown(files)
     found: list[Pin] = []
     for file in files.like(r"package\.json"):
         lines = Lines(file, files.text(file))
@@ -76,12 +100,12 @@ def find(files: Files) -> list[Pin]:
         for name, wanted in _wanted(_json(files.text(file))):
             where, _ = lines.find(rf'"{re.escape(name)}"\s*:\s*"')
             begins = _BEGINS.fullmatch(wanted)
-            version = _version_in(lock, below, name) or (begins[1] if begins else "")
-            # Without a version nothing is pinned, and a part of the project has none.
+            real, version = _locked_as(lock, below, name)
+            version = version or (begins[1] if begins else "")
+            # Without a version nothing is pinned.
             if version:
-                other = OTHER if settings and not lock else ""
-                closed = known.get((name, version), other)
-                pin = Pin(KIND, name, version, where, closed=closed, limit=wanted)
+                closed = known.get((real, version), OWN if real in own else other)
+                pin = Pin(KIND, real, version, where, closed=closed, limit=wanted)
                 found.append(pin)
     return found
 
@@ -102,12 +126,18 @@ def _lock_for(
         above = posixpath.dirname(above)
 
 
-def _version_in(lock: Mapping[str, dict[str, Any]], below: str, name: str) -> str:
+def _locked_as(
+    lock: Mapping[str, dict[str, Any]], below: str, name: str
+) -> tuple[str, str]:
+    """Return the name and the version of a package in a lock file.
+
+    A project can choose a name of its own for a package. A link has no version.
+    """
     for path in (posixpath.join(below, _MODULES, name), f"{_MODULES}{name}"):
         one = lock.get(path, {})
         if isinstance(version := one.get("version"), str) and not one.get("link"):
-            return version
-    return ""
+            return str(one.get("name") or name), version
+    return name, ""
 
 
 def named(files: Files) -> dict[tuple[str, str], str]:

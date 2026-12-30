@@ -291,8 +291,11 @@ def test_what_a_new_version_needs_for_the_first_time_counts_too(
     assert found["low"] == ("1.5", "2.0", "fresh 1.0 needs `<2`")
 
 
+@pytest.mark.parametrize(
+    ("page", "last"), [("web", [None, "2.0"]), ("web[new]", [None, None])]
+)
 def test_a_need_counts_for_its_extra_and_its_python_alone(
-    fits: Fits, sources: Sources
+    fits: Fits, sources: Sources, page: str, last: list[str | None]
 ) -> None:
     needs = (
         "low<2; extra == 'old'",
@@ -300,13 +303,15 @@ def test_a_need_counts_for_its_extra_and_its_python_alone(
         "third<2; python_version < '3.10'",
     )
     sources.package("web", Release("1.0", needs=needs))
+    # Another package can want an extra that the project does not name.
+    sources.package("page", Release("1.0", needs=(page,)))
     names = ("low", "other", "third", "own")
     for name in names:
         sources.package(name, "1.0", "2.0")
-    lock = lock_file("web 1.0 low", *(f"{one} 1.0" for one in names))
+    lock = lock_file("web 1.0 low", "page 1.0 web", *(f"{one} 1.0" for one in names))
     own = "own<2; python_version < '3.10'"
-    found = fits(_shop("web[old]", "low", "other", "third", own, lock=lock))
-    assert [found[one][0] for one in names] == [None, "2.0", "2.0", "2.0"]
+    found = fits(_shop("web[old]", "page", "low", "other", "third", own, lock=lock))
+    assert [found[one][0] for one in names] == [*last, "2.0", "2.0"]
 
 
 def test_releases_that_are_not_meant_for_all_are_left_out(

@@ -66,7 +66,7 @@ It takes up to four minutes, and mostly a few seconds. It prints five parts:
 - What needs a decision has a number. Keep these numbers in your answer.
 - A remark of the project stands beside its version. The program does not weigh it. When it says that the version is held back, leave it alone, also when the new one fits.
 - The whole list lies in `../temp/versions.md` afterwards. Read it when the short one says that more is there.
-- The program changes nothing in the repository. It sends the names and versions of public packages, and nothing else.
+- The program changes nothing in the repository. It sends the names and versions of public packages, and nothing else. What the repository itself is called or builds goes to nobody.
 - When it says that no source answered, there is nothing to measure with. Stop and say so.
 
 ### 4. Take over what lies inside the limits
@@ -121,6 +121,7 @@ When you learned why a version is held back and no file says so, mark it as a po
 - The lock file of another tool, such as `poetry.lock`. It names the file and does not read it.
 - Known vulnerabilities of images and of languages.
 - A private source that no file of the repository names. The program then asks the public one for that name.
+- An image that a pipeline or a person builds, and no service in a file for Compose. The program then asks the public registry for that name.
 
 ## Traps
 

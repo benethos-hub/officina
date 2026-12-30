@@ -431,8 +431,9 @@ def test_node_packages_without_a_lock_file_count_from_their_limits(
     assert len(asked) == (".npmrc" not in files)
 
 
+@pytest.mark.parametrize("folder", ["", "site/"])
 def test_a_part_of_a_node_project_finds_its_lock_file_above(
-    repository: Repository, sources: Sources, run: Run
+    repository: Repository, sources: Sources, run: Run, folder: str
 ) -> None:
     packages = {
         "": {},
@@ -445,18 +446,21 @@ def test_a_part_of_a_node_project_finds_its_lock_file_above(
     wanted = json.dumps({"dependencies": {"react": ">=17", "vue": "^3.0.0"}})
     repository.write(
         {
-            "package-lock.json": json.dumps({"packages": packages}),
-            "parts/page/package.json": wanted,
+            f"{folder}package-lock.json": json.dumps({"packages": packages}),
+            f"{folder}parts/page/package.json": wanted,
             # The lock file does not know this one.
-            "other/package.json": wanted,
+            f"{folder}other/package.json": wanted,
         }
     )
     sources.node("react", "17.0.2", "18.2.1", latest="18.2.1")
     sources.node("vue", "3.1.0", "3.2.0", latest="3.2.0")
     printed = run("list")
-    assert "Node package react 17.0.2 (parts/page/package.json, line 1): 18" in printed
-    assert "Node package vue 3.1.0 (parts/page/package.json, line 1): 3.2" in printed
-    assert "Node package vue 3.0.0 (other/package.json, line 1): 3.2" in printed
+    where = f"({folder}parts/page/package.json, line 1)"
+    assert f"Node package react 17.0.2 {where}: 18" in printed
+    assert f"Node package vue 3.1.0 {where}: 3.2" in printed
+    assert (
+        f"Node package vue 3.0.0 ({folder}other/package.json, line 1): 3.2" in printed
+    )
     (sent,) = [str(one.data) for one in sources.asked if one.data]
     assert '"real"' in sent and "renamed" not in sent and "page" not in sent
 

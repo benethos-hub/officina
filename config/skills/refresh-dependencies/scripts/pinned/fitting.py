@@ -113,8 +113,10 @@ class Fitting:
 
     def _is_closed(self, name: str) -> bool:
         pinned = self._project.pinned.get(name)
+        if pinned is not None:
+            return bool(pinned.closed)
         # What only the project names is one of its own parts.
-        return bool(pinned.closed) if pinned else name in self._own
+        return name in self._own or name in self._project.closed
 
     def _today(self, name: str) -> Version | None:
         pinned = self._project.pinned.get(name)
