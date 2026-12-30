@@ -447,6 +447,14 @@ the findings of the first round with their outcome.
   the place of the one that it corrects during the run. When the
   coordinator itself decides something that binds all later work, it
   asks a person first, as it does for the decision of another agent.
+- The run that sums up the talk of a console marks points too, before
+  it writes the new summary. It looks first at what the project has.
+  Its points are only offered, since it can ask nobody. The next run
+  of the console decides on them.
+- The notes of the coordinator stay beside the memory. They hold what
+  it plans and what it agreed on with the person. No other agent reads
+  them. What the agents of every later thread have to know belongs in
+  the memory. The page says so at the notes.
 - A person can use an entry again that is out of date. The one that
   took its place is then out of date itself, and the pin goes back.
   The person can also say that both hold.
@@ -770,6 +778,9 @@ differently.
 32. An entry says when the result of its thread is not part of the
     project.
 33. A point that stays undecided is not told again and again.
+34. The notes of the coordinator stay. They hold its plan, and the
+    memory holds what all have to know. A run that sums up a talk
+    offers points and puts none to use.
 
 ## 12. Open points
 

@@ -544,8 +544,9 @@ A run of the console gets these parts, in this order:
   new summary of the conversation, with a limit of 4,000 characters.
 - Until that run ended, the next run gets every summary. Nothing is
   left out in between.
-- The notes are the memory for now. With the seventh slice the
-  memory of the coordinator at the server takes their place.
+- The notes were the only memory at first. Since the seventh slice
+  the project has one. The notes stay for what the coordinator plans.
+  [SEVENTH_SLICE.md](SEVENTH_SLICE.md) says what goes where.
 
 ### The page
 
