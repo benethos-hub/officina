@@ -174,9 +174,10 @@ async def _events(api: httpx.AsyncClient, run_id: str, kind: str) -> list[Any]:
     return [one["data"] for one in events.json() if one["kind"] == kind]
 
 
-async def _until(true: Callable[[], Any], seconds: float = 40) -> Any:
+async def _until(true: Callable[[], Any]) -> Any:
     """Ask until something is there, and return it."""
-    async with asyncio.timeout(seconds):
+    # Each copy takes many calls of Docker, which are slow while all the checks run.
+    async with asyncio.timeout(240):
         while not (found := await true()):
             await asyncio.sleep(0.05)
     return found

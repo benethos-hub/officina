@@ -205,9 +205,10 @@ class Yard:
         return urls
 
 
-async def _until(true: Callable[[], Awaitable[Any]], seconds: float = 60) -> Any:
+async def _until(true: Callable[[], Awaitable[Any]]) -> Any:
     """Ask until something is there, and return it."""
-    async with asyncio.timeout(seconds):
+    # Each copy takes many calls of Docker, which are slow while all the checks run.
+    async with asyncio.timeout(240):
         while not (found := await true()):
             await asyncio.sleep(0.05)
     return found

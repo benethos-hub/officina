@@ -75,7 +75,7 @@ async def _run(api: httpx.AsyncClient, kind: str) -> tuple[Any, Any]:
     started = await api.post("/api/runs", json={"task": "root", "type": kind})
     run_id = started.json()["id"]
     # Runs with containers take long while all the checks run at once.
-    async with asyncio.timeout(60):
+    async with asyncio.timeout(240):
         while (await api.get(f"/api/runs/{run_id}")).json()["state"] not in (
             "finished",
             "failed",

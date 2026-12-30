@@ -164,7 +164,8 @@ async def test_three_tasks_of_a_thread_build_on_each_other(
     _, second, _ = [await line.enter(task) for task in TASKS]
     team = Team()
     async with run_worker(team, copies, copies, containers, source.parent):
-        async with asyncio.timeout(60):
+        # Runs with containers take long while all the checks run at once.
+        async with asyncio.timeout(240):
             await team.asked.wait()
         states = [one["state"] for one in await line.runs()]
         assert states == ["finished", "running", "waiting"]
@@ -172,7 +173,7 @@ async def test_three_tasks_of_a_thread_build_on_each_other(
         assert (await api.post(url, json={"text": MESSAGE})).status_code == 204
         team.go_on.set()
         assert await line.ended() == ["finished"] * 3
-        async with asyncio.timeout(20):
+        async with asyncio.timeout(60):
             while list(copies.iterdir()):
                 await asyncio.sleep(0.05)
 
