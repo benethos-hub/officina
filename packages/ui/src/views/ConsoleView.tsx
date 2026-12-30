@@ -1,10 +1,10 @@
 import { useState } from "react";
 
 import type { Project, Run, Thread } from "../api/types";
-import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
 import { Link } from "../blocks/Link";
+import { LongList, useSoFar } from "../blocks/LongList";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { TextField } from "../blocks/TextField";
 import {
@@ -30,9 +30,6 @@ import { ResultChip } from "./ThreadResult";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 import { whoHas, whoLets } from "./whoHas";
-
-/** How many runs of the console the page shows at first. */
-const NEWEST = 20;
 
 /** The console of a project: the talk with its coordinator and what needs a person. */
 export function ConsoleView({ projectId }: { projectId: string }) {
@@ -65,7 +62,8 @@ interface KnownProps {
 function Known({ project, console, threads }: KnownProps) {
   const runs = useRunsOfThread(console.id, project.id);
   const { waiting } = useWaitingIn(project.id);
-  const [shown, setShown] = useState(NEWEST);
+  const soFar = useSoFar({ all: runs?.length ?? null });
+  const shown = runs?.slice(-soFar.most) ?? [];
   const [text, setText] = useState("");
   const asking = new Set(waiting.filter(isAsked).map((one) => one.run_id));
   // The line of the console itself stands above the field in any case.
@@ -92,28 +90,18 @@ function Known({ project, console, threads }: KnownProps) {
               {project.archived_at == null && " Tell the coordinator a goal."}
             </None>
           )}
-          {runs !== null && runs.length > shown && (
-            <p className="older">
-              <Button
-                small
-                onClick={() => {
-                  setShown(shown + NEWEST);
-                }}
-              >
-                Show older ones
-              </Button>
-            </p>
-          )}
-          {runs?.slice(-shown).map((run) => (
-            <ConsoleTurn
-              key={run.id}
-              run={run}
-              project={project}
-              threads={threads}
-              asks={asking.has(run.id)}
-              offer={project.archived_at == null ? setText : undefined}
-            />
-          ))}
+          <LongList soFar={soFar} shown={shown.length} of={runs?.length ?? 0} upwards>
+            {shown.map((run) => (
+              <ConsoleTurn
+                key={run.id}
+                run={run}
+                project={project}
+                threads={threads}
+                asks={asking.has(run.id)}
+                offer={project.archived_at == null ? setText : undefined}
+              />
+            ))}
+          </LongList>
         </History>
         {(others.length > 0 || done !== null) && (
           <Pinned label="Waiting for you">
