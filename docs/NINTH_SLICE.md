@@ -79,6 +79,9 @@ Directions given on 2026-12-29 that are not decided:
   agent. It finds there when the agent began, which files it saved
   and fetched, whether it was reminded of files and points at its
   end, and what it used.
+- An agent whose model can see gets at most 20 pictures. A stored step
+  names a picture and does not hold it. The worker prepares it again
+  for a later turn, and it counts in every request from then on.
 
 **The thinking of a Claude model.** The documentation of the provider
 was read on 2026-12-30. Its addresses are in [IDEAS.md](IDEAS.md),
@@ -154,7 +157,9 @@ largest model. Each time it was one short talk with thinking in it.
   150,000 tokens.
 - It is compared with the tokens of the newest request and its
   answer, together with an estimate of what came since. A large
-  result can so not jump over the limit unseen.
+  result can so not jump over the limit unseen. A picture counts there
+  with one token for each of its fields of 28 by 28 pixels, and not
+  with the size of its data.
 - The moment is before a request, when every call of the answer
   before it has its result. An agent does not compact in the middle
   of a step.
@@ -212,8 +217,9 @@ In this order:
    repeat them. The first message is put together anew, in the same
    way as at the beginning of the agent. The task, the record of
    earlier runs, the talk of a console and its notices are the same
-   then. What the memory has for the agent, how the threads stand and
-   which points are offered is as it is now.
+   then. What the memory has for the agent, which attachments its
+   project has, how the threads stand and which points are offered is
+   as it is now.
    Behind the summary stand the points and notes of the agent, each
    with its first line. Only the coordinator has the tool for notes
    until then. This slice gives it to the types whose history is
@@ -225,7 +231,10 @@ In this order:
 5. **Going on.** The next request holds the instructions, the tools
    and this message. No answer and no result from before is kept
    word for word. Its thinking would no longer hold, and a result
-   without its call is not valid.
+   without its call is not valid. So no picture is kept either. The
+   summary says what the agent saw in it, with the name and the
+   version of the file. The agent can open it again, and the count of
+   its pictures begins anew.
 
 Both the first and the second step go through the usual tools and the
 unchanged history. So the cache holds, and the request costs little. A
@@ -351,6 +360,9 @@ came last counts: a request for a compaction, a mark or a failure.
   summary. The agent read them before.
 - An agent can go on without a skill that it still needs, when it does
   not load it again.
+- An agent that needs a picture again after a mark opens it again and
+  pays for it again. When the file was removed since, only the words of
+  the summary are left.
 - The number for the small model follows a price that the provider
   can change.
 
@@ -383,6 +395,8 @@ came last counts: a request for a compaction, a mark or a failure.
 14. The skills that an agent loaded are named and not kept.
 15. A mark holds what fixed code needs from the steps before it. The
     other way would be to read the whole history at each turn.
+16. A picture does not stay in the context after a mark. An agent has
+    room for 20 new ones then.
 
 ## 12. Open points
 
