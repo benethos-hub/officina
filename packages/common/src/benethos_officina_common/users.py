@@ -16,6 +16,11 @@ from pydantic import (
     model_validator,
 )
 
+from benethos_officina_common.texts import Name
+
+# The name of a user or of a token, as somebody typed it.
+GivenName = Annotated[Name, Field(min_length=1)]
+
 # A password counts in characters of Unicode.
 SHORTEST_PASSWORD = 15
 LONGEST_PASSWORD = 256
@@ -37,7 +42,7 @@ class SignInWithPassword(BaseModel):
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    name: Annotated[str, Field(min_length=1, max_length=200)]
+    name: GivenName
     password: GivenPassword
 
 
@@ -91,7 +96,7 @@ class NewToken(BaseModel):
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    name: Annotated[str, Field(min_length=1, max_length=200)]
+    name: GivenName
     # After how many days it ends.
     days: Annotated[int, Field(ge=1, le=365)]
     proof: Proof
@@ -155,7 +160,7 @@ class NewUser(BaseModel):
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    name: Annotated[str, Field(min_length=1, max_length=200)]
+    name: GivenName
     administrator: bool = False
     # That of the administrator who makes the user.
     proof: Proof
@@ -183,7 +188,7 @@ class UserChange(BaseModel):
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    name: Annotated[str, Field(min_length=1, max_length=200)] | None = None
+    name: GivenName | None = None
     administrator: bool | None = None
     switched_off: bool | None = None
     proof: Proof | None = None

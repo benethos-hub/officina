@@ -131,6 +131,12 @@ async def test_every_refused_sign_in_gets_the_same_answer(
     assert (await _sign_in(api, one_time)).status_code == 200
 
 
+async def test_a_name_that_cannot_be_stored_is_refused(api: AsyncClient) -> None:
+    refused = await _sign_in(api, "a wrong password", "Ada\0")
+    assert refused.status_code == 422
+    assert "a wrong password" not in refused.text
+
+
 async def test_who_guesses_has_to_wait(api: AsyncClient, one_time: str) -> None:
     for _ in range(10):
         assert (await _sign_in(api, "a wrong password")).status_code == 403
