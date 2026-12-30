@@ -6,9 +6,11 @@ export type Page =
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
   | {
-      name: "console" | "attachments" | "instructions" | "skills" | "results" | "settings";
+      name: "console" | "instructions" | "skills" | "results" | "settings";
       id: string;
     }
+  // `part` is the one of its parts that the page shows.
+  | { name: "attachments"; id: string; part: Attached }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
   // thread, of which it shows everything that came into the memory. `notes` begins with
   // the notes of the coordinator.
@@ -20,6 +22,10 @@ export type Page =
 
 /** The pages with what the agents of a project are given, in the order of their tabs. */
 export const OF_CONTEXT = ["instructions", "memory", "attachments", "skills"] as const;
+
+/** What a person attaches to a project. The page shows one kind at a time. */
+export const ATTACHED = ["files", "links", "folders"] as const;
+export type Attached = (typeof ATTACHED)[number];
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -65,6 +71,7 @@ export function pageOf(hash: string): Page {
   if (within !== undefined) {
     if (folder !== "projects") return { name: "unknown" };
     if (part === "memory") return partOfMemory(id, within);
+    if (part === "attachments") return partOfAttachments(id, within);
     // The memory had a card in the settings once.
     return part === "settings" && within === "memory"
       ? { name: "memory", id }
@@ -81,7 +88,15 @@ export function pageOf(hash: string): Page {
         ? OF_PROJECT.get(part)
         : undefined;
   if (name === undefined) return { name: "unknown" };
+  if (name === "attachments") return { name, id, part: "files" };
   return name === "threads" ? { name, id, outside: part === "outside" } : { name, id };
+}
+
+/** The links or the folders. The files have the address of the page itself. */
+function partOfAttachments(id: string, named: string): Page {
+  return named === "links" || named === "folders"
+    ? { name: "attachments", id, part: named }
+    : { name: "unknown" };
 }
 
 /** One entry by its number, the notes, or what came from the thread of an id. */
@@ -147,8 +162,10 @@ export function entriesFrom(projectId: string, threadId: string): string {
   return `${memoryAddress(projectId)}/${threadId}`;
 }
 
-export function attachmentsAddress(projectId: string): string {
-  return `#/projects/${projectId}/attachments`;
+/** One part of the attachments. The files stand first and have the address of the page. */
+export function attachmentsAddress(projectId: string, part: Attached = "files"): string {
+  const page = `#/projects/${projectId}/attachments`;
+  return part === "files" ? page : `${page}/${part}`;
 }
 
 export function instructionsAddress(projectId: string): string {

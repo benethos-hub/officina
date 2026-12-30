@@ -1,41 +1,37 @@
 import { useState } from "react";
 
-import type { Project } from "../api/types";
 import { Button } from "../blocks/Button";
-import { holds } from "../blocks/Filters";
 import { Entry } from "../blocks/Rows";
 import { removeFolder } from "../live/foldersAndLinks";
 import { AttachedPart } from "./AttachedPart";
+import type { PartProps } from "./AttachedPart";
 import { FolderForm } from "./FolderForm";
 import { MAX_FOLDERS } from "./folderNames";
 import { Removing } from "./Removing";
 
-interface Props {
-  project: Project;
-  /** The words that a person looks for. */
-  words: string;
-}
-
 /** The folders at the workers that the agents of the project read. */
-export function AttachedFolders({ project: { id, folders }, words }: Props) {
-  // A server of an earlier version knows no folders.
-  if (folders === undefined) return null;
-  const shown = folders.filter((name) => holds(name, words));
+export function AttachedFolders({ projectId, fitting = [], all, ...rest }: PartProps<string>) {
+  const { searching, adding, close } = rest;
   return (
     <AttachedPart
       title="Folders"
-      hint="Folders at the workers with papers that the agents of the project read, such as plans or contracts. They write nothing there."
-      adds={{
-        what: "folder",
-        form: (close) => <FolderForm projectId={id} taken={folders} close={close} />,
-      }}
-      isFull={folders.length >= MAX_FOLDERS}
-      count={shown.length}
-      none="No folder yet."
-      words={words}
+      hint={
+        <>
+          Folders at the workers with papers that the agents of the project read, such as plans
+          or contracts. They write nothing there.
+          {all.length >= MAX_FOLDERS && " The project has as many folders as it can have."}
+        </>
+      }
+      form={
+        adding && {
+          title: "A new folder",
+          fields: <FolderForm projectId={projectId} taken={all} close={close} />,
+        }
+      }
+      none={searching ? "No folder fits." : "No folder yet."}
     >
-      {shown.map((name) => (
-        <FolderEntry key={name} projectId={id} name={name} />
+      {fitting.map((name) => (
+        <FolderEntry key={name} projectId={projectId} name={name} />
       ))}
     </AttachedPart>
   );

@@ -19,7 +19,9 @@ import {
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 import {
+  ATTACHED,
   NEW_PROJECT,
+  attachmentsAddress,
   entriesFrom,
   entryAddress,
   isSamePage,
@@ -70,7 +72,11 @@ test("each address leads to one page", () => {
   expect(pageOf(entryAddress("a", 7))).toEqual({ name: "memory", id: "a", entry: 7 });
   expect(pageOf(entriesFrom("a", "1-b"))).toEqual({ name: "memory", id: "a", from: "1-b" });
   expect(pageOf(notesAddress("a"))).toEqual({ name: "memory", id: "a", notes: true });
-  expect(pageOf("#/projects/a/attachments")).toEqual({ name: "attachments", id: "a" });
+  const attached = { name: "attachments", id: "a" };
+  expect(pageOf("#/projects/a/attachments")).toEqual({ ...attached, part: "files" });
+  for (const part of ATTACHED) {
+    expect(pageOf(attachmentsAddress("a", part))).toEqual({ ...attached, part });
+  }
   expect(pageOf("#/projects/a/instructions")).toEqual({ name: "instructions", id: "a" });
   expect(pageOf("#/projects/a/skills")).toEqual({ name: "skills", id: "a" });
   expect(pageOf("#/projects/a/results")).toEqual({ name: "results", id: "a" });
@@ -81,7 +87,8 @@ test("each address leads to one page", () => {
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
   const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];
   const long = "#/projects/a/memory/12345678901234567890";
-  const deep = ["#/projects/a/3", "#/projects/a/attachments/3", "#/projects/a/memory/3/4", long];
+  const parts = ["#/projects/a/attachments/3", "#/projects/a/attachments/other"];
+  const deep = ["#/projects/a/3", "#/projects/a/memory/3/4", long, ...parts];
   const cards = ["#/projects/a/settings/other", "#/threads/a/settings/memory"];
   const others = [...wrong, "#/projects/a/other", "#/threads/a/settings", ...deep, ...cards];
   for (const address of others) {
@@ -95,8 +102,8 @@ test("an address of before the rework still leads to its page", () => {
   expect(pageOf("#/projects")).toEqual({ name: "overview" });
   expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
   expect(isSamePage("#/consoles/a", "#/projects/a")).toBe(true);
-  expect(pageOf("#/projects/a/files")).toEqual({ name: "attachments", id: "a" });
-  expect(isSamePage("#/projects/a/files", "#/projects/a/attachments")).toBe(true);
+  expect(pageOf("#/projects/a/files")).toEqual({ name: "attachments", id: "a", part: "files" });
+  expect(isSamePage("#/projects/a/files", "#/projects/a/attachments/links")).toBe(true);
   expect(isSamePage("#/projects/a", "#/projects/b")).toBe(false);
   expect(isSamePage("#/projects/a", "#/projects/a/threads")).toBe(false);
   // The list of threads stays the same page with another pick.

@@ -59,7 +59,7 @@ misses it on another page. Context leads to the memory then, and to the instruct
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
-| the attachments of a project | `#/projects/<id>/attachments` | what a person gives its agents: files, links and folders. Find one by its name, add one, change it and remove it. |
+| the attachments of a project | `#/projects/<id>/attachments` | what a person gives its agents: files, links and folders, one of the three at a time. Find one, add one, change it and remove it. The address shows the files. `#/projects/<id>/attachments/links` shows the links and `#/projects/<id>/attachments/folders` the folders. |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one and remove it |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
@@ -308,9 +308,11 @@ server answered, also when the card is gone by then.
 ## The attachments and the results of a project
 
 Attachments are what a person gives a project for its agents: files, links and folders. The
-page has a part for each of the three, with a button that adds one. Results are the files
-that agents saved. A field on each of the two pages finds by name in what the page has
-loaded already.
+page shows one of the three at a time, and the bar with the search switches between them. The
+button at the head of the page adds one. Results are the files that agents saved. A field on
+each of the two pages finds by name in what the page has loaded already, and a link by its
+address too. The words stay when a person switches. The bar says how many fit in each of the
+three, so that a hit in another part is seen.
 
 A link is a page that the agents may read, under a name. An agent is told the names and not
 the addresses. The coordinator is told both, since it adds and removes a link when a person

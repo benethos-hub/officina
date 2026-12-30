@@ -38,16 +38,49 @@ export function Picks<Value extends string>(props: PicksProps<Value>) {
             else pick(value);
           }}
         >
-          {words}
-          {count !== undefined && (
-            <>
-              {" "}
-              <span>{count}</span>
-            </>
-          )}
+          <Counted words={words} count={count} />
         </button>
       ))}
     </div>
+  );
+}
+
+interface PartsProps {
+  /** What the parts are of, for a screen reader. */
+  label: string;
+  parts: { label: string; address: string; count?: number | undefined }[];
+  /** The address of the part that shows. */
+  open: string;
+}
+
+/**
+ * The parts of a page of which one shows. They stand where the filters stand and look like
+ * them. Each has an address of its own, so they are links.
+ */
+export function Parts({ label: ofAll, parts, open }: PartsProps) {
+  return (
+    <nav className="picks" aria-label={ofAll}>
+      {parts.map(({ label, address, count }) => (
+        <a
+          key={address}
+          className="pill"
+          href={address}
+          aria-current={address === open ? "page" : undefined}
+        >
+          <Counted words={label} count={count} />
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** The words of a choice, and behind them how many rows it would show. */
+function Counted({ words, count }: { words: string; count: number | undefined }) {
+  if (count === undefined) return words;
+  return (
+    <>
+      {words} <span>{count}</span>
+    </>
   );
 }
 

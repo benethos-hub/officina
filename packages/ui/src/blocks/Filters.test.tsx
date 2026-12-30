@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { PickFrom, Picks, SearchField, holds } from "./Filters";
+import { Parts, PickFrom, Picks, SearchField, holds } from "./Filters";
 
 afterEach(cleanup);
 
@@ -39,6 +39,24 @@ test("a choice that may be let go is let go by a second click", () => {
   fireEvent.click(screen.getByRole("button", { name: "Only 2 engineer" }));
   expect(letGo).toHaveBeenCalledOnce();
   expect(pick).toHaveBeenCalledOnce();
+});
+
+test("the parts of a page are links that say which one shows", () => {
+  const parts = [
+    { label: "Files", address: "#/a", count: 0 },
+    { label: "Links", address: "#/a/links", count: 3 },
+    { label: "Folders", address: "#/a/folders" },
+  ];
+  render(<Parts label="Attachments of parking" parts={parts} open="#/a/links" />);
+  const bar = within(screen.getByRole("navigation", { name: "Attachments of parking" }));
+  const links = bar.getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["Files 0", "#/a"],
+    ["Links 3", "#/a/links"],
+    // Nobody knows how many there are.
+    ["Folders", "#/a/folders"],
+  ]);
+  expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null]);
 });
 
 test("a filter with many choices stands in one field, with what each would show", () => {

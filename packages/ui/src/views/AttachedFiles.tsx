@@ -1,46 +1,47 @@
-import type { Project, ProjectFile } from "../api/types";
-import { holds } from "../blocks/Filters";
+import type { ProjectFile } from "../api/types";
 import { Link } from "../blocks/Link";
-import { sideOf } from "../live/files";
 import { AddFile } from "./AddFile";
 import { AttachedPart } from "./AttachedPart";
+import type { PartProps } from "./AttachedPart";
 import { FileEntry } from "./FileEntry";
 import { resultsAddress } from "./address";
 
-interface Props {
-  project: Project;
-  /** The files of both sides, or null while they load. */
-  files: ProjectFile[] | null;
-  /** The words that a person looks for. */
-  words: string;
+interface Props extends PartProps<ProjectFile> {
+  /** The files lie on a disk of the workers. */
+  onDisk: boolean;
 }
 
-/** The files that a person gave the project. */
-export function AttachedFiles({ project, files, words }: Props) {
-  if (project.files_at === "disk") return <OnDisk projectId={project.id} words={words} />;
-  const shown =
-    files?.filter((file) => sideOf(file) === "attachments" && holds(file.name, words)) ?? [];
+/** The files that a person gave the project. `all` holds those of its agents too. */
+export function AttachedFiles({ projectId, fitting, all, onDisk, ...rest }: Props) {
+  if (onDisk) return <OnDisk projectId={projectId} />;
+  const { searching, adding, close } = rest;
   return (
     <AttachedPart
       title="Files"
       hint="The agents of the project read these files and change none of them."
-      adds={{
-        what: "file",
-        form: (close) => <AddFile projectId={project.id} files={files ?? []} close={close} />,
-      }}
-      count={shown.length}
-      none={files === null ? "The files are loading." : "No file yet."}
-      words={words}
+      form={
+        adding && {
+          title: "A new file",
+          fields: <AddFile projectId={projectId} files={all} close={close} />,
+        }
+      }
+      none={
+        fitting === undefined
+          ? "The files are loading."
+          : searching
+            ? "No file fits."
+            : "No file yet."
+      }
     >
-      {shown.map((file) => (
-        <FileEntry key={file.name} projectId={project.id} file={file} onDisk={false} />
+      {fitting?.map((file) => (
+        <FileEntry key={file.name} projectId={projectId} file={file} onDisk={false} />
       ))}
     </AttachedPart>
   );
 }
 
 /** On a disk the server knows what agents saved. It does not see what a person put there. */
-function OnDisk({ projectId, words }: { projectId: string; words: string }) {
+function OnDisk({ projectId }: { projectId: string }) {
   return (
     <AttachedPart
       title="Files"
@@ -52,8 +53,6 @@ function OnDisk({ projectId, words }: { projectId: string; words: string }) {
           <Link href={resultsAddress(projectId)}>results</Link>.
         </>
       }
-      count={0}
-      words={words}
     />
   );
 }
