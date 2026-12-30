@@ -87,6 +87,24 @@ def test_files_in_between_are_named_when_nothing_was_saved(parts: Parts) -> None
         assert reminder(_briefing(), parts, fetched + saved) is None
 
 
+def test_what_a_program_of_a_skill_wrote_for_the_agent_is_not_named(
+    parts: Parts,
+) -> None:
+    folder = parts.temp / "refresh-dependencies"
+    folder.mkdir()
+    (folder / "versions.md").write_text("a")
+    of_skill = "temp: refresh-dependencies/versions.md"
+    assert _named(reminder(_briefing(), parts, _begun())) == [of_skill]
+    refused = _called("load_skill", "failed", name="refresh-dependencies")
+    assert _named(reminder(_briefing(), parts, _begun() + refused)) == [of_skill]
+    loaded = _begun() + _called("load_skill", name="refresh-dependencies")
+    assert reminder(_briefing(), parts, loaded) is None
+    # A file beside that folder can be a result, whatever its name is.
+    (parts.temp / "review").write_text("a")
+    loaded += _called("load_skill", name="review")
+    assert _named(reminder(_briefing(), parts, loaded)) == ["temp: review"]
+
+
 def test_a_large_file_is_named_unless_it_was_saved_or_there_before(
     parts: Parts,
 ) -> None:

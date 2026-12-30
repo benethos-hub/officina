@@ -235,6 +235,9 @@ def _about_workplace(briefing: Briefing, *, work_counts: bool) -> str:
         f" wrote.{about_temp} Both parts are removed at the end. The tools for files"
         " take the name of a part as the place of a path. In a command the part temp is"
         " the folder ../temp. The tools take such a path too, without a place."
+        " The copy does not list every branch of the project. One that a task or a"
+        " record names can exist all the same, so do not call it missing. Look for its"
+        " last commit instead."
     )
     if kind.workplace == "parent":
         text += " You share both parts with the agent above you."

@@ -102,21 +102,22 @@ def _files_not_saved(
     """Return a line for each file that would not last.
 
     These are files of the part for work in between when the agent saved nothing, and
-    files that are too large for a commit. An agent in the workplace of another one is
-    told nothing. That one is, when it ends.
+    files that are too large for a commit. A folder of that part with the name of a
+    skill holds what a program of the skill wrote for the agent, so it does not count.
+    An agent in the workplace of another one is told nothing. That one is, when it ends.
     """
     kind = briefing.type
     if kind.workplace != "own" or "save_result" not in kind.tools:
         return []
     if not isinstance(works_in, Parts):
         return []
-    saved, fetched = _calls(messages, works_in)
+    saved, fetched, skills = _calls(messages, works_in)
     found: list[str] = []
     if not saved:
         found += [
             f"{TEMP}: {path}"
             for path, _ in _files_below(works_in, TEMP)
-            if path not in fetched
+            if path not in fetched and not _is_in_one_of(skills, path)
         ]
     if briefing.largest_file is not None and works_in.first == WORKING_COPY:
         begun = _begun(messages)
@@ -149,8 +150,8 @@ def was_reminded(messages: list[ModelMessage]) -> bool:
 
 def _calls(
     messages: list[ModelMessage], works_in: Parts
-) -> tuple[set[tuple[str, str]], set[str]]:
-    """Return which files the agent saved, by part and path, and which it fetched."""
+) -> tuple[set[tuple[str, str]], set[str], set[str]]:
+    """Return what the agent saved, by part and path, what it fetched and its skills."""
     succeeded = {
         part.tool_call_id
         for message in messages
@@ -158,7 +159,7 @@ def _calls(
         for part in message.parts
         if isinstance(part, ToolReturnPart) and part.outcome == "success"
     }
-    saved, fetched = set[tuple[str, str]](), set[str]()
+    saved, fetched, skills = set[tuple[str, str]](), set[str](), set[str]()
     for message in messages:
         if not isinstance(message, ModelResponse):
             continue
@@ -172,7 +173,14 @@ def _calls(
                 saved.add((part, path.removeprefix(f"../{part}/")))
             elif call.tool_name == "fetch_project_file":
                 fetched.add(str(given["name"]))
-    return saved, fetched
+            elif call.tool_name == "load_skill":
+                skills.add(str(given["name"]))
+    return saved, fetched, skills
+
+
+def _is_in_one_of(folders: set[str], path: str) -> bool:
+    first, below, _ = path.partition("/")
+    return bool(below) and first in folders
 
 
 def _files_below(works_in: Parts, place: str) -> Iterator[tuple[str, os.stat_result]]:

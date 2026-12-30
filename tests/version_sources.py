@@ -261,6 +261,8 @@ class Repository:
 
     def __init__(self, folder: Path) -> None:
         self.top, self.temp = folder / "copy", folder / "temp"
+        # Where the program writes its lists.
+        self.lists = self.temp / "refresh-dependencies"
         self.top.mkdir()
         self.temp.mkdir()
         self.git("init", "--quiet", "--template=", "--initial-branch=main")
