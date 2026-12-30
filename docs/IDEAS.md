@@ -550,8 +550,10 @@ documentation calls each of them a filter, not a security boundary.
   project. Fixed code checks first whether it goes without a
   conflict and then only moves a branch forward. An agent works
   when there is a conflict, runs the tests and leaves a branch.
-  The result is confirmed as any other. Not built. The slices
-  built so far leave out the agent that merges.
+  The result is confirmed as any other. Built is the second level,
+  as said below. The results of several threads come together at
+  the start of the project, one after another. The branches of the
+  children of one agent are not brought together.
   **What a run showed, 2026-12-30.** A project had a repository
   that the system made, without a remote. A first thread built a
   program and was closed as confirmed. Its work stayed on its
@@ -574,29 +576,34 @@ documentation calls each of them a filter, not a security boundary.
   says so, and an agent brings the work together with the start,
   solves the conflicts and checks the result. Fixed code merges
   nothing, so the start never holds a state that nobody tried.
-  The coordinator is told the kind of repository. Not built yet.
+  The coordinator is told the kind of repository.
   The agent is an integration agent, a type of its own, also
-  decided 2026-12-30. **Proposed, not decided:** it works in a
-  further run of the thread. The level above confirms the result
-  first. The run that brings it together starts by itself after
-  that. **Decided 2026-12-30:** when it met no conflict and the
-  checks pass, the start moves without a second confirmation.
-  When it solved a conflict, a second agent checks the merged
-  state before the start moves. That agent reads code and runs
-  commands, which the coordinator does not. A person who
+  decided 2026-12-30. **Decided 2026-12-30:** when it met no
+  conflict and the checks pass, the start moves without a second
+  confirmation. When it solved a conflict, a second agent checks
+  the merged state before the start moves. That agent reads code
+  and runs commands, which the coordinator does not. A person who
   confirmed the result is not asked again, also not after a
-  solved conflict. **Proposed:** the second agent works in the
-  same run and is not the agent that solved the conflict.
+  solved conflict.
+
+  **Built 2026-12-30.** The README of the server package describes
+  it. The integration agent works in a further run of the thread,
+  which the server enters after the confirmation. The second agent
+  works in one more run. A project says whether a confirmed result
+  moves the start. In a repository that the system made it does.
+  In one that a person named it does when that person switched it
+  on, and only while the branch is checked out nowhere.
 
   Work that is not brought in is not lost. Every run leaves a
-  branch in the repository, and no code removes one. What is
-  missing is that somebody sees it: a later thread starts at the
-  start and finds none of it, and no page lists the branches that
-  the start does not hold.
-  **Open:** what holds for a repository
-  that a person named, since moving a branch there touches what
-  that person works on, and what holds at a remote, where the
-  start can be protected.
+  branch in the repository, and no code removes one. The web
+  interface lists the threads whose work the start does not hold,
+  and says why.
+
+  For the second gap: a further thread now finds the work of the
+  first at the start. The coordinator still cannot name another
+  start, and nothing showed yet that it has to.
+  **Open:** what holds at a remote, where the start can be
+  protected. Nothing is moved or pushed there.
 
   **Idea, 2026-12-30** for the fourth gap. A person takes a state
   of the repository of a project out through the web interface,

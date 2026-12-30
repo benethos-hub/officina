@@ -51,10 +51,17 @@ agents read. An agent can search the web with a provisional tool. The
 image for commands has libraries for documents, tables and charts.
 No run of the whole against a real model was made yet.
 
+A confirmed result of a thread comes into the branch that new threads
+start from. Where other work came first, an agent brings both
+together. A second agent checks a conflict that was solved. The
+README of the server package describes it. One run of it against a
+real model was made on 2026-12-30.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
-[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) proposes the memory
-and the skills of a project.
+[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) designs the memory
+and the skills of a project. Its first section is settled. It is
+built next.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
 work with Git and with a remote. Of it a first part is built: a
 project names a remote, the server keeps its credential, and an
@@ -68,10 +75,11 @@ agents that build them.
 [docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
 attachments and the settings for all projects.
 [docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) proposes users, the
-sign-in and the profile of a person. All seven are proposals. Drafts
-of the web interface are in the folder `docs/ui-draft`. Each is
-one page with made-up data. The page `sidebar.html` is the draft
-for the rework of the web interface.
+sign-in and the profile of a person. All seven are proposals, the
+seventh slice beyond its first section. Drafts of the web interface
+are in the folder `docs/ui-draft`. Each is one page with made-up
+data. The rework of the web interface followed the page
+`sidebar.html` and is built.
 
 ## Golden rules
 
@@ -178,8 +186,8 @@ of the user interface and the command line.
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
-  The modules beside them are `api`, `lists`, `stored_events`,
-  `states`, `messages` and `texts`.
+  The modules beside them are `api`, `lists`, `results`,
+  `stored_events`, `states`, `messages` and `texts`.
   `packages/common/tests/test_folders.py` holds which part may import
   which.
 - A folder `shared` holds what at least two folders of its package
@@ -420,8 +428,9 @@ docs/THIRD_SLICE.md beyond its first section is the design of the
 third slice. It is not a decision for the project either.
 docs/FOURTH_SLICE.md beyond its first section is the design of the
 fourth slice. It is not a decision for the project either. The
-same holds for docs/FIFTH_SLICE.md and the fifth slice, and for
-docs/SIXTH_SLICE.md and the sixth slice.
-docs/PROJECT_LEVEL.md, docs/SEVENTH_SLICE.md, docs/EIGHTH_SLICE.md,
-docs/NINTH_SLICE.md, docs/TENTH_SLICE.md, docs/ELEVENTH_SLICE.md and
-docs/TWELFTH_SLICE.md are proposals as a whole.
+same holds for docs/FIFTH_SLICE.md and the fifth slice, for
+docs/SIXTH_SLICE.md and the sixth slice, and for
+docs/SEVENTH_SLICE.md and the seventh slice.
+docs/PROJECT_LEVEL.md, docs/EIGHTH_SLICE.md, docs/NINTH_SLICE.md,
+docs/TENTH_SLICE.md, docs/ELEVENTH_SLICE.md and docs/TWELFTH_SLICE.md
+are proposals as a whole.
