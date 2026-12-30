@@ -1142,7 +1142,12 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
 - **Decided 2026-12-29.** Runs against a real provider use the
   cheapest Claude model. The coordinator of a project is the
   exception. It uses one of the strongest models, for tests Claude
-  Opus 5.6 at first, and a project can set its model.
+  Opus 5.6 at first, and a project can set its model. A second
+  exception came on 2026-12-30 and stands in section 9.
+- **Decided 2026-12-30.** The gateway names each model
+  `<provider>/<model>`, for now without the version, such as
+  `anthropic/haiku`. The provider of the models at Hetzner is
+  `hetzner`. The four Claude models are Haiku, Sonnet, Opus and Fable.
 - **Decided.** Embedding models are used where they help.
 - **Idea.** Agents and the registry name models by logical names only.
   A mapping in the configuration says which model stands behind a name
@@ -1498,7 +1503,7 @@ Accepted as a direction, not decided in detail.
     with the older protocol of OpenAI, so the way of a provider
     does not apply there. A way of our own in the hook works for
     every model. The framework takes the size of a context window
-    from a list of known models. A name of ours such as `haiku` is
+    from a list of known models. A name that the gateway gives is
     not in it, so the size has to be set. Without a size the part
     that asks does nothing and warns. The history of an agent is
     stored between its turns.
