@@ -127,13 +127,14 @@ def test_the_one_with_old_packages_has_something_for_each_part_of_the_list(
     monkeypatch.chdir(path)
     assert versions.main(["list"], sources) == 0
     inside, past, known, only, _ = re.split(r"\n## ", capsys.readouterr().out)[1:]
-    assert re.findall(r"^- (\S+: \S+ -> [^,]+)", inside, re.MULTILINE) == [
-        "packaging: 23.0 -> 26.4",
-        "attrs: 22.1.0 -> 22.2.0",
-        "idna: 3.4 -> 3.15",
+    # The project has a remark on the first one, so a person decides on it.
+    assert re.findall(r"^\S+ \S+: \S+ -> [^,]+", inside, re.MULTILINE) == [
+        "1. packaging: 23.0 -> 26.4",
+        "- attrs: 22.1.0 -> 22.2.0",
+        "- idna: 3.4 -> 3.15",
     ]
     assert 'The project remarks: "Stays at 23.0. The program that signs' in inside
-    assert "1. attrs: 22.1.0 -> 26.1.0" in past
+    assert "2. attrs: 22.1.0 -> 26.1.0" in past
     assert "- idna 3.4: 1 known, moderate. 3.7 mends it" in known
     assert re.findall(r"^\d\. (\S+ \S+ \S+) ", only, re.MULTILINE) == [
         "image nginx 1.25.3-alpine",
