@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from typing import Annotated, Any
 from uuid import UUID
@@ -12,8 +13,11 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.points import (
     AgentOfPoint,
+    OpenPoint,
     Point,
+    PointDecision,
     PointPage,
+    PointQuestion,
     PointsByKind,
     PointsByState,
     PointsInPage,
@@ -22,6 +26,12 @@ from agent_xt_common.points import (
 )
 from agent_xt_common.states import PointState
 from agent_xt_common.texts import Name
+from agent_xt_server.domain.memory import questions
+from agent_xt_server.domain.memory.by_person import (
+    MemoryByPerson,
+    PointRefusedError,
+    Verdict,
+)
 from agent_xt_server.domain.memory.stories import (
     Change,
     Origin,
@@ -34,6 +44,7 @@ from agent_xt_server.domain.memory.stories import (
 )
 from agent_xt_server.domain.projects.projects import Projects, UnknownProjectError
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.web.origin import refuse_other_sites
 from agent_xt_server.web.projects import unknown_project
 from agent_xt_server.web.threads import refuse_with_reason
 
@@ -124,6 +135,76 @@ def add_point_routes(
             raise HTTPException(404, "There is no point with this number.") from None
         originals = [Point(**_fields(one)) for one in others]
         return PointWithOriginals(**_fields(first), originals=originals)
+
+
+def add_person_routes(
+    app: FastAPI,
+    stories: PointStories,
+    waiting: questions.PointQuestions,
+    memory: MemoryByPerson,
+) -> None:
+    """Add the requests with which a person decides on the memory of a project."""
+
+    @app.get("/api/waiting/points")
+    async def list_point_questions(project: UUID | None = None) -> list[PointQuestion]:
+        """List the points for the memory of a project that a person decides on.
+
+        No run waits for them. `project` leaves those of a project.
+        """
+        return [_question(one) for one in await waiting.every(project)]
+
+    @app.post(
+        "/api/points/{number}/decision",
+        dependencies=[Depends(refuse_other_sites)],
+        responses={
+            404: {"description": "Unknown point"},
+            409: {"description": "It was decided already, or the words are refused"},
+        },
+    )
+    async def decide_on_point(number: PointId, decision: PointDecision) -> Point:
+        """Take an offered point into the memory of its project, or leave it out.
+
+        The first decision holds. The entries in use that the question shows are out of
+        date then, unless both hold.
+        """
+        verdict = Verdict(**decision.model_dump())
+        with _refuse_with_reason():
+            await memory.decide(number, verdict)
+        return await _one(number)
+
+    async def _one(number: int) -> Point:
+        first, *_ = await stories.one(number)
+        return Point(**_fields(first))
+
+
+@contextmanager
+def _refuse_with_reason() -> Iterator[None]:
+    try:
+        yield
+    except UnknownPointError:
+        raise HTTPException(404, "There is no point with this number.") from None
+    except PointRefusedError as error:
+        raise HTTPException(409, str(error)) from None
+
+
+def _question(one: questions.PointQuestion) -> PointQuestion:
+    points = [
+        OpenPoint(
+            **_fields(open_one.story),
+            entries=[Point(**_fields(entry)) for entry in open_one.entries],
+        )
+        for open_one in one.points
+    ]
+    return PointQuestion(
+        project_id=one.project_id,
+        project=one.project,
+        thread_id=one.thread_id,
+        thread=one.thread,
+        question=one.question,
+        instructions=one.instructions,
+        points=points,
+        since=one.since,
+    )
 
 
 def _page(page: StoryPage) -> PointPage:

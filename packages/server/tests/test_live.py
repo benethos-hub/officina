@@ -21,6 +21,8 @@ from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
+from agent_xt_server.domain.memory.by_person import MemoryByPerson
+from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
@@ -91,6 +93,8 @@ async def system(
         verdicts,
         notes,
         PointStories(database),
+        PointQuestions(database),
+        MemoryByPerson(database, live),
         live,
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)

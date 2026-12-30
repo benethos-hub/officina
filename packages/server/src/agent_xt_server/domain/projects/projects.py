@@ -10,6 +10,7 @@ from agent_xt_common.messaging.console import Mode
 from agent_xt_common.states import FilePlace, RunState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.points.offering import hand_over
 from agent_xt_server.domain.projects.console import new_console
 from agent_xt_server.domain.runs.first_agents import coordinator_of
 from agent_xt_server.domain.runs.line import begin_waiting, tell_others
@@ -66,6 +67,7 @@ class ProjectFields(TypedDict, total=False):
     papers: tuple[str, ...]
     results: Mode
     questions: Mode
+    memory: Mode
     files_at: FilePlace
     folders: tuple[str, ...]
     links: tuple[LinkFields, ...]
@@ -192,11 +194,17 @@ class Projects:
                     raise FilesStayError
             if fields:
                 await data.projects.change(project_id, dict(fields))
+            decides = fields.get("memory")
+            other_decides = before and decides not in (None, before.memory)
+            if other_decides:
+                await hand_over(data, project_id, to_person=decides == Mode.MANUAL)
             project = self._usable(await data.projects.one(project_id), project_id)
             # More of its threads can work side by side now.
             begun = await begin_waiting(data, project_id)
         await tell_others(begun, self._tasks, self._live)
         self._live.put(Change("project", project_id=project.id))
+        if other_decides:
+            self._live.put(Change("memory", project_id=project.id))
         return project
 
     def _usable(self, project: Project | None, project_id: UUID) -> Project:

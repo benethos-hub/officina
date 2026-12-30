@@ -5,6 +5,7 @@ from __future__ import annotations
 from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.console import ConsoleAnswer, Done
 from agent_xt_common.messaging.memory import (
+    AskAboutPoint,
     AskMemory,
     ChangePoint,
     LeavePoints,
@@ -43,7 +44,7 @@ from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent
 
 # What changes the memory of a project, when the coordinator asks it.
-_DECISIONS = (TakeInPoint, LeavePoints, MarkOutOfDate)
+_DECISIONS = (TakeInPoint, LeavePoints, MarkOutOfDate, AskAboutPoint)
 
 
 class Memory:

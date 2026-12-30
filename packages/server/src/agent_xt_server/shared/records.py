@@ -107,6 +107,8 @@ class ListedProject:
     commands_waiting: int
     lines_waiting: int
     threads_waiting: int
+    # On how many points for the memory a person decides.
+    points_waiting: int
     # How many runs are at work, and in how many threads.
     runs_working: int
     threads_working: int

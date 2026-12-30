@@ -8,7 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from agent_xt_common.api import Project, Thread
+from agent_xt_common.api import Thread
+from agent_xt_common.projects import Project
 from agent_xt_common.states import (
     Author,
     HeldFor,
@@ -53,6 +54,8 @@ class ProjectInList(Project):
     commands_waiting: int
     lines_waiting: int
     threads_waiting: int
+    # On how many points for its memory a person decides. They belong to no run.
+    points_waiting: int
     # How many runs are at work, and in how many threads. The console is one too.
     runs_working: int
     threads_working: int

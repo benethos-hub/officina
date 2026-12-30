@@ -17,7 +17,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_common.states import ProjectFilter, RunState
+from agent_xt_common.states import PointLevel, PointState, ProjectFilter, RunState
+from agent_xt_server.data.storage.memory_tables import points
 from agent_xt_server.data.storage.outside import threads_outside
 from agent_xt_server.data.storage.projects import PROJECTS, project_of
 from agent_xt_server.data.storage.tables import runs, threads
@@ -46,6 +47,7 @@ class ProjectListTable:
                 commands_waiting=row.commands_waiting,
                 threads_waiting=row.threads_waiting,
                 lines_waiting=row.lines_waiting,
+                points_waiting=row.points_waiting,
                 runs_working=row.runs_working,
                 threads_working=row.threads_working,
                 threads_outside=row.threads_outside,
@@ -107,6 +109,14 @@ def _counted(text: str) -> Subquery:
         .group_by(waits.c.project_id)
         .subquery()
     )
+    of_points = (
+        select(points.c.project_id, func.count().label("points_waiting"))
+        .where(points.c.level == PointLevel.PROJECT)
+        .where(points.c.state == PointState.OFFERED)
+        .where(points.c.for_person.is_(True))
+        .group_by(points.c.project_id)
+        .subquery()
+    )
     outside = threads_outside()
     of_outside = (
         select(outside.c.project_id, func.count().label("threads_outside"))
@@ -118,6 +128,7 @@ def _counted(text: str) -> Subquery:
         of_waits.c.commands_waiting,
         of_waits.c.threads_waiting,
         of_waits.c.lines_waiting,
+        of_points.c.points_waiting,
         of_runs.c.runs_working,
         of_runs.c.threads_working,
         of_outside.c.threads_outside,
@@ -131,6 +142,7 @@ def _counted(text: str) -> Subquery:
         )
         .outerjoin(of_runs, of_runs.c.project_id == projects.c.id)
         .outerjoin(of_waits, of_waits.c.project_id == projects.c.id)
+        .outerjoin(of_points, of_points.c.project_id == projects.c.id)
         .outerjoin(of_outside, of_outside.c.project_id == projects.c.id)
     )
     if text:
@@ -145,7 +157,7 @@ def _counted(text: str) -> Subquery:
 def _in_state(every: Subquery, state: ProjectFilter | None) -> ColumnElement[bool]:
     live = every.c.archived_at.is_(None)
     # A line that is held is one of a thread that waits.
-    waits = every.c.threads_waiting > 0
+    waits = or_(every.c.threads_waiting > 0, every.c.points_waiting > 0)
     works = every.c.runs_working > 0
     match state:
         case None:

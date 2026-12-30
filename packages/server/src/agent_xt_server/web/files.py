@@ -10,8 +10,8 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
-from agent_xt_common.api import ProjectFile
 from agent_xt_common.messaging.files import MAX_FILE, parts_of
+from agent_xt_common.projects import ProjectFile
 from agent_xt_common.texts import FileName
 from agent_xt_server.domain.projects.files import (
     FileRefusedError,

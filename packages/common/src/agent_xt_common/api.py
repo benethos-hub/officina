@@ -7,21 +7,19 @@ types from the description that the server makes of them.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from agent_xt_common.messaging.console import MAX_NOTE, Mode, Papers
+from agent_xt_common.messaging.console import MAX_NOTE
 from agent_xt_common.messaging.events import Number
-from agent_xt_common.messaging.links import ProjectLink, ProjectLinks
 from agent_xt_common.messaging.signs import Phase
-from agent_xt_common.messaging.turns import Instructions
+from agent_xt_common.projects import ProjectFile
 from agent_xt_common.results import ResultOfThread
 from agent_xt_common.states import (
     AgentState,
     Author,
-    FilePlace,
     HeldFor,
     NoticeReason,
     RunPurpose,
@@ -32,15 +30,9 @@ from agent_xt_common.states import (
 from agent_xt_common.texts import (
     MAX_MESSAGE,
     BoundedText,
-    BranchName,
-    CredentialSecret,
-    CredentialUser,
-    FolderNames,
     GivenId,
     Name,
     PlainName,
-    RemoteAddress,
-    RepositoryName,
 )
 
 
@@ -50,156 +42,7 @@ def _not_blank(text: str) -> str:
     return text
 
 
-# Each one needs a worker.
-ThreadsAtWork = Annotated[int, Field(ge=1, le=20)]
 GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
-
-
-class Project(BaseModel):
-    """Threads that belong together, and what holds for all of them."""
-
-    id: UUID
-    name: str
-    description: str
-    # Every agent of the project gets them, behind the instructions of its type.
-    instructions: str
-    # The name of the repository that its agents work on.
-    repository: str | None
-    # Whether the system makes that repository and chose its name.
-    makes_repository: bool
-    # The branch that its threads start from. Without one that is what is checked
-    # out.
-    start_branch: str | None
-    # The address of the repository at a Git server.
-    remote: str | None
-    # Whether the server holds a credential for it. The API never shows one.
-    has_credential: bool
-    # Whether each of its threads gets a branch with a lasting name.
-    lasting_branches: bool
-    # Whether a confirmed result moves the branch that its threads start from. In a
-    # repository that a person named it moves only while it is checked out nowhere.
-    moves_start: bool
-    # The type of the agent in its console. Without one the server takes its own
-    # choice.
-    coordinator: str | None
-    # The logical name of the model of that agent, in place of the one of its type.
-    coordinator_model: str | None
-    # Whether the console hears of a thread that came to rest or asks something.
-    notices: bool
-    # How many of its threads work side by side at most.
-    threads_at_work: int
-    # What the coordinator reads in the repository: files, or folders with all that
-    # is in them.
-    papers: list[str]
-    # Who confirms the result of a thread, and who answers its question.
-    results: Mode
-    questions: Mode
-    # Where its files lie.
-    files_at: FilePlace
-    # The folders at the workers that its agents read.
-    folders: list[str]
-    # The pages that its agents read by name.
-    links: list[ProjectLink]
-    created_at: datetime
-    # An archived project can be read and takes no task. Its name is free for another.
-    archived_at: datetime | None
-
-
-class NewProject(BaseModel):
-    """What a person gives to enter a project."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    name: PlainName
-    description: BoundedText = ""
-    instructions: Instructions = ""
-    repository: RepositoryName | None = None
-    # Asks for a repository that the system makes. Nothing else names one then.
-    makes_repository: bool = False
-    start_branch: BranchName | None = None
-    remote: RemoteAddress | None = None
-    lasting_branches: bool = False
-    moves_start: bool = False
-    coordinator: GivenId | None = None
-    coordinator_model: GivenId | None = None
-    notices: bool = True
-    threads_at_work: ThreadsAtWork = 3
-    papers: Papers = ()
-    results: Mode = Mode.AUTO
-    questions: Mode = Mode.AUTO
-    files_at: FilePlace = FilePlace.SERVER
-    folders: FolderNames = ()
-    links: ProjectLinks = ()
-
-    @model_validator(mode="after")
-    def _names_no_other_repository(self) -> Self:
-        named = (self.repository, self.start_branch, self.remote)
-        if self.makes_repository and any(one is not None for one in named):
-            raise ValueError(
-                "a repository that the system makes takes no name, no branch to start"
-                " from and no remote"
-            )
-        return self
-
-
-class ProjectChange(BaseModel):
-    """What a person changes in a project. A field that is left out stays."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    description: BoundedText = ""
-    instructions: Instructions = ""
-    start_branch: BranchName | None = None
-    remote: RemoteAddress | None = None
-    lasting_branches: bool = False
-    moves_start: bool = False
-    coordinator: GivenId | None = None
-    coordinator_model: GivenId | None = None
-    notices: bool = True
-    threads_at_work: ThreadsAtWork = 3
-    papers: Papers = ()
-    results: Mode = Mode.AUTO
-    questions: Mode = Mode.AUTO
-    files_at: FilePlace = FilePlace.SERVER
-    folders: FolderNames = ()
-    links: ProjectLinks = ()
-
-
-class ProjectReturn(BaseModel):
-    """What a person gives to take a project out of the archive."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    # Needed when another project has its name by now.
-    name: PlainName | None = None
-
-
-class ProjectFile(BaseModel):
-    """One version of a file of a project."""
-
-    name: str
-    # The first version of a name is 1.
-    version: int
-    # In bytes.
-    size: int
-    # The media type that the ending of the name stands for. Nobody looked inside.
-    kind: str
-    saved_at: datetime
-    # The run whose agent saved it, with its thread and the title of that. Without
-    # them a person did.
-    run_id: UUID | None
-    thread_id: UUID | None
-    thread: str | None
-
-
-class NewCredential(BaseModel):
-    """What a person gives so that workers can sign in at the remote of a project."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    # Many Git servers take any name beside a token.
-    user: CredentialUser = "agent-xt"
-    secret: CredentialSecret
 
 
 class Thread(BaseModel):

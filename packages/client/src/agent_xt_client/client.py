@@ -13,18 +13,12 @@ from agent_xt_client.memory import MemoryRequests
 from agent_xt_common.api import (
     Agent,
     Answer,
-    NewCredential,
     NewMessage,
-    NewProject,
     NewRun,
     NewRunOfThread,
     NewThread,
     Note,
     NoteText,
-    Project,
-    ProjectChange,
-    ProjectFile,
-    ProjectReturn,
     Run,
     RunOfThread,
     Thread,
@@ -34,6 +28,14 @@ from agent_xt_common.api import (
     WaitingForPerson,
 )
 from agent_xt_common.lists import Found, HeldLine, Opener, ProjectList, ThreadPage
+from agent_xt_common.projects import (
+    NewCredential,
+    NewProject,
+    Project,
+    ProjectChange,
+    ProjectFile,
+    ProjectReturn,
+)
 from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 

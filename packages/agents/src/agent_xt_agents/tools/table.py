@@ -12,6 +12,7 @@ from agent_xt_agents.tools.changes import change_file, write_file, write_in_temp
 from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
 from agent_xt_agents.tools.memory import (
+    ask_about_point,
     change_point,
     leave_points,
     list_points,
@@ -93,6 +94,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "leave_points": leave_points,
     "set_outcome": set_outcome,
     "mark_out_of_date": mark_out_of_date,
+    "ask_about_point": ask_about_point,
 }
 
 

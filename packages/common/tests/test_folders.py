@@ -26,8 +26,9 @@ IMPORTS: dict[str, set[str]] = {
     "descriptions": {"messages", "texts"},
     "messaging": {"descriptions", "messages", "texts"},
     "results": {"states"},
-    "api": {"messaging", "results", "states", "texts"},
-    "lists": {"api", "states"},
+    "api": {"messaging", "projects", "results", "states", "texts"},
+    "projects": {"messaging", "states", "texts"},
+    "lists": {"api", "projects", "states"},
     "points": {"messaging", "states"},
     "stored_events": {"messaging"},
 }

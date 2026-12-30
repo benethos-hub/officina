@@ -2153,6 +2153,116 @@
         }
       }
     },
+    "/api/waiting/points": {
+      "get": {
+        "summary": "List Point Questions",
+        "description": "List the points for the memory of a project that a person decides on.\n\nNo run waits for them. `project` leaves those of a project.",
+        "operationId": "list_point_questions_api_waiting_points_get",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PointQuestion"
+                  },
+                  "title": "Response List Point Questions Api Waiting Points Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/points/{number}/decision": {
+      "post": {
+        "summary": "Decide On Point",
+        "description": "Take an offered point into the memory of its project, or leave it out.\n\nThe first decision holds. The entries in use that the question shows are out of\ndate then, unless both hold.",
+        "operationId": "decide_on_point_api_points__number__decision_post",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown point"
+          },
+          "409": {
+            "description": "It was decided already, or the words are refused"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/{run_id}/stop": {
       "post": {
         "summary": "Stop Run",
@@ -4595,6 +4705,10 @@
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
           },
+          "memory": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
+          },
           "files_at": {
             "$ref": "#/components/schemas/FilePlace",
             "default": "server"
@@ -4825,6 +4939,262 @@
         ],
         "title": "NoticeReason",
         "description": "Why the server tells the console about a thread."
+      },
+      "OpenPoint": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PointLevel"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOfPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PointKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PointState"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_reason": {
+            "type": "string",
+            "title": "Outcome Reason"
+          },
+          "found_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOfPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "made_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made From"
+          },
+          "corrects": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
+          "above": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "taken_in",
+                  "left",
+                  "undecided",
+                  "handed_on"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above"
+          },
+          "taken_in_as": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken In As"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "work_missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_in",
+                  "given_up"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Missing"
+          },
+          "for_person": {
+            "type": "boolean",
+            "title": "For Person"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "against": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against"
+          },
+          "against_instructions": {
+            "type": "boolean",
+            "title": "Against Instructions"
+          },
+          "original_removed": {
+            "type": "boolean",
+            "title": "Original Removed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PointStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "level",
+          "project_id",
+          "thread_id",
+          "agent",
+          "kind",
+          "text",
+          "reason",
+          "evidence",
+          "state",
+          "outcome",
+          "outcome_reason",
+          "found_by",
+          "made_from",
+          "corrects",
+          "replaced_by",
+          "above",
+          "taken_in_as",
+          "pinned",
+          "work_missing",
+          "for_person",
+          "question",
+          "against",
+          "against_instructions",
+          "original_removed",
+          "created_at",
+          "steps",
+          "entries"
+        ],
+        "title": "OpenPoint",
+        "description": "A point that a person decides on."
       },
       "PersonMessageData": {
         "properties": {
@@ -5131,6 +5501,59 @@
         "title": "PointChange",
         "description": "What was done with a point."
       },
+      "PointDecision": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "take",
+              "leave"
+            ],
+            "title": "Answer"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Reason",
+            "default": ""
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "both_hold": {
+            "type": "boolean",
+            "title": "Both Hold",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "PointDecision",
+        "description": "What a person decides on a point that was offered to a project."
+      },
       "PointKind": {
         "type": "string",
         "enum": [
@@ -5183,6 +5606,89 @@
         ],
         "title": "PointPage",
         "description": "Some of the points of a project, the newest first."
+      },
+      "PointQuestion": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/OpenPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "project",
+          "thread_id",
+          "thread",
+          "question",
+          "instructions",
+          "points",
+          "since"
+        ],
+        "title": "PointQuestion",
+        "description": "What a person decides on together. No run waits for it.\n\nThat is one point that the coordinator asked about. Or it is all points of a thread,\nin a project where a person decides on every one."
       },
       "PointState": {
         "type": "string",
@@ -5705,6 +6211,9 @@
           "questions": {
             "$ref": "#/components/schemas/Mode"
           },
+          "memory": {
+            "$ref": "#/components/schemas/Mode"
+          },
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
@@ -5760,6 +6269,7 @@
           "papers",
           "results",
           "questions",
+          "memory",
           "files_at",
           "folders",
           "links",
@@ -5873,6 +6383,10 @@
             "default": "auto"
           },
           "questions": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "auto"
+          },
+          "memory": {
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
           },
@@ -6152,6 +6666,9 @@
           "questions": {
             "$ref": "#/components/schemas/Mode"
           },
+          "memory": {
+            "$ref": "#/components/schemas/Mode"
+          },
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
@@ -6205,6 +6722,10 @@
             "type": "integer",
             "title": "Threads Waiting"
           },
+          "points_waiting": {
+            "type": "integer",
+            "title": "Points Waiting"
+          },
           "runs_working": {
             "type": "integer",
             "title": "Runs Working"
@@ -6250,6 +6771,7 @@
           "papers",
           "results",
           "questions",
+          "memory",
           "files_at",
           "folders",
           "links",
@@ -6260,6 +6782,7 @@
           "commands_waiting",
           "lines_waiting",
           "threads_waiting",
+          "points_waiting",
           "runs_working",
           "threads_working",
           "threads_outside",

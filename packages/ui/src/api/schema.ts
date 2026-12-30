@@ -626,6 +626,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waiting/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Point Questions
+         * @description List the points for the memory of a project that a person decides on.
+         *
+         *     No run waits for them. `project` leaves those of a project.
+         */
+        get: operations["list_point_questions_api_waiting_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/points/{number}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide On Point
+         * @description Take an offered point into the memory of its project, or leave it out.
+         *
+         *     The first decision holds. The entries in use that the question shows are out of
+         *     date then, unless both hold.
+         */
+        post: operations["decide_on_point_api_points__number__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/stop": {
         parameters: {
             query?: never;
@@ -1766,6 +1811,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             /** @default auto */
             questions: components["schemas"]["Mode"];
+            /** @default auto */
+            memory: components["schemas"]["Mode"];
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
             /**
@@ -1872,6 +1919,65 @@ export interface components {
          */
         NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out";
         /**
+         * OpenPoint
+         * @description A point that a person decides on.
+         */
+        OpenPoint: {
+            /** Id */
+            id: number;
+            level: components["schemas"]["PointLevel"];
+            /** Project Id */
+            project_id: string | null;
+            /** Thread Id */
+            thread_id: string | null;
+            agent: components["schemas"]["AgentOfPoint"] | null;
+            kind: components["schemas"]["PointKind"];
+            /** Text */
+            text: string;
+            /** Reason */
+            reason: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            state: components["schemas"]["PointState"];
+            outcome: components["schemas"]["FindingOutcome"] | null;
+            /** Outcome Reason */
+            outcome_reason: string;
+            found_by: components["schemas"]["AgentOfPoint"] | null;
+            /** Made From */
+            made_from: number | null;
+            /** Corrects */
+            corrects: number | null;
+            /** Replaced By */
+            replaced_by: number | null;
+            /** Above */
+            above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
+            /** Taken In As */
+            taken_in_as: number | null;
+            /** Pinned */
+            pinned: boolean;
+            /** Work Missing */
+            work_missing: ("not_in" | "given_up") | null;
+            /** For Person */
+            for_person: boolean;
+            /** Question */
+            question: string | null;
+            /** Against */
+            against: number | null;
+            /** Against Instructions */
+            against_instructions: boolean;
+            /** Original Removed */
+            original_removed: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Steps */
+            steps: components["schemas"]["PointStep"][];
+            /** Entries */
+            entries: components["schemas"]["Point"][];
+        };
+        /**
          * PersonMessageData
          * @description What a person wrote to an agent while its run went on.
          */
@@ -1953,6 +2059,30 @@ export interface components {
          */
         PointChange: "marked" | "written" | "taken_in" | "handed_on" | "offered" | "reworded" | "taken_back" | "left" | "outcome_set" | "put_to_use" | "left_out" | "replaced" | "out_of_date" | "blocked" | "pinned" | "unpinned" | "asked" | "undone" | "original_removed";
         /**
+         * PointDecision
+         * @description What a person decides on a point that was offered to a project.
+         */
+        PointDecision: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "take" | "leave";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Text */
+            text?: string | null;
+            kind?: components["schemas"]["PointKind"] | null;
+            /**
+             * Both Hold
+             * @default false
+             */
+            both_hold: boolean;
+        };
+        /**
          * PointKind
          * @enum {string}
          */
@@ -1974,6 +2104,37 @@ export interface components {
             older: boolean;
             by_state: components["schemas"]["PointsByState"];
             by_kind: components["schemas"]["PointsByKind"];
+        };
+        /**
+         * PointQuestion
+         * @description What a person decides on together. No run waits for it.
+         *
+         *     That is one point that the coordinator asked about. Or it is all points of a thread,
+         *     in a project where a person decides on every one.
+         */
+        PointQuestion: {
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project */
+            project: string;
+            /** Thread Id */
+            thread_id: string | null;
+            /** Thread */
+            thread: string | null;
+            /** Question */
+            question: string | null;
+            /** Instructions */
+            instructions: string | null;
+            /** Points */
+            points: components["schemas"]["OpenPoint"][];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
         };
         /**
          * PointState
@@ -2135,6 +2296,7 @@ export interface components {
             papers: string[];
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
+            memory: components["schemas"]["Mode"];
             files_at: components["schemas"]["FilePlace"];
             /** Folders */
             folders: string[];
@@ -2200,6 +2362,8 @@ export interface components {
             results: components["schemas"]["Mode"];
             /** @default auto */
             questions: components["schemas"]["Mode"];
+            /** @default auto */
+            memory: components["schemas"]["Mode"];
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
             /**
@@ -2310,6 +2474,7 @@ export interface components {
             papers: string[];
             results: components["schemas"]["Mode"];
             questions: components["schemas"]["Mode"];
+            memory: components["schemas"]["Mode"];
             files_at: components["schemas"]["FilePlace"];
             /** Folders */
             folders: string[];
@@ -2331,6 +2496,8 @@ export interface components {
             lines_waiting: number;
             /** Threads Waiting */
             threads_waiting: number;
+            /** Points Waiting */
+            points_waiting: number;
             /** Runs Working */
             runs_working: number;
             /** Threads Working */
@@ -4541,6 +4708,86 @@ export interface operations {
             };
             /** @description Unknown point */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_point_questions_api_waiting_points_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_on_point_api_points__number__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            /** @description Unknown point */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It was decided already, or the words are refused */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
