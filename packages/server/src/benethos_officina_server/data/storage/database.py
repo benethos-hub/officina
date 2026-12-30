@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from benethos_officina_server.data.storage.address import with_driver
@@ -77,6 +78,14 @@ class Database:
 
     async def close(self) -> None:
         await self._engine.dispose()
+
+    async def revision(self) -> str | None:
+        """Return the revision of the tables."""
+        async with self._engine.connect() as connection:
+            found: str | None = await connection.scalar(
+                text("SELECT version_num FROM alembic_version")
+            )
+        return found
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[Transaction]:

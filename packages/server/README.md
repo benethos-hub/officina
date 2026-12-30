@@ -48,7 +48,8 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
 The modules beside these folders are for all of them: in `domain` the
-`catalog` of the types, checks and workflows, the `skills`, the `tasks` for the
+`catalog` of the types, checks and workflows, the `workers` that are there, the `system`
+with how the server stands, the `skills`, the `tasks` for the
 workers, the
 `copies` in which agents work, `bringing_in` for the result of a thread and what
 shortens `texts`, in `data`
@@ -71,6 +72,29 @@ before it worthless a few seconds later, and the event at the end of the request
 what was used. The server keeps the newest sign of each agent in memory for a page that
 is opened now, for 30 seconds at most. After a restart it has none until the next one
 arrives.
+
+## How the server stands
+
+- `GET /api/config` shows the agent types, the workflows and the checks that the server
+  read when it started, with their texts. The skills have `GET /api/skills`. The text on
+  the system and the one on the memory are not shown.
+- `GET /api/state` says when the server started, which revision the tables have and which
+  one the server was built for, whether NATS answers, and how many tasks wait for a worker
+  or are at work.
+- Each worker sends a sign every 30 seconds that it is there and what it can do. The
+  server keeps the newest one in memory and drops it after 90 seconds. A worker that
+  stops says so and is gone at once.
+- `missing` names what no worker can do, with the types and the projects that need it: a
+  model, the search of the web, commands, the files on a disk, a repository or a folder.
+  Projects in the archive do not count.
+  - It is `null` in the first 45 seconds after a start, since a worker may not have been
+    heard yet.
+  - Each thing is looked at by itself. A task needs all of its things at one worker, and
+    the server does not check that.
+  - A repository or a folder counts as missing only when every worker with a place for it
+    listed that place whole. Upper and lower case are the same here.
+  - That a worker names a model does not say that the model answers.
+- Neither answer holds a key, an address of a provider, a path or the name of a machine.
 
 The agent types, the checks, the workflows and the skills are files. The server reads them
 at its start from the folders `agent-types`, `checks`, `workflows` and `skills` below the

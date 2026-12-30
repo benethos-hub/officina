@@ -43,7 +43,7 @@ from benethos_officina_common.messaging.files import (
     SavePart,
 )
 from benethos_officina_common.messaging.memory import AskMemory
-from benethos_officina_common.messaging.signs import RequestSign
+from benethos_officina_common.messaging.signs import RequestSign, WorkerSign
 from benethos_officina_common.messaging.skills import (
     LOAD_SKILL_ANSWER,
     READ_SKILL_ANSWER,
@@ -285,6 +285,12 @@ class Requests:
         """Send a sign once. One that is lost is missed by nobody."""
         with suppress(NatsError):
             await self._client.publish(subjects.show_sign(self._prefix), to_bytes(sign))
+
+    async def send_worker_sign(self, sign: WorkerSign) -> None:
+        """Say once that the worker is there."""
+        with suppress(NatsError):
+            subject = subjects.show_worker(self._prefix)
+            await self._client.publish(subject, to_bytes(sign))
 
     async def _ask[Answer](
         self, subject: str, request: BaseModel, form: TypeAdapter[Answer]

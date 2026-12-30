@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Collection
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -44,6 +44,7 @@ from benethos_officina_worker.turns.closing import bring_result_in, close_copy
 from benethos_officina_worker.turns.commands import commands_for
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.files import files_for
+from benethos_officina_worker.turns.presence import Presence, folders_at, sign_of
 from benethos_officina_worker.turns.remote import SignIns, remote_for
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.signs import Signs, Watched
@@ -72,7 +73,8 @@ class Worker:
     ``model_for`` returns the model behind a logical name, for requests with the
     given marks. ``searcher`` does so for the model that searches the web. Without
     one no agent searches. ``disk`` holds the files of the projects that keep them on
-    a disk, and ``folders`` the folders that projects name. One request for a task
+    a disk, and ``folders`` the folders that projects name. ``models`` are the logical
+    names that the server is told of. One request for a task
     waits ``task_wait`` seconds. The worker looks at the signal to stop between
     two requests. While a model answers, a sign of it goes out at least every
     ``sign_interval`` seconds.
@@ -87,6 +89,7 @@ class Worker:
         *,
         disk: Disk | None = None,
         folders: Path | None = None,
+        models: Collection[str] = (),
         task_wait: float = 2.0,
         sign_interval: float = 3.0,
     ) -> None:
@@ -103,9 +106,21 @@ class Worker:
         self._folders = folders
         self._task_wait = task_wait
         self._sign_interval = sign_interval
+        self._presence = Presence(
+            sign_of(models, copies, folders, searches=searcher is not None, disk=disk),
+            folders_at(copies, folders),
+            connection.send_worker_sign,
+        )
 
     async def run(self, stop: asyncio.Event) -> None:
-        """Work until ``stop`` is set. A task at hand is then given back."""
+        """Work until ``stop`` is set. A task at hand is then given back.
+
+        The server is told meanwhile that the worker is there.
+        """
+        async with self._presence.shown():
+            await self._take_tasks(stop)
+
+    async def _take_tasks(self, stop: asyncio.Event) -> None:
         while not stop.is_set():
             try:
                 taken = await self._connection.next_task(self._task_wait)

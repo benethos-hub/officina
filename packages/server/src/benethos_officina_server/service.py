@@ -39,6 +39,7 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.runs.signs import Signs
+from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.tree import Limits, Tree
@@ -47,9 +48,10 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.intake.events import Intake
 from benethos_officina_server.intake.requests import answer_requests
-from benethos_officina_server.intake.signs import take_signs
+from benethos_officina_server.intake.signs import take_signs, take_worker_signs
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_server.web.app import create_app
 
@@ -144,6 +146,7 @@ async def _serve(
         credentials = Credentials(database, live, seal)
         files = Files(database, live)
         events = Events(database, live, tasks, catalog, summaries)
+        workers = Workers()
         intake = Intake(client, prefix, events.take)
         app = create_app(
             reader,
@@ -161,6 +164,7 @@ async def _serve(
             PointQuestions(database),
             MemoryByPerson(database, live),
             SkillLists(database, catalog),
+            System(database, catalog, workers, queue),
             live,
             host=settings.host,
         )
@@ -186,6 +190,7 @@ async def _serve(
             tasks.wake()
 
         await take_signs(client, prefix, Signs(database, live).take)
+        await take_worker_signs(client, prefix, workers.take)
         async with asyncio.TaskGroup() as group:
             group.create_task(take_events())
             group.create_task(tasks.run(stop))

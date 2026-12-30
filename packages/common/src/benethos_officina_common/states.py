@@ -231,6 +231,18 @@ class PointChange(StrEnum):
     ORIGINAL_REMOVED = "original_removed"
 
 
+class Ability(StrEnum):
+    """What an agent or a project can need of a worker."""
+
+    MODEL = "model"
+    SEARCH = "search"
+    COMMANDS = "commands"
+    # To reach the files of the projects whose files lie on a disk.
+    DISK = "disk"
+    REPOSITORY = "repository"
+    FOLDER = "folder"
+
+
 class AgentState(StrEnum):
     # A task for its next turn lies ready for a worker.
     READY = "ready"
