@@ -30,6 +30,7 @@ _FORMS: Final[tuple[tuple[str, str], ...]] = (
     ("a token of GitLab", r"\bglpat-[A-Za-z0-9_-]{16,}"),
     ("a token of GitHub", r"\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,})"),
     ("a token of PyPI", r"\bpypi-AgE[A-Za-z0-9_-]{16,}"),
+    ("a token of Officina", r"\bofct_[A-Za-z0-9_-]{16,}"),
     ("a key of AWS", r"\b(AKIA|ASIA)[0-9A-Z]{16}\b"),
     (
         "a key of Google",

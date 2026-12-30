@@ -378,6 +378,234 @@
         }
       }
     },
+    "/api/session": {
+      "get": {
+        "summary": "Read Session",
+        "description": "Say who is signed in. It answers when nobody is, too.",
+        "operationId": "read_session_api_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Begin Session",
+        "description": "Sign in. The answer sets a cookie that a script cannot read.\n\nA name that nobody has, a wrong password, a user who is switched off and a\none-time password that does not hold any more get the same answer.",
+        "operationId": "begin_session_api_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInWithPassword"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The name and the password do not hold together"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "End Session",
+        "description": "Sign out. It is no error when nobody is signed in.",
+        "operationId": "end_session_api_session_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/me/password": {
+      "put": {
+        "summary": "Change Password",
+        "description": "Take a new password. All other sessions of the user end.\n\n`proof` is left out after a sign-in with a one-time password.",
+        "operationId": "change_password_api_me_password_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tokens": {
+      "get": {
+        "summary": "List Tokens",
+        "description": "List the tokens of the own user, the newest first, also those that ended.",
+        "operationId": "list_tokens_api_me_tokens_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      },
+      "post": {
+        "summary": "Make Token",
+        "description": "Make a token for a program. No later answer holds its value.",
+        "operationId": "make_token_api_me_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tokens/{token_id}": {
+      "delete": {
+        "summary": "Remove Token",
+        "description": "End a token at once.",
+        "operationId": "remove_token_api_me_tokens__token_id__delete",
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Token Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "404": {
+            "description": "Unknown token"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects": {
       "get": {
         "summary": "List Projects",
@@ -6246,6 +6474,24 @@
         "title": "LastRun",
         "description": "The run at the end of the line of a thread."
       },
+      "MadeToken": {
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/Token"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "value"
+        ],
+        "title": "MadeToken",
+        "description": "A token that was made just now."
+      },
       "MemoryArchive": {
         "properties": {
           "points": {
@@ -7274,6 +7520,34 @@
         "title": "NewThread",
         "description": "What a person gives to open a thread in a project."
       },
+      "NewToken": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Days"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "days",
+          "proof"
+        ],
+        "title": "NewToken",
+        "description": "A token that is to be made for the own user."
+      },
       "Notice": {
         "properties": {
           "thread_id": {
@@ -7614,6 +7888,35 @@
         ],
         "title": "OpenPoint",
         "description": "A point that a person decides on."
+      },
+      "PasswordChange": {
+        "properties": {
+          "proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 15,
+            "format": "password",
+            "title": "New Password",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "new_password"
+        ],
+        "title": "PasswordChange",
+        "description": "A new password for the own user.\n\n``proof`` holds the one until now. It is left out after a sign-in with a one-time\npassword."
       },
       "PersonMessageData": {
         "properties": {
@@ -9526,6 +9829,25 @@
         "title": "ProjectsByState",
         "description": "How many projects each filter would show."
       },
+      "Proof": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "Proof",
+        "description": "Shows once more who asks, for a request whose effect outlasts the session."
+      },
       "RefusedSkill": {
         "properties": {
           "folder": {
@@ -10219,6 +10541,96 @@
           "missing"
         ],
         "title": "ServerState"
+      },
+      "Session": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "nobody",
+              "password_due",
+              "signed_in"
+            ],
+            "title": "State"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignedInUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "users_exist": {
+            "type": "boolean",
+            "title": "Users Exist"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "user",
+          "users_exist",
+          "required"
+        ],
+        "title": "Session",
+        "description": "Who is signed in.\n\nWith ``password_due`` the user came with a one-time password. Nothing else opens\nbefore there is a new one."
+      },
+      "SignInWithPassword": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "password"
+        ],
+        "title": "SignInWithPassword",
+        "description": "The name and the password of a user."
+      },
+      "SignedInUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "administrator": {
+            "type": "boolean",
+            "title": "Administrator"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "administrator"
+        ],
+        "title": "SignedInUser"
       },
       "Skill": {
         "properties": {
@@ -10981,6 +11393,62 @@
         ],
         "title": "ThreadsByState",
         "description": "How many threads each filter for the state would show."
+      },
+      "Token": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "ends",
+          "last_used"
+        ],
+        "title": "Token",
+        "description": "What lets a program in for a user. Its value is not part of it."
+      },
+      "TokenList": {
+        "properties": {
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/Token"
+            },
+            "type": "array",
+            "title": "Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tokens"
+        ],
+        "title": "TokenList",
+        "description": "The tokens of the own user, the newest first, also those that ended."
       },
       "ToolCalled": {
         "properties": {

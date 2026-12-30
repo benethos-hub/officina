@@ -76,5 +76,11 @@ class Settings(BaseSettings):
     remotes_without_tls: Annotated[
         tuple[str, ...], NoDecode, BeforeValidator(_in_parts)
     ] = ()
+    # Whether every path of the API asks for a user. It is there while the sign-in is
+    # built and goes away with that.
+    sign_in_required: bool = False
+    # A session ends so many hours after its last use, and so many after its begin.
+    session_unused_hours: Annotated[int, Field(ge=1)] = 8
+    session_hours: Annotated[int, Field(ge=1)] = 24
     host: str = "127.0.0.1"
     port: Annotated[int, Field(ge=1, le=65535)] = 8400

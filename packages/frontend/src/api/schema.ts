@@ -124,6 +124,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Session
+         * @description Say who is signed in. It answers when nobody is, too.
+         */
+        get: operations["read_session_api_session_get"];
+        put?: never;
+        /**
+         * Begin Session
+         * @description Sign in. The answer sets a cookie that a script cannot read.
+         *
+         *     A name that nobody has, a wrong password, a user who is switched off and a
+         *     one-time password that does not hold any more get the same answer.
+         */
+        post: operations["begin_session_api_session_post"];
+        /**
+         * End Session
+         * @description Sign out. It is no error when nobody is signed in.
+         */
+        delete: operations["end_session_api_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Password
+         * @description Take a new password. All other sessions of the user end.
+         *
+         *     `proof` is left out after a sign-in with a one-time password.
+         */
+        put: operations["change_password_api_me_password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tokens
+         * @description List the tokens of the own user, the newest first, also those that ended.
+         */
+        get: operations["list_tokens_api_me_tokens_get"];
+        put?: never;
+        /**
+         * Make Token
+         * @description Make a token for a program. No later answer holds its value.
+         */
+        post: operations["make_token_api_me_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Token
+         * @description End a token at once.
+         */
+        delete: operations["remove_token_api_me_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -2329,6 +2426,15 @@ export interface components {
             opened_at: string;
         };
         /**
+         * MadeToken
+         * @description A token that was made just now.
+         */
+        MadeToken: {
+            token: components["schemas"]["Token"];
+            /** Value */
+            value: string;
+        };
+        /**
          * MemoryArchive
          * @description What the memory of a project keeps below its entries.
          *
@@ -2785,6 +2891,17 @@ export interface components {
             short?: string | null;
         };
         /**
+         * NewToken
+         * @description A token that is to be made for the own user.
+         */
+        NewToken: {
+            /** Name */
+            name: string;
+            /** Days */
+            days: number;
+            proof: components["schemas"]["Proof"];
+        };
+        /**
          * Notice
          * @description What the server tells the console about a thread of the project.
          */
@@ -2881,6 +2998,21 @@ export interface components {
             steps: components["schemas"]["PointStep"][];
             /** Entries */
             entries: components["schemas"]["Point"][];
+        };
+        /**
+         * PasswordChange
+         * @description A new password for the own user.
+         *
+         *     ``proof`` holds the one until now. It is left out after a sign-in with a one-time
+         *     password.
+         */
+        PasswordChange: {
+            proof?: components["schemas"]["Proof"] | null;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
         };
         /**
          * PersonMessageData
@@ -3544,6 +3676,17 @@ export interface components {
             archived: number;
         };
         /**
+         * Proof
+         * @description Shows once more who asks, for a request whose effect outlasts the session.
+         */
+        Proof: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
+        /**
          * RefusedSkill
          * @description A folder that holds no skill which can be used.
          */
@@ -3736,6 +3879,50 @@ export interface components {
             workers: components["schemas"]["SeenWorker"][];
             /** Missing */
             missing: components["schemas"]["Missing"][] | null;
+        };
+        /**
+         * Session
+         * @description Who is signed in.
+         *
+         *     With ``password_due`` the user came with a one-time password. Nothing else opens
+         *     before there is a new one.
+         */
+        Session: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "nobody" | "password_due" | "signed_in";
+            user: components["schemas"]["SignedInUser"] | null;
+            /** Users Exist */
+            users_exist: boolean;
+            /** Required */
+            required: boolean;
+        };
+        /**
+         * SignInWithPassword
+         * @description The name and the password of a user.
+         */
+        SignInWithPassword: {
+            /** Name */
+            name: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
+        /** SignedInUser */
+        SignedInUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Administrator */
+            administrator: boolean;
         };
         /**
          * Skill
@@ -4056,6 +4243,34 @@ export interface components {
             waiting: number;
             /** Outside */
             outside: number;
+        };
+        /**
+         * Token
+         * @description What lets a program in for a user. Its value is not part of it.
+         */
+        Token: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Ends
+             * Format: date-time
+             */
+            ends: string;
+            /** Last Used */
+            last_used: string | null;
+        };
+        /**
+         * TokenList
+         * @description The tokens of the own user, the newest first, also those that ended.
+         */
+        TokenList: {
+            /** Tokens */
+            tokens: components["schemas"]["Token"][];
         };
         /** ToolCalled */
         ToolCalled: {
@@ -4595,6 +4810,269 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HeldLine"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_session_api_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    begin_session_api_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInWithPassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description The name and the password do not hold together */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    end_session_api_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_password_api_me_password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_tokens_api_me_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenList"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    make_token_api_me_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeToken"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_token_api_me_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
