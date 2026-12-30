@@ -406,6 +406,32 @@ def test_a_text_on_the_memory_that_is_wrong_stops_the_start(folder: Path) -> Non
         read_catalog(folder)
 
 
+def test_the_text_on_the_system_may_be_missing(folder: Path) -> None:
+    assert read_catalog(folder).system is None
+    file = folder / "system-prompt.md"
+    file.write_text("---\ndescription: x\n---\n\nSo.\n", encoding="utf-8")
+    assert read_catalog(folder).system == "So."
+
+
+@pytest.mark.parametrize(
+    ("text", "sentence"),
+    [
+        ("So.", "has no head"),
+        ("---\ndescription: x\nmodel: x\n---\nSo.", "The field model of the file"),
+        ("---\ndescription: x\n---\n \n", "a body that cannot be used"),
+        (f"---\ndescription: x\n---\n{'a' * 16_001}", "a body that cannot be used"),
+    ],
+    ids=["no head", "unknown field", "empty", "too long"],
+)
+def test_a_text_on_the_system_that_is_wrong_stops_the_start(
+    folder: Path, text: str, sentence: str
+) -> None:
+    (folder / "system-prompt.md").write_text(text, encoding="utf-8")
+    with pytest.raises(DescriptionError, match=sentence) as failure:
+        read_catalog(folder)
+    assert "system-prompt.md" in str(failure.value)
+
+
 def test_the_example_tells_each_type_only_of_tools_that_it_has() -> None:
     catalog = read_catalog(SHIPPED)
     for file in (SHIPPED / "agent-types").glob("*.md"):

@@ -87,6 +87,14 @@ class _WorkflowHead(BaseModel):
     reviewer: str | None = None
 
 
+class _SystemHead(BaseModel):
+    """The field in the head of the file on the system. It is for whoever reads it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    description: str
+
+
 class MemoryTexts(BaseModel):
     """What an agent is told about the memory. Each part goes to the types that it fits.
 
@@ -126,12 +134,15 @@ class Catalog:
         checks: Sequence[Check] = (),
         memory: MemoryTexts | None = None,
         skills: Skills | None = None,
+        system: str | None = None,
     ) -> None:
         self._types = {one.name: one for one in types}
         self._workflows = {one.name: one for one in workflows}
         self._checks = {one.name: one for one in checks}
         self._memory = memory or MemoryTexts()
         self.skills = skills or Skills()
+        # What every agent is told about the system.
+        self.system = system
 
     @property
     def root(self) -> AgentType:
@@ -200,7 +211,25 @@ def read_catalog(folder: Path) -> Catalog:
         [check for _, check in checks.values()],
         _memory_texts(folder / "memory.md", [kind for _, kind in types.values()]),
         read_skills(folder / "skills"),
+        _system_text(folder / "system-prompt.md"),
     )
+
+
+def _system_text(file: Path) -> str | None:
+    """Read what every agent is told about the system. The file may be missing."""
+    if not file.exists():
+        return None
+    described = read_file(file)
+    try:
+        _SystemHead.model_validate(described.head)
+    except ValidationError as error:
+        raise DescriptionError(_about(described, error)) from None
+    if not 0 < len(described.body) <= MAX_TEXT:
+        raise DescriptionError(
+            f"The file {described.file} has a body that cannot be used: it is empty or"
+            f" has more than {MAX_TEXT} characters."
+        )
+    return described.body
 
 
 def _memory_texts(file: Path, types: Sequence[AgentType]) -> MemoryTexts:

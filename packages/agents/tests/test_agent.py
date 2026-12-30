@@ -246,17 +246,48 @@ async def test_the_instructions_of_the_project_follow_those_of_the_type(
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse([TextPart(str(info.instructions))])
 
-    briefing = _briefing(
-        memory="The memory.", instructions="Write English.", spawns=HELPER
-    )
+    texts = {"system": "The system.", "memory": "The memory."}
+    briefing = _briefing(**texts, instructions="Write English.", spawns=HELPER)
     agent = build_agent(briefing, FunctionModel(answer))
     result = await agent.run("a task", deps=_around(tmp_path))
     assert str(result.output).startswith(
+        "The system.\n\n"
         "Read what the task needs.\n\n"
         "The memory.\n\n"
         "This holds in the whole project:\n\nWrite English.\n\n"
         "You can spawn agents"
     )
+
+
+class _HeardError(Exception):
+    """The model was asked. Nothing more is of interest."""
+
+
+async def test_a_run_that_folds_is_told_about_the_system_too(tmp_path: Path) -> None:
+    given: list[str] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        given.append(str(info.instructions))
+        raise _HeardError
+
+    console = {
+        "place": 5,
+        "conversation": None,
+        "folds": True,
+        "summary_size": 1_000,
+        "notices": None,
+        "overview": "None.",
+        "papers": (),
+        "results": Mode.AUTO,
+        "questions": Mode.AUTO,
+    }
+    briefing = _briefing(system="The system.", memory="The memory.", console=console)
+    with pytest.raises(_HeardError):
+        await build_agent(briefing, FunctionModel(answer)).run(
+            "Fold it.", deps=_around(tmp_path)
+        )
+    assert given[0].startswith("The system.\n\nRead what the task needs.")
+    assert "The memory." not in given[0]
 
 
 def test_the_record_stands_before_the_task_and_is_marked() -> None:

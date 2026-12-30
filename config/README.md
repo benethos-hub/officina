@@ -3,12 +3,27 @@
 The folder `agent-types` holds one Markdown file for each type of agent, the
 folder `checks` one for each check, and the folder `workflows` one for each
 workflow. The folder `skills` holds one folder for each skill. The file `memory.md`
-holds what agents are told about the memory. It and the folders `checks` and `skills` may
-be missing. The server reads the files at its start. After a change it has to be started again. An agent that is under way keeps what
-it began with.
+holds what agents are told about the memory, and the file `system-prompt.md` what every
+agent is told about the system. These two files and the folders `checks` and `skills` may
+be missing. The server reads the files at its start. After a change it has to be started
+again. An agent that is under way keeps its type, its workflow and its check as they were
+when it began. The texts on the system and on the memory, the skills and the
+descriptions of other types it gets anew with its next turn.
 
 A file begins with a head in YAML between two lines of three dashes. The text
 after it holds up to 16,000 characters. A skill has limits of its own.
+
+## The text on the system
+
+The body of `system-prompt.md` goes to every agent, also to the coordinator and to one
+that the server started by itself. The model that judges a command is no agent and does
+not get it. The head holds the field `description` alone, for whoever reads the file. A
+file with another field, without a text or with more than 16,000 characters stops the
+start of the server.
+
+An agent gets its texts in this order: the system, its type, the memory, the instructions
+of the project. What else holds for its run follows. The web interface shows the text on
+the system nowhere, and no answer of the API holds it.
 
 ## Agent types
 
