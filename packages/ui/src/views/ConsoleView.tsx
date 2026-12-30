@@ -176,7 +176,7 @@ function ToCoordinator({ id, text, setText }: ToCoordinatorProps) {
       sending={sending}
       // The limit of a text in the contract of the server.
       most={16_000}
-      hint="The coordinator hands work to threads. It changes no file itself."
+      hint="The coordinator hands work to threads."
       failed={failed}
     />
   );

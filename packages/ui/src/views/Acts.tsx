@@ -69,6 +69,8 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   add_link: ["idle", "link added"],
   changed_link: ["idle", "link changed"],
   remove_link: ["idle", "link removed"],
+  save_text: ["idle", "file saved"],
+  change_project_file: ["idle", "file changed"],
   ask_above: ["wait", "asked you"],
 };
 

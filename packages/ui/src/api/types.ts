@@ -22,8 +22,13 @@ type Later =
 type OfMemory = "memory" | "pinned_size" | "thread_points_size" | "archive_size";
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
-/** One version of a file of a project. */
-export type ProjectFile = Schemas["ProjectFile"];
+/**
+ * One version of a file of a project. A server of an earlier version does not say that the
+ * coordinator saved it.
+ */
+export type ProjectFile = Omit<Schemas["ProjectFile"], LaterInFile> &
+  Partial<Pick<Schemas["ProjectFile"], LaterInFile>>;
+type LaterInFile = "by_coordinator";
 /** Where the files of a project lie. */
 export type FilePlace = Schemas["FilePlace"];
 /** The projects with how each one stands, and how many each filter would show. */
@@ -46,9 +51,9 @@ export type Notice = Schemas["Notice"];
 /** The page can be newer than the server. What a server left out counts as null. */
 export type Run = Omit<Schemas["Run"], "purpose"> &
   Partial<Pick<Schemas["Run"], "purpose">>;
-export type RunOfThread = Omit<Schemas["RunOfThread"], New> &
-  Partial<Pick<Schemas["RunOfThread"], New>>;
-type New = "summary" | "folds_to" | "conversation" | "files" | "purpose";
+export type RunOfThread = Omit<Schemas["RunOfThread"], New | "files"> &
+  Partial<Pick<Schemas["RunOfThread"], New>> & { files?: ProjectFile[] };
+type New = "summary" | "folds_to" | "conversation" | "purpose";
 export type Failure = Schemas["Failure"];
 export type RunState = Schemas["RunState"];
 /** What a server leaves out that is older than the page counts as null. */
