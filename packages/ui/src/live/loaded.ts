@@ -6,6 +6,12 @@ import type { Change } from "../api/types";
 import { useChanges } from "./changes";
 
 const WAIT_AFTER_FAILURE = 3_000;
+/**
+ * How the server says that it has no such thing. With the second it refuses what it
+ * cannot read: an id of another form, or a filter that is newer than the server. To
+ * ask for that again does not help.
+ */
+const NOT_KNOWN = [404, 422];
 
 export interface Loaded<Data> {
   /** What was loaded last, or null before the first time. */
@@ -43,10 +49,9 @@ export function useLoaded<Data>(
       loading.now = true;
       try {
         const answer = await fetch(path, { signal: ended.signal });
-        if (answer.status !== 404 && !answer.ok) {
-          throw new Error("The server did not give it.");
-        }
-        const given = answer.status === 404 ? null : ((await answer.json()) as Data);
+        const isKnown = !NOT_KNOWN.includes(answer.status);
+        if (isKnown && !answer.ok) throw new Error("The server did not give it.");
+        const given = isKnown ? ((await answer.json()) as Data) : null;
         // An answer that arrives after the path changed is not shown. So an older
         // answer never takes the place of a newer one.
         if (ended.signal.aborted) return;

@@ -71,6 +71,24 @@ test("what the server does not know is said", async () => {
   expect(result.current).toEqual({ data: null, unknown: true });
 });
 
+test("what the server cannot read is not asked for again and again", async () => {
+  const asked = vi.fn(() => Promise.resolve(new Response(null, { status: 422 })));
+  vi.stubGlobal("fetch", asked);
+  const { result } = load("/api/projects/a/threads/page?state=newer");
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  await act(async () => {
+    FakeSocket.to("/api/live/changes").onopen?.();
+    await Promise.resolve();
+  });
+  act(() => {
+    vi.advanceTimersByTime(10_000);
+  });
+  vi.useRealTimers();
+  await settle();
+  expect(result.current).toEqual({ data: null, unknown: true });
+  expect(asked).toHaveBeenCalledTimes(1);
+});
+
 test("a load that failed is tried again", async () => {
   const { result } = load();
   const answer = globalThis.fetch;
