@@ -31,6 +31,7 @@ test("a row shows its parts in one line and the rest below it", () => {
   expect(line?.querySelector(".text")?.textContent).toBe(
     "Count in euros.By a personSince Monday",
   );
+  expect(line?.querySelector(".words")?.textContent).toBe("Count in euros.");
   expect(line?.querySelector(".mark")?.textContent).toBe("pinned");
   expect(closed?.querySelector(".unfolded")?.textContent).toBe(
     "Dollars were asked for once.",
@@ -98,11 +99,18 @@ test("a row that a link led to is open and has the focus", () => {
   expect(document.activeElement?.textContent).toBe("one");
 });
 
-test("a list beside a history is no card", () => {
+test("a list beside a history is no card, and one that is searched is not cut", () => {
   render(
-    <Unfolds label="Points" tight>
-      <Unfold text="A point">more</Unfold>
-    </Unfolds>,
+    <>
+      <Unfolds label="Points" tight>
+        <Unfold text="A point">more</Unfold>
+      </Unfolds>
+      <Unfolds label="Found" whole>
+        <Unfold text="A long point">more</Unfold>
+      </Unfolds>
+    </>,
   );
-  expect(screen.getByRole("list", { name: "Points" }).className).toBe("unfolds tight");
+  const look = (name: string) => screen.getByRole("list", { name }).className;
+  expect(look("Points")).toBe("unfolds tight");
+  expect(look("Found")).toBe("card unfolds whole");
 });

@@ -9,13 +9,16 @@ interface ListProps {
   label: string;
   /** For the narrow column beside a history: no card, and the name above the text. */
   tight?: boolean;
+  /** Closed rows are not cut. What a person looks for can stand at the end of a text. */
+  whole?: boolean;
   children: ReactNode;
 }
 
-/** A list of rows that open in place. */
-export function Unfolds({ label, tight = false, children }: ListProps) {
+/** A list of rows that open in place. A closed row shows three lines of a long text. */
+export function Unfolds({ label, tight = false, whole = false, children }: ListProps) {
+  const look = tight ? "unfolds tight" : "card unfolds";
   return (
-    <ul className={tight ? "unfolds tight" : "card unfolds"} aria-label={label}>
+    <ul className={whole ? `${look} whole` : look} aria-label={label}>
       {children}
     </ul>
   );
@@ -66,7 +69,7 @@ export function Unfold(props: RowProps) {
         <summary ref={line}>
           {name !== undefined && <span className="name">{name}</span>}
           <span className="text">
-            {text}
+            <span className="words">{text}</span>
             {about !== undefined && <small className="about">{about}</small>}
             {from !== undefined && <small className="about">{from}</small>}
           </span>

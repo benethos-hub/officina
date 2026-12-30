@@ -104,8 +104,8 @@
   white-space: nowrap;
 }
 
-/* A long line below the text is cut as long as the row is closed. */
-.unfold:not([open]) .about {
+/* A long text is cut as long as its row is closed, so that a list stays short. */
+.unfolds:not(.whole) .unfold:not([open]) :is(.words, .about) {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;

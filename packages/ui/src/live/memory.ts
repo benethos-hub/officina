@@ -147,6 +147,11 @@ export interface PointFilter {
   thread?: string | undefined;
 }
 
+/** Say whether a filter looks for words. */
+export function isSearch({ text }: PointFilter): boolean {
+  return text.trim() !== "";
+}
+
 /**
  * One page of the points of a project under a filter, the newest first. The server
  * filters, and it counts what each filter would show. The page begins behind the point
@@ -190,7 +195,7 @@ function pathOfPage(projectId: string, filter: PointFilter, after?: number): str
   if (thread !== undefined) asked.set("thread_id", thread);
   if (kind !== null) asked.set("kind", kind);
   if (pinned === true) asked.set("pinned", "true");
-  if (text.trim() !== "") asked.set("text", text.trim());
+  if (isSearch(filter)) asked.set("text", text.trim());
   if (after !== undefined) asked.set("after", String(after));
   return `${pathOfPoints(projectId)}?${asked.toString()}`;
 }
