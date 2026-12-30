@@ -1,0 +1,98 @@
+// What became of the points of a run.
+
+import type { Agent, Point, PointStep } from "../api/types";
+import { nameAgents } from "./AgentTree";
+
+/** What a page knows of the memory of a run. */
+export interface Known {
+  /** The points of all its agents, by their numbers. */
+  points: Map<number, Point>;
+  /** The names of its agents, by their ids. */
+  names: Map<string, string>;
+}
+
+/** Null stands for points that are not loaded, or that the server does not give. */
+export function knownOf(points: Point[] | null, agents: Agent[]): Known {
+  return {
+    points: new Map(points?.map((point) => [point.id, point])),
+    names: nameAgents(agents),
+  };
+}
+
+/** The point that the agent above made from one, unless it took that back. */
+function entryOf(point: Point, { points }: Known): Point | undefined {
+  const entry = point.taken_in_as === null ? undefined : points.get(point.taken_in_as);
+  return entry?.state === "taken_back" ? undefined : entry;
+}
+
+export type Fate = "taken back" | "out of date" | "taken in" | "left" | "not decided";
+
+/** What became of a point, or null while nothing did. */
+export function fateOf(point: Point, known: Known): Fate | null {
+  if (point.state === "taken_back") return "taken back";
+  if (point.state === "out_of_date") return "out of date";
+  if (point.above === null) return null;
+  if (point.above === "undecided") return "not decided";
+  return entryOf(point, known) === undefined ? "left" : "taken in";
+}
+
+/**
+ * The point that says what became of a finding.
+ *
+ * An agent that takes a finding in has a point of its own for it. There it sets the
+ * outcome, or it hands that one further up. The finding itself stays as it was.
+ */
+export function newestOf(finding: Point, known: Known): Point {
+  const entry = entryOf(finding, known);
+  return entry === undefined ? finding : newestOf(entry, known);
+}
+
+export interface StepOfStory {
+  step: PointStep;
+  /** The point that it was done to. */
+  point: Point;
+  /** The words that the point got, when they are not the ones of today. */
+  words: string | null;
+}
+
+/**
+ * Everything that was done with a point: to those that it was made from, to itself and
+ * to those that were made from it.
+ */
+export function storyOf(point: Point, known: Known): StepOfStory[] {
+  const line = [...below(point, known), point, ...above(point, known)];
+  const taken = new Set(line.map((one) => one.steps[0]?.decision));
+  return line
+    .flatMap((one) => one.steps.map((step, index) => ({ step, point: one, index })))
+    // What an agent took in is noted at both points. The newer one has the words.
+    .filter(
+      ({ step, index }) =>
+        index === 0 || step.what !== "taken_in" || !taken.has(step.decision),
+    )
+    .map(({ step, point: one, index }) => {
+      const words = newWords(one, index, known);
+      return { step, point: one, words: words === point.text ? null : words };
+    })
+    .sort((one, other) => Date.parse(one.step.time) - Date.parse(other.step.time));
+}
+
+/** What a point was made from, the first one first. */
+function below(point: Point, known: Known): Point[] {
+  const original = point.made_from === null ? undefined : known.points.get(point.made_from);
+  return original === undefined ? [] : [...below(original, known), original];
+}
+
+function above(point: Point, known: Known): Point[] {
+  return [...known.points.values()]
+    .filter((one) => one.made_from === point.id)
+    .flatMap((one) => [one, ...above(one, known)]);
+}
+
+/** The words that a step brought, or null when it left them as they were. */
+function newWords(point: Point, index: number, { points }: Known): string | null {
+  if (index > 0 && point.steps[index]?.words_before === null) return null;
+  const next = point.steps.slice(index + 1).find((step) => step.words_before !== null);
+  const words = next?.words_before ?? point.text;
+  const original = point.made_from === null ? undefined : points.get(point.made_from);
+  return index === 0 && original?.text === words ? null : words;
+}

@@ -1,0 +1,45 @@
+// The points of the memory.
+
+import type { Event, Point } from "../api/types";
+import { useLoaded } from "./loaded";
+
+/** The tools with which an agent does something to a point. */
+const CHANGING = new Set([
+  "mark_point",
+  "change_point",
+  "take_back_point",
+  "take_in_point",
+  "leave_points",
+  "set_outcome",
+]);
+
+/**
+ * The points of all agents of a run, the oldest first. Null before the first load, and
+ * for good at a server that is older than they are.
+ *
+ * The server tells no change of a point. The events of the run say that there was one.
+ */
+export function usePointsOfRun(runId: string, events: Event[]): Point[] | null {
+  return useLoaded<Point[]>(
+    `/api/runs/${encodeURIComponent(runId)}/points`,
+    (change) => change.run_id === runId,
+    newestChange(events),
+  ).data;
+}
+
+/** One point, or null before the first load. */
+export function usePoint(number: number): Point | null {
+  return useLoaded<Point>(`/api/points/${String(number)}`, () => false).data;
+}
+
+/** The position of the newest event after which a point can be another than before. */
+function newestChange(events: Event[]): number {
+  const newest = events.findLast(
+    (event) =>
+      (event.kind === "tool_returned" && CHANGING.has(event.data.tool)) ||
+      // At its end an agent hands its points up.
+      event.kind === "agent_finished" ||
+      event.kind === "agent_failed",
+  );
+  return newest?.position ?? 0;
+}

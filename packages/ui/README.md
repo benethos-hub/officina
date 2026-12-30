@@ -52,7 +52,7 @@ The bar is narrow in a small window, and a person can change its width.
 | the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the next task, a message to the agent at work |
 | runs without a project | `#/runs` | list them and start one |
-| a run | `#/runs/<id>` | its agents, its events and the agent that is picked |
+| a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points |
 
 Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and
@@ -110,6 +110,25 @@ nothing about new threads.
 
 The card of the repository says whether a result that is taken moves the start of new
 threads. For a repository that the system makes this is fixed and no switch.
+
+## The points of a run
+
+The agents of a run share a memory. `docs/SEVENTH_SLICE.md` describes it. Below the
+card of the agent that is picked, the page of a run shows its points: those that it
+marked, those that it took in from the agents below it, the findings that it got and
+made, and its notes. A sort of which there is none is left out, with its heading.
+
+The mark at a point says what the agent above did with it. A finding shows its outcome.
+An agent sets that at the point that it made when it took the finding in, so the page
+reads the outcome there.
+
+A point opens in its row. It says why it matters and what it rests on. Below that stands
+every step with its time, from the agent that marked it to the newest one.
+`views/ofPoints.ts` puts the steps together from all points that were made from one
+another.
+
+The server tells no change of a point. The page loads the points again when an event of
+the run says that a tool changed one or that an agent ended.
 
 ## The files of a project
 

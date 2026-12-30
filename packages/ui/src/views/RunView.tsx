@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { Agent, Run } from "../api/types";
 import { Chip } from "../blocks/Chip";
@@ -8,6 +8,7 @@ import { PageHead } from "../blocks/PageHead";
 import type { Step } from "../blocks/PageHead";
 import { useTimeline } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
+import { usePointsOfRun } from "../live/points";
 import { useRun } from "../live/runs";
 import {
   OVERVIEW,
@@ -25,7 +26,9 @@ import { CommandsOf } from "./CommandsOf";
 import { Commit } from "./Commit";
 import { Connection } from "./Connection";
 import { MessageField } from "./MessageField";
+import { knownOf } from "./ofPoints";
 import { OnTheWay } from "./OnTheWay";
+import { PointsOf } from "./PointsOf";
 import { Question } from "./Question";
 import { RunChip } from "./RunChip";
 import "./run.css";
@@ -45,6 +48,8 @@ export function RunView({ runId }: { runId: string }) {
   const timeline = useTimeline(runId);
   const { agents, unknown } = timeline;
   const run = useRun(runId);
+  const points = usePointsOfRun(runId, timeline.events);
+  const known = useMemo(() => knownOf(points, agents), [points, agents]);
   useProjectOfPage(run?.project_id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);
@@ -82,7 +87,8 @@ export function RunView({ runId }: { runId: string }) {
               </section>
             </Beside>
             <Beside label="The agent that is picked">
-              <AgentCard agent={picked} name={nameAgents(agents).get(picked.id) ?? ""} />
+              <AgentCard agent={picked} name={known.names.get(picked.id) ?? ""} />
+              <PointsOf agent={picked} agents={agents} known={known} />
               <CommandsOf
                 events={timeline.events.filter((event) => event.agent_id === picked.id)}
               />

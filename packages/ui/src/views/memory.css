@@ -1,0 +1,32 @@
+/* Why something is as it is, below what it explains */
+.because {
+  margin: 2px 0 0;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+/* What a point rests on, in one sentence or each in a line of its own */
+.piece + .piece::before {
+  content: ", ";
+}
+
+.unfolded .piece {
+  display: block;
+}
+
+.unfolded .piece::before {
+  content: none;
+}
+
+/* A note stands whole above the rest, and what was done with a point below it. */
+.unfolded > .quoted {
+  margin: 2px 0 10px;
+}
+
+.unfolded > .facts + .story {
+  margin-top: 10px;
+}
+
+.tight .unfolded > .facts + .story {
+  margin-top: 4px;
+}
