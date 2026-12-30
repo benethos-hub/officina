@@ -120,6 +120,11 @@ Settled for this design on 2026-12-30, each for now:
   look at what is there before the work begins, to mark what would
   cost the next run time, and that what is marked goes to the
   level above.
+- A skill names what it needs beyond the image for commands. An
+  agent whose type allows the network adds that in its workplace
+  with an ordinary command, which is checked as every command. An
+  agent without a network gets the skill only when the image holds
+  what it needs. A skill does not open the network of a type.
 
 The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. One
 of them shaped this design and is no fixed rule: a point from below
@@ -403,16 +408,25 @@ The format names three stages, and this design follows them.
 
 - A program of a skill runs as a command of the agent, in the
   container of its workplace. So it passes the check before a
-  command and has no network, as every command.
+  command. It has a network only when the type of its agent allows
+  one.
 - When an agent with a workplace loads a skill, the files of the
   skill are copied into a folder of the workplace. The worker gets
   them from the server. A container still sees one folder from
   outside.
 - An agent without the tool for commands reads a program of a
   skill and cannot run it.
-- A program runs with what the image for commands holds. The head
-  of a skill can say what it needs. The agent gets that sentence
-  with the instructions. Nothing is installed for a skill.
+- The head of a skill says what it needs beyond the image for
+  commands, in a form that code can check. The agent gets it with
+  the instructions.
+- An agent whose type allows the network adds what is missing with
+  an ordinary command. It goes into the workplace, since the files
+  of the container cannot be written. So a package of a language
+  can be added and a package of the system cannot. Nothing is kept
+  between two containers, so every run adds it anew.
+- For an agent without a network the worker looks whether the
+  image holds what the skill needs. When it does not, the skill is
+  not loaded, and the agent is told why.
 - The head of a skill can name tools that are allowed in advance.
   The specification marks that field as experimental. This design
   does not act on it. A skill does not widen what an agent may do.
@@ -429,8 +443,9 @@ The format names three stages, and this design follows them.
 - A parent is a model. It can drop a finding that was right, or
   leave a point that mattered. Both stay in the archive. Nobody
   looks there unless something leads to it.
-- An archive grows with every agent below. It needs a limit and a
-  time at which it is cleared. This design names neither yet.
+- An archive grows with every agent below. Nothing clears it by
+  itself. A person does that when the limit of the project is
+  reached.
 - The check for the form of a secret works by patterns. It misses a
   secret that has another form.
 - The search is by words. It misses an entry that says the same in
@@ -442,8 +457,10 @@ The format names three stages, and this design follows them.
 - A skill from elsewhere brings instructions and programs that
   nobody of this project wrote. The check before a command and the
   container hold for its programs. Nothing checks its text.
-- A program of a skill that needs a tool the image does not hold
-  fails.
+- What a skill needs is loaded from the network in every run of
+  an agent that has one. That costs time, and it runs programs
+  that nobody of this project wrote. What is needed often belongs
+  in the image.
 - A parent decides what it takes in. What it leaves is seen by the
   level above only through the archive.
 - A skill can do what the tools of its agent can do, and no more.
@@ -484,9 +501,5 @@ differently.
 
 ## 12. Open points
 
-1. What a skill may ask for beyond the image for commands. A way
-   that is thought of: the skill names what it needs. An agent
-   whose type allows the network adds it in its workplace with an
-   ordinary command, which is checked as every command. An agent
-   without a network gets the skill only when the image holds what
-   it needs. A skill does not open the network of a type.
+None at the moment. The points that were open are settled in
+section 1, each for now.
