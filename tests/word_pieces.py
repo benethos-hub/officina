@@ -16,11 +16,13 @@ from io import BytesIO
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from xml.etree.ElementTree import canonicalize
 
 import pytest
 from docx import Document
 from docx.document import Document as WordDocument
 from docx.enum.section import WD_ORIENT, WD_SECTION
+from docx.enum.style import WD_STYLE_TYPE
 from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.opc.packuri import PackURI
 from docx.opc.part import Part
@@ -82,10 +84,12 @@ class Word:
         return done
 
     def blocks(self, name: str = "new.docx", *options: str) -> list[str]:
-        """Return the list that the program shows, without its first line."""
+        """Return the list that the program shows, without its first and last line."""
         done = self.run(name, *options)
         assert done.code == 0, done.err
-        return done.out.splitlines()[1:]
+        _, *lines, last = done.out.splitlines()
+        assert last.startswith("To change it, ")
+        return lines
 
     def made(self) -> WordDocument:
         return Document(str(self.folder / "new.docx"))
@@ -301,3 +305,106 @@ def sections(*, is_apart: bool = False) -> WordDocument:
             before.insert(0, before[-1])
             one._p.getparent().remove(one._p)
     return document
+
+
+@dataclass(frozen=True)
+class Line:
+    """An entry of a table of contents, and the name of the place that it points to."""
+
+    level: int
+    words: str
+    page: int
+    name: str
+    number: str = ""
+
+
+@dataclass(frozen=True)
+class Form:
+    """How a program writes a table of contents."""
+
+    is_link: bool = True
+    is_boxed: bool = False
+    # The end of the field stands in the last entry, and not behind it.
+    ends_inside: bool = False
+    takes: str = ' TOC \\o "1-3" \\h \\z \\u '
+
+    def lines(self, *lines: Line) -> list[str]:
+        """Return the paragraphs of the table."""
+        *head, end = field(self.takes)
+        entries = [self._entry(one) for one in lines]
+        entries[0] = [*head, *entries[0]]
+        looks = [f'<w:pPr><w:pStyle w:val="TOC{one.level}"/></w:pPr>' for one in lines]
+        if self.ends_inside:
+            entries[-1].append(end)
+        else:
+            entries.append([end])
+            looks.append("")
+        return [
+            f"<w:p>{look}{''.join(parts)}</w:p>"
+            for look, parts in zip(looks, entries, strict=True)
+        ]
+
+    def _entry(self, line: Line) -> list[str]:
+        page = field(f" PAGEREF {line.name} \\h ", run(str(line.page)))
+        look = '<w:rStyle w:val="Hyperlink"/>' if self.is_link else "<w:noProof/>"
+        tab = "<w:r><w:tab/></w:r>"
+        number = [run(line.number, look), tab] if line.number else []
+        parts = [*number, run(line.words, look), tab, *page]
+        if not self.is_link:
+            return parts
+        link = f'<w:hyperlink w:anchor="{line.name}" w:history="1">'
+        return [f"{link}{''.join(parts)}</w:hyperlink>"]
+
+
+# The table of the plan below, as it stands there.
+PLAN = (
+    Line(1, "Goal", 1, "_Toc249536150"),
+    Line(1, "Scope", 2, "_Toc249536151"),
+    Line(2, "Barrier", 3, "_Toc249536152"),
+    Line(1, "Costs", 4, "_Toc249536153"),
+)
+
+
+def plan(form: Form, lines: tuple[Line, ...] = PLAN, levels: int = 3) -> WordDocument:
+    """Return a document with a table of contents and the chapters that it names."""
+    document = Document()
+    for level in range(1, levels + 1):
+        style = document.styles.add_style(f"toc {level}", WD_STYLE_TYPE.PARAGRAPH)
+        style.element.set(qn("w:styleId"), f"TOC{level}")
+    document.add_paragraph("A plan", style="Title")
+    body = document.element.body
+    paragraphs = form.lines(*lines)
+    for one in [control(*paragraphs)] if form.is_boxed else paragraphs:
+        body.insert(len(body) - 1, xml(one))
+    for number, line in enumerate(PLAN, 5):
+        heading = document.add_heading(line.words, line.level)._p
+        begin = f'<w:bookmarkStart w:id="{number}" w:name="{line.name}"/>'
+        heading.insert(1, xml(begin))
+        heading.append(xml(f'<w:bookmarkEnd w:id="{number}"/>'))
+        document.add_paragraph(f"On {line.words.lower()}.")
+    return document
+
+
+def number_headings(document: WordDocument, *signs: str) -> None:
+    """Let Word count the headings, with a sign such as "decimal" for each level."""
+    number = many_levels(document, *signs)
+    for level in range(len(signs)):
+        look = document.styles[f"Heading {level + 1}"].element.get_or_add_pPr()
+        place = look.get_or_add_numPr()
+        place.get_or_add_ilvl().val, place.get_or_add_numId().val = level, int(number)
+
+
+def contents(document: WordDocument) -> list[str]:
+    """Return the paragraphs of the table of contents as they stand in the file."""
+    found, depth = [], 0
+    for one in document.element.body.iter(qn("w:p")):
+        signs = [each.get(qn("w:fldCharType")) for each in one.iter(qn("w:fldChar"))]
+        if depth or "begin" in signs:
+            found.append(canonicalize(one.xml))
+        depth += signs.count("begin") - signs.count("end")
+    return found
+
+
+def as_stored(*paragraphs: str) -> list[str]:
+    """Return paragraphs in the form in which ``contents`` gives them."""
+    return [canonicalize(xml(one).xml) for one in paragraphs]

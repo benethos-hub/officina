@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import sys
 from collections.abc import Sequence
 from copy import deepcopy
@@ -18,6 +19,7 @@ from typing import Any, Final
 from docx.oxml.ns import qn
 from lxml import etree
 from word.block_order import RANGE_MARKS
+from word.contents import Contents
 from word.listing import shown
 from word.looks import LOOK
 from word.opened import SECTION, OpenedDocument
@@ -50,19 +52,20 @@ def change(source: Path, changes: Path, target: Path) -> str:
     wrong = wrong or plan.conflicts()
     if wrong:
         raise CannotChangeError("\n".join(["Nothing was changed.", *wrong]))
-    check = _Check(opened, plan)
+    contents, check = Contents(opened), _Check(opened, plan)
     plan.carry_out()
+    of_contents = contents.bring_along()
     content = opened.content()
     new = OpenedDocument(content)
-    same = check.compared(new)
+    same = check.compared(new, contents)
     try:
         target.write_bytes(content)
     except OSError as error:
         why = error.strerror or type(error).__name__
         raise CannotChangeError(f"{target} cannot be written: {why}.") from None
-    lines = [f"Made {target}", *plan.said, *new.remarks()]
+    lines = [f"Made {target}", *plan.said, *of_contents, *new.remarks()]
     lines.append(f"{same} blocks are the same as before.")
-    if len(new.blocks) != len(opened.blocks) or plan.gone:
+    if len(new.blocks) != len(opened.blocks) or plan.gone or contents.gone:
         lines.append(
             f"It has {len(new.blocks)} blocks now. List them before you name one again."
         )
@@ -103,12 +106,16 @@ class _Check:
         }
         self._before = [_print(opened, block.element) for block in opened.blocks]
 
-    def compared(self, new: OpenedDocument) -> int:
+    def compared(self, new: OpenedDocument, contents: Contents) -> int:
         """Return how many blocks are the same as before.
 
-        Raise ``CannotChangeError`` when one is not that no change has named.
+        The tables of contents say themselves what went along with the headings. Raise
+        ``CannotChangeError`` when a block is not the same that no change has named.
         """
-        old = self._opened
+        old, texts = self._opened, contents.texts.items()
+        self._touched |= contents.touched
+        self._gone |= contents.gone
+        self._texts |= {line: _COUNTED.sub("", text) for line, text in texts}
         numbers = {block.element: block.number for block in old.blocks}
         now = [numbers.get(element) for element, _ in blocks_in(old.body)]
         order = [one for one in numbers.values() if one not in self._gone]
@@ -123,7 +130,7 @@ class _Check:
                 same += 1
             else:
                 wrong.append(f"block {number}")
-        wrong += self._other_words(new)
+        wrong += self._other_words(new) + contents.mistakes(new)
         if wrong:
             raise CannotChangeError(
                 "Nothing was changed. The program made a mistake, and its check found"
@@ -169,6 +176,20 @@ def _print(opened: OpenedDocument, block: Element) -> bytes:
     return etree.tostring(copy, method="c14n", exclusive=True)
 
 
+def _next_step(document: Path) -> str:
+    """Say how a change is made, for one who has only looked so far."""
+    paths = (
+        sys.argv[0],
+        document.as_posix(),
+        "../temp/changes.json",
+        "../temp/new.docx",
+    )
+    return (
+        "To change it, write a list of changes as SKILL.md shows them and run:"
+        f" python {shlex.join(paths)}"
+    )
+
+
 def _part(text: str) -> tuple[int, int]:
     found = re.fullmatch(r"(\d+)(?:-(\d+))?", text)
     if found is None:
@@ -196,7 +217,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
             print(change(given.document, given.changes, given.target))
         else:
             opened = OpenedDocument(_content_of(given.document))
-            print(shown(opened, given.document.name, given.blocks))
+            remarks = Contents(opened).remarks()
+            print(shown(opened, given.document.name, given.blocks, remarks))
+            print(_next_step(given.document))
     except CannotChangeError as error:
         print(error, file=sys.stderr)
         return 1

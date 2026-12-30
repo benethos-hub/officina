@@ -5,8 +5,9 @@ How to work in this repository. Read this before making changes.
 ## State of the project
 
 Officina is planned as a general-purpose agent system with coding
-abilities, for running IT projects. Several agents work together in
-stages. A server collects what they report and shows it.
+abilities, for running IT projects and other digital projects. Several
+agents work together in stages. A server collects what they report and
+shows it.
 
 The first slice is built: one agent works on a small task and reports
 its steps, the server stores them, and the web interface shows them.
@@ -447,7 +448,9 @@ Decided 2026-12-28, unless a section names another date.
   tabs on that page, in the same form and right below the first row.
   The bar at the side does not show them.
 - The page Attachments shows its files, its links or its folders, one
-  of them at a time. A further bar switches between them.
+  of them at a time. A third row of tabs switches between them, in the
+  form of the two above. Each of the three has its own table, dialogs
+  and errors.
 - A list that can get long comes in pages, with filters and a search.
   One building block does the pages for every list of the web
   interface, so that no list does it in a way of its own.

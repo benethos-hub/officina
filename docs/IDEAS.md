@@ -40,8 +40,8 @@ index or a summary only, or was not checked against a source.
 
 ## 1. Goal
 
-- **Decided.** agent-xt is a general-purpose agent system with coding
-  abilities, for running IT projects.
+- **Decided.** Officina is a general-purpose agent system with coding
+  abilities, for running IT projects and other digital projects.
 - **Decided.** The agents are built on Pydantic AI.
 - **Decided.** Agents run on one machine or spread over several.
 - **Decided.** A run survives a restart.

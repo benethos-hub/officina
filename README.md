@@ -47,8 +47,8 @@ results of the project. The console shows such a file as a card, with a
 preview and a download.
 
 What agents are and how they work together is set in description files, not
-in code. The aim is a system that runs whole IT projects, not only changes
-to code.
+in code. The aim is a system that runs whole projects, in IT and in other
+digital work, not only changes to code.
 
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
 [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),

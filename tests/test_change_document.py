@@ -37,8 +37,10 @@ from word_pieces import (
 def test_the_blocks_of_a_document_are_listed(word: Word) -> None:
     done = word.change(report(), {"replace": "Yours", "with": "Yours, A"})
     assert done.code == 0, done.err
-    assert word.run("new.docx").out.splitlines() == [
-        "new.docx has 13 blocks. Their texts are shown whole.",
+    assert word.run("new.docx").out.startswith(
+        "new.docx has 13 blocks. Their texts are shown whole.\n"
+    )
+    assert word.blocks() == [
         "1 title: Parking fees",
         "2 heading 1: Summary",
         "3 text: The fee is 100 EUR for each place of Example Ltd.",
@@ -117,7 +119,7 @@ def test_a_long_document_is_listed_in_parts(word: Word) -> None:
         for block in list(document.element.body)[:-1]:
             document.element.body.insert(0, parse_xml(block.xml))
     document.save(str(word.folder / "a.docx"))
-    head, *lines = word.run("a.docx").out.splitlines()
+    head, *lines, _ = word.run("a.docx").out.splitlines()
     assert "The headings and the tables are shown." in head
     assert len(lines) == 32
     assert lines[1] == "82 heading 1: Chapter 3"

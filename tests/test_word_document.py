@@ -293,7 +293,9 @@ def test_a_document_that_was_made_can_be_changed(program: Program) -> None:
     )
     assert program.make(text, target="old.docx").returncode == 0
     listed = program.change("old.docx")
-    assert listed.stdout.splitlines() == [
+    *lines, last = listed.stdout.splitlines()
+    assert last.startswith("To change it, ")
+    assert lines == [
         "old.docx has 4 blocks. Their texts are shown whole.",
         "1 heading 1: Costs",
         "2 text: The fee is 100 EUR.",
