@@ -1,11 +1,20 @@
-"""A person sets what holds for all projects."""
+"""A person sets what holds for all projects, and the agents are told of it."""
 
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
+
+from benethos_officina_common.messaging.turns import BeginTurn, Briefing, Task
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.turns.turns import Turns
 
 URL = "/api/settings"
 FIRST: dict[str, Any] = {
@@ -25,6 +34,15 @@ FIRST: dict[str, Any] = {
         "lasting_branches": False,
     },
 }
+
+
+@pytest.fixture
+def catalog(catalog: Catalog) -> Catalog:
+    """The first type talks to a person, and the other one does not."""
+    helper = catalog.type("helper")
+    assert helper is not None
+    root = catalog.root.model_copy(update={"talks_to_person": True})
+    return Catalog([root, helper])
 
 
 async def test_the_settings_are_kept_as_a_whole(api: AsyncClient) -> None:
@@ -76,3 +94,36 @@ async def test_another_site_sets_nothing(api: AsyncClient) -> None:
     other = {"Origin": "https://other.example"}
     refused = await api.put(URL, json={"writing_rules": "a"}, headers=other)
     assert refused.status_code == 403
+
+
+async def test_the_texts_reach_an_agent_with_its_next_turn(
+    api: AsyncClient,
+    projects: Projects,
+    threads: Threads,
+    runs: Runs,
+    turns: Turns,
+    tasks: Tasks,
+    published: list[Task],
+) -> None:
+    project = await projects.enter("parking", instructions="Write English.")
+    thread = await threads.open(project.id, "Count", None)
+
+    async def begin(run_id: UUID) -> Briefing:
+        await tasks.publish()
+        task = next(one for one in published if one.run_id == run_id)
+        briefing = await turns.begin(BeginTurn(id=uuid4(), task=task))
+        assert isinstance(briefing, Briefing)
+        return briefing
+
+    in_project = await threads.enter(thread.id, "a")
+    first = await begin(in_project)
+    assert (first.writing_rules, first.answer_language) == (None, None)
+    texts = {"writing_rules": "Be brief.", "answer_language": "German"}
+    await api.put(URL, json=texts)
+    # Another worker takes the agent over.
+    second = await begin(in_project)
+    assert (second.writing_rules, second.answer_language) == ("Be brief.", "German")
+    assert second.instructions == "Write English."
+    # The rules reach every agent, also one that talks to nobody and has no project.
+    alone = await begin(await runs.start("a", "helper"))
+    assert (alone.writing_rules, alone.answer_language) == ("Be brief.", None)

@@ -1477,6 +1477,11 @@ export interface components {
              */
             memory: "all" | "parent" | "own" | "none";
             /**
+             * Talks To Person
+             * @default false
+             */
+            talks_to_person: boolean;
+            /**
              * Skills
              * @default []
              */

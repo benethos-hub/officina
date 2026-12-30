@@ -401,8 +401,14 @@ does not look into tasks or into what agents wrote.
 
 - `GET /api/settings` shows them and `PUT` on the same path sets all of them at once. What
   the request leaves out goes back to its first value.
-- `writing_rules` has at most 4,000 characters, as the instructions of a project.
-- `answer_language` is a short text, such as "German", with at most 60 characters.
+- `writing_rules` has at most 4,000 characters, as the instructions of a project. Every
+  agent gets them behind the text of its type and in front of the instructions of its
+  project. It is told that the project counts where the two differ. The server does not
+  compare them.
+- `answer_language` is a short text, such as "German", with at most 60 characters. Only an
+  agent whose type says `talks_to_person` gets it. An agent keeps the type with which it
+  began, so a change of that file counts for later ones.
+- An agent gets a changed text with its next turn.
 - `new_project` holds the values with which the form of a new project begins: `results`,
   `questions`, `memory`, `pinned_size`, `thread_points_size`, `archive_size`, `skills`,
   `coordinator_model`, `notices`, `threads_at_work` and `lasting_branches`. They mean what

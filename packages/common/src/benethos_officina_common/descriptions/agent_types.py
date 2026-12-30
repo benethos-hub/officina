@@ -175,6 +175,8 @@ class AgentType(Message):
     # A file that says nothing gets another value from the server. An agent that was
     # stored before there was a memory keeps this one.
     memory: MemoryReach = "none"
+    # Whether a person reads what its agents answer. They get the language for that.
+    talks_to_person: bool = False
     # The skills that its agents may use, as far as the project allows them too.
     skills: AllowedSkills = ()
     instructions: Annotated[BoundedText, Field(min_length=1)]

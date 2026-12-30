@@ -4407,6 +4407,11 @@
             "title": "Memory",
             "default": "none"
           },
+          "talks_to_person": {
+            "type": "boolean",
+            "title": "Talks To Person",
+            "default": false
+          },
           "skills": {
             "anyOf": [
               {

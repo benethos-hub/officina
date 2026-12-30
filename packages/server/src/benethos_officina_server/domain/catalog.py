@@ -61,6 +61,7 @@ class _TypeHead(BaseModel):
     remote: bool = False
     checks: str | None = None
     memory: MemoryReach | None = None
+    talks_to_person: bool = False
     skills: AllowedSkills = ()
 
 
