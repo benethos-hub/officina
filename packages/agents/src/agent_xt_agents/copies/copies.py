@@ -403,9 +403,12 @@ class Copies:
 
     def _repository(self, owner: UUID, folder: Path, *, contained: bool) -> Repository:
         """Return the copy in a workplace. Raise ``PartGoneError`` without one."""
-        copy = Parts(folder).working_copy
+        parts = Parts(folder)
+        copy = parts.working_copy
         if not contained:
             return OnMachine(copy)
+        # Git takes work from a file that lies in one of them.
+        parts.make()
         return InContainer(self._with_containers(), _box(owner, folder))
 
     def _make(self, run_id: UUID, workplace: Workplace, folder: Path) -> None:
