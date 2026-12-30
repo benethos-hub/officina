@@ -190,6 +190,36 @@ async def test_git_in_the_container_names_what_is_in_the_repository(
     assert not {"out/table.csv", "run.log"} & set(changed.split("\0"))
 
 
+async def test_the_files_of_a_repository_inside_of_a_copy_are_stored(
+    place: Place,
+) -> None:
+    copy, folder = place.copy()
+    author = "-c user.name=Any -c user.email=any@example.org"
+    await place.works(
+        copy,
+        "for name in one two three; do"
+        " mkdir $name && echo words > $name/file.txt && git init -q $name; done"
+        f" && git -C two add . && git -C two {author} commit -qm Any"
+        # A link leads to the third one. It lies in the part for work in between.
+        " && mv three/.git ../temp/ && ln -s ../../temp/.git three/.git",
+    )
+    ended = await place.run(copy, "git add two && git commit -qm Work")
+    assert ended.code != 0
+    assert "would be in the commit:\ntwo\n" in ended.output
+    (command,) = (one for one in ended.output.splitlines() if one.startswith("mv "))
+    await place.works(copy, command.replace("<folder>", "two").replace("<name>", "2"))
+    await place.works(copy, "git commit -qm Work")
+    # The worker does the same for the other two.
+    stored = place.copies.store(RUN, copy)
+    assert stored is not None
+    changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
+    assert changed.split() == ["one/file.txt", "three/file.txt", "two/file.txt"]
+    temp = folder.parent.with_suffix(".closing") / "temp"
+    assert (temp / ".git" / "HEAD").is_file()
+    place.copies.remove(copy)
+    assert list(place.folder.iterdir()) == []
+
+
 async def test_a_command_begins_in_the_part_for_work_when_there_is_no_copy(
     place: Place,
 ) -> None:

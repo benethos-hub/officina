@@ -9,6 +9,7 @@ from uuid import UUID
 
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import FETCH, GitError, OnMachine, Repository
+from agent_xt_agents.copies.inner_repositories import dissolve_inner_repositories
 from agent_xt_agents.copies.large_files import leave_out_large_files
 from agent_xt_common.messaging.events import ThreadBranchData
 
@@ -144,13 +145,16 @@ def _begin(copy: Repository, branch: str, where: str, owner: UUID) -> str:
 
 
 def commit_the_rest(
-    copy: Repository, start: str, largest_file: int | None = None
+    copy: Repository, workplace: Path, start: str, largest_file: int | None = None
 ) -> str | None:
     """Commit what is not committed. Return the last commit of the copy.
 
-    A file with more bytes than ``largest_file`` is left out. Return ``None`` when the
-    copy holds nothing new since the commit ``start``.
+    ``workplace`` is the folder that holds the copy. The files of a repository inside of
+    the copy come along. A file with more bytes than ``largest_file`` is left out.
+    Return ``None`` when the copy holds nothing new since the commit ``start``.
     """
+    if inner := dissolve_inner_repositories(copy, workplace, start):
+        _log.warning("%s repositories inside of a copy became plain folders.", inner)
     copy.git("add", "--all")
     if largest_file is not None and (
         left_out := leave_out_large_files(copy, largest_file)
@@ -167,8 +171,9 @@ def commit_the_rest(
 def comes_along(copy: Repository, path: str) -> bool:
     """Say whether Git has a file of a copy or would commit it with the rest.
 
-    ``path`` begins at the top of the copy. Git leaves out what it ignores, and what
-    belongs to another repository inside of the copy.
+    ``path`` begins at the top of the copy. Git leaves out what it ignores. It also
+    leaves out what belongs to another repository inside of the copy, as long as that
+    one is there.
     """
     found = copy.git(
         *("--literal-pathspecs", "ls-files", "--cached", "--others"),

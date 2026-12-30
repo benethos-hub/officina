@@ -89,6 +89,15 @@ def remove_whole(root: Path, folder: Path) -> None:
             _remove(above, name)
 
 
+def move(root: Path, place: Path, target: Path) -> None:
+    """Move a file or a folder to a name that is free. A link moves as it is."""
+    with (
+        _above(root, place) as (folder, name),
+        _above(root, target) as (other, new_name),
+    ):
+        _move(folder, name, other, new_name)
+
+
 def state_of(root: Path, place: Path) -> os.stat_result:
     """Return the state of a file or a folder."""
     if place == root:
@@ -167,6 +176,9 @@ if sys.platform == "win32":
 
     def _remove_tree(folder: _Opened, name: str) -> None:
         shutil.rmtree(folder / name)
+
+    def _move(folder: _Opened, name: str, other: _Opened, new_name: str) -> None:
+        (folder / name).rename(other / new_name)
 
     def _is_link(folder: _Opened, name: str, state: os.stat_result) -> bool:
         return stat.S_ISLNK(state.st_mode) or (folder / name).is_junction()
@@ -258,6 +270,9 @@ else:
     def _remove_tree(folder: _Opened, name: str) -> None:
         # It opens each folder from the one above it and follows no link.
         shutil.rmtree(name, dir_fd=folder)
+
+    def _move(folder: _Opened, name: str, other: _Opened, new_name: str) -> None:
+        os.rename(name, new_name, src_dir_fd=folder, dst_dir_fd=other)
 
     def _is_link(folder: _Opened, name: str, state: os.stat_result) -> bool:
         return stat.S_ISLNK(state.st_mode)

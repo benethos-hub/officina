@@ -232,7 +232,8 @@ class Copies:
         """Say whether a file of a copy is in the repository or gets there at the end.
 
         ``path`` begins at the top of the copy. A file above the limit does not get
-        there. When Git cannot say it, the answer is no.
+        there. When Git cannot say it, the answer is no. So it is for a file of a
+        repository inside of the copy, which does get there.
         """
         if self._largest_file is not None and size > self._largest_file:
             return False
@@ -270,7 +271,7 @@ class Copies:
                 work = self._repository(
                     workplace.owner, folder, contained=note.container
                 )
-                commit = commit_the_rest(work, start, self._largest_file)
+                commit = commit_the_rest(work, folder, start, self._largest_file)
                 if commit is not None:
                     packed = folder.with_suffix(".bundle")
                     branch = give_branch(work, origin, branch, commit, start, packed)

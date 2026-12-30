@@ -68,7 +68,8 @@ An agent reads and saves the files of its project with tools. The README of the 
 - A file of the working copy is saved with its path in the repository, so that everybody
   sees that it is a copy. Git says whether the file gets into the repository. One that Git
   ignores does not, nor one above the limit for a commit, nor one from the part `temp`.
-  Such a file is saved without a path. So is one of which Git can say nothing.
+  Such a file is saved without a path. So is one of which Git can say nothing, and one in
+  a repository that was begun inside of the copy.
 - A worker that does not reach the files of a project says so to the agent.
 - `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
   UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name
@@ -235,6 +236,10 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   up a project. Git keeps a pointer for such a folder and none of its files. A hook in each
   copy refuses a commit that would add one. It names the folder and says how the files come
   in. An agent can go around it.
+- Before the worker stores the work, it puts each such repository away that is left. So its
+  files come into the branch. The history in there goes with the workplace. A submodule that
+  the project has stays as it is, and so does one that came with a merge. What an agent
+  writes into the folder of a submodule is not stored.
 - A project can give each of its threads a branch with a lasting name:
   `agent-xt/<project>_<id>/<thread>_<id>`, with the name of the project, the short form
   of the thread and the whole id of each. The worker moves it to the work of a run,
@@ -586,6 +591,7 @@ The modules lie in nine folders.
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
 | `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
+| `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy |
 | `copies/large_files` | leaves files above a limit out when the work is stored |
 | `copies/remotes` | fetches from the remote of a project into its folder |
 | `copies/origin` | lets the commands in a copy work with the remote |
