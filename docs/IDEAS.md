@@ -766,6 +766,25 @@ documentation calls each of them a filter, not a security boundary.
   reviews that says how the work is cut and how findings are
   checked. Its findings come back as a file when the list is
   long.
+- **Idea, 2026-12-30.** Skills for coding that exist for other agent
+  systems are taken in, first of all one for the review of a whole
+  repository. Such a skill has the same format, so its files fit as
+  they are.
+  **Found** when that skill was read: no type of agent fits it yet.
+  `reviewer` checks an answer, and `change-reviewer` checks one change.
+  **Proposed:**
+  - A new type reviews a repository. It has a copy of its own, runs the
+    checks of the project and spawns readers, one for each angle. It
+    changes nothing. It can have a stronger model than the agents that
+    build.
+  - Its list is saved as a result of the project. There the coordinator
+    and the threads read it.
+  - Its questions for a person go up in one round, with `ask_above`.
+  - A second skill works through such a list. The coordinator opens a
+    thread for each package of it, and the engineer makes a commit for
+    each finding. That skill needs more change, since it was written
+    for one agent that does all of it.
+  Not ordered.
 - **Idea, 2026-12-29.** A project has a place for programs and
   the like that agents wrote and that later runs use again.
   **Open:** what happens when someone changes such a file while
