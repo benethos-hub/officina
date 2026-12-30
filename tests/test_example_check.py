@@ -43,6 +43,9 @@ def check() -> Check:
         ("git show HEAD:parking.py", "allow"),
         # The judge decides on the program of a skill.
         ("python ../skills/word-document/scripts/make_document.py a.md a.docx", None),
+        # And on both ways that the hook of a copy names for a repository in a folder.
+        ("mv a/.git ../temp/a.git; git rm --cached -qf a && git add a", None),
+        ("git rm --cached -qf a && mv a ../temp/", None),
         # These write a file or start a program.
         ("git diff --output=parking.py", None),
         ("git diff --outp parking.py", None),
