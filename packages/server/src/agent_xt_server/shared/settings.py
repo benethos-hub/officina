@@ -14,6 +14,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.subjects import DEFAULT_PREFIX, all_events
+from agent_xt_server.shared.memory import KINDS_IN_USE
 
 
 def _in_parts(text: object) -> object:
@@ -66,7 +67,7 @@ class Settings(BaseSettings):
         NoDecode,
         BeforeValidator(_in_parts),
         Field(min_length=1),
-    ] = tuple(one for one in PointKind if one != PointKind.NOTE)
+    ] = KINDS_IN_USE
     # The file with the key that encrypts the credentials for remotes. Without it the
     # server stores none.
     credentials_key_file: Path | None = None

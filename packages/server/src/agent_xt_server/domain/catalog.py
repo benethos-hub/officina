@@ -173,6 +173,7 @@ class Catalog:
                 name=name,
                 description=self._types[name].description,
                 tools=self._types[name].tools,
+                memory=self._types[name].memory,
             )
             for name in names
             if name in self._types

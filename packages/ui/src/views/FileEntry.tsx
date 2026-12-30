@@ -8,6 +8,8 @@ import { contentAddress, removeFile, sideOf, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
 import { sayKind } from "./fileKind";
 import { NewVersion } from "./NewVersion";
+import { Preview } from "./Preview";
+import { PreviewButton } from "./PreviewButton";
 import { Removing } from "./Removing";
 import { saySize } from "./size";
 import { Time } from "./Time";
@@ -23,16 +25,18 @@ interface Props {
 
 type Open = "adding" | "versions" | "removing" | null;
 
-/** One file in a list of a project, with the ways to its versions and to remove it. */
+/** One file in a list of a project, with its preview, its versions and the way to remove it. */
 export function FileEntry({ projectId, file, onDisk }: Props) {
   const [open, setOpen] = useState<Open>(null);
+  // The version that a person looks at in a window.
+  const [shown, setShown] = useState<ProjectFile | null>(null);
   const flip = (one: Open) => {
     setOpen(open === one ? null : one);
   };
   const close = () => {
     setOpen(null);
   };
-  return (
+  const entry = (
     <Entry
       title={<FileName projectId={projectId} file={file} onDisk={onDisk} />}
       about={
@@ -44,6 +48,14 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
       when={saySize(file.size)}
       tools={
         <>
+          {!onDisk && (
+            <PreviewButton
+              file={file}
+              open={() => {
+                setShown(file);
+              }}
+            />
+          )}
           {file.version > 1 && (
             <Button
               small
@@ -84,7 +96,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
       {open === "adding" ? (
         <NewVersion projectId={projectId} file={file} close={close} />
       ) : open === "versions" ? (
-        <Versions projectId={projectId} name={file.name} onDisk={onDisk} />
+        <Versions projectId={projectId} name={file.name} onDisk={onDisk} show={setShown} />
       ) : open === "removing" ? (
         <Removing
           question={
@@ -98,6 +110,21 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
         />
       ) : undefined}
     </Entry>
+  );
+  return (
+    <>
+      {entry}
+      {shown !== null && (
+        <Preview
+          projectId={projectId}
+          file={shown}
+          everyVersion={file.version > 1}
+          close={() => {
+            setShown(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -163,10 +190,12 @@ interface VersionsProps {
   projectId: string;
   name: string;
   onDisk: boolean;
+  /** Open the preview of a version. */
+  show: (version: ProjectFile) => void;
 }
 
 /** Every version of a file, the newest first. They are loaded when a person asks. */
-function Versions({ projectId, name, onDisk }: VersionsProps) {
+function Versions({ projectId, name, onDisk, show }: VersionsProps) {
   const versions = useVersions(projectId, name);
   if (versions === null) return <p className="none">The versions are loading.</p>;
   return (
@@ -184,6 +213,15 @@ function Versions({ projectId, name, onDisk }: VersionsProps) {
             {saySize(one.size)}, saved <Time value={one.saved_at} />
             <Who file={one} />
           </small>
+          {!onDisk && (
+            <PreviewButton
+              file={one}
+              what={`version ${String(one.version)} of ${name}`}
+              open={() => {
+                show(one);
+              }}
+            />
+          )}
         </li>
       ))}
     </ul>

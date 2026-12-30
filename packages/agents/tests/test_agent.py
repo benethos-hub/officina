@@ -359,7 +359,7 @@ async def test_an_agent_that_may_spawn_sees_what_it_can_choose(tmp_path: Path) -
     result = await agent.run("a task", deps=_around(tmp_path))
     assert result.output == (
         "Read what the task needs.\n\n"
-        "You can spawn agents of these types:\n- helper: Helps.\n\n"
+        "You can spawn agents of these types:\n- helper: Helps. It runs no command.\n\n"
         "You can choose these workflows:\n- help, led by helper: For help."
     )
 
@@ -546,17 +546,12 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
     tmp_path: Path,
 ) -> None:
     """Without this it asks a person for the content of a file."""
-    links = ({"name": "notice", "address": "https://example.org/"},)
-    fields: dict[str, Any] = {
-        "project_id": uuid4(),
-        "lacks_repository": True,
-        "folders": ("handbook",),
-        "links": links,
-    }
+    fields: dict[str, Any] = {"project_id": uuid4(), "lacks_repository": True}
     engineer = TypeChoice(
         name="engineer",
         description="Changes files.",
-        tools=("read_file", "fetch_project_file", "save_result"),
+        tools=("read_file", "run_command", "fetch_project_file", "save_result"),
+        memory="all",
     )
     researcher = TypeChoice(
         name="researcher", description="Reads.", tools=("read_page",)
@@ -573,15 +568,18 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
         " file is asked for. When your task needs the files of a repository, do not try"
         " it and spawn no agent for it. End at once with an answer that says so: the"
         " project has no repository.\n\n"
-        "This is what the project has for its agents. It can have files that a person"
-        " or an earlier run saved. It has these folders: handbook. It has these links"
-        " to pages: notice. You cannot open that yourself. An agent that you spawn can,"
-        " when the list of the types says so. So do not ask for the content. Spawn an"
-        " agent that reads what the task needs, and give the names in its task.\n\n"
+        "The project can have files, links and folders for its agents. You cannot open"
+        " them yourself. An agent that you spawn can, when the list of the types says"
+        " so. So do not ask for the content. Spawn an agent that reads what the task"
+        " needs, and give the names in its task.\n\n"
         "You can spawn agents of these types:\n"
-        "- engineer: Changes files. It reads the files and folders of the project. It"
-        " can save a file to the project.\n"
-        "- researcher: Reads. It reads the links of the project."
+        "- engineer: Changes files. It runs commands. It reads the files and folders of"
+        " the project. It can save a file to the project. It reads the memory of the"
+        " project.\n"
+        "- researcher: Reads. It runs no command. It reads the links of the project."
+        "\n\n"
+        "A type for which the list does not say that it reads the memory of the project"
+        " knows nothing of it. Write into its task what it needs from there."
     )
     # What it can open itself stands elsewhere.
     tools: tuple[Tool, ...] = ("read_file", "read_project_file", "read_page")
@@ -589,11 +587,15 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
     assert "You cannot open" not in told
     # One that spawns nobody could not do anything about it.
     told = await _told(tmp_path, _briefing(**fields))
-    assert "handbook" not in told
-    # A project without folders and links names none.
-    told = await _told(tmp_path, _briefing(spawns=spawns, project_id=uuid4()))
-    assert "It has these" not in told
-    assert "- researcher: Reads.\n" in f"{told}\n"
+    assert "for its agents" not in told
+    # Without a project there is nothing to open.
+    told = await _told(tmp_path, _briefing(spawns=spawns))
+    assert "for its agents" not in told
+    assert "- researcher: Reads. It runs no command." in told
+    assert "It reads the" not in told
+    # Every type here reads it, so nothing has to be handed on.
+    told = await _told(tmp_path, _briefing(spawns=(engineer,), project_id=uuid4()))
+    assert "knows nothing of it" not in told
 
 
 @pytest.mark.parametrize("branch", ["agent-xt/parking/count-cars", None])
@@ -728,6 +730,30 @@ async def test_a_type_that_only_reads_writes_into_temp_alone(tmp_path: Path) -> 
     context = SimpleNamespace(deps=_around(tmp_path))
     with pytest.raises(ToolFailed, match="no workplace"):
         await write_in_temp(context, "a.txt", "a")
+
+
+@pytest.mark.parametrize(
+    ("in_use", "offered"),
+    [
+        (("fact", "warning"), ["fact", "warning"]),
+        # A server of an earlier version names none.
+        ((), ["decision", "fact", "convention", "warning", "question", "finding"]),
+    ],
+)
+async def test_an_agent_marks_points_of_the_kinds_in_use(
+    in_use: tuple[str, ...], offered: list[str]
+) -> None:
+    found: list[Any] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        tools = {one.name: one for one in info.function_tools}
+        schema = tools["mark_point"].parameters_json_schema
+        found.append(schema["properties"]["kind"]["enum"])
+        return ModelResponse([TextPart("Done.")])
+
+    briefing = _briefing("mark_point", point_kinds=in_use)
+    await build_agent(briefing, FunctionModel(answer)).run("Go.", deps=_around(Path()))
+    assert found == [offered]
 
 
 async def test_an_agent_that_may_use_a_skill_gets_the_tools_for_it() -> None:

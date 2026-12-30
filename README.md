@@ -21,7 +21,15 @@ works.
 Every project has a console. There a person gives a goal instead of single
 tasks. An agent with a stronger model, the coordinator, splits the goal,
 opens a thread for each part and checks what comes back. It asks the person
-when it is unsure. It changes no file itself.
+when it is unsure. It changes no file of a repository itself.
+
+A project has a memory. An agent marks what a later one has to know: a
+decision with its reason, a fact that was hard to find, a trap. The agent
+above it takes that in or leaves it, and the coordinator decides what stays
+for the whole project. A person sees each entry with where it came from, and
+can change or block it. A project also has skills. A skill is a folder with
+instructions for one kind of task, and an agent loads it when it needs it.
+One comes with the system. It makes a Word document from a text.
 
 The project is at an early stage. What agents are and how they work
 together is set in description files, not in code. The aim is a system that
@@ -31,8 +39,9 @@ runs whole IT projects, not only changes to code.
 [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),
 [docs/THIRD_SLICE.md](docs/THIRD_SLICE.md),
 [docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md),
-[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) and
-[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) are the designs of the parts
+[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md),
+[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) and
+[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) are the designs of the parts
 built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
 which of them are decided.
 
@@ -219,7 +228,7 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
    gets a branch with a lasting name" one branch grows with every run of a thread.
    Without it each run leaves a branch of its own.
 2. Open a thread with the button "New thread" on the page "Threads" of the
-   project. The instructions on its page "Settings" go to every agent of the
+   project. The instructions on its page "Context" go to every agent of the
    project.
 3. Enter the tasks on the page of the thread. More than one can wait in line. A task
    can say "Add the function receipt that the README describes", and the next one
@@ -244,29 +253,30 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 
 ### What a project holds beside its repository
 
-- **Files.** The page "Files" of a project lists them. A person adds a paper there and
-  takes a result out. An agent lists, reads and saves files with tools, when its type
-  names them. The files lie at the server, or on a disk of the workers when the project
-  says so. The workers then need the option `--files`.
-- **Folders.** The settings of a project name folders that its agents read. The workers
-  need the option `--folders` for them. No agent writes there.
-- **Links.** The settings name pages that its agents read, each under a name.
+- **Attachments.** Persons give the project files, links and folders for its agents. They
+  stand on the page "Context". An agent reads them and changes none.
+  - A file lies at the server, or on a disk of the workers when the project says so. The
+    workers then need the option `--files`.
+  - A link is a page that the agents read under a name.
+  - A folder lies at the workers, which need the option `--folders` for it.
+- **Results.** Agents save files to the project with tools, when their type names them.
+  The page "Results" lists these files. A person downloads one there or looks at it.
 - **The archive.** A project can be put away with all that it holds. It takes no task
   until it is taken back.
 
 None of this needs a repository. This starts a worker for files that lie at
-the server and for folders. The page "Settings" of a project can then name `handbook`:
+the server and for folders. A person can then attach the folder `handbook`:
 
 ```
 mkdir -p ~/folders/handbook
 uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir ~/parking --repositories ~/repositories --copies ~/copies --folders ~/folders
 ```
 
-With a file `stays.csv` on the page "Files" and the rules for a report in that folder, a
+With `stays.csv` among the attachments and the rules for a report in that folder, a
 goal can say "Make a table and a chart of stays.csv by the rules in the folder handbook,
 and save both to the files of the project". The image for commands holds the libraries for
-that. An agent that hands a task on is told the names of the folders and links, and which
-type of agent reads them.
+that. An agent hears at its begin which files, folders and links the project has, when it
+or an agent that it can start opens them.
 
 The [README of the agents](packages/agents/README.md) describes the options, and the
 [README of the server](packages/server/README.md) the limits of files, folders and links.

@@ -14,7 +14,7 @@ from uuid import UUID
 
 from pydantic import Field, TypeAdapter
 
-from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.descriptions.agent_types import AgentType, MemoryReach, Tool
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
@@ -28,7 +28,7 @@ from agent_xt_common.messaging.events import (
     UtcTime,
     WentOn,
 )
-from agent_xt_common.messaging.links import ProjectLinks
+from agent_xt_common.messaging.memory import MarkedKind
 from agent_xt_common.messaging.outcomes import Ends
 from agent_xt_common.messaging.skills import SkillInList
 from agent_xt_common.messaging.tree import CallResults
@@ -38,7 +38,6 @@ from agent_xt_common.texts import (
     AnyBranch,
     BoundedText,
     BranchName,
-    FolderNames,
     GivenId,
     LongText,
     Names,
@@ -209,6 +208,8 @@ class TypeChoice(Message):
     description: BoundedText
     # What such an agent can use. The one that chooses is told what follows from it.
     tools: tuple[Tool, ...] = ()
+    # How far it reads in the memory.
+    memory: MemoryReach = "none"
 
 
 class WorkflowChoice(Message):
@@ -232,6 +233,8 @@ class Briefing(Message):
     system: Annotated[BoundedText, Field(min_length=1)] | None = None
     # What an agent of this type is told about the memory.
     memory: Annotated[BoundedText, Field(min_length=1)] | None = None
+    # The kinds of points that are in use. Empty when the agent marks none.
+    point_kinds: tuple[MarkedKind, ...] = ()
     task: Annotated[BoundedText, Field(min_length=1)]
     # What comes with it from the levels of the memory above the agent. Missing once the
     # first step is stored.
@@ -253,11 +256,6 @@ class Briefing(Message):
     # The folder of the files of its project below the one that the worker was started
     # with. Missing when the server keeps them.
     files_folder: RepositoryName | None = None
-    # The folders of its project that the agent reads, by name. They lie below one that
-    # the worker was started with.
-    folders: FolderNames = ()
-    # The pages of its project that the agent reads by name.
-    links: ProjectLinks = ()
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count

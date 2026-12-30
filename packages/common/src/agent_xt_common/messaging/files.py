@@ -14,8 +14,9 @@ from pydantic import Field, TypeAdapter, model_validator
 
 from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.messaging.events import Count, Number
+from agent_xt_common.messaging.links import ProjectLinks
 from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.texts import BoundedText, FileName
+from agent_xt_common.texts import BoundedText, FileName, FolderNames
 
 # In bytes.
 MAX_FILE: Final = 20_000_000
@@ -156,19 +157,30 @@ class Outdated(Message):
 
 
 class ListFiles(Message):
-    """A worker asks which files the project of an agent has."""
+    """A worker asks what the project of an agent has beside its repository.
+
+    It asks anew each time an agent needs it, since a person can change all of it.
+    """
 
     agent_id: UUID
     turn: Number
+    # Without them the answer has the links and the folders alone.
+    with_files: bool = True
 
 
 class FilesListed(Message):
-    """The newest version of each file, in the order of the names."""
+    """The newest version of each file, the one saved last first, on each side."""
 
     outcome: Literal["listed"] = "listed"
     files: tuple[ProjectFile, ...]
-    # How many more there are.
-    left_out: Count
+    # How many more there are of each side.
+    attachments_left_out: Count = 0
+    results_left_out: Count = 0
+    # The pages of the project that its agents read by name.
+    links: ProjectLinks = ()
+    # The folders that its agents read, by name. They lie below one that the worker was
+    # started with. A coordinator reads none of the two.
+    folders: FolderNames = ()
 
 
 class ReadPart(Message):

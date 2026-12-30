@@ -1,6 +1,6 @@
 ---
 name: engineer
-description: Changes the files of a repository, runs its tests and commits.
+description: Changes files, runs tests and makes documents such as a Word file. In a repository it commits.
 model: default
 tools: [read_file, list_folder, write_file, change_file, write_in_temp, run_command, list_project_files, read_project_file, fetch_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
 spawns: [change-reviewer]

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ProjectFile } from "../api/types";
 import { FakeSight } from "../blocks/fakeSight";
 import { Content, FakeServer, aFile, settle } from "../live/fakeServer";
+import { givePdfViewer } from "./fakeViewer";
 import { FileCards } from "./FileCards";
 
 let server: FakeServer;
@@ -15,6 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  givePdfViewer(false);
   FakeSight.open = true;
 });
 
@@ -75,7 +77,8 @@ test("a file has a card with its name, its kind, its size and a download", async
   expect(download.getAttribute("href")).toBe(`${FILES}/offer.docx/content?version=2`);
   expect(download.hasAttribute("download")).toBe(true);
   expect(download.textContent).toBe("Download");
-  // Of these two nobody can see more than what kind they are.
+  // Of these two nobody can see more than what kind they are. There is no preview.
+  expect(screen.queryByRole("button")).toBeNull();
   expect(lookOf("offer.docx")).toBe("the sign DOCX");
   expect(lookOf("a.bin")).toBe("the sign BIN");
   expect(server.asked).toEqual([]);
@@ -110,7 +113,7 @@ test("a text shows its beginning, and a Markdown text is formatted", async () =>
   ]);
   // Nothing in it is a heading of the page or a link, since nobody can use it.
   expect(card("report.md").querySelector(".look h3")?.textContent).toBe("Fees");
-  expect(card("report.md").querySelector(".look")?.hasAttribute("inert")).toBe(true);
+  expect(card("report.md").querySelector(".look h3")?.closest("[inert]")).toBeTruthy();
   // A web page is the text that it is made of.
   expect(card("page.html").querySelector("pre")?.textContent).toBe(
     "<h1>Fees</h1>\n<script>alert(1)</script>",
@@ -141,7 +144,7 @@ test("cards that show something stand before those with a sign alone", async () 
   ]);
   const lists = screen.getAllByRole("list");
   expect(lists.map((list) => list.textContent)).toEqual([
-    "plan.pngPNG picture, 2.3 kBDownload",
+    "plan.pngPNG picture, 2.3 kBPreviewDownload",
     "DOCXoffer.docxWord document, 2.3 kBDownloadPDFfees.pdfPDF, 2.3 kBDownload",
   ]);
 });
@@ -208,5 +211,46 @@ test("files on a disk have their sign, and nothing is loaded or handed out", asy
     "PNGplan.pngPNG picture, 999 bytes, on the disk of the project",
   );
   expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
   expect(server.asked).toEqual([]);
+});
+
+test("the button for the preview and a click on the look open the same window", async () => {
+  await show([aFile("plan.png", { kind: "image/png" })]);
+  const button = within(card("plan.png")).getByRole("button", { name: "Preview plan.png" });
+  button.focus();
+  fireEvent.click(button);
+  const dialog = screen.getByRole("dialog", { name: "Preview of plan.png" });
+  expect(within(dialog).getByAltText("plan.png").getAttribute("src")).toBe(
+    `${FILES}/plan.png/content?version=1&${SAVED}`,
+  );
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  // Whoever uses the keyboard goes on where they were.
+  expect(document.activeElement).toBe(button);
+  const look = card("plan.png").querySelector(".look");
+  if (look === null) throw new Error("there is no look");
+  fireEvent.click(look);
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a PDF has a preview where the browser has a viewer for it", async () => {
+  givePdfViewer(true);
+  await show([aFile("fees.pdf", { kind: "application/pdf" })]);
+  expect(lookOf("fees.pdf")).toBe("the sign PDF");
+  expect(screen.getByRole("button", { name: "Preview fees.pdf" }).textContent).toBe("Preview");
+});
+
+test("a window stays open while the run saves more files", async () => {
+  givePdfViewer(true);
+  const pdf = aFile("fees.pdf", { kind: "application/pdf", ...at(1) });
+  const cards = (files: ProjectFile[]) => (
+    <FileCards label="Files" projectId="parking" files={files} onDisk={false} />
+  );
+  const { rerender } = render(cards([pdf]));
+  fireEvent.click(screen.getByRole("button", { name: "Preview fees.pdf" }));
+  await settle();
+  rerender(cards([pdf, aFile("plan.png", { kind: "image/png", ...at(2) })]));
+  expect(screen.getByRole("dialog", { name: "Preview of fees.pdf" })).toBeTruthy();
 });

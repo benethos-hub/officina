@@ -258,7 +258,7 @@ async def test_an_agent_saves_a_file_in_parts(
 
     listed = await files.list_files(ListFiles(agent_id=agent_id, turn=1))
     assert isinstance(listed, FilesListed)
-    assert (listed.files[0].name, listed.left_out) == ("report.pdf", 0)
+    assert (listed.files[0].name, listed.results_left_out) == ("report.pdf", 0)
     read = [await files.read_part(_read(agent_id, "report.pdf", n)) for n in (1, 2, 3)]
     assert b"".join(one.content for one in read if isinstance(one, PartRead)) == LARGE
 
@@ -342,8 +342,10 @@ async def test_an_agent_whose_type_names_no_tool_for_it_is_refused(
     await family.begin(child)
     refused = NotAllowed(reason="The type of this agent names no tool for that.")
     assert await files.save_part(_parts(child, "b.txt", b"b")[0]) == refused
-    assert await files.list_files(ListFiles(agent_id=child, turn=1)) == refused
     assert await files.read_part(_read(child, "a.txt")) == refused
+    # It hears of the files, since an agent that it spawns can open them.
+    listed = await files.list_files(ListFiles(agent_id=child, turn=1))
+    assert [one.name for one in listed.files] == ["a.txt"]
 
 
 async def test_a_file_that_is_made_from_an_older_version_is_not_saved(
@@ -388,8 +390,7 @@ async def test_an_agent_does_what_its_tools_allow(
     saved = await files.save_part(_parts(agent_id, "b.txt", b"b")[0])
     assert (saved == FileSaved(version=1)) == saves
     assert (saved == refused) != saves
-    listed = await files.list_files(ListFiles(agent_id=agent_id, turn=1))
-    assert (listed == refused) != reads
+    assert (await files.read_part(_read(agent_id, "b.txt")) == refused) != reads
 
 
 @pytest.mark.parametrize(

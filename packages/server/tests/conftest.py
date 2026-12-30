@@ -355,9 +355,8 @@ def console_requests(
 
 @pytest.fixture
 def memory(database: Database, live: Live) -> Memory:
-    """The memory. An agent marks at most three points in a turn, and no question."""
-    kinds = [one for one in PointKind if one != PointKind.QUESTION]
-    return Memory(database, live, PointLimits(in_a_turn=3, kinds=kinds))
+    """The memory. An agent marks at most three points in a turn."""
+    return Memory(database, live, PointLimits(in_a_turn=3))
 
 
 @pytest.fixture

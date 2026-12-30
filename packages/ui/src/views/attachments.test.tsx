@@ -144,6 +144,10 @@ test("a file that a person gave shows its size and its kind, and its name saves 
   expect(name.getAttribute("href")).toBe(`${FILES}/fees.csv/content?version=3`);
   expect(name.hasAttribute("download")).toBe(true);
   expect(fees.getByText("49 kB")).toBeTruthy();
+  await press("Preview fees.csv");
+  const dialog = within(screen.getByRole("dialog", { name: "Preview of fees.csv" }));
+  expect(dialog.getByText("CSV table, 49 kB, version 3")).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name: "Close" }));
   // It is from a person alone, so nobody has to say who saved it.
   expect(fees.getByText(/^Version 3, CSV table, saved/).textContent).not.toMatch(/ by /);
 

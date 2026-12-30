@@ -16,6 +16,7 @@
 }
 
 .versions small {
+  flex: 1 1 200px;
   color: var(--faint);
   font-size: 12.5px;
 }

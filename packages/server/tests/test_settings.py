@@ -39,6 +39,20 @@ def test_several_hosts_stand_in_one_setting(
     assert Settings().remotes_without_tls == ("git.test:3000", "127.0.0.1:80")
 
 
+def test_a_question_is_a_kind_of_point_only_when_it_is_named(
+    secret: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert Settings().point_kinds == (
+        "decision",
+        "fact",
+        "convention",
+        "warning",
+        "finding",
+    )
+    monkeypatch.setenv(f"{PREFIX}POINT_KINDS", "fact, question")
+    assert Settings().point_kinds == ("fact", "question")
+
+
 def test_the_text_of_the_settings_holds_no_secret(secret: str) -> None:
     settings = Settings()
     for text in (str(settings), repr(settings), settings.model_dump_json()):

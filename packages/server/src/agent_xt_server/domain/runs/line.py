@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 from agent_xt_common.states import Author, HeldFor, RunState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.runs.live import Change, Live
+from agent_xt_server.domain.runs.past_notices import end_without_news
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import Run, Thread
 
@@ -68,7 +69,9 @@ async def after_end(data: Transaction, run: Run, state: RunState) -> tuple[UUID,
 async def begin_waiting(
     data: Transaction, project_id: UUID | None, before_others: UUID | None = None
 ) -> tuple[UUID, ...]:
-    """Begin the runs of a project that wait and can begin. Return them.
+    """Begin the runs of a project that wait and can begin.
+
+    Return them, and a run of notices that ended here since all of them were past.
 
     In each thread that is the first one of the line, when nothing holds the line
     and no other run of it works. The project says how many of its threads work
@@ -92,6 +95,9 @@ async def begin_waiting(
         if thread.held or (thread.id not in consoles and room <= 0):
             continue
         by_notice = thread.id in consoles and run.entered_by == Author.SERVER
+        if by_notice and await end_without_news(data, project.id, run):
+            begun.append(run.id)
+            continue
         if by_notice and not await _may_begin(data, thread, run):
             continue
         room -= thread.id not in consoles

@@ -102,7 +102,7 @@ async def test_a_saved_file_reaches_the_next_run(
     assert second["files"] == third["files"] == []
     # The next run knows of the file and works with it.
     assert "It saved these files of the project: fees.csv" in agent.prompts[1][0]
-    assert any(one.startswith("fees.csv (version 1, 3 bytes") for one in agent.returned)
+    assert any("\nfees.csv (version 1, 3 bytes" in one for one in agent.returned)
     assert "1\tone" in agent.returned
     # The first saved something, and the second fetched its file.
     assert [len(prompts) for prompts in agent.prompts] == [1, 1, 2]

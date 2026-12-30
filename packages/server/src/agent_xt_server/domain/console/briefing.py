@@ -27,6 +27,7 @@ from agent_xt_server.domain.console.repository import (
 from agent_xt_server.domain.memory.notes import Note, list_of_notes, notes_in
 from agent_xt_server.domain.memory.offers import news_of_points
 from agent_xt_server.domain.runs.notices import MAX_NOTICE
+from agent_xt_server.domain.runs.past_notices import still_true
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.shared.records import Agent, Notice, Project, Run
 
@@ -45,7 +46,8 @@ async def console_briefing(
     project = await data.projects.of_run(run.id)
     if thread is None or project is None or thread.kind != ThreadKind.CONSOLE:
         return None
-    notices = await data.notices.of_run(run.id)
+    of_run = await data.notices.of_run(run.id)
+    notices = await still_true(data, project.id, of_run)
     folds = run.folds_to is not None
     is_told = begins and not folds and _reads_the_project(agent)
     return ConsoleBriefing(

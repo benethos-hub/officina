@@ -1,0 +1,23 @@
+/* What lies behind the window is dimmed. */
+.veil {
+  position: fixed;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgb(10 15 25 / 45%);
+  inset: 0;
+}
+
+.dialog {
+  overscroll-behavior: contain;
+}
+
+/* The window itself has the focus until a person goes on to a stop in it. That it stands
+   above the page says enough. */
+.dialog:focus-visible {
+  outline: none;
+}
+
+.edge {
+  position: absolute;
+}

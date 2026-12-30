@@ -253,7 +253,8 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     request = to_bytes(ReadSteps(agent_id=uuid4(), after=0))
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
         await bare.request(subjects.read_steps(subject_prefix), request, timeout=0.3)
-    assert "RuntimeError" in caplog.text
+    # The error came from a class of the test. The last place of the project is this.
+    assert "RuntimeError in agent_xt_server.intake.requests, line " in caplog.text
     assert "private" not in caplog.text
 
 

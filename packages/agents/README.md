@@ -110,7 +110,8 @@ in which they lie, each under the name that the project gives:
 agent-xt-agents work --workdir path/to/folder --folders path/to/folders
 ```
 
-- The server knows the names alone and no path.
+- The server knows the names alone and no path. The worker asks it for them each time an
+  agent reads a folder.
 - The tools `read_file` and `list_folder` read such a folder as it is at that moment. No
   copy is made. A person who changes a file meanwhile can be read in the middle of it.
 - No tool writes there. No container sees it.
@@ -476,6 +477,7 @@ search fails with a reason. The log says at the start whether the worker searche
   reads only an address that a search of the same run returned, or a link of the
   project. The server knows which these are.
 - A project names its links, each with a name and an address. An agent gives the name.
+  The worker asks the server for the address each time.
   Reading one needs no model for the search. Whoever names a link lets the workers ask
   that address, so put no secret into it.
 - A link leads inside a network only when a person marked it for that. The worker then
@@ -555,6 +557,7 @@ The modules lie in nine folders.
 | `tools/files` | the tools for the files and folders of the working directory |
 | `tools/changes` | the tools that write and change files in a working copy |
 | `tools/project_files` | the tools for the files of a project |
+| `tools/attachments` | writes what an agent hears of the files, links and folders that persons gave its project |
 | `tools/skills` | the tools that load a skill and read its files |
 | `tools/commands` | the tool that runs a shell command |
 | `tools/web` | the tools that search the web and read a page |
@@ -593,6 +596,7 @@ The modules lie in nine folders.
 | `turns/workplace` | gives an agent the working directory or its copy |
 | `turns/remote` | asks for the credential of a remote and reports the pushes of an agent |
 | `turns/commands` | checks and runs the commands of an agent in one turn |
+| `turns/attachments` | asks the server what persons gave the project of an agent |
 | `turns/files` | reads and saves the files of a project, at the server or on a disk |
 | `turns/skills` | the skills of an agent, which the server has |
 | `turns/results` | reminds an agent of files that would not last and of points that it did not decide on |

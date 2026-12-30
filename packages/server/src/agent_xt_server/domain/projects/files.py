@@ -28,9 +28,11 @@ from agent_xt_common.messaging.files import (
     SavePart,
     parts_of,
 )
+from agent_xt_common.messaging.links import ProjectLink
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.states import FilePlace
 from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.copies import is_in_console
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.shared.records import NewFile, Project, StoredFile
@@ -40,7 +42,7 @@ __all__ = ["FileRefusedError", "Files", "StoredFile", "UnknownFileError"]
 
 # In bytes, over all versions of all files of a project.
 _MOST_OF_PROJECT: Final = 1_000_000_000
-# How many files an agent is told of. The answer has to fit into one message.
+# How many files a worker is told of. The answer has to fit into one message.
 _LISTED: Final = 500
 # A worker that is lost leaves a file without its last parts.
 _WAITS_FOR_PARTS: Final = timedelta(hours=1)
@@ -230,14 +232,24 @@ class Files:
     async def list_files(
         self, request: ListFiles
     ) -> FilesListed | NotAllowed | TurnOver:
-        """Tell a worker which files the project of an agent has."""
+        """Tell a worker what the project of an agent has beside its repository.
+
+        Every agent can hear of it, since one that opens nothing can spawn one that
+        does. A coordinator reads neither links nor folders.
+        """
         async with self._database.transaction() as data:
-            project = await _project_of(data, request, _READING_TOOLS)
+            project = await _project_of(data, request, None)
             if not isinstance(project, Project):
                 return project
-            found = await data.files.newest(project.id)
-        told = tuple(_told(one) for one in found[:_LISTED])
-        return FilesListed(files=told, left_out=len(found) - len(told))
+            run_id = await data.agents.run_of(request.agent_id)
+            run = None if run_id is None else await data.runs.one(run_id)
+            leads = run is not None and await is_in_console(data, run)
+            found = await data.files.newest(project.id) if request.with_files else []
+        answer = _listed(found)
+        if leads:
+            return answer
+        links = tuple(ProjectLink(**one) for one in project.links)
+        return answer.model_copy(update={"links": links, "folders": project.folders})
 
     async def read_part(self, request: ReadPart) -> PartRead | NotAllowed | TurnOver:
         """Hand a part of a file to a worker."""
@@ -262,13 +274,13 @@ class Files:
 async def _project_of(
     data: Transaction,
     request: SavePart | ReportFile | ListFiles | ReadPart,
-    tools: Collection[Tool],
+    tools: Collection[Tool] | None,
     *,
     lock: bool = False,
 ) -> Project | NotAllowed | TurnOver:
     """Return the project of the agent whose turn a worker has.
 
-    Its type has to name one of the tools.
+    Its type has to name one of the tools, when there are any.
     """
     run_id = await data.agents.run_of(request.agent_id)
     project = None if run_id is None else await data.projects.of_run(run_id)
@@ -280,7 +292,7 @@ async def _project_of(
         return TurnOver()
     if project is None:
         return NotAllowed(reason="Only a project has files. This run belongs to none.")
-    if not set(tools) & set(agent.type.tools):
+    if tools is not None and not set(tools) & set(agent.type.tools):
         return NotAllowed(reason="The type of this agent names no tool for that.")
     return project
 
@@ -340,6 +352,21 @@ def _known(file: StoredFile | None, name: str) -> StoredFile:
     if file is None:
         raise UnknownFileError(name)
     return file
+
+
+def _listed(found: Collection[StoredFile]) -> FilesListed:
+    """Choose the files that a worker is told of: of each side those saved last."""
+    by_age = sorted(found, key=lambda one: one.saved_at, reverse=True)
+    given = [one for one in by_age if one.belongs_to == FileSide.ATTACHMENTS]
+    saved = [one for one in by_age if one.belongs_to == FileSide.RESULTS]
+    # Many files of one side do not push out those of the other.
+    first = given[: max(_LISTED // 2, _LISTED - len(saved))]
+    second = saved[: _LISTED - len(first)]
+    return FilesListed(
+        files=tuple(_told(one) for one in (*first, *second)),
+        attachments_left_out=len(given) - len(first),
+        results_left_out=len(saved) - len(second),
+    )
 
 
 def _told(file: StoredFile) -> ProjectFile:

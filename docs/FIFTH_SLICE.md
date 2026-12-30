@@ -421,7 +421,8 @@ building or differ from the text above.
 1. Every transaction takes its locks in the order project, thread,
    run, also one that only stores an event.
 2. The files of the coordinator are called notes. Its tools for
-   them list, read, write and remove a note.
+   them list, read, write and remove a note. Since the seventh slice
+   they are entries of the memory, and one tool writes them.
 3. The table of answers that were given at once holds the request
    too. The same call with another request is refused.
 4. The limit of threads side by side counts every work thread, also
@@ -545,7 +546,8 @@ A run of the console gets these parts, in this order:
 - Until that run ended, the next run gets every summary. Nothing is
   left out in between.
 - The notes were the only memory at first. Since the seventh slice
-  the project has one. The notes stay for what the coordinator plans.
+  the project has one, and the notes are private entries of it. They
+  hold what the coordinator plans.
   [SEVENTH_SLICE.md](SEVENTH_SLICE.md) says what goes where.
 
 ### The page

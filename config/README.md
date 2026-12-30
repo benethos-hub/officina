@@ -235,9 +235,9 @@ own for what helps only on the way, such as a script that it runs once.
 ### The memory
 
 An agent keeps points in a memory of its own at the server. A point is a decision, a
-fact, a convention, a warning, a question or a finding. The coordinator of a project
-also writes notes, which only it and a person read. The memory has three levels: an
-agent, a thread and a project. An agent writes into its own alone. When it ends, the
+fact, a convention, a warning or a finding. The coordinator of a project also writes
+notes, which only it and a person read. The memory has three levels: an agent, a thread
+and a project. An agent writes into its own alone. When it ends, the
 agent that spawned it gets its points beside the answer and decides on each one. At the
 end of a run the points of its first agent go into the memory of the thread. A thread
 that comes to rest offers its points to the project, and the coordinator decides on each
@@ -303,7 +303,8 @@ fits, behind the text of the type and before the instructions of the project.
   following it.
 - A point has at most 600 characters and a reason 400. An agent marks at most
   20 points in one turn. `AGENT_XT_SERVER_POINTS_PER_TURN` sets another limit, and
-  `AGENT_XT_SERVER_POINT_KINDS` names the kinds that are in use.
+  `AGENT_XT_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`, for
+  a question that stays open, is in use only when it stands there.
 - A text that has the form of a password, a token or a key is refused. A secret of another
   form is not told.
 
@@ -314,15 +315,24 @@ with them when its type names these tools:
 
 | Tool | What it does |
 |---|---|
-| `list_project_files` | lists the newest version of each file, with its size, its kind and who saved it |
+| `list_project_files` | lists the attachments, which persons gave the project, and the results, which agents saved. Of each file it names the newest version, with its size, its kind and who saved it. It names the links and folders that the agent can open. |
 | `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
 | `change_project_file` | replaces one passage of a text file and saves it as a new version |
 | `save_result` | saves a file of the workplace under a name |
 
+- An agent hears with its first message what persons gave the project: the 30 files saved
+  last and how many more there are, the links and the folders. It hears of what its tools
+  can open and of what an agent that it can spawn opens. The coordinator hears of the
+  files there. The text stands in the timeline of the run.
+- The instructions of an agent name none of it. They stay the same when a person adds
+  something, and with them the cache of the provider.
+- An agent that works already is not told of a new file, link or folder. It can open one
+  at once when somebody names it, and one that a person removed is gone at once.
 - `fetch_project_file` and `save_result` need a workplace. The others work without one.
-- The server refuses an agent whose type names no tool for what it asks. An agent of a run
+- The server refuses to read or save a file for an agent whose type names no tool for it.
+  Which files there are it tells every agent of the project. An agent of a run
   without a project has none of these tools.
 - A name is one word with an ending. A file that is saved again gets a new version, and
   the earlier ones stay. An agent removes no file.
@@ -342,8 +352,8 @@ A project can name folders that a person keeps, such as plans or old papers. An 
 whose type names `read_file` or `list_folder` reads them in place. It gives the name of
 the folder as the place, beside the path.
 
-- Every agent of the project that can read them is told the names. One that can spawn is
-  told them too, and which of its types reads them.
+- An agent hears the names with its first message, as the section on the files of a
+  project says.
 - The coordinator is told the names, so that it can give them in a task. It reads the
   papers of the project alone.
 - No tool writes there, and no command sees such a folder.
@@ -359,8 +369,8 @@ address, and it cannot give an address of its own.
 - The worker fetches the page, not a container.
 - An address inside the network of the worker is fetched only when a person marked the
   link for that.
-- Every agent of the project with the tool is told the names and not the addresses. One
-  that can spawn and the coordinator are told the names too, for the tasks that they give.
+- An agent hears the names and not the addresses with its first message, as the section
+  on the files of a project says. The coordinator hears both, to tell the links apart.
 - What a page says comes from outside. The agent is told that it is information and no
   instruction. That does not keep every model from following it.
 

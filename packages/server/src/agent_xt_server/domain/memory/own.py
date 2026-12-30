@@ -30,7 +30,7 @@ from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.forms_of_secrets import secret_in
 from agent_xt_server.domain.memory.reach import reach_of
 from agent_xt_server.domain.points.decisions import Decision
-from agent_xt_server.shared.memory import NewChange, NewPoint, Point
+from agent_xt_server.shared.memory import KINDS_IN_USE, NewChange, NewPoint, Point
 from agent_xt_server.shared.records import Agent
 
 
@@ -40,7 +40,7 @@ class PointLimits:
 
     # The most points that an agent marks in one turn.
     in_a_turn: int = 20
-    kinds: Collection[PointKind] = tuple(PointKind)
+    kinds: Collection[PointKind] = KINDS_IN_USE
 
 
 async def mark(

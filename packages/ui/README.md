@@ -328,8 +328,8 @@ page of its own. The server lists both together and says at each file where it b
 
 A page lists the newest version of each file, with its size, its kind and its time. A result
 also says who saved it: a person, the coordinator in a run of the console, or the thread of
-an agent. The versions of a file are loaded when a person asks for them. A file is handed
-out as a download.
+an agent. The versions of a file are loaded when a person asks for them. The name of a
+file and of each version is a download, and a button opens the preview.
 
 A person adds an attachment with a form. The name of a file is one word with an ending, and
 `views/fileName.ts` holds that rule as the server has it. For a name with spaces or marks
@@ -377,6 +377,26 @@ server cannot hand it out.
 
 A turn of the console also says which file the coordinator could not save, and why.
 
+## The preview of a file
+
+A picture, a text and a PDF have a preview. It is a window above the page with the name of
+the file, its download and what is in it. A button opens it, at a card and on the pages of the
+attachments and the results. At a card a click on what it shows does the same. Every other
+kind has the download alone.
+
+A picture is as large as the window allows and no larger than it is. A drawing has no size of
+its own, so it fills the window. Of a long text the first 200 kilobytes stand there, and a line
+says so. A PDF needs a viewer in the browser. Where there is none, it has no preview.
+
+The server hands a PDF out as a download, and no page can open that. So the page loads it and
+gives it an address of its own, with the type of a PDF. A picture never gets such an address.
+A script in a drawing would run there with the rights of the page, once a person opens it in a
+tab. The frame with the viewer has no `sandbox`, since the browser starts no viewer then.
+
+`blocks/Dialog.tsx` is the window, and the search uses it too. Escape and a click beside it
+close it, and the focus goes back to where it was. Inside the viewer the keys belong to the
+viewer. The Tab key leads out of it, back to the first button of the window.
+
 ## Lists and the search
 
 The server filters and counts. The overview asks it for the projects of one state
@@ -384,9 +404,9 @@ and for a part of a name or description. The page of the threads asks for one pa
 of threads at a time, by state, by who opened them and by a part of the title. A
 button below the list loads the older ones.
 
-The search over all projects and threads opens from the bar and with Ctrl and K.
-It finds names, titles and descriptions. It does not read tasks or what an agent
-wrote. The arrow keys go through the hits, and Enter opens the first one.
+The search over all projects and threads opens from the bar and with Ctrl and K, in a window
+above the page. It finds names, titles and descriptions. It does not read tasks or what an
+agent wrote. The arrow keys go through the hits, and Enter opens the first one.
 
 These lists ask the server again at every key. An answer that arrives after the
 text changed is dropped, so an older answer never stands in place of a newer one.

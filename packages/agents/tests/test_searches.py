@@ -148,6 +148,6 @@ async def test_a_worker_without_a_model_for_it_does_not_search(
         await line.enter(FIND, "web-researcher")
         assert await line.ended() == ["finished"]
         events = await line.events()
-    assert "does not use the web" in events[-1]["data"]["result"]["text"]
+    assert "does not search the web" in events[-1]["data"]["result"]["text"]
     assert not [one for one in events if one["kind"] == "web_searched"]
     assert fetched == []

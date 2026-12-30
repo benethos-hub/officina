@@ -1,21 +1,22 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 
 import type { ProjectFile } from "../api/types";
 import { DownloadButton } from "../blocks/Button";
 import { useComesNear } from "../blocks/comesNear";
 import { Exhibit, Exhibits, PictureLook, SignLook, TextLook } from "../blocks/Exhibit";
 import { Fold } from "../blocks/Fold";
-import { LetterSign } from "../blocks/LetterSign";
 import { Link } from "../blocks/Link";
 import { useBeginning } from "../live/beginning";
 import { contentAddress, lookAddress } from "../live/files";
+import { sayAbout } from "./aboutFile";
 import { threadAddress } from "./address";
-import { colourOf, lookOf, sayKind } from "./fileKind";
-import { endingOf } from "./fileName";
-import { Formatted } from "./Formatted";
+import { lookOf } from "./fileKind";
+import { Preview } from "./Preview";
+import { PreviewButton } from "./PreviewButton";
 import { newestOfEach } from "./savedLast";
 import { SavedFiles } from "./SavedFiles";
-import { saySize } from "./size";
+import { SignOfFile } from "./SignOfFile";
+import { TextOfFile } from "./TextOfFile";
 import "./files.css";
 
 /** How many files have a card. The older ones stand in a list that unfolds. */
@@ -83,82 +84,80 @@ interface CardProps {
 }
 
 function FileCard({ projectId, file, withThread }: CardProps) {
+  const [isOpen, setOpen] = useState(false);
   const { name, kind } = file;
-  const sign = <LetterSign letters={endingOf(name).toUpperCase()} colour={colourOf(kind)} />;
-  const ofThread = withThread && file.thread_id !== null && file.by_coordinator !== true;
+  const ofThread = withThread && file.by_coordinator !== true ? file.thread_id : null;
+  const card = {
+    name,
+    from:
+      ofThread === null ? undefined : (
+        <>
+          From the thread <Link href={threadAddress(ofThread)}>{file.thread}</Link>
+        </>
+      ),
+    sign: <SignOfFile file={file} />,
+  };
+  if (projectId === null) {
+    return <Exhibit {...card} about={sayAbout(file, { behind: "on the disk of the project" })} />;
+  }
+  const open = () => {
+    setOpen(true);
+  };
   return (
-    <Exhibit
-      name={name}
-      about={sayAbout(file, projectId === null)}
-      from={
-        ofThread && file.thread_id !== null ? (
+    <>
+      <Exhibit
+        {...card}
+        about={sayAbout(file)}
+        look={
+          lookOf(kind) === null ? undefined : (
+            <LookOf file={file} address={lookAddress(projectId, file)} />
+          )
+        }
+        open={open}
+        tools={
           <>
-            From the thread <Link href={threadAddress(file.thread_id)}>{file.thread}</Link>
+            <PreviewButton file={file} open={open} />
+            <DownloadButton href={contentAddress(projectId, file)} what={name} />
           </>
-        ) : undefined
-      }
-      sign={sign}
-      look={
-        projectId !== null && lookOf(kind) !== null ? (
-          <LookOf file={file} address={lookAddress(projectId, file)} sign={sign} />
-        ) : undefined
-      }
-      tools={
-        projectId !== null ? (
-          <DownloadButton href={contentAddress(projectId, file)} what={name} />
-        ) : undefined
-      }
-    />
+        }
+      />
+      {isOpen && (
+        <Preview
+          projectId={projectId}
+          file={file}
+          close={() => {
+            setOpen(false);
+          }}
+        />
+      )}
+    </>
   );
-}
-
-/** The line below the name: "Word document, 43 kB, version 2". */
-function sayAbout(file: ProjectFile, onDisk: boolean): string {
-  const words = [
-    sayKind(file.kind),
-    saySize(file.size),
-    file.version > 1 ? `version ${String(file.version)}` : null,
-    onDisk ? "on the disk of the project" : null,
-  ];
-  const said = words.filter((word) => word !== null).join(", ");
-  return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
 interface LookProps {
   file: ProjectFile;
   address: string;
-  /** What stands there when nothing can be shown. */
-  sign: ReactNode;
 }
 
-function LookOf({ file, address, sign }: LookProps) {
-  if (lookOf(file.kind) === "picture") {
-    return <PictureLook address={address} instead={sign} />;
-  }
-  const isMarkdown = file.kind === "text/markdown";
-  return <BeginningOf address={address} sign={sign} isMarkdown={isMarkdown} />;
-}
-
-interface BeginningProps {
-  address: string;
-  sign: ReactNode;
-  isMarkdown: boolean;
+function LookOf({ file, address }: LookProps) {
+  if (lookOf(file.kind) !== "picture") return <BeginningOf file={file} address={address} />;
+  return <PictureLook address={address} instead={<SignOfFile file={file} />} />;
 }
 
 /** The first lines of a text. They are loaded when the card comes near. */
-function BeginningOf({ address, sign, isMarkdown }: BeginningProps) {
+function BeginningOf({ file, address }: LookProps) {
   const [part, near] = useComesNear<HTMLDivElement>();
   const { beginning, failed } = useBeginning(near ? address : null, OF_TEXT);
-  if (failed) return <SignLook>{sign}</SignLook>;
+  if (failed) {
+    return (
+      <SignLook>
+        <SignOfFile file={file} />
+      </SignLook>
+    );
+  }
   return (
     <TextLook ref={part}>
-      {beginning === null ? null : beginning.text.trim() === "" ? (
-        <p className="none">The file is empty.</p>
-      ) : isMarkdown ? (
-        <Formatted text={beginning.text} ofFile />
-      ) : (
-        <pre>{beginning.text}</pre>
-      )}
+      {beginning !== null && <TextOfFile kind={file.kind} text={beginning.text} />}
     </TextLook>
   );
 }
