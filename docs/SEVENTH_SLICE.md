@@ -516,6 +516,8 @@ The format names three stages, and this design follows them.
   reached.
 - The check for the form of a secret works by patterns. It misses a
   secret that has another form.
+- A refused text stays out of the memory and not out of the history.
+  The call of the agent is an event of its run, as every call is.
 - A blocked entry can come back in other words. Then it is offered
   anew.
 - The search is by words. It misses an entry that says the same in
