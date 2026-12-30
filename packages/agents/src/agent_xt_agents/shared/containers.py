@@ -67,7 +67,7 @@ class Box:
     network: bool = False
     # The folder in it where a program begins. Without one it is the folder itself.
     begins: str = ""
-    # The folder in it where a command keeps what it needs again. Without one that is
+    # The folder in it where a program keeps what it needs again. Without one that is
     # ``/tmp``.
     keeps: str = ""
 
@@ -75,6 +75,11 @@ class Box:
     def begins_at(self) -> str:
         """Return the place inside of the container where a program begins."""
         return posixpath.join(_INSIDE, self.begins)
+
+    @property
+    def keeps_at(self) -> str:
+        """Return the place inside of the container where a program keeps things."""
+        return posixpath.join(_INSIDE, self.keeps) if self.keeps else "/tmp"
 
     @property
     def variables(self) -> dict[str, str]:
@@ -85,13 +90,12 @@ class Box:
         """
         if not self.keeps:
             return {}
-        folder = posixpath.join(_INSIDE, self.keeps)
         return {
             # The caches of uv, of pip and of other programs.
-            "XDG_CACHE_HOME": folder,
-            "TMPDIR": folder,
+            "XDG_CACHE_HOME": self.keeps_at,
+            "TMPDIR": self.keeps_at,
             # The packages that pip installs without an environment.
-            "PYTHONUSERBASE": posixpath.join(folder, "python"),
+            "PYTHONUSERBASE": posixpath.join(self.keeps_at, "python"),
         }
 
     @property

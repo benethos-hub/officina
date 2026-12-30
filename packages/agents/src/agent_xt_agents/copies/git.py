@@ -7,6 +7,7 @@ import os
 import subprocess
 from pathlib import Path
 from typing import Protocol
+from uuid import uuid4
 
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers
 from agent_xt_agents.shared.signing_in import SignIn
@@ -47,8 +48,6 @@ FETCH = (
 )
 # Every object is looked at before it is taken in.
 _TAKE = ("-c", "transfer.fsckObjects=true", *FETCH)
-# Where a packed file lies in a container while it is read.
-_PACKED = "/tmp/agent-xt.bundle"
 
 _log = logging.getLogger(__name__)
 
@@ -151,12 +150,13 @@ class InContainer:
         return self._run("git", *_ALWAYS, *arguments, target=target)
 
     def take(self, packed: Path, *references: str) -> None:
+        # The container does not see the file. ``/tmp`` could be too small for it.
+        inside = f"{self._box.keeps_at}/{uuid4().hex}.bundle"
         try:
-            # The container does not see the file.
-            self._run("dd", f"of={_PACKED}", "status=none", source=packed)
-            self.git(*_TAKE, _PACKED, *references)
+            self._run("dd", f"of={inside}", "status=none", source=packed)
+            self.git(*_TAKE, inside, *references)
         finally:
-            self._run("rm", "-f", _PACKED)
+            self._run("rm", "-f", inside)
 
     def _run(
         self, *arguments: str, source: Path | None = None, target: Path | None = None

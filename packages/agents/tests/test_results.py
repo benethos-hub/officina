@@ -79,8 +79,12 @@ def test_files_in_between_are_named_when_nothing_was_saved(parts: Parts) -> None
     assert _named(text) == ["temp: fees.csv", "temp: report.md"]
     refused = _called("save_result", "failed", path="report.md", place="temp")
     assert reminder(_briefing(), parts, fetched + refused) == text
-    saved = _called("save_result", path="report.md", place="temp")
-    assert reminder(_briefing(), parts, fetched + saved) is None
+    for given in (
+        {"path": "report.md", "place": "temp"},
+        {"path": "../temp/report.md"},
+    ):
+        saved = _called("save_result", **given)
+        assert reminder(_briefing(), parts, fetched + saved) is None
 
 
 def test_a_large_file_is_named_unless_it_was_saved_or_there_before(
@@ -91,10 +95,13 @@ def test_a_large_file_is_named_unless_it_was_saved_or_there_before(
     text = reminder(_briefing(), parts, _begun())
     assert _named(text) == ["working-copy: large.bin, too large for a commit"]
     assert reminder(_briefing(largest=None), parts, _begun()) is None
-    saved = _called("save_result", path="./large.bin")
-    assert reminder(_briefing(), parts, _begun() + saved) is None
-    other = _called("save_result", path="small.bin")
-    assert reminder(_briefing(), parts, _begun() + other) == text
+    for path in ("./large.bin", "../working-copy/large.bin"):
+        saved = _called("save_result", path=path)
+        assert reminder(_briefing(), parts, _begun() + saved) is None
+    # A file of the same name in the other part is another one.
+    for path in ("small.bin", "../temp/large.bin"):
+        other = _called("save_result", path=path)
+        assert reminder(_briefing(), parts, _begun() + other) == text
     # The copy was made before the agent began.
     assert reminder(_briefing(), parts, _begun(ago=-60)) is None
 

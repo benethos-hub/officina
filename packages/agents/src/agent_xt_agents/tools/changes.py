@@ -36,7 +36,7 @@ async def write_file(
     refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
-            write_text, directory_of(context, place), path, text
+            write_text, directory_of(context, place, path), path, text
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
@@ -45,8 +45,9 @@ async def write_file(
 async def write_in_temp(context: Context, path: str, text: str) -> str:
     """Write a text file into the part temp of the workplace, and nowhere else.
 
-    Use it for a long result, and name the file in your answer. A file that is there
-    already is replaced as a whole. Folders that are missing are made.
+    Use it for work in between, such as a script that you run once, and for a long
+    result. Name the file of a result in your answer. A file that is there already is
+    replaced as a whole. Folders that are missing are made.
 
     Args:
         path: The path of the file, relative to the part temp.
@@ -74,7 +75,7 @@ async def change_file(
     refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
-            change_text, directory_of(context, place), path, passage, new
+            change_text, directory_of(context, place, path), path, passage, new
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None

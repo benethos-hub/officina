@@ -224,7 +224,8 @@ def _about_workplace(kind: AgentType, largest_file: int | None) -> str:
         " branch. The part temp is for work in between, such as preparations and what a"
         " program wrote. Nothing in it reaches the branch. Both parts are removed at"
         " the end. The tools for files take the name of a part as the place of a"
-        " path. In a command the part temp is the folder ../temp."
+        " path. In a command the part temp is the folder ../temp. The tools take such a"
+        " path too, without a place."
     )
     if kind.workplace == "parent":
         text += " You share both parts with the agent above you."

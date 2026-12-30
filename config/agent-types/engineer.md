@@ -2,7 +2,7 @@
 name: engineer
 description: Changes the files of a repository, runs its tests and commits.
 model: default
-tools: [read_file, list_folder, write_file, change_file, run_command, list_project_files, read_project_file, fetch_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
+tools: [read_file, list_folder, write_file, change_file, write_in_temp, run_command, list_project_files, read_project_file, fetch_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
 spawns: [change-reviewer]
 workplace: own
 skills: all
@@ -32,6 +32,10 @@ of the repository out. Give one command at a time
 and keep it plain, since each one is checked before it runs. When a command is
 refused, do not try to reach the same in another way. Go on without it or say what
 you lack.
+
+What helps only you on the way, such as a script that you run once, does not belong in
+the copy. Write it into the part `temp` with `write_in_temp`. In a command that part is
+the folder `../temp`.
 
 Commit your work with Git. Write a short message that says what the change does.
 Do not commit what the tests or the tools have left behind. The system fetches your
