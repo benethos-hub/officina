@@ -210,7 +210,9 @@ is in no list, since it holds nobody up.
   `handed_on`. It is missing when the point was not handed up.
 - `taken_in_as` is the number of the point that was made from it one level above. Of
   several the newest one counts.
-- The lists of a run and of a thread have no pages yet.
+- The lists of a run and of a thread are whole without `most`. With it at most so many
+  come, and `after` is the number of the last point that the reader has. When as many
+  come as `most` says, more can follow.
 
 ## The memory of a project
 
@@ -225,15 +227,17 @@ single one to a person.
 | `POST /api/points/{number}/decision` | takes an offered point in or leaves it out |
 | `PATCH /api/points/{number}` | changes the words, the kind or the pin of an entry in use |
 | `POST /api/points/{number}/block` | keeps a point from every agent |
-| `POST /api/points/{number}/use-again` | puts an entry back to use that is out of date |
+| `POST /api/points/{number}/use-again` | puts a point to use that is out of date or was left out |
 | `POST /api/points/{number}/undo` | takes the newest decision on a point back |
 
 - The list takes `state`, `kind`, `pinned`, `thread_id` and `text`. `by_state` and
   `by_kind` count under the other filters of the request.
 - The first decision on an offered point holds. A later one gets the status 409 and reads
   what was decided, by whom and why.
-- `entries` of a point that waits for a person holds the entries whose place it takes.
-  They are out of date after `take`, unless `both_hold` is set.
+- `entries` holds the entries whose place a point takes when a person puts it to use. They
+  are out of date after `take` or `use-again`, unless `both_hold` is set. A point that
+  waits for a person has it, and so has the answer for a single point.
+- `took_place_of` holds the numbers of the points of its level whose place a point took.
 - What is blocked or out of date in the project is so in its thread too.
 - An undo takes back everything that the decision did. It is refused when one of the
   points changed once more since. A point that is offered again waits for a person. An
@@ -249,7 +253,35 @@ single one to a person.
   first line, the newest first, up to `thread_points_size` characters. The text says how
   many more there are, and how many points the agents above hold. The event
   `agent_started` keeps it in `from_memory`.
-- `archive_size` is stored. Nothing reads it yet.
+
+### The archives
+
+| Request | What it does |
+|---|---|
+| `GET /api/projects/{id}/memory/archive` | says how full the archives are and what each clearing would remove |
+| `POST /api/projects/{id}/memory/archive/clearing` | removes that. It cannot be undone. |
+
+- The archives hold every point of an agent that ended, and the points of closed
+  threads. The entries of the project are not among them.
+- `size` counts bytes: the words of a point, its reason, what it rests on, the question
+  about it, and what is kept of every step with it. The earlier wordings are among that.
+- The archives are `full` when `size` reaches the `archive_size` of the project. That
+  stops nothing. `archive_full` says so in the list of projects.
+- `unreferenced` removes the points of agents that no chain of references leads to.
+  `with_originals` also removes the originals that only an entry out of use or the
+  memory of a closed thread refers to. What loses its original says so in
+  `original_removed`.
+- Nothing goes that an entry in use or an offered point was made from, over all steps.
+  Nothing goes of a thread that is open, that has a run which did not end, or whose
+  result is on its way. The console is never closed, so nothing of it goes.
+- A point of a closed thread that no entry was made from stays.
+- A person can ask later once more to bring the result of a closed thread in. An agent that
+  does so finds what the clearing left of the memory of that thread. The work itself lies
+  in the branch.
+- `seen` names the points that would go. The clearing takes it back. When other points
+  would go by then, nothing is removed and the answer has the status 409.
+- An undo skips a removed original. The decision before it can be taken back, and the
+  entry stays without its original.
 
 ## Threads in pages
 

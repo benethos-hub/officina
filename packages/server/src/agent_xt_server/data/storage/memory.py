@@ -74,14 +74,26 @@ class PointTable:
         """Return the points of an agent in the order in which they came."""
         return await self._of(points.c.agent_id == agent_id)
 
-    async def of_run(self, run_id: UUID) -> list[Point]:
-        """Return the points of all agents of a run in the order in which they came."""
-        of_run = select(agents.c.id).where(agents.c.run_id == run_id)
-        return await self._of(points.c.agent_id.in_(of_run))
+    async def of_run(
+        self, run_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Point]:
+        """Return the points of all agents of a run in the order in which they came.
 
-    async def of_thread(self, thread_id: UUID) -> list[Point]:
+        They are those behind ``after``, at most so many.
+        """
+        of_run = select(agents.c.id).where(agents.c.run_id == run_id)
+        of_agents = points.c.agent_id.in_(of_run)
+        return await self._of(of_agents, points.c.id > after, most=most)
+
+    async def of_thread(
+        self, thread_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Point]:
+        """Return the points of a thread, those behind ``after``, at most so many."""
         return await self._of(
-            points.c.thread_id == thread_id, points.c.level == PointLevel.THREAD
+            points.c.thread_id == thread_id,
+            points.c.level == PointLevel.THREAD,
+            points.c.id > after,
+            most=most,
         )
 
     async def of_project(self, project_id: UUID) -> list[Point]:
@@ -166,6 +178,23 @@ class PointTable:
         """Return the points that were made from one of these, one level above it."""
         return await self._of(points.c.made_from.in_(numbers))
 
+    async def took_place_of(self, numbers: Collection[int]) -> dict[int, list[int]]:
+        """Return whose place these points took, by their numbers, the oldest first.
+
+        The point of a thread that lost its place with its entry is not among them.
+        """
+        newer = points.alias()
+        rows = await self._connection.execute(
+            select(points.c.id, points.c.replaced_by)
+            .join(newer, newer.c.id == points.c.replaced_by)
+            .where(newer.c.id.in_(numbers), newer.c.level == points.c.level)
+            .order_by(points.c.id)
+        )
+        found: dict[int, list[int]] = {}
+        for row in rows:
+            found.setdefault(row.replaced_by, []).append(row.id)
+        return found
+
     async def decided_by(self, agent_id: UUID, numbers: Collection[int]) -> set[int]:
         """Return on which of these points an agent decided: took it in or left it."""
         rows = await self._connection.execute(
@@ -209,9 +238,9 @@ class PointTable:
             for row in rows
         }
 
-    async def _of(self, *which: Any) -> list[Point]:
+    async def _of(self, *which: Any, most: int | None = None) -> list[Point]:
         rows = await self._connection.execute(
-            select(points).where(*which).order_by(points.c.id)
+            select(points).where(*which).order_by(points.c.id).limit(most)
         )
         return [_point(row) for row in rows]
 

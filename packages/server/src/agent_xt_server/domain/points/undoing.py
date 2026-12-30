@@ -33,14 +33,14 @@ async def undo(data: Transaction, decision: Decision, point: Point) -> None:
     The other points that it changed are then as before, too. One that is offered again
     waits for a person. The project of the point is locked.
     """
-    newest = _newest(point, await data.points.changes_of(point.id))
+    newest = _newest(point, await _decided(data, point.id))
     done = await data.points.changes_in(newest.decision)
     fields: dict[int, dict[str, Any]] = {}
     # What was before the first step of the decision is written last and stays.
     for step in reversed(done):
         fields[step.point_id] = fields.get(step.point_id, {}) | step.before
     for number, before in sorted(fields.items()):
-        steps = await data.points.changes_of(number)
+        steps = await _decided(data, number)
         if steps[-1].decision != newest.decision:
             raise NothingToUndoError(
                 f"Point {number} was changed with it and once more since. Take that"
@@ -49,6 +49,15 @@ async def undo(data: Transaction, decision: Decision, point: Point) -> None:
         changed = await data.points.lock(number)
         if changed is not None and before:
             await _restore(data, decision, changed, before)
+
+
+async def _decided(data: Transaction, number: int) -> list[Change]:
+    """Return what was done with a point. No undo brings a removed original back."""
+    return [
+        one
+        for one in await data.points.changes_of(number)
+        if one.what != PointChange.ORIGINAL_REMOVED
+    ]
 
 
 def _newest(point: Point, steps: list[Change]) -> Change:

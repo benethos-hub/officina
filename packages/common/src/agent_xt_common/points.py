@@ -87,6 +87,8 @@ class Point(BaseModel):
     corrects: int | None
     # The point that took its place.
     replaced_by: int | None
+    # The points of its level whose place it took, the oldest first.
+    took_place_of: list[int]
     # What the level above did with it. It is missing when the point was not handed up:
     # its agent still works, its run has no thread, or the point is a note, a settled
     # finding or not in use.
@@ -239,10 +241,51 @@ class PointReason(BaseModel):
 
 
 class PointReturn(PointReason):
-    """How an entry comes back to use that is out of date."""
+    """How a point gets to use that is out of date or was left out."""
 
-    # Without it the entry that has its place now is out of date then.
+    # Without it the entries that lose their place to it are out of date then.
     both_hold: bool = False
+
+
+class Clearing(BaseModel):
+    """What a clearing of the archives would remove."""
+
+    points: int
+    # In bytes, counted as the size of the archives.
+    size: int
+    # How many of the points that stay would lose what they were made from.
+    lose_original: int
+    # Names exactly these points. The clearing takes it back, so that nothing else goes.
+    seen: str
+
+
+class MemoryArchive(BaseModel):
+    """What the memory of a project keeps below its entries.
+
+    That is every point of an agent that ended, and the points of closed threads.
+    """
+
+    points: int
+    # In bytes: the words of the points with their reasons and what they rest on, and
+    # what is kept of every step with them, earlier wordings included.
+    size: int
+    # At how many bytes the archives count as full. That stops nothing.
+    limit: int
+    full: bool
+    # What nothing refers to, from closed threads.
+    unreferenced: Clearing
+    # That and the originals that only an entry out of use or the memory of a closed
+    # thread refers to.
+    with_originals: Clearing
+
+
+class ClearArchive(BaseModel):
+    """What a person has removed. It cannot be undone."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    what: Literal["unreferenced", "with_originals"]
+    seen: Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
 
 
 def _refuse_note(kind: PointKind | None) -> None:
@@ -255,3 +298,7 @@ class PointWithOriginals(Point):
 
     # The nearest comes first.
     originals: list[Point]
+    # The entries that lose their place when a person takes this point in or uses it
+    # again, unless both hold. When none of those that a point speaks of is in use any
+    # more, they come as they are, and it replaces nothing.
+    entries: list[Point]

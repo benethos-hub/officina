@@ -24,7 +24,7 @@ from agent_xt_common.messaging.events import (
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
-from agent_xt_common.points import EntryChange, NewEntry, PointDecision
+from agent_xt_common.points import ClearArchive, EntryChange, NewEntry, PointDecision
 from agent_xt_common.projects import NewProject, ProjectChange
 from agent_xt_common.states import (
     AgentState,
@@ -231,6 +231,10 @@ async def _use_the_memory(client: Client, project_id: UUID) -> None:
     with pytest.raises(RefusedError, match="not out of date"):
         await client.use_entry_again(entry.id, both_hold=True)
     assert (await client.block_point(entry.id)).state == PointState.BLOCKED
+    archive = await client.memory_archive(project_id)
+    assert (archive.points, archive.full) == (0, False)
+    wanted = ClearArchive(what="with_originals", seen=archive.with_originals.seen)
+    assert await client.clear_memory_archive(project_id, wanted) == archive
 
 
 async def _use_lists(client: Client, thread: Thread) -> None:
@@ -358,6 +362,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert await client.points(run.id) == []
     with pytest.raises(RefusedError, match="no point with this number"):
         await client.point(7)
+    assert await client.points(run.id, after=3, most=5) == []
     assert await client.point_questions() == []
     with pytest.raises(RefusedError, match="no point with this number"):
         await client.decide_on_point(7, PointDecision(answer="leave"))

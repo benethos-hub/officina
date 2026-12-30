@@ -548,7 +548,8 @@ export interface paths {
          * @description List the points of all agents of a run, the oldest first.
          *
          *     Those that the level above left, that were taken back or that nobody decided on
-         *     are among them.
+         *     are among them. `after` is the number of the last point that the reader has.
+         *     When as many come as `most` says, more can follow.
          */
         get: operations["list_points_of_run_api_runs__run_id__points_get"];
         put?: never;
@@ -571,7 +572,8 @@ export interface paths {
          * @description List the points of a thread, the oldest first.
          *
          *     Each run adds those of its first agent at its end. One whose place another one
-         *     took is among them.
+         *     took is among them. `after` is the number of the last point that the reader has.
+         *     When as many come as `most` says, more can follow.
          */
         get: operations["list_points_of_thread_api_threads__thread_id__points_get"];
         put?: never;
@@ -714,9 +716,9 @@ export interface paths {
         put?: never;
         /**
          * Use Entry Again
-         * @description Put an entry back to use that is out of date.
+         * @description Put a point to use that is out of date or was left out.
          *
-         *     The one that has its place now is out of date then, unless both hold.
+         *     Its `entries` are out of date then, unless both hold.
          */
         post: operations["use_entry_again_api_points__number__use_again_post"];
         delete?: never;
@@ -742,6 +744,49 @@ export interface paths {
          *     person.
          */
         post: operations["undo_decision_api_points__number__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/memory/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Memory Archive
+         * @description Say how full the archives of a project are, and what a clearing removes.
+         */
+        get: operations["read_memory_archive_api_projects__project_id__memory_archive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/memory/archive/clearing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Memory Archive
+         * @description Remove points from the archives of a project. It cannot be undone.
+         *
+         *     `seen` comes from the request that says what would go. When that is not the same
+         *     any more, nothing is removed.
+         */
+        post: operations["clear_memory_archive_api_projects__project_id__memory_archive_clearing_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1351,6 +1396,33 @@ export interface components {
              */
             verdict: "yes" | "no" | "unsure";
         };
+        /**
+         * ClearArchive
+         * @description What a person has removed. It cannot be undone.
+         */
+        ClearArchive: {
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "unreferenced" | "with_originals";
+            /** Seen */
+            seen: string;
+        };
+        /**
+         * Clearing
+         * @description What a clearing of the archives would remove.
+         */
+        Clearing: {
+            /** Points */
+            points: number;
+            /** Size */
+            size: number;
+            /** Lose Original */
+            lose_original: number;
+            /** Seen */
+            seen: string;
+        };
         /** CommandChecked */
         CommandChecked: {
             /** Position */
@@ -1641,6 +1713,24 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+        };
+        /**
+         * MemoryArchive
+         * @description What the memory of a project keeps below its entries.
+         *
+         *     That is every point of an agent that ended, and the points of closed threads.
+         */
+        MemoryArchive: {
+            /** Points */
+            points: number;
+            /** Size */
+            size: number;
+            /** Limit */
+            limit: number;
+            /** Full */
+            full: boolean;
+            unreferenced: components["schemas"]["Clearing"];
+            with_originals: components["schemas"]["Clearing"];
         };
         /** MessageNotTaken */
         MessageNotTaken: {
@@ -2104,6 +2194,8 @@ export interface components {
             corrects: number | null;
             /** Replaced By */
             replaced_by: number | null;
+            /** Took Place Of */
+            took_place_of: number[];
             /** Above */
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
@@ -2177,6 +2269,8 @@ export interface components {
             corrects: number | null;
             /** Replaced By */
             replaced_by: number | null;
+            /** Took Place Of */
+            took_place_of: number[];
             /** Above */
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
@@ -2310,7 +2404,7 @@ export interface components {
         };
         /**
          * PointReturn
-         * @description How an entry comes back to use that is out of date.
+         * @description How a point gets to use that is out of date or was left out.
          */
         PointReturn: {
             /**
@@ -2386,6 +2480,8 @@ export interface components {
             corrects: number | null;
             /** Replaced By */
             replaced_by: number | null;
+            /** Took Place Of */
+            took_place_of: number[];
             /** Above */
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
@@ -2415,6 +2511,8 @@ export interface components {
             steps: components["schemas"]["PointStep"][];
             /** Originals */
             originals: components["schemas"]["Point"][];
+            /** Entries */
+            entries: components["schemas"]["Point"][];
         };
         /** PointsByKind */
         PointsByKind: {
@@ -2715,6 +2813,8 @@ export interface components {
             threads_waiting: number;
             /** Points Waiting */
             points_waiting: number;
+            /** Archive Full */
+            archive_full: boolean;
             /** Runs Working */
             runs_working: number;
             /** Threads Working */
@@ -4783,7 +4883,10 @@ export interface operations {
     };
     list_points_of_run_api_runs__run_id__points_get: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: number;
+                most?: number | null;
+            };
             header?: never;
             path: {
                 run_id: string;
@@ -4821,7 +4924,10 @@ export interface operations {
     };
     list_points_of_thread_api_threads__thread_id__points_get: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: number;
+                most?: number | null;
+            };
             header?: never;
             path: {
                 thread_id: string;
@@ -5199,7 +5305,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description It is not out of date */
+            /** @description It is not out of date and was not left out */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5249,6 +5355,93 @@ export interface operations {
                 content?: never;
             };
             /** @description Nothing can be taken back */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_memory_archive_api_projects__project_id__memory_archive_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryArchive"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_memory_archive_api_projects__project_id__memory_archive_clearing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearArchive"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryArchive"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something else would be removed by now */
             409: {
                 headers: {
                     [name: string]: unknown;

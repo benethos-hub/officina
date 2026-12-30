@@ -280,6 +280,56 @@ async def test_an_entry_is_used_again(
     assert (await person.read(new))["pinned"]
 
 
+async def test_a_point_names_what_goes_when_it_is_put_to_use(
+    person: Person, project: Any
+) -> None:
+    thread = await project.thread()
+    old, beside = await project.leave(thread, "Two gates.", "Cars.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(old))
+    await coordinator.told(_take(beside))
+    run = await project.begin(thread)
+    await run.mark(text="Three gates.", corrects=old)
+    await run.family.finish(run.root)
+    new = max(one.id for one in await project.entries())
+
+    async def goes(number: int) -> list[int]:
+        return [one["id"] for one in (await person.read(number))["entries"]]
+
+    assert await goes(new) == [old]
+    assert await goes(old) == await goes(beside) == []
+    await coordinator.told(_take(new))
+    assert (await person.read(new))["took_place_of"] == [old]
+    assert (await goes(new), await goes(old)) == ([], [new])
+    of_agent = (await person.read(new))["originals"][-1]
+    assert (await goes(of_agent["id"]), of_agent["took_place_of"]) == ([], [])
+
+
+@pytest.mark.parametrize("both_hold", [True, False])
+async def test_a_single_point_that_was_left_out_is_put_to_use(
+    person: Person, project: Any, both_hold: bool
+) -> None:
+    thread = await project.thread()
+    (old,) = await project.leave(thread, "Two gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(old))
+    await person.change(old, pinned=True)
+    run = await project.begin(thread)
+    await run.mark(text="Three gates.", corrects=old)
+    await run.mark(text="A crow.")
+    await run.family.finish(run.root)
+    first, second = sorted(one.id for one in await project.entries())[1:]
+    await coordinator.told(LeavePoints(points=(first, second), reason="Dull."))
+    used = await person.do(first, "use-again", both_hold=both_hold)
+    assert (used["state"], used["pinned"]) == ("in_use", not both_hold)
+    assert used["took_place_of"] == ([] if both_hold else [old])
+    # The other one that was left out with it stays so.
+    assert (await person.read(second))["state"] == "left_out"
+    undone = await person.do(first, "undo")
+    assert undone["state"] == "left_out"
+    assert (await person.read(old))["pinned"]
+
+
 async def test_an_entry_without_a_successor_is_used_again(
     person: Person, project: Any
 ) -> None:

@@ -10,8 +10,9 @@ from uuid import UUID
 from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
 from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.memory.clearing import Cleared, clear
 from agent_xt_server.domain.memory.decided import what_was_decided
-from agent_xt_server.domain.memory.errors import PointRefusedError
+from agent_xt_server.domain.memory.errors import PointRefusedError, UnknownProjectError
 from agent_xt_server.domain.memory.own import refuse_long_text, refuse_secrets
 from agent_xt_server.domain.memory.stories import UnknownPointError
 from agent_xt_server.domain.points.decisions import (
@@ -21,7 +22,7 @@ from agent_xt_server.domain.points.decisions import (
     put_to_use,
     set_fields,
 )
-from agent_xt_server.domain.points.offering import entries_to_replace, standing_for
+from agent_xt_server.domain.points.offering import entries_that_go, entries_to_replace
 from agent_xt_server.domain.points.pins import characters_over
 from agent_xt_server.domain.points.undoing import NothingToUndoError, undo
 from agent_xt_server.domain.runs.live import Change, Live
@@ -36,10 +37,6 @@ __all__ = [
     "UnknownProjectError",
     "Verdict",
 ]
-
-
-class UnknownProjectError(Exception):
-    """There is no project with this id."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -190,21 +187,19 @@ class MemoryByPerson:
     async def use_again(
         self, number: int, reason: str = "", *, both_hold: bool = False
     ) -> None:
-        """Put an entry back to use that is out of date.
+        """Put a point to use that is out of date or was left out.
 
-        The one that has its place now loses it, unless both hold.
+        The entries that go for it lose their place, unless both hold.
         """
         refuse_secrets([reason])
         async with self._database.transaction() as data:
             entry = await _of_project(data, number)
-            if entry.state != PointState.OUT_OF_DATE or entry.project_id is None:
-                raise PointRefusedError(f"Point {number} is not out of date.")
-            line = await standing_for(data, number, entry.project_id)
-            replaced = [
-                one
-                for one in line[-1:]
-                if not both_hold and one.state == PointState.IN_USE
-            ]
+            if entry.state not in (PointState.OUT_OF_DATE, PointState.LEFT_OUT):
+                raise PointRefusedError(
+                    f"Point {number} is not out of date and was not left out."
+                )
+            found = [] if both_hold else await entries_that_go(data, entry)
+            replaced = [one for one in found if one.state == PointState.IN_USE]
             decision = Decision(by=PointAuthor.PERSON, reason=reason)
             await _bring_back_in_its_thread(data, decision, entry)
             await put_to_use(data, decision, entry, replaces=replaced)
@@ -220,6 +215,21 @@ class MemoryByPerson:
             except NothingToUndoError as error:
                 raise PointRefusedError(str(error)) from None
         self._tell(point)
+
+    async def clear(self, project_id: UUID, what: Cleared, seen: str) -> None:
+        """Remove from the archives of a project what ``Archive`` said. It is gone then.
+
+        ``seen`` names the points. Raise ``UnknownProjectError``.
+        """
+        async with self._database.transaction() as data:
+            project = await data.projects.lock(project_id)
+            if project is None:
+                raise UnknownProjectError(str(project_id))
+            if project.archived_at is not None:
+                raise PointRefusedError(_IN_ARCHIVE)
+            decision = Decision(by=PointAuthor.PERSON)
+            await clear(data, project_id, what, seen, decision)
+        self._live.put(Change("memory", project_id=project_id))
 
     def _tell(self, point: Point) -> None:
         self._live.put(Change("memory", project_id=point.project_id))

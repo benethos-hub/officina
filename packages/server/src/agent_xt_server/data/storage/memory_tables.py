@@ -67,6 +67,10 @@ points = Table(
     Index("points_of_thread", "thread_id"),
     Index("points_of_agent", "agent_id"),
     Index("points_by_origin", "made_from"),
+    # Without these three the removal of a point reads the whole table.
+    Index("points_by_corrected", "corrects"),
+    Index("points_by_successor", "replaced_by"),
+    Index("points_by_other", "against"),
 )
 
 point_changes = Table(

@@ -87,6 +87,21 @@ class Origin:
 
 
 @dataclass(frozen=True, kw_only=True)
+class PointInArchives:
+    """What a clearing has to know of a point of a project."""
+
+    id: int
+    level: PointLevel
+    state: PointState
+    made_from: int | None
+    # In bytes, with everything that was done with it.
+    size: int
+    # Whether it lies in the archives, and whether its thread is closed for good.
+    archived: bool
+    at_rest: bool
+
+
+@dataclass(frozen=True, kw_only=True)
 class NewChange:
     """What somebody did with a point, not stored yet."""
 

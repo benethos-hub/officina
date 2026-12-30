@@ -9,7 +9,9 @@ from pydantic import TypeAdapter
 from agent_xt_client.connection import Connection, body_of, sent
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.points import (
+    ClearArchive,
     EntryChange,
+    MemoryArchive,
     NewEntry,
     Point,
     PointDecision,
@@ -28,17 +30,27 @@ _QUESTIONS = TypeAdapter(list[PointQuestion])
 class MemoryRequests(Connection):
     """Reads the points of the memory and decides on them."""
 
-    async def points(self, run_id: UUID) -> list[Point]:
-        """Return the points that the agents of a run kept, the oldest first."""
-        return _POINTS.validate_json(
-            await self._ask("GET", f"/api/runs/{run_id}/points")
-        )
+    async def points(
+        self, run_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Point]:
+        """Return the points that the agents of a run kept, the oldest first.
 
-    async def points_of_thread(self, thread_id: UUID) -> list[Point]:
-        """Return the points that the runs of a thread left, the oldest first."""
-        return _POINTS.validate_json(
-            await self._ask("GET", f"/api/threads/{thread_id}/points")
-        )
+        They are those behind the point ``after``, and all of them without ``most``.
+        """
+        return await self._points(f"/api/runs/{run_id}/points", after, most)
+
+    async def points_of_thread(
+        self, thread_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Point]:
+        """Return the points that the runs of a thread left, the oldest first.
+
+        They are those behind the point ``after``, and all of them without ``most``.
+        """
+        return await self._points(f"/api/threads/{thread_id}/points", after, most)
+
+    async def _points(self, path: str, after: int, most: int | None) -> list[Point]:
+        query = {"after": after} | ({} if most is None else {"most": most})
+        return _POINTS.validate_json(await self._ask("GET", path, None, **query))
 
     async def point(self, number: int) -> PointWithOriginals:
         """Return one point of the memory and what it was made from."""
@@ -114,13 +126,26 @@ class MemoryRequests(Connection):
     async def use_entry_again(
         self, number: int, reason: str = "", *, both_hold: bool = False
     ) -> Point:
-        """Put an entry back to use that is out of date.
+        """Put a point to use that is out of date or was left out.
 
-        The one that has its place now is out of date then, unless both hold.
+        Its ``entries`` are out of date then, unless both hold.
         """
         body = body_of(PointReturn, reason=reason, both_hold=both_hold)
         answer = await self._ask("POST", f"/api/points/{number}/use-again", body)
         return Point.model_validate_json(answer)
+
+    async def memory_archive(self, project_id: UUID) -> MemoryArchive:
+        """Say how full the archives of a project are, and what a clearing removes."""
+        path = f"/api/projects/{project_id}/memory/archive"
+        return MemoryArchive.model_validate_json(await self._ask("GET", path))
+
+    async def clear_memory_archive(
+        self, project_id: UUID, wanted: ClearArchive
+    ) -> MemoryArchive:
+        """Remove points from the archives of a project. It cannot be undone."""
+        path = f"/api/projects/{project_id}/memory/archive/clearing"
+        answer = await self._ask("POST", path, sent(wanted))
+        return MemoryArchive.model_validate_json(answer)
 
     async def undo_decision(self, number: int, reason: str = "") -> Point:
         """Take back the newest decision on a point of a project."""

@@ -193,6 +193,7 @@ export function aProjectInList(
     commands_waiting: 0,
     lines_waiting: 0,
     points_waiting: 0,
+    archive_full: false,
     threads_waiting: 0,
     runs_working: 0,
     threads_working: 0,
@@ -282,6 +283,7 @@ export function aPoint(
     against: null,
     against_instructions: false,
     original_removed: false,
+    took_place_of: [],
     created_at: "2026-01-02T03:04:05Z",
     steps: [
       {

@@ -56,6 +56,11 @@ class PointFilters:
     text: Annotated[Name, Query()] = ""
 
 
+# The points of a run and of a thread come by age. Without them the list is whole.
+AfterPoint = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
+MostPoints = Annotated[PointsInPage | None, Query()]
+
+
 def add_point_routes(
     app: FastAPI, stories: PointStories, threads: Threads, projects: Projects
 ) -> None:
@@ -64,14 +69,17 @@ def add_point_routes(
     @app.get(
         "/api/runs/{run_id}/points", responses={404: {"description": "Unknown run"}}
     )
-    async def list_points_of_run(run_id: UUID) -> list[Point]:
+    async def list_points_of_run(
+        run_id: UUID, after: AfterPoint = 0, most: MostPoints = None
+    ) -> list[Point]:
         """List the points of all agents of a run, the oldest first.
 
         Those that the level above left, that were taken back or that nobody decided on
-        are among them.
+        are among them. `after` is the number of the last point that the reader has.
+        When as many come as `most` says, more can follow.
         """
         try:
-            found = await stories.of_run(run_id)
+            found = await stories.of_run(run_id, after=after, most=most)
         except UnknownRunError:
             raise HTTPException(404, "There is no run with this id.") from None
         return [Point(**point_fields(one)) for one in found]
@@ -80,17 +88,19 @@ def add_point_routes(
         "/api/threads/{thread_id}/points",
         responses={404: {"description": "Unknown thread"}},
     )
-    async def list_points_of_thread(thread_id: UUID) -> list[Point]:
+    async def list_points_of_thread(
+        thread_id: UUID, after: AfterPoint = 0, most: MostPoints = None
+    ) -> list[Point]:
         """List the points of a thread, the oldest first.
 
         Each run adds those of its first agent at its end. One whose place another one
-        took is among them.
+        took is among them. `after` is the number of the last point that the reader has.
+        When as many come as `most` says, more can follow.
         """
         with refuse_with_reason():
             await threads.one(thread_id)
-        return [
-            Point(**point_fields(one)) for one in await stories.of_thread(thread_id)
-        ]
+        found = await stories.of_thread(thread_id, after=after, most=most)
+        return [Point(**point_fields(one)) for one in found]
 
     @app.get(
         "/api/projects/{project_id}/points",
@@ -121,11 +131,14 @@ def add_point_routes(
     async def read_point(number: PointId) -> PointWithOriginals:
         """Read one point and what it was made from, down to the first one."""
         try:
-            first, *others = await stories.one(number)
+            whole = await stories.one(number)
         except UnknownPointError:
             raise HTTPException(404, "There is no point with this number.") from None
-        originals = [Point(**point_fields(one)) for one in others]
-        return PointWithOriginals(**point_fields(first), originals=originals)
+        return PointWithOriginals(
+            **point_fields(whole.story),
+            originals=[Point(**point_fields(one)) for one in whole.originals],
+            entries=[Point(**point_fields(one)) for one in whole.entries],
+        )
 
 
 def _page(page: StoryPage) -> PointPage:
@@ -151,6 +164,7 @@ def point_fields(story: Story) -> dict[str, Any]:
         "found_by": _agent(story.agents, point.found_by),
         "above": story.above,
         "taken_in_as": story.taken_in_as,
+        "took_place_of": list(story.took_place_of),
         "work_missing": story.work_missing,
         "characters": story.characters,
         "steps": [_step(story.agents, one) for one in story.changes],

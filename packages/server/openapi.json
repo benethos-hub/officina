@@ -1865,7 +1865,7 @@
     "/api/runs/{run_id}/points": {
       "get": {
         "summary": "List Points Of Run",
-        "description": "List the points of all agents of a run, the oldest first.\n\nThose that the level above left, that were taken back or that nobody decided on\nare among them.",
+        "description": "List the points of all agents of a run, the oldest first.\n\nThose that the level above left, that were taken back or that nobody decided on\nare among them. `after` is the number of the last point that the reader has.\nWhen as many come as `most` says, more can follow.",
         "operationId": "list_points_of_run_api_runs__run_id__points_get",
         "parameters": [
           {
@@ -1876,6 +1876,36 @@
               "type": "string",
               "format": "uuid",
               "title": "Run Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Most"
             }
           }
         ],
@@ -1913,7 +1943,7 @@
     "/api/threads/{thread_id}/points": {
       "get": {
         "summary": "List Points Of Thread",
-        "description": "List the points of a thread, the oldest first.\n\nEach run adds those of its first agent at its end. One whose place another one\ntook is among them.",
+        "description": "List the points of a thread, the oldest first.\n\nEach run adds those of its first agent at its end. One whose place another one\ntook is among them. `after` is the number of the last point that the reader has.\nWhen as many come as `most` says, more can follow.",
         "operationId": "list_points_of_thread_api_threads__thread_id__points_get",
         "parameters": [
           {
@@ -1924,6 +1954,36 @@
               "type": "string",
               "format": "uuid",
               "title": "Thread Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Most"
             }
           }
         ],
@@ -2435,7 +2495,7 @@
     "/api/points/{number}/use-again": {
       "post": {
         "summary": "Use Entry Again",
-        "description": "Put an entry back to use that is out of date.\n\nThe one that has its place now is out of date then, unless both hold.",
+        "description": "Put a point to use that is out of date or was left out.\n\nIts `entries` are out of date then, unless both hold.",
         "operationId": "use_entry_again_api_points__number__use_again_post",
         "parameters": [
           {
@@ -2475,7 +2535,7 @@
             "description": "Unknown point"
           },
           "409": {
-            "description": "It is not out of date"
+            "description": "It is not out of date and was not left out"
           },
           "422": {
             "description": "Validation Error",
@@ -2534,6 +2594,107 @@
           },
           "409": {
             "description": "Nothing can be taken back"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/memory/archive": {
+      "get": {
+        "summary": "Read Memory Archive",
+        "description": "Say how full the archives of a project are, and what a clearing removes.",
+        "operationId": "read_memory_archive_api_projects__project_id__memory_archive_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryArchive"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/memory/archive/clearing": {
+      "post": {
+        "summary": "Clear Memory Archive",
+        "description": "Remove points from the archives of a project. It cannot be undone.\n\n`seen` comes from the request that says what would go. When that is not the same\nany more, nothing is removed.",
+        "operationId": "clear_memory_archive_api_projects__project_id__memory_archive_clearing_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearArchive"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryArchive"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "Something else would be removed by now"
           },
           "422": {
             "description": "Validation Error",
@@ -3877,6 +4038,60 @@
         "title": "Checked",
         "description": "A second agent read what the first one did."
       },
+      "ClearArchive": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "unreferenced",
+              "with_originals"
+            ],
+            "title": "What"
+          },
+          "seen": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Seen"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "what",
+          "seen"
+        ],
+        "title": "ClearArchive",
+        "description": "What a person has removed. It cannot be undone."
+      },
+      "Clearing": {
+        "properties": {
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "lose_original": {
+            "type": "integer",
+            "title": "Lose Original"
+          },
+          "seen": {
+            "type": "string",
+            "title": "Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points",
+          "size",
+          "lose_original",
+          "seen"
+        ],
+        "title": "Clearing",
+        "description": "What a clearing of the archives would remove."
+      },
       "CommandChecked": {
         "properties": {
           "position": {
@@ -4466,6 +4681,43 @@
         ],
         "title": "LastRun",
         "description": "The run at the end of the line of a thread."
+      },
+      "MemoryArchive": {
+        "properties": {
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "full": {
+            "type": "boolean",
+            "title": "Full"
+          },
+          "unreferenced": {
+            "$ref": "#/components/schemas/Clearing"
+          },
+          "with_originals": {
+            "$ref": "#/components/schemas/Clearing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points",
+          "size",
+          "limit",
+          "full",
+          "unreferenced",
+          "with_originals"
+        ],
+        "title": "MemoryArchive",
+        "description": "What the memory of a project keeps below its entries.\n\nThat is every point of an agent that ended, and the points of closed threads."
       },
       "MessageNotTaken": {
         "properties": {
@@ -5474,6 +5726,13 @@
             ],
             "title": "Replaced By"
           },
+          "took_place_of": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Took Place Of"
+          },
           "above": {
             "anyOf": [
               {
@@ -5604,6 +5863,7 @@
           "made_from",
           "corrects",
           "replaced_by",
+          "took_place_of",
           "above",
           "taken_in_as",
           "pinned",
@@ -5762,6 +6022,13 @@
             ],
             "title": "Replaced By"
           },
+          "took_place_of": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Took Place Of"
+          },
           "above": {
             "anyOf": [
               {
@@ -5885,6 +6152,7 @@
           "made_from",
           "corrects",
           "replaced_by",
+          "took_place_of",
           "above",
           "taken_in_as",
           "pinned",
@@ -6163,7 +6431,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PointReturn",
-        "description": "How an entry comes back to use that is out of date."
+        "description": "How a point gets to use that is out of date or was left out."
       },
       "PointState": {
         "type": "string",
@@ -6369,6 +6637,13 @@
             ],
             "title": "Replaced By"
           },
+          "took_place_of": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Took Place Of"
+          },
           "above": {
             "anyOf": [
               {
@@ -6479,6 +6754,13 @@
             },
             "type": "array",
             "title": "Originals"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "title": "Entries"
           }
         },
         "type": "object",
@@ -6499,6 +6781,7 @@
           "made_from",
           "corrects",
           "replaced_by",
+          "took_place_of",
           "above",
           "taken_in_as",
           "pinned",
@@ -6511,7 +6794,8 @@
           "original_removed",
           "created_at",
           "steps",
-          "originals"
+          "originals",
+          "entries"
         ],
         "title": "PointWithOriginals",
         "description": "One point and what it was made from, down to the first one."
@@ -7261,6 +7545,10 @@
             "type": "integer",
             "title": "Points Waiting"
           },
+          "archive_full": {
+            "type": "boolean",
+            "title": "Archive Full"
+          },
           "runs_working": {
             "type": "integer",
             "title": "Runs Working"
@@ -7321,6 +7609,7 @@
           "lines_waiting",
           "threads_waiting",
           "points_waiting",
+          "archive_full",
           "runs_working",
           "threads_working",
           "threads_outside",

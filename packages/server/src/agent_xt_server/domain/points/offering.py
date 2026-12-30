@@ -6,7 +6,7 @@ coordinator marked itself.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -37,10 +37,11 @@ async def offer(data: Transaction, project: Project, thread: Thread, run: Run) -
         and point.outcome != FindingOutcome.DROPPED
     ]
     server = Decision(by=PointAuthor.SERVER, run_id=run.id)
+    blocked = await _blocked(data, project)
     for one in await _entered(data, project, new, server):
         what = PointChange.OFFERED
         await data.points.note(server.step(one.id, what))
-        await _block_the_same(data, project, one, server)
+        await _block_the_same(data, blocked, one, server)
     return bool(new)
 
 
@@ -61,12 +62,13 @@ async def enter_own(
     """
     new = [_Offer(point, point.corrects) for point in own]
     server = Decision(by=PointAuthor.SERVER, run_id=run.id)
+    blocked = await _blocked(data, project)
     for one in await _entered(data, project, new, server):
         for number in (one.made_from, one.id):
             if number is not None:
                 step = server.step(number, PointChange.HANDED_ON)
                 await data.points.note(step)
-        if await _block_the_same(data, project, one, server):
+        if await _block_the_same(data, blocked, one, server):
             continue
         if (
             in_use
@@ -160,6 +162,22 @@ async def entries_to_replace(data: Transaction, offered: Point) -> list[Point]:
     return list(in_use.values()) or [line[0] for line in lines if line]
 
 
+async def entries_that_go(data: Transaction, point: Point) -> list[Point]:
+    """Return the entries whose place a point takes when a person puts it to use.
+
+    That is one that was offered, left out or out of date. For every other one nothing
+    comes back.
+    """
+    if point.level != PointLevel.PROJECT or point.project_id is None:
+        return []
+    if point.state in (PointState.OFFERED, PointState.LEFT_OUT):
+        return await entries_to_replace(data, point)
+    if point.state != PointState.OUT_OF_DATE:
+        return []
+    line = await standing_for(data, point.id, point.project_id)
+    return [one for one in line[-1:] if one.state == PointState.IN_USE]
+
+
 @dataclass(frozen=True)
 class _Offer:
     """A point that is to be entered, and the entry whose place it takes."""
@@ -220,19 +238,25 @@ def _touched(
     return max(made, default=None)
 
 
+async def _blocked(data: Transaction, project: Project) -> dict[str, int]:
+    """Return the words that are blocked in a project, each with its oldest point."""
+    points = await data.points.of_project(project.id)
+    blocked = [one for one in points if one.state == PointState.BLOCKED]
+    return {_words(one.text): one.id for one in reversed(blocked)}
+
+
 async def _block_the_same(
-    data: Transaction, project: Project, offered: Point, server: Decision
+    data: Transaction, blocked: Mapping[str, int], offered: Point, server: Decision
 ) -> bool:
     """Block a point that says word for word what a person blocked."""
-    words = _words(offered.text)
-    for one in await data.points.of_project(project.id):
-        if one.state == PointState.BLOCKED and _words(one.text) == words:
-            why = f"Point {one.id} says the same and is blocked."
-            # It can be taken back without the others that were offered with it.
-            decision = Decision(by=server.by, run_id=server.run_id, reason=why)
-            await block(data, decision, offered)
-            return True
-    return False
+    same = blocked.get(_words(offered.text))
+    if same is None:
+        return False
+    why = f"Point {same} says the same and is blocked."
+    # It can be taken back without the others that were offered with it.
+    decision = Decision(by=server.by, run_id=server.run_id, reason=why)
+    await block(data, decision, offered)
+    return True
 
 
 def _words(text: str) -> str:

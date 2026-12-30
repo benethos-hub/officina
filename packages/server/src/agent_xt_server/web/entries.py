@@ -38,8 +38,7 @@ def add_entry_routes(
     """Add the requests that change the memory of a project, and what waits there."""
 
     async def one(number: int) -> Point:
-        first, *_ = await stories.one(number)
-        return Point(**point_fields(first))
+        return Point(**point_fields((await stories.one(number)).story))
 
     @app.get("/api/waiting/points")
     async def list_point_questions(project: UUID | None = None) -> list[PointQuestion]:
@@ -63,7 +62,7 @@ def add_entry_routes(
         The first decision holds. The entries in use that the question shows are out of
         date then, unless both hold.
         """
-        with _refuse_with_reason():
+        with refuse_with_reason():
             await memory.decide(number, by_person.Verdict(**decision.model_dump()))
         return await one(number)
 
@@ -79,7 +78,7 @@ def add_entry_routes(
     async def write_entry(project_id: UUID, new: NewEntry) -> Point:
         """Write an entry into the memory of a project. It is in use at once."""
         fields = {name: getattr(new, name) for name in NewEntry.model_fields}
-        with _refuse_with_reason():
+        with refuse_with_reason():
             number = await memory.write(project_id, by_person.NewEntry(**fields))
         return await one(number)
 
@@ -98,7 +97,7 @@ def add_entry_routes(
         """
         given = change.model_fields_set - {"why"}
         fields = {name: getattr(change, name) for name in given}
-        with _refuse_with_reason():
+        with refuse_with_reason():
             await memory.change(
                 number, why=change.why, **cast(by_person.EntryFields, fields)
             )
@@ -114,21 +113,24 @@ def add_entry_routes(
 
         A point in the same words is blocked when it is offered.
         """
-        with _refuse_with_reason():
+        with refuse_with_reason():
             await memory.block(number, why.reason)
         return await one(number)
 
     @app.post(
         "/api/points/{number}/use-again",
         dependencies=_CHANGES,
-        responses={404: _UNKNOWN, 409: {"description": "It is not out of date"}},
+        responses={
+            404: _UNKNOWN,
+            409: {"description": "It is not out of date and was not left out"},
+        },
     )
     async def use_entry_again(number: PointId, how: PointReturn) -> Point:
-        """Put an entry back to use that is out of date.
+        """Put a point to use that is out of date or was left out.
 
-        The one that has its place now is out of date then, unless both hold.
+        Its `entries` are out of date then, unless both hold.
         """
-        with _refuse_with_reason():
+        with refuse_with_reason():
             await memory.use_again(number, how.reason, both_hold=how.both_hold)
         return await one(number)
 
@@ -143,13 +145,13 @@ def add_entry_routes(
         All points that it changed are as before. One that is offered again waits for a
         person.
         """
-        with _refuse_with_reason():
+        with refuse_with_reason():
             await memory.undo(number, why.reason)
         return await one(number)
 
 
 @contextmanager
-def _refuse_with_reason() -> Iterator[None]:
+def refuse_with_reason() -> Iterator[None]:
     try:
         yield
     except by_person.UnknownProjectError:
