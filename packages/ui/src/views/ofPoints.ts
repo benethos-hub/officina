@@ -11,18 +11,21 @@ export interface Known {
   names: Map<string, string>;
   /** It is a run of the console. Its agents decide on the memory of the project. */
   inConsole: boolean;
+  /** The project of the run. A run can have none. */
+  projectId: string | null;
 }
 
 /** Null stands for points that are not loaded, or that the server does not give. */
 export function knownOf(
   points: Point[] | null,
   agents: Agent[],
-  inConsole = false,
+  { inConsole = false, projectId = null }: Partial<Pick<Known, "inConsole" | "projectId">> = {},
 ): Known {
   return {
     points: new Map(points?.map((point) => [point.id, point])),
     names: nameAgents(agents),
     inConsole,
+    projectId,
   };
 }
 

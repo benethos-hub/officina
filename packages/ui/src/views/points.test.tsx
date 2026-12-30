@@ -303,7 +303,10 @@ test("the points of a run of the console go to the project", async () => {
   follow(...called(1, "take_in_point", { point: 20 }));
   await settle();
   const entry = page().getByText("The agent took point 20 into the memory of the project");
-  expect(entry.closest("li")?.textContent).toContain("Warning Dates break.");
+  expect(entry.closest("li")?.textContent).toContain("Warning Dates break. (entry 20)");
+  expect(page().getByRole("link", { name: "entry 20" }).getAttribute("href")).toBe(
+    "#/projects/parking/memory/20",
+  );
 });
 
 test("what a point puts right is said in its own words", async () => {
@@ -319,7 +322,11 @@ test("what a point puts right is said in its own words", async () => {
   await pick("finished 2 engineer");
   await settle();
   const [right, wrong] = rows("Points it marked");
-  expect(right?.querySelector("dl")?.textContent).toBe("Puts rightIt is one file.Number1");
+  expect(right?.querySelector("dl")?.textContent).toBe(
+    "Puts rightIt is one file. (point 9)Number1",
+  );
+  // That one stands on the page of its thread.
+  expect(right?.querySelector("dd a")?.getAttribute("href")).toBe("#/threads/fees/9");
   expect(wrong?.querySelector(".mark")?.textContent).toBe("taken back");
   expect(wrong?.textContent).toContain("2 engineer took it back");
   expect(wrong?.textContent).toContain("Miscounted.");

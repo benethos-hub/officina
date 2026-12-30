@@ -196,7 +196,8 @@ not follow the numbers of the entries by itself.
 One entry has an address of its own. `views/OneEntry.tsx` shows it alone, so a link leads to
 it however old it is and whatever state it has. It stays there when a person does something
 with it. In the lists it would go to another one. When it waits for a person, the card
-with the question stands there.
+with the question stands there. Where a point names another one that stands on another
+page, `views/LinkToPoint.tsx` leads there.
 
 In an archived project nobody changes the memory, so its entries have no buttons. The same
 holds at a server of an earlier version.

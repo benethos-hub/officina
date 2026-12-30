@@ -157,5 +157,5 @@ test("an agent says what it handed up", () => {
   expect(sayHanded(top, known(...points))).toBeNull();
   const gone = aPoint(6, { agent: by("top"), above: "handed_on" });
   expect(sayHanded(top, known(...points, gone))).toBe("It handed 1 point to the thread.");
-  expect(sayHanded(top, knownOf([gone], agents, true))).toBe("It handed 1 point to the project.");
+  expect(sayHanded(top, knownOf([gone], agents, { inConsole: true }))).toBe("It handed 1 point to the project.");
 });

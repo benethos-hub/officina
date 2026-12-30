@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
 import type { Event, Point } from "../api/types";
@@ -44,11 +44,12 @@ interface Changes {
   cut?: boolean;
   points?: Point[];
   inConsole?: boolean;
+  projectId?: string;
 }
 
 /** What the timeline says about a call, as its title and the text below it. */
 function say(tool: string, given: unknown, result = "", changes: Changes = {}) {
-  const { succeeded = true, cut = false, points = POINTS, inConsole = false } = changes;
+  const { succeeded = true, cut = false, points = POINTS, ...ofRun } = changes;
   const text = JSON.stringify(given);
   const call: Extract<Event, { kind: "tool_called" }> = {
     ...frame,
@@ -66,7 +67,7 @@ function say(tool: string, given: unknown, result = "", changes: Changes = {}) {
     kind: "tool_returned",
     data: { tool, call_id: "c", succeeded, result: { text: result, cut: false } },
   };
-  const said = sayMemoryCall(call, returned, knownOf(points, AGENTS, inConsole));
+  const said = sayMemoryCall(call, returned, knownOf(points, AGENTS, ofRun));
   if (said === null) return null;
   cleanup();
   const { container } = render(<>{said.body}</>);
@@ -169,11 +170,14 @@ test("what an agent does with the points from below names the agent they came fr
 
 test("a coordinator decides on the memory of its project", () => {
   const sayThere = (tool: string, given: unknown) =>
-    say(tool, given, "", { points: [], inConsole: true });
+    say(tool, given, "", { points: [], inConsole: true, projectId: "parking" });
   expect(sayThere("take_in_point", { point: 63, text: "Dates break.", replaces: 7 })).toEqual([
     "The agent took point 63 into the memory of the project",
-    "Dates break. (in its own words)It takes the place of: point 7",
+    "Dates break. (in its own words, entry 63)It takes the place of: point 7",
   ]);
+  expect(screen.getByRole("link", { name: "entry 63" }).getAttribute("href")).toBe(
+    "#/projects/parking/memory/63",
+  );
   // A model can name a point twice.
   expect(sayThere("leave_points", { points: [64, 65, 64], reason: "Known." })).toEqual([
     "The agent left 2 points out of the memory of the project",
@@ -213,6 +217,15 @@ test("what a search found stands there with its kind and its place", () => {
       "Finding The chart has no title. (the thread, open)" +
       "3 more fit. Search for more words to narrow it.",
   ]);
+  // In a run of a project each entry has a way to its page.
+  const inProject = { projectId: "parking" };
+  const [, body] = say("search_memory", { words: "report" }, found.join("\n"), inProject) ?? [];
+  expect(body).toContain("always. (the project, entry 7)Finding");
+  expect(screen.getAllByRole("link").map((one) => one.getAttribute("href"))).toEqual([
+    "#/projects/parking/memory/7",
+  ]);
+  const [, list] = say("list_points", { level: "project" }, found[1], inProject) ?? [];
+  expect(list).toBe("Fact It wants a semicolon: always. (entry 7)");
 });
 
 test("a list says whose points it holds, and a long one is folded", () => {

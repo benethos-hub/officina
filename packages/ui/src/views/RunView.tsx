@@ -58,12 +58,13 @@ export function RunView({ runId, point }: Props) {
   const run = useRun(runId);
   const points = usePointsOfRun(runId, timeline.events);
   const inConsole = useKindOf(run?.thread_id ?? null) === "console";
+  const projectId = run?.project_id ?? null;
   // A long timeline draws anew what gets another one.
   const known = useMemo(
-    () => knownOf(points, agents, inConsole),
-    [points, agents, inConsole],
+    () => knownOf(points, agents, { inConsole, projectId }),
+    [points, agents, inConsole, projectId],
   );
-  useProjectOfPage(run?.project_id ?? null);
+  useProjectOfPage(projectId);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);
   const withPoint = point === undefined ? undefined : known.points.get(point)?.agent?.id;
@@ -85,7 +86,7 @@ export function RunView({ runId, point }: Props) {
         title={nameOf(run)}
         lead={run === null ? undefined : <Began run={run} />}
         tabName={run?.thread == null ? nameOf(run) : `${nameOf(run)} of ${run.thread}`}
-        within={run?.project_id ?? null}
+        within={projectId}
       >
         {agents.some(asksAPerson) ? (
           <Chip look="wait">asks</Chip>

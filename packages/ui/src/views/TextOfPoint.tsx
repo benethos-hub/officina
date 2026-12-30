@@ -1,5 +1,7 @@
 import { usePoint } from "../live/points";
 import { showHidden } from "./hidden";
+import { LinkToPoint } from "./LinkToPoint";
+import "./memory.css";
 import type { Known } from "./ofPoints";
 
 interface Props {
@@ -13,8 +15,16 @@ export function TextOfPoint({ number, known }: Props) {
   return point === undefined ? <FromElsewhere number={number} /> : showHidden(point.text);
 }
 
-/** A point that is not of this run lies in the thread or in the project. */
+/** A point of another page: one of the thread, or an entry of the project. */
 function FromElsewhere({ number }: { number: number }) {
   const { data: point } = usePoint(number);
-  return point === null ? `point ${String(number)}` : showHidden(point.text);
+  if (point === null) return `point ${String(number)}`;
+  return (
+    <>
+      {showHidden(point.text)}{" "}
+      <small className="aside">
+        (<LinkToPoint point={point} />)
+      </small>
+    </>
+  );
 }
