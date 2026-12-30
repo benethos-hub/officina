@@ -229,8 +229,9 @@ It works in this order:
    what the memory says about documents here. It keeps in mind which
    statement and which number comes from where.
 2. **Plan.** It settles the kind of file, who reads it, and its chapters
-   or columns. When the task does not say who reads it or what for, and
-   the file would be another one by that, it asks the level above.
+   or columns. When the task does not say who reads it, the writer takes
+   the most likely reader and says so in its answer. It asks the level
+   above only when no useful file can come out otherwise.
 3. **Fetch.** A fact that only the web can say comes from a
    web-researcher. No text of a file and nothing private goes into that
    task.
