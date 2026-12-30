@@ -1,0 +1,337 @@
+"""A point goes from an agent up to its project and down to an agent of another thread.
+
+The server, the worker and the types of the example are real. A stand-in takes the
+place of every model.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from collections.abc import Awaitable, Callable, Generator
+from contextlib import AbstractAsyncContextManager
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+from pydantic_ai.models.function import AgentInfo
+
+RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
+OpenLine = Callable[..., Awaitable[Any]]
+# What an agent does, one answer of its model after another. It gets what its last calls
+# gave back. A plain text ends its work.
+Call = tuple[str, dict[str, Any]]
+Play = Generator[list[Call] | str, str]
+
+ROUNDED = "Fees are rounded up to the next half hour."
+# Each of these is stopped at another place on its way.
+LEFT_BY_AGENT = "The folder of the fees has two files."
+LEFT_BY_COORDINATOR = "The draft of the fees for May is empty."
+BLOCKED = "The fees do not hold for motorbikes."
+# Every one of them holds half of these words.
+WORDS = "fees rounded"
+
+
+class Cast:
+    """Stands in for the model of every agent. A play belongs to one task."""
+
+    def __init__(self, coordinator: list[Callable[[str], Play]]) -> None:
+        self.plays: dict[str, Callable[[str], Play]] = {}
+        # One for each run of the console, in their order.
+        self._coordinator = coordinator
+        self._under_way: dict[str, Play] = {}
+
+    def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        told = _prompt(messages[0])
+        if not any(isinstance(one, ModelResponse) for one in messages):
+            leads = any(
+                one.name in {"end_run", "end_fold"} for one in info.output_tools
+            )
+            play = self._coordinator.pop(0) if leads else self._play_for(told)
+            self._under_way[told] = play(told)
+            step = next(self._under_way[told])
+        else:
+            step = self._under_way[told].send(_given_back(messages[-1]))
+        if isinstance(step, str):
+            return ModelResponse([TextPart(step)])
+        return ModelResponse([ToolCallPart(*call) for call in step])
+
+    def _play_for(self, told: str) -> Callable[[str], Play]:
+        (play,) = [play for task, play in self.plays.items() if told.endswith(task)]
+        return play
+
+
+def _prompt(first: ModelMessage) -> str:
+    assert isinstance(first, ModelRequest)
+    return "\n".join(
+        str(one.content) for one in first.parts if isinstance(one, UserPromptPart)
+    )
+
+
+def _given_back(last: ModelMessage) -> str:
+    return "\n\n".join(
+        str(one.content) for one in last.parts if isinstance(one, ToolReturnPart)
+    )
+
+
+def _number(text: str, told: str) -> int:
+    """Find the number of the point that a list gives with a text."""
+    (line,) = [one for one in told.splitlines() if text in one]
+    found = re.search(r"- (\d+),", line)
+    assert found is not None, line
+    return int(found[1])
+
+
+def _mark(kind: str, text: str, **more: Any) -> Call:
+    return "mark_point", {"kind": kind, "text": text, "reason": "It matters."} | more
+
+
+class Memory:
+    """The memory of one project, seen through the API as a person sees it."""
+
+    def __init__(self, api: httpx.AsyncClient, project: str) -> None:
+        self._api = api
+        self._project = f"/api/projects/{project}"
+
+    async def rests(self, runs: int) -> None:
+        """Wait until so many runs were entered and all have finished."""
+        async with asyncio.timeout(30):
+            while True:
+                states = [one["state"] for one in await self._get("/api/runs")]
+                if len(states) == runs and set(states) == {"finished"}:
+                    return
+                assert not {"failed", "stopped"} & set(states)
+                await asyncio.sleep(0.05)
+
+    async def entries(self) -> dict[str, dict[str, Any]]:
+        """Return each point of the project by its text."""
+        page = await self._get(f"{self._project}/points")
+        return {one["text"]: one for one in page["points"]}
+
+    async def in_run(self, run_id: str) -> dict[str, list[dict[str, Any]]]:
+        found: dict[str, list[dict[str, Any]]] = {}
+        for one in await self._get(f"/api/runs/{run_id}/points"):
+            found.setdefault(one["text"], []).append(one)
+        return found
+
+    async def block(self, number: int) -> None:
+        body = {"reason": "That is wrong."}
+        answer = await self._api.post(f"/api/points/{number}/block", json=body)
+        assert answer.status_code == 200, answer.text
+
+    async def begun(self, run_id: str) -> dict[str, str | None]:
+        """Return what each agent of a run got from the memory with its task."""
+        events = await self._get(f"/api/runs/{run_id}/events")
+        begun = [one["data"] for one in events if one["kind"] == "agent_started"]
+        texts = {one["agent"]: one["from_memory"] for one in begun}
+        return {name: text and text["text"] for name, text in texts.items()}
+
+    async def enter(self, thread: str, task: str, kind: str) -> str:
+        """Open a thread, enter a run there and return its id."""
+        path, body = f"{self._project}/threads", {"title": thread}
+        opened = (await self._api.post(path, json=body)).json()
+        body = {"task": task, "type": kind}
+        path = f"/api/threads/{opened['id']}/runs"
+        return str((await self._api.post(path, json=body)).json()["id"])
+
+    async def _get(self, path: str) -> Any:
+        return (await self._api.get(path)).json()
+
+
+@pytest.fixture
+def config_folder(monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The example of the repository, in place of the types for tests."""
+    # A console folds its summaries early.
+    monkeypatch.setenv("AGENT_XT_SERVER_SUMMARIES_OF_RUNS", "200")
+    return Path(__file__).resolve().parents[3] / "config"
+
+
+def _reader(_: str) -> Play:
+    yield [
+        _mark("decision", ROUNDED, evidence=[{"sort": "file", "text": "fees.txt:1"}]),
+        _mark("fact", LEFT_BY_AGENT),
+        _mark("fact", LEFT_BY_COORDINATOR),
+        _mark("fact", BLOCKED),
+    ]
+    yield "They are rounded."
+
+
+def _leads_to_the_reader(_: str) -> Play:
+    said = yield [("spawn_agent", {"type": "reader", "task": "Read about fees."})]
+    left = {"points": [_number(LEFT_BY_AGENT, said)], "reason": "Anybody sees it."}
+    yield [
+        ("take_in_point", {"point": _number(text, said)})
+        for text in (ROUNDED, LEFT_BY_COORDINATOR, BLOCKED)
+    ] + [("leave_points", left)]
+    yield "Up to the next half hour."
+
+
+def _decides(told: str) -> Play:
+    assert "points are offered" in told
+    left = {"points": [_number(LEFT_BY_COORDINATOR, told)], "reason": "It is a draft."}
+    yield [
+        ("take_in_point", {"point": _number(text, told), "reason": "All need it."})
+        for text in (ROUNDED, BLOCKED)
+    ] + [("leave_points", left)]
+    yield [("end_run", {"answer": "Two are in.", "summary": "Two are in."})]
+
+
+def _has_nothing_to_decide(told: str) -> Play:
+    assert "points are offered" not in told
+    yield [("end_run", {"answer": "All is well.", "summary": "All is well."})]
+
+
+class Gates:
+    """The agents of another thread. They look for what the first one left."""
+
+    def __init__(self, entry: int, hidden: list[int]) -> None:
+        # The entry that they can find, and points that they must not get.
+        self._entry, self._hidden = entry, hidden
+        self.handed_up = ""
+        self.found: list[str] = []
+        # Each point on the way down from the entry, with what the agent read.
+        self.way: list[tuple[int, str]] = []
+        self.refused: list[str] = []
+        self.on_the_web: list[str] = []
+
+    def plays(self) -> dict[str, Callable[[str], Play]]:
+        return {
+            "Look at the gates.": self._leads,
+            "Look as reviewer.": self._reviews,
+            "Look as web-researcher.": self._searches_the_web,
+        }
+
+    def _leads(self, _: str) -> Play:
+        self.handed_up = yield [
+            ("spawn_agent", {"type": kind, "task": f"Look as {kind}."})
+            for kind in ("reviewer", "web-researcher")
+        ]
+        yield "They looked."
+
+    def _reviews(self, _: str) -> Play:
+        self.found.append((yield [("search_memory", {"words": WORDS})]))
+        self.found.append((yield [("list_points", {"level": "project"})]))
+        number: int | None = _number(ROUNDED, self.found[0])
+        while number is not None:
+            said = yield [("read_point", {"point": number})]
+            self.way.append((number, said))
+            below = re.search(r"made from point (\d+)", said)
+            number = None if below is None else int(below[1])
+        for one in (*self._hidden, 999_999):
+            said = yield [("read_point", {"point": one})]
+            self.refused.append(said.replace(str(one), "N"))
+        yield "It is rounded."
+
+    def _searches_the_web(self, told: str) -> Play:
+        self.on_the_web.append(told)
+        for level in ("tree", "thread", "project"):
+            self.on_the_web.append((yield [("list_points", {"level": level})]))
+        said = yield [("read_point", {"point": self._entry})]
+        self.refused.append(said.replace(str(self._entry), "N"))
+        yield "The web says nothing."
+
+
+async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobody(
+    api: httpx.AsyncClient, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    line = await open_line(name="fees", notices=True)
+    (project,) = (await api.get("/api/projects")).json()
+    memory = Memory(api, project["id"])
+    cast = Cast([_decides, _has_nothing_to_decide])
+    cast.plays = {
+        "How are fees rounded?": _leads_to_the_reader,
+        "Read about fees.": _reader,
+    }
+    async with run_worker(cast, tmp_path):
+        await line.enter("How are fees rounded?", "researcher")
+        await memory.rests(2)
+        entries = await memory.entries()
+        assert {text: one["state"] for text, one in entries.items()} == {
+            ROUNDED: "in_use",
+            LEFT_BY_COORDINATOR: "left_out",
+            BLOCKED: "in_use",
+        }
+        await memory.block(entries[BLOCKED]["id"])
+        (first,) = await line.runs()
+        marked = await memory.in_run(first["id"])
+        # What another thread must not get is asked for by its number too.
+        gates = Gates(
+            entries[ROUNDED]["id"],
+            [entries[text]["id"] for text in (LEFT_BY_COORDINATOR, BLOCKED)]
+            + [one["id"] for one in marked[LEFT_BY_AGENT]],
+        )
+        cast.plays = gates.plays()
+        run = await memory.enter("Gates", "Look at the gates.", "researcher")
+        await memory.rests(4)
+
+    for told in gates.found:
+        assert ROUNDED in told
+        for text in (LEFT_BY_AGENT, LEFT_BY_COORDINATOR, BLOCKED):
+            assert text not in told
+    # From the entry over the thread and the researcher down to the one who found it.
+    entry, _, *in_run = [number for number, _ in gates.way]
+    assert entry == entries[ROUNDED]["id"]
+    assert in_run == sorted((one["id"] for one in marked[ROUNDED]), reverse=True)
+    assert len(in_run) == 2
+    assert "fees.txt:1" in gates.way[-1][1]
+    # Each of them gets the answer for a number that does not exist, and so does the
+    # agent on the web for the entry in use.
+    assert len(gates.refused) == 5
+    assert len(set(gates.refused)) == 1
+    assert ROUNDED not in " ".join(gates.on_the_web)
+    assert ROUNDED not in gates.handed_up
+    begun = await memory.begun(run)
+    assert begun["web-researcher"] is None
+    assert "search_memory" in str(begun["reviewer"])
+
+
+async def test_a_run_that_folds_offers_a_point_and_the_next_one_decides(
+    api: httpx.AsyncClient, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    def says_much(_: str) -> Play:
+        yield [("end_run", {"answer": "Yes.", "summary": "Use the comma. " * 10})]
+
+    def folds(told: str) -> Play:
+        assert "belongs in the memory of the project" in told
+        assert "Use the comma." in told
+        said = yield [("search_memory", {"words": "comma amounts"})]
+        assert "Amounts" not in said
+        yield [_mark("convention", "Amounts have a comma.")]
+        yield [("end_fold", {"summary": "The person wants the comma."})]
+
+    def decides(told: str) -> Play:
+        number = _number("Amounts have a comma.", told)
+        yield [("take_in_point", {"point": number, "reason": "The person said so."})]
+        yield [("end_run", {"answer": "It is in.", "summary": "It is in."})]
+
+    await open_line(name="fees")
+    (project,) = (await api.get("/api/projects")).json()
+    memory = Memory(api, project["id"])
+    threads = (await api.get(f"/api/projects/{project['id']}/threads")).json()
+    (console_id,) = [one["id"] for one in threads if one["short"] == "console"]
+    console = f"/api/threads/{console_id}/runs"
+    async with run_worker(Cast([says_much, says_much, folds, decides]), tmp_path):
+        await api.post(console, json={"task": "Use a comma."})
+        await memory.rests(1)
+        await api.post(console, json={"task": "Everywhere."})
+        await memory.rests(3)
+        (offer,) = (await memory.entries()).values()
+        assert offer["state"] == "offered"
+        line = (await api.get(console)).json()
+        assert line[-1]["folds_to"] is not None
+        assert offer["found_by"]["run_id"] == line[-1]["id"]
+        await api.post(console, json={"task": "Go on."})
+        await memory.rests(4)
+    (entry,) = (await memory.entries()).values()
+    assert (entry["id"], entry["state"]) == (offer["id"], "in_use")
+    assert [one["by"] for one in entry["steps"]][-1] == "coordinator"
