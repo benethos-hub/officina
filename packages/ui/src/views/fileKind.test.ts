@@ -1,6 +1,11 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test } from "vitest";
 
-import { colourOf, lookOf, sayKind } from "./fileKind";
+import { givePdfViewer } from "./fakeViewer";
+import { colourOf, lookOf, previewOf, sayKind } from "./fileKind";
+
+afterEach(() => {
+  givePdfViewer(false);
+});
 
 test("the kind of a file is said in words", () => {
   expect(sayKind("text/csv")).toBe("CSV table");
@@ -26,4 +31,13 @@ test("a page shows pictures and texts, and a sign for everything else", () => {
   }
   expect(colourOf("application/pdf")).toBe("red");
   expect(colourOf("a/b")).toBe("grey");
+});
+
+test("a window shows a PDF too, where the browser has a viewer for it", () => {
+  expect(previewOf("image/png")).toBe("picture");
+  expect(previewOf("text/csv")).toBe("text");
+  expect(previewOf("application/zip")).toBeNull();
+  expect(previewOf("application/pdf")).toBeNull();
+  givePdfViewer(true);
+  expect(previewOf("application/pdf")).toBe("pages");
 });

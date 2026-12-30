@@ -133,14 +133,42 @@ test("the versions of a result are loaded when a person asks for them", async ()
   expect(newest?.querySelector("a")?.getAttribute("href")).toBe(
     `${FILES}/fees.csv/content?version=2`,
   );
-  expect(newest?.textContent).toMatch(/^Version 22\.3 kB, saved .* by the thread Rates$/);
+  expect(newest?.querySelector("small")?.textContent).toMatch(
+    /^2\.3 kB, saved .* by the thread Rates$/,
+  );
   expect(first?.querySelector("a")?.getAttribute("href")).toBe(
     `${FILES}/fees.csv/content?version=1`,
   );
-  expect(first?.textContent).toMatch(/^Version 1999 bytes, saved .* by a person$/);
+  expect(first?.querySelector("small")?.textContent).toMatch(
+    /^999 bytes, saved .* by a person$/,
+  );
 
   await press("All versions of fees.csv");
   expect(page().queryByRole("list", { name: "Versions of fees.csv" })).toBeNull();
+});
+
+test("a person looks at a result, and at an earlier version of it", async () => {
+  const archive = aResult("all.zip", { kind: "application/zip" });
+  await open([aResult("fees.csv", { version: 2 }), archive]);
+  const dialog = () => within(screen.getByRole("dialog", { name: "Preview of fees.csv" }));
+  await press("Preview fees.csv");
+  expect(dialog().getByText("CSV table, 2.3 kB, version 2")).toBeTruthy();
+  await press("Close", dialog());
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  server.gives.set(`${FILES}/fees.csv`, [
+    aResult("fees.csv", { version: 2 }),
+    aResult("fees.csv", { size: 999 }),
+  ]);
+  await press("All versions of fees.csv");
+  await press("Preview version 1 of fees.csv");
+  // The first version is named too, since there are others.
+  expect(dialog().getByText("CSV table, 999 bytes, version 1")).toBeTruthy();
+  expect(
+    dialog().getByRole("link", { name: "Download fees.csv" }).getAttribute("href"),
+  ).toBe(`${FILES}/fees.csv/content?version=1`);
+  // No page can show this one.
+  expect(entry("all.zip").queryByRole("button", { name: /^Preview/ })).toBeNull();
 });
 
 test("a person gives a result a new version, and it stays a result", async () => {
@@ -253,6 +281,7 @@ test("results on a disk are listed, and the server hands none out", async () => 
   await press("All versions of fees.csv");
   const versions = page().getByRole("list", { name: "Versions of fees.csv" });
   expect(versions.querySelector("a:not([href^='#/threads/'])")).toBeNull();
+  expect(page().queryByRole("button", { name: /^Preview/ })).toBeNull();
   expect(versions.textContent).toMatch(/Version 2.*Version 1/);
 
   await press("Remove fees.csv");
