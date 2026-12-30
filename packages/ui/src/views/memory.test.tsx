@@ -73,6 +73,9 @@ test("a memory that holds nothing says how something gets there", async () => {
   expect(more?.open).toBe(true);
   // It stands in front of the long explanation.
   expect(nothing.nextElementSibling).toBe(more);
+  // That one also says what is no part of it, and where that stands.
+  const other = page().getByText(/^The notes of the coordinator are no part of it\./);
+  expect(other.querySelector("a")?.getAttribute("href")).toBe("#/projects/parking");
   // There is nothing to filter.
   expect(page().queryByRole("searchbox")).toBeNull();
   // The first entry stands there by itself.

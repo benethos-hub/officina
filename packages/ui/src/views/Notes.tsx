@@ -4,7 +4,9 @@ import type { Note } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Fold } from "../blocks/Fold";
 import { Area, Form, Input } from "../blocks/Form";
+import { Link } from "../blocks/Link";
 import { MAX_NOTE, removeNote, useNotes, writeNote } from "../live/notes";
+import { memoryAddress } from "./address";
 import { Removing } from "./Removing";
 import { useSending } from "./sending";
 import { Time } from "./Time";
@@ -39,7 +41,10 @@ export function Notes({ projectId }: { projectId: string }) {
           New note
         </Button>
       )}
-      <p className="hint">The coordinator reads them in its later runs.</p>
+      <p className="hint">
+        Only the coordinator reads them. What the agents of every thread have to know belongs
+        in <Link href={memoryAddress(projectId)}>the memory</Link>.
+      </p>
     </section>
   );
 }

@@ -89,7 +89,8 @@
   margin: 0;
 }
 
-.aboutmemory .meanings + p {
+.aboutmemory .meanings + p,
+.aboutmemory .folded p + p {
   margin-top: 6px;
 }
 

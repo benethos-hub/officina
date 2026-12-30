@@ -2,7 +2,7 @@ import type { Project } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
 import { canChangeMemory } from "../live/memory";
-import { settingsAddress } from "./address";
+import { projectAddress, settingsAddress } from "./address";
 import { IN_MEMORY, KINDS } from "./kinds";
 import "./memory.css";
 
@@ -85,6 +85,10 @@ export function AboutMemory({ project, empty }: Props) {
         <p>
           An entry informs the agents. What they have to do stands in the{" "}
           <Link href={settingsAddress(project.id)}>instructions of the project</Link>.
+        </p>
+        <p>
+          The notes of the coordinator are no part of it. Only the coordinator reads them. They
+          stand in the <Link href={projectAddress(project.id)}>console</Link>.
         </p>
       </Fold>
     </div>

@@ -743,6 +743,14 @@ const NOTE = {
 };
 const NOTES = "/api/projects/parking/notes";
 
+test("the notes say who reads them, and what has its place in the memory", async () => {
+  await open();
+  const notes = within(page().getByRole("region", { name: "Notes of the coordinator" }));
+  expect(notes.getByText(/^Only the coordinator reads them\./)).toBeTruthy();
+  const way = notes.getByRole("link", { name: "the memory" });
+  expect(way.getAttribute("href")).toBe("#/projects/parking/memory");
+});
+
 test("a person changes and removes a note of the coordinator", async () => {
   server.gives.set(NOTES, [NOTE]);
   await open();
