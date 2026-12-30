@@ -101,11 +101,11 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
-| the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version and remove it. The tab Attachments leads here. |
+| the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version, remove it and bring it back. The tab Attachments leads here. |
 | the links of a project | `#/projects/<id>/attachments/links` | the web pages that its agents may read: find one, add one, change it and remove it |
 | the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
-| the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one and remove it |
+| the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |

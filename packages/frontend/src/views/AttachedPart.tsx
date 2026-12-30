@@ -45,13 +45,15 @@ interface Props {
   long?: { soFar: SoFar; of: number } | undefined;
   /** The form for a new one. */
   form: ReactNode;
+  /** What stands below the list. */
+  below?: ReactNode;
   /** The rows that fit. */
   children: ReactNode[];
 }
 
 /** One page of the attachments below its head: its search, its form and its rows. */
 export function AttachedPart(props: Props) {
-  const { part, shared, hint, count, unknown = false, filters, long, form, children } = props;
+  const { part, shared, hint, count, unknown = false, filters, long, form, below, children } = props;
   const { page, one } = WORDS[part];
   const { words, search, adding } = shared;
   const rows = <Rows label={page}>{children}</Rows>;
@@ -91,6 +93,7 @@ export function AttachedPart(props: Props) {
               )}
             </None>
           )}
+          {below}
         </Section>
       </Sheet>
     </>

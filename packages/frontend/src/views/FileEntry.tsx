@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { DAYS_TO_COME_BACK } from "../api/removedFiles";
 import type { ProjectFile } from "../api/types";
 import { Button, DownloadButton } from "../blocks/Button";
 import { Link } from "../blocks/Link";
@@ -97,8 +98,8 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
         <Removing
           question={
             onDisk
-              ? `Take ${file.name} out of the list? The file stays on the disk.`
-              : `Remove ${file.name}${wordsOnVersions(file.version)}? Nobody can take that back.` +
+              ? `Take ${file.name} out of the list? The file stays on the disk. It can come back to the list for ${String(DAYS_TO_COME_BACK)} days.`
+              : `Remove ${file.name}${wordsOnVersions(file.version)}? You can bring it back for ${String(DAYS_TO_COME_BACK)} days.` +
                 sayWhatStays(file)
           }
           button={onDisk ? "Take it out" : "Remove the file"}

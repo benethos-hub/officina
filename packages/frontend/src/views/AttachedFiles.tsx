@@ -9,6 +9,7 @@ import { AttachedPart } from "./AttachedPart";
 import type { Shared } from "./AttachedPart";
 import { FileEntry } from "./FileEntry";
 import { ALL_FILES, FileFilters } from "./FileFilters";
+import { RemovedFiles } from "./RemovedFiles";
 import { resultsAddress } from "./address";
 
 /** The files that a person gave the project. */
@@ -28,6 +29,7 @@ export function AttachedFiles({ shared }: { shared: Shared }) {
       filters={page !== null && <FileFilters picked={picked} pick={setPicked} page={page} />}
       long={page === null ? undefined : { soFar, of: countOf(page, picked.group) }}
       form={<AddFile projectId={projectId} close={close} />}
+      below={<RemovedFiles projectId={projectId} side="attachments" onDisk={false} />}
     >
       {(page?.files ?? []).map((file) => (
         <FileEntry key={file.name} projectId={projectId} file={file} onDisk={false} />

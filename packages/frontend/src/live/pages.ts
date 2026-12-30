@@ -8,6 +8,7 @@ import type {
   ThreadInPage,
   ThreadPage,
 } from "../api/types";
+import type { RemovedFile, RemovedPage } from "../api/removedFiles";
 import type { SignInEntry, SignInPage } from "../api/users";
 import { read } from "./loaded";
 
@@ -76,6 +77,14 @@ const FILES: Paged<FilePage, ProjectFile> = {
   joined: (first, files, more) => ({ ...first, files, more }),
 };
 
+const REMOVED: Paged<RemovedPage, RemovedFile> = {
+  rows: ({ files }) => files,
+  id: ({ id }) => id,
+  more: ({ more }) => more,
+  behind: (files) => ["skip", String(files.length)],
+  joined: (first, files, more) => ({ ...first, files, more }),
+};
+
 const SIGN_INS: Paged<SignInPage, SignInEntry> = {
   rows: ({ entries }) => entries,
   id: ({ number }) => number,
@@ -100,6 +109,9 @@ export const readSomeThreads = readerOf(THREADS);
 
 /** Read as many files of a project as `most` in the path says, in the order it names. */
 export const readSomeFiles = readerOf(FILES);
+
+/** Read as many removed files as `most` in the path says, the last removed first. */
+export const readSomeRemoved = readerOf(REMOVED);
 
 /** Read as much of the record of the sign-ins as `most` in the path says, the newest first. */
 export const readSomeSignIns = readerOf(SIGN_INS);

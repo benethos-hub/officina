@@ -11,6 +11,7 @@ import { sayCopies } from "./copies";
 import { FileEntry } from "./FileEntry";
 import { ALL_FILES, FileFilters } from "./FileFilters";
 import { ProjectHead } from "./ProjectHead";
+import { RemovedFiles } from "./RemovedFiles";
 import { Unknown } from "./Unknown";
 
 /** What came out of a project: the files that its agents saved, with every version. */
@@ -67,6 +68,7 @@ function Results({ project }: { project: Project }) {
           ) : (
             <None>{sayNone(page?.total, unknown)}</None>
           )}
+          <RemovedFiles projectId={project.id} side="results" onDisk={onDisk} />
         </Section>
       </Sheet>
     </>
