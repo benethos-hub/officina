@@ -2,8 +2,8 @@
 
 What the other packages of Officina share.
 
-Officina is a system of AI agents that work together on IT projects. The
-[README of the repository](../../README.md) describes it.
+Officina is a system of AI agents that work together on IT projects and other
+digital projects. The [README of the repository](../../README.md) describes it.
 
 | Module | What it holds |
 |---|---|

@@ -3,8 +3,8 @@
 The command and control server of Officina. It receives what the agents
 report, keeps it in PostgreSQL and offers it through an API.
 
-Officina is a system of AI agents that work together on IT projects. The
-[README of the repository](../../README.md) describes it.
+Officina is a system of AI agents that work together on IT projects and other
+digital projects. The [README of the repository](../../README.md) describes it.
 
 The command `benethos-officina-server` has two parts. `migrate` brings the database
 to the newest revision of the tables. `serve` starts the server.

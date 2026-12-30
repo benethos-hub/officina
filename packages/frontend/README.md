@@ -3,8 +3,8 @@
 The web interface of the Officina server, in TypeScript with React. It
 shows results, messages and the history of the agents in real time.
 
-Officina is a system of AI agents that work together on IT projects. The
-[README of the repository](../../README.md) describes it.
+Officina is a system of AI agents that work together on IT projects and other
+digital projects. The [README of the repository](../../README.md) describes it.
 
 The interface is built with Vite, a build tool for web pages. Node 26 is
 required, or at least 24.15 or 22.22.2 of the older lines.

@@ -1,1 +1,1 @@
-"""The agents of Officina, built on Pydantic AI."""
+"""The program that runs the agents of Officina, built on Pydantic AI."""

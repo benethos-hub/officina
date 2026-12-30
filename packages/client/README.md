@@ -2,8 +2,8 @@
 
 The Python client of the HTTP API of the server of Officina.
 
-Officina is a system of AI agents that work together on IT projects. The
-[README of the repository](../../README.md) describes it and says how to start
+Officina is a system of AI agents that work together on IT projects and other
+digital projects. The [README of the repository](../../README.md) describes it and says how to start
 the server.
 
 The class `Client` has one method for each request of the API:

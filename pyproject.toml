@@ -1,14 +1,14 @@
 # Workspace root. Not a package itself. It holds the packages under
 # packages/, the shared development tools and the tool configuration.
 #
-#   packages/common   what the other packages share
-#   packages/server   the command and control server
-#   packages/client   a Python client of the API of the server
-#   packages/worker   the agents, built on Pydantic AI
-#   packages/frontend       the web interface, in TypeScript with React. It is
-#                     not a Python package and not a member.
+#   packages/common     what the other packages share
+#   packages/server     the command and control server
+#   packages/client     a Python client of the API of the server
+#   packages/worker     the program that runs the agents, built on Pydantic AI
+#   packages/frontend   the web interface, in TypeScript with React. It is
+#                       not a Python package and not a member.
 #
-# The cut of the packages is provisional and their names are placeholders.
+# The cut of the packages is provisional.
 
 [tool.uv.workspace]
 members = ["packages/*"]

@@ -281,10 +281,10 @@ Decided 2026-12-28, unless a section names another date.
 
 - The repository holds several packages, with folders of their own for
   containers and documentation, and with quality rules and a set-up for
-  all of them. The package names are not final.
+  all of them.
 - The repository starts with five packages: what all share, the
-  server, a Python client of the server, the agents, and the web
-  interface. This cut is provisional.
+  server, a Python client of the server, the worker that runs the
+  agents, and the web interface. This cut is provisional.
 - The quality tools are ruff, mypy and pytest. They hold these limits.
   A line has at most 88 characters. A function has a complexity of at
   most 10, at most 12 branches and at most 50 statements. The tests
@@ -481,9 +481,13 @@ Decided 2026-12-28, unless a section names another date.
 - Two skills for coding are taken in. One refreshes what a project
   depends on, and one reviews a repository. Both exist for other
   agent systems and are adapted to this one.
-- The project is named Officina for now. The name takes the place of
-  Officina. The title comes first. The packages, the commands, the
-  settings and the branches follow in one step.
+- The project is named Officina for now. A Python package has the name
+  `benethos_officina_<package>` in the code. On PyPI, as a command and
+  as an image the name is `benethos-officina-<package>`. A setting
+  begins with `OFFICINA_`, a branch of an agent with `officina/`.
+- The package that runs the agents is named `worker` and the one of the
+  web interface `frontend`. Their folders under `packages/` have these
+  names, as the other three have theirs.
 - The project counts as pre-alpha. The files of the Python packages
   and the main README say so. Stored data is carried over to a new
   version from the alpha at the earliest, maybe only from the beta.

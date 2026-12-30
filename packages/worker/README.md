@@ -1,11 +1,11 @@
 # benethos-officina-worker
 
-The agents of Officina. They are built on
+The program that runs the agents of Officina. They are built on
 [Pydantic AI](https://github.com/pydantic/pydantic-ai), a Python framework
 for agents on language models.
 
-Officina is a system of AI agents that work together on IT projects. The
-[README of the repository](../../README.md) describes it.
+Officina is a system of AI agents that work together on IT projects and other
+digital projects. The [README of the repository](../../README.md) describes it.
 
 The command `benethos-officina-worker work` starts a worker, the process that runs the
 agents. It takes one task after another from the server, until a signal ends

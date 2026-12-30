@@ -95,7 +95,7 @@ which of them are decided.
 | `packages/common` | what the other packages share |
 | `packages/server` | the command and control server, which receives what the agents report |
 | `packages/client` | a Python client of the API of the server |
-| `packages/worker` | the agents, built on Pydantic AI, a Python framework for agents on language models |
+| `packages/worker` | the program that runs the agents, built on Pydantic AI, a Python framework for agents on language models |
 | `packages/frontend` | the web interface of the server, in TypeScript with React |
 | `config` | the files that describe the types of agents, the checks of their commands and the workflows |
 | `containers` | the definitions of the images and the files for Docker Compose |

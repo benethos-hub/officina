@@ -1,6 +1,7 @@
 # The model gateway LiteLLM for a worker that runs from the repository, and
 # the database in which it keeps what has been spent. setup.sh starts both.
 
+# The name is older than that of the project. It goes when its data moves.
 name: agent-xt-development-gateway
 
 services:
