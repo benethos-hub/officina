@@ -214,6 +214,21 @@ test("the talk shows who said something and what the coordinator answered", asyn
   expect(fees?.querySelector("details")).toBeNull();
 });
 
+test("a long message to the coordinator shows its first lines and opens in place", async () => {
+  const message = Array.from({ length: 12 }, (_, at) => `Goal ${String(at + 1)}`).join("\n");
+  give([
+    aRunOf("talk", 1, { state: "finished", task: "Count the cars." }),
+    aRunOf("talk", 2, { state: "finished", task: message }),
+  ]);
+  await open();
+  expect(turn(1).getByText("Count the cars.")).toBeTruthy();
+  expect(turn(1).queryByRole("group")).toBeNull();
+  const whole = turn(2).getByRole<HTMLDetailsElement>("group");
+  expect(whole.open).toBe(false);
+  expect(whole.querySelector("summary")?.textContent).toBe("The whole message, 12 lines");
+  expect(whole.querySelector(".folded")?.textContent).toBe(message);
+});
+
 test("a notice says what its text is", async () => {
   const notices = (["finished", "asks", "stayed_out"] as const).map((reason) =>
     aNotice({ reason, text: `text of ${reason}` }),

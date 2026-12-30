@@ -118,7 +118,7 @@ together.
 The server enters runs of its own into a thread to bring its result in. The history
 names them and folds their task, which is written for the agent. What they leave is not
 shown as work of the thread. Of every other long task the first lines stand there, and a
-line below them opens the whole of it.
+line below them opens the whole of it. The same holds for a long message in the console.
 
 The console lists the threads whose work the server did not bring into the start of the
 project, so that nobody takes that work for lost or for brought in. It shows five of them
