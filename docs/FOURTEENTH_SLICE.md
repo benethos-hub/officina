@@ -243,9 +243,8 @@ It works in this order:
    program into the part `temp` and runs it.
 5. **Check.** It opens the file with a program once more. Every chapter
    is there, every sum is right, and no task begins before the one that
-   it waits for has ended. Then it saves the file. After that it looks at
-   a chart with the tool that reads the files of the project. No tool
-   shows it a picture in `temp`.
+   it waits for has ended. It looks at a picture in the part `temp` with
+   the tool that reads a file. Then it saves the file.
 6. **Review.** One reviewer compares the saved file with what it was made
    from. A file that only brings a given text into another form needs
    none.
