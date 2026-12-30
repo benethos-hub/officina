@@ -25,6 +25,8 @@ The class `Client` has one method for each request of the API:
 | `agents` | reads the agents of a run with their state and their tokens |
 | `events` | reads what the agents of a run reported, page by page |
 | `waiting` | reads every question and every command that waits for a person, from all runs or from one project |
+| `points` | reads the points of the memory that the agents of a run kept |
+| `point` | reads one point and what it was made from, down to the first one |
 | `held_lines` | reads the threads whose line is held while runs wait in it, from all projects or from one |
 | `stop_run` | stops a run |
 | `answer_agent` | answers the question of the first agent of a run |

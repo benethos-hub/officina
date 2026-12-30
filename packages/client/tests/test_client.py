@@ -37,6 +37,7 @@ from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
+from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
@@ -112,6 +113,7 @@ class Server:
                 self._messages,
                 self._verdicts,
                 Notes(database, live),
+                PointStories(database),
                 live,
             )
         )
@@ -326,6 +328,10 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert event.data.task.text == "a task"
     assert len(await client.events(run.id, after=event.position)) == 1
 
+    assert await client.points(run.id) == []
+    with pytest.raises(RefusedError, match="no point with this number"):
+        await client.point(7)
+
     await client.answer_agent(agent_id, "The first.")
     (agent,) = await client.agents(run.id)
     assert agent.question is None
@@ -340,6 +346,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
         await client.write_to_agent(agent_id, "Look at c.txt.")
 
     ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
+    ids["points/7"] = "points/{number}"
     asked = set()
     for method, path in server.asked:
         for one, name in ids.items():

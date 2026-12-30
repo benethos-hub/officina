@@ -35,6 +35,7 @@ from agent_xt_common.api import (
     WaitingForPerson,
 )
 from agent_xt_common.lists import Found, HeldLine, Opener, ProjectList, ThreadPage
+from agent_xt_common.points import Point, PointWithOriginals
 from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 
@@ -46,6 +47,7 @@ _RUNS = TypeAdapter(list[Run])
 _RUNS_OF_THREAD = TypeAdapter(list[RunOfThread])
 _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
+_POINTS = TypeAdapter(list[Point])
 _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
 
@@ -366,6 +368,18 @@ class Client:
             "GET", f"/api/runs/{run_id}/events", after=after, limit=limit
         )
         return [event.root for event in _EVENTS.validate_json(answer)]
+
+    async def points(self, run_id: UUID) -> list[Point]:
+        """Return the points that the agents of a run kept, the oldest first."""
+        return _POINTS.validate_json(
+            await self._ask("GET", f"/api/runs/{run_id}/points")
+        )
+
+    async def point(self, number: int) -> PointWithOriginals:
+        """Return one point of the memory and what it was made from."""
+        return PointWithOriginals.model_validate_json(
+            await self._ask("GET", f"/api/points/{number}")
+        )
 
     async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
         """Return the questions and commands that wait for a person, the oldest first.

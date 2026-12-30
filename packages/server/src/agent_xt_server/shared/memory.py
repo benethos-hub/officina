@@ -65,9 +65,15 @@ class Point(NewPoint):
 
 @dataclass(frozen=True, kw_only=True)
 class Origin:
-    """Which agent found a point, and in which run. A run can belong to no thread."""
+    """An agent that had to do with a point, and its run.
 
+    A run can belong to no thread.
+    """
+
+    id: UUID
+    # The name of its type.
     agent: str
+    run_id: UUID
     place: int | None
     thread: str | None
 

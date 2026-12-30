@@ -23,6 +23,7 @@ agent-xt is a system of AI agents that work together on IT projects. The
 | `descriptions/workflows` | what makes a workflow |
 | `api` | what the HTTP API of the server takes and sends |
 | `lists` | what that API answers for a list with filters |
+| `points` | what that API answers on the memory |
 | `stored_events` | the events as that API sends them |
 | `messages` | the form of a message, and the error for one that does not have it |
 | `results` | what the HTTP API says about the confirmed result of a thread |

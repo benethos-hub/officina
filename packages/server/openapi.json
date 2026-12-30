@@ -1862,6 +1862,99 @@
         }
       }
     },
+    "/api/runs/{run_id}/points": {
+      "get": {
+        "summary": "List Points Of Run",
+        "description": "List the points of all agents of a run, the oldest first.\n\nThose that the level above left, that were taken back or that nobody decided on\nare among them.",
+        "operationId": "list_points_of_run_api_runs__run_id__points_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Point"
+                  },
+                  "title": "Response List Points Of Run Api Runs  Run Id  Points Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown run"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/points/{number}": {
+      "get": {
+        "summary": "Read Point",
+        "description": "Read one point and what it was made from, down to the first one.",
+        "operationId": "read_point_api_points__number__get",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointWithOriginals"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown point"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/{run_id}/stop": {
       "post": {
         "summary": "Stop Run",
@@ -2469,6 +2562,56 @@
           "output_tokens"
         ],
         "title": "AgentFinishedData"
+      },
+      "AgentOfPoint": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "run_id",
+          "place",
+          "thread"
+        ],
+        "title": "AgentOfPoint",
+        "description": "An agent that found a point or did something with it."
       },
       "AgentReminded": {
         "properties": {
@@ -3408,6 +3551,34 @@
           }
         }
       },
+      "Evidence": {
+        "properties": {
+          "sort": {
+            "type": "string",
+            "enum": [
+              "file",
+              "commit",
+              "run",
+              "words"
+            ],
+            "title": "Sort"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sort",
+          "text"
+        ],
+        "title": "Evidence",
+        "description": "One thing that a point rests on."
+      },
       "Failure": {
         "properties": {
           "error": {
@@ -3435,6 +3606,16 @@
         ],
         "title": "FilePlace",
         "description": "Where the files of a project lie."
+      },
+      "FindingOutcome": {
+        "type": "string",
+        "enum": [
+          "open",
+          "settled",
+          "dropped"
+        ],
+        "title": "FindingOutcome",
+        "description": "What became of a finding. The one who got it says so."
       },
       "Found": {
         "properties": {
@@ -4453,6 +4634,530 @@
         ],
         "title": "PersonMessageData",
         "description": "What a person wrote to an agent while its run went on."
+      },
+      "Point": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PointLevel"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOfPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PointKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PointState"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_reason": {
+            "type": "string",
+            "title": "Outcome Reason"
+          },
+          "found_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOfPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "made_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made From"
+          },
+          "corrects": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
+          "above": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "taken_in",
+                  "left",
+                  "undecided"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above"
+          },
+          "taken_in_as": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken In As"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PointStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "level",
+          "project_id",
+          "thread_id",
+          "agent",
+          "kind",
+          "text",
+          "reason",
+          "evidence",
+          "state",
+          "outcome",
+          "outcome_reason",
+          "found_by",
+          "made_from",
+          "corrects",
+          "replaced_by",
+          "above",
+          "taken_in_as",
+          "created_at",
+          "steps"
+        ],
+        "title": "Point",
+        "description": "A point of the memory with everything that was done with it."
+      },
+      "PointAuthor": {
+        "type": "string",
+        "enum": [
+          "agent",
+          "coordinator",
+          "person",
+          "server"
+        ],
+        "title": "PointAuthor",
+        "description": "Who did something with a point."
+      },
+      "PointChange": {
+        "type": "string",
+        "enum": [
+          "marked",
+          "written",
+          "taken_in",
+          "handed_on",
+          "offered",
+          "reworded",
+          "taken_back",
+          "left",
+          "outcome_set",
+          "put_to_use",
+          "left_out",
+          "replaced",
+          "blocked",
+          "pinned",
+          "unpinned",
+          "asked",
+          "undone",
+          "original_removed"
+        ],
+        "title": "PointChange",
+        "description": "What was done with a point."
+      },
+      "PointKind": {
+        "type": "string",
+        "enum": [
+          "decision",
+          "fact",
+          "convention",
+          "warning",
+          "question",
+          "finding",
+          "note"
+        ],
+        "title": "PointKind"
+      },
+      "PointLevel": {
+        "type": "string",
+        "enum": [
+          "agent",
+          "thread",
+          "project"
+        ],
+        "title": "PointLevel",
+        "description": "Whose memory a point belongs to."
+      },
+      "PointState": {
+        "type": "string",
+        "enum": [
+          "in_use",
+          "taken_back",
+          "out_of_date",
+          "offered",
+          "left_out",
+          "blocked"
+        ],
+        "title": "PointState",
+        "description": "Whether a point holds. Only one that is in use is read by those below."
+      },
+      "PointStep": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Decision"
+          },
+          "what": {
+            "$ref": "#/components/schemas/PointChange"
+          },
+          "by": {
+            "$ref": "#/components/schemas/PointAuthor"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOfPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "words_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words Before"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "what",
+          "by",
+          "agent",
+          "run_id",
+          "reason",
+          "words_before",
+          "time"
+        ],
+        "title": "PointStep",
+        "description": "One thing that was done with a point."
+      },
+      "PointWithOriginals": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PointLevel"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOfPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PointKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PointState"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_reason": {
+            "type": "string",
+            "title": "Outcome Reason"
+          },
+          "found_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOfPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "made_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made From"
+          },
+          "corrects": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
+          "above": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "taken_in",
+                  "left",
+                  "undecided"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above"
+          },
+          "taken_in_as": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken In As"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PointStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "originals": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "title": "Originals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "level",
+          "project_id",
+          "thread_id",
+          "agent",
+          "kind",
+          "text",
+          "reason",
+          "evidence",
+          "state",
+          "outcome",
+          "outcome_reason",
+          "found_by",
+          "made_from",
+          "corrects",
+          "replaced_by",
+          "above",
+          "taken_in_as",
+          "created_at",
+          "steps",
+          "originals"
+        ],
+        "title": "PointWithOriginals",
+        "description": "One point and what it was made from, down to the first one."
       },
       "Project": {
         "properties": {

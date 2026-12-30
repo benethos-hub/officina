@@ -84,6 +84,7 @@ from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.memory.own import PointLimits
 from agent_xt_server.domain.memory.requests import Memory
+from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
@@ -660,6 +661,7 @@ async def api(
     verdicts: Verdicts,
     notes: Notes,
     live: Live,
+    database: Database,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -673,6 +675,7 @@ async def api(
         messages,
         verdicts,
         notes,
+        PointStories(database),
         live,
     )
     transport = ASGITransport(app=app)

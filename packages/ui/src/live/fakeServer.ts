@@ -3,6 +3,7 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
+import type { components } from "../api/schema";
 import type {
   Agent,
   Change,
@@ -223,6 +224,54 @@ export function aQuestion(
     thread: null,
     project_id: null,
     project: null,
+    ...changes,
+  };
+}
+
+/** A point that an agent of a run marked and nobody was handed yet. */
+export function aPoint(
+  id: number,
+  changes: Partial<components["schemas"]["Point"]> = {},
+): components["schemas"]["Point"] {
+  const agent = {
+    id: "reader",
+    type: "reader",
+    run_id: "first",
+    place: 1,
+    thread: "thread fees",
+  };
+  return {
+    id,
+    level: "agent",
+    project_id: "parking",
+    thread_id: "fees",
+    agent,
+    kind: "fact",
+    text: `point ${id.toString()}`,
+    reason: "",
+    evidence: [],
+    state: "in_use",
+    outcome: null,
+    outcome_reason: "",
+    found_by: agent,
+    made_from: null,
+    corrects: null,
+    replaced_by: null,
+    above: null,
+    taken_in_as: null,
+    created_at: "2026-01-02T03:04:05Z",
+    steps: [
+      {
+        decision: `decision ${id.toString()}`,
+        what: "marked",
+        by: "agent",
+        agent,
+        run_id: "first",
+        reason: "",
+        words_before: null,
+        time: "2026-01-02T03:04:05Z",
+      },
+    ],
     ...changes,
   };
 }

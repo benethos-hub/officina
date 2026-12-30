@@ -20,6 +20,7 @@ from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.memory.own import PointLimits
 from agent_xt_server.domain.memory.requests import Memory
+from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import (
     Credentials,
     Seal,
@@ -143,6 +144,7 @@ async def _serve(
             messages,
             verdicts,
             Notes(database, live),
+            PointStories(database),
             live,
             host=settings.host,
         )

@@ -536,6 +536,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Points Of Run
+         * @description List the points of all agents of a run, the oldest first.
+         *
+         *     Those that the level above left, that were taken back or that nobody decided on
+         *     are among them.
+         */
+        get: operations["list_points_of_run_api_runs__run_id__points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/points/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Point
+         * @description Read one point and what it was made from, down to the first one.
+         */
+        get: operations["read_point_api_points__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/stop": {
         parameters: {
             query?: never;
@@ -778,6 +821,28 @@ export interface components {
             output_tokens: number;
             /** Outcome */
             outcome?: (components["schemas"]["Joined"] | components["schemas"]["Checked"]) | null;
+        };
+        /**
+         * AgentOfPoint
+         * @description An agent that found a point or did something with it.
+         */
+        AgentOfPoint: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Type */
+            type: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Place */
+            place: number | null;
+            /** Thread */
+            thread: string | null;
         };
         /** AgentReminded */
         AgentReminded: {
@@ -1233,6 +1298,19 @@ export interface components {
          */
         Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
+         * Evidence
+         * @description One thing that a point rests on.
+         */
+        Evidence: {
+            /**
+             * Sort
+             * @enum {string}
+             */
+            sort: "file" | "commit" | "run" | "words";
+            /** Text */
+            text: string;
+        };
+        /**
          * Failure
          * @description Why the first agent of a run failed.
          */
@@ -1248,6 +1326,12 @@ export interface components {
          * @enum {string}
          */
         FilePlace: "server" | "disk";
+        /**
+         * FindingOutcome
+         * @description What became of a finding. The one who got it says so.
+         * @enum {string}
+         */
+        FindingOutcome: "open" | "settled" | "dropped";
         /**
          * Found
          * @description What the search found, one group for each kind of thing.
@@ -1749,6 +1833,148 @@ export interface components {
              */
             id: string;
             text: components["schemas"]["Text"];
+        };
+        /**
+         * Point
+         * @description A point of the memory with everything that was done with it.
+         */
+        Point: {
+            /** Id */
+            id: number;
+            level: components["schemas"]["PointLevel"];
+            /** Project Id */
+            project_id: string | null;
+            /** Thread Id */
+            thread_id: string | null;
+            agent: components["schemas"]["AgentOfPoint"] | null;
+            kind: components["schemas"]["PointKind"];
+            /** Text */
+            text: string;
+            /** Reason */
+            reason: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            state: components["schemas"]["PointState"];
+            outcome: components["schemas"]["FindingOutcome"] | null;
+            /** Outcome Reason */
+            outcome_reason: string;
+            found_by: components["schemas"]["AgentOfPoint"] | null;
+            /** Made From */
+            made_from: number | null;
+            /** Corrects */
+            corrects: number | null;
+            /** Replaced By */
+            replaced_by: number | null;
+            /** Above */
+            above: ("taken_in" | "left" | "undecided") | null;
+            /** Taken In As */
+            taken_in_as: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Steps */
+            steps: components["schemas"]["PointStep"][];
+        };
+        /**
+         * PointAuthor
+         * @description Who did something with a point.
+         * @enum {string}
+         */
+        PointAuthor: "agent" | "coordinator" | "person" | "server";
+        /**
+         * PointChange
+         * @description What was done with a point.
+         * @enum {string}
+         */
+        PointChange: "marked" | "written" | "taken_in" | "handed_on" | "offered" | "reworded" | "taken_back" | "left" | "outcome_set" | "put_to_use" | "left_out" | "replaced" | "blocked" | "pinned" | "unpinned" | "asked" | "undone" | "original_removed";
+        /**
+         * PointKind
+         * @enum {string}
+         */
+        PointKind: "decision" | "fact" | "convention" | "warning" | "question" | "finding" | "note";
+        /**
+         * PointLevel
+         * @description Whose memory a point belongs to.
+         * @enum {string}
+         */
+        PointLevel: "agent" | "thread" | "project";
+        /**
+         * PointState
+         * @description Whether a point holds. Only one that is in use is read by those below.
+         * @enum {string}
+         */
+        PointState: "in_use" | "taken_back" | "out_of_date" | "offered" | "left_out" | "blocked";
+        /**
+         * PointStep
+         * @description One thing that was done with a point.
+         */
+        PointStep: {
+            /**
+             * Decision
+             * Format: uuid
+             */
+            decision: string;
+            what: components["schemas"]["PointChange"];
+            by: components["schemas"]["PointAuthor"];
+            agent: components["schemas"]["AgentOfPoint"] | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Reason */
+            reason: string;
+            /** Words Before */
+            words_before: string | null;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+        };
+        /**
+         * PointWithOriginals
+         * @description One point and what it was made from, down to the first one.
+         */
+        PointWithOriginals: {
+            /** Id */
+            id: number;
+            level: components["schemas"]["PointLevel"];
+            /** Project Id */
+            project_id: string | null;
+            /** Thread Id */
+            thread_id: string | null;
+            agent: components["schemas"]["AgentOfPoint"] | null;
+            kind: components["schemas"]["PointKind"];
+            /** Text */
+            text: string;
+            /** Reason */
+            reason: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            state: components["schemas"]["PointState"];
+            outcome: components["schemas"]["FindingOutcome"] | null;
+            /** Outcome Reason */
+            outcome_reason: string;
+            found_by: components["schemas"]["AgentOfPoint"] | null;
+            /** Made From */
+            made_from: number | null;
+            /** Corrects */
+            corrects: number | null;
+            /** Replaced By */
+            replaced_by: number | null;
+            /** Above */
+            above: ("taken_in" | "left" | "undecided") | null;
+            /** Taken In As */
+            taken_in_as: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Steps */
+            steps: components["schemas"]["PointStep"][];
+            /** Originals */
+            originals: components["schemas"]["Point"][];
         };
         /**
          * Project
@@ -4037,6 +4263,82 @@ export interface operations {
                 content?: never;
             };
             /** @description Unknown project or note */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_points_of_run_api_runs__run_id__points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"][];
+                };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_point_api_points__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointWithOriginals"];
+                };
+            };
+            /** @description Unknown point */
             404: {
                 headers: {
                     [name: string]: unknown;

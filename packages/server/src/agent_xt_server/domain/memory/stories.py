@@ -1,0 +1,122 @@
+"""Read points for a person, each with everything that was done with it."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Literal
+from uuid import UUID
+
+from agent_xt_common.messaging.memory import PointKind
+from agent_xt_common.states import PointChange, PointState
+from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.runs.reading import UnknownRunError
+from agent_xt_server.domain.runs.states import is_at_end
+from agent_xt_server.shared.memory import Change, Origin, Point
+from agent_xt_server.shared.records import Agent
+
+__all__ = [
+    "Change",
+    "DoneAbove",
+    "Origin",
+    "PointStories",
+    "Story",
+    "UnknownPointError",
+    "UnknownRunError",
+]
+
+DoneAbove = Literal["taken_in", "left", "undecided"]
+
+
+class UnknownPointError(Exception):
+    """There is no point with this number."""
+
+
+@dataclass(frozen=True, kw_only=True)
+class Story:
+    """A point, what was done with it and who did so."""
+
+    point: Point
+    changes: tuple[Change, ...]
+    # The agents that had to do with it, by their ids.
+    agents: Mapping[UUID, Origin]
+    # What the agent above did with it, when the point was handed up.
+    above: DoneAbove | None
+    taken_in_as: int | None
+
+
+class PointStories:
+    """Reads the points of the memory from the database."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def of_run(self, run_id: UUID) -> list[Story]:
+        """Return the points of all agents of a run in the order in which they came.
+
+        Raises ``UnknownRunError``.
+        """
+        async with self._database.transaction() as data:
+            if await data.runs.one(run_id) is None:
+                raise UnknownRunError(str(run_id))
+            return await _stories(data, await data.points.of_run(run_id))
+
+    async def one(self, number: int) -> list[Story]:
+        """Return a point and behind it what it was made from, down to the first one.
+
+        Raises ``UnknownPointError``.
+        """
+        async with self._database.transaction() as data:
+            point = await data.points.one(number)
+            if point is None:
+                raise UnknownPointError(str(number))
+            chain = [point]
+            # A point is made from an older one, so this comes to an end.
+            while point is not None and point.made_from is not None:
+                point = await data.points.one(point.made_from)
+                chain += [] if point is None else [point]
+            return await _stories(data, chain)
+
+
+async def _stories(data: Transaction, points: Sequence[Point]) -> list[Story]:
+    numbers = [one.id for one in points]
+    changes = await data.points.changes_of(*numbers)
+    made = await data.points.made_from(numbers)
+    ids = {one.agent_id for one in points} | {one.found_by for one in points}
+    ids |= {one.agent_id for one in changes}
+    origins = await data.points.origins([one for one in ids if one is not None])
+    owners = {
+        agent.id: agent
+        for run_id in {origins[one.agent_id].run_id for one in points if one.agent_id}
+        for agent in await data.agents.of_run(run_id)
+    }
+    stories = []
+    for point in points:
+        mine = tuple(one for one in changes if one.point_id == point.id)
+        entries = [one.id for one in made if one.made_from == point.id]
+        owner = None if point.agent_id is None else owners[point.agent_id]
+        stories.append(
+            Story(
+                point=point,
+                changes=mine,
+                agents=origins,
+                above=_above(point, mine, owner),
+                taken_in_as=max(entries, default=None),
+            )
+        )
+    return stories
+
+
+def _above(
+    point: Point, changes: Sequence[Change], owner: Agent | None
+) -> DoneAbove | None:
+    """Say what the agent above did with a point that it was handed."""
+    if owner is None or owner.parent_id is None or not is_at_end(owner):
+        return None
+    if point.kind == PointKind.NOTE or point.state != PointState.IN_USE:
+        return None
+    by_parent = [one.what for one in changes if one.agent_id == owner.parent_id]
+    # It can take in what it left before.
+    if PointChange.TAKEN_IN in by_parent:
+        return "taken_in"
+    return "left" if PointChange.LEFT in by_parent else "undecided"

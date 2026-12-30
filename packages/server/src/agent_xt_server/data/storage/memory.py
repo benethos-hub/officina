@@ -62,6 +62,11 @@ class PointTable:
         """Return the points of an agent in the order in which they came."""
         return await self._of(points.c.agent_id == agent_id)
 
+    async def of_run(self, run_id: UUID) -> list[Point]:
+        """Return the points of all agents of a run in the order in which they came."""
+        of_run = select(agents.c.id).where(agents.c.run_id == run_id)
+        return await self._of(points.c.agent_id.in_(of_run))
+
     async def of_thread(self, thread_id: UUID) -> list[Point]:
         return await self._of(
             points.c.thread_id == thread_id, points.c.level == PointLevel.THREAD
@@ -116,6 +121,7 @@ class PointTable:
         rows = await self._connection.execute(
             select(
                 agents.c.id,
+                agents.c.run_id,
                 agents.c.type["name"].astext.label("agent"),
                 runs.c.place,
                 threads.c.title.label("thread"),
@@ -125,7 +131,13 @@ class PointTable:
             .where(agents.c.id.in_(agent_ids))
         )
         return {
-            row.id: Origin(agent=row.agent, place=row.place, thread=row.thread)
+            row.id: Origin(
+                id=row.id,
+                agent=row.agent,
+                run_id=row.run_id,
+                place=row.place,
+                thread=row.thread,
+            )
             for row in rows
         }
 
@@ -151,11 +163,11 @@ class PointTable:
             insert(point_changes).values(asdict(change) | {"before": before})
         )
 
-    async def changes_of(self, number: int) -> list[Change]:
-        """Return what was done with a point, the oldest first."""
+    async def changes_of(self, *numbers: int) -> list[Change]:
+        """Return what was done with these points, the oldest first."""
         rows = await self._connection.execute(
             select(point_changes)
-            .where(point_changes.c.point_id == number)
+            .where(point_changes.c.point_id.in_(numbers))
             .order_by(point_changes.c.position)
         )
         return [_change(row) for row in rows]
