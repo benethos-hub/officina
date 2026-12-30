@@ -49,7 +49,8 @@ export function PageHead(props: Props) {
       {steps !== undefined && (
         <nav className="path" aria-label="Path">
           {steps.map(({ label, address }, index) => (
-            <Fragment key={address ?? label}>
+            // Two steps can lead to one page, as a project and its console.
+            <Fragment key={index}>
               {index > 0 && " / "}
               {address === undefined ? label : <a href={address}>{label}</a>}
             </Fragment>
