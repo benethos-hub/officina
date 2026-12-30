@@ -135,6 +135,7 @@ const LISTS = [
   ["points", "older"],
   ["threads", "older"],
   ["files", "more"],
+  ["entries", "older"],
 ] as const;
 
 /** The part of a long list that a request names. What is no list is given as it is. */
@@ -149,8 +150,8 @@ function partOf(whole: unknown, asked: URLSearchParams): unknown {
   const page = (whole ?? {}) as Record<string, unknown>;
   const [name, further] = LISTS.find(([one]) => Array.isArray(page[one])) ?? [];
   if (name === undefined) return whole;
-  const rows = page[name] as { id?: string | number }[];
-  const last = rows.findIndex(({ id }) => String(id) === asked.get("after"));
+  const rows = page[name] as { id?: string | number; number?: number }[];
+  const last = rows.findIndex(({ id, number }) => String(id ?? number) === asked.get("after"));
   const from = Number(asked.get("skip") ?? last + 1);
   const until = from + Number(asked.get("most") ?? 20);
   if (from === 0 && until >= rows.length) return whole;

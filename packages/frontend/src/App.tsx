@@ -18,8 +18,11 @@ import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { SettingsView } from "./views/SettingsView";
 import { SkillsView } from "./views/SkillsView";
+import { SignInsView } from "./views/SignInsView";
 import { ThreadList } from "./views/ThreadList";
 import { ThreadView } from "./views/ThreadView";
+import { UsersView } from "./views/UsersView";
+import { UserView } from "./views/UserView";
 import { WaitingList } from "./views/WaitingList";
 import { Working } from "./views/Working";
 import { SideBar } from "./views/SideBar";
@@ -143,6 +146,12 @@ function show(page: Page) {
       return <RunList />;
     case "run":
       return <RunView runId={page.id} point={page.point} />;
+    case "users":
+      return <UsersView />;
+    case "user":
+      return <UserView id={page.id} />;
+    case "sign-ins":
+      return <SignInsView />;
     default:
       return <NoPage />;
   }

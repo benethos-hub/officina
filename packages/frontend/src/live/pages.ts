@@ -8,6 +8,7 @@ import type {
   ThreadInPage,
   ThreadPage,
 } from "../api/types";
+import type { SignInEntry, SignInPage } from "../api/users";
 import { read } from "./loaded";
 
 /** The most rows that the server gives at once. */
@@ -75,6 +76,14 @@ const FILES: Paged<FilePage, ProjectFile> = {
   joined: (first, files, more) => ({ ...first, files, more }),
 };
 
+const SIGN_INS: Paged<SignInPage, SignInEntry> = {
+  rows: ({ entries }) => entries,
+  id: ({ number }) => number,
+  more: ({ older }) => older,
+  behind: (entries) => ["after", String(entries.at(-1)?.number)],
+  joined: (first, entries, older) => ({ ...first, entries, older }),
+};
+
 /**
  * Read the points of a project under a filter to their end, the newest first. The path
  * holds the filter.
@@ -91,6 +100,9 @@ export const readSomeThreads = readerOf(THREADS);
 
 /** Read as many files of a project as `most` in the path says, in the order it names. */
 export const readSomeFiles = readerOf(FILES);
+
+/** Read as much of the record of the sign-ins as `most` in the path says, the newest first. */
+export const readSomeSignIns = readerOf(SIGN_INS);
 
 /**
  * Make what reads a list up to the number that a path names. When it reads the same path

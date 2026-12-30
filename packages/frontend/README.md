@@ -52,6 +52,12 @@ For another user the page begins anew. The tabs of a browser share one session. 
 looks who is signed in when a person comes back to its tab. `live/session.ts` keeps who is signed in. While a
 person has to sign in, the live connections rest and nothing is loaded.
 
+A one-time password for another user is shown once, when it is made. The page keeps it only
+while it stands there. What lasts longer than a session asks for the own password again:
+`views/ProofForm.tsx` is the form for that. A user without the mark of an administrator does
+not see the pages of the users, and the page asks the server for nothing there.
+`src/api/users.ts` holds the requests of these pages until the description of the API does.
+
 The page learns of the end from the status 401 of a request, or from the code with which the
 server closes a live connection. A picture and a download are plain addresses that go past
 `src/api/ask.ts`. Between the end of a session and the cover a picture can therefore be
@@ -102,6 +108,10 @@ on another page. Context leads to the memory then, and to the instructions else.
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
+
+| the users | `#/users` | for an administrator: see who there is and make a user |
+| one user | `#/users/<id>` | for an administrator: the name, the mark, the ways in and the end of a user, and what happened to the account |
+| the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |
 
 Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and

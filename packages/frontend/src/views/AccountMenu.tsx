@@ -3,6 +3,7 @@ import type { User } from "../api/session";
 import { Icon } from "../blocks/Icon";
 import { Menu, MenuItem, MenuLine } from "../blocks/Menu";
 import { page, useUser } from "../live/session";
+import { USERS } from "./address";
 import { useColours } from "./colours";
 import type { Colours } from "./colours";
 import { useSending } from "./sending";
@@ -40,6 +41,11 @@ export function AccountMenu() {
       <MenuItem icon="person" later="not available yet">
         Your profile
       </MenuItem>
+      {user?.administrator === true && (
+        <MenuItem icon="users" href={USERS}>
+          Users
+        </MenuItem>
+      )}
       <MenuLine />
       {COLOURS.map(([choice, label]) => (
         <MenuItem
