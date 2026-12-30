@@ -608,6 +608,7 @@ The modules lie in nine folders.
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `commands/scripts` | gives the judge the text of a script or another file of the workplace |
 | `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
+| `copies/places` | finds the folder of a workplace, and what its commands and its Git run in |
 | `copies/notes` | writes down beside a workplace how it was made, and reads that |
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
