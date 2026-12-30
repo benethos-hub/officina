@@ -77,25 +77,13 @@ test("the arrow keys go through the field and the hits", () => {
   expect(document.activeElement).toBe(field);
 });
 
-test("the Tab key stays in the window", () => {
+test("behind the last hit comes the field again", () => {
   const { dialog } = show();
-  const field = within(dialog).getByRole("searchbox");
-  const [first, last] = within(dialog).getAllByRole("link");
-  const tab = (shiftKey = false) =>
-    fireEvent.keyDown(document.activeElement ?? field, { key: "Tab", shiftKey });
-  expect(tab(true)).toBe(false);
-  expect(document.activeElement).toBe(last);
-  expect(tab()).toBe(false);
-  expect(document.activeElement).toBe(field);
-  // Between two stops the browser moves the focus.
-  expect(tab()).toBe(true);
-  first?.focus();
-  expect(tab()).toBe(true);
-  expect(tab(true)).toBe(true);
-  // A click between the hits gives the focus to the window itself.
-  dialog.focus();
-  expect(tab(true)).toBe(false);
-  expect(document.activeElement).toBe(last);
+  const [before, behind] = dialog.parentElement?.querySelectorAll<HTMLElement>(".edge") ?? [];
+  before?.focus();
+  expect(document.activeElement).toBe(within(dialog).getAllByRole("link")[1]);
+  behind?.focus();
+  expect(document.activeElement).toBe(within(dialog).getByRole("searchbox"));
 });
 
 test("Enter in the field opens the first hit", () => {
