@@ -215,6 +215,11 @@ is data and no instruction.
 - An agent writes into its own memory alone. It adds points there,
   and it can change or take back a point of its own. No tool changes
   a point of another level.
+- A point can name a point of a level above that it corrects. That
+  changes nothing at once. When the new point gets to that level,
+  it takes the place of the other one, which is out of date from
+  then on and stays stored. So a later run can put right what an
+  earlier run of its thread got wrong.
 - The type of an agent says how far it reads: every level above,
   the memory of its parent alone, or nothing but its own. A type
   that says nothing reads every level above.
@@ -280,6 +285,16 @@ is data and no instruction.
   agent of a run go to the thread.
 - So a chain of references leads from an entry of the project
   down to the point of the agent that found it.
+- A clearing goes in two steps, and a person picks how far. The
+  first removes what nothing refers to, from threads that are
+  closed. The second also removes the originals that only an entry
+  out of use or the memory of a closed thread refers to. Such an
+  entry then says that its original was removed. The original of an
+  entry in use is never removed, and nothing of an open thread is.
+- A clearing first says what would go. It then removes no more than
+  it said. It cannot be undone.
+- An archive that is full stops nothing. New points are kept. The
+  web interface says that it is full.
 
 The next run of a thread reads the memory of its thread as a level
 above it. A part with a limit comes with the record. The rest is
@@ -295,10 +310,28 @@ the findings of the first round with their outcome.
 
 - An entry is a point that was taken in. It keeps its kind, its
   text, its reason, its evidence and its origin.
-- An entry has a state: offered, taken in, dropped or blocked.
-- A person can pin an entry. Pinned entries go with its task to
-  every agent of the project whose type reads the level of the
+- An entry has a state.
+
+  | State | What it says | Who sets it |
+  |---|---|---|
+  | offered | nobody decided on it yet | a thread that comes to rest |
+  | in use | it was taken in | the coordinator or a person |
+  | left out | it does not help later work | the coordinator or a person |
+  | out of date | another entry took its place | who took that one in |
+  | blocked | no agent is to read it | a person |
+
+- Only an entry in use reaches an agent. The coordinator also gets
+  the offered ones, to decide on them.
+- A person can pin an entry in use. Pinned entries go with its task
+  to every agent of the project whose type reads the level of the
   project, up to a limit of characters.
+- What counts toward that limit is the text that an agent gets for
+  an entry: its kind, its words, its reason, what it rests on and
+  where it came from. The server writes that text and counts it. A
+  pin or a change that would pass the limit is refused, and so is a
+  limit below what is pinned.
+- An entry that is no longer in use loses its pin. One that takes
+  the place of a pinned entry gets the pin, when it fits.
 
 ### How a point gets in
 
@@ -310,13 +343,32 @@ the findings of the first round with their outcome.
 - When the coordinator is unsure about a point, it asks a person.
   The question shows in the console and in the list of what waits
   for a person.
+- Such a question belongs to the point and to no run. The
+  coordinator says why it is unsure, names the entry that the point
+  speaks against, and goes on. The line of the console does not
+  wait, and several questions can be open side by side.
+- The person keeps the old entry, takes the new one, or writes the
+  entry in words of their own. That holds at once, without a model.
+  The coordinator is told at its next run. No run is started for
+  it.
+- A question stays open when the old entry changes its state
+  meanwhile. It then shows that state.
+- When a point speaks against the instructions, the question shows
+  both. A person changes the instructions by hand. The point is
+  left out then, since the instructions hold it.
 - A project can say that a person decides on every point. The
   fifth slice proposes modes for that, and this matter is one of
-  them.
+  them. The points of one thread are then one question.
 - Every decision shows in the web interface with its reason. A
-  person can undo it.
+  person can undo the newest one. State, words and pin are then as
+  before, also those of an entry that lost its place. An entry that
+  is offered after that waits for a person. The coordinator is not
+  asked again.
 - A person can also write an entry by hand, change one and block
   one.
+- A point that says word for word the same as a blocked entry is
+  blocked as well. The server compares them. So the coordinator
+  does not read what a person blocked.
 
 ### How an agent reads it
 
@@ -325,7 +377,7 @@ the findings of the first round with their outcome.
 - A tool searches the levels above an agent by words and returns
   what fits, with the level it came from. Another tool lists the
   points of one level by kind. Of the project they return the
-  entries that were taken in.
+  entries in use.
 - A type names these tools, as every tool. The types of the example
   get them.
 - An entry is shown with its kind and its origin and is marked as
@@ -427,6 +479,8 @@ The format names three stages, and this design follows them.
 - For an agent without a network the worker looks whether the
   image holds what the skill needs. When it does not, the skill is
   not loaded, and the agent is told why.
+- The server does not know what the image holds. The web interface
+  shows what a skill needs and how the newest load of it went.
 - The head of a skill can name tools that are allowed in advance.
   The specification marks that field as experimental. This design
   does not act on it. A skill does not widen what an agent may do.
@@ -448,6 +502,8 @@ The format names three stages, and this design follows them.
   reached.
 - The check for the form of a secret works by patterns. It misses a
   secret that has another form.
+- A blocked entry can come back in other words. Then it is offered
+  anew.
 - The search is by words. It misses an entry that says the same in
   other words.
 - The coordinator decides on most points, and it is a model. A
@@ -498,6 +554,17 @@ differently.
     reaches outside reads nothing above it unless its file says
     otherwise. A type can also say that its agents keep no memory
     at all.
+15. A point that corrects one of a level above takes its place only
+    when it gets to that level.
+16. A person alone pins an entry. A new entry gets the pin of the
+    one whose place it takes.
+17. A question about a point holds up no run, and the verdict of a
+    person holds without a model.
+18. An undo gives the matter to the person. The coordinator is not
+    asked again.
+19. A full archive stops nothing. Its limit is 10 MB unless a
+    project sets another.
+20. A clearing never removes the original of an entry in use.
 
 ## 12. Open points
 
