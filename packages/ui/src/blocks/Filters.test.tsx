@@ -61,7 +61,7 @@ test("a filter with many choices stands in one field, with what each would show"
   expect(pick).toHaveBeenCalledExactlyOnceWith("fact");
 });
 
-test("the search field gives its words and a text is found without regard to case", () => {
+test("the search field gives its words, and each of them is found without regard to case", () => {
   const change = vi.fn();
   render(<SearchField label="Find a thread" words="" change={change} />);
   const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Find a thread" });
@@ -73,4 +73,7 @@ test("the search field gives its words and a text is found without regard to cas
   expect(holds("Weekend rates", " Rates ")).toBe(true);
   expect(holds("Weekend rates", "")).toBe(true);
   expect(holds("Weekend rates", "report")).toBe(false);
+  // Each word counts, wherever it stands.
+  expect(holds("Rates-of-the-weekend.csv", "weekend  rates")).toBe(true);
+  expect(holds("Rates-of-the-weekend.csv", "weekend report")).toBe(false);
 });

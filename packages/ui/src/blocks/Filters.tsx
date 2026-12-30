@@ -108,7 +108,11 @@ export function SearchField({ label, words, change }: SearchProps) {
   );
 }
 
-/** Say whether a text holds the words of a search field. Case does not count. */
+/** Say whether a text holds each word of a search field. Case and order do not count. */
 export function holds(text: string, words: string): boolean {
-  return text.toLowerCase().includes(words.trim().toLowerCase());
+  const whole = text.toLowerCase();
+  return words
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => whole.includes(word));
 }
