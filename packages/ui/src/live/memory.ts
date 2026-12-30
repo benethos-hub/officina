@@ -1,8 +1,100 @@
 // The memory of a project: the points that its threads offered to it.
 
-import type { Point, PointPage } from "../api/types";
+import { post } from "../api/post";
+import type {
+  EntryChange,
+  NewEntry,
+  Point,
+  PointDecision,
+  PointPage,
+  PointStep,
+  Project,
+} from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
+
+/** The most characters of an entry, and of the reason for a decision. */
+export const MAX_POINT = 600;
+export const MAX_REASON = 400;
+
+/**
+ * Whether a person can write into the memory of a project. An archived project takes
+ * nothing, and a server of an earlier version has no such requests.
+ */
+export function canChangeMemory({ archived_at: archived, pinned_size: size }: Project) {
+  return archived == null && size !== undefined;
+}
+
+function pathOfPoints(projectId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/points`;
+}
+
+function pathOf(number: number): string {
+  return `/api/points/${String(number)}`;
+}
+
+/** Take an offered point into the memory of its project, or leave it out. */
+export async function decideOnPoint(number: number, decision: PointDecision) {
+  await post(`${pathOf(number)}/decision`, decision);
+}
+
+/** Write an entry, which is in use at once. Gives its number. */
+export async function writeEntry(projectId: string, entry: NewEntry): Promise<number> {
+  const answer = await post(pathOfPoints(projectId), entry);
+  return ((await answer.json()) as Point).id;
+}
+
+/** Change the words, the kind or the pin of an entry in use. */
+export async function changeEntry(number: number, change: EntryChange) {
+  await post(pathOf(number), change, "PATCH");
+}
+
+/** Keep a point from every agent. */
+export async function blockPoint(number: number) {
+  await post(`${pathOf(number)}/block`, {});
+}
+
+/**
+ * Put a point to use that is out of date or was left out. The entries that it speaks
+ * against lose their place, unless both hold.
+ */
+export async function putBack(number: number, bothHold: boolean) {
+  await post(`${pathOf(number)}/use-again`, { both_hold: bothHold });
+}
+
+/**
+ * Take the newest decision on a point back, with everything that it did. A point that is
+ * offered again waits for a person.
+ */
+export async function undoDecision(number: number) {
+  await post(`${pathOf(number)}/undo`, {});
+}
+
+/** The steps that are decisions. */
+const DECISIONS = new Set<PointStep["what"]>([
+  "written",
+  "reworded",
+  "put_to_use",
+  "left_out",
+  "replaced",
+  "out_of_date",
+  "blocked",
+  "pinned",
+  "unpinned",
+]);
+
+/**
+ * The newest decision on an entry, or null when there is none to take back.
+ *
+ * One that was taken back is none any more. What the server did follows from the thread,
+ * unless it blocked a point that says the same as a blocked one. No undo brings a removed
+ * original back, so the decision before that counts.
+ */
+export function newestDecision({ steps }: Point): PointStep | null {
+  const newest = steps.findLast((one) => one.what !== "original_removed");
+  if (newest === undefined || !DECISIONS.has(newest.what)) return null;
+  return newest.by !== "server" || newest.what === "blocked" ? newest : null;
+}
 
 /** Which points of a project a page asks for. */
 export interface PointFilter {
@@ -12,6 +104,8 @@ export interface PointFilter {
   kind: keyof PointPage["by_kind"] | null;
   /** Each of its words stands in the point, in its reason or in what it rests on. */
   text: string;
+  /** Those alone that go along with every task. */
+  pinned?: true;
 }
 
 /**
@@ -21,15 +115,31 @@ export interface PointFilter {
  */
 export function usePointPage(
   projectId: string,
-  { state, kind, text }: PointFilter,
+  filter: PointFilter,
   after?: number,
 ): Loaded<PointPage> {
+  return usePageAt(projectId, pathOfPage(projectId, filter, after));
+}
+
+/** The first page of the pinned entries under a filter. Nothing is asked without one. */
+export function usePinned(projectId: string, filter: PointFilter, some: boolean) {
+  const path = pathOfPage(projectId, { ...filter, pinned: true });
+  return usePageAt(projectId, some ? path : null).data;
+}
+
+function pathOfPage(projectId: string, filter: PointFilter, after?: number): string {
+  const { state, kind, text, pinned } = filter;
   const asked = new URLSearchParams({ state });
   if (kind !== null) asked.set("kind", kind);
+  if (pinned === true) asked.set("pinned", "true");
   if (text.trim() !== "") asked.set("text", text.trim());
   if (after !== undefined) asked.set("after", String(after));
+  return `${pathOfPoints(projectId)}?${asked.toString()}`;
+}
+
+function usePageAt(projectId: string, path: string | null): Loaded<PointPage> {
   return useLoaded<PointPage>(
-    `/api/projects/${encodeURIComponent(projectId)}/points?${asked.toString()}`,
+    path,
     // An entry also says whether the result of its thread was brought in.
     (change) =>
       (change.what === "memory" || change.what === "thread") &&

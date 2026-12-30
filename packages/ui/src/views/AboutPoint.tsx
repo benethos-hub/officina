@@ -10,6 +10,8 @@ import { TextOfPoint } from "./TextOfPoint";
 interface Props {
   point: Point;
   known: Known;
+  /** Entries that the page shows below this. They are not named here as well. */
+  below?: Point[];
   /** What only this page says of it. */
   children?: ReactNode;
   /** How it came to be what it is, on a page with room for it. */
@@ -17,7 +19,10 @@ interface Props {
 }
 
 /** What there is to know about a point beside its words. */
-export function AboutPoint({ point, known, children, story }: Props) {
+export function AboutPoint({ point, known, below = [], children, story }: Props) {
+  const isBelow = (number: number) => below.some((one) => one.id === number);
+  const { replaced_by: newer } = point;
+  const olderOnes = olderThan(point).filter(([, number]) => !isBelow(number));
   return (
     <Facts>
       {point.reason !== "" && <Fact name="Why">{showHidden(point.reason)}</Fact>}
@@ -27,14 +32,14 @@ export function AboutPoint({ point, known, children, story }: Props) {
         </Fact>
       )}
       {children}
-      {putRightBy(point, known).map((number) => (
-        <Fact key={number} name="Puts right">
+      {olderOnes.map(([name, number]) => (
+        <Fact key={number} name={name}>
           <TextOfPoint number={number} known={known} />
         </Fact>
       ))}
-      {point.replaced_by !== null && (
-        <Fact name={sayPutRight(point, known)}>
-          <TextOfPoint number={point.replaced_by} known={known} />
+      {newer !== null && !isBelow(newer) && (
+        <Fact name={sayNewer(point, known)}>
+          <TextOfPoint number={newer} known={known} />
         </Fact>
       )}
       {/* An agent names a point by its number, as in an answer. */}
@@ -45,15 +50,19 @@ export function AboutPoint({ point, known, children, story }: Props) {
 }
 
 /**
- * The points that one puts right. It names a point of a level above. Of its own level
- * the others name the one that took their place.
+ * The points that one puts right, or whose place it took. The one that its agent named is
+ * of a level above, or an entry of the project. That one can have kept its place.
  */
-function putRightBy({ id, corrects }: Point, { points }: Known): number[] {
-  const others = [...points.values()].filter((one) => one.replaced_by === id);
-  return [...(corrects === null ? [] : [corrects]), ...others.map((one) => one.id)];
+function olderThan(point: Point): [name: string, number: number][] {
+  const { level, corrects, took_place_of: took = [] } = point;
+  const name = level === "project" ? "Took the place of" : "Puts right";
+  const lost = took.map((one): [string, number] => [name, one]);
+  if (corrects === null || took.includes(corrects)) return lost;
+  return [["Puts right", corrects], ...lost];
 }
 
-function sayPutRight(point: Point, { points }: Known): string {
+function sayNewer(point: Point, { points }: Known): string {
+  if (point.level === "project") return "In its place";
   const later = points.get(point.replaced_by ?? 0)?.found_by?.place ?? null;
   if (later === null || later === point.found_by?.place) return "Put right by";
   return `Put right in run ${String(later)}`;

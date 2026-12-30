@@ -7,11 +7,13 @@ import {
   FakeServer,
   aPoint,
   aPointPage,
+  aPointQuestion,
   aProject,
   join,
   settle,
   tell,
 } from "../live/fakeServer";
+import { ENGINEER, anEntry, step } from "./fakeEntries";
 
 let server: FakeServer;
 
@@ -28,47 +30,6 @@ afterEach(() => {
 
 const POINTS = "/api/projects/parking/points";
 const IN_USE = `${POINTS}?state=in_use`;
-
-const ENGINEER = {
-  id: "engineer",
-  type: "engineer",
-  run_id: "run-2",
-  place: 2,
-  thread_id: "report",
-  thread: "Monthly report",
-};
-
-function step(
-  what: PointStep["what"],
-  by: PointStep["by"],
-  minute: number,
-  changes: Partial<PointStep> = {},
-): PointStep {
-  return {
-    decision: `${what} at ${String(minute)}`,
-    what,
-    by,
-    agent: null,
-    run_id: null,
-    reason: "",
-    words_before: null,
-    time: `2026-01-02T03:${String(minute).padStart(2, "0")}:00Z`,
-    ...changes,
-  };
-}
-
-/** A point that a thread offered to the project and that the coordinator took in. */
-function anEntry(id: number, changes: Partial<Point> = {}): Point {
-  return aPoint(id, {
-    level: "project",
-    thread_id: "report",
-    agent: null,
-    found_by: ENGINEER,
-    made_from: id - 1,
-    steps: [step("offered", "server", 10), step("put_to_use", "coordinator", 12)],
-    ...changes,
-  });
-}
 
 /** The page of the memory with the entries in use. */
 async function open(points: Point[], changes: Partial<PointPage> = {}) {
@@ -291,6 +252,97 @@ test("the server filters the entries by their state, their kind and their words"
   await settle();
   expect(page().getByText("No entry is in use.")).toBeTruthy();
   expect(page().getByRole("searchbox")).toBeTruthy();
+});
+
+const WAITING = "/api/waiting/points?project=parking";
+const OFFERED = `${POINTS}?state=offered`;
+
+/** A point on which a person decides. */
+function forPerson(id: number) {
+  const steps = [step("offered", "server", 10)];
+  return anEntry(id, { state: "offered", for_person: true, steps });
+}
+
+const asOpen = (points: Point[]) => points.map((one) => ({ ...one, entries: [] }));
+
+test("a person decides on the page of the memory", async () => {
+  const [first, second, asked] = [forPerson(7), forPerson(8), forPerson(9)];
+  const ofCoordinator = { ...forPerson(6), for_person: false };
+  const questions = [
+    aPointQuestion(asOpen([asked]), { question: "Keep it?" }),
+    aPointQuestion(asOpen([second, first])),
+  ];
+  server.gives.set(WAITING, questions);
+  const all = [asked, second, first, ofCoordinator];
+  server.gives.set(OFFERED, aPointPage(all));
+  await open([anEntry(5)], { by_state: aPointPage(all).by_state });
+  expect(page().getByText("3 points wait for your decision.")).toBeTruthy();
+  await press("Decide");
+  expect(page().queryByText(/wait for your decision/)).toBeNull();
+  const cards = page().getAllByRole("article");
+  expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual([
+    "A point for the memory",
+    "Points for the memory",
+  ]);
+  // The page belongs to the project. The way begins below it.
+  const ways = cards.map((card) =>
+    within(card)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  );
+  expect(ways).toEqual([["thread fees", "Run 2"], ["thread fees"]]);
+  // What stands in a card is not listed once more.
+  expect(lines().map((line) => line[1])).toEqual(["point 6"]);
+
+  const [card] = cards;
+  if (card === undefined) throw new Error("no card");
+  fireEvent.click(within(card).getByRole("button", { name: "Take it in" }));
+  await settle();
+  expect(server.sent.map((one) => one.path)).toEqual(["/api/points/9/decision"]);
+  server.gives.set(WAITING, questions.slice(1));
+  server.gives.set(OFFERED, aPointPage([second, first, ofCoordinator]));
+  await tell({ what: "memory", project_id: "parking" });
+  expect(page().getAllByRole("article")).toHaveLength(1);
+  expect(page().getByRole("button", { name: "Undo" })).toBeTruthy();
+});
+
+test("a card stands under a filter when one of its points fits", async () => {
+  server.gives.set(WAITING, [
+    aPointQuestion(asOpen([forPerson(9)]), { question: "Keep it?" }),
+    aPointQuestion(asOpen([forPerson(8), forPerson(7)])),
+  ]);
+  server.gives.set(OFFERED, aPointPage([forPerson(9), forPerson(8), forPerson(7)]));
+  server.gives.set(`${OFFERED}&text=fee`, aPointPage([forPerson(7)]));
+  server.gives.set(`${OFFERED}&text=fees`, aPointPage([]));
+  const { by_state } = aPointPage([forPerson(9)]);
+  await open([], { by_state });
+  await press("Offered 1");
+  expect(page().getAllByRole("article")).toHaveLength(2);
+  const search = (words: string) => {
+    fireEvent.change(page().getByRole("searchbox"), { target: { value: words } });
+    return settle();
+  };
+  await search("fee");
+  expect(page().getAllByRole("article")).toHaveLength(1);
+  expect(page().getByRole("article", { name: "Points for the memory" })).toBeTruthy();
+  expect(rows()).toHaveLength(0);
+  await search("fees");
+  expect(page().queryByRole("article")).toBeNull();
+  expect(page().getByText("No entry fits.")).toBeTruthy();
+});
+
+test("a project where a person decides says so", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking", { memory: "manual" }));
+  server.gives.set(OFFERED, aPointPage([]));
+  await open([]);
+  expect(page().getByText(/^This project has learned nothing yet/).textContent).toContain(
+    "what its agents marked waits for you here.",
+  );
+  expect(page().getByText(/you take a point into the memory or leave it out/)).toBeTruthy();
+  server.gives.set(IN_USE, aPointPage([anEntry(5)]));
+  await tell({ what: "memory", project_id: "parking" });
+  await press("Offered 0");
+  expect(page().getByText(/In this project a person decides on each of them\.$/)).toBeTruthy();
 });
 
 test("older entries stand behind a button", async () => {

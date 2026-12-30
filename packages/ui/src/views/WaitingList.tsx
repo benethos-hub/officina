@@ -3,14 +3,16 @@ import { useState } from "react";
 import { Picks } from "../blocks/Filters";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
-import { isLine, useWaiting } from "../live/waiting";
+import { isLine, isOnPoints, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
+import { LastAct } from "./LastAct";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 
-type Kind = "question" | "command" | "line";
+type Kind = "question" | "command" | "points" | "line";
 
 function kindOf(one: Waiting): Kind {
   if (isLine(one)) return "line";
+  if (isOnPoints(one)) return "points";
   return one.command === null ? "question" : "command";
 }
 
@@ -26,8 +28,8 @@ function projectsOf(waiting: Waiting[]) {
 }
 
 /**
- * The questions and the commands of all runs that need a person, and the lines that
- * are held while runs wait in them.
+ * The questions and the commands of all runs that need a person, the points on which a
+ * person decides, and the lines that are held while runs wait in them.
  *
  * The filters work on what the page has loaded, which is all that waits.
  */
@@ -48,7 +50,7 @@ export function WaitingList() {
     <Page>
       <PageHead
         title="Waiting for you"
-        lead="Questions of the agents, commands that the check is unsure about, and lines that are held while something waits in them. The oldest come first."
+        lead="Questions of the agents, commands that the check is unsure about, points for the memory of a project, and lines that are held while something waits in them. The oldest come first."
       />
       {waiting.length > 0 && (
         <Tools slim>
@@ -58,6 +60,7 @@ export function WaitingList() {
               { value: "all", label: "All", count: waiting.length },
               { value: "question", label: "Questions", count: count("question") },
               { value: "command", label: "Commands", count: count("command") },
+              { value: "points", label: "Memory", count: count("points") },
               { value: "line", label: "Held lines", count: count("line") },
             ]}
             picked={kind}
@@ -76,6 +79,7 @@ export function WaitingList() {
       )}
       <Sheet slim>
         <Section title="What waits for you" bare>
+          <LastAct />
           {waiting.length === 0 && (
             <None>{complete ? "Nothing waits for you." : "The list is loading."}</None>
           )}

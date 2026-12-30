@@ -63,8 +63,9 @@ test("nothing waits", async () => {
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
 
-test("a server that knows no held lines keeps nobody waiting", async () => {
+test("a server that knows no held lines and no memory keeps nobody waiting", async () => {
   server.gives.delete("/api/waiting/lines");
+  server.gives.delete("/api/waiting/points");
   await open();
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
@@ -76,7 +77,13 @@ test("the filters narrow what waits by its kind and its project", async () => {
     within(page().getByRole("group", { name }))
       .getAllByRole("button")
       .map((button) => button.textContent);
-  expect(said("Kind")).toEqual(["All 3", "Questions 2", "Commands 1", "Held lines 0"]);
+  expect(said("Kind")).toEqual([
+    "All 3",
+    "Questions 2",
+    "Commands 1",
+    "Memory 0",
+    "Held lines 0",
+  ]);
   expect(said("Project")).toEqual(["All", "parking 1", "trains 1"]);
   await press("Commands 1");
   expect(entries()).toHaveLength(1);

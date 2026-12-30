@@ -81,15 +81,19 @@ export function Input({ label, hint, value, change, short = false, ...rest }: In
   );
 }
 
-type AreaProps = Named & Without<TextareaHTMLAttributes<HTMLTextAreaElement>>;
+interface AreaProps extends Named, Without<TextareaHTMLAttributes<HTMLTextAreaElement>> {
+  /** The end of the text is in sight at first, since something new stands there. */
+  atEnd?: boolean;
+}
 
 /** A field for several lines. */
-export function Area({ label, hint, value, change, ...rest }: AreaProps) {
+export function Area({ label, hint, value, change, atEnd = false, ...rest }: AreaProps) {
   const id = useId();
   return (
     <>
       <label htmlFor={id}>{label}</label>
       <textarea
+        ref={atEnd ? goToEnd : undefined}
         id={id}
         className="field"
         aria-describedby={hint === undefined ? undefined : `${id}-hint`}
@@ -102,6 +106,12 @@ export function Area({ label, hint, value, change, ...rest }: AreaProps) {
       <Hint id={id} hint={hint} />
     </>
   );
+}
+
+function goToEnd(field: HTMLTextAreaElement | null) {
+  if (field === null) return;
+  field.setSelectionRange(field.value.length, field.value.length);
+  field.scrollTop = field.scrollHeight;
 }
 
 interface SelectProps extends Named {

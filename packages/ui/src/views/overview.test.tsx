@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 import {
   FakeServer,
+  aPoint,
+  aPointQuestion,
   aProjectInList,
   aProjectList,
   aQuestion,
@@ -65,6 +67,20 @@ test("what waits is answered on the overview, and a link leads to the rest", asy
 });
 
 const LIST = "/api/overview/projects";
+
+test("the points of a thread are one thing that waits, on the tile as in the bar", async () => {
+  const points = [7, 8].map((id) => ({ ...aPoint(id, { state: "offered" }), entries: [] }));
+  server.gives.set("/api/waiting/points", [aPointQuestion(points)]);
+  // The server counts each point.
+  const project = aProjectInList("parking", { standing: "needs_person", points_waiting: 2 });
+  server.gives.set(LIST, aProjectList([project]));
+  await open();
+  const waiting = part("Waiting for you");
+  expect(waiting.getByRole("heading", { level: 2 }).textContent).toBe("Waiting for you 1");
+  expect(waiting.getByRole("article", { name: "Points for the memory" })).toBeTruthy();
+  const tile = part("Projects").getByRole("link");
+  expect(tile.textContent).toBe("parkingneeds you1 waits for you");
+});
 
 test("a tile shows how its project stands, as the server says it", async () => {
   const counts = { every: 4, needs_person: 1, working: 2, at_rest: 1, archived: 0 };

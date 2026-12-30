@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Project } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
@@ -10,7 +10,9 @@ import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { FilesCard } from "./FilesCard";
 import { FoldersCard } from "./FoldersCard";
+import { forgetGiven, givenToInstructions } from "./forInstructions";
 import { LinksCard } from "./LinksCard";
+import { MemoryCard } from "./MemoryCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
@@ -29,6 +31,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <About project={project} />
           <Instructions project={project} />
           <CoordinatorCard project={project} />
+          <MemoryCard project={project} />
           <RepositoryCard project={project} />
           <FoldersCard project={project} />
           <LinksCard project={project} />
@@ -98,15 +101,29 @@ function About({ project }: { project: Project }) {
   );
 }
 
+const BROUGHT =
+  "The words of the entry stand at the end. The entry stays in the memory as it is.";
+
 /** What every agent of the project is told, with a way to change it. */
 function Instructions({ project }: { project: Project }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  // A person can bring the words of an entry of the memory along.
+  const [brought, setBrought] = useState(() => givenToInstructions(project.id));
+  const [draft, setDraft] = useState<string | null>(() => {
+    if (brought === null) return null;
+    return project.instructions === "" ? brought : `${project.instructions}\n\n${brought}`;
+  });
   const { sending, failed, send } = useSending();
+  useEffect(() => forgetGiven, []);
+
+  function close() {
+    setDraft(null);
+    setBrought(null);
+  }
 
   function keep() {
     void send(async () => {
       await changeProject(project.id, { instructions: draft ?? "" });
-      setDraft(null);
+      close();
     });
   }
 
@@ -138,18 +155,14 @@ function Instructions({ project }: { project: Project }) {
             change={setDraft}
             rows={10}
             maxLength={MAX_INSTRUCTIONS}
+            atEnd={brought !== null}
+            hint={brought === null ? undefined : BROUGHT}
           />
           <Buttons>
             <Button look="main" type="submit" disabled={sending}>
               Keep
             </Button>
-            <Button
-              onClick={() => {
-                setDraft(null);
-              }}
-            >
-              Cancel
-            </Button>
+            <Button onClick={close}>Cancel</Button>
           </Buttons>
           {failed !== null && <p role="alert">{failed}</p>}
         </Form>

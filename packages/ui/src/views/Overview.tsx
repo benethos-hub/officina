@@ -12,9 +12,11 @@ import { PageHead } from "../blocks/PageHead";
 import { Row, Rows, Tile, Tiles } from "../blocks/Rows";
 import { useProjectList } from "../live/projects";
 import { useRunsAlone } from "../live/runs";
-import { useWaiting } from "../live/waiting";
+import { isOnPoints, useWaiting } from "../live/waiting";
+import type { Waiting } from "../live/waiting";
 import { NEW_PROJECT, OVERVIEW, RUNS, WAITING, projectAddress, runAddress } from "./address";
 import { EnterProject } from "./EnterProject";
+import { LastAct } from "./LastAct";
 import { RunChip } from "./RunChip";
 import { shortOf } from "./short";
 import { sayStanding } from "./standing";
@@ -64,14 +66,15 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
             )
           }
         >
+          <LastAct />
           {waiting.length === 0 && (
             <None>{complete ? "Nothing waits for you." : "The list is loading."}</None>
           )}
           {waiting.slice(0, FIRST).map((one) => (
-            <WaitingEntry key={nameOf(one)} one={one} />
+            <WaitingEntry key={nameOf(one)} one={one} short />
           ))}
         </Section>
-        <Projects />
+        <Projects waiting={waiting} />
         <RunsAlone />
       </Sheet>
     </Page>
@@ -79,7 +82,7 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
 }
 
 /** Every project as a tile. The server filters and counts. */
-function Projects() {
+function Projects({ waiting }: { waiting: Waiting[] }) {
   const [words, setWords] = useState("");
   const [state, setState] = useState<State>("all");
   const text = words.trim();
@@ -126,7 +129,7 @@ function Projects() {
             title={project.name}
             state={<StateChip standing={project.standing} />}
             about={project.description === "" ? undefined : project.description}
-            foot={footOf(project)}
+            foot={footOf(project, waiting)}
             quiet={project.standing === "archived"}
           />
         ))}
@@ -149,7 +152,7 @@ function StateChip({ standing }: { standing: ProjectInList["standing"] }) {
 }
 
 /** The last line of a tile: what goes on in the project, or when it last worked. */
-function footOf(project: ProjectInList): ReactNode {
+function footOf(project: ProjectInList, waiting: Waiting[]): ReactNode {
   if (project.archived_at !== null) {
     return (
       <>
@@ -159,7 +162,7 @@ function footOf(project: ProjectInList): ReactNode {
   }
   return (
     <>
-      {activityOf(project)}
+      {activityOf(project, waiting)}
       {project.threads_outside > 0 && (
         <>
           <br />
@@ -170,9 +173,15 @@ function footOf(project: ProjectInList): ReactNode {
   );
 }
 
-function activityOf(project: ProjectInList): ReactNode {
+function activityOf(project: ProjectInList, everywhere: Waiting[]): ReactNode {
+  // The server counts each point. The points of a thread are one question to a person, and
+  // the bar counts them as one too.
+  const onPoints = everywhere.filter(isOnPoints).filter((one) => one.project_id === project.id);
   const waiting =
-    project.questions_waiting + project.commands_waiting + (project.lines_waiting ?? 0);
+    project.questions_waiting +
+    project.commands_waiting +
+    (project.lines_waiting ?? 0) +
+    onPoints.length;
   const working = project.runs_working;
   if (waiting > 0 || working > 0) return sayStanding({ waiting, working });
   if (project.last_run_at === null) return "No work yet";

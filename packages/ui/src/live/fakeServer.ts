@@ -8,8 +8,10 @@ import type {
   Agent,
   Change,
   HeldLine,
+  OpenPoint,
   Point,
   PointPage,
+  PointQuestion,
   Project,
   ProjectFile,
   ProjectInList,
@@ -39,6 +41,7 @@ export class FakeServer {
     ["/api/runs?alone=true", []],
     ["/api/waiting", []],
     ["/api/waiting/lines", []],
+    ["/api/waiting/points", []],
   ]);
   /** The answers to the requests that change something, by their path. */
   readonly answers = new Map<string, { status: number; body?: unknown }>();
@@ -182,6 +185,10 @@ export function aProjectInList(
     folders: [],
     links: [],
     moves_start: false,
+    memory: "auto",
+    pinned_size: 4000,
+    thread_points_size: 2000,
+    archive_size: 10_000_000,
     standing: "at_rest",
     questions_waiting: 0,
     commands_waiting: 0,
@@ -318,6 +325,24 @@ export function aPointPage(points: Point[], changes: Partial<PointPage> = {}): P
       question: count("kind", "question"),
       finding: count("kind", "finding"),
     },
+    ...changes,
+  };
+}
+
+/** Points of one thread on which a person decides, or one that the coordinator asks about. */
+export function aPointQuestion(
+  points: OpenPoint[],
+  changes: Partial<PointQuestion> = {},
+): PointQuestion {
+  return {
+    project_id: "parking",
+    project: "parking",
+    thread_id: "fees",
+    thread: "thread fees",
+    question: null,
+    instructions: null,
+    points,
+    since: "2026-01-02T03:04:05Z",
     ...changes,
   };
 }

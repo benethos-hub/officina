@@ -1,10 +1,11 @@
 import type { WaitingForPerson } from "../api/types";
 import type { Step } from "../blocks/PageHead";
-import { isLine } from "../live/waiting";
+import { isLine, isOnPoints } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { WaitingCommand, keyOf } from "./Commands";
 import { HeldEntry } from "./Held";
+import { OnPoints } from "./OnPoints";
 import { Question } from "./Question";
 import { shortOf } from "./short";
 import { Time } from "./Time";
@@ -12,6 +13,11 @@ import { Time } from "./Time";
 /** What tells one entry from the others. The key empties the field for the next. */
 export function nameOf(one: Waiting): string {
   if (isLine(one)) return `${one.thread_id} ${one.held_by}`;
+  if (isOnPoints(one)) {
+    // The points of a thread are one question. Its verdicts stay when a point is gone.
+    const asked = one.question === null ? "all" : String(one.points[0]?.id);
+    return `points ${one.project_id} ${one.thread_id ?? ""} ${asked}`;
+  }
   const what = one.command === null ? one.question : keyOf(one.command);
   return `${one.agent_id} ${what ?? ""}`;
 }
@@ -41,11 +47,14 @@ interface Props {
   /** Who else can answer the question or let the line go on. */
   note?: string | undefined;
   from?: From;
+  /** For a low place, as above a text field. Reasons are folded. */
+  short?: boolean;
 }
 
 /** One thing that waits, with the way to it and what a person can do. */
-export function WaitingEntry({ one, note, from = "all" }: Props) {
+export function WaitingEntry({ one, note, from = "all", short = false }: Props) {
   if (isLine(one)) return <HeldEntry line={one} note={note} />;
+  if (isOnPoints(one)) return <OnPoints question={one} short={short} />;
   const asked = {
     way: wayTo(one, from),
     since: (

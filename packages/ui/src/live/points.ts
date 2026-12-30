@@ -47,9 +47,18 @@ export function usePointsOfThread(threadId: string): Point[] | null {
   ).data;
 }
 
-/** One point, or null before the first load. */
-export function usePoint(number: number): PointWithOriginals | null {
-  return useLoaded<PointWithOriginals>(`/api/points/${String(number)}`, () => false).data;
+/**
+ * One point, or null before the first load. With its project it is loaded again when the
+ * memory there changes, as on a page where a person decides on it.
+ */
+export function usePoint(number: number, projectId?: string): PointWithOriginals | null {
+  return useLoaded<PointWithOriginals>(
+    `/api/points/${String(number)}`,
+    (change) =>
+      projectId !== undefined &&
+      change.what === "memory" &&
+      change.project_id === projectId,
+  ).data;
 }
 
 /** The position of the newest event after which a point can be another than before. */

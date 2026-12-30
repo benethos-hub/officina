@@ -44,13 +44,13 @@ The bar is narrow in a small window, and a person can change its width.
 |---|---|---|
 | overview | `#/overview` | what waits for a person, the projects with their state, and the newest runs without a project. The first page. |
 | a new project | `#/overview/new` | the overview with the form for a project |
-| waiting for you | `#/waiting` | decide on commands, answer the questions of all runs, and let a line go on that is held while something waits in it |
+| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, and let a line go on that is held while something waits in it |
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
-| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, and see what is offered, left out, out of date or blocked |
+| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
-| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
@@ -131,6 +131,9 @@ way from a point that was taken in to its original, and back. A point of the fir
 leads to the one that the thread got from it. The row that a link leads to is open, has the
 focus and stands in sight as a whole.
 
+The start of an agent holds, folded, what came with its task from the memory, as the model
+got it.
+
 The timeline says in words what an agent did with the memory, and the filter "Points"
 shows these entries alone. A call that was refused is shown as the call of any other tool.
 What a search or a list found is a text that the server wrote for the agent.
@@ -175,8 +178,45 @@ person opens it. Its story begins with the agent that marked it. On its way up t
 moves a point from one level to the next. The story leaves these steps out, since nobody
 decided them.
 
+The entries in use stand in two parts. Those that are pinned go along with every task and
+share a limit of characters. The agents look up the others. `views/EntriesInUse.tsx` asks
+for the pinned ones by themselves. So they stand first, however old they are.
+
+A person writes an entry, changes it, pins it or blocks it. `views/WhatToDo.tsx` holds the
+buttons for that. Each of these decisions holds at once. The page says in a line what was
+done, with a button that takes it back. The newest decision on an entry can also be taken
+back later, in its story. The words of an entry can go into the instructions of the
+project. The form there opens with them, and a person keeps the text or changes it.
+
+A person also uses an entry again that is out of date, takes in a point that was left out,
+and decides on an offered one before the coordinator does. The row says before that which
+entries lose their place, or that none does. The server works that out, and the page does
+not follow the numbers of the entries by itself.
+
+In an archived project nobody changes the memory, so its entries have no buttons. The same
+holds at a server of an earlier version.
+
 A memory without an entry says how something gets there. A server that is older than the
 page knows no memory, and the page says that too.
+
+## The points on which a person decides
+
+A person decides on every point of a project whose settings say so. In another project the
+coordinator decides and asks a person when it is unsure. Such points stand among what waits
+for a person: on the page for that, on the overview and in the console. On the page of the
+memory they stand under "Offered", in front of those that wait for the coordinator.
+
+The card of a point names each entry in use whose place it would take, or says that no entry
+loses its place. A person takes the point in, leaves it out, lets the old entry hold too, or
+writes the entry in other words. When the point speaks against the instructions of the
+project, a person can change those in the card. The points of a thread about which nobody
+asks a question share one card, with a verdict for each. The overview counts such a card
+once, while the server counts its points.
+
+The card goes away with the decision. The page says in its place what was done, with a button
+that takes it back. `views/doneLast.ts` keeps that until the person leaves the page. The
+first decision on a point holds. When somebody else was faster, the page shows what the
+server answered, also when the card is gone by then.
 
 ## The files of a project
 

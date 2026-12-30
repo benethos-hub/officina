@@ -4,7 +4,7 @@ import type { Project, Run } from "../api/types";
 import type { Waiting } from "../live/waiting";
 
 export interface Standing {
-  /** The questions, the commands and the held lines that wait for a person. */
+  /** The questions, the commands, the points and the held lines that wait for a person. */
   waiting: number;
   /** The runs that work or begin next. */
   working: number;

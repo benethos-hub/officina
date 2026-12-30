@@ -143,6 +143,8 @@ export async function enterProject(project: NewProject): Promise<Project> {
 
 /** The most characters of the instructions, by the contract of the server. */
 export const MAX_INSTRUCTIONS = 4_000;
+/** The most characters of the memory that a project lets go along with a task, of each sort. */
+export const MAX_PART_OF_TASK = 20_000;
 
 export async function changeProject(id: string, change: ProjectChange) {
   await post(pathOf(id), change, "PATCH");

@@ -51,6 +51,16 @@ export const KINDS: Record<Point["kind"], Words> = {
   },
 };
 
+/** The kinds that an entry of a project can have. A note stays with its agent. */
+export const IN_MEMORY = [
+  "decision",
+  "convention",
+  "fact",
+  "warning",
+  "question",
+  "finding",
+] as const satisfies Point["kind"][];
+
 /** The kind in front of a point. A pointer on it gets to know what it means. */
 export function KindOf({ kind }: { kind: Point["kind"] }) {
   return (

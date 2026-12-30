@@ -16,7 +16,9 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  */
 export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
-type Later = "archived_at" | "files_at" | "folders" | "links" | "moves_start";
+type Later = "archived_at" | "files_at" | "folders" | "links" | "moves_start" | OfMemory;
+/** How the memory of a project is kept. A server of an earlier version has none. */
+type OfMemory = "memory" | "pinned_size" | "thread_points_size" | "archive_size";
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
 /** One version of a file of a project. */
@@ -27,9 +29,10 @@ export type FilePlace = Schemas["FilePlace"];
 export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
   projects: ProjectInList[];
 };
-/** A server of an earlier version counts no lines that are held. */
-export type ProjectInList = Omit<Schemas["ProjectInList"], "lines_waiting"> &
-  Partial<Pick<Schemas["ProjectInList"], "lines_waiting">>;
+/** A server of an earlier version counts no lines that are held, and it has no memory. */
+export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
+  Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
+type LaterInList = "lines_waiting" | "points_waiting" | OfMemory;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** What changes in a project. The rest stays as it is. */
@@ -71,14 +74,41 @@ export type ThreadStanding = Schemas["ThreadStanding"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 /** A thread or a console whose line is held while runs wait in it. */
 export type HeldLine = Schemas["HeldLine"];
-/** A point of the memory with everything that was done with it. */
-export type Point = Schemas["Point"];
+/**
+ * A point of the memory with everything that was done with it. A server of an earlier
+ * version does not say whose place it took.
+ */
+export type Point = Omit<Schemas["Point"], "took_place_of"> &
+  Partial<Pick<Schemas["Point"], "took_place_of">>;
 /** One thing that was done with a point. */
 export type PointStep = Schemas["PointStep"];
 /** One page of the points of a project, with how many each filter would show. */
-export type PointPage = Schemas["PointPage"];
-/** A point with those that it was made from, the nearest first. */
-export type PointWithOriginals = Schemas["PointWithOriginals"];
+export type PointPage = Omit<Schemas["PointPage"], "points"> & { points: Point[] };
+/**
+ * A point with those that it was made from, the nearest first. Its `entries` are those
+ * that lose their place when a person puts it to use. A server of an earlier version
+ * leaves them out.
+ */
+export type PointWithOriginals = Point & { originals: Point[]; entries?: Point[] };
+/**
+ * What a person decides on together: one point that the coordinator is unsure about, or
+ * all points of a thread that wait for a person.
+ */
+export type PointQuestion = Omit<Schemas["PointQuestion"], "points"> & {
+  points: OpenPoint[];
+};
+/**
+ * A point that waits for a person. Its `entries` are those in use whose place it takes.
+ * When none is in use any more, they are what it speaks of, and it replaces nothing.
+ */
+export type OpenPoint = Point & { entries: Point[] };
+export type PointDecision = Pick<Schemas["PointDecision"], "answer"> &
+  Partial<Schemas["PointDecision"]>;
+/** What a person writes into the memory of a project. */
+export type NewEntry = Pick<Schemas["NewEntry"], "kind" | "text"> &
+  Partial<Schemas["NewEntry"]>;
+/** What changes in an entry. The rest stays as it is. */
+export type EntryChange = Partial<Schemas["EntryChange"]>;
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {

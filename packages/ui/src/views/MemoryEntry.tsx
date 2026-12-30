@@ -1,25 +1,46 @@
-import type { Point } from "../api/types";
+import { useState } from "react";
+
+import type { Point, Project } from "../api/types";
 import { Unfold } from "../blocks/Unfold";
+import { canChangeMemory } from "../live/memory";
 import { usePoint } from "../live/points";
 import { AboutPoint } from "./AboutPoint";
+import { EntryForm } from "./EntryForm";
 import { FoundBy } from "./FoundBy";
 import { showHidden } from "./hidden";
 import { KindOf } from "./kinds";
 import "./memory.css";
 import { knownOf } from "./ofPoints";
+import { Origin } from "./Origin";
 import { StoryOf } from "./StoryOf";
-import { Time } from "./Time";
+import { UndoStep, WhatToDo } from "./WhatToDo";
 
-/** One entry of the memory. It opens to why it is there and how it got here. */
-export function MemoryEntry({ entry }: { entry: Point }) {
+interface Props {
+  entry: Point;
+  project: Project;
+  /** How many characters all pinned entries of the project take together. */
+  pinned: number;
+}
+
+/**
+ * One entry of the memory. It opens to why it is there, how it got here and what can be
+ * done with it.
+ */
+export function MemoryEntry(props: Props) {
+  const { entry } = props;
   return (
     <Unfold
       name={<KindOf kind={entry.kind} />}
       text={showHidden(entry.text)}
       about={<About entry={entry} />}
+      mark={
+        entry.pinned && entry.characters !== null
+          ? `${entry.characters.toLocaleString()} characters`
+          : undefined
+      }
       onDemand
     >
-      <Opened entry={entry} />
+      <Opened {...props} />
     </Unfold>
   );
 }
@@ -42,52 +63,63 @@ function About({ entry }: { entry: Point }) {
     return `Blocked by ${by}${reason === "" ? "." : `: ${reason}`}`;
   }
   if (state === "left_out" && reason !== "") return `Left out: ${reason}`;
-  return <Origin entry={entry} />;
-}
-
-/** An entry can speak of work that nobody finds in the project. */
-const WORK_MISSING: Record<NonNullable<Point["work_missing"]>, string> = {
-  not_in: "Its result is not brought in yet.",
-  given_up: "It was given up, so its work is not part of the project.",
-};
-
-/** Where an entry comes from and when, in one line without a link. */
-function Origin({ entry }: { entry: Point }) {
-  const { found_by: who, steps, created_at: at, work_missing: missing } = entry;
-  // What the coordinator marks itself is handed on. What a thread marks is offered.
-  const inConsole = steps[0]?.what === "handed_on";
-  const from =
-    who === null
-      ? "Written by a person"
-      : inConsole
-        ? "From the console"
-        : `From the thread ${showHidden(who.thread ?? "")}`;
-  return (
-    <>
-      {from}, <Time value={at} />
-      {missing !== null && `. ${WORK_MISSING[missing]}`}
-    </>
-  );
+  return <Origin point={entry} />;
 }
 
 /** What there is to know about an entry. What it was made from is loaded first. */
-function Opened({ entry }: { entry: Point }) {
-  const originals = usePoint(entry.id)?.originals;
-  const known = knownOf([entry, ...(originals ?? [])], []);
+function Opened({ entry, project, pinned }: Props) {
+  const whole = usePoint(entry.id, project.id);
+  const [changing, setChanging] = useState(false);
+  const originals = whole?.originals ?? [];
+  const known = knownOf([entry, ...originals], []);
+  const canChange = canChangeMemory(project);
+  const against = whole?.entries ?? null;
+  if (changing) {
+    return (
+      <EntryForm
+        project={project}
+        entry={entry}
+        pinned={pinned}
+        close={() => {
+          setChanging(false);
+        }}
+      />
+    );
+  }
+  // For an entry that is not in use a button below does the same.
+  const canUndo = canChange && entry.state === "in_use";
   return (
-    <AboutPoint
-      point={entry}
-      known={known}
-      story={originals !== undefined && <StoryOf point={entry} known={known} />}
-    >
-      {entry.found_by !== null && (
-        <FoundBy
-          name="Marked by"
-          who={entry.found_by}
-          original={originals?.at(-1)?.id ?? null}
-          withThread
+    <>
+      <AboutPoint
+        point={entry}
+        known={known}
+        below={canChange && against !== null ? against : []}
+        story={
+          whole !== null && (
+            <StoryOf point={entry} known={known} undo={canUndo && <UndoStep entry={entry} />} />
+          )
+        }
+      >
+        {entry.found_by !== null && (
+          <FoundBy
+            name="Marked by"
+            who={entry.found_by}
+            original={originals.at(-1)?.id ?? null}
+            withThread
+          />
+        )}
+      </AboutPoint>
+      {canChange && (
+        <WhatToDo
+          entry={entry}
+          against={against}
+          project={project}
+          pinned={pinned}
+          change={() => {
+            setChanging(true);
+          }}
         />
       )}
-    </AboutPoint>
+    </>
   );
 }

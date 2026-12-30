@@ -20,6 +20,8 @@ import type {
 import {
   FakeServer,
   aHeldLine,
+  aPoint,
+  aPointQuestion,
   aProject,
   aQuestion,
   aRunOf,
@@ -462,6 +464,34 @@ test("a person decides on the page of the console", async () => {
   ]);
   server.gives.set("/api/waiting?project=parking", []);
   await tell({ what: "waiting" });
+  expect(page().queryByRole("region", { name: "Waiting for you" })).toBeNull();
+});
+
+test("a person decides on a point for the memory on the page of the console", async () => {
+  give([], {}, CARS);
+  const point = aPoint(7, { state: "offered", reason: "It cost an hour." });
+  const question = aPointQuestion([{ ...point, entries: [] }], { question: "Keep it?" });
+  server.gives.set("/api/waiting/points?project=parking", [question]);
+  await open();
+  const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
+  const card = waiting.getByRole("article");
+  // It stands above the field, so the reasons are folded there.
+  const why = within(card).getByText("Why, and what it rests on").closest("details");
+  expect(why?.open).toBe(false);
+  expect(why?.textContent).toContain("It cost an hour.");
+  // No run waits for it, so nobody else could answer.
+  expect(card.textContent).not.toContain("was not told");
+  await press("Take it in");
+  server.gives.set("/api/waiting/points?project=parking", []);
+  await tell({ what: "memory", project_id: "parking" });
+  expect(waiting.queryByRole("article")).toBeNull();
+  expect(waiting.getAllByText("Taken in. Fact: point 7")).not.toHaveLength(0);
+  await press("Undo");
+  expect(server.sent.map((one) => one.path)).toEqual([
+    "/api/points/7/decision",
+    "/api/points/7/undo",
+  ]);
+  await press("Close");
   expect(page().queryByRole("region", { name: "Waiting for you" })).toBeNull();
 });
 
