@@ -11,6 +11,8 @@ interface Props {
   project: Project | null;
   /** A run of the thread works or waits. The server takes no result before its end. */
   atWork: boolean;
+  /** The line is held. What waits in it does not begin by itself. */
+  held: boolean;
   /** The thread stays open. */
   cancel: () => void;
 }
@@ -21,7 +23,7 @@ interface Props {
  * Neither choice is the one that the Enter key picks. A result is taken by a
  * person who pressed its button.
  */
-export function CloseThread({ threadId, project, atWork, cancel }: Props) {
+export function CloseThread({ threadId, project, atWork, held, cancel }: Props) {
   const { sending, failed, send } = useSending();
   const close = (takeResult: boolean) => {
     void send(() => closeThread(threadId, takeResult));
@@ -35,7 +37,7 @@ export function CloseThread({ threadId, project, atWork, cancel }: Props) {
           onClick={() => {
             close(true);
           }}
-          hint={atWork ? NOT_YET : onTaking(project)}
+          hint={atWork ? (held ? HELD_UP : NOT_YET) : onTaking(project)}
         >
           Take the result
         </HintedButton>
@@ -47,7 +49,8 @@ export function CloseThread({ threadId, project, atWork, cancel }: Props) {
           hint={
             <>
               The work stays on the branch of the thread. New threads do not start with it.
-              {atWork && " A run that works or waits still has its turn."}
+              {atWork && !held && " A run that works or waits still has its turn."}
+              {atWork && held && " What waits begins when the line goes on."}
             </>
           }
         >
@@ -64,6 +67,9 @@ export function CloseThread({ threadId, project, atWork, cancel }: Props) {
 
 const NOT_YET =
   "A run of the thread works or waits. The result can be taken when all are at their end.";
+
+const HELD_UP =
+  "A task waits in the line, and the line is held. Let it go on or take the task out first.";
 
 /** What taking a result means in this project. */
 function onTaking(project: Project | null): string {
