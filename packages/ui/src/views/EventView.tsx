@@ -149,7 +149,9 @@ function describe({
         title: `Tool ${event.data.tool}`,
         body: (
           <>
-            <Block text={event.data.arguments} hidden fold="What it was called with" />
+            {event.data.arguments.text !== "{}" && (
+              <Block text={event.data.arguments} hidden fold="What it was called with" />
+            )}
             {check !== undefined && <Check event={check} />}
             {result !== undefined && <Result event={result} />}
             {result === undefined && last && (
