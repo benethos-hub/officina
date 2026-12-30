@@ -69,6 +69,7 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   add_link: ["idle", "link added"],
   changed_link: ["idle", "link changed"],
   remove_link: ["idle", "link removed"],
+  remove_result: ["idle", "result removed"],
   save_text: ["idle", "file saved"],
   change_project_file: ["idle", "file changed"],
   ask_above: ["wait", "asked you"],
@@ -118,6 +119,7 @@ function One({ act, thread, project }: OneProps) {
           Its address before was {showHidden(act.before)}
         </p>
       )}
+      {act.gone !== null && <p className="because">{showHidden(act.gone)}</p>}
       {act.reason !== "" && <p className="because">{showHidden(act.reason)}</p>}
       {act.refused !== null && <p className="hint">{act.refused}</p>}
       {act.text !== null && (

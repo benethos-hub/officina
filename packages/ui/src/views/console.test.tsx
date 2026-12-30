@@ -980,6 +980,32 @@ test("a turn shows which links the coordinator added, changed and removed", asyn
   expect(acts.queryByRole("link")).toBeNull();
 });
 
+test("a turn shows which results the coordinator removed", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  const stays = "The file docs/ABOUT.md in the repository stays as it is.";
+  const names = "The person has not named this file. Ask with ask_above and name it.";
+  const removed = (name: string, rest: string) => `The result ${name} is removed. ${rest}`;
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["remove_result", { name: "a.csv" }, removed("a.csv", "Its 3 versions are gone.")],
+      ["remove_result", { name: "b.md" }, removed("b.md", `It had one version. ${stays}`)],
+      // Words that the page does not know stay whole.
+      ["remove_result", { name: "c.md" }, "c.md is gone."],
+      ["remove_result", { name: "d.md" }, names, true],
+    ),
+  );
+  await open();
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "result removeda.csvIts 3 versions are gone.",
+    `result removedb.mdIt had one version. ${stays}`,
+    "result removedc.mdc.md is gone.",
+    `not done: result removedd.md${names}`,
+  ]);
+  expect(acts.queryByRole("link")).toBeNull();
+});
+
 test("a turn shows which file the coordinator could not save, and why", async () => {
   const files = [aFile("plan.md", { version: 2, run_id: "talk-1", by_coordinator: true })];
   give([aRunOf("talk", 1, { state: "finished", answer: "The plan is written.", files })]);
