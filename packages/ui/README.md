@@ -145,8 +145,12 @@ What a search or a list found is a text that the server wrote for the agent.
 
 In a run of the console the agents decide on the memory of the project. The page asks for
 the thread of the run to know that. It then says that the points go to the project, and
-the timeline says what the coordinator took in, left out or marked as out of date. Those
-points are not of the run, so the page loads each one by its number.
+the timeline says what the coordinator took in, left out, marked as out of date or left to
+a person. Those points are not of the run, so the page loads each one by its number.
+
+A turn of the console counts them in one line below the answer. It opens to the points,
+each with the reason and the way to its entry. `views/pointActs.ts` reads them from the
+calls of the run. The points are loaded when a person opens the line.
 
 The server tells no change of a point. The page loads the points again when an event of
 the run says that a tool changed one or that an agent ended.

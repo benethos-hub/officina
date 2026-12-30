@@ -62,7 +62,7 @@ export function actsIn(events: Event[]): Act[] {
  * The answer of a person comes in a later turn than its question. A model may use
  * the id of a call again, so what follows the next call with this id does not count.
  */
-function resultOf(
+export function resultOf(
   call: number,
   id: string,
   events: Event[],

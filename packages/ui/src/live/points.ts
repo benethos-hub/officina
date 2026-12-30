@@ -13,6 +13,7 @@ const CHANGING = new Set([
   "leave_points",
   "set_outcome",
   "mark_out_of_date",
+  "ask_about_point",
 ]);
 
 /** The tools with which an agent only reads. */

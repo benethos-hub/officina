@@ -52,6 +52,8 @@ export function sayMemoryCall(
       return left(given, known);
     case "mark_out_of_date":
       return outOfDate(given, known);
+    case "ask_about_point":
+      return askedAbout(given, known);
     case "set_outcome":
       return outcomeSet(given, known);
     case "search_memory":
@@ -221,6 +223,31 @@ function outOfDate(given: Given, known: Known): Said | null {
       <>
         <OfProject numbers={[number]} />
         <Because given={given} />
+      </>
+    ),
+  };
+}
+
+/** Only a coordinator does this, with a point that a thread offers. It goes on then. */
+function askedAbout(given: Given, known: Known): Said | null {
+  const number = numberIn(given, "point");
+  const question = textIn(given, "question");
+  if (number === null || question === null) return null;
+  const against = numberIn(given, "against");
+  return {
+    title: `The agent left ${sayPoint(number, known)} to a person`,
+    body: (
+      <>
+        <OfProject numbers={[number]} />
+        <p className="because">{showHidden(question)}</p>
+        {against !== null && (
+          <p className="because">
+            It speaks against: <TextOfPoint number={against} known={known} />
+          </p>
+        )}
+        {given.against_instructions === true && (
+          <p className="because">It speaks against the instructions of the project.</p>
+        )}
       </>
     ),
   };

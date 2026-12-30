@@ -188,6 +188,12 @@ test("a coordinator decides on the memory of its project", () => {
     "Point 7It reads commas now.",
   ]);
   expect(sayThere("mark_out_of_date", { number: 7 })).toBeNull();
+  const asked = { point: 66, question: "Is it so?", against: 7, against_instructions: true };
+  expect(sayThere("ask_about_point", asked)).toEqual([
+    "The agent left point 66 to a person",
+    "Point 66Is it so?It speaks against: point 7It speaks against the instructions of the project.",
+  ]);
+  expect(sayThere("ask_about_point", { point: 66 })).toBeNull();
   expect(sayThere("list_points", { level: "offered", kind: "warning" })?.[0]).toBe(
     "The agent listed the warnings that threads offer to its project",
   );

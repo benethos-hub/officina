@@ -1,4 +1,4 @@
-import type { Notice, RunOfThread, Thread } from "../api/types";
+import type { Notice, Project, RunOfThread, Thread } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
@@ -15,6 +15,7 @@ import "./turn.css";
 
 interface Props {
   run: RunOfThread;
+  project: Project;
   /** The threads in which the work is done. */
   threads: Thread[];
   /** The coordinator waits for a person in this run. */
@@ -24,7 +25,7 @@ interface Props {
 }
 
 /** One run of the console: what was said to the coordinator and what it did. */
-export function ConsoleTurn({ run, threads, asks, offer }: Props) {
+export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
   const name = `Run ${String(run.place)}`;
   if (run.folds_to != null) return <Folding run={run} name={name} to={run.folds_to} />;
   const mine = run.entered_by === "person";
@@ -56,7 +57,7 @@ export function ConsoleTurn({ run, threads, asks, offer }: Props) {
             <p className="quoted">{run.summary}</p>
           </Fold>
         )}
-        <Acts run={run} threads={threads} />
+        <Acts run={run} project={project} threads={threads} />
         {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />

@@ -31,6 +31,29 @@
   font-weight: 600;
 }
 
+/* What a coordinator did with a point: the mark, and beside it the point and the reason */
+.pointline {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pointline .chip {
+  justify-self: start;
+}
+
+.pointline .kind {
+  margin-right: 5px;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pointline .because {
+  display: block;
+}
+
 /* What a point rests on, in one sentence or each in a line of its own */
 .piece + .piece::before {
   content: ", ";
