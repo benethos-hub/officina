@@ -115,6 +115,25 @@
   content: "";
 }
 
+/* One of many under a title stands a little in and has no sign. */
+.side:not(.narrow) .barpart > .item.listed {
+  padding-left: 33px;
+  font-size: 13px;
+}
+
+.side:not(.narrow) .barpart > .item.all {
+  color: var(--accent);
+}
+
+.side:not(.narrow) .barpart > .item.all > .icon {
+  display: none;
+}
+
+/* A narrow bar shows the way to all of them alone. */
+.side.narrow .barpart > .item.listed:not(.all) {
+  display: none;
+}
+
 .state {
   display: flex;
   align-items: center;

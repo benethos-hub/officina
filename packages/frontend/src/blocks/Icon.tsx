@@ -15,6 +15,7 @@ const SHAPES = {
   ),
   results: <path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 8.5h4M6 11h4" />,
   console: <path d="M2 3.5h12v9H2zM5 6.5 7 8 5 9.5M8.5 9.5H11" />,
+  chat: <path d="M2.5 3.5h11v7.5H7.5l-3 2.5V11h-2z" />,
   threads: <path d="M6 4.5h7.5M6 8h7.5M6 11.5h7.5M2.8 4.5h.01M2.8 8h.01M2.8 11.5h.01" />,
   settings: (
     <>
