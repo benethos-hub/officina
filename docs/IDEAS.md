@@ -1118,6 +1118,13 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   on another machine by itself. A part on each machine that keeps
   workers running, or the system that runs the containers, could do
   it on a word of the server.
+- **Idea, 2026-12-30.** Another coding agent works here as a worker, such
+  as an instance of Claude Code, of Codex or of another agent with a
+  command line. It takes a task and hands its result back, as the agents
+  of this project do. This is noted alone and not planned. **Open:** how
+  such a program takes a task and reports its steps, how its commands
+  pass the check, what it sees of the memory, how its use counts towards
+  the costs, and what the terms of its provider allow.
 
 ## 12. Models and the gateway
 
