@@ -116,7 +116,9 @@ followed the page `sidebar.html` and is built.
    settled.
 3. **Secrets never travel.** No password, token or key in a versioned
    file, a log line or a response. This holds from the first commit,
-   also while the repository is local.
+   also while the repository is local. One exception was decided on
+   2026-12-30 and stands in the decisions of that day: the response
+   that makes a secret for a person shows it once.
 4. **The repo stands on its own.** No references to the author's other
    repositories, local filesystem paths or email addresses in versioned
    files.
@@ -550,6 +552,21 @@ Decided 2026-12-28, unless a section names another date.
   as a chart that it just made.
 - An agent sees a photo in the format HEIC when that is simple to
   build.
+- The response that makes a secret for a person shows it once: a
+  first password, the secret for an app that shows codes, recovery
+  codes and a token for a program. No later response shows it, and
+  no log line holds it. This is the one exception from the rule
+  that no secret stands in a response.
+- An agent gets a short directory of the memory with its task. Each
+  entry gets a line that says what it is for when it is stored, and
+  the directory is made of these lines. When they do not fit the
+  size of the directory, a model writes a directory by subject. It
+  does so when the memory changes and not for each run. A design
+  comes first.
+- The coordinator also changes the instructions of the project when
+  a person asks for it. No other setting is added for now.
+- A removed file of a project can be brought back for 30 days. That
+  is built as a step of its own.
 
 ## Not decided
 
