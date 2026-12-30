@@ -3,16 +3,21 @@ import { useState } from "react";
 import type { Settings } from "../api/ahead";
 import { Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
+import { useStateOfServer } from "../live/server";
 import { keepSettings, useSettings } from "../live/settings";
 import { OVERVIEW } from "./address";
 import { AnswerLanguage } from "./AnswerLanguage";
 import { NewProjectValues } from "./NewProjectValues";
+import { StandingOfServer } from "./StandingOfServer";
+import { WorkersOfServer } from "./WorkersOfServer";
 import { WritingRules } from "./WritingRules";
 
 /** The page with what holds for every project and every chat. */
 export function AllSettings() {
   const [stand, setStand] = useState(0);
   const { data: settings, unknown } = useSettings(stand);
+  // A server of an earlier version says nothing of itself. The parts are left out then.
+  const { data: state } = useStateOfServer();
 
   async function keep(change: Partial<Settings>) {
     if (settings === null) return;
@@ -43,6 +48,16 @@ export function AllSettings() {
           <Section title="What a new project begins with">
             <NewProjectValues values={settings.new_project} keep={keep} />
           </Section>
+        )}
+        {state !== null && (
+          <>
+            <Section title="Workers">
+              <WorkersOfServer state={state} />
+            </Section>
+            <Section title="Server">
+              <StandingOfServer state={state} />
+            </Section>
+          </>
         )}
       </Sheet>
     </Page>

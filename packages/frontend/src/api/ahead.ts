@@ -1,5 +1,5 @@
-// The forms of what the server is to give for the settings for all projects, the chats
-// and the files at a text. The description of the API does not hold them yet. The pages
+// The forms of what the server is to give for the settings for all projects, its own
+// state, the chats and the files at a text. The description of the API does not hold them yet. The pages
 // are built on these forms first. When the description holds them, the types come from
 // schema.ts as the others do, and this file goes.
 
@@ -96,3 +96,41 @@ export type MoveOfChat =
 export type ThreadFromChat = Thread & {
   from_chat?: { after_run: number; moved_at: string } | null;
 };
+
+/** What a worker can do, as it says it in its sign. */
+export type Ability = "search" | "commands" | "disk" | "repository" | "folder";
+
+/** A worker that gave a sign of late. It has no name, since that would name a machine. */
+export interface WorkerSeen {
+  id: string;
+  can: Ability[];
+  /** The logical names of its models. */
+  models: string[];
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
+/** Something that a project or a type needs and no worker has. */
+export interface Missing {
+  ability: Ability | "model";
+  /** The logical name of the model, or the name of the repository or the folder. */
+  name: string | null;
+  /** The types of agents that need it. */
+  types: string[];
+  projects: { id: string; name: string }[];
+}
+
+/** How the server stands, and the workers that it heard of. */
+export interface StateOfServer {
+  started_at: string;
+  /** The revision of the database. It differs from the newest one before a migration. */
+  database_revision: string | null;
+  newest_revision: string;
+  nats_answers: boolean;
+  /** Null while NATS does not answer. */
+  tasks_waiting: number | null;
+  tasks_at_work: number | null;
+  workers: WorkerSeen[];
+  /** Null right after a start, while a worker may not have been heard yet. */
+  missing: Missing[] | null;
+}
