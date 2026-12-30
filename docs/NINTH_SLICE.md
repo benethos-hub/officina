@@ -152,9 +152,17 @@ largest model. Each time it was one short talk with thinking in it.
   least a quarter of the limit. So an agent with a large task does
   not compact before every request.
 - A person can ask for it, for an agent that waits or works. The
-  request takes a few words on what to keep. It takes effect before
-  the next request of that agent. An agent that waits is not woken
-  for it.
+  request takes a few words on what to keep, at most 1,000
+  characters. It takes effect before the next request of that agent.
+  An agent that waits is not woken for it.
+- Such a wish stays with the agent until its history is compacted or
+  that failed. A person can take it back until the agent begins with
+  it. A second wish takes the place of the first. When the agent
+  ends before, its end says that the wish was not met, as it does for
+  a message that nobody read.
+- A wish is also met when there is little to compact. It is refused
+  for an agent that did nothing since its beginning or its last
+  mark.
 - A request that the provider refuses as too large is compacted and
   asked again. That is the net below the limit. When the newest
   results alone made it too large, the summary is written without
@@ -209,13 +217,20 @@ limit. When it is longer, the model is asked once more for a shorter
 one. That one is taken up to 16,000 characters. No text is cut by the
 system.
 
-A person's words on what to keep are added to the instruction.
+A person's words on what to keep are added to the instruction. For an
+agent whose type keeps no memory the first step and the list of points
+are left out.
 
 **When it fails.** The history stays as it was, and the agent goes on.
 It tries again when its context has grown by a tenth of the limit. An
-agent fails only when its model refuses a request as too large and no
-summary comes about. A worker that is lost on the way leaves no mark.
-The next one begins the compaction again, and what was marked stays.
+event says why it failed and at which size it tries again. A person
+who asked learns it there. An agent fails only when its model refuses
+a request as too large and no summary comes about.
+
+A worker that is lost on the way leaves no mark. The next one begins
+the compaction again, and what was marked stays. So the requests of a
+compaction can stand in the history without a mark behind them. What
+came last counts: a request for a compaction, a mark or a failure.
 
 ## 7. The mark and the store
 
@@ -223,7 +238,14 @@ The next one begins the compaction again, and what was marked stays.
   request or an answer. It holds the message that the history begins
   with from then on, the summary on its own, the size of the context
   before it, what the compaction cost, who asked for it and the
-  words on what to keep.
+  words on what to keep. It also names the messages of persons and
+  the points that the agent goes on with, and the calls whose
+  results were left out.
+- The cost holds the requests, the tokens in, how many of these came
+  from the cache, and the tokens out. Without the part from the cache
+  a compaction looks far more expensive than it is.
+- The size after a mark is no part of it. The next answer says it,
+  and an event is never changed.
 - The steps before a mark stay stored. They are no longer sent to a
   model.
 - A worker that begins a turn reads the history from the newest
@@ -236,26 +258,45 @@ The next one begins the compaction again, and what was marked stays.
   marks. The cost of a compaction counts too.
 - An event tells the server of a compaction. The contract of the
   events grows by it.
+- A request to a model says what it is for when it belongs to a
+  compaction: the points, the summary or a shorter summary. So the
+  page can say what the agent does, and it does not show the summary
+  twice.
+- With each answer a worker sends the size at which this agent
+  compacts next. It alone knows the limit, the distance after a mark
+  and the one after a failure. The page does not work it out.
 - The first request after a mark writes the cache anew from the
   first message on. The requests after it read it again.
 
 ## 8. What the page shows
 
-- The page of a run shows a mark as one line in the course of the
-  agent, with the summary to open, the size of the context before it
-  and who asked for it.
+- The page of a run shows a mark as a line across the course of the
+  agent, with the size of the context before it and after it. It
+  shows under every filter. Opened, it holds who asked for it and
+  with which words, the summary, what stays word for word, the points
+  and the cost.
 - The requests of a compaction show as requests, so nobody wonders
   what the agent does.
 - Everything before the mark stays on the page as it was.
-- The use of the context of the agent falls with the next answer.
+- The use of the context is a bar that ends at the size of the next
+  compaction. Beside it stands what the model could take. It falls
+  with the next answer.
 - An agent that waits or works has a control to compact it, with a
-  field for what to keep.
+  field for what to keep. It says that a wish waits, and takes it
+  back.
+- The fold of the talk in a console is drawn in the same form. For a
+  person both are the same thing.
 
 ## 9. How it meets the console and the memory
 
 - A console carries summaries from run to run. That is section 15
   of the fifth slice. Inside one run a coordinator is an agent like
   any other, and its history is compacted as this slice says.
+- Between two runs a console has no agent. What a person means by a
+  compaction there is the fold of the talk. The same control asks for
+  it, with the same field. The server then enters the run that folds,
+  also when the summaries are short. It needs one that was not folded
+  yet.
 - A mark is not memory. It belongs to the history of one agent and
   nobody else reads it. What others need goes into the memory, in
   step 1 of a compaction or at any time before.
@@ -296,6 +337,11 @@ The next one begins the compaction again, and what was marked stays.
 8. A person can ask for a compaction. An agent cannot ask for its
    own.
 9. A failed summary does not stop an agent.
+10. A wish of a person waits at the agent. There is one at a time.
+11. The worker says at which size an agent compacts next. The page
+    takes the size after a mark from the next answer.
+12. A person can ask for the fold of a talk in a console, with the
+    same control.
 
 ## 12. Open points
 
