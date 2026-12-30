@@ -256,7 +256,9 @@ The numbers for a PDF are from the documentation of Anthropic, read on
   thread. A copy names its path in the repository.
 - Who adds a file says where it belongs. A name that is taken on the
   other side is refused with 409 and the reason.
-- The links and the folders stay a part of the project.
+- The links and the folders stay a part of the project. One of them can
+  be added, changed and removed by itself. So a page that a person has
+  open does not undo what the coordinator did in between.
 
 ### The web interface
 
