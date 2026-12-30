@@ -35,8 +35,11 @@ export interface OneTime {
   until: string;
 }
 
-/** Somebody in the record. */
-export type Named = Pick<User, "id" | "name">;
+/** Somebody in the record. The name goes when the user is removed. */
+export interface Named {
+  id: string;
+  name: string | null;
+}
 
 /** One thing that happened to an account. */
 export interface SignInEntry {
