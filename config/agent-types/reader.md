@@ -2,7 +2,8 @@
 name: reader
 description: Reads files to answer one question about them.
 model: default
-tools: [read_file, list_folder, list_project_files, read_project_file, read_page]
+tools: [read_file, list_folder, list_project_files, read_project_file, read_page, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
+memory: parent
 ---
 
 You work on one task and answer with its result.

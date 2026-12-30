@@ -7,13 +7,23 @@ from agent_xt_common.messaging.console import ConsoleAnswer, Done
 from agent_xt_common.messaging.memory import (
     AskMemory,
     ChangePoint,
+    ListPoints,
     MarkPoint,
+    ReadChild,
+    ReadPoint,
+    SearchMemory,
     TakeBackPoint,
 )
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.own import PointLimits, change, mark, take_back
+from agent_xt_server.domain.memory.reading import (
+    list_points,
+    read_child,
+    read_point,
+    search,
+)
 from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent
 
@@ -65,4 +75,12 @@ class Memory:
                 return await change(data, agent, asked)
             case TakeBackPoint() as asked:
                 return await take_back(data, agent, asked)
+            case SearchMemory() as asked:
+                return await search(data, agent, asked)
+            case ListPoints() as asked:
+                return await list_points(data, agent, asked)
+            case ReadPoint() as asked:
+                return await read_point(data, agent, asked)
+            case ReadChild() as asked:
+                return await read_child(data, agent, asked)
         raise PointRefusedError("The server cannot do this yet.")

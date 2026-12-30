@@ -20,12 +20,13 @@ The text holds the instructions of the agent.
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
 | `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, `mark_point`, `change_point`, `take_back_point`, and those of the coordinator, which stand below. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, those for the memory and those of the coordinator, which both stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
 | `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |
+| `memory` | how far the agent reads in the memory: `all`, `parent`, `own` or `none`. The section on the memory says what holds without it. |
 
 The effort covers the whole answer of a model, its thinking and its calls of tools
 included. It is no fixed limit. Without the field nothing is asked for, and the model
@@ -203,6 +204,46 @@ writes a long result into a file there and names the file in its answer. A type 
 not change the working copy names the tool `write_in_temp` for it. That tool writes a text
 into `temp` and nowhere else. `write_file` can write there too, and into the working copy
 as well.
+
+### The memory
+
+An agent keeps points in a memory of its own at the server. A point is a decision, a fact,
+a convention, a warning, a question, a finding or a note. The memory has three levels: an
+agent, a thread and a project. An agent writes into its own alone. So far nothing brings a
+point from one level to the next.
+
+| `memory` | What the agent reads |
+|---|---|
+| `all` | its own points, those of every agent above it, of its thread and of its project |
+| `parent` | its own points and those of the agent that spawned it. For the first agent of a run that is the thread. |
+| `own` | its own points alone |
+| `none` | nothing. It keeps no memory, and its type can name none of these tools. |
+
+A type without the field reads every level. One that names `search_web`, `read_page` or
+`remote` then reads its own points alone, since what it read could leave with its next
+question. The example says otherwise for the engineer, the reader and the researcher.
+
+| Tool | What it does |
+|---|---|
+| `mark_point` | keeps a point, with its kind, a reason and what it rests on |
+| `change_point` | words a point of the agent anew. The earlier words stay stored. |
+| `take_back_point` | takes a point of the agent back |
+| `search_memory` | finds points of the levels above by words. A point has to hold at least half of them. |
+| `list_points` | lists the points of one level, the newest first, also of one kind |
+| `read_point` | returns one point whole. It leads from a point that was taken in to the one below it. |
+| `read_child` | lists the points of an agent that this one spawned |
+
+- The server decides what an agent reads, by its place in the tree and by its type. Agents
+  that work side by side do not read each other.
+- A point has a number. An agent that may not read it gets the same answer as for a number
+  that does not exist.
+- What another agent wrote is marked as information. That does not keep every model from
+  following it.
+- A point has at most 600 characters, a note 4,000 and a reason 400. An agent marks at most
+  20 points in one turn. `AGENT_XT_SERVER_POINTS_PER_TURN` sets another limit, and
+  `AGENT_XT_SERVER_POINT_KINDS` names the kinds that are in use.
+- A text that has the form of a password, a token or a key is refused. A secret of another
+  form is not told.
 
 ### The files of a project
 

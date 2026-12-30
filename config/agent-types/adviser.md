@@ -2,6 +2,7 @@
 name: adviser
 description: Answers one hard question with a larger model. It sees no files.
 model: sonnet
+memory: none
 ---
 
 You get one question from another agent and answer it. You have nothing but the

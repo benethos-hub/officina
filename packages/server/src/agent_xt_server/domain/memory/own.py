@@ -29,7 +29,7 @@ from agent_xt_common.states import (
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.forms_of_secrets import secret_in
-from agent_xt_server.domain.memory.reach import points_above
+from agent_xt_server.domain.memory.reach import reach_of
 from agent_xt_server.shared.memory import NewChange, NewPoint, Point
 from agent_xt_server.shared.records import Agent
 
@@ -144,8 +144,9 @@ async def _own(data: Transaction, agent_id: UUID, number: int) -> Point:
 async def _refuse_what_is_not_above(
     data: Transaction, agent: Agent, number: int
 ) -> None:
-    above = {one.id for one in await points_above(data, agent)}
-    if number not in above:
+    reach = await reach_of(data, agent)
+    point = await data.points.one(number)
+    if point is None or point.state != PointState.IN_USE or not reach.is_above(point):
         raise PointRefusedError(
             f"You read no point {number} above you, so you cannot correct it."
         )

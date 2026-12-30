@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, insert, select, update
+from sqlalchemy import Row, and_, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
@@ -17,7 +18,8 @@ from agent_xt_common.states import (
     PointState,
 )
 from agent_xt_server.data.storage.memory_tables import point_changes, points
-from agent_xt_server.shared.memory import Change, NewChange, NewPoint, Point
+from agent_xt_server.data.storage.tables import agents, runs, threads
+from agent_xt_server.shared.memory import Change, NewChange, NewPoint, Origin, Point
 
 
 class PointTable:
@@ -69,6 +71,53 @@ class PointTable:
         return await self._of(
             points.c.project_id == project_id, points.c.level == PointLevel.PROJECT
         )
+
+    async def in_use(
+        self,
+        agent_ids: Collection[UUID] = (),
+        thread_id: UUID | None = None,
+        project_id: UUID | None = None,
+    ) -> list[Point]:
+        """Return the points in use of these agents and levels, the newest first."""
+        of_agents = points.c.level == PointLevel.AGENT
+        of_thread = points.c.level == PointLevel.THREAD
+        of_project = points.c.level == PointLevel.PROJECT
+        # Without an id a level leaves nothing.
+        rows = await self._connection.execute(
+            select(points)
+            .where(points.c.state == PointState.IN_USE)
+            .where(
+                or_(
+                    and_(of_agents, points.c.agent_id.in_(agent_ids)),
+                    and_(of_thread, points.c.thread_id == thread_id),
+                    and_(of_project, points.c.project_id == project_id),
+                )
+            )
+            .order_by(points.c.id.desc())
+        )
+        return [_point(row) for row in rows]
+
+    async def made_from(self, numbers: Collection[int]) -> list[Point]:
+        """Return the points that were made from one of these, one level above it."""
+        return await self._of(points.c.made_from.in_(numbers))
+
+    async def origins(self, agent_ids: Collection[UUID]) -> dict[UUID, Origin]:
+        """Return where the points come from that these agents found."""
+        rows = await self._connection.execute(
+            select(
+                agents.c.id,
+                agents.c.type["name"].astext.label("agent"),
+                runs.c.place,
+                threads.c.title.label("thread"),
+            )
+            .join(runs, runs.c.id == agents.c.run_id)
+            .outerjoin(threads, threads.c.id == runs.c.thread_id)
+            .where(agents.c.id.in_(agent_ids))
+        )
+        return {
+            row.id: Origin(agent=row.agent, place=row.place, thread=row.thread)
+            for row in rows
+        }
 
     async def _of(self, *which: Any) -> list[Point]:
         rows = await self._connection.execute(

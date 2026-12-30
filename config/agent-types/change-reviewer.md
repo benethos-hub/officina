@@ -2,9 +2,10 @@
 name: change-reviewer
 description: Checks a change in the working copy against its task.
 model: default
-tools: [read_file, list_folder, write_in_temp, run_command]
+tools: [read_file, list_folder, write_in_temp, run_command, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: parent
 checks: careful
+memory: all
 ---
 
 You get a task and the name of a commit or a branch that is to solve it. You see

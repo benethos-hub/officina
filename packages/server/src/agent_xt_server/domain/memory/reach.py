@@ -5,36 +5,89 @@ Its place in the tree and its type decide. An agent names no level that it is no
 
 from __future__ import annotations
 
-from agent_xt_common.states import PointState
+from dataclasses import dataclass
+from uuid import UUID
+
+from agent_xt_common.states import PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.memory import Point
 from agent_xt_server.shared.records import Agent
 
 
-async def points_above(data: Transaction, agent: Agent) -> list[Point]:
-    """Return the points in use of every level above an agent that it reads.
+@dataclass(frozen=True)
+class Reach:
+    """Whose points an agent reads."""
 
-    The nearest level comes first.
-    """
-    points = []
-    for level in await _levels_above(data, agent):
-        points += [one for one in level if one.state == PointState.IN_USE]
-    return points
+    agent_id: UUID
+    # The agents above it, the nearest first, then the thread and the project. What its
+    # type does not read is missing.
+    agents_above: tuple[UUID, ...]
+    thread_id: UUID | None
+    project_id: UUID | None
+    # The agents that it spawned.
+    children: tuple[UUID, ...]
+
+    def holds(self, point: Point) -> bool:
+        """Say whether a point lies in a level that the agent reads.
+
+        Of its own points it reads those too that it took back.
+        """
+        if point.level == PointLevel.AGENT and point.agent_id == self.agent_id:
+            return True
+        return point.state == PointState.IN_USE and (
+            self.is_above(point) or point.agent_id in self.children
+        )
+
+    def is_above(self, point: Point) -> bool:
+        """Say whether a point belongs to a level above that the agent reads."""
+        match point.level:
+            case PointLevel.AGENT:
+                return point.agent_id in self.agents_above
+            case PointLevel.THREAD:
+                return self.thread_id is not None and point.thread_id == self.thread_id
+            case PointLevel.PROJECT:
+                return (
+                    self.project_id is not None and point.project_id == self.project_id
+                )
 
 
-async def _levels_above(data: Transaction, agent: Agent) -> list[list[Point]]:
-    if agent.type.memory not in {"all", "parent"}:
-        return []
-    levels = []
-    parent = agent.parent_id
+async def reach_of(data: Transaction, agent: Agent) -> Reach:
+    """Return how far an agent reads."""
+    of_run = {one.id: one for one in await data.agents.of_run(agent.run_id)}
+    children = tuple(one.id for one in of_run.values() if one.parent_id == agent.id)
+    above, parent = [], agent.parent_id
     while parent is not None:
-        levels.append(await data.points.of_agent(parent))
-        above = await data.agents.one(parent)
-        parent = None if above is None else above.parent_id
+        above.append(parent)
+        parent = of_run[parent].parent_id
     run = await data.runs.one(agent.run_id)
-    if run is not None and run.thread_id is not None:
-        levels.append(await data.points.of_thread(run.thread_id))
-    if run is not None and run.project_id is not None:
-        levels.append(await data.points.of_project(run.project_id))
-    # For the first agent of a run the level above is the thread.
-    return levels[:1] if agent.type.memory == "parent" else levels
+    thread_id = None if run is None else run.thread_id
+    project_id = None if run is None else run.project_id
+    match agent.type.memory:
+        case "all":
+            return Reach(agent.id, tuple(above), thread_id, project_id, children)
+        case "parent" if above:
+            return Reach(agent.id, (above[0],), None, None, children)
+        case "parent":
+            # The level above the first agent of a run is the thread.
+            return Reach(agent.id, (), thread_id, None, children)
+        case _:
+            return Reach(agent.id, (), None, None, children)
+
+
+async def readable(data: Transaction, reach: Reach, number: int) -> Point | None:
+    """Return a point that an agent may read, or ``None``.
+
+    The point lies in a level that the agent reads. Or references lead to it from a
+    point in use of such a level, through the archives. A number alone opens nothing.
+    """
+    point = await data.points.one(number)
+    if point is None or reach.holds(point):
+        return point
+    seen, found = {point.id}, [point]
+    while found:
+        above = await data.points.made_from([one.id for one in found])
+        if any(one.state == PointState.IN_USE and reach.holds(one) for one in above):
+            return point
+        found = [one for one in above if one.id not in seen]
+        seen |= {one.id for one in found}
+    return None

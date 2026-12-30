@@ -64,6 +64,15 @@ class Point(NewPoint):
 
 
 @dataclass(frozen=True, kw_only=True)
+class Origin:
+    """Which agent found a point, and in which run. A run can belong to no thread."""
+
+    agent: str
+    place: int | None
+    thread: str | None
+
+
+@dataclass(frozen=True, kw_only=True)
 class NewChange:
     """What somebody did with a point, not stored yet."""
 

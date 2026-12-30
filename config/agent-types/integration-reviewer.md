@@ -2,10 +2,11 @@
 name: integration-reviewer
 description: Checks how a conflict between two lines of work was solved.
 model: default
-tools: [read_file, list_folder, run_command]
+tools: [read_file, list_folder, run_command, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: own
 network: true
 checks: careful
+memory: all
 ---
 
 Another agent brought two lines of work together. Your task names the commits. You see a
