@@ -344,11 +344,11 @@ the findings of the first round with their outcome.
   where it came from. The server writes that text and counts it. A
   pin or a change that would pass the limit is refused, and so is a
   limit below what is pinned.
-- The title of its thread is part of where an entry came from. A
-  person can change that title later, and the text can grow past the
-  limit with it. What goes with a task keeps to the limit all the
-  same. A pinned entry that does not fit is only counted in the
-  sentence that names the tools.
+- The server writes that text anew for each task. A later version of
+  the server can write more of an entry than the one that counted it.
+  So what goes with a task keeps to the limit by itself. A pinned
+  entry that does not fit is only counted in the sentence that names
+  the tools.
 - An entry that is no longer in use loses its pin. One that takes
   the place of a pinned entry gets the pin, when it fits.
 - An entry that lost its place names the one that has it. The new one
@@ -455,9 +455,17 @@ the findings of the first round with their outcome.
 - The sentence that comes with a task, as section 1 says, counts the
   points of the agents above too. So a reviewer of a second round
   learns that findings of the first one are there.
+- What comes from the memory stands behind the instructions of the
+  type and of the project, and before the record of earlier runs. It
+  changes less often than that record. So more of a request stays the
+  same from run to run, which the cache of a provider rewards.
+- A point of the thread does not come twice when the entry that was
+  made from it is pinned.
 - The timeline of a run keeps what came from the memory with the
   task of an agent, as the model got it. So a person can see later
-  what the agent knew when it began.
+  what the agent knew when it began. An event holds at most 16,000
+  characters of a text. A project with larger limits keeps the
+  beginning there.
 - A tool searches the levels above an agent by words and returns
   what fits, with the level it came from. Another tool lists the
   points of one level by kind. Of the project they return the
