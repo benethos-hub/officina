@@ -57,11 +57,16 @@ together. A second agent checks a conflict that was solved. The
 README of the server package describes it. One run of it against a
 real model was made on 2026-12-30.
 
+The seventh slice is designed in
+[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) and built. An agent
+marks what a later one has to know. That goes up to its thread and
+from there to the project. The coordinator decides on it and asks a
+person in two cases. Its own notes lie in the memory too and stay
+private. An agent loads a skill when it needs one. One run of it
+against a real model was made on 2026-12-30.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
-[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) designs the memory
-and the skills of a project. Its first section is settled. It is
-built next.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
 work with Git and with a remote. Of it a first part is built: a
 project names a remote, the server keeps its credential, and an
@@ -75,11 +80,10 @@ agents that build them.
 [docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
 attachments and the settings for all projects.
 [docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) proposes users, the
-sign-in and the profile of a person. All seven are proposals, the
-seventh slice beyond its first section. Drafts of the web interface
-are in the folder `docs/ui-draft`. Each is one page with made-up
-data. The rework of the web interface followed the page
-`sidebar.html` and is built.
+sign-in and the profile of a person. All six are proposals. Drafts
+of the web interface are in the folder `docs/ui-draft`. Each is one
+page with made-up data. The rework of the web interface followed the
+page `sidebar.html` and is built.
 
 [docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) designs the
 attachments and the results of a project, how an agent reads a
@@ -183,17 +187,18 @@ of the user interface and the command line.
   `packages/server/tests/test_layers.py` holds the direction of the
   imports. A new module belongs to one of the folders. `data` has the
   folders `storage` and `messaging`, `domain` the folders `console`,
-  `projects`, `runs`, `tree` and `turns`. The folder `shared` is no
-  layer. Every
-  layer may import it, and it imports none.
+  `memory`, `points`, `projects`, `runs`, `tree` and `turns`. The
+  folder `shared` is no layer. Every layer may import it, and it
+  imports none.
 - The agents package has the folders `tools`, `turns`, `connection`,
   `copies`, `commands`, `files`, `reading`, `web` and `shared`.
   `packages/agents/tests/test_folders.py` holds which
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
-  The modules beside them are `api`, `lists`, `results`,
-  `stored_events`, `states`, `messages` and `texts`.
+  The modules beside them are `api`, `lists`, `points`, `projects`,
+  `results`, `skills`, `stored_events`, `states`, `messages` and
+  `texts`.
   `packages/common/tests/test_folders.py` holds which part may import
   which.
 - A folder `shared` holds what at least two folders of its package

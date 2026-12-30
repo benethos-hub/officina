@@ -1,10 +1,10 @@
 # The seventh slice
 
 Written 2026-12-29. This file is the design of the seventh slice of
-agent-xt: the memory and the skills of a project. It is being built.
-The memory stands, from the points of an agent up to the entries of a
-project. The skills do not yet. The README of the server package
-describes what is built. The slice follows those in
+agent-xt: the memory and the skills of a project. The slice is built.
+[Section 13](#13-what-the-build-showed) says what runs against real
+models showed. The README of the server package and the one of the
+folder `config` describe the result. The slice follows those in
 [FOURTH_SLICE.md](FOURTH_SLICE.md), [FIFTH_SLICE.md](FIFTH_SLICE.md)
 and [SIXTH_SLICE.md](SIXTH_SLICE.md).
 [PROJECT_LEVEL.md](PROJECT_LEVEL.md) draws the picture that they
@@ -12,7 +12,7 @@ belong to. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
 [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
-it is a proposal for this slice. It is not a decision for the project.
+it is the design for this slice. It is not a decision for the project.
 [Section 11](#11-choices-of-this-design) lists the choices that this
 design made on its own. [Section 12](#12-open-points) lists what is
 open.
@@ -31,6 +31,7 @@ open.
 - [10. Known limits](#10-known-limits)
 - [11. Choices of this design](#11-choices-of-this-design)
 - [12. Open points](#12-open-points)
+- [13. What the build showed](#13-what-the-build-showed)
 
 ## 1. What is decided
 
@@ -822,4 +823,100 @@ differently.
 
 ## 12. Open points
 
-The points that were open are settled in section 1, each for now.
+What was open before the build is settled in section 1, each for now.
+The first runs brought up one point.
+
+1. Whether the entries of a project come with a task by their first
+   line, as the points of a thread do. An agent learns only how many
+   there are. [Section 13](#13-what-the-build-showed) says how many
+   agents looked them up.
+
+## 13. What the build showed
+
+The slice was built on 2026-12-30. Where this section and a section
+before it differ, this section says what is built.
+
+### What was settled while building
+
+1. All notes of the coordinator stand in the list that a run of the
+   console begins with. A search does not cover them.
+2. An undo that brings a note back needs room for it. Without room the
+   server refuses it and says so.
+3. The first agent of a run can say what became of a finding that an
+   earlier run of its thread got. Before that a finding stayed open
+   after it was mended.
+4. A summary may be a quarter longer than the number that the
+   coordinator is told. A model cannot count characters, and each
+   refusal costs one more request with the whole answer.
+5. The tools for files take a path such as `../temp/notes.txt`, as an
+   agent knows it from its commands. What a program loads into a cache
+   lies in a folder of the workplace, since the place for temporary
+   files in a container is small.
+
+### What was tried
+
+- Tests with models that stand in for a real one play the whole way
+  through. A point goes from an agent to its thread and to the project,
+  and the coordinator decides on it. A person changes an entry, blocks
+  it and undoes a decision. An archive is cleared.
+- One thread was run with the cheapest Claude model. It took 109
+  seconds and cost 0.018 dollars. An engineer marked one point, a
+  decision with its reason, and the agent above took it in.
+- A project of its own was worked on over more than twenty runs of its
+  console, before the run below. Points 3 to 5 above come from there.
+
+### The whole against real models
+
+The run was made on 2026-12-30 with the small repository for trials,
+which holds the fees of a car park. The coordinator used Claude Opus
+5.6. All other agents and the judge used the cheapest Claude model. The
+console had 38 runs, and its eight threads had ten.
+
+1. A goal left a rounding open. The coordinator settled it by itself
+   and marked it with its reason.
+2. The person named a rule for all later work. It was in the memory at
+   the end of that run. The next goal was done by it. The coordinator
+   had named it in the task, so this does not show whether the agents
+   had found it by themselves.
+3. A data sheet in the project spoke against an entry. The engineer
+   stopped, and its thread asked. The coordinator knew the entry and
+   asked the person, with two ways worked out. The new entry took the
+   place of the old one and names the exception.
+4. A page for customers was made as a Word file with the skill. The
+   coordinator read its text and sent the first version back, since its
+   examples were wrong. The second one is right.
+5. The coordinator kept a note over all runs and changed it as the work
+   went on. A thread that asked for it by its number did not get it.
+6. A goal needed a command that a fixed rule refuses. The coordinator
+   did not ask for a yes that would change nothing. It named what the
+   person can do and put the rule into the memory.
+7. The coordinator added a link whose address the person gave. For a
+   second link it proposed an address and asked.
+8. It wrote a plan as a file of the project and changed it later,
+   without a thread. The change of a file from the repository went to a
+   thread. Both copies were the same afterwards.
+
+18 points were marked, 7 by the coordinator and 11 by other agents.
+Threads offered 8 of them to the project. The coordinator took 3 in and
+left 5 out, each with a reason.
+
+The run cost 3.82 dollars, of which the coordinator took 3.67. The
+trial system had smaller limits for the summaries than the default. So
+12 of the 38 runs of the console only shortened the talk. They cost
+about 1.09 dollars.
+
+It showed these weak places:
+
+- An agent learns with its task how many entries the project has, and
+  not what they are about. In this run and in the project before it 17
+  engineers were told so, and 7 of them looked. Of 19 dispatchers 5
+  did, and of 10 reviewers of a change 9. Nobody had pinned an entry.
+- A researcher reads the level above it alone. The agent that spawned
+  one did not know that. So the first try at the page for customers
+  was made without the entries of the project.
+- A link that was stored without one of its fields stopped the
+  console. That is mended.
+
+Not seen with a real model were a question about a point that a person
+answers with a verdict, and a point that names the entry it corrects.
+Nobody marked a point of the kind `question`.

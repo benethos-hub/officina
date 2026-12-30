@@ -68,14 +68,14 @@ What an installation is put together from.
 | Agent types | a prompt, a model, tools and rules under one name | Idea, see section 3 |
 | Models | reached through a gateway or directly | Decided |
 | MCP servers | tools from outside | Decided |
-| Skills | instructions an agent loads when it needs them | Decided |
+| Skills | instructions an agent loads when it needs them | Decided and built, see section 8 |
 | Built-in tools | files, shell, web search, browser | Idea |
 | Workspaces | where an agent works: a folder, a container, a sandbox | Idea |
 | Workflows | which agents work together in which order | Decided, see section 4 |
 | Rules and approvals | what an agent may do and when a person is asked | Idea, see section 9 |
 | Hooks | fixed checks the system runs itself, such as tests before an agent reports it is done | Idea |
 | Triggers | what starts a run: a person, a schedule, a ticket, a webhook | Idea |
-| Memory | what agents know across runs | Decided in part, see section 8 |
+| Memory | what agents know across runs | Decided and built, see section 8 |
 | Credentials | tokens for Git, MCP servers and models, limited per agent | Open |
 | Bundles | agent types, skills, workflows and hooks handed on as one package | Idea |
 
@@ -307,36 +307,35 @@ models is a small part of its own.
 - **Decided.** At the end of a run an agent hands its important points
   to the instance above. That instance takes them in or drops them.
   This repeats up to the level of the project.
-- **Idea.** The memory has levels like the tree: global, project, tree
-  of one run, subtree, agent. An agent reads its own level and all
-  above it. It writes on its own level only.
-- **Idea.** The first version has three fixed levels: project, tree and
-  agent. Each entry stores its path in the tree all the same, so the
-  subtree level can come later.
-- **Idea.** The memory is stored in PostgreSQL: one table, each entry
-  with its path, its author, its run and its state. A column holds an
-  embedding for search by meaning. The history of a run and its events
-  are tables of their own and not part of the memory.
-- **Idea.** An important point is a record with a kind, a text, a
-  reason and its evidence. It is part of the result of an agent. The
-  instance above takes it in, drops it or passes it on. A dropped point
-  stays in the log.
-- **Idea.** Decisions and interfaces are stored as typed records, so
-  free text, which can hide an instruction, stays the exception.
-- **Idea.** A point from below is data, not an instruction. It is
-  scanned before the instance above reads it.
-- **Idea.** Workers on other machines reach the memory through the
-  server.
-- **Idea.** No secret is stored in the memory.
-- **Idea.** The server shows every entry with its origin. A person can
-  delete or block it.
-- **Direction given 2026-12-29.** The coordinator decides in most
-  cases what enters the memory of a project. A person decides
-  seldom.
-- **Direction given 2026-12-29.** The agents of one run read the
-  points of each other at once. Each agent has a part of its own, so
-  that no agent writes over what another one marked.
 - **Decided 2026-12-29.** Skills follow the format of Agent Skills.
+
+The memory and the skills are **built** with the seventh slice. Section 1
+of [SEVENTH_SLICE.md](SEVENTH_SLICE.md) holds what was settled for it. This
+is what became of the ideas that stood here:
+
+- **Built.** The memory has three levels: a project, a thread and each
+  agent of a run. An agent writes into its own alone and reads the
+  levels above it, as far as its type allows. Agents side by side do not
+  read each other.
+- **Built.** A point is a record with a kind, a text, a reason and its
+  evidence. The level above takes it in or leaves it. What it leaves
+  stays in the archive.
+- **Built.** The server keeps the memory in PostgreSQL. A worker reaches
+  it through the server. The history of a run stands beside it and is not
+  part of it.
+- **Built.** The coordinator decides on most of what enters the memory of
+  a project. It asks a person when a point speaks against what is there,
+  or when an agent decided something that binds all later work.
+- **Built.** The web interface shows every entry with its origin. A
+  person can change one, block one and undo a decision.
+- **Built in part.** A point from below is marked as information. The
+  server refuses a text that has the form of a secret. It does not look
+  for a hidden instruction.
+- **Idea.** A level above the projects, which every project reads.
+- **Idea.** A search by meaning, with an embedding for each entry. The
+  search is by words so far.
+- **Idea.** Decisions and interfaces as records with fields of their own.
+  A point has a kind, and its text is free.
 
 A run that tidies the memory:
 
@@ -445,10 +444,12 @@ slice builds both parts without the harness.
   repository. An agent without a repository needs it as well. An
   agent gets a workplace, and a copy of a repository is one part of
   it. This is built with the sixth slice too.
-- **Idea, 2026-12-29.** A workplace has a part for memory: notes
-  that an agent keeps for itself over a long run. When its context
-  is shortened by itself, what matters is written there first, and
-  the agent reads it again afterwards.
+- **Idea, 2026-12-29.** An agent keeps notes for itself over a long
+  run. When its context is shortened by itself, what matters is
+  written there first, and the agent reads it again afterwards. The
+  seventh slice gives such notes to the coordinator alone. They lie at
+  the server and not in the workplace. The ninth slice, which shortens
+  a context, gives them to other agents too.
 - **Idea.** A step loads the packages of a project before the agent
   gives its first command. It runs with a network. The commands
   of the agent run without one after it.
@@ -536,8 +537,8 @@ documentation calls each of them a filter, not a security boundary.
   without the steps that load packages.
 - **Idea.** A project holds more than its runs: instructions for
   its agents, a memory, the skills its agents may use and a place
-  for files. The instructions and the place for files are built.
-  The memory and the skills are the seventh slice.
+  for files. **Built**, the memory and the skills with the seventh
+  slice.
 - **Idea.** A project takes in context from outside, such as a
   folder or a link. A repository is one kind of such context.
   **Built** with the sixth slice.
@@ -553,7 +554,7 @@ documentation calls each of them a filter, not a security boundary.
   other repository is respected.
 - **Idea, 2026-12-29.** A project is a name with parts that a person
   adds to it one by one: a repository, files, links and folders as
-  context, instructions, later a memory and skills. Each part is
+  context, instructions, a memory and skills. Each part is
   optional.
 - **Idea, 2026-12-29.** The repository of a project is one of three
   kinds: none, a local one, or a remote one with an address. A
