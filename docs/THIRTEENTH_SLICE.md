@@ -184,20 +184,26 @@ From earlier decisions:
   says so, since a request with a picture fails at a model that takes
   none.
 - An agent whose model cannot see is told so.
-- A program in the image for commands looks at the picture first. It
-  says the kind, the width and the height, and whether the file is
-  whole. A broken picture would fail the request and every later one,
-  since it stays in the history.
-- The worker sends a picture with at most 7.5 megabytes and at most
-  8,000 pixels at a side. One agent gets at most 20 pictures and at
-  most 60 megabytes of them. Beyond that the worker tells the agent
-  why it gets none. An agent with a workplace can make a picture
-  smaller with a command.
-- The picture goes out as it is.
-- A stored step does not hold the picture. It names the file and the
-  version. The worker puts the picture in again when the agent goes
-  on in a later turn. A version never changes, so it is the same
-  picture.
+- A program in the image for commands prepares the picture, in a
+  container as in [section 8](#8-documents). It opens the picture as a
+  whole, so a broken one is found there. In a request it would fail
+  that one and every later one, since it stays in the history.
+- The program writes the picture anew, as a JPEG or a PNG of at most
+  3 megabytes. It turns it upright when the camera only marked how it
+  has to be turned. It makes it smaller when a side has more than
+  2,576 pixels. It leaves out what the camera noted, such as the place
+  and the time. The file of the project stays as it is.
+- The tool says how large the picture is and how large the agent sees
+  it. When small print matters, an agent with a workplace can cut out
+  a part and save it as a result.
+- One agent gets at most 20 pictures. Beyond that the tool says so.
+- A stored step does not hold the picture. It names the file, the
+  version and a checksum of what the model got. When the agent goes on
+  in a later turn, the worker prepares the picture again. The same
+  program makes the same picture from the same version. After a change
+  of the image for commands the picture can differ. A newer Claude
+  model then loses its earlier thinking once, as in
+  [section 6](#6-what-an-agent-is-told).
 - When the file was removed in between, a sentence stands in its
   place.
 - A picture stays in the history of the agent. It counts again in each
@@ -210,11 +216,13 @@ side has more than 2,576 pixels or when it has more than 4,784 such
 fields. So a photo costs at most 4,784 tokens. With Claude Opus 5.6
 that is about 1.9 cents for the first request.
 
-The provider takes a picture of at most 10 megabytes in base64, which
-is about 7.5 megabytes as a file. With more than 20 pictures in one
-request the limit is 3,000 pixels at a side instead of 8,000. A
-request has at most 128 megabytes. These numbers are from the
-documentation of Anthropic, read on 2026-12-30:
+A model can make mistakes with a picture that lies on its side, and it
+gets nothing of what a camera noted. The provider takes a picture of at
+most 10 megabytes in base64 and 8,000 pixels at a side. With more than
+20 pictures in one request that is 3,000 pixels. A prepared picture
+stays below these limits. A photo of a phone can have more than 8,000
+pixels at a side. All this is from the documentation of Anthropic, read
+on 2026-12-30:
 <https://platform.claude.com/docs/en/build-with-claude/vision>.
 
 ## 8. Documents
@@ -291,9 +299,9 @@ One run against a real model proves all parts together.
 ## 11. Known limits
 
 - A picture and the text of a document go to the provider of the
-  model. A photo goes with what the camera wrote into it, such as the
-  place. By the documentation named above the model does not get that
-  part. The provider gets the file.
+  model.
+- A model sees a large picture smaller than it is. Small print can be
+  lost.
 - An attachment can hold an instruction, also as words in a picture.
   The types say that it is none. That is a request to a model and no
   border.
@@ -316,10 +324,11 @@ differently.
 4. An agent is told up to 30 files, with its task and not in its
    instructions.
 5. The tools that save a text do not change a copy.
-6. A picture goes out as it is and is not made smaller.
+6. A picture is written anew for the model: upright, with at most
+   2,576 pixels at a side and without what a camera noted.
 7. A picture and a document are opened in a container and not by the
    worker itself, since a file from outside can be made to do harm.
-8. The limits of 20 pictures and 60 megabytes for one agent.
+8. The limit of 20 pictures for one agent.
 9. A document becomes text for every model, also for one that takes a
    PDF itself.
 10. A result that the coordinator removes cannot be brought back.
