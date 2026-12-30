@@ -1,7 +1,7 @@
 /* Cards of things that were made. They stand out from the text above them. */
 .exhibits {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
