@@ -793,13 +793,16 @@ now. One came up on 2026-12-30.
 Both are texts that an agent keeps. They differ in who reads them. The
 notes of every other agent are points of the memory already, of the
 kind note. The coordinator alone has a second store beside it. It is
-older than the memory. Two stores mean two places in the web
-interface, two sets of tools and a difference that has to be explained.
+older than the memory. So the coordinator has two kinds of notes: those
+with a name, which last, and points of the kind note, which hold for
+one run. Two stores also mean two places in the web interface, two sets
+of tools and a difference that has to be explained.
 
 Proposal: one store.
 
-- A note of the coordinator is a point of the kind note at the level
-  of its console. Only the coordinator and a person read it.
+- A note that the coordinator marks goes to the level of its console
+  at the end of the run and lasts there. Only the coordinator and a
+  person read it. Both can change it and take it back.
 - The page of the memory shows these notes in a part of their own,
   marked as private. The console names them and leads there.
 - A person can make an entry out of a note, so that every agent finds
