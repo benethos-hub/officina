@@ -413,10 +413,10 @@ pages. This happens only when `OFFICINA_WORKER_SEARCH_MODEL` is set.
 The [README of the worker](packages/worker/README.md) names the limits.
 
 A command of an agent reaches no network, unless its type has the field `network` with
-the value `true`. Of the types of the example `engineer`, `integrator` and
-`integration-reviewer` have it, so that they can add the packages of a project. This
-holds in a project without a repository too. Such a command can send the content of the
-workplace out.
+the value `true`. Of the types of the example `engineer`, `integrator`,
+`integration-reviewer` and `repository-reviewer` have it, so that they can add the
+packages of a project. This holds in a project without a repository too. Such a command
+can send the content of the workplace out.
 
 Installing with uv and npm reaches the registries of their packages. Building the
 image for commands reaches the registries of its base images, the package

@@ -780,7 +780,7 @@ documentation calls each of them a filter, not a security boundary.
   **Found** when they were read. The format is the same, the ways in
   them are not. The check of commands refuses `curl` and `docker`. The
   image for commands holds neither Node nor a command line for a
-  platform such as GitHub. No type of agent fits the review yet:
+  platform such as GitHub. No type of agent fitted the review:
   `reviewer` checks an answer, and `change-reviewer` checks one change.
   **Built 2026-12-30** is the refresh. It is the skill
   `refresh-dependencies` in the folder `config`:
@@ -795,11 +795,12 @@ documentation calls each of them a filter, not a security boundary.
     its memory. The answer of a person on that goes into the memory.
   - A larger step, such as a new major version, stands with a number in
     the answer. A person hands it back to the thread as its next task.
-  **Proposed** for the review:
-  - A new type leads the review. It has a copy of its own, runs the
-    checks of the project and spawns agents of a second new type, one
-    for each angle. It reads every finding in the code itself, and
-    nobody changes anything.
+  **Built 2026-12-30** is the review too. It is the skill `review`,
+  with two types of agents, a workflow and a check of its own:
+  - A `repository-reviewer` leads it. It has a copy of its own, runs
+    the checks of the project and spawns a `part-reviewer` for each
+    angle. It reads every finding in the code itself, and nobody
+    changes anything.
   - Its list is saved as a result of the project. There the coordinator
     and the threads read it.
   - The run waits for nobody. What a person has to decide stands with
