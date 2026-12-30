@@ -1278,11 +1278,15 @@ Accepted as a direction, not decided in detail.
     message. When one of these changes, the two larger models refuse
     a request that sends that thinking back. The small one can
     refuse it. The code of the framework asks once more without that
-    thinking then. Whether this works through the gateway is not
-    tried. A history that is compacted must not keep an answer with
+    thinking then. Tried on the same day through the gateway: it
+    takes the refusal itself, removes all earlier thinking and asks
+    once more. So nobody sees an error. A change that is added behind
+    the history leaves the thinking valid, and the framework can do
+    that. A history that is compacted must not keep an answer with
     its thinking behind a summary of our own. The ninth slice was
     changed for that. An agent that gets other instructions between
-    two turns loses its thinking too.
+    two turns loses its thinking too. Today that happens when a person
+    changes the settings of a project while an agent of it waits.
 - **Idea, 2026-12-29.** An agent knows the time and how long
   something took. Today the server stores a time for every event, run,
   thread and note, and the page shows them. No model gets one. An

@@ -85,6 +85,17 @@ section 17. It says this of the three models in use:
 - The provider can write the summary. The thinking of the answers
   after it then holds. That way is not final there.
 
+**Tried on 2026-12-30** through the gateway, with the small and the
+largest model. Each time it was one short talk with thinking in it.
+
+- After a change of the instructions no error came back. The gateway
+  takes the refusal itself. It removes all earlier thinking from the
+  request and asks once more. So the agent goes on, and nothing says
+  that its thinking is gone. That thinking stays in the history, so
+  each further request of the agent is refused and asked again too.
+- When the change stood behind the talk, the earlier thinking still
+  counted, and both models followed the change.
+
 **The framework.** The installed version was read and not tried.
 
 - A hook takes a way of compacting. One ready part uses the way of
@@ -93,6 +104,10 @@ section 17. It says this of the three models in use:
   provider in a frame that says what it is.
 - When a provider refuses a request because of old thinking, the
   framework asks once more without it.
+- A part of the instructions can be marked so that a change of it is
+  added behind the history. The first text stays at the front. The
+  history itself holds what stood there, so this works after a
+  history was stored and read again.
 
 ## 3. What the slice does
 
@@ -149,11 +164,13 @@ section 17. It says this of the three models in use:
 
 - The history only grows. Nothing in it is changed or left out.
 - An agent keeps the instructions of its first turn. When those of
-  its project change meanwhile, it gets the new ones as a message at
-  its next turn. After a mark they stand at the front again.
+  its project change meanwhile, the new ones are added behind its
+  history at its next turn, in the way of the framework. After a mark
+  they stand at the front again.
 - The tools of an agent come from the worker that takes it on. After
   an update a tool can be described in other words. The thinking
-  before that is lost then, and the framework asks again without it.
+  before that is lost then. The gateway asks again without it, and
+  without a gateway the framework does.
 
 ## 6. What happens at a compaction
 
