@@ -1,0 +1,138 @@
+"""Read and write the points of the memory."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
+from agent_xt_common.states import (
+    PointAuthor,
+    PointChange,
+    PointLevel,
+    PointState,
+)
+from agent_xt_server.data.storage.memory_tables import point_changes, points
+from agent_xt_server.shared.memory import Change, NewChange, NewPoint, Point
+
+
+class PointTable:
+    """The points and what was done with them, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, point: NewPoint) -> int:
+        """Store a point and return its number."""
+        fields = asdict(point) | {
+            "evidence": _as_json(point.evidence),
+            "pinned": False,
+            "original_removed": False,
+            "for_person": False,
+            "against_instructions": False,
+        }
+        rows = await self._connection.execute(
+            insert(points).values(fields).returning(points.c.id)
+        )
+        number: int = rows.scalar_one()
+        return number
+
+    async def one(self, number: int) -> Point | None:
+        rows = await self._connection.execute(
+            select(points).where(points.c.id == number)
+        )
+        row = rows.one_or_none()
+        return None if row is None else _point(row)
+
+    async def lock(self, number: int) -> Point | None:
+        """Return a point and hold back other writers of it until the end."""
+        rows = await self._connection.execute(
+            select(points).where(points.c.id == number).with_for_update()
+        )
+        row = rows.one_or_none()
+        return None if row is None else _point(row)
+
+    async def of_agent(self, agent_id: UUID) -> list[Point]:
+        """Return the points of an agent in the order in which they came."""
+        return await self._of(points.c.agent_id == agent_id)
+
+    async def of_thread(self, thread_id: UUID) -> list[Point]:
+        return await self._of(
+            points.c.thread_id == thread_id, points.c.level == PointLevel.THREAD
+        )
+
+    async def of_project(self, project_id: UUID) -> list[Point]:
+        return await self._of(
+            points.c.project_id == project_id, points.c.level == PointLevel.PROJECT
+        )
+
+    async def _of(self, *which: Any) -> list[Point]:
+        rows = await self._connection.execute(
+            select(points).where(*which).order_by(points.c.id)
+        )
+        return [_point(row) for row in rows]
+
+    async def change(self, change: NewChange, fields: dict[str, Any]) -> None:
+        """Change fields of a point and keep what was done."""
+        await self._connection.execute(
+            update(points)
+            .where(points.c.id == change.point_id)
+            .values({name: _as_json(value) for name, value in fields.items()})
+        )
+        await self.note(change)
+
+    async def note(self, change: NewChange) -> None:
+        """Keep what was done with a point that is stored already."""
+        before = {name: _as_json(value) for name, value in change.before.items()}
+        await self._connection.execute(
+            insert(point_changes).values(asdict(change) | {"before": before})
+        )
+
+    async def changes_of(self, number: int) -> list[Change]:
+        """Return what was done with a point, the oldest first."""
+        rows = await self._connection.execute(
+            select(point_changes)
+            .where(point_changes.c.point_id == number)
+            .order_by(point_changes.c.position)
+        )
+        return [_change(row) for row in rows]
+
+
+def _as_json(value: Any) -> Any:
+    """Return evidence as it is stored, and every other field as it is."""
+    if isinstance(value, tuple):
+        return [one.model_dump(mode="json") for one in value]
+    return value
+
+
+def _evidence(stored: list[dict[str, str]]) -> tuple[Evidence, ...]:
+    return tuple(Evidence.model_validate(one) for one in stored)
+
+
+def _point(row: Row[*tuple[Any, ...]]) -> Point:
+    fields: dict[str, Any] = {
+        **row._mapping,
+        "level": PointLevel(row.level),
+        "kind": PointKind(row.kind),
+        "evidence": _evidence(row.evidence),
+        "state": PointState(row.state),
+        "outcome": None if row.outcome is None else FindingOutcome(row.outcome),
+    }
+    return Point(**fields)
+
+
+def _change(row: Row[*tuple[Any, ...]]) -> Change:
+    before = dict(row.before)
+    if "evidence" in before:
+        before["evidence"] = _evidence(before["evidence"])
+    fields: dict[str, Any] = {
+        **row._mapping,
+        "what": PointChange(row.what),
+        "by": PointAuthor(row.by),
+        "before": before,
+    }
+    return Change(**fields)

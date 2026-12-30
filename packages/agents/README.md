@@ -197,8 +197,10 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 - A workplace lasts as long as its agent and is removed after the work is stored. An
   agent that works in the copy of the agent above shares the whole workplace.
 - A command can put a link in the place of a part. The worker looks at a part before
-  each use and refuses a link. A command that does so at the very moment of the use can
-  still lead the worker out. The same holds for a folder inside of the copy.
+  each use and refuses a link. The tools for files open the folders of a path one after
+  the other and follow no link there. So a command does not lead them out, also when it
+  puts a link in the place of a folder at the very moment of the use. A worker on
+  Windows opens a path as a whole. It runs no command.
 - Nothing limits the size of a workplace.
 - A worker does not open a copy that an older worker made without a workplace. Update
   the workers while no run is at work. Such a copy stays on the disk.
@@ -454,6 +456,7 @@ The modules lie in eight folders.
 | `command` | the command |
 | `models` | turns the logical name of a model into a model |
 | `agent` | builds an agent from its type |
+| `shared/below` | opens the files of a workplace without following a link |
 | `tools/table` | which tools an agent gets |
 | `tools/files` | the tools for the files and folders of the working directory |
 | `tools/changes` | the tools that write and change files in a working copy |

@@ -18,8 +18,8 @@ from agent_xt_common.messaging.events import (
     ModelRespondedData,
 )
 from agent_xt_server.data.storage.address import with_driver
+from agent_xt_server.data.storage.memory_tables import points
 from agent_xt_server.data.storage.revisions import upgrade
-from agent_xt_server.data.storage.tables import metadata
 
 
 @pytest.fixture
@@ -47,6 +47,8 @@ def test_an_empty_database_gets_the_tables(
         "credentials",
         "notices",
         "person_messages",
+        "point_changes",
+        "points",
         "projects",
         "runs",
         "steps",
@@ -54,7 +56,9 @@ def test_an_empty_database_gets_the_tables(
         "threads",
     }
     with engine.connect() as connection:
-        difference = compare_metadata(MigrationContext.configure(connection), metadata)
+        difference = compare_metadata(
+            MigrationContext.configure(connection), points.metadata
+        )
     assert difference == []
 
 
@@ -385,3 +389,28 @@ def test_a_project_from_before_gets_a_console(
         ("cars", "Console", "console-3", "server", "open"),
         ("yard", "Console", "console", "server", "open"),
     ]
+
+
+def test_a_project_from_before_gets_the_limits_of_its_memory(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0038")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO projects (id, name, description, instructions,"
+                " makes_repository, lasting_branches, moves_start, notices,"
+                " threads_at_work, papers, results, questions, files_at, folders,"
+                " links) VALUES (gen_random_uuid(), 'cars', '', '', false, false,"
+                " false, true, 3, '[]', 'auto', 'auto', 'server', '[]', '[]')"
+            )
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        project = connection.execute(
+            text(
+                "SELECT memory, pinned_size, thread_points_size, archive_size"
+                " FROM projects"
+            )
+        ).one()
+    assert tuple(project) == ("auto", 4_000, 2_000, 10_000_000)

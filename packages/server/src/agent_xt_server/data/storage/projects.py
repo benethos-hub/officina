@@ -106,6 +106,7 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "papers": tuple(row.papers),
         "results": Mode(row.results),
         "questions": Mode(row.questions),
+        "memory": Mode(row.memory),
         "files_at": FilePlace(row.files_at),
         "folders": tuple(row.folders),
         "links": tuple(row.links),

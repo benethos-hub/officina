@@ -33,6 +33,8 @@ class Standing:
     thread: Thread
     runs: tuple[Run, ...]
     waiting: tuple[WaitingForPerson, ...]
+    # Without one there is no start of new threads that could lack a result.
+    has_repository: bool = True
 
     @property
     def at_work(self) -> Run | None:
@@ -53,6 +55,7 @@ async def standings(data: Transaction, project: Project) -> list[Standing]:
             thread,
             tuple(one for one in unfinished if one.thread_id == thread.id),
             tuple(one for one in waiting if one.thread_id == thread.id),
+            project.repository is not None,
         )
         for thread in await data.threads.of_project(project.id)
         if thread.kind == ThreadKind.WORK
@@ -87,7 +90,8 @@ def in_words(standing: Standing) -> str:
     if thread.state == ThreadState.CLOSED:
         parts.append("Closed.")
     if thread.result is not None:
-        parts.append(_RESULTS[thread.result.state])
+        if standing.has_repository:
+            parts.append(_RESULTS[thread.result.state])
         if thread.result.reason is not None:
             parts.append(WORDS[thread.result.reason])
     parts += _line_of(standing)

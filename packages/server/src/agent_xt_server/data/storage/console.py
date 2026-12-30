@@ -18,6 +18,7 @@ from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
 )
+from agent_xt_common.messaging.memory import AskMemory
 from agent_xt_common.states import Author, NoticeReason
 from agent_xt_server.data.storage.tables import (
     answered_requests,
@@ -124,7 +125,9 @@ class AnsweredTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def one(self, call: AskConsole) -> tuple[bool, ConsoleAnswer] | None:
+    async def one(
+        self, call: AskConsole | AskMemory
+    ) -> tuple[bool, ConsoleAnswer] | None:
         """Return the answer that a call got before.
 
         The first value says whether the call asked for the same then.
@@ -142,7 +145,7 @@ class AnsweredTable:
         answer = answer_from_bytes(CONSOLE_ANSWER, json.dumps(row.answer).encode())
         return row.request == _as_json(call.request), answer
 
-    async def add(self, call: AskConsole, answer: ConsoleAnswer) -> None:
+    async def add(self, call: AskConsole | AskMemory, answer: ConsoleAnswer) -> None:
         await self._connection.execute(
             insert(answered_requests).values(
                 agent_id=call.agent_id,

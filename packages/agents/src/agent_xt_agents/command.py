@@ -215,7 +215,8 @@ def _folder(path: str) -> Path:
     folder = Path(path)
     if not folder.is_dir():
         raise argparse.ArgumentTypeError(f"there is no folder {path}")
-    return folder
+    # A tool that opens files refuses a link, also this one.
+    return folder.resolve()
 
 
 def _overlap(one: Path, other: Path) -> bool:

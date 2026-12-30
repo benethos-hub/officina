@@ -81,6 +81,9 @@ CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
         "read_run",
     }
 )
+# Those that reach outside of the system. An agent with one of them reads nothing above
+# its own memory, unless its file says so.
+OUTSIDE_TOOLS: Final[frozenset[Tool]] = frozenset({"search_web", "read_page"})
 # What a coordinator has while it folds the summaries of its runs.
 FOLDING_TOOLS: Final[frozenset[Tool]] = frozenset(
     {"list_notes", "read_note", "write_note", "remove_note", "read_run"}
@@ -88,6 +91,10 @@ FOLDING_TOOLS: Final[frozenset[Tool]] = frozenset(
 # Where an agent works: on the source, which it only reads, in a workplace of its own
 # or in the one of its parent.
 Place = Literal["none", "own", "parent"]
+
+# How far an agent reads in the memory: every level above it, the one of its parent, or
+# nothing but its own. With "none" it keeps no memory at all.
+MemoryReach = Literal["all", "parent", "own", "none"]
 
 # How much work a model puts into an answer, its thinking included.
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
@@ -111,4 +118,7 @@ class AgentType(Message):
     remote: bool = False
     # The name of the check for its commands.
     checks: GivenId | None = None
+    # A file that says nothing gets another value from the server. An agent that was
+    # stored before there was a memory keeps this one.
+    memory: MemoryReach = "none"
     instructions: Annotated[BoundedText, Field(min_length=1)]

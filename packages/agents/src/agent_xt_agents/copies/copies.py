@@ -29,6 +29,7 @@ from agent_xt_agents.copies.origin import SETTINGS, Origin, take_out
 from agent_xt_agents.copies.reading import files_of, remove_files_of
 from agent_xt_agents.copies.remotes import branches_at, place_of
 from agent_xt_agents.copies.repositories import Repositories, Start
+from agent_xt_agents.shared.below import remove
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
 from agent_xt_agents.shared.parts import WORKING_COPY, PartGoneError, Parts
 from agent_xt_agents.shared.signing_in import SignIn
@@ -340,7 +341,9 @@ class Copies:
         if kept is not None:
             # No container could be started, or the credential would be out.
             with suppress(OSError, PartGoneError):
-                (Parts(kept).working_copy / ".git" / SETTINGS).unlink(missing_ok=True)
+                copy = Parts(kept).working_copy
+                # A command can have put a link in the place of the folder .git.
+                remove(copy, copy / ".git" / SETTINGS)
         return kept
 
     def let_go(self, workplace: Workplace) -> None:

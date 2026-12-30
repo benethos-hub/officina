@@ -73,6 +73,12 @@ class NewProject:
     # Who confirms the result of a thread, and who answers its question.
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
+    # Who decides what enters its memory, and how much of it comes with a task.
+    memory: Mode = Mode.AUTO
+    pinned_size: int = 4_000
+    thread_points_size: int = 2_000
+    # The bytes at which its archives count as full.
+    archive_size: int = 10_000_000
     # Where its files lie.
     files_at: FilePlace = FilePlace.SERVER
     # The folders at the workers that its agents read, by name.

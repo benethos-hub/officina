@@ -344,6 +344,15 @@ that this separation is no authorization system, that the search is
 plain text and that its scanner works by patterns and misses reworded
 attacks.
 
+Version 1.1.0 of the harness was tried on 2026-12-30, without a model
+of a provider. Its memory keeps files of text for each agent. It knows
+no reason, no origin and no level above, and it keeps no earlier
+wording. Its store for PostgreSQL needs a connection in the process of
+the agent, and a worker has none. Its part for skills reads folders
+from the place where a run works and copies no file. The design in
+[SEVENTH_SLICE.md](SEVENTH_SLICE.md) needs more than that, so the
+slice builds both parts without the harness.
+
 ## 9. Security
 
 - **Decided.** A model checks whether an agent may make a request or

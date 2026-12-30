@@ -3,13 +3,25 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import Iterable, Iterator
 from contextlib import suppress
+from io import TextIOWrapper
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from stat import S_ISDIR, S_ISREG
 from typing import TextIO
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.shared.below import (
+    Entry,
+    NotPlainError,
+    PathChangedError,
+    entries_of,
+    open_to_read,
+    root_of,
+    state_of,
+)
 from agent_xt_agents.shared.folders import FolderError
 from agent_xt_agents.shared.parts import PartGoneError, Place
 from agent_xt_agents.tools.parts import numbered_part
@@ -31,6 +43,10 @@ _NO_PAPER = (
 
 class FileRefusedError(Exception):
     """A file is not read. The text says why, in words for the model."""
+
+
+class FileMissingError(FileRefusedError):
+    """There is no such file."""
 
 
 async def read_file(
@@ -115,17 +131,34 @@ def read_text(
     file = inside(directory, path)
     if not _is_below(file, _roots(directory, papers)):
         raise FileRefusedError(_NO_PAPER.format(path=path))
-    if file.is_dir():
-        raise FileRefusedError(f"{path} is a folder. Name a file.")
-    if not file.is_file():
-        raise FileRefusedError(f"There is no file {path}.")
     try:
-        with file.open(encoding="utf-8") as opened:
-            return numbered_text(_lines(opened), path, first_line, most_lines)
+        with (
+            open_to_read(root_of(directory), file) as opened,
+            TextIOWrapper(opened, encoding="utf-8") as text,
+        ):
+            return numbered_text(_lines(text), path, first_line, most_lines)
     except UnicodeDecodeError:
         raise FileRefusedError(f"{path} is no text file.") from None
-    except OSError:
-        raise FileRefusedError(f"{path} cannot be read.") from None
+    except OSError as error:
+        raise refusal(error, path) from None
+
+
+def refusal(error: OSError, path: str) -> FileRefusedError:
+    """Say in words for the model why a file cannot be read."""
+    if isinstance(error, (FileNotFoundError, NotADirectoryError)):
+        return FileMissingError(f"There is no file {path}.")
+    return refusal_of_any(error, path, "read")
+
+
+def refusal_of_any(error: OSError, path: str, use: str) -> FileRefusedError:
+    """Say what stands in the way of every use of a file."""
+    if isinstance(error, PathChangedError):
+        return FileRefusedError(str(error))
+    if isinstance(error, IsADirectoryError):
+        return FileRefusedError(f"{path} is a folder. Name a file.")
+    if isinstance(error, NotPlainError):
+        return FileRefusedError(f"{path} is no plain file.")
+    return FileRefusedError(f"{path} cannot be {use}.")
 
 
 def numbered_text(
@@ -161,25 +194,27 @@ def names_in(directory: Path, path: str, papers: Papers | None = None) -> str:
 
     With ``papers`` the working directory holds these files and folders alone.
     """
-    folder = inside(directory, path)
+    folder, root = inside(directory, path), root_of(directory)
     roots = _roots(directory, papers)
-    if papers is not None and folder == directory.resolve() and folder not in roots:
+    if papers is not None and folder == root and folder not in roots:
         return _names_of(directory, papers)
     if not _is_below(folder, roots):
         raise FileRefusedError(_NO_PAPER.format(path=path))
-    if folder.is_file():
-        raise FileRefusedError(f"{path} is a file. Name a folder.")
-    if not folder.is_dir():
-        raise FileRefusedError(f"There is no folder {path}.")
     try:
-        entries = sorted(folder.iterdir(), key=lambda entry: entry.name)
-        lines = [_entry(roots, entry) for entry in entries[:MAX_ENTRIES]]
+        entries, total = entries_of(root, folder, MAX_ENTRIES)
+    except PathChangedError as error:
+        raise FileRefusedError(str(error)) from None
+    except FileNotFoundError:
+        raise FileRefusedError(f"There is no folder {path}.") from None
+    except NotADirectoryError:
+        raise FileRefusedError(f"{path} is a file. Name a folder.") from None
     except OSError:
         raise FileRefusedError(f"{path} cannot be read.") from None
-    if not lines:
+    if not entries:
         return "The folder is empty."
-    if len(entries) > MAX_ENTRIES:
-        lines.append(f"[{len(entries) - MAX_ENTRIES} more are not shown.]")
+    lines = [_line(entry, folder, root, roots) for entry in entries]
+    if total > MAX_ENTRIES:
+        lines.append(f"[{total - MAX_ENTRIES} more are not shown.]")
     return "\n".join(lines)
 
 
@@ -188,20 +223,18 @@ def _names_of(directory: Path, papers: Papers) -> str:
     lines = []
     for paper in papers:
         try:
-            place = inside(directory, paper)
-        except FileRefusedError:
+            state = state_of(root_of(directory), inside(directory, paper))
+        except (FileRefusedError, OSError):
             continue
-        if place.is_dir():
-            lines.append(f"{paper}/")
-        elif place.is_file():
-            lines.append(f"{paper} ({place.stat().st_size} bytes)")
+        if S_ISDIR(state.st_mode) or S_ISREG(state.st_mode):
+            lines.append(_named(paper, state))
     return "\n".join(lines) or "None of the papers of the project is there."
 
 
 def _roots(directory: Path, papers: Papers | None) -> list[Path]:
     """Return the places below which an agent reads."""
     if papers is None:
-        return [directory.resolve()]
+        return [root_of(directory)]
     roots = []
     for paper in papers:
         # A paper can be a link that leads outside.
@@ -214,21 +247,31 @@ def _is_below(place: Path, roots: Iterable[Path]) -> bool:
     return any(place.is_relative_to(root) for root in roots)
 
 
-def _entry(roots: list[Path], entry: Path) -> str:
-    """Name a folder, or a file with its size when that can be read."""
-    if entry.is_dir():
-        return f"{entry.name}/"
-    try:
-        # A link that leads outside says nothing about the file there.
-        if not _is_below(entry.resolve(), roots):
-            return entry.name
-        return f"{entry.name} ({entry.stat().st_size} bytes)"
-    except OSError:
-        return entry.name
+def _line(entry: Entry, folder: Path, root: Path, roots: list[Path]) -> str:
+    """Name an entry of a folder. A link says what it leads to."""
+    state = entry.state
+    if entry.is_link:
+        try:
+            place = (folder / entry.name).resolve()
+            # One that leads outside says nothing about what is there.
+            state = state_of(root, place) if _is_below(place, roots) else None
+        except OSError:
+            state = None
+    return entry.name if state is None else _named(entry.name, state)
+
+
+def _named(name: str, state: os.stat_result) -> str:
+    """Return a folder with a slash, or a file with its size."""
+    return f"{name}/" if S_ISDIR(state.st_mode) else f"{name} ({state.st_size} bytes)"
 
 
 def inside(directory: Path, path: str) -> Path:
-    """Resolve a path and refuse it when it leaves the directory."""
+    """Resolve a path and refuse it when it leaves the directory.
+
+    A command can change the path right after. Open it with ``shared.below`` alone.
+    """
+    if "\0" in path:
+        raise FileRefusedError("The path is not valid.")
     windows = PureWindowsPath(path)
     # A path of the other system is refused too, so the answer does not
     # depend on where the agent runs.
@@ -236,7 +279,7 @@ def inside(directory: Path, path: str) -> Path:
         raise FileRefusedError(
             "The path is absolute. Give a path inside the working directory."
         )
-    root = directory.resolve()
+    root = root_of(directory)
     try:
         # Follows links, so a link that points outside is seen as such.
         file = (root / path).resolve()

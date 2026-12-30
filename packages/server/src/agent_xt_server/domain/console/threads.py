@@ -197,10 +197,17 @@ async def _close(
         ) from None
     text = "The thread is closed."
     if request.take_result:
-        text += _TAKEN if moves_start(project) else _NOT_MOVED
+        text += _of_a_result(project)
     if standing.runs:
         text += " What is at work in it or waits in its line still has its turn."
     return Outcome(text, runs=effect.others, thread=thread)
+
+
+def _of_a_result(project: Project) -> str:
+    """Say where a new thread finds a result that was taken."""
+    if project.repository is None:
+        return _NO_REPOSITORY
+    return _TAKEN if moves_start(project) else _NOT_MOVED
 
 
 _TAKEN = (
@@ -211,6 +218,10 @@ _TAKEN = (
 _NOT_MOVED = (
     " The project does not move the branch that new threads start from. So a new thread"
     " does not find the result there."
+)
+_NO_REPOSITORY = (
+    " The project has no repository. What its agents saved stays in the files of the"
+    " project, and new threads find it there."
 )
 
 

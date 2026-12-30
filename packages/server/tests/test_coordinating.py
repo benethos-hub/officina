@@ -255,18 +255,33 @@ async def test_a_closed_thread_takes_no_task(coordinator: Coordinator) -> None:
     assert "Open a new one." in refused
 
 
+@pytest.mark.parametrize(
+    ("repository", "told", "listed"),
+    [
+        ("yard", "does not move the branch", True),
+        # Such a project has no start that could lack the result.
+        (None, "stays in the files of the project", False),
+    ],
+)
 async def test_a_result_is_taken_when_nothing_of_the_thread_works(
-    coordinator: Coordinator, projects: Projects, threads: Threads, work: Work
+    repository: str | None,
+    told: str,
+    listed: bool,
+    coordinator: Coordinator,
+    projects: Projects,
+    threads: Threads,
+    work: Work,
 ) -> None:
+    await projects.change(coordinator.project_id, repository=repository)
     await coordinator.told(OPEN)
     take = CloseThread(thread="count-cars", take_result=True)
     assert "not final" in await coordinator.refused(take)
     thread = await coordinator.thread()
     family = await work((await threads.runs(thread.id))[0].id)
     await family.finish(family.root)
-    assert "does not move the branch" in await coordinator.told(take)
-    listed = await coordinator.told(ListThreads())
-    assert "Its result was not brought into the start" in listed
+    assert told in await coordinator.told(take)
+    known = await coordinator.told(ListThreads())
+    assert ("Its result was not brought into the start" in known) == listed
 
 
 async def test_a_coordinator_reaches_its_project_alone(

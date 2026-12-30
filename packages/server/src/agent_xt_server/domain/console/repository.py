@@ -13,8 +13,9 @@ _NO_REPOSITORY = (
     "The project has no repository. An agent whose type works on files has an empty"
     " folder there, in which it can write files and run commands. The folder is removed"
     " when the agent ends. Its answer lasts, and what it saves to the files of the"
-    " project. Do not hand a task to a thread that needs a repository. Tell the person"
-    " that the project has no repository and that this is why."
+    " project, where every later thread finds it. Do not hand a task to a"
+    " thread that needs a repository. Tell the person that the project has no"
+    " repository and that this is why."
 )
 _NO_GIT = (
     "You have no Git and run no command. The agents of the threads do. Suggest a"

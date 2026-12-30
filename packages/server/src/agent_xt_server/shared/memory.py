@@ -1,0 +1,85 @@
+"""The points of the memory, as they are stored."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
+from agent_xt_common.states import (
+    PointAuthor,
+    PointChange,
+    PointLevel,
+    PointState,
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class NewPoint:
+    """A point that is not stored yet."""
+
+    level: PointLevel
+    # Whose it is. A point of a thread names no agent, and one of a project names
+    # neither. A run without a project has points of agents alone.
+    project_id: UUID | None
+    thread_id: UUID | None = None
+    agent_id: UUID | None = None
+    # The turn in which its agent marked it.
+    turn: int | None = None
+    kind: PointKind
+    text: str
+    # Why it matters.
+    reason: str = ""
+    evidence: tuple[Evidence, ...] = ()
+    state: PointState = PointState.IN_USE
+    # Only a finding has one.
+    outcome: FindingOutcome | None = None
+    outcome_reason: str = ""
+    # The agent that found it. A person who wrote it is no agent.
+    found_by: UUID | None = None
+    # The point one level below that it was made from.
+    made_from: int | None = None
+    # A point of a level above whose place it takes when it gets there.
+    corrects: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Point(NewPoint):
+    id: int
+    created_at: datetime
+    # Only an entry of a project that is in use can be pinned.
+    pinned: bool
+    # The entry that took its place.
+    replaced_by: int | None
+    # Whether what it was made from was removed when the archives were cleared.
+    original_removed: bool
+    # Whether a person has to decide on it, what the coordinator says about that, and
+    # what the point speaks against.
+    for_person: bool
+    question: str | None
+    against: int | None
+    against_instructions: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class NewChange:
+    """What somebody did with a point, not stored yet."""
+
+    point_id: int
+    # What was done together has the same one. An undo takes all of it back.
+    decision: UUID
+    what: PointChange
+    by: PointAuthor
+    agent_id: UUID | None = None
+    run_id: UUID | None = None
+    reason: str = ""
+    # The fields of the point that it changed, as they were before.
+    before: dict[str, Any]
+
+
+@dataclass(frozen=True, kw_only=True)
+class Change(NewChange):
+    position: int
+    time: datetime

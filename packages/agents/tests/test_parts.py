@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -11,6 +12,7 @@ import pytest
 
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
+from agent_xt_agents.copies.origin import SETTINGS
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.parts import PartGoneError, Parts
 from agent_xt_common.messaging.turns import Workplace
@@ -158,3 +160,27 @@ def test_the_copy_of_an_older_worker_is_left_as_it_is(
     kept = copies.give_up(copy)
     assert kept == old.with_suffix(".closing")
     assert (kept / "new.txt").read_text() == "words"
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_a_copy_that_is_given_up_loses_the_credential_and_nothing_outside(
+    copies: Copies, tmp_path: Path, *, linked: bool
+) -> None:
+    copy = _copy()
+    git = copies.open(RUN, copy, new=True).working_copy / ".git"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    for folder in (git, outside):
+        (folder / SETTINGS).write_text("made up")
+    if linked:
+        git.rename(git.with_name("moved"))
+        try:
+            git.symlink_to(outside, target_is_directory=True)
+        except OSError:
+            pytest.skip("this machine makes no links")
+    kept = copies.give_up(copy)
+    assert kept is not None
+    # Without a container a worker on Windows opens such a path as a whole.
+    if sys.platform != "win32":
+        assert (outside / SETTINGS).exists()
+    assert (kept / "working-copy" / ".git" / SETTINGS).exists() == linked
