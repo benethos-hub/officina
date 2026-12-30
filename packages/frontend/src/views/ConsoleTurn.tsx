@@ -38,7 +38,10 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
   const mine = run.entered_by === "person";
   // What the coordinator saved itself, and what the threads saved that it was told of. A
   // server of an earlier version says less about files.
-  const files = [run, ...run.notices].flatMap((one) => one.files ?? []);
+  // An attachment that the coordinator saved stands among its acts. It gets no card too.
+  const files = [run, ...run.notices]
+    .flatMap((one) => one.files ?? [])
+    .filter((file) => file.belongs_to !== "attachments");
   return (
     <article className="turn" aria-label={name}>
       {run.notices.length === 0 ? (

@@ -167,3 +167,8 @@ export async function openThread(projectId: string, title: string): Promise<Thre
   const answer = await post(`${pathOf(projectId)}/threads`, { title });
   return (await answer.json()) as Thread;
 }
+
+/** The address that hands a project out as one archive. */
+export function downloadAddress(projectId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/download`;
+}

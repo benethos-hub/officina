@@ -7,6 +7,7 @@ import logging
 import signal
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 
 import uvicorn
 from uvicorn.server import HANDLED_SIGNALS
@@ -39,6 +40,7 @@ from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.runs.signs import Signs
+from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.tree import Limits, Tree
@@ -47,11 +49,15 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
+from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.intake.events import Intake
 from benethos_officina_server.intake.requests import answer_requests
-from benethos_officina_server.intake.signs import take_signs
+from benethos_officina_server.intake.signs import take_signs, take_worker_signs
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.who_asks import SignIn
 
 # How long open connections may take to end when the server stops.
 _LAST_SECONDS = 5
@@ -144,6 +150,7 @@ async def _serve(
         credentials = Credentials(database, live, seal)
         files = Files(database, live)
         events = Events(database, live, tasks, catalog, summaries)
+        workers = Workers()
         intake = Intake(client, prefix, events.take)
         app = create_app(
             reader,
@@ -161,7 +168,9 @@ async def _serve(
             PointQuestions(database),
             MemoryByPerson(database, live),
             SkillLists(database, catalog),
+            System(database, catalog, workers, queue),
             live,
+            _sign_in(settings, database),
             host=settings.host,
         )
         web = _WebServer(
@@ -186,6 +195,7 @@ async def _serve(
             tasks.wake()
 
         await take_signs(client, prefix, Signs(database, live).take)
+        await take_worker_signs(client, prefix, workers.take)
         async with asyncio.TaskGroup() as group:
             group.create_task(take_events())
             group.create_task(tasks.run(stop))
@@ -207,3 +217,15 @@ async def _serve(
             )
             await web.serve()
             stop.set()
+
+
+def _sign_in(settings: Settings, database: Database) -> SignIn:
+    limits = SessionLimits(
+        unused=timedelta(hours=settings.session_unused_hours),
+        whole=timedelta(hours=settings.session_hours),
+    )
+    return SignIn(
+        Entrance(database, limits),
+        cookie=f"officina_session_{settings.port}",
+        required=settings.sign_in_required,
+    )

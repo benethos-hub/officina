@@ -154,6 +154,8 @@ FileName = Annotated[
     AfterValidator(_no_device),
 ]
 _FILE_NAME: TypeAdapter[str] = TypeAdapter(FileName)
+_REPOSITORY_NAME: TypeAdapter[str] = TypeAdapter(RepositoryName)
+_GIVEN_ID: TypeAdapter[str] = TypeAdapter(GivenId)
 # A branch as a person names it. Git takes more, but none of these reads like an
 # option or leads elsewhere.
 BranchName = Annotated[
@@ -215,8 +217,22 @@ def is_page_address(text: object) -> TypeIs[str]:
 
 def is_file_name(text: object) -> TypeIs[str]:
     """Say whether a text can be the name of a file of a project."""
+    return _fits(_FILE_NAME, text)
+
+
+def is_repository_name(text: object) -> TypeIs[str]:
+    """Say whether a text can name a repository, or a folder that a person keeps."""
+    return _fits(_REPOSITORY_NAME, text)
+
+
+def is_given_id(text: object) -> TypeIs[str]:
+    """Say whether a text can be an id that a message carries."""
+    return _fits(_GIVEN_ID, text)
+
+
+def _fits(form: TypeAdapter[str], text: object) -> bool:
     try:
-        _FILE_NAME.validate_python(text, strict=True)
+        form.validate_python(text, strict=True)
     except ValidationError:
         return False
     return True

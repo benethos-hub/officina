@@ -124,6 +124,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Session
+         * @description Say who is signed in. It answers when nobody is, too.
+         */
+        get: operations["read_session_api_session_get"];
+        put?: never;
+        /**
+         * Begin Session
+         * @description Sign in. The answer sets a cookie that a script cannot read.
+         *
+         *     A name that nobody has, a wrong password, a user who is switched off and a
+         *     one-time password that does not hold any more get the same answer.
+         */
+        post: operations["begin_session_api_session_post"];
+        /**
+         * End Session
+         * @description Sign out. It is no error when nobody is signed in.
+         */
+        delete: operations["end_session_api_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Password
+         * @description Take a new password. All other sessions of the user end.
+         *
+         *     `proof` is left out after a sign-in with a one-time password.
+         */
+        put: operations["change_password_api_me_password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tokens
+         * @description List the tokens of the own user, the newest first, also those that ended.
+         */
+        get: operations["list_tokens_api_me_tokens_get"];
+        put?: never;
+        /**
+         * Make Token
+         * @description Make a token for a program. No later answer holds its value.
+         */
+        post: operations["make_token_api_me_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Token
+         * @description End a token at once.
+         */
+        delete: operations["remove_token_api_me_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -346,6 +443,32 @@ export interface paths {
          *     comes as plain bytes.
          */
         get: operations["load_file_api_projects__project_id__files__name__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Project
+         * @description Hand out a project as a ZIP archive.
+         *
+         *     It holds the newest version of each file, in the folders `attachments` and
+         *     `results`. `project.md` holds the description, the links, the names of the
+         *     folders and the instructions. The repository and the memory are not in it.
+         *
+         *     The archive is packed while it is sent, so no header says how large it is.
+         */
+        get: operations["download_project_api_projects__project_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -955,6 +1078,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Configuration
+         * @description Show the agent types, the workflows and the checks.
+         *
+         *     The server read them from files when it started. The skills have a request of
+         *     their own.
+         */
+        get: operations["read_configuration_api_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read State
+         * @description Say how the server stands, which workers are there and what is missing.
+         *
+         *     `missing` names what a type or a project needs and no worker can do. Projects in
+         *     the archive do not count. It is `null` in the first 45 seconds after a start,
+         *     since the server may not have heard every worker by then.
+         */
+        get: operations["read_state_api_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/stop": {
         parameters: {
             query?: never;
@@ -1056,6 +1226,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Ability
+         * @description What an agent or a project can need of a worker.
+         * @enum {string}
+         */
+        Ability: "model" | "search" | "commands" | "disk" | "repository" | "folder";
         /** Agent */
         Agent: {
             /**
@@ -1402,6 +1578,57 @@ export interface components {
          * @enum {string}
          */
         AgentState: "ready" | "working" | "waiting" | "finished" | "failed" | "stopped";
+        /** AgentType */
+        AgentType: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Model */
+            model: string;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
+            /** Tools */
+            tools: ("read_file" | "list_folder" | "write_file" | "change_file" | "run_command" | "search_web" | "read_page" | "list_threads" | "open_thread" | "add_task" | "read_thread" | "message_thread" | "answer_thread" | "release_thread" | "close_thread" | "write_note" | "read_run" | "add_link" | "remove_link" | "add_folder" | "remove_folder" | "change_instructions" | "save_attachment" | "remove_attachment" | "remove_result" | "list_project_files" | "read_project_file" | "save_text" | "change_project_file" | "save_result" | "fetch_project_file" | "write_in_temp" | "mark_point" | "change_point" | "take_back_point" | "search_memory" | "list_points" | "read_point" | "read_child" | "take_in_point" | "leave_points" | "set_outcome" | "mark_out_of_date" | "ask_about_point")[];
+            /** Spawns */
+            spawns: string[];
+            /**
+             * Workplace
+             * @default none
+             * @enum {string}
+             */
+            workplace: "none" | "own" | "parent";
+            /**
+             * Keeps Work
+             * @default true
+             */
+            keeps_work: boolean;
+            /**
+             * Network
+             * @default false
+             */
+            network: boolean;
+            /**
+             * Remote
+             * @default false
+             */
+            remote: boolean;
+            /** Checks */
+            checks?: string | null;
+            /**
+             * Memory
+             * @default none
+             * @enum {string}
+             */
+            memory: "all" | "parent" | "own" | "none";
+            /**
+             * Skills
+             * @default []
+             */
+            skills: "all" | string[];
+            /** Instructions */
+            instructions: string;
+        };
         /** AgentWaits */
         AgentWaits: {
             /** Position */
@@ -1674,6 +1901,23 @@ export interface components {
             origin: string | null;
             thread: components["schemas"]["ThreadBranchData"] | null;
         };
+        /** Check */
+        Check: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Allow */
+            allow: string[];
+            /** Refuse */
+            refuse: string[];
+            /** Judge */
+            judge: string;
+            /** Person */
+            person: boolean;
+            /** Instructions */
+            instructions: string;
+        };
         /**
          * Checked
          * @description A second agent read what the first one did.
@@ -1894,6 +2138,18 @@ export interface components {
              * Format: date-time
              */
             time: string;
+        };
+        /**
+         * Configuration
+         * @description What the server read from its files when it started.
+         */
+        Configuration: {
+            /** Agent Types */
+            agent_types: components["schemas"]["AgentType"][];
+            /** Workflows */
+            workflows: components["schemas"]["Workflow"][];
+            /** Checks */
+            checks: components["schemas"]["Check"][];
         };
         /** CopyKept */
         CopyKept: {
@@ -2170,6 +2426,15 @@ export interface components {
             opened_at: string;
         };
         /**
+         * MadeToken
+         * @description A token that was made just now.
+         */
+        MadeToken: {
+            token: components["schemas"]["Token"];
+            /** Value */
+            value: string;
+        };
+        /**
          * MemoryArchive
          * @description What the memory of a project keeps below its entries.
          *
@@ -2268,6 +2533,19 @@ export interface components {
              */
             kind: "message_taken";
             data: components["schemas"]["PersonMessageData"];
+        };
+        /**
+         * Missing
+         * @description Something that no worker can do, and who needs it.
+         */
+        Missing: {
+            ability: components["schemas"]["Ability"];
+            /** Name */
+            name: string | null;
+            /** Types */
+            types: string[];
+            /** Projects */
+            projects: components["schemas"]["NamedProject"][];
         };
         /**
          * MissingNeeds
@@ -2409,6 +2687,16 @@ export interface components {
             context_window?: number | null;
             /** Compacts At */
             compacts_at?: number | null;
+        };
+        /** NamedProject */
+        NamedProject: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * NewCredential
@@ -2603,6 +2891,17 @@ export interface components {
             short?: string | null;
         };
         /**
+         * NewToken
+         * @description A token that is to be made for the own user.
+         */
+        NewToken: {
+            /** Name */
+            name: string;
+            /** Days */
+            days: number;
+            proof: components["schemas"]["Proof"];
+        };
+        /**
          * Notice
          * @description What the server tells the console about a thread of the project.
          */
@@ -2699,6 +2998,21 @@ export interface components {
             steps: components["schemas"]["PointStep"][];
             /** Entries */
             entries: components["schemas"]["Point"][];
+        };
+        /**
+         * PasswordChange
+         * @description A new password for the own user.
+         *
+         *     ``proof`` holds the one until now. It is left out after a sign-in with a one-time
+         *     password.
+         */
+        PasswordChange: {
+            proof?: components["schemas"]["Proof"] | null;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
         };
         /**
          * PersonMessageData
@@ -3362,6 +3676,17 @@ export interface components {
             archived: number;
         };
         /**
+         * Proof
+         * @description Shows once more who asks, for a request whose effect outlasts the session.
+         */
+        Proof: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
+        /**
          * RefusedSkill
          * @description A folder that holds no skill which can be used.
          */
@@ -3508,6 +3833,97 @@ export interface components {
          * @enum {string}
          */
         RunState: "waiting" | "opened" | "running" | "finished" | "failed" | "stopped";
+        /**
+         * SeenWorker
+         * @description A worker that sent a sign a short time ago.
+         */
+        SeenWorker: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Models */
+            models: string[];
+            /** Can */
+            can: components["schemas"]["Ability"][];
+        };
+        /** ServerState */
+        ServerState: {
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Database Revision */
+            database_revision: string | null;
+            /** Newest Revision */
+            newest_revision: string;
+            /** Nats Answers */
+            nats_answers: boolean;
+            /** Tasks Waiting */
+            tasks_waiting: number | null;
+            /** Tasks At Work */
+            tasks_at_work: number | null;
+            /** Workers */
+            workers: components["schemas"]["SeenWorker"][];
+            /** Missing */
+            missing: components["schemas"]["Missing"][] | null;
+        };
+        /**
+         * Session
+         * @description Who is signed in.
+         *
+         *     With ``password_due`` the user came with a one-time password. Nothing else opens
+         *     before there is a new one.
+         */
+        Session: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "nobody" | "password_due" | "signed_in";
+            user: components["schemas"]["SignedInUser"] | null;
+            /** Users Exist */
+            users_exist: boolean;
+            /** Required */
+            required: boolean;
+        };
+        /**
+         * SignInWithPassword
+         * @description The name and the password of a user.
+         */
+        SignInWithPassword: {
+            /** Name */
+            name: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
+        /** SignedInUser */
+        SignedInUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Administrator */
+            administrator: boolean;
+        };
         /**
          * Skill
          * @description A skill that the server read when it started.
@@ -3828,6 +4244,34 @@ export interface components {
             /** Outside */
             outside: number;
         };
+        /**
+         * Token
+         * @description What lets a program in for a user. Its value is not part of it.
+         */
+        Token: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Ends
+             * Format: date-time
+             */
+            ends: string;
+            /** Last Used */
+            last_used: string | null;
+        };
+        /**
+         * TokenList
+         * @description The tokens of the own user, the newest first, also those that ended.
+         */
+        TokenList: {
+            /** Tokens */
+            tokens: components["schemas"]["Token"][];
+        };
         /** ToolCalled */
         ToolCalled: {
             /** Position */
@@ -4111,6 +4555,19 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /** Workflow */
+        Workflow: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Lead */
+            lead: string;
+            /** Reviewer */
+            reviewer?: string | null;
+            /** Instructions */
+            instructions: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -4353,6 +4810,269 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HeldLine"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_session_api_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    begin_session_api_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInWithPassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description The name and the password do not hold together */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    end_session_api_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_password_api_me_password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_tokens_api_me_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenList"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    make_token_api_me_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeToken"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_token_api_me_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4989,6 +5709,51 @@ export interface operations {
                 };
             };
             /** @description Unknown project or file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The files lie on a disk of the workers */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_project_api_projects__project_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Unknown project */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6417,6 +7182,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkillList"];
+                };
+            };
+        };
+    };
+    read_configuration_api_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Configuration"];
+                };
+            };
+        };
+    };
+    read_state_api_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerState"];
                 };
             };
         };

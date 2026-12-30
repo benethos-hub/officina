@@ -6,15 +6,25 @@ import { Button } from "../blocks/Button";
 import { Chip, Count } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Picks, SearchField } from "../blocks/Filters";
-import { Link } from "../blocks/Link";
+import { ButtonLink, Link } from "../blocks/Link";
 import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows, Tile, Tiles } from "../blocks/Rows";
+import { useNewestChats } from "../live/chats";
 import { useProjectList } from "../live/projects";
 import { useRunsAlone } from "../live/runs";
 import { isOnPoints, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
-import { NEW_PROJECT, OVERVIEW, RUNS, WAITING, projectAddress, runAddress } from "./address";
+import {
+  NEW_CHAT,
+  NEW_PROJECT,
+  OVERVIEW,
+  RUNS,
+  WAITING,
+  projectAddress,
+  runAddress,
+} from "./address";
+import { RecentChats } from "./Chats";
 import { EnterProject } from "./EnterProject";
 import { LastAct } from "./LastAct";
 import { RunChip } from "./RunChip";
@@ -35,6 +45,8 @@ type State = "all" | ProjectInList["standing"];
 export function Overview({ entering: fromStart }: { entering: boolean }) {
   const [entering, setEntering] = useState(fromStart);
   const { waiting, complete } = useWaiting();
+  // A server of an earlier version knows no chats.
+  const withChats = useNewestChats() !== null;
   return (
     <Page>
       <PageHead title="Overview">
@@ -50,6 +62,11 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
         >
           New project
         </Button>
+        {withChats && (
+          <ButtonLink main href={NEW_CHAT}>
+            New chat
+          </ButtonLink>
+        )}
       </PageHead>
       <Sheet>
         {entering && (
@@ -75,6 +92,7 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
           ))}
         </Section>
         <Projects waiting={waiting} />
+        <RecentChats />
         <RunsAlone />
       </Sheet>
     </Page>

@@ -168,6 +168,11 @@ def show_sign(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.signs.show"
 
 
+def show_worker(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the signs that a worker is there. No stream keeps them."""
+    return f"{_token(prefix)}.server.signs.worker"
+
+
 def run_and_agent(subject: str, prefix: str = DEFAULT_PREFIX) -> tuple[UUID, UUID]:
     """Return the run and the agent that a subject of events names."""
     match subject.split("."):

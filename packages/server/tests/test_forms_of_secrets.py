@@ -25,6 +25,7 @@ BASE32 = "ABCDEFGH" * 7
         (f"ghp_{MIXED}", "a token of GitHub"),
         (f"github_pat_{MIXED}", "a token of GitHub"),
         (f"pypi-AgE{MIXED}", "a token of PyPI"),
+        (f"ofct_{MIXED}", "a token of Officina"),
         (f"AKIA{DIGITS[:16]}", "a key of AWS"),
         (f"AIza{MIXED[:35]}", "a key of Google"),
         (f"ya29.{MIXED}", "a key of Google"),

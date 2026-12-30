@@ -18,7 +18,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `messaging/links` | the links that a project names for its agents |
 | `messaging/skills` | the skills that an agent can load, and the requests for them |
 | `messaging/outcomes` | how an agent says that it brought a result in or checked one |
-| `messaging/signs` | the sign that a worker sends while a model answers |
+| `messaging/signs` | the signs that a worker sends: while a model answers, and that it is there |
 | `messaging/subjects` | the subjects of NATS that a worker and the server use |
 | `descriptions/agent_types` | what makes an agent of a type |
 | `descriptions/checks` | what a shell command of an agent has to pass |
@@ -30,8 +30,10 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `stored_events` | the events as that API sends them |
 | `messages` | the form of a message, and the error for one that does not have it |
 | `skills` | what that API says about the skills |
+| `system` | what that API says about the server itself, its workers and the files that it read |
 | `results` | what the HTTP API says about the confirmed result of a thread |
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |
+| `users` | what the HTTP API takes and sends for the sign-in and the tokens |
 | `texts` | texts and names of a bounded length |
 
 `messaging` holds what travels over NATS, and `descriptions` what a description

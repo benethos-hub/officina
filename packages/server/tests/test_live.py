@@ -40,6 +40,7 @@ from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.who_asks import SignIn
 
 Working = Callable[..., Awaitable[UUID]]
 
@@ -80,6 +81,8 @@ async def system(
     events: Events,
     database: Database,
     catalog: Catalog,
+    system_of_api: Any,
+    sign_in: SignIn,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
     app = create_app(
@@ -98,7 +101,9 @@ async def system(
         PointQuestions(database),
         MemoryByPerson(database, live),
         SkillLists(database, catalog),
+        system_of_api,
         live,
+        sign_in,
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)
     server = uvicorn.Server(config)

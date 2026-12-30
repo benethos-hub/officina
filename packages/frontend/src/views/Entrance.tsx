@@ -9,6 +9,7 @@ import { ICON, NAME } from "../brand";
 import { UserContext, page, useEntry } from "../live/session";
 import type { Entry } from "../live/session";
 import { FirstPassword } from "./FirstPassword";
+import { SecondStep } from "./SecondStep";
 import { SignInForm } from "./SignInForm";
 
 /**
@@ -49,9 +50,16 @@ function Step({ entry, asked }: StepProps) {
       </Outside>
     );
   }
+  if (asked.at === "second_step") {
+    return (
+      <Outside title={SECOND_STEP} lead={WHY_SECOND}>
+        <SecondStep ways={asked.ways} done={entry.goOn} />
+      </Outside>
+    );
+  }
   if (!asked.users_exist) return <NoUser look={entry.look} />;
   return (
-    <Outside title="Sign in">
+    <Outside title="Sign in" lead={asked.ended === undefined ? undefined : ENDED}>
       <SignInForm done={entry.goOn} />
       <p className="hint">
         Is the password gone? An administrator can give you a new one-time password.
@@ -60,6 +68,9 @@ function Step({ entry, asked }: StepProps) {
   );
 }
 
+const SECOND_STEP = "One more step";
+const WHY_SECOND = "The password is right. Now show your second factor.";
+const ENDED = "The sign-in took too long, or a code was wrong too often. Begin with the password.";
 const OWN_PASSWORD = "Set a password of your own";
 const WHY_OWN = "The password that you were given holds for this one time.";
 
@@ -92,6 +103,13 @@ function SessionEnded({ entry, name }: { entry: Entry; name: string | undefined 
     return (
       <Cover title={OWN_PASSWORD} lead={WHY_OWN}>
         <FirstPassword done={entry.goOn} />
+      </Cover>
+    );
+  }
+  if (entry.asked?.at === "second_step") {
+    return (
+      <Cover title={SECOND_STEP} lead={WHY_SECOND}>
+        <SecondStep ways={entry.asked.ways} done={entry.goOn} />
       </Cover>
     );
   }

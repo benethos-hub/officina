@@ -52,5 +52,5 @@ export function Cover({ title, lead, children }: Props) {
 /** The browser gives the focus to the first part that can take it, which can be a form. */
 function show(cover: HTMLDialogElement) {
   cover.showModal();
-  cover.querySelector<HTMLElement>("input, select, textarea")?.focus();
+  cover.querySelector<HTMLElement>("input, select, textarea, button[type=submit]")?.focus();
 }

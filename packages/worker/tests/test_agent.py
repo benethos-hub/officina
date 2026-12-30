@@ -416,6 +416,7 @@ CONSOLE_CALLS: list[tuple[Tool, dict[str, Any]]] = [
     ("remove_link", {"name": "docs"}),
     ("add_folder", {"name": "plans"}),
     ("remove_folder", {"name": "plans"}),
+    ("change_instructions", {"new": "Answer in German.", "passage": None}),
     ("remove_attachment", {"name": "hours.md"}),
     ("remove_result", {"name": "report.md"}),
 ]

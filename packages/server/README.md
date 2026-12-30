@@ -8,8 +8,9 @@ other programs reach it through an API.
 Officina is a system of AI agents that work together on IT projects and other
 digital projects. The [README of the repository](../../README.md) describes it.
 
-The command `benethos-officina-server` has two parts. `migrate` brings the database
-to the newest revision of the tables. `serve` starts the server.
+The command `benethos-officina-server` has three parts. `migrate` brings the database
+to the newest revision of the tables. `serve` starts the server. `users` makes a user or
+gives one a new password.
 
 The server has three layers. The top one has two folders, one for each side
 it faces.
@@ -37,18 +38,20 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links of the project and remove a result when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
+| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
+| `domain/users` | make a user, give one a one-time password, hash a password and compare one, begin and end a session, make a token for a program, and slow down who guesses | none |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
 The modules beside these folders are for all of them: in `domain` the
-`catalog` of the types, checks and workflows, the `skills`, the `tasks` for the
+`catalog` of the types, checks and workflows, the `workers` that are there, the `system`
+with how the server stands, the `skills`, the `tasks` for the
 workers, the
 `copies` in which agents work, `bringing_in` for the result of a thread and what
 shortens `texts`, in `data`
@@ -71,6 +74,29 @@ before it worthless a few seconds later, and the event at the end of the request
 what was used. The server keeps the newest sign of each agent in memory for a page that
 is opened now, for 30 seconds at most. After a restart it has none until the next one
 arrives.
+
+## How the server stands
+
+- `GET /api/config` shows the agent types, the workflows and the checks that the server
+  read when it started, with their texts. The skills have `GET /api/skills`. The text on
+  the system and the one on the memory are not shown.
+- `GET /api/state` says when the server started, which revision the tables have and which
+  one the server was built for, whether NATS answers, and how many tasks wait for a worker
+  or are at work.
+- Each worker sends a sign every 30 seconds that it is there and what it can do. The
+  server keeps the newest one in memory and drops it after 90 seconds. A worker that
+  stops says so and is gone at once.
+- `missing` names what no worker can do, with the types and the projects that need it: a
+  model, the search of the web, commands, the files on a disk, a repository or a folder.
+  Projects in the archive do not count.
+  - It is `null` in the first 45 seconds after a start, since a worker may not have been
+    heard yet.
+  - Each thing is looked at by itself. A task needs all of its things at one worker, and
+    the server does not check that.
+  - A repository or a folder counts as missing only when every worker with a place for it
+    listed that place whole. Upper and lower case are the same here.
+  - That a worker names a model does not say that the model answers.
+- Neither answer holds a key, an address of a provider, a path or the name of a machine.
 
 The agent types, the checks, the workflows and the skills are files. The server reads them
 at its start from the folders `agent-types`, `checks`, `workflows` and `skills` below the
@@ -424,6 +450,17 @@ person asks for it. The server keeps both in PostgreSQL.
 - A file is handed out as a download of plain bytes, whatever is in it. So no browser
   runs a script in it as a page of this server. A picture has its media type, so that a
   page can show it: PNG, JPEG, GIF, WebP and SVG. It is a download all the same.
+- `GET /api/projects/{id}/download` hands out the project as a ZIP archive. It holds the
+  newest version of each file, in the folders `attachments` and `results`. The file
+  `project.md` in it holds the description, the links, the names of the folders at the
+  workers and the instructions. It names the repository, which is not in the archive, and
+  neither is the memory.
+  - The archive is packed while it is sent. The server holds one part of a file at a time,
+    and no header says how large the archive is.
+  - When a file is removed during a download, the download breaks off. The archive then
+    lacks its end with the list of its files.
+  - An archived project can be downloaded too. The answer is 409 when the files lie on a
+    disk.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
@@ -493,6 +530,77 @@ start. The README of the folder `config` says what a skill is.
   the agent may not use gets the same answer as one that is not there.
 - An agent under way gets what the server read at its newest start. The setting of the
   project counts at once.
+
+## The users
+
+A user has a name, a password and maybe the mark of an administrator. Two commands work
+on the machine of the server:
+
+| Command | What it does |
+|---|---|
+| `benethos-officina-server users create-admin NAME` | makes an administrator |
+| `benethos-officina-server users set-password NAME` | puts a new password in place of the one of a user |
+
+- Both print a one-time password. It is the only thing on the standard output, and it is
+  shown once. It holds for one sign-in and for seven days.
+- A name has up to 60 characters. Upper and lower case make no second name, and neither
+  does another way to store the same letter.
+- The database holds a password as a hash made with Argon2id, with 64 MiB of memory and
+  two passes. The server works on two of them at a time at most.
+- A user who is switched off gets no password.
+- A new password from the command ends the sessions of that user.
+
+### The sign-in
+
+While the sign-in is built, the server lets everybody in as before. With
+`OFFICINA_SERVER_SIGN_IN_REQUIRED=true` every path asks for a user. This variable goes
+away as soon as that is so for all.
+
+| Request | What it does |
+|---|---|
+| `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
+| `POST /api/session` | takes a name and a password and sets a cookie |
+| `DELETE /api/session` | signs out |
+| `GET /api/me/tokens` | lists the tokens of the own user, also those that ended |
+| `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
+| `DELETE /api/me/tokens/{id}` | ends a token at once |
+| `PUT /api/me/password` | takes a new password of 15 to 256 characters. `proof` holds the one until now. |
+
+- After a one-time password the state is `password_due`. Nothing else opens before a new
+  password was chosen, and `proof` is left out for it. The one-time password is used up by
+  then. Whoever closes the browser before choosing needs another one.
+- One place in front of all paths looks who asks. Without a session every path but those
+  of `/api/session` answers 401, and nothing else gives that status. What a user may not
+  do gets 403. The server serves no page. The files of one would have to be open.
+- A wrong name, a wrong password, a user who is switched off and a one-time password that
+  is over get the same answer after the same work.
+- Ten wrong tries from one address within 15 minutes close the sign-in for that address,
+  for 15 minutes. Ten for one name, from any address, let that name wait for a minute. The
+  status is 429 then, and `Retry-After` holds the seconds. A right sign-in clears no wrong
+  tries. A restart clears them all.
+- The database holds a hash of the session, not what the cookie holds. A session outlasts
+  a restart of the server.
+- A session ends 8 hours after its last use, and after 24 hours in any case. Two settings
+  change that. A request with the header `Officina-Follows` is no use, and neither is a
+  live connection. The web interface sends the header when no person caused a request.
+- A user has at most ten sessions. A new one ends the one whose last use is the longest
+  ago. A new password ends all of them and begins a new one.
+- A request that changes something and comes with a session has to name the server as its
+  `Origin`.
+- A live connection closes with the code 4401 without a session, and within a minute after
+  its session ended.
+- A token lets a program in for its user. The program sends it in the header
+  `Authorization: Bearer`, over a live connection too, and names no origin.
+- The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
+  it shows it once. The database holds its SHA-256. That is enough for a value that nobody
+  can guess, and so it is for a session.
+- A token does not reach the users, the record of the sign-ins, or what lies below
+  `/api/me`. Only `GET /api/me` is open to it.
+- A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
+  gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
+  the wrong passwords. So a program with an old token locks out nobody on its machine.
+- The name of the cookie holds the port of the server, since a browser does not keep the
+  cookies of two ports apart.
 
 ## The credential for a Git remote
 

@@ -4,12 +4,16 @@
 export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
-  // The users of the server and the record of their sign-ins.
-  | { name: "users" | "sign-ins" }
+  // The users of the server, the record of their sign-ins and the own user.
+  | { name: "users" | "sign-ins" | "profile" }
   | { name: "user"; id: string }
+  // What holds for all projects.
+  | { name: "all-settings" }
+  // The list of the chats, and a chat that has no text yet.
+  | { name: "chats" | "new-chat" }
   // The pages of a project are known by the id of the project.
   | {
-      name: "console" | "instructions" | "skills" | "results" | "settings";
+      name: "console" | "instructions" | "skills" | "results" | "settings" | "chat";
       id: string;
     }
   // `part` is the one of its parts that the page shows.
@@ -41,6 +45,9 @@ const LISTS = new Map<string, Page>([
   ["runs", { name: "runs" }],
   ["users", { name: "users" }],
   ["sign-ins", { name: "sign-ins" }],
+  ["profile", { name: "profile" }],
+  ["settings", { name: "all-settings" }],
+  ["chats", { name: "chats" }],
 ]);
 // A project opens with its console. The console had an address of its own once.
 const SINGLE = new Map<string, Single>([
@@ -49,6 +56,7 @@ const SINGLE = new Map<string, Single>([
   ["threads", "thread"],
   ["runs", "run"],
   ["users", "user"],
+  ["chats", "chat"],
 ]);
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
@@ -74,6 +82,7 @@ export function pageOf(hash: string): Page {
   }
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
   if (hash === NEW_PROJECT) return { name: "entering" };
+  if (hash === NEW_CHAT) return { name: "new-chat" };
   if (within !== undefined) {
     if (folder !== "projects") return { name: "unknown" };
     if (part === "memory") return partOfMemory(id, within);
@@ -121,10 +130,21 @@ export const WORKING = "#/working";
 export const RUNS = "#/runs";
 export const USERS = "#/users";
 export const SIGN_INS = "#/sign-ins";
+export const PROFILE = "#/profile";
 
 /** The page of one user, for an administrator. */
 export function userAddress(id: string): string {
   return `${USERS}/${id}`;
+}
+/** The settings for all projects. Those of one project have an address below it. */
+export const ALL_SETTINGS = "#/settings";
+
+export const CHATS = "#/chats";
+/** A chat that begins with the first text that a person sends. */
+export const NEW_CHAT = "#/chats/new";
+
+export function chatAddress(id: string): string {
+  return `${CHATS}/${id}`;
 }
 
 /** The first page of a project, which is its console. */

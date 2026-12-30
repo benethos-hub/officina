@@ -68,6 +68,8 @@ credential='sk-ant-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}'
 credential="$credential|glpat-[A-Za-z0-9_-]{16,}|(AKIA|ASIA)[0-9A-Z]{16}"
 # A token of PyPI, which begins with the name of its server.
 credential="$credential|pypi-AgE[A-Za-z0-9_-]{16,}"
+# A token that the server of Officina makes for a program.
+credential="$credential|ofct_[A-Za-z0-9_-]{16,}"
 credential="$credential|GOCSPX-[A-Za-z0-9_-]{16,}"
 credential="$credential|ya29\\.[A-Za-z0-9_-]{20,}"
 credential="$credential|1//0[A-Za-z0-9_-]{30,}"

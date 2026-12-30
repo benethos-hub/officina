@@ -27,8 +27,11 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
 from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.web.actions import add_action_routes
 from benethos_officina_server.web.answers import (
     agent_sent,
@@ -39,6 +42,7 @@ from benethos_officina_server.web.answers import (
 )
 from benethos_officina_server.web.clearing import add_clearing_routes
 from benethos_officina_server.web.credentials import add_credential_routes
+from benethos_officina_server.web.download import add_download_routes
 from benethos_officina_server.web.entries import add_entry_routes
 from benethos_officina_server.web.files import add_file_routes
 from benethos_officina_server.web.folders_and_links import add_folder_and_link_routes
@@ -47,8 +51,12 @@ from benethos_officina_server.web.live import After, add_live_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
+from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
+from benethos_officina_server.web.system import add_system_routes
 from benethos_officina_server.web.threads import add_thread_routes
+from benethos_officina_server.web.tokens import add_token_routes
+from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
 
@@ -71,7 +79,9 @@ def create_app(
     point_questions: PointQuestions,
     memory: MemoryByPerson,
     skills: SkillLists,
+    system: System,
     live: Live,
+    sign_in: SignIn,
     *,
     host: str = "127.0.0.1",
 ) -> FastAPI:
@@ -84,8 +94,9 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    # A page of another site can point its own name at this machine. The
-    # server has no login, so it answers under its own names only.
+    app.add_middleware(WhoAsks, sign_in=sign_in)
+    # A page of another site can point its own name at this machine. So the server
+    # answers under its own names only. This comes before everything else.
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", host]
     )
@@ -147,10 +158,13 @@ def create_app(
         """
         return [held_line_sent(one) for one in await reader.held_lines(project)]
 
+    add_session_routes(app, sign_in)
+    add_token_routes(app, sign_in.entrance.tokens)
     add_project_routes(app, projects)
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
+    add_download_routes(app, projects, files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
     add_list_routes(app, lists)
@@ -159,6 +173,7 @@ def create_app(
     add_entry_routes(app, points, point_questions, memory)
     add_clearing_routes(app, points, memory)
     add_skill_routes(app, skills)
+    add_system_routes(app, system)
     add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app
@@ -183,5 +198,7 @@ def describe() -> dict[str, Any]:
         cast(PointQuestions, None),
         cast(MemoryByPerson, None),
         cast(SkillLists, None),
+        cast(System, None),
         Live(reader),
+        SignIn(Entrance(cast(Any, None), SessionLimits()), "", required=True),
     ).openapi()

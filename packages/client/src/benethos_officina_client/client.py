@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from typing import Literal
 from urllib.parse import quote
 from uuid import UUID
@@ -10,6 +11,7 @@ from pydantic import TypeAdapter
 
 from benethos_officina_client.connection import body_of, sent
 from benethos_officina_client.memory import MemoryRequests
+from benethos_officina_client.sign_in import SignInRequests
 from benethos_officina_common.api import (
     Agent,
     Answer,
@@ -47,6 +49,7 @@ from benethos_officina_common.projects import (
 from benethos_officina_common.skills import SkillList
 from benethos_officina_common.states import FileOrder, ProjectFilter, ThreadFilter
 from benethos_officina_common.stored_events import Event, StoredEvent
+from benethos_officina_common.system import Configuration, ServerState
 
 _PROJECTS = TypeAdapter(list[Project])
 _FILES = TypeAdapter(list[ProjectFile])
@@ -59,7 +62,7 @@ _WAITING = TypeAdapter(list[WaitingForPerson])
 _HELD_LINES = TypeAdapter(list[HeldLine])
 
 
-class Client(MemoryRequests):
+class Client(MemoryRequests, SignInRequests):
     """Asks the server. It has a method for each request of the API.
 
     Every method raises ``ServerAwayError`` or ``RefusedError`` when it fails.
@@ -127,6 +130,14 @@ class Client(MemoryRequests):
     async def skills(self) -> SkillList:
         """Return the skills of the server, and what is wrong with others."""
         return SkillList.model_validate_json(await self._ask("GET", "/api/skills"))
+
+    async def configuration(self) -> Configuration:
+        """Return the types, the workflows and the checks of the server."""
+        return Configuration.model_validate_json(await self._ask("GET", "/api/config"))
+
+    async def state(self) -> ServerState:
+        """Return how the server stands, its workers and what none of them can do."""
+        return ServerState.model_validate_json(await self._ask("GET", "/api/state"))
 
     async def set_credential(
         self, project_id: UUID, secret: str, user: str | None = None
@@ -231,6 +242,13 @@ class Client(MemoryRequests):
     async def remove_file(self, project_id: UUID, name: str) -> None:
         """Remove a file with all its versions."""
         await self._ask("DELETE", _file(project_id, name))
+
+    def download_project(self, project_id: UUID) -> AsyncIterator[bytes]:
+        """Return a project as a ZIP archive, in pieces.
+
+        It can have a gigabyte. The archive is whole only when no error ends it.
+        """
+        return self._parts(f"/api/projects/{project_id}/download")
 
     async def add_folder(self, project_id: UUID, name: str) -> None:
         """Name one more folder at the workers that the agents of a project read."""

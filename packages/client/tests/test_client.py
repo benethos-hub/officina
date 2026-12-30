@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from uuid import UUID, uuid4
+from zipfile import ZipFile
 
 import httpx
 import pytest
@@ -62,12 +64,17 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
+from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.web.app import create_app, describe
+from benethos_officina_server.web.who_asks import SignIn
 
 
 class Server:
@@ -115,6 +122,9 @@ class Server:
             summaries=SummarySizes(),
         )
         runs = Runs(database, live, self._tasks, catalog)
+        limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
+        entrance = Entrance(database, limits)
+        self.users = entrance.users
         self._app = httpx.ASGITransport(
             app=create_app(
                 reader,
@@ -132,7 +142,13 @@ class Server:
                 PointQuestions(database),
                 MemoryByPerson(database, live),
                 SkillLists(database, catalog),
+                System(database, catalog, Workers(), _NoQueue()),
                 live,
+                SignIn(
+                    entrance,
+                    "officina_session",
+                    required=False,
+                ),
             )
         )
 
@@ -195,6 +211,11 @@ class Server:
         return task.agent_id
 
 
+class _NoQueue:
+    async def load(self) -> None:
+        return None
+
+
 class _Transport(httpx.AsyncBaseTransport):
     def __init__(self, server: Server) -> None:
         self._server = server
@@ -234,8 +255,19 @@ async def _use_files(client: Client, project_id: UUID) -> None:
     assert [one.size for one in versions] == [0, 3]
     assert await client.load_file(project_id, "fees.csv") == b""
     assert await client.load_file(project_id, "fees.csv", 1) == b"1;2"
+    packed = b"".join([one async for one in client.download_project(project_id)])
+    with ZipFile(BytesIO(packed)) as archive:
+        assert archive.namelist() == ["project.md", "attachments/fees.csv"]
     await client.remove_file(project_id, "fees.csv")
     assert await client.files(project_id) == []
+
+
+async def _look_at_the_server(client: Client) -> None:
+    assert (await client.skills()).skills == []
+    known = await client.configuration()
+    assert "dispatcher" in {one.name for one in known.agent_types}
+    state = await client.state()
+    assert (state.workers, state.missing, state.nats_answers) == ([], None, False)
 
 
 async def _use_folders_and_links(client: Client, project_id: UUID) -> None:
@@ -374,6 +406,46 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     }
 
 
+async def test_a_download_that_is_refused_says_why(client: Client) -> None:
+    with pytest.raises(RefusedError, match="no project") as refused:
+        await anext(client.download_project(uuid4()))
+    assert refused.value.status == 404
+
+
+async def test_a_download_from_a_server_that_is_away() -> None:
+    async with Client("http://127.0.0.1:1") as client:
+        with pytest.raises(ServerAwayError):
+            await anext(client.download_project(uuid4()))
+
+
+async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
+    """Come with a one-time password, choose another one and sign out."""
+    assert (await client.session()).state == "nobody"
+    made = await server.users.create_administrator("Ada")
+    with pytest.raises(RefusedError, match="is wrong") as refused:
+        await client.sign_in("Ada", "a wrong password")
+    assert refused.value.status == 403
+    assert (await client.sign_in("Ada", made.password)).state == "password_due"
+    first, second = "a password of my own", "another one of my own"
+    assert (await client.change_password(first)).state == "signed_in"
+    # A request that changes something goes through with a session.
+    await client.start_run("a task")
+    made_token = await client.make_token("a trial", 30, first)
+    async with Client(
+        transport=httpx.MockTransport(server.answer), token=made_token.value
+    ) as program:
+        assert (await program.session()).state == "signed_in"
+    (token,) = (await client.tokens()).tokens
+    assert (token.id, token.name) == (made_token.token.id, "a trial")
+    await client.remove_token(token.id)
+    ids[str(token.id)] = "{token_id}"
+    session = await client.change_password(second, first)
+    assert session == await client.session()
+    assert session.user is not None and session.user.name == "Ada"
+    await client.sign_out()
+    assert (await client.session()).state == "nobody"
+
+
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
@@ -427,7 +499,8 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     with pytest.raises(RefusedError, match="at its end"):
         await client.write_to_agent(agent_id, "Look at c.txt.")
 
-    assert (await client.skills()).skills == []
+    await _look_at_the_server(client)
+    await _sign_in(client, server, ids)
 
     ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
     for number in (1, 2, 7):

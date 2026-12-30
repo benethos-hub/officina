@@ -52,11 +52,17 @@ For another user the page begins anew. The tabs of a browser share one session. 
 looks who is signed in when a person comes back to its tab. `live/session.ts` keeps who is signed in. While a
 person has to sign in, the live connections rest and nothing is loaded.
 
-A one-time password for another user is shown once, when it is made. The page keeps it only
-while it stands there. What lasts longer than a session asks for the own password again:
-`views/ProofForm.tsx` is the form for that. A user without the mark of an administrator does
-not see the pages of the users, and the page asks the server for nothing there.
-`src/api/users.ts` holds the requests of these pages until the description of the API does.
+A one-time password for another user and the token for a program are shown once, when they are
+made. The page keeps each only while it stands there. What lasts longer than a session asks
+for the own password again: `views/ProofForm.tsx` is the form for that. A user without the
+mark of an administrator does not see the pages of the users, and the page asks the server
+for nothing there.
+A user with a second factor shows it in a second step of the sign-in, and in each such form.
+`views/secondWays.ts` keeps which way a person takes: a passkey, a code from an app or a
+recovery code. A browser takes no passkey under an address in numbers. The page says so and
+names the address that works.
+`src/api/users.ts`, `src/api/me.ts`, `src/api/secondFactor.ts` and `src/api/removedFiles.ts`
+hold requests that the description of the API does not have yet.
 
 The page learns of the end from the status 401 of a request, or from the code with which the
 server closes a live connection. A picture and a download are plain addresses that go past
@@ -99,16 +105,17 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
-| the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version and remove it. The tab Attachments leads here. |
+| the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version, remove it and bring it back. The tab Attachments leads here. |
 | the links of a project | `#/projects/<id>/attachments/links` | the web pages that its agents may read: find one, add one, change it and remove it |
 | the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
-| the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one and remove it |
+| the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one, remove it and bring it back |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 
+| your profile | `#/profile` | the own name, the text for the own agents, the password, the second factor, the sessions, the tokens for programs, and what happened to the own account |
 | the users | `#/users` | for an administrator: see who there is and make a user |
 | one user | `#/users/<id>` | for an administrator: the name, the mark, the ways in and the end of a user, and what happened to the account |
 | the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |

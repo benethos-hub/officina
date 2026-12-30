@@ -153,6 +153,14 @@ class Catalog:
     def types(self) -> list[AgentType]:
         return list(self._types.values())
 
+    @property
+    def workflows(self) -> list[Workflow]:
+        return list(self._workflows.values())
+
+    @property
+    def checks(self) -> list[Check]:
+        return list(self._checks.values())
+
     def type(self, name: str) -> AgentType | None:
         return self._types.get(name)
 

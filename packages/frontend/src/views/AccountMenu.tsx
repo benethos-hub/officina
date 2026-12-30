@@ -3,7 +3,7 @@ import type { User } from "../api/session";
 import { Icon } from "../blocks/Icon";
 import { Menu, MenuItem, MenuLine } from "../blocks/Menu";
 import { page, useUser } from "../live/session";
-import { USERS } from "./address";
+import { ALL_SETTINGS, PROFILE, USERS } from "./address";
 import { useColours } from "./colours";
 import type { Colours } from "./colours";
 import { useSending } from "./sending";
@@ -20,7 +20,7 @@ const COLOURS: [Colours, string][] = [
  * It shows who is signed in, holds the choice of the colours and ends the session. A server
  * of an earlier version knows no users. The menu then marks what comes with signing in.
  */
-export function AccountMenu() {
+export function AccountMenu({ onSettings }: { onSettings: boolean }) {
   const [colours, setColours] = useColours();
   const user = useUser();
   const { failed, send } = useSending();
@@ -38,8 +38,17 @@ export function AccountMenu() {
   );
   return (
     <Menu label="Account" button={button} upwards>
-      <MenuItem icon="person" later="not available yet">
-        Your profile
+      {user === null ? (
+        <MenuItem icon="person" later="not available yet">
+          Your profile
+        </MenuItem>
+      ) : (
+        <MenuItem icon="person" href={PROFILE}>
+          Your profile
+        </MenuItem>
+      )}
+      <MenuItem icon="settings" href={ALL_SETTINGS} current={onSettings}>
+        Settings for all projects
       </MenuItem>
       {user?.administrator === true && (
         <MenuItem icon="users" href={USERS}>

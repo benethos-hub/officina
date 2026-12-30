@@ -1,14 +1,19 @@
 import { useState } from "react";
 
+import type { ValuesOfNewProject } from "../api/ahead";
 import type { NewProject } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
+import { Fold } from "../blocks/Fold";
 import { Area, Check, Form, Input, Select } from "../blocks/Form";
 import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
+import { useSettings } from "../live/settings";
 import { projectAddress } from "./address";
 import { ON_PLACES, PLACES } from "./filePlace";
 import { MOVES_WHEN, startsAt } from "./startsAt";
 import { useSending } from "./sending";
+import { ValueFields, typedOf, valuesOf } from "./ValueFields";
+import type { ValuesTyped } from "./ValueFields";
 
 const EMPTY = {
   name: "",
@@ -50,14 +55,42 @@ function projectOf(fields: Fields): NewProject {
   return project;
 }
 
+/**
+ * What a project takes of the values from the settings for all projects. The branches of
+ * threads have a field of their own, and the server gives the skills itself.
+ */
+function withValues(project: NewProject, values: ValuesOfNewProject): NewProject {
+  return {
+    ...project,
+    results: values.results,
+    questions: values.questions,
+    memory: values.memory,
+    pinned_size: values.pinned_size,
+    thread_points_size: values.thread_points_size,
+    archive_size: values.archive_size,
+    coordinator_model: values.coordinator_model,
+    notices: values.notices,
+    threads_at_work: values.threads_at_work,
+  };
+}
+
 /** The form for a new project. The page of the project opens. */
 export function EnterProject() {
   const [fields, setFields] = useState(EMPTY);
+  // A server of an earlier version has no values to begin with. The form is as it was then.
+  const begin = useSettings(0).data?.new_project ?? null;
+  const [typed, setTyped] = useState<ValuesTyped | null>(null);
+  const [lastingPicked, setLastingPicked] = useState(false);
+  const lasting = lastingPicked ? fields.lasting_branches : (begin?.lasting_branches ?? false);
   const { sending, failed, send } = useSending();
 
   function enter() {
     void send(async () => {
-      const entered = await enterProject(projectOf(fields));
+      const project = projectOf({ ...fields, lasting_branches: lasting });
+      const values = begin === null ? null : valuesOf(typed ?? typedOf(begin), begin);
+      const entered = await enterProject(
+        values === null ? project : withValues(project, values),
+      );
       window.location.hash = projectAddress(entered.id);
     });
   }
@@ -132,10 +165,11 @@ export function EnterProject() {
         )}
         <Check
           label="Each thread gets a branch with a lasting name"
-          checked={fields.lasting_branches}
+          checked={lasting}
           disabled={!named && !fields.makes_repository}
-          change={(lasting) => {
-            setFields({ ...fields, lasting_branches: lasting });
+          change={(picked) => {
+            setLastingPicked(true);
+            setFields({ ...fields, lasting_branches: picked });
           }}
         />
         {fields.makes_repository ? (
@@ -160,6 +194,11 @@ export function EnterProject() {
           choices={PLACES}
           hint={`${ON_PLACES} The place can change while the project has no files.`}
         />
+        {begin !== null && (
+          <Fold summary="What it begins with, from the settings for all projects">
+            <ValueFields values={typed ?? typedOf(begin)} change={setTyped} withoutBranches />
+          </Fold>
+        )}
         <Buttons>
           <Button look="main" type="submit" disabled={sending || fields.name === ""}>
             Enter the project

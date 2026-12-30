@@ -12,6 +12,7 @@ from benethos_officina_common.messaging.events import (
     BranchStoredData,
     ThreadBranchData,
 )
+from benethos_officina_common.messaging.signs import Below
 from benethos_officina_common.messaging.turns import BringIn, Remote, Source, Workplace
 from benethos_officina_common.texts import MAX_NAMES
 from benethos_officina_worker.copies.branches import (
@@ -85,6 +86,19 @@ class Copies:
     def made_from(self, source: Source | None) -> Copies:
         """Return the same copies for a run that works on ``source``."""
         return Copies(self._repositories, self._folder, self.containers, source)
+
+    @property
+    def runs_commands(self) -> bool:
+        """Whether an agent can get a workplace here and run commands in it."""
+        return self._folder is not None and self.containers is not None
+
+    @property
+    def has_repositories(self) -> bool:
+        return self._repositories.has_folder
+
+    def names_of_repositories(self) -> Below | None:
+        """Return the names of the repositories, as ``Repositories.names`` does."""
+        return self._repositories.names()
 
     @property
     def remote_to_fetch(self) -> Remote | None:

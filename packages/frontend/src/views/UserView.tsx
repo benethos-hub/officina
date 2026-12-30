@@ -78,7 +78,7 @@ function OneUser({ id }: { id: string }) {
           {!own && <EndOfUser {...given} />}
         </Section>
         <Section title="What happened">
-          <SignIns userId={id} stand={stand} />
+          <SignIns of={{ id }} stand={stand} />
         </Section>
       </Sheet>
     </Page>

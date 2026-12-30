@@ -38,6 +38,7 @@ FOLDERS: dict[str, dict[str, set[str]]] = {
         "runs": {"points"},
         "tree": {"runs"},
         "turns": {"console", "memory", "projects", "runs", "tree"},
+        "users": set(),
     },
     "data": {"storage": set(), "messaging": set()},
 }

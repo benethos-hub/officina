@@ -5,7 +5,7 @@ from __future__ import annotations
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -104,6 +104,7 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Agent, AgentState, StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.tree import Limits, Tree
@@ -112,9 +113,13 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
+from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.shared.memory import Change, NewPoint, Point
 from benethos_officina_server.shared.records import LinkFields
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
 from benethos_officina_worker.connection.opening import connect as connect_worker
 
@@ -137,7 +142,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
         connection.execute(
             "TRUNCATE projects, credentials, files, file_parts, threads, runs, agents,"
             " steps, tasks, calls, person_messages, notices,"
-            " answered_requests, events, points, point_changes"
+            " answered_requests, events, points, point_changes, users, sessions, tokens"
         )
     database = Database(tables)
     yield database
@@ -666,6 +671,36 @@ def lists(database: Database) -> Lists:
     return Lists(database)
 
 
+class NoQueue:
+    """Stands for NATS, which most tests of the API do without."""
+
+    async def load(self) -> tuple[int, int] | None:
+        return None
+
+
+@pytest.fixture
+def workers() -> Workers:
+    return Workers()
+
+
+@pytest.fixture
+def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> System:
+    return System(database, catalog, workers, NoQueue())
+
+
+@pytest.fixture
+def entrance(database: Database) -> Entrance:
+    """The users, with the counts of the wrong tries of this test alone."""
+    limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
+    return Entrance(database, limits)
+
+
+@pytest.fixture
+def sign_in(entrance: Entrance) -> SignIn:
+    """How the server of a test knows its users. It asks for none."""
+    return SignIn(entrance, "officina_session", required=False)
+
+
 @pytest.fixture
 async def api(
     stored_runs: StoredRuns,
@@ -682,6 +717,8 @@ async def api(
     live: Live,
     database: Database,
     catalog: Catalog,
+    system_of_api: System,
+    sign_in: SignIn,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -699,7 +736,9 @@ async def api(
         PointQuestions(database),
         MemoryByPerson(database, live),
         SkillLists(database, catalog),
+        system_of_api,
         live,
+        sign_in,
     )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
