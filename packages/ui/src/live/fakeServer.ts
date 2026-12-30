@@ -3,10 +3,10 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-import type { components } from "../api/schema";
 import type {
   Agent,
   Change,
+  HeldLine,
   Project,
   ProjectFile,
   ProjectInList,
@@ -19,8 +19,6 @@ import type {
   WaitingForPerson,
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
-
-type HeldLine = components["schemas"]["HeldLine"];
 
 interface Sent {
   method: string;

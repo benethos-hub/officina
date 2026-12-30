@@ -14,7 +14,8 @@ import {
   useThreadsOutside,
 } from "../live/projects";
 import { enterTask, useRunsOfThread } from "../live/threads";
-import { useWaitingIn } from "../live/waiting";
+import { isAsked, isLine, useWaitingIn } from "../live/waiting";
+import type { Waiting } from "../live/waiting";
 import { outsideAddress, threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
 import { Held } from "./Held";
@@ -61,10 +62,17 @@ interface KnownProps {
 
 function Known({ project, console, threads }: KnownProps) {
   const runs = useRunsOfThread(console.id);
-  const waiting = useWaitingIn(project.id) ?? [];
+  const { waiting } = useWaitingIn(project.id);
   const [shown, setShown] = useState(NEWEST);
   const [text, setText] = useState("");
-  const asking = new Set(waiting.map((one) => one.run_id));
+  const asking = new Set(waiting.filter(isAsked).map((one) => one.run_id));
+  // The line of the console itself stands above the field in any case.
+  const others = waiting.filter((one) => isAsked(one) || one.thread_id !== console.id);
+
+  function noteOn(one: Waiting): string | undefined {
+    return isAsked(one) ? whoHas(one, project, console, runs ?? []) : undefined;
+  }
+
   return (
     <Columns>
       <Talk>
@@ -98,14 +106,10 @@ function Known({ project, console, threads }: KnownProps) {
             />
           ))}
         </History>
-        {waiting.length > 0 && (
+        {others.length > 0 && (
           <Pinned label="Waiting for you">
-            {waiting.map((one) => (
-              <WaitingEntry
-                key={nameOf(one)}
-                one={one}
-                note={whoHas(one, project, console, runs ?? [])}
-              />
+            {others.map((one) => (
+              <WaitingEntry key={nameOf(one)} one={one} note={noteOn(one)} />
             ))}
           </Pinned>
         )}
@@ -121,7 +125,12 @@ function Known({ project, console, threads }: KnownProps) {
         )}
       </Talk>
       <Beside label="Beside the console">
-        <ThreadsAside project={project} threads={threads} asking={asking} />
+        <ThreadsAside
+          project={project}
+          threads={threads}
+          asking={asking}
+          held={new Set(waiting.filter(isLine).map((one) => one.thread_id))}
+        />
         {movesStart(project) && <LeftOut project={project} />}
         <Notes projectId={project.id} />
       </Beside>
@@ -168,12 +177,14 @@ interface ThreadsAsideProps {
   threads: Thread[];
   /** The runs with an agent that waits for a person. */
   asking: Set<string>;
+  /** The threads that hold runs up until somebody lets their line go on. */
+  held: Set<string>;
 }
 
 const GROUPS = ["Waiting for you", "Working", "Open"] as const;
 
 /** The threads in which work goes on, those first that need a person. */
-function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
+function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
   const runs = useRunsOfProject(project.id) ?? [];
   const listed = threads
     // A thread can be closed while an agent still brings its result in.
@@ -181,7 +192,8 @@ function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
     .map((thread) => {
       const own = runs.filter((run) => run.thread_id === thread.id);
       const asks = own.some((run) => asking.has(run.id));
-      return { thread, own, asks, group: groupOf(thread, own, asks) };
+      const waits = asks || held.has(thread.id);
+      return { thread, own, asks, group: groupOf(thread, own, waits) };
     });
   const closed = threads.filter((one) => one.state === "closed").length;
   return (
@@ -258,8 +270,8 @@ function LeftOut({ project }: { project: Project }) {
   );
 }
 
-function groupOf(thread: Thread, runs: Run[], asks: boolean): (typeof GROUPS)[number] {
-  if (asks) return "Waiting for you";
+function groupOf(thread: Thread, runs: Run[], waits: boolean): (typeof GROUPS)[number] {
+  if (waits) return "Waiting for you";
   const works = runs.some((run) => run.state === "running" || run.state === "opened");
   return works || thread.state === "closed" ? "Working" : "Open";
 }

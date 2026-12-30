@@ -24,8 +24,12 @@ export type ProjectFile = Schemas["ProjectFile"];
 /** Where the files of a project lie. */
 export type FilePlace = Schemas["FilePlace"];
 /** The projects with how each one stands, and how many each filter would show. */
-export type ProjectList = Schemas["ProjectList"];
-export type ProjectInList = Schemas["ProjectInList"];
+export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
+  projects: ProjectInList[];
+};
+/** A server of an earlier version counts no lines that are held. */
+export type ProjectInList = Omit<Schemas["ProjectInList"], "lines_waiting"> &
+  Partial<Pick<Schemas["ProjectInList"], "lines_waiting">>;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** What changes in a project. The rest stays as it is. */
@@ -63,7 +67,10 @@ export type ThreadPage = Omit<Schemas["ThreadPage"], "threads"> & {
 export type ThreadInPage = Omit<Schemas["ThreadInPage"], "result"> &
   Partial<Pick<Schemas["ThreadInPage"], "result">>;
 export type ThreadStanding = Schemas["ThreadStanding"];
+/** A question or a command of an agent. */
 export type WaitingForPerson = Schemas["WaitingForPerson"];
+/** A thread or a console whose line is held while runs wait in it. */
+export type HeldLine = Schemas["HeldLine"];
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {

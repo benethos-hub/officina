@@ -19,6 +19,7 @@ import type {
 } from "../api/types";
 import {
   FakeServer,
+  aHeldLine,
   aProject,
   aQuestion,
   aRunOf,
@@ -69,6 +70,7 @@ beforeEach(() => {
   server.gives.set("/api/projects/parking", aProject("parking"));
   server.gives.set("/api/runs?project=parking", []);
   server.gives.set("/api/waiting?project=parking", []);
+  server.gives.set("/api/waiting/lines?project=parking", []);
   server.gives.set("/api/projects/parking/notes", []);
   give([]);
 });
@@ -497,6 +499,38 @@ test.each<
     run === null ? [] : [aRunOf("talk", 1, run)],
   );
   expect(word).toContain(said);
+});
+
+const HELD = aHeldLine("cars", { thread: "Count cars", held_by: "cars-1" });
+
+test("a thread that is held stands above the field of the console", async () => {
+  give([], {}, CARS);
+  server.gives.set("/api/runs?project=parking", [aRunOf("cars", 2, { state: "waiting" })]);
+  server.gives.set("/api/waiting/lines?project=parking", [HELD]);
+  await open();
+  const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
+  const entry = waiting.getByRole("article", { name: /^The held line of Count cars/ });
+  expect(entry.textContent).toContain("so 1 task waits until the line goes on.");
+  // Beside the talk the thread stands with those that need a person.
+  const beside = within(page().getByRole("region", { name: "Threads at work" }));
+  const group = within(beside.getByRole("group", { name: "Waiting for you" }));
+  expect(group.getByRole("link").textContent).toContain("Count cars");
+  await press("Let the line go on");
+  expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/cars/go-on"]);
+});
+
+test("the held line of the console itself stands on its page once", async () => {
+  give([aRunOf("talk", 1, { state: "failed" }), aRunOf("talk", 2, { state: "waiting" })], {
+    held_by: "talk-1",
+    held_for: "failure",
+  });
+  server.gives.set("/api/waiting/lines?project=parking", [
+    aHeldLine("talk", { kind: "console", thread: "Console", held_by: "talk-1" }),
+  ]);
+  await open();
+  expect(page().getByText(/^Run 1 failed\. The line is held.* 1 in line\.$/)).toBeTruthy();
+  expect(page().queryByRole("region", { name: "Waiting for you" })).toBeNull();
+  expect(page().getAllByRole("button", { name: "Let the line go on" })).toHaveLength(1);
 });
 
 test("the threads that are open stand beside the talk", async () => {

@@ -32,8 +32,7 @@ type State = "all" | ProjectInList["standing"];
  */
 export function Overview({ entering: fromStart }: { entering: boolean }) {
   const [entering, setEntering] = useState(fromStart);
-  const waiting = useWaiting();
-  const asks = waiting ?? [];
+  const { waiting, complete } = useWaiting();
   return (
     <Page>
       <PageHead title="Overview">
@@ -58,16 +57,17 @@ export function Overview({ entering: fromStart }: { entering: boolean }) {
         )}
         <Section
           title="Waiting for you"
-          mark={asks.length > 0 ? <Count of={asks.length} look="wait" /> : undefined}
+          mark={waiting.length > 0 ? <Count of={waiting.length} look="wait" /> : undefined}
           tools={
-            asks.length > FIRST && (
-              <Link href={WAITING}>Show all {asks.length}</Link>
+            waiting.length > FIRST && (
+              <Link href={WAITING}>Show all {waiting.length}</Link>
             )
           }
         >
-          {waiting === null && <None>The list is loading.</None>}
-          {waiting?.length === 0 && <None>Nothing waits for you.</None>}
-          {asks.slice(0, FIRST).map((one) => (
+          {waiting.length === 0 && (
+            <None>{complete ? "Nothing waits for you." : "The list is loading."}</None>
+          )}
+          {waiting.slice(0, FIRST).map((one) => (
             <WaitingEntry key={nameOf(one)} one={one} />
           ))}
         </Section>
@@ -171,9 +171,10 @@ function footOf(project: ProjectInList): ReactNode {
 }
 
 function activityOf(project: ProjectInList): ReactNode {
-  const asked = project.questions_waiting + project.commands_waiting;
-  const standing = { waiting: asked, working: project.runs_working };
-  if (asked > 0 || project.runs_working > 0) return sayStanding(standing);
+  const waiting =
+    project.questions_waiting + project.commands_waiting + (project.lines_waiting ?? 0);
+  const working = project.runs_working;
+  if (waiting > 0 || working > 0) return sayStanding({ waiting, working });
   if (project.last_run_at === null) return "No work yet";
   return (
     <>

@@ -7,7 +7,7 @@ import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows } from "../blocks/Rows";
 import { useRunsAtWork } from "../live/runs";
-import { useWaiting } from "../live/waiting";
+import { useAsked } from "../live/waiting";
 import { runAddress } from "./address";
 import { RunChip } from "./RunChip";
 import { shortOf } from "./short";
@@ -29,7 +29,7 @@ function nameOf(run: Run): string {
 export function Working() {
   const loaded = useRunsAtWork();
   const runs = loaded ?? [];
-  const asking = new Set((useWaiting() ?? []).map((one) => one.run_id));
+  const asking = new Set(useAsked().map((one) => one.run_id));
   const [state, setState] = useState<State>("all");
   const asks = runs.filter((run) => asking.has(run.id));
   const shown = runs.filter(

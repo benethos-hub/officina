@@ -42,7 +42,7 @@ export function SideBar({ page }: { page: Page }) {
   const { connected } = useChanges();
   const projects = useProjects() ?? [];
   const atWork = useRunsAtWork() ?? [];
-  const waiting = useWaiting() ?? [];
+  const { waiting } = useWaiting();
   const [narrow, flip] = useBarWidth();
   const [searching, setSearching] = useState(false);
   useSearchKeys(() => {

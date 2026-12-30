@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import type { WaitingForPerson } from "../api/types";
-import { FakeServer, aQuestion, join, settle, tell } from "../live/fakeServer";
+import type { HeldLine, WaitingForPerson } from "../api/types";
+import { FakeServer, aHeldLine, aQuestion, join, settle, tell } from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -36,6 +36,8 @@ const COMMAND = aQuestion("a", {
   },
 });
 
+const HELD = aHeldLine("cars", { thread: "Count cars", held_by: "cars-2", place: 2 });
+
 async function open(...waiting: WaitingForPerson[]) {
   server.gives.set("/api/waiting", waiting);
   window.location.hash = "#/waiting";
@@ -61,6 +63,12 @@ test("nothing waits", async () => {
   expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
 
+test("a server that knows no held lines keeps nobody waiting", async () => {
+  server.gives.delete("/api/waiting/lines");
+  await open();
+  expect(page().getByText("Nothing waits for you.")).toBeTruthy();
+});
+
 test("the filters narrow what waits by its kind and its project", async () => {
   const ofTrains = { project_id: "trains", project: "trains", thread_id: "t", thread: "Rails" };
   await open(COMMAND, aQuestion("b"), aQuestion("c", { ...ofTrains, place: 1 }));
@@ -68,7 +76,7 @@ test("the filters narrow what waits by its kind and its project", async () => {
     within(page().getByRole("group", { name }))
       .getAllByRole("button")
       .map((button) => button.textContent);
-  expect(said("Kind")).toEqual(["All 3", "Questions 2", "Commands 1"]);
+  expect(said("Kind")).toEqual(["All 3", "Questions 2", "Commands 1", "Held lines 0"]);
   expect(said("Project")).toEqual(["All", "parking 1", "trains 1"]);
   await press("Commands 1");
   expect(entries()).toHaveLength(1);
@@ -101,6 +109,76 @@ test("each entry leads to its run", async () => {
   ]);
   expect(entries()[0]?.textContent).toContain("rm -r build \\u{202e}");
   expect(entries()[0]?.textContent).toContain("It deletes.");
+});
+
+test("a held line stands among the rest by its time and leads to what holds it", async () => {
+  server.gives.set("/api/waiting/lines", [{ ...HELD, since: "2026-01-02T03:04:05.5Z" }]);
+  await open(aQuestion("b"), { ...COMMAND, since: "2026-01-02T03:04:06Z" });
+  expect(entries().map((entry) => entry.getAttribute("aria-label"))).toEqual([
+    "A question of dispatcher",
+    "The held line of Count cars in parking",
+    "A command of engineer",
+  ]);
+  await press("Held lines 1");
+  const [held] = entries();
+  if (held === undefined) throw new Error("The entry is missing.");
+  expect(entries()).toHaveLength(1);
+  expect(within(held).getByRole("heading").textContent).toBe("The thread is held");
+  expect(held.textContent).toContain("Run 2 failed, so 1 task waits until the line goes on.");
+  const links = within(held).getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["parking", "#/projects/parking"],
+    ["Count cars", "#/threads/cars"],
+    ["Run 2", "#/runs/cars-2"],
+  ]);
+});
+
+test.each<[string, Partial<HeldLine>, string]>([
+  [
+    "a run that was stopped",
+    { state: "stopped", in_line: 3 },
+    "Run 2 was stopped, so 3 tasks wait until the line goes on.",
+  ],
+  [
+    "a run of the coordinator that failed",
+    { kind: "console", thread: "Console" },
+    "The console is heldRun 2 failed, so 1 run waits until the line goes on.",
+  ],
+  [
+    "too many runs without a text of a person",
+    { kind: "console", held_for: "notices", state: "finished", place: 12, in_line: 2 },
+    "the last time in Run 12. So 2 runs wait. It goes on when you write to it or let" +
+      " the line go on.",
+  ],
+])("a held line says why: %s", async (_, changes, said) => {
+  server.gives.set("/api/waiting/lines", [{ ...HELD, ...changes }]);
+  await open();
+  expect(entries()[0]?.textContent).toContain(said);
+});
+
+test("a person lets a held line go on", async () => {
+  server.gives.set("/api/waiting/lines", [HELD]);
+  await open();
+  const button = () =>
+    page().getByRole<HTMLButtonElement>("button", { name: "Let the line go on" });
+  const detail = "The project is archived.";
+  server.answers.set("/api/threads/cars/go-on", { status: 409, body: { detail } });
+  await press("Let the line go on");
+  expect(page().getByRole("alert").textContent).toBe(detail);
+  expect(button().disabled).toBe(false);
+
+  server.answers.delete("/api/threads/cars/go-on");
+  await press("Let the line go on");
+  expect(server.sent.map((one) => [one.method, one.path])).toEqual([
+    ["POST", "/api/threads/cars/go-on"],
+    ["POST", "/api/threads/cars/go-on"],
+  ]);
+  expect(page().queryByRole("alert")).toBeNull();
+  // Nobody lets it go on twice while the entry is still there.
+  expect(button().disabled).toBe(true);
+  server.gives.set("/api/waiting/lines", []);
+  await tell({ what: "waiting" });
+  expect(page().getByText("Nothing waits for you.")).toBeTruthy();
 });
 
 test.each([

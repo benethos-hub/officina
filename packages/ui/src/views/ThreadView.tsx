@@ -10,7 +10,7 @@ import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useProject } from "../live/projects";
 import { useRunsOfThread, useThread } from "../live/threads";
-import { useWaiting } from "../live/waiting";
+import { useAsked } from "../live/waiting";
 import { OVERVIEW, projectAddress, runAddress, threadsAddress } from "./address";
 import { Branch } from "./Branch";
 import { useProjectOfPage } from "./chosen";
@@ -39,7 +39,8 @@ export function ThreadView({ id }: { id: string }) {
 function Known({ thread }: { thread: Thread }) {
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id, thread.project_id);
-  const waiting = (useWaiting() ?? []).filter((one) => one.thread_id === thread.id);
+  // Its own line, when that is held, stands on the page in any case.
+  const waiting = useAsked().filter((one) => one.thread_id === thread.id);
   const asking = new Set(waiting.map((one) => one.run_id));
   const [task, setTask] = useState("");
   const [closing, setClosing] = useState(false);

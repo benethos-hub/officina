@@ -1,13 +1,17 @@
 import type { WaitingForPerson } from "../api/types";
 import type { Step } from "../blocks/PageHead";
+import { isLine } from "../live/waiting";
+import type { Waiting } from "../live/waiting";
 import { projectAddress, runAddress, threadAddress } from "./address";
 import { WaitingCommand, keyOf } from "./Commands";
+import { HeldEntry } from "./Held";
 import { Question } from "./Question";
 import { shortOf } from "./short";
 import { Time } from "./Time";
 
 /** What tells one entry from the others. The key empties the field for the next. */
-export function nameOf(one: WaitingForPerson): string {
+export function nameOf(one: Waiting): string {
+  if (isLine(one)) return `${one.thread_id} ${one.held_by}`;
   const what = one.command === null ? one.question : keyOf(one.command);
   return `${one.agent_id} ${what ?? ""}`;
 }
@@ -33,14 +37,15 @@ function wayTo(one: WaitingForPerson, from: From): Step[] | undefined {
 type From = "all" | "thread" | "run";
 
 interface Props {
-  one: WaitingForPerson;
-  /** Who else can answer the question. */
+  one: Waiting;
+  /** Who else can answer the question or let the line go on. */
   note?: string | undefined;
   from?: From;
 }
 
-/** A question or a command, with the way to its run and what a person can do. */
+/** One thing that waits, with the way to it and what a person can do. */
 export function WaitingEntry({ one, note, from = "all" }: Props) {
+  if (isLine(one)) return <HeldEntry line={one} note={note} />;
   const asked = {
     way: wayTo(one, from),
     since: (

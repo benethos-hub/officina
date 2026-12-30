@@ -37,7 +37,7 @@ interface Props {
 
 /** The head of the pages of a project: its name, how it stands and its tabs. */
 export function ProjectHead({ project, open, children }: Props) {
-  const waiting = useWaiting() ?? [];
+  const { waiting } = useWaiting();
   const atWork = useRunsAtWork() ?? [];
   const threads = useThreadCounts(project.id);
   const addresses: Record<Open, string> = {

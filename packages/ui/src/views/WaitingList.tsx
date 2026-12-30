@@ -1,20 +1,21 @@
 import { useState } from "react";
 
-import type { WaitingForPerson } from "../api/types";
 import { Picks } from "../blocks/Filters";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
-import { useWaiting } from "../live/waiting";
+import { isLine, useWaiting } from "../live/waiting";
+import type { Waiting } from "../live/waiting";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 
-type Kind = "all" | "question" | "command";
+type Kind = "question" | "command" | "line";
 
-function isOf(kind: Kind, one: WaitingForPerson): boolean {
-  return kind === "all" || (kind === "command") === (one.command !== null);
+function kindOf(one: Waiting): Kind {
+  if (isLine(one)) return "line";
+  return one.command === null ? "question" : "command";
 }
 
 /** The projects that something waits in, each once, with how much waits there. */
-function projectsOf(waiting: WaitingForPerson[]) {
+function projectsOf(waiting: Waiting[]) {
   const found = new Map<string, { value: string; label: string; count: number }>();
   for (const { project_id: id, project } of waiting) {
     if (id === null) continue;
@@ -25,36 +26,39 @@ function projectsOf(waiting: WaitingForPerson[]) {
 }
 
 /**
- * The questions and the commands of all runs that need a person.
+ * The questions and the commands of all runs that need a person, and the lines that
+ * are held while runs wait in them.
  *
  * The filters work on what the page has loaded, which is all that waits.
  */
 export function WaitingList() {
-  const loaded = useWaiting();
-  const waiting = loaded ?? [];
-  const [kind, setKind] = useState<Kind>("all");
+  const { waiting, complete } = useWaiting();
+  const [kind, setKind] = useState<Kind | "all">("all");
   const [chosen, setChosen] = useState("");
   const projects = projectsOf(waiting);
   // The last thing of a project can be answered while its filter is picked.
   const project = projects.some((one) => one.value === chosen) ? chosen : "";
   const shown = waiting.filter(
-    (one) => isOf(kind, one) && (project === "" || one.project_id === project),
+    (one) =>
+      (kind === "all" || kindOf(one) === kind) &&
+      (project === "" || one.project_id === project),
   );
-  const count = (of: Kind) => waiting.filter((one) => isOf(of, one)).length;
+  const count = (of: Kind) => waiting.filter((one) => kindOf(one) === of).length;
   return (
     <Page>
       <PageHead
         title="Waiting for you"
-        lead="Questions of the agents and commands that the check is unsure about. The oldest come first."
+        lead="Questions of the agents, commands that the check is unsure about, and lines that are held while something waits in them. The oldest come first."
       />
       {waiting.length > 0 && (
         <Tools slim>
           <Picks
             label="Kind"
             choices={[
-              { value: "all", label: "All", count: count("all") },
+              { value: "all", label: "All", count: waiting.length },
               { value: "question", label: "Questions", count: count("question") },
               { value: "command", label: "Commands", count: count("command") },
+              { value: "line", label: "Held lines", count: count("line") },
             ]}
             picked={kind}
             pick={setKind}
@@ -72,8 +76,9 @@ export function WaitingList() {
       )}
       <Sheet slim>
         <Section title="What waits for you" bare>
-          {loaded === null && <None>The list is loading.</None>}
-          {loaded?.length === 0 && <None>Nothing waits for you.</None>}
+          {waiting.length === 0 && (
+            <None>{complete ? "Nothing waits for you." : "The list is loading."}</None>
+          )}
           {waiting.length > 0 && shown.length === 0 && (
             <None>Nothing of this kind waits for you.</None>
           )}

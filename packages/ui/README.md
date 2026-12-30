@@ -44,7 +44,7 @@ The bar is narrow in a small window, and a person can change its width.
 |---|---|---|
 | overview | `#/overview` | what waits for a person, the projects with their state, and the newest runs without a project. The first page. |
 | a new project | `#/overview/new` | the overview with the form for a project |
-| waiting for you | `#/waiting` | decide on commands and answer questions of all runs |
+| waiting for you | `#/waiting` | decide on commands, answer the questions of all runs, and let a line go on that is held while something waits in it |
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |

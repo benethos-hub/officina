@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 import {
   FakeServer,
+  aHeldLine,
   aProject,
   aQuestion,
   aRun,
@@ -128,11 +129,18 @@ test("the bar belongs to one project, also on a page above the projects", async 
   );
   server.gives.set("/api/runs?at_work=true", atWork);
   server.gives.set("/api/waiting", [aQuestion("a", { project_id: "parking" })]);
+  // A line that is held waits for a person as a question does.
+  server.gives.set("/api/waiting/lines", [
+    aHeldLine("cars"),
+    aHeldLine("rails", { project_id: "trains" }),
+  ]);
   await open("#/projects/parking/settings");
   const project = within(bar().getByRole("region", { name: "Project" }));
   expect(project.getByTitle("Change the project").textContent).toBe(
-    "pparking1 waits for you, 2 work",
+    "pparking2 wait for you, 2 work",
   );
+  expect(bar().getByRole("link", { name: "Waiting for you 3" })).toBeTruthy();
+  expect(document.title).toMatch(/^\(3\) /);
   expect(links(project)).toEqual([
     ["Console", "#/projects/parking"],
     ["Threads", "#/projects/parking/threads"],

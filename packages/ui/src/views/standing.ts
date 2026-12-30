@@ -1,9 +1,10 @@
 // How a project stands: what waits for a person in it and what works.
 
-import type { Project, Run, WaitingForPerson } from "../api/types";
+import type { Project, Run } from "../api/types";
+import type { Waiting } from "../live/waiting";
 
 export interface Standing {
-  /** The questions and the commands that wait for a person. */
+  /** The questions, the commands and the held lines that wait for a person. */
   waiting: number;
   /** The runs that work or begin next. */
   working: number;
@@ -11,7 +12,7 @@ export interface Standing {
 
 /** What waits for a person and what works, in all projects. */
 export interface Everywhere {
-  waiting: WaitingForPerson[];
+  waiting: Waiting[];
   atWork: Run[];
 }
 

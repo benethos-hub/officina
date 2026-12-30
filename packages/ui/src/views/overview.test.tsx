@@ -78,15 +78,16 @@ test("a tile shows how its project stands, as the server says it", async () => {
     }),
     aProjectInList("trains", { standing: "working", runs_working: 2, threads_outside: 1 }),
     aProjectInList("planes", { last_run_at: "2026-01-04T03:04:05Z", threads_outside: 3 }),
-    aProjectInList("ships"),
+    aProjectInList("boats"),
+    aProjectInList("ships", { standing: "needs_person", lines_waiting: 1 }),
   ];
   server.gives.set(LIST, aProjectList(projects, counts));
   await open();
   const tiles = part("Projects").getAllByRole("link");
   expect(tiles.map((tile) => tile.getAttribute("href"))).toEqual(
-    ["parking", "trains", "planes", "ships"].map((id) => `#/projects/${id}`),
+    ["parking", "trains", "planes", "boats", "ships"].map((id) => `#/projects/${id}`),
   );
-  const [parking, trains, planes, ships] = tiles.map((tile) => tile.textContent);
+  const [parking, trains, planes, boats, ships] = tiles.map((tile) => tile.textContent);
   expect(parking).toBe("parkingneeds youLots.2 wait for you, 1 works");
   expect(trains).toBe("trainsworking2 work1 result not brought in by the server");
   // What the server did not bring in is said of a project at rest as well.
@@ -94,7 +95,9 @@ test("a tile shows how its project stands, as the server says it", async () => {
     /^planesat restLast work .*3 results not brought in by the server$/,
   );
   expect(tiles[2]?.querySelector("time")?.dateTime).toBe("2026-01-04T03:04:05Z");
-  expect(ships).toBe("shipsat restNo work yet");
+  expect(boats).toBe("boatsat restNo work yet");
+  // A line that is held while tasks wait in it needs a person too.
+  expect(ships).toBe("shipsneeds you1 waits for you");
   // The numbers are those of the server. Nothing is archived, so no filter for it.
   const states = within(part("Projects").getByRole("group", { name: "State" }));
   expect(names(states, "button")).toEqual([
