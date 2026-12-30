@@ -1,7 +1,7 @@
 # The trial repositories
 
 Two small repositories for agents that change files and run commands. The tests of
-agent-xt use them, and a person can use them to try a run. An agent works on a copy
+Officina use them, and a person can use them to try a run. An agent works on a copy
 of one, so nothing else is at stake.
 
 ## Parking fees
@@ -49,7 +49,7 @@ python trial-repository/make.py ../mirrors --content old-packages --name "Trial"
 ```
 
 It holds a module with its tests, a lock file of uv, an image and two actions. All
-versions are old, and that is on purpose. Leave them alone when the packages of agent-xt
+versions are old, and that is on purpose. Leave them alone when the packages of Officina
 itself are brought up to date. The task of a run is to bring them up to date:
 
 | What | What should become of it |
@@ -67,4 +67,4 @@ uv run python -m unittest
 ```
 
 The files that pin a version end with `.trial` in the folder `old-packages`, so that no
-tool takes them for files of agent-xt. The script takes that ending off.
+tool takes them for files of Officina. The script takes that ending off.

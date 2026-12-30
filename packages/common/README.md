@@ -1,8 +1,8 @@
-# agent-xt-common
+# benethos-officina-common
 
-What the other packages of agent-xt share.
+What the other packages of Officina share.
 
-agent-xt is a system of AI agents that work together on IT projects. The
+Officina is a system of AI agents that work together on IT projects. The
 [README of the repository](../../README.md) describes it.
 
 | Module | What it holds |

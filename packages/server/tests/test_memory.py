@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from agent_xt_common.descriptions.agent_types import (
+from benethos_officina_common.descriptions.agent_types import (
     AgentType,
 )
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.console import Done
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.console import Done
+from benethos_officina_common.messaging.memory import (
     ChangePoint,
     Evidence,
     FindingOutcome,
@@ -20,17 +20,17 @@ from agent_xt_common.messaging.memory import (
     PointKind,
     TakeBackPoint,
 )
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.states import (
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
     PointLevel,
     PointState,
 )
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.memory.requests import Memory
-from agent_xt_server.shared.memory import NewPoint, Point
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.memory.requests import Memory
+from benethos_officina_server.shared.memory import NewPoint, Point
 
 FILE = Evidence(sort="file", text="fees.py:12")
 

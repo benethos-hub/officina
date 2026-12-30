@@ -8,11 +8,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messaging.turns import BringIn, BroughtIn
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.results import Results
-from agent_xt_server.domain.projects.threads import Threads
+from benethos_officina_common.messaging.turns import BringIn, BroughtIn
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.results import Results
+from benethos_officina_server.domain.projects.threads import Threads
 
 ONE, TWO = "0a" * 20, "0b" * 20
 Work = Callable[[UUID], Awaitable[Any]]

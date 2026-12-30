@@ -1,7 +1,7 @@
 # The fourth slice
 
 Written 2026-12-29. This file is the design of the fourth slice of
-agent-xt. The slice was built on 2026-12-29.
+Officina. The slice was built on 2026-12-29.
 [Section 15](#15-what-the-build-and-a-real-run-showed) says where
 the build differs from the text before it. The third slice is
 described in

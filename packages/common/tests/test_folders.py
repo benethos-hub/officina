@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-import agent_xt_common
+import benethos_officina_common
 
-PACKAGE = "agent_xt_common"
-SOURCE = Path(agent_xt_common.__file__).parent
+PACKAGE = "benethos_officina_common"
+SOURCE = Path(benethos_officina_common.__file__).parent
 
 # What each folder, and each module beside the folders, may import from this
 # package. A module of a folder may import its neighbours too.
@@ -81,11 +81,23 @@ def test_a_module_imports_only_what_its_part_may(part: str, file: Path) -> None:
 @pytest.mark.parametrize(
     ("part", "line", "refused"),
     [
-        ("descriptions", "from agent_xt_common.messaging.events import Event", True),
-        ("messages", "from agent_xt_common.messaging.events import Event", True),
-        ("messaging", "from agent_xt_common.api import Run", True),
-        ("messaging", "from agent_xt_common.messaging import events", False),
-        ("messaging", "from agent_xt_common.descriptions import workflows", False),
+        (
+            "descriptions",
+            "from benethos_officina_common.messaging.events import Event",
+            True,
+        ),
+        (
+            "messages",
+            "from benethos_officina_common.messaging.events import Event",
+            True,
+        ),
+        ("messaging", "from benethos_officina_common.api import Run", True),
+        ("messaging", "from benethos_officina_common.messaging import events", False),
+        (
+            "messaging",
+            "from benethos_officina_common.descriptions import workflows",
+            False,
+        ),
     ],
 )
 def test_an_import_against_the_folders_is_found(

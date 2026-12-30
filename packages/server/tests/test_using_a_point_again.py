@@ -8,8 +8,8 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.memory import LeavePoints, TakeInPoint
-from agent_xt_server.domain.catalog import Catalog
+from benethos_officina_common.messaging.memory import LeavePoints, TakeInPoint
+from benethos_officina_server.domain.catalog import Catalog
 
 TWO, THREE, FOUR = "Two gates.", "Three gates.", "Four gates."
 

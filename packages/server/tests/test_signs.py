@@ -12,13 +12,13 @@ import nats
 import pytest
 from nats.aio.client import Client
 
-from agent_xt_common.messages import to_bytes
-from agent_xt_common.messaging.signs import SIGN_LASTS, RequestSign
-from agent_xt_common.messaging.subjects import show_sign
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.signs import Signs
-from agent_xt_server.intake.signs import take_signs
+from benethos_officina_common.messages import to_bytes
+from benethos_officina_common.messaging.signs import SIGN_LASTS, RequestSign
+from benethos_officina_common.messaging.subjects import show_sign
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.signs import Signs
+from benethos_officina_server.intake.signs import take_signs
 
 
 def _sign(family: Any, **fields: Any) -> RequestSign:

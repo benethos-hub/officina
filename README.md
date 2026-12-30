@@ -6,8 +6,7 @@ data is carried over to a new version. Until then a new version can start
 with empty data.
 
 Officina is a system of AI agents that work together on a task. The name is
-Latin for workshop. The packages, the commands and the settings still have the
-older name `agent-xt`.
+Latin for workshop.
 
 A person gives a task to a server. A first agent takes it, splits it and starts
 further agents for the parts. Each agent uses a language model and a set of
@@ -96,8 +95,8 @@ which of them are decided.
 | `packages/common` | what the other packages share |
 | `packages/server` | the command and control server, which receives what the agents report |
 | `packages/client` | a Python client of the API of the server |
-| `packages/agents` | the agents, built on Pydantic AI, a Python framework for agents on language models |
-| `packages/ui` | the web interface of the server, in TypeScript with React |
+| `packages/worker` | the agents, built on Pydantic AI, a Python framework for agents on language models |
+| `packages/frontend` | the web interface of the server, in TypeScript with React |
 | `config` | the files that describe the types of agents, the checks of their commands and the workflows |
 | `containers` | the definitions of the images and the files for Docker Compose |
 | `docs` | the documentation |
@@ -119,7 +118,7 @@ interface needs Node 26, or at least 24.15 or 22.22.2 of the older lines.
 ```
 git config core.hooksPath .githooks
 uv sync
-npm ci --prefix packages/ui
+npm ci --prefix packages/frontend
 ```
 
 The first line enables the pre-commit hook of the repository. It refuses
@@ -137,15 +136,15 @@ creates the tables of the database, and the third starts the server.
 
 ```
 sh containers/development/server/setup.sh
-uv run --env-file containers/development/server/secrets/server.env agent-xt-server migrate
-uv run --env-file containers/development/server/secrets/server.env agent-xt-server serve
+uv run --env-file containers/development/server/secrets/server.env benethos-officina-server migrate
+uv run --env-file containers/development/server/secrets/server.env benethos-officina-server serve
 ```
 
 The web interface runs in a second terminal. It is then at
 <http://127.0.0.1:5173>.
 
 ```
-npm run dev --prefix packages/ui
+npm run dev --prefix packages/frontend
 ```
 
 An agent needs a language model. Copy `.env.example` to `.env`, which Git
@@ -160,7 +159,7 @@ have been spent, and its README says how to change or reset that.
 Then start a worker, the process that runs the agents, in a third terminal:
 
 ```
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir docs
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir docs
 ```
 
 The second file holds the way to NATS and its password. It comes last, so
@@ -198,18 +197,18 @@ uv run python trial-repository/make.py ~/parking --name "Trial" --address trial@
 mkdir ~/copies
 ```
 
-The variable `AGENT_XT_WORKER_COMMAND_IMAGE` in `.env` names the image. The file
+The variable `OFFICINA_WORKER_COMMAND_IMAGE` in `.env` names the image. The file
 `.env.example` holds the name that the script gives it. Then start the worker:
 
 ```
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir ~/parking --copies ~/copies
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir ~/parking --copies ~/copies
 ```
 
 The log says at the start whether the worker runs commands. A task such as "Add
 the function receipt that the README describes" then ends as a branch whose name
-begins with `agent-xt/`. In `~/parking` the command `git branch` lists it, and
+begins with `officina/`. In `~/parking` the command `git branch` lists it, and
 `git merge` takes it over. The [README of the
-agents](packages/agents/README.md) says what a command can reach.
+worker](packages/worker/README.md) says what a command can reach.
 
 - An environment of uv belongs to one system. Where Windows and Linux share the
   folder of this repository, set `UV_PROJECT_ENVIRONMENT` on one of them to a
@@ -235,7 +234,7 @@ the worker, which needs the folder for the copies from above:
 ```
 mkdir ~/repositories
 uv run python trial-repository/make.py ~/repositories --as parking --name "Trial" --address trial@example.org
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir ~/parking --repositories ~/repositories --copies ~/copies
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir ~/parking --repositories ~/repositories --copies ~/copies
 ```
 
 `--workdir` still names the folder for runs without a project.
@@ -286,7 +285,7 @@ the server and for folders. A person can then attach the folder `handbook`:
 
 ```
 mkdir -p ~/folders/handbook
-uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir ~/parking --repositories ~/repositories --copies ~/copies --folders ~/folders
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir ~/parking --repositories ~/repositories --copies ~/copies --folders ~/folders
 ```
 
 With `stays.csv` among the attachments and the rules for a report in that folder, a
@@ -295,7 +294,7 @@ and save both to the files of the project". The image for commands holds the lib
 that. An agent hears at its begin which files, folders and links the project has, when it
 or an agent that it can start opens them.
 
-The [README of the agents](packages/agents/README.md) describes the options, and the
+The [README of the worker](packages/worker/README.md) describes the options, and the
 [README of the server](packages/server/README.md) the limits of files, folders and links.
 
 The search opens from the bar and with Ctrl and K. It finds projects by name and
@@ -370,7 +369,7 @@ as said here.
   its maker once a day whether a newer version exists. The request
   names the versions of Python and of its packages, the operating
   system, the type of processor and the tool that installed it. This
-  was read in version 2.85.0. The command `agent-xt-agents` sets
+  was read in version 2.85.0. The command `benethos-officina-worker` sets
   `PYDANTIC_AI_NO_VERSION_CHECK` and `PYDANTIC_AI_NO_BANNER` at its
   start, so neither happens.
 - **LiteLLM**, the model gateway, fetches lists of its own from the
@@ -389,7 +388,7 @@ look for a newer release. Its traffic was not measured.
 A project can name a Git remote. The worker then fetches from that address before a
 run. An agent whose type works with the remote fetches and pushes there. Its commands
 can read the credential for the remote. The [README of the
-agents](packages/agents/README.md) says how far that is held.
+worker](packages/worker/README.md) says how far that is held.
 
 The switch for Pydantic AI holds for that command alone. Another
 program on the same machine that uses Pydantic AI still makes the
@@ -398,7 +397,7 @@ turn it off for every program. Pydantic AI also follows
 `DO_NOT_TRACK=1`.
 
 An agent whose type names the tools for it searches the web and reads
-pages. This happens only when `AGENT_XT_WORKER_SEARCH_MODEL` is set.
+pages. This happens only when `OFFICINA_WORKER_SEARCH_MODEL` is set.
 
 - **A search** goes to the provider of that model, through the gateway
   when the model is reached that way. The provider gets the question of
@@ -411,7 +410,7 @@ pages. This happens only when `AGENT_XT_WORKER_SEARCH_MODEL` is set.
   run returned, and none inside a network. It also asks the name service
   of its machine for the name in the address.
 
-The [README of the agents](packages/agents/README.md) names the limits.
+The [README of the worker](packages/worker/README.md) names the limits.
 
 A command of an agent reaches no network, unless its type has the field `network` with
 the value `true`. Of the types of the example `engineer`, `integrator` and
@@ -437,16 +436,16 @@ turns each group on:
 
 | Variable | What the tests need | Where it is described |
 |---|---|---|
-| `AGENT_XT_POSTGRES_TESTS` | PostgreSQL | [containers/test-database](containers/test-database/README.md) |
-| `AGENT_XT_NATS_TESTS` | NATS | [containers/test-nats-server](containers/test-nats-server/README.md) |
-| `AGENT_XT_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
-| `AGENT_XT_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
+| `OFFICINA_POSTGRES_TESTS` | PostgreSQL | [containers/test-database](containers/test-database/README.md) |
+| `OFFICINA_NATS_TESTS` | NATS | [containers/test-nats-server](containers/test-nats-server/README.md) |
+| `OFFICINA_GIT_SERVER_TESTS` | a Git server | [containers/test-git-server](containers/test-git-server/README.md) |
+| `OFFICINA_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
 
 The tests of a whole change in a repository and of a thread with several tasks need
 PostgreSQL, NATS and the image. The test of a coordinator that leads two threads needs
 the first two.
 
-The web interface has checks of its own. They run in `packages/ui`:
+The web interface has checks of its own. They run in `packages/frontend`:
 
 ```
 npm run lint

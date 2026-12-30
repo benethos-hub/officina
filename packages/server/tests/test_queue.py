@@ -11,10 +11,10 @@ from nats.aio.client import Client
 from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.client import JetStreamContext
 
-from agent_xt_common.messages import from_bytes
-from agent_xt_common.messaging.subjects import TASK_CONSUMER, tasks_stream
-from agent_xt_common.messaging.turns import Task
-from agent_xt_server.data.messaging.queue import TaskQueue
+from benethos_officina_common.messages import from_bytes
+from benethos_officina_common.messaging.subjects import TASK_CONSUMER, tasks_stream
+from benethos_officina_common.messaging.turns import Task
+from benethos_officina_server.data.messaging.queue import TaskQueue
 
 Pull = JetStreamContext.PullSubscription
 

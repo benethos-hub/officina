@@ -4,28 +4,28 @@
 #   packages/common   what the other packages share
 #   packages/server   the command and control server
 #   packages/client   a Python client of the API of the server
-#   packages/agents   the agents, built on Pydantic AI
-#   packages/ui       the web interface, in TypeScript with React. It is
+#   packages/worker   the agents, built on Pydantic AI
+#   packages/frontend       the web interface, in TypeScript with React. It is
 #                     not a Python package and not a member.
 #
 # The cut of the packages is provisional and their names are placeholders.
 
 [tool.uv.workspace]
 members = ["packages/*"]
-exclude = ["packages/ui"]
+exclude = ["packages/frontend"]
 
 [tool.uv.sources]
-agent-xt-common = { workspace = true }
-agent-xt-server = { workspace = true }
-agent-xt-client = { workspace = true }
-agent-xt-agents = { workspace = true }
+benethos-officina-common = { workspace = true }
+benethos-officina-server = { workspace = true }
+benethos-officina-client = { workspace = true }
+benethos-officina-worker = { workspace = true }
 
 [dependency-groups]
 dev = [
-    "agent-xt-common",
-    "agent-xt-server",
-    "agent-xt-client",
-    "agent-xt-agents",
+    "benethos-officina-common",
+    "benethos-officina-server",
+    "benethos-officina-client",
+    "benethos-officina-worker",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
@@ -36,7 +36,7 @@ dev = [
     "nats-py>=2.17.0",
     "pytest-asyncio>=1.5.0",
     "httpx>=0.29.0",
-    # What the program in packages/agents that reads pictures and documents needs. It
+    # What the program in packages/worker that reads pictures and documents needs. It
     # runs in the image for commands, and its tests and the check of its types here.
     "pillow>=13.0.0",
     "pypdf[crypto]>=7.4.2",
@@ -51,7 +51,7 @@ testpaths = [
     "packages/common/tests",
     "packages/server/tests",
     "packages/client/tests",
-    "packages/agents/tests",
+    "packages/worker/tests",
 ]
 # The packages have tests with the same file names.
 addopts = "--import-mode=importlib"
@@ -67,10 +67,10 @@ filterwarnings = [
 
 [tool.coverage.run]
 source = [
-    "agent_xt_common",
-    "agent_xt_server",
-    "agent_xt_client",
-    "agent_xt_agents",
+    "benethos_officina_common",
+    "benethos_officina_server",
+    "benethos_officina_client",
+    "benethos_officina_worker",
 ]
 branch = true
 
@@ -117,7 +117,7 @@ files = [
     "packages/common/src",
     "packages/server/src",
     "packages/client/src",
-    "packages/agents/src",
+    "packages/worker/src",
     "tests",
 ]
 strict = true

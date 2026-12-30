@@ -1,7 +1,7 @@
 # The twelfth slice
 
 Written 2026-12-30. This file is the design of the twelfth slice of
-agent-xt: users, the sign-in and the profile of a person. It is a
+Officina: users, the sign-in and the profile of a person. It is a
 proposal. Nothing of it is built. [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -145,12 +145,12 @@ can change the one that is shown.
 **The first user** is made on the machine of the server:
 
 ```sh
-agent-xt-server users add NAME --role administrator
+benethos-officina-server users add NAME --role administrator
 ```
 
 The command prints a password that holds for the first sign-in and for
 seven days. After it the person sets one of their own. The same way an
-administrator makes users on the page. `agent-xt-server users reset
+administrator makes users on the page. `benethos-officina-server users reset
 NAME` prints a new one and takes the second factor away. It is the last
 way in for an administrator who lost everything.
 
@@ -322,7 +322,7 @@ again.
 
 ## 13. On one machine without a sign-in
 
-The setting `AGENT_XT_SERVER_SIGN_IN` can be `off`. Then everything is
+The setting `OFFICINA_SERVER_SIGN_IN` can be `off`. Then everything is
 as today, and a person has no name.
 
 - It can be off only while the server listens on the loopback address

@@ -91,7 +91,7 @@ def test_both_nats_servers_give_the_same_rights() -> None:
 
     # The tests use other first tokens and other names of streams.
     development = rights("development/server")
-    for name, wildcard in (("axt.", "*."), (".TASKS.", ".*.")):
+    for name, wildcard in (("officina.", "*."), (".TASKS.", ".*.")):
         development = development.replace(name, wildcard)
     assert development == rights("test-nats-server")
 
@@ -173,7 +173,7 @@ def test_a_worker_knows_the_real_names_of_the_models() -> None:
     }
     lines = (folder / "setup.sh").read_text(encoding="utf-8").splitlines()
     lines += (CONTAINERS.parent / ".env.example").read_text("utf-8").splitlines()
-    tables = [one for one in lines if one.startswith("AGENT_XT_WORKER_MODELS=")]
+    tables = [one for one in lines if one.startswith("OFFICINA_WORKER_MODELS=")]
     assert len(tables) == 2
     assert tables[0] == tables[1]
     for entry in json.loads(tables[0].partition("=")[2].strip("'")).values():

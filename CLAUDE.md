@@ -158,31 +158,31 @@ of the user interface and the command line.
 
 - The Python packages are under `packages/` and form one uv workspace.
   The root `pyproject.toml` holds the development tools and their
-  configuration. `packages/ui` is not a member.
+  configuration. `packages/frontend` is not a member.
 - `uv sync` creates the environment.
 - The checks are `uv run ruff format --check`, `uv run ruff check`,
   `uv run mypy` and `uv run pytest --cov`.
 - The tests that need PostgreSQL or NATS are skipped without the
-  variables `AGENT_XT_POSTGRES_TESTS` and `AGENT_XT_NATS_TESTS`. The
+  variables `OFFICINA_POSTGRES_TESTS` and `OFFICINA_NATS_TESTS`. The
   checks before a commit run with both set. The folders
   `test-database` and `test-nats-server` under `containers/` say how.
 - The tests that need a Git server are skipped without the variable
-  `AGENT_XT_GIT_SERVER_TESTS`. It names a file that the set-up in
+  `OFFICINA_GIT_SERVER_TESTS`. It names a file that the set-up in
   the folder `containers/test-git-server` writes.
 - The tests that run a command in a container are skipped without
-  the variable `AGENT_XT_CONTAINER_TESTS`. It names the image that
+  the variable `OFFICINA_CONTAINER_TESTS`. It names the image that
   the folder `containers/commands` describes. They need a container
   runtime on the machine that runs them.
 - The folder `trial-repository` holds a script that makes a small
   repository. Tests and runs of agents that change files use it.
 - The folder `config` holds the agent types, the workflows and the
   checks for commands, each as a file.
-- The web interface has checks of its own, run in `packages/ui`:
+- The web interface has checks of its own, run in `packages/frontend`:
   `npm run lint`, `npm run typecheck`, `npm run test`,
   `npm run build` and `npm run types:check`.
 - After a change to the API,
   `uv run python packages/server/scripts/write_openapi.py` writes its
-  description anew, and `npm run types` in `packages/ui` the types.
+  description anew, and `npm run types` in `packages/frontend` the types.
 - `tests/test_layout.py` holds the layout. A new package is entered
   there and in the lists of the root `pyproject.toml`.
 - The server package has four folders for its three layers: `web` and
@@ -193,9 +193,9 @@ of the user interface and the command line.
   `memory`, `points`, `projects`, `runs`, `tree` and `turns`. The
   folder `shared` is no layer. Every layer may import it, and it
   imports none.
-- The agents package has the folders `tools`, `turns`, `connection`,
+- The worker package has the folders `tools`, `turns`, `connection`,
   `copies`, `commands`, `files`, `reading`, `web` and `shared`.
-  `packages/agents/tests/test_folders.py` holds which
+  `packages/worker/tests/test_folders.py` holds which
   folder may import which. A new tool is a module in `tools`, a line
   in its table and a name in the shared list of tools.
 - The common package has the folders `messaging` and `descriptions`.
@@ -207,9 +207,9 @@ of the user interface and the command line.
 - A folder `shared` holds what at least two folders of its package
   use. What one folder uses stays in that folder.
 - The web interface has the folders `api`, `blocks`, `live` and
-  `views` under `packages/ui/src`. `blocks` holds the building
+  `views` under `packages/frontend/src`. `blocks` holds the building
   blocks that the pages in `views` are made of. It imports none of
-  the other three, and `packages/ui/src/folders.test.ts` holds
+  the other three, and `packages/frontend/src/folders.test.ts` holds
   that. No test holds the imports of the other folders.
 
 ## Decisions so far
@@ -310,7 +310,7 @@ Decided 2026-12-28, unless a section names another date.
 - The client package is the Python client of the HTTP API of the
   server. It holds nothing else.
 - The worker's side of the connection over NATS moves from the
-  client package into the agents package. The move is part of the
+  client package into the worker package. The move is part of the
   work on handing out tasks.
 - The model gateway refuses requests once a spending limit is
   reached. The limit is about 30 euros. It is there so that a
@@ -374,7 +374,7 @@ Decided 2026-12-28, unless a section names another date.
   it. This holds until something better is built. A gate between
   the container and the remote was tried and is put back.
 - The branch of a thread is named
-  `agent-xt/<name of the project>_<id>/<short name of the thread>_<id>`.
+  `officina/<name of the project>_<id>/<short name of the thread>_<id>`.
   The name comes first and each id is whole.
 - Branches with the old name are not converted. After the rework
   of the web interface the data of the trials is removed: the
@@ -482,7 +482,7 @@ Decided 2026-12-28, unless a section names another date.
   depends on, and one reviews a repository. Both exist for other
   agent systems and are adapted to this one.
 - The project is named Officina for now. The name takes the place of
-  agent-xt. The title comes first. The packages, the commands, the
+  Officina. The title comes first. The packages, the commands, the
   settings and the branches follow in one step.
 - The project counts as pre-alpha. The files of the Python packages
   and the main README say so. Stored data is carried over to a new

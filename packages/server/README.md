@@ -1,12 +1,12 @@
-# agent-xt-server
+# benethos-officina-server
 
-The command and control server of agent-xt. It receives what the agents
+The command and control server of Officina. It receives what the agents
 report, keeps it in PostgreSQL and offers it through an API.
 
-agent-xt is a system of AI agents that work together on IT projects. The
+Officina is a system of AI agents that work together on IT projects. The
 [README of the repository](../../README.md) describes it.
 
-The command `agent-xt-server` has two parts. `migrate` brings the database
+The command `benethos-officina-server` has two parts. `migrate` brings the database
 to the newest revision of the tables. `serve` starts the server.
 
 The server has three layers. The top one has two folders, one for each side
@@ -72,14 +72,14 @@ arrives.
 
 The agent types, the checks, the workflows and the skills are files. The server reads them
 at its start from the folders `agent-types`, `checks`, `workflows` and `skills` below the
-folder that `AGENT_XT_SERVER_CONFIG_FOLDER` names. The
+folder that `OFFICINA_SERVER_CONFIG_FOLDER` names. The
 [README of the folder `config`](../../config/README.md) describes them. A file
 that is wrong stops the start with a sentence that names it. A skill that is wrong does
 not. The section on skills says more.
 
 `openapi.json` describes the API. After a change to the API the script
 `scripts/write_openapi.py` writes it anew. The models of the API are in the module
-`agent_xt_common.api`, because the Python client uses them too.
+`benethos_officina_common.api`, because the Python client uses them too.
 
 The name of the package is a placeholder.
 
@@ -469,7 +469,7 @@ give the server a credential for it.
 - `PUT /api/projects/{id}/credential` stores one and `DELETE` removes it. No
   request returns it. A project says only whether it has one.
 - PostgreSQL holds it encrypted with AES-GCM. The variable
-  `AGENT_XT_SERVER_CREDENTIALS_KEY_FILE` names the file with the key. Without a
+  `OFFICINA_SERVER_CREDENTIALS_KEY_FILE` names the file with the key. Without a
   key the server stores no credential.
 - It is bound to its project and to the address of the remote. A project whose
   address changes loses it.

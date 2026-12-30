@@ -9,16 +9,16 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.files import FileSaved, SavePart
-from agent_xt_common.messaging.tree import Answer
-from agent_xt_common.states import NoticeReason
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.shared.records import NewNotice
+from benethos_officina_common.messaging.files import FileSaved, SavePart
+from benethos_officina_common.messaging.tree import Answer
+from benethos_officina_common.states import NoticeReason
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.shared.records import NewNotice
 
 Work = Callable[[UUID], Awaitable[Any]]
 

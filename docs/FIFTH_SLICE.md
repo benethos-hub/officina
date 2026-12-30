@@ -1,7 +1,7 @@
 # The fifth slice
 
 Written 2026-12-29. This file is the design of the fifth slice of
-agent-xt: the console of a coordinator. The slice is built.
+Officina: the console of a coordinator. The slice is built.
 [Section 14](#14-what-the-build-and-a-real-run-showed) says where the
 build differs from this text. It follows the fourth slice, which is
 described in

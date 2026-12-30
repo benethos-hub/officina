@@ -7,15 +7,15 @@ from pathlib import Path
 import pytest
 from pydantic_settings import BaseSettings
 
-from agent_xt_agents.shared.settings import Settings as WorkerSettings
-from agent_xt_server.shared.settings import Settings as ServerSettings
+from benethos_officina_server.shared.settings import Settings as ServerSettings
+from benethos_officina_worker.shared.settings import Settings as WorkerSettings
 
 EXAMPLE = Path(__file__).resolve().parent.parent / ".env.example"
 
 
 def _lines() -> list[str]:
     lines = EXAMPLE.read_text(encoding="utf-8").splitlines()
-    return [line.removeprefix("# ") for line in lines if "AGENT_XT_" in line]
+    return [line.removeprefix("# ") for line in lines if "OFFICINA_" in line]
 
 
 def _variables(settings: type[BaseSettings]) -> set[str]:

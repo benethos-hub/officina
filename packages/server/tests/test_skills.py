@@ -11,15 +11,15 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.skills import MAX_FILES
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.descriptions.skills import MAX_FILES
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.events import (
     MissingNeeds,
     SkillLoadEnded,
     SkillLoadEndedData,
 )
-from agent_xt_common.messaging.files import FILE_PART
-from agent_xt_common.messaging.skills import (
+from benethos_officina_common.messaging.files import FILE_PART
+from benethos_officina_common.messaging.skills import (
     LoadSkill,
     ReadSkillPart,
     SkillFile,
@@ -27,15 +27,15 @@ from agent_xt_common.messaging.skills import (
     SkillLoaded,
     SkillPartRead,
 )
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog, read_catalog
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.reading import StoredRuns
-from agent_xt_server.domain.skills import Skill, Skills, in_a_list, read_skills
-from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.domain.turns.skills import SkillsOfAgents
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.skills import Skill, Skills, in_a_list, read_skills
+from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 
 Work = Callable[[UUID], Awaitable[Any]]
 HEAD = "name: letter\ndescription: Writes a letter."
@@ -61,8 +61,8 @@ def test_a_skill_is_read_with_all_its_files(tmp_path: Path) -> None:
     head = (
         f"{HEAD}\nlicense: MIT\nallowed-tools: Bash(git:*)\n"
         "compatibility: Needs an office program.\nmetadata:\n  author: somebody\n"
-        "  version: 1.0\n  agent-xt-programs: git  pandoc\n"
-        "  agent-xt-python-packages: python-docx"
+        "  version: 1.0\n  officina-programs: git  pandoc\n"
+        "  officina-python-packages: python-docx"
     )
     skill = _write(tmp_path, head, "Be kind.\n\n---\n\nSign it.")
     # What Git and Python leave behind is no part of it.
@@ -96,8 +96,8 @@ def test_a_folder_of_skills_can_be_missing(tmp_path: Path) -> None:
         (f"{HEAD}\nname: letter", "The field name stands in the head twice."),
         (f"{HEAD}\nmetadata: words", "field metadata is wrong"),
         (
-            f"{HEAD}\nmetadata:\n  agent-xt-programs: --help",
-            "field metadata agent-xt-programs is wrong",
+            f"{HEAD}\nmetadata:\n  officina-programs: --help",
+            "field metadata officina-programs is wrong",
         ),
         ("- a list", "holds no fields"),
         ("name: [", "is no YAML"),
@@ -133,7 +133,7 @@ def test_a_folder_that_is_no_skill_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     skill = _write(tmp_path)
-    monkeypatch.setattr("agent_xt_server.domain.skills.MAX_SKILL", 100)
+    monkeypatch.setattr("benethos_officina_server.domain.skills.MAX_SKILL", 100)
     (skill / "big").write_bytes(bytes(101))
     assert "more than 0 MB together" in _refused(tmp_path)
     (skill / "big").unlink()

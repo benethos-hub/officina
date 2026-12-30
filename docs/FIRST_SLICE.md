@@ -1,7 +1,7 @@
 # The first slice
 
 Written 2026-12-28. This file describes the smallest version of
-agent-xt that works from start to end. It is the plan for the first
+Officina that works from start to end. It is the plan for the first
 code in the repository.
 
 **Contents**
@@ -108,16 +108,16 @@ No package depends on `server`.
 
 | Subject | Who publishes | What it carries |
 |---|---|---|
-| `axt.events.<run>.<agent>` | the worker | the events of one agent of one run |
-| `axt.server.runs.open` | the worker, as a request | the request to open a run |
+| `officina.events.<run>.<agent>` | the worker | the events of one agent of one run |
+| `officina.server.runs.open` | the worker, as a request | the request to open a run |
 
-- The first token `axt` is a setting, so that a test uses a subject
+- The first token `officina` is a setting, so that a test uses a subject
   space of its own.
 - `<run>` and `<agent>` are ids. A token is refused when it holds a
   dot, a wildcard or white space.
 - A later child agent adds its id to the subject of its parent. A
   subscription with a wildcard then selects a whole branch of the tree.
-- One stream named `EVENTS` keeps everything under `axt.events`. It
+- One stream named `EVENTS` keeps everything under `officina.events`. It
   keeps messages until a limit of age or size is reached. A message
   carries the id of its event, and the stream refuses a second message
   with the same id.
@@ -129,7 +129,7 @@ The slice has two users in NATS, entered by hand:
 | User | May publish | May subscribe |
 |---|---|---|
 | worker | the two subjects above | its own replies |
-| server | what it needs to manage the stream, and its replies | the requests under `axt.server`, and its own replies under a prefix of its own |
+| server | what it needs to manage the stream, and its replies | the requests under `officina.server`, and its own replies under a prefix of its own |
 
 The worker may not manage JetStream. A test shows that the worker
 cannot read the events of the stream.

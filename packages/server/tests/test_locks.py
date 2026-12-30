@@ -6,9 +6,9 @@ import asyncio
 from contextlib import suppress
 from uuid import UUID
 
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
 
 # How long each one waits for the other to hold its run too.
 _MEET = 0.3

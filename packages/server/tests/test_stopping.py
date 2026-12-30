@@ -7,17 +7,22 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.turns import AddStep, NothingToDo, Step, StepStored
-from agent_xt_server.domain.runs.reading import (
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.turns import (
+    AddStep,
+    NothingToDo,
+    Step,
+    StepStored,
+)
+from benethos_officina_server.domain.runs.reading import (
     AgentState,
     RunState,
     StoredRuns,
     UnknownRunError,
 )
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.turns.events import TurnOverError
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.turns.events import TurnOverError
+from benethos_officina_server.domain.turns.turns import Turns
 
 STOPPED = AgentState.STOPPED
 

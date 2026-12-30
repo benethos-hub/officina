@@ -20,13 +20,13 @@ PACKAGES = ROOT / "packages"
 
 # The folder of each Python package and the name it is imported under.
 PYTHON_PACKAGES = {
-    "common": "agent_xt_common",
-    "server": "agent_xt_server",
-    "client": "agent_xt_client",
-    "agents": "agent_xt_agents",
+    "common": "benethos_officina_common",
+    "server": "benethos_officina_server",
+    "client": "benethos_officina_client",
+    "worker": "benethos_officina_worker",
 }
 # Folders under packages/ that are not a Python package.
-OTHER_PACKAGES = {"ui"}
+OTHER_PACKAGES = {"frontend"}
 # The state of the project. The main README says what follows from it.
 STATE = "Development Status :: 2 - Pre-Alpha"
 
@@ -66,8 +66,8 @@ def test_a_python_package_has_its_parts(folder: str, name: str) -> None:
 @pytest.mark.parametrize(("folder", "name"), sorted(PYTHON_PACKAGES.items()))
 def test_a_python_package_is_named_after_its_folder(folder: str, name: str) -> None:
     settings = _toml(PACKAGES / folder / "pyproject.toml")
-    assert settings["project"]["name"] == f"agent-xt-{folder}"
-    assert name == f"agent_xt_{folder}"
+    assert settings["project"]["name"] == f"benethos-officina-{folder}"
+    assert name == f"benethos_officina_{folder}"
     wheel = settings["tool"]["hatch"]["build"]["targets"]["wheel"]
     assert wheel["packages"] == [f"src/{name}"]
 
@@ -81,7 +81,7 @@ def test_a_python_package_names_the_state_of_the_project(folder: str) -> None:
 def test_the_workspace_lists_every_python_package() -> None:
     tool = _toml(ROOT / "pyproject.toml")["tool"]
     folders = sorted(PYTHON_PACKAGES)
-    distributions = {f"agent-xt-{folder}" for folder in folders}
+    distributions = {f"benethos-officina-{folder}" for folder in folders}
 
     assert set(tool["uv"]["sources"]) == distributions
     assert set(tool["coverage"]["run"]["source"]) == set(PYTHON_PACKAGES.values())
@@ -109,10 +109,10 @@ def _imports_nats(module: Path) -> bool:
     return False
 
 
-def test_one_folder_of_the_agents_speaks_nats_and_none_of_the_client() -> None:
+def test_one_folder_of_the_worker_speaks_nats_and_none_of_the_client() -> None:
     speaking = {module for module in _modules() if _imports_nats(module)}
-    agents = PACKAGES / "agents" / "src" / "agent_xt_agents"
-    ours = {one.relative_to(agents) for one in speaking if one.is_relative_to(agents)}
+    worker = PACKAGES / "worker" / "src" / "benethos_officina_worker"
+    ours = {one.relative_to(worker) for one in speaking if one.is_relative_to(worker)}
     assert {one.parts[0] for one in ours} == {"connection"}
     client = PACKAGES / "client"
     assert not {one for one in speaking if one.is_relative_to(client)}

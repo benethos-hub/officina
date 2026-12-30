@@ -8,11 +8,11 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.memory import TakeInPoint
-from agent_xt_common.states import PointState
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
+from benethos_officina_common.messaging.memory import TakeInPoint
+from benethos_officina_common.states import PointState
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
 
 
 @pytest.fixture

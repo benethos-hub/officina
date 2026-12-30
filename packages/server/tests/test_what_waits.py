@@ -9,11 +9,11 @@ from uuid import UUID
 
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.tree import AskVerdict
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.verdicts import Verdicts
+from benethos_officina_common.messaging.tree import AskVerdict
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.verdicts import Verdicts
 
 Work = Callable[[UUID], Awaitable[Any]]
 

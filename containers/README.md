@@ -1,6 +1,6 @@
 # Containers
 
-What the containers of agent-xt need: the files for Docker Compose and the
+What the containers of Officina need: the files for Docker Compose and the
 definition of an image, in folders laid out by purpose.
 
 | Folder | What it holds |

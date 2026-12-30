@@ -7,8 +7,8 @@ from uuid import UUID
 
 import pytest
 
-from agent_xt_common.messaging import subjects
-from agent_xt_common.messaging.subjects import (
+from benethos_officina_common.messaging import subjects
+from benethos_officina_common.messaging.subjects import (
     SubjectError,
     all_events,
     events_of_agent,
@@ -20,8 +20,8 @@ AGENT = UUID("aaaaaaaa-2222-4222-8222-222222222222")
 
 
 def test_the_subjects_begin_with_the_default_prefix() -> None:
-    assert events_of_agent(RUN, AGENT) == f"axt.events.{RUN}.{AGENT}"
-    assert all_events() == "axt.events.>"
+    assert events_of_agent(RUN, AGENT) == f"officina.events.{RUN}.{AGENT}"
+    assert all_events() == "officina.events.>"
 
 
 def test_the_subjects_begin_with_the_given_prefix() -> None:
@@ -51,14 +51,14 @@ def test_the_subjects_begin_with_the_given_prefix() -> None:
     ],
 )
 def test_the_subjects_of_a_turn(build: Callable[..., str], end: str) -> None:
-    assert build() == f"axt.{end}"
+    assert build() == f"officina.{end}"
     assert build("t1") == f"t1.{end}"
     with pytest.raises(SubjectError):
         build("t.1")
 
 
 def test_the_subject_of_the_tasks_names_the_pool() -> None:
-    assert subjects.tasks_of_pool() == "axt.tasks.default"
+    assert subjects.tasks_of_pool() == "officina.tasks.default"
     assert subjects.tasks_of_pool("large", "t1") == "t1.tasks.large"
     with pytest.raises(SubjectError):
         subjects.tasks_of_pool("a.b")
@@ -89,12 +89,12 @@ def test_a_prefix_that_is_no_token_is_refused(prefix: str) -> None:
     "subject",
     [
         "",
-        "axt.server.turns.begin",
+        "officina.server.turns.begin",
         f"t1.events.{RUN}.{AGENT}",
-        f"axt.events.{RUN}",
-        f"axt.events.{RUN}.{AGENT}.more",
-        f"axt.events.{RUN}.name",
-        f"axt.events.{RUN}.{str(AGENT).upper()}",
+        f"officina.events.{RUN}",
+        f"officina.events.{RUN}.{AGENT}.more",
+        f"officina.events.{RUN}.name",
+        f"officina.events.{RUN}.{str(AGENT).upper()}",
     ],
 )
 def test_a_subject_without_run_and_agent_is_refused(subject: str) -> None:

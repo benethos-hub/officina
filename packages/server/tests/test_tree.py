@@ -7,19 +7,23 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.tree import (
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.tree import (
     Accepted,
     Answer,
     CallResults,
     NotAllowed,
     SpawnAgent,
 )
-from agent_xt_common.messaging.turns import Briefing, NothingToDo
-from agent_xt_common.texts import MAX_TEXT
-from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
-from agent_xt_server.domain.tree.messages import MessageRefusedError, Messages
-from agent_xt_server.domain.tree.tree import Tree
+from benethos_officina_common.messaging.turns import Briefing, NothingToDo
+from benethos_officina_common.texts import MAX_TEXT
+from benethos_officina_server.domain.runs.reading import (
+    AgentState,
+    RunState,
+    StoredRuns,
+)
+from benethos_officina_server.domain.tree.messages import MessageRefusedError, Messages
+from benethos_officina_server.domain.tree.tree import Tree
 
 
 def _texts(briefing: Briefing | NothingToDo) -> dict[str, tuple[str, str]]:

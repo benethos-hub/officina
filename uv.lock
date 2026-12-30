@@ -10,18 +10,18 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "agent-xt-agents",
-    "agent-xt-client",
-    "agent-xt-common",
-    "agent-xt-server",
+    "benethos-officina-client",
+    "benethos-officina-common",
+    "benethos-officina-server",
+    "benethos-officina-worker",
 ]
 
 [manifest.dependency-groups]
 dev = [
-    { name = "agent-xt-agents", editable = "packages/agents" },
-    { name = "agent-xt-client", editable = "packages/client" },
-    { name = "agent-xt-common", editable = "packages/common" },
-    { name = "agent-xt-server", editable = "packages/server" },
+    { name = "benethos-officina-client", editable = "packages/client" },
+    { name = "benethos-officina-common", editable = "packages/common" },
+    { name = "benethos-officina-server", editable = "packages/server" },
+    { name = "benethos-officina-worker", editable = "packages/worker" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "mypy", specifier = ">=2.5.0" },
     { name = "nats-py", specifier = ">=2.17.0" },
@@ -37,86 +37,6 @@ dev = [
     { name = "ruff", specifier = ">=0.17.8" },
     { name = "types-openpyxl", specifier = ">=3.1.5.20261230" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261226" },
-]
-
-[[package]]
-name = "agent-xt-agents"
-version = "0.0.0"
-source = { editable = "packages/agents" }
-dependencies = [
-    { name = "agent-xt-common" },
-    { name = "nats-py" },
-    { name = "pydantic-ai" },
-    { name = "pydantic-settings" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "agent-xt-common", editable = "packages/common" },
-    { name = "nats-py", specifier = ">=2.17.0" },
-    { name = "pydantic-ai", specifier = ">=2.85.0" },
-    { name = "pydantic-settings", specifier = ">=2.16.4" },
-]
-
-[[package]]
-name = "agent-xt-client"
-version = "0.0.0"
-source = { editable = "packages/client" }
-dependencies = [
-    { name = "agent-xt-common" },
-    { name = "httpx" },
-    { name = "pydantic" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "agent-xt-common", editable = "packages/common" },
-    { name = "httpx", specifier = ">=0.29.0" },
-    { name = "pydantic", specifier = ">=2.14.4" },
-]
-
-[[package]]
-name = "agent-xt-common"
-version = "0.0.0"
-source = { editable = "packages/common" }
-dependencies = [
-    { name = "pydantic" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "pydantic", specifier = ">=2.14.4" }]
-
-[[package]]
-name = "agent-xt-server"
-version = "0.0.0"
-source = { editable = "packages/server" }
-dependencies = [
-    { name = "agent-xt-common" },
-    { name = "alembic" },
-    { name = "cryptography" },
-    { name = "fastapi" },
-    { name = "nats-py" },
-    { name = "psycopg", extra = ["binary"] },
-    { name = "pydantic-settings" },
-    { name = "pyyaml" },
-    { name = "sqlalchemy", extra = ["asyncio"] },
-    { name = "uvicorn" },
-    { name = "websockets" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "agent-xt-common", editable = "packages/common" },
-    { name = "alembic", specifier = ">=1.20.1" },
-    { name = "cryptography", specifier = ">=51.0.1" },
-    { name = "fastapi", specifier = ">=0.170.1" },
-    { name = "nats-py", specifier = ">=2.17.0" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
-    { name = "pydantic-settings", specifier = ">=2.16.4" },
-    { name = "pyyaml", specifier = ">=6.0.5" },
-    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10" },
-    { name = "uvicorn", specifier = ">=0.58.0" },
-    { name = "websockets", specifier = ">=17.4" },
 ]
 
 [[package]]
@@ -285,6 +205,86 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/79/34/c0cfdaee9c796c8381439fed0fcab62810753b8b0adb1ec88fa7f41eaa5d/beartype-0.23.1.tar.gz", hash = "sha256:8b805f246b32931c74f2b321ea0939fe5bb2ff43c12a3eff19cc4c854b832e1d", size = 1993714, upload-time = "2026-10-11T05:36:55.251Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1c/cb/2f6aa982e2860c1156830db3da7f823b71784ed7d533ca289ea9b6c6347a/beartype-0.23.1-py3-none-any.whl", hash = "sha256:4461b4dc57e3fdd6c8a8464b22cf118002eea107c33e9fef651c69068ab3cce3", size = 1582101, upload-time = "2026-10-11T05:36:52.431Z" },
+]
+
+[[package]]
+name = "benethos-officina-client"
+version = "0.0.0"
+source = { editable = "packages/client" }
+dependencies = [
+    { name = "benethos-officina-common" },
+    { name = "httpx" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "benethos-officina-common", editable = "packages/common" },
+    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
+
+[[package]]
+name = "benethos-officina-common"
+version = "0.0.0"
+source = { editable = "packages/common" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2.14.4" }]
+
+[[package]]
+name = "benethos-officina-server"
+version = "0.0.0"
+source = { editable = "packages/server" }
+dependencies = [
+    { name = "alembic" },
+    { name = "benethos-officina-common" },
+    { name = "cryptography" },
+    { name = "fastapi" },
+    { name = "nats-py" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic-settings" },
+    { name = "pyyaml" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "uvicorn" },
+    { name = "websockets" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "alembic", specifier = ">=1.20.1" },
+    { name = "benethos-officina-common", editable = "packages/common" },
+    { name = "cryptography", specifier = ">=51.0.1" },
+    { name = "fastapi", specifier = ">=0.170.1" },
+    { name = "nats-py", specifier = ">=2.17.0" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
+    { name = "pydantic-settings", specifier = ">=2.16.4" },
+    { name = "pyyaml", specifier = ">=6.0.5" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10" },
+    { name = "uvicorn", specifier = ">=0.58.0" },
+    { name = "websockets", specifier = ">=17.4" },
+]
+
+[[package]]
+name = "benethos-officina-worker"
+version = "0.0.0"
+source = { editable = "packages/worker" }
+dependencies = [
+    { name = "benethos-officina-common" },
+    { name = "nats-py" },
+    { name = "pydantic-ai" },
+    { name = "pydantic-settings" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "benethos-officina-common", editable = "packages/common" },
+    { name = "nats-py", specifier = ">=2.17.0" },
+    { name = "pydantic-ai", specifier = ">=2.85.0" },
+    { name = "pydantic-settings", specifier = ">=2.16.4" },
 ]
 
 [[package]]

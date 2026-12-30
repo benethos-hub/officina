@@ -1,6 +1,6 @@
 # Ideas
 
-Collected 2026-12-28. This file holds the ideas for agent-xt in one
+Collected 2026-12-28. This file holds the ideas for Officina in one
 place. It is a collection, not a design.
 [CLAUDE.md](../CLAUDE.md) lists what is decided and how to work in the
 repository.
@@ -109,7 +109,7 @@ What an installation is put together from.
   option it takes skills and the like in from the gateway, or keeps
   them in step with it. Nothing depends on that option.
 - **Open, 2026-12-29.** The gateway offers more than models, so the
-  two overlap. Which of it agent-xt uses is open. MCP servers are
+  two overlap. Which of it Officina uses is open. MCP servers are
   where the gateway fits most plainly: they need keys, and the
   gateway keeps keys. A type would then name an MCP server as it
   names a model. The system must also work without a gateway, so
@@ -1071,7 +1071,7 @@ each. An overview of many runs is the work of this project.
   project. This part is enclosed, so that another solution can
   take its place.
 - **Decided 2026-12-29.** The work on this part moves the worker's
-  side of the connection into the agents package (section 15).
+  side of the connection into the worker package (section 15).
 - **Idea.** A run is taken up again at the border of a step, not
   in the middle of one.
 - **Open.** The details: how a task is handed out, how a dead
@@ -1283,7 +1283,7 @@ is enough.
   the web interface. This cut is provisional.
 - **Decided 2026-12-29.** The client package is the Python client of
   the HTTP API of the server. It holds nothing else. The worker's
-  side of the connection over NATS is part of the agents package.
+  side of the connection over NATS is part of the worker package.
 - **Decided 2026-12-29.** The modules of a package are grouped into
   folders by subject. A package gets a folder named `shared` for
   what at least two of its folders use: settings, errors, forms of

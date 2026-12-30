@@ -4,5 +4,5 @@
 set -eu
 cd "$(dirname "$0")"
 
-docker build --tag agent-xt-commands .
-echo "The image agent-xt-commands is ready."
+docker build --tag benethos-officina-commands .
+echo "The image benethos-officina-commands is ready."

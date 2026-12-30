@@ -8,13 +8,13 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.tree import Accepted, AskVerdict, NotAllowed
-from agent_xt_common.messaging.turns import Briefing
-from agent_xt_server.domain.runs.reading import AgentState
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.messages import UnknownReceiverError
-from agent_xt_server.domain.tree.verdicts import NoSuchCommandError, Verdicts
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.tree import Accepted, AskVerdict, NotAllowed
+from benethos_officina_common.messaging.turns import Briefing
+from benethos_officina_server.domain.runs.reading import AgentState
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.messages import UnknownReceiverError
+from benethos_officina_server.domain.tree.verdicts import NoSuchCommandError, Verdicts
 
 # The check of an engineer asks a person.
 an_engineer = pytest.mark.parametrize("family", ["engineer"], indirect=True)

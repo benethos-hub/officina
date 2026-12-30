@@ -18,23 +18,23 @@ version of Git is the one that Debian offers at the time of the build.
 
 The image does not run as root. It holds no credential.
 
-A worker takes the image when the variable `AGENT_XT_WORKER_COMMAND_IMAGE` names
+A worker takes the image when the variable `OFFICINA_WORKER_COMMAND_IMAGE` names
 it. The [README of the repository](../../README.md) says how to start such a
 worker. An image of your own needs the commands `sh`, `sleep`, `timeout`, `chmod`,
 `dd` and `rm`, and Git. Its `sh` has to know the option `pipefail`.
 
 The worker also has a program of its own that makes a picture or a document ready for a
-model. The [README of the agents](../../packages/agents/README.md#pictures-and-documents)
+model. The [README of the worker](../../packages/worker/README.md#pictures-and-documents)
 describes it. For that an image needs `python3` in version 3.13 or newer and the
 libraries below apart from `matplotlib`. Without a library the kind of file that needs it
 is not read.
 
-A container of a worker carries the label `agent-xt=commands`. It goes with the
+A container of a worker carries the label `officina=commands`. It goes with the
 working copy that it was started for. This lists what is left when a worker was
 lost for good:
 
 ```
-docker ps --all --filter label=agent-xt=commands
+docker ps --all --filter label=officina=commands
 ```
 
 A new build takes the place of the image with that name. A worker that runs takes it for
@@ -70,11 +70,11 @@ uv pip compile --upgrade --generate-hashes --only-binary :all: --python-version 
 
 ## Tests
 
-The variable `AGENT_XT_CONTAINER_TESTS` holds the name of the image for pytest. In
+The variable `OFFICINA_CONTAINER_TESTS` holds the name of the image for pytest. In
 a POSIX shell:
 
 ```
-export AGENT_XT_CONTAINER_TESTS=agent-xt-commands
+export OFFICINA_CONTAINER_TESTS=benethos-officina-commands
 uv run pytest --cov
 ```
 
@@ -85,5 +85,5 @@ Linux, and not as root. They remove every container that they start.
 Remove the image:
 
 ```
-docker image rm agent-xt-commands
+docker image rm benethos-officina-commands
 ```

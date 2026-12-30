@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_xt_server.web.app import describe
+from benethos_officina_server.web.app import describe
 
 FILE = Path(__file__).resolve().parent.parent / "openapi.json"
 

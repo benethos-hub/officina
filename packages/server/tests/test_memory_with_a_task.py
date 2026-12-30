@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 
-from agent_xt_common.messaging.memory import PointKind, TakeInPoint
-from agent_xt_common.messaging.turns import AddStep, Briefing, Step
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.memory.by_person import MemoryByPerson, NewEntry
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_common.messaging.memory import PointKind, TakeInPoint
+from benethos_officina_common.messaging.turns import AddStep, Briefing, Step
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson, NewEntry
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.turns.turns import Turns
 
 
 @pytest.fixture

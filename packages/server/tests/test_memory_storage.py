@@ -7,23 +7,23 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from agent_xt_common.messaging.console import Done
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.messaging.console import Done
+from benethos_officina_common.messaging.memory import (
     AskMemory,
     Evidence,
     FindingOutcome,
     PointKind,
     SearchMemory,
 )
-from agent_xt_common.states import (
+from benethos_officina_common.states import (
     PointAuthor,
     PointChange,
     PointLevel,
     PointState,
 )
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.shared.memory import NewChange, NewPoint
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.shared.memory import NewChange, NewPoint
 
 FILE = Evidence(sort="file", text="fees.py:12")
 

@@ -3,9 +3,9 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agent-xt-common"
+name = "benethos-officina-common"
 version = "0.0.0"
-description = "What the other packages of agent-xt share. Not meant to be used on its own."
+description = "What the other packages of Officina share. Not meant to be used on its own."
 readme = "README.md"
 requires-python = ">=3.13"
 classifiers = ["Development Status :: 2 - Pre-Alpha"]
@@ -14,4 +14,4 @@ dependencies = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agent_xt_common"]
+packages = ["src/benethos_officina_common"]

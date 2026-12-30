@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-import agent_xt_server
+import benethos_officina_server
 
-PACKAGE = "agent_xt_server"
-SOURCE = Path(agent_xt_server.__file__).parent
+PACKAGE = "benethos_officina_server"
+SOURCE = Path(benethos_officina_server.__file__).parent
 
 # What the modules of each layer may import from this package, beside the
 # modules of their own layer.
@@ -130,27 +130,39 @@ def test_a_module_imports_only_what_its_place_may(place: str, file: Path) -> Non
 @pytest.mark.parametrize(
     ("layer", "line"),
     [
-        ("data", "from agent_xt_server.domain.runs.runs import Runs"),
+        ("data", "from benethos_officina_server.domain.runs.runs import Runs"),
         ("data", "import fastapi"),
-        ("domain", "from agent_xt_server.web.app import create_app"),
-        ("domain", "from agent_xt_server.service import serve"),
+        ("domain", "from benethos_officina_server.web.app import create_app"),
+        ("domain", "from benethos_officina_server.service import serve"),
         ("domain", "from sqlalchemy.exc import IntegrityError"),
         ("domain", "import nats"),
-        ("web", "from agent_xt_server.data.storage.database import Database"),
-        ("web", "from agent_xt_server.intake.events import Intake"),
-        ("web", "from agent_xt_server import data"),
-        ("intake", "from agent_xt_server.data.storage.database import Database"),
-        ("intake", "from agent_xt_server.data.description_files import Description"),
-        ("shared", "from agent_xt_server.domain.tasks import Tasks"),
-        ("shared", "from agent_xt_server.service import serve"),
+        ("web", "from benethos_officina_server.data.storage.database import Database"),
+        ("web", "from benethos_officina_server.intake.events import Intake"),
+        ("web", "from benethos_officina_server import data"),
+        (
+            "intake",
+            "from benethos_officina_server.data.storage.database import Database",
+        ),
+        (
+            "intake",
+            "from benethos_officina_server.data.description_files import Description",
+        ),
+        ("shared", "from benethos_officina_server.domain.tasks import Tasks"),
+        ("shared", "from benethos_officina_server.service import serve"),
         ("shared", "import sqlalchemy"),
         ("intake", "import uvicorn"),
-        ("domain", "from agent_xt_server.domain.runs.live import Live"),
-        ("domain/runs", "from agent_xt_server.domain.tree.waiting import after_turn"),
-        ("domain/tree", "from agent_xt_server.domain.turns import events"),
+        ("domain", "from benethos_officina_server.domain.runs.live import Live"),
+        (
+            "domain/runs",
+            "from benethos_officina_server.domain.tree.waiting import after_turn",
+        ),
+        ("domain/tree", "from benethos_officina_server.domain.turns import events"),
         ("data", "import sqlalchemy"),
         ("data/storage", "import nats"),
-        ("data/storage", "from agent_xt_server.data.messaging.queue import TaskQueue"),
+        (
+            "data/storage",
+            "from benethos_officina_server.data.messaging.queue import TaskQueue",
+        ),
         ("data/messaging", "from sqlalchemy import URL"),
     ],
 )
@@ -161,13 +173,22 @@ def test_an_import_against_the_layers_is_found(layer: str, line: str) -> None:
 @pytest.mark.parametrize(
     ("layer", "line"),
     [
-        ("web", "from agent_xt_server.domain.runs import reading"),
-        ("intake", "from agent_xt_server.data.messaging.stream import create_stream"),
-        ("domain", "from agent_xt_server.data.storage.database import Database"),
-        ("domain/turns", "from agent_xt_server.domain.tree.waiting import after_turn"),
-        ("domain/tree", "from agent_xt_server.domain.tasks import Tasks"),
-        ("data/storage", "from agent_xt_server.shared.records import Agent"),
-        ("web", "from agent_xt_server.shared.settings import Settings"),
+        ("web", "from benethos_officina_server.domain.runs import reading"),
+        (
+            "intake",
+            "from benethos_officina_server.data.messaging.stream import create_stream",
+        ),
+        (
+            "domain",
+            "from benethos_officina_server.data.storage.database import Database",
+        ),
+        (
+            "domain/turns",
+            "from benethos_officina_server.domain.tree.waiting import after_turn",
+        ),
+        ("domain/tree", "from benethos_officina_server.domain.tasks import Tasks"),
+        ("data/storage", "from benethos_officina_server.shared.records import Agent"),
+        ("web", "from benethos_officina_server.shared.settings import Settings"),
         ("data/storage", "import sqlalchemy"),
         ("data/messaging", "import nats"),
     ],

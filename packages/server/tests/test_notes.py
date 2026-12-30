@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.messaging.memory import (
     ChangePoint,
     Evidence,
     ListPoints,
@@ -18,13 +18,13 @@ from agent_xt_common.messaging.memory import (
     TakeBackPoint,
     WriteNote,
 )
-from agent_xt_common.messaging.turns import Briefing
-from agent_xt_common.states import PointLevel
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.shared.memory import NewPoint
+from benethos_officina_common.messaging.turns import Briefing
+from benethos_officina_common.states import PointLevel
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.shared.memory import NewPoint
 
 IN_THREAD = ListPoints(level="thread", point_kind=None, after=None)
 GOALS = "Know how many cars there are.\nThe thread count-cars serves this."

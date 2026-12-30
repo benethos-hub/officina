@@ -6,8 +6,8 @@ from typing import Any
 
 from httpx import AsyncClient
 
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
 
 
 async def _found(api: AsyncClient, text: str, **query: str | int) -> dict[str, Any]:

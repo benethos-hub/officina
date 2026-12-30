@@ -10,7 +10,7 @@ import psycopg
 import pytest
 from httpx import AsyncClient, Response
 
-from agent_xt_common.messaging.files import (
+from benethos_officina_common.messaging.files import (
     FILE_PART,
     FileSaved,
     FilesListed,
@@ -21,12 +21,12 @@ from agent_xt_common.messaging.files import (
     ReportFile,
     SavePart,
 )
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.states import FilePlace, ThreadKind
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.projects import Project, Projects
-from agent_xt_server.domain.projects.threads import Threads
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.states import FilePlace, ThreadKind
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.projects import Project, Projects
+from benethos_officina_server.domain.projects.threads import Threads
 
 Work = Callable[[UUID], Awaitable[Any]]
 OF_A_PERSON = NotAllowed(
@@ -246,7 +246,7 @@ async def test_a_file_is_found_by_its_name_when_the_list_leaves_it_out(
     coordinator: Agent,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("agent_xt_server.domain.projects.files._LISTED", 2)
+    monkeypatch.setattr("benethos_officina_server.domain.projects.files._LISTED", 2)
     await person.save("fees.csv")
     for name in ("old.md", "old.md", "new.md"):
         await agent.save(name)

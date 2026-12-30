@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_xt_agents.commands.check import by_rules
-from agent_xt_common.descriptions.checks import Check
-from agent_xt_server.domain.catalog import read_catalog
+from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_server.domain.catalog import read_catalog
+from benethos_officina_worker.commands.check import by_rules
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 
@@ -34,11 +34,11 @@ def check() -> Check:
         ("git diff --stat HEAD~1 -- parking.py", "allow"),
         ("git log --oneline -5", "allow"),
         # The start of the project, by the one name that a copy has for it.
-        ("git merge agent-xt/start", "allow"),
-        ("git merge --no-edit agent-xt/start", "allow"),
-        ("git merge agent-xt/start --no-edit && git status", "allow"),
-        ("git merge agent-xt/start2", None),
-        ("git merge -s ours agent-xt/start", None),
+        ("git merge officina/start", "allow"),
+        ("git merge --no-edit officina/start", "allow"),
+        ("git merge officina/start --no-edit && git status", "allow"),
+        ("git merge officina/start2", None),
+        ("git merge -s ours officina/start", None),
         ("git merge main", None),
         ("git show HEAD:parking.py", "allow"),
         # The judge decides on the program of a skill.

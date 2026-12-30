@@ -1,8 +1,8 @@
-# agent-xt-client
+# benethos-officina-client
 
-The Python client of the HTTP API of the server of agent-xt.
+The Python client of the HTTP API of the server of Officina.
 
-agent-xt is a system of AI agents that work together on IT projects. The
+Officina is a system of AI agents that work together on IT projects. The
 [README of the repository](../../README.md) describes it and says how to start
 the server.
 
@@ -47,7 +47,7 @@ The class `Client` has one method for each request of the API:
 ```python
 import asyncio
 
-from agent_xt_client import Client
+from benethos_officina_client import Client
 
 
 async def main() -> None:
@@ -78,14 +78,14 @@ content = await client.load_file(project.id, "fees.csv")
 It is an attachment then. A file that an agent saved is a result. It gets a new version
 from a person when `save_file` is told `FileSide.RESULTS`.
 
-`NewProject` comes from the module `agent_xt_common.projects`, and `FileSide` from
-`agent_xt_common.messaging.files`.
+`NewProject` comes from the module `benethos_officina_common.projects`, and `FileSide` from
+`benethos_officina_common.messaging.files`.
 
 A method that fails raises `RefusedError`, with the reason that the server gave,
 or `ServerAwayError`. Both are a `ServerError`.
 
 The answers are the models of the modules `api`, `lists`, `points` and `projects` of the
-package `agent_xt_common`. The client does
+package `benethos_officina_common`. The client does
 not follow a run live. For that the server has a WebSocket, which the web
 interface uses.
 

@@ -13,17 +13,17 @@ from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
-from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging.events import (
     AgentStartedData,
     AgentWaitsData,
     BranchStoredData,
     ModelRespondedData,
 )
-from agent_xt_server.data.storage import revisions
-from agent_xt_server.data.storage.address import with_driver
-from agent_xt_server.data.storage.memory_tables import points
-from agent_xt_server.data.storage.revisions import upgrade
+from benethos_officina_server.data.storage import revisions
+from benethos_officina_server.data.storage.address import with_driver
+from benethos_officina_server.data.storage.memory_tables import points
+from benethos_officina_server.data.storage.revisions import upgrade
 
 
 @pytest.fixture

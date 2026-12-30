@@ -23,11 +23,11 @@ The server has two users. `nats.conf` lists what each of them may do.
   replies arrive under `_INBOX_SERVER`, so a client that connects as this
   user sets that prefix.
 
-The variable `AGENT_XT_NATS_TESTS` names the file for pytest. A path that
+The variable `OFFICINA_NATS_TESTS` names the file for pytest. A path that
 is not absolute counts from the root of the repository. In a POSIX shell:
 
 ```
-export AGENT_XT_NATS_TESTS=containers/test-nats-server/secrets/tests.env
+export OFFICINA_NATS_TESTS=containers/test-nats-server/secrets/tests.env
 uv run pytest --cov
 ```
 

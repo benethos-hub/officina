@@ -1,0 +1,263 @@
+"""A run survives a worker or a server that goes away in the middle of it."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import signal
+import subprocess
+import sys
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import httpx
+import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo
+
+from benethos_officina_common.messaging.turns import BeginTurn, Briefing
+from benethos_officina_worker.connection.opening import WorkerConnection
+
+RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
+
+# Reads the file and then thinks for ever.
+STUCK_WORKER = """
+import asyncio, sys
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
+from benethos_officina_worker.command import main
+
+class InOnePart(FunctionModel):
+    def request_stream(self, *_, **__):
+        raise NotImplementedError
+
+async def answer(messages, info):
+    if len(messages) > 1:
+        await asyncio.sleep(600)
+    return ModelResponse([ToolCallPart("read_file", {"path": "notes.txt"})])
+
+sys.exit(main(build_model=lambda name, settings: InOnePart(answer)))
+"""
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    (tmp_path / "notes.txt").write_text("three words here")
+    return tmp_path
+
+
+def _reads_and_answers(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+    last = messages[-1].parts[-1]
+    if isinstance(last, ToolReturnPart):
+        return ModelResponse([TextPart(f"It says: {last.content}")])
+    return ModelResponse([ToolCallPart("read_file", {"path": "notes.txt"})])
+
+
+async def _start(api: httpx.AsyncClient) -> str:
+    answer = await api.post("/api/runs", json={"task": "Read notes.txt."})
+    return str(answer.json()["id"])
+
+
+async def _events(api: httpx.AsyncClient, run_id: str) -> list[dict[str, Any]]:
+    answer = await api.get(f"/api/runs/{run_id}/events")
+    return list(answer.json())
+
+
+async def _wait_for(api: httpx.AsyncClient, run_id: str, kind: str, count: int) -> None:
+    """Wait until a run has a number of events of a kind."""
+    async with asyncio.timeout(20):
+        while True:
+            events = await _events(api, run_id)
+            if [event["kind"] for event in events].count(kind) >= count:
+                return
+            await asyncio.sleep(0.02)
+
+
+def _stuck_worker(folder: Path) -> subprocess.Popen[str]:
+    windows = sys.platform == "win32"
+    # A process group of its own, so a signal reaches this process only.
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0
+    return subprocess.Popen(
+        [sys.executable, "-c", STUCK_WORKER, "work", "--workdir", str(folder)],
+        stderr=subprocess.PIPE,
+        text=True,
+        env=os.environ,
+        creationflags=flags,
+    )
+
+
+async def test_another_worker_goes_on_when_one_is_killed(
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+) -> None:
+    run_id = await _start(api)
+    process = _stuck_worker(folder)
+    try:
+        await _wait_for(api, run_id, "model_requested", 2)
+    finally:
+        process.kill()
+        process.communicate()
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+
+    events = await _events(api, run_id)
+    assert [(event["turn"], event["kind"]) for event in events] == [
+        (1, "agent_started"),
+        (1, "model_requested"),
+        (1, "model_responded"),
+        (1, "tool_called"),
+        (1, "tool_returned"),
+        (1, "model_requested"),
+        (2, "agent_went_on"),
+        # The file was read before and is not read again.
+        (2, "model_requested"),
+        (2, "model_responded"),
+        (2, "agent_finished"),
+    ]
+    assert events[6]["data"]["reason"] == "worker_lost"
+    assert events[-1]["data"]["result"]["text"] == "It says: 1\tthree words here"
+    assert events[-1]["data"]["requests"] == 2
+    assert [event["seq"] for event in events] == list(range(1, 11))
+
+
+async def test_a_worker_that_is_told_to_stop_gives_its_task_back(
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+) -> None:
+    run_id = await _start(api)
+    process = _stuck_worker(folder)
+    windows = sys.platform == "win32"
+    try:
+        await _wait_for(api, run_id, "model_requested", 2)
+        process.send_signal(signal.CTRL_BREAK_EVENT if windows else signal.SIGTERM)
+        _, log = await asyncio.to_thread(process.communicate, timeout=10)
+    finally:
+        process.kill()
+        process.communicate()
+    assert process.returncode == 0, log
+    assert "goes to another worker" in log
+    assert "counts as lost" not in log
+    assert "Traceback" not in log
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    events = await _events(api, run_id)
+    (went_on,) = [one for one in events if one["kind"] == "agent_went_on"]
+    assert went_on["data"]["reason"] == "worker_stopped"
+
+
+async def _thinks_for_ever(_: list[ModelMessage], __: AgentInfo) -> ModelResponse:
+    await asyncio.sleep(600)
+    raise AssertionError
+
+
+async def test_three_clean_stops_in_a_row_do_not_fail_the_agent(
+    api: httpx.AsyncClient, run_worker: RunWorker, folder: Path
+) -> None:
+    run_id = await _start(api)
+    for turn in (1, 2, 3):
+        # The end of the block tells the worker to stop.
+        async with run_worker(_thinks_for_ever, folder):
+            await _wait_for(api, run_id, "model_requested", turn)
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    events = await _events(api, run_id)
+    reasons = [
+        one["data"]["reason"] for one in events if one["kind"] == "agent_went_on"
+    ]
+    assert reasons == ["worker_stopped"] * 3
+
+
+async def test_a_worker_stops_soon_while_the_server_is_away(
+    whole_server: Any,
+    run_worker: RunWorker,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr("benethos_officina_worker.turns.worker._GIVE_BACK_WITHIN", 0.2)
+    api = whole_server.api
+    run_id = await _start(api)
+    async with asyncio.timeout(10), run_worker(_thinks_for_ever, folder):
+        await _wait_for(api, run_id, "model_requested", 1)
+        await whole_server.stop()
+    assert "counts as lost" in caplog.text
+    await whole_server.start()
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    reasons = [
+        one["data"]["reason"]
+        for one in await _events(api, run_id)
+        if one["kind"] == "agent_went_on"
+    ]
+    assert reasons == ["worker_lost"]
+
+
+async def test_a_run_goes_on_when_the_server_restarts(
+    whole_server: Any,
+    worker: WorkerConnection,
+    run_worker: RunWorker,
+    folder: Path,
+) -> None:
+    api = whole_server.api
+    thinking, answer_now = asyncio.Event(), asyncio.Event()
+
+    async def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) > 1:
+            thinking.set()
+            await answer_now.wait()
+        return _reads_and_answers(messages, info)
+
+    run_id = await _start(api)
+    async with run_worker(answer, folder):
+        async with asyncio.timeout(10):
+            await thinking.wait()
+        await whole_server.stop()
+        answer_now.set()
+        # Longer than a task may stay silent. Another worker does not get it.
+        assert await worker.next_task(1.5) is None
+        await whole_server.start()
+        await _wait_for(api, run_id, "agent_finished", 1)
+    events = await _events(api, run_id)
+    assert {event["turn"] for event in events} == {1}
+    assert [event["seq"] for event in events] == list(range(1, 9))
+
+
+async def test_a_task_that_comes_three_times_without_an_end_fails_its_agent(
+    api: httpx.AsyncClient,
+    worker: WorkerConnection,
+    run_worker: RunWorker,
+    folder: Path,
+) -> None:
+    run_id = await _start(api)
+    for turn in (1, 2, 3):
+        taken = await worker.next_task(5)
+        assert taken is not None
+        briefing = await worker.begin_turn(BeginTurn(id=uuid4(), task=taken.task))
+        assert isinstance(briefing, Briefing)
+        assert briefing.turn == turn
+        await taken.give_back()
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_failed", 1)
+    assert (await api.get(f"/api/runs/{run_id}")).json()["state"] == "failed"
+    (failed,) = await _events(api, run_id)
+    assert failed["data"]["error"] == "WorkerLost"
+
+
+async def test_a_task_of_an_agent_at_its_end_is_dropped(
+    api: httpx.AsyncClient,
+    worker: WorkerConnection,
+    run_worker: RunWorker,
+    folder: Path,
+) -> None:
+    run_id = await _start(api)
+    async with run_worker(_reads_and_answers, folder):
+        await _wait_for(api, run_id, "agent_finished", 1)
+    # Its worker confirmed the task, so it does not come again.
+    assert await worker.next_task(1.5) is None

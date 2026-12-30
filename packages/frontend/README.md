@@ -1,0 +1,502 @@
+# benethos-officina-frontend
+
+The web interface of the Officina server, in TypeScript with React. It
+shows results, messages and the history of the agents in real time.
+
+Officina is a system of AI agents that work together on IT projects. The
+[README of the repository](../../README.md) describes it.
+
+The interface is built with Vite, a build tool for web pages. Node 26 is
+required, or at least 24.15 or 22.22.2 of the older lines.
+
+```
+npm ci
+npm run dev
+```
+
+The second command serves the interface for development. It passes requests
+under `/api` on to the server, which it expects on port 8400 of the same
+machine.
+
+`src/api/schema.ts` holds the types of the API. It is generated from the
+description of the API in `packages/server/openapi.json`. After a change of
+that file `npm run types` writes it anew.
+
+| Folder in `src` | What it holds |
+|---|---|
+| `api` | the types of the API, and the requests that change something |
+| `blocks` | the building blocks that the pages are made of: buttons, cards, rows, fields, the bar and the head of a page |
+| `live` | what the pages show, kept up to date over WebSockets |
+| `views` | the pages and their parts |
+
+`views` uses `blocks`, `live` and `api`, and `live` uses `api`. `blocks` uses none
+of the three, and `src/folders.test.ts` holds that. A block has a CSS file of its
+own beside it. `style.css` holds the colours, the sizes and the frame.
+`main.tsx` starts the interface, and `App.tsx` picks the page.
+
+## The pages
+
+A bar at the side leads to every page. Its first part is for all projects, its
+second for the project that is picked, its third for runs without a project.
+A page of a thread or a run is marked there at the threads of its project, and one of
+the coordinator at the console. The bar is narrow in a small window, and a person can
+change its width.
+
+The pages of a project are tabs at its head. The tab Context stands for what its agents are
+given: the instructions, the memory, the attachments and the skills. These pages stand in a
+second row of tabs right below the first, and the bar shows Context alone. The attachments
+have a third row, since files, links and folders have a page each. A number behind the word
+of a page says how much there is. A number in the colour for what waits says that a person
+has to decide on something in the memory. It stands at Context too, so that nobody misses it
+on another page. Context leads to the memory then, and to the instructions else.
+
+| Page | Address | What it is for |
+|---|---|---|
+| overview | `#/overview` | what waits for a person, the projects with their state, and the newest runs without a project. The first page. |
+| a new project | `#/overview/new` | the overview with the form for a project |
+| waiting for you | `#/waiting` | decide on commands and on points for the memory, answer the questions of all runs, and let a line go on that is held while something waits in it |
+| working now | `#/working` | the runs of all projects that work now or begin next |
+| the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
+| the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
+| the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
+| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
+| the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version and remove it. The tab Attachments leads here. |
+| the links of a project | `#/projects/<id>/attachments/links` | the web pages that its agents may read: find one, add one, change it and remove it |
+| the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
+| the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
+| the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one and remove it |
+| the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
+| a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
+| runs without a project | `#/runs` | list them and start one |
+| a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
+
+Each page has an address behind the `#`. The module `views/address.ts` holds
+them all. A reload and a link lead to the same page, and
+the server knows none of these addresses. The older addresses `#/projects` and
+`#/consoles/<id of the project>` lead to the overview and to the console. The address
+`#/projects/<id>/context` leads to the first page of Context, which is the one of the
+instructions. The address `#/projects/<id>/settings/memory` leads to the memory, since that
+had a card in the settings once, and `#/projects/<id>/files` leads to the files of a person.
+
+The card of the repository takes the credential for the remote of a project. A person
+can set it, replace it and remove it. No request returns it, so the page only says
+whether there is one.
+
+The card of the archive puts a project away. An archived project takes no task and
+is left out of the lists, unless the filter of the overview asks for the archive.
+The same card takes it back, under a new name when another project has its name by
+then.
+
+The page of the skills lists the skills of the server. A project lets its agents use all
+of them or only those that a person ticks. Each skill names what it needs, the types of
+agents that allow it and how its newest load went. A name in the project for which there
+is no skill stays in sight, so that a person can take it out. What is wrong with the
+skills at the server stands below them in every project. The number at the tab counts the
+skills that an agent of the project can load.
+
+The timeline of a run names the skill that an agent loaded, and the file of a skill that
+it read. The event that says how a load went belongs to the entry of its call. The entry
+names what the image for commands lacked. A load that was refused says so in its title.
+`views/skillCalls.tsx` holds these words.
+
+When the server refuses a field, the form names the field and gives the reason of the
+server. The page can be newer than the server. When the server does not know a request, the
+form says that.
+
+## The result of a thread
+
+Closing a thread asks whether its result is taken or given up. Neither choice is the
+one that the Enter key picks. Where a project moves nothing, the question says so.
+
+What the project took into its memory from a thread stays in use when the result is given
+up. The question says how many entries that are, and the closed thread says it too. A link
+leads to them, since some can speak of work that is no part of the project then.
+
+A thread says what became of its result, at its head and beside its runs: whether the
+start of the project holds the work, whether a worker or an agent still brings it in,
+or why it stayed on its branch. `views/result.ts` holds the words for each state and for
+each reason of the server. What an agent said stands below them as a quotation. A thread
+whose result stayed out is open again and says so. One that was closed before the server
+kept results says that nothing is known.
+
+A button brings in what the start lacks, for the first time or once more. It stands only
+where the server takes the request. No page asks a person to confirm what agents brought
+together.
+
+The server enters runs of its own into a thread to bring its result in. The history
+names them and folds their task, which is written for the agent. What they leave is not
+shown as work of the thread. Of every other long task the first lines stand there, and a
+line below them opens the whole of it. The same holds for a long message in the console.
+
+The console lists the threads whose work the server did not bring into the start of the
+project, so that nobody takes that work for lost or for brought in. It shows five of them
+and a way to all. The list of threads has a pick for them and says the result in each
+row. A tile of the overview says how many there are. A person can have brought such work
+in by hand, and the server does not see that. So these places say what the server did and
+nothing about new threads.
+
+The card of the repository says whether a result that is taken moves the start of new
+threads. For a repository that the system makes this is fixed and no switch.
+
+## The points of a run
+
+The agents of a run share a memory. `docs/SEVENTH_SLICE.md` describes it. Below the
+card of the agent that is picked, the page of a run shows its points: those that it
+marked, those that it took in from the agents below it, the findings that it got and
+made, and its notes. A sort of which there is none is left out, with its heading.
+
+The mark at a point says what the agent above did with it. A finding shows its outcome.
+An agent sets that at the point that it made when it took the finding in, so the page
+reads the outcome there.
+
+A point opens in its row. A closed row shows three lines of a long text. The open one shows
+all of it, why the point matters and what it rests on. Below that stands every step with
+its time, from the agent that marked it to the newest one.
+`views/ofPoints.ts` puts the steps together from all points that were made from one
+another. The name of an agent in a step leads to the point of that agent. So there is a
+way from a point that was taken in to its original, and back. A point of the first agent
+leads to the one that the thread got from it. The row that a link leads to is open, has the
+focus and stands in sight as a whole.
+
+The start of an agent holds its task, a long one with its first lines. What the agent was
+told with the task stands folded below it, as the model got it: which attachments the
+project has, what came from the memory, and the record of earlier runs.
+
+The timeline says in words what an agent did with the memory, and the filter "Points"
+shows these entries alone. A call that was refused is shown as the call of any other tool.
+What a search or a list found is a text that the server wrote for the agent.
+`views/FoundPoints.tsx` reads the points in it, and shows a line of another form as it is.
+
+In a run of the console the agents decide on the memory of the project. The page asks for
+the thread of the run to know that. It then says that the points go to the project, and
+the timeline says what the coordinator took in, left out, marked as out of date or left to
+a person. Those points are not of the run, so the page loads each one by its number.
+
+A turn of the console counts them in one line below the answer. It opens to the points,
+each with the reason and the way to its entry. `views/pointActs.ts` reads them from the
+calls of the run. The points are loaded when a person opens the line.
+
+What the coordinator marks itself goes into the memory when its run finishes. In a run that
+sums up the talk, and in one that failed or was stopped, it is only offered. The line says
+which of the two it is.
+
+The server tells no change of a point. The page loads the points again when an event of
+the run says that a tool changed one or that an agent ended.
+
+## The points of a thread
+
+At its end a run leaves the points of its first agent to its thread. The page of the
+thread shows them beside the runs, the newest first. What the checks found stands by
+itself. A point whose place another one took stays in the list and says so.
+
+The five newest of each of the two lists stand there at first. A button shows the older
+ones, and it says how many findings among them are open. A point that stands there stays
+when new ones come on top.
+
+Each point names the agent and the run that it came from. The run leads to the point
+there, where every step stands. The page loads the points again when a run of the thread
+changes.
+
+A point also says what the project did with it: taken into its memory, left out, or not
+decided yet. `views/DoneByProject.tsx` names who decided it and leads to the entry. What the
+thread itself says of a point comes first, for example that a later run put it right.
+
+## The memory of a project
+
+When a thread comes to rest, it offers its points to the project. The coordinator takes a
+point into the memory or leaves it out. The page of the memory shows the entries in use at
+first. Filters lead to those that are offered, left out, out of date or blocked. The server
+filters them and says how many each filter would show.
+
+The line below an entry says where it comes from and when: from a thread, the console or a
+person. It adds the time of the last change when something happened after the entry came
+into the memory. It also says when the result of that thread is not brought in yet or was
+given up, since the entry can speak of work that nobody finds in the project. An entry that
+is not in use says why in a line above that.
+
+An entry opens in its row, as a point of a run does. While a person searches, the closed
+rows show the whole text too, since what was found can stand at its end. What an entry was
+made from is loaded when a person opens it. Its story begins with the agent that marked it.
+On its way up the server moves a point from one level to the next. The story leaves these
+steps out, since nobody decided them.
+
+The entries in use stand in two parts. Those that are pinned go along with every task and
+share a limit of characters. The agents look up the others. The page asks for each part by
+itself. So the pinned ones stand first, however old they are, and each part can be long.
+
+A person writes an entry, changes it, pins it or blocks it. `views/WhatToDo.tsx` holds the
+buttons for that. Each of these decisions holds at once. The page says in a line what was
+done, with a button that takes it back. The newest decision on an entry can also be taken
+back later, in its story. The words of an entry can go into the instructions of the
+project. The form there opens with them, and a person keeps the text or changes it.
+
+A person also uses an entry again that is out of date, takes in a point that was left out,
+and decides on an offered one before the coordinator does. The row says before that which
+entries lose their place, or that none does. That can also be an offer on which nobody
+decided yet, when the thread put it in the place of the point. The server works that out,
+and the page does not follow the numbers of the entries by itself.
+
+One entry has an address of its own. `views/OneEntry.tsx` shows it alone, so a link leads to
+it however old it is and whatever state it has. It stays there when a person does something
+with it. In the lists it would go to another one. When it waits for a person, the card
+with the question stands there. Where a point names another one that stands on another
+page, `views/LinkToPoint.tsx` leads there.
+
+The part "Limits and archive" of the page is folded, since a person seldom needs it. It says
+how much of the memory goes along with a task, and a person changes that there.
+
+Below its entries the memory keeps an archive with what each agent marked. The same part says
+how full it is. `views/ClearArchive.tsx` holds the way to
+make room there. A first press shows what each of the two steps would remove, and the
+button of a step names its number. The request sends back the mark `seen` that came with
+these numbers. When the server refuses it, since others would go by now, the card says
+that nothing was removed and loads the numbers anew. Nobody can take a removal back, so
+there is no such button after it.
+
+A full archive stops nothing. A line at the top of the page says that it is full, and its
+button leads to the question what goes. The overview says it at the project. It does not
+count as something that waits for a person.
+
+Other places can still name a point that a clearing removed. The page then says so in its
+place: at an address with the number of a point, in the timeline of a run, and where a
+point names another one. A run that goes on loses nothing, so the timeline says it only of
+a run at its end.
+
+In an archived project nobody changes the memory, so its entries and its notes have no
+buttons. The same holds at a server of an earlier version.
+
+A memory without an entry says how something gets there. A server that is older than the
+page knows no memory, and the page says that too.
+
+## The notes of the coordinator
+
+The coordinator of a project keeps notes for its later runs. A note is a point of the memory
+that only the coordinator and a person read. Nobody releases it. The page of the memory shows
+the notes in use below the entries, each by its first line with who changed it last. A person
+writes one there, changes one and removes one. A note that was removed comes back with the
+button beside what was done last, or later with the button on its own page.
+
+The server gives all notes in use at once. It leaves them out of its search and of the
+numbers beside the filters. So the page itself looks for the words of the search in them.
+It hides them when a person picks a kind or another state.
+
+`views/NotesInMemory.tsx` holds this part, and `views/OneNote.tsx` one note in it. The
+address of a note has the form of that of an entry. The console names the notes beside the
+talk, and each name leads to the page of that note.
+
+A turn of the console and the timeline of a run say which notes the coordinator wrote,
+changed or took back. The tools that change a point also change a note, and the answer of
+the server tells which of the two it was. In earlier runs a note had a name and tools of its
+own. The page still has words for those.
+
+## The points on which a person decides
+
+A person decides on every point of a project whose settings say so. In another project the
+coordinator decides and asks a person when it is unsure. Such points stand among what waits
+for a person: on the page for that, on the overview and in the console. On the page of the
+memory they stand under "Offered", in front of those that wait for the coordinator.
+
+The card of a point names each entry in use whose place it would take, or says that no entry
+loses its place. A person takes the point in, leaves it out, lets the old entry hold too, or
+writes the entry in other words. When the point speaks against the instructions of the
+project, a person can change those in the card. The points of a thread about which nobody
+asks a question share one card, with a verdict for each. The overview counts such a card
+once, while the server counts its points.
+
+The card goes away with the decision. The page says in its place what was done, with a button
+that takes it back. `views/doneLast.ts` keeps that until the person leaves the page. The
+first decision on a point holds. When somebody else was faster, the page shows what the
+server answered, also when the card is gone by then.
+
+## The attachments and the results of a project
+
+Attachments are what a person gives a project for its agents: files, links and folders. Each
+of the three has a page of its own, with its list, its forms and what the server says to
+them. The button at the head of the page adds one. Results are the files that agents saved.
+
+The files of each side come in parts, the newest first. A person finds one by its name, and
+a result by the title of its thread too. At the end of the bar a person picks one kind of file
+or the order of the names. The server filters and sorts them. Links and folders come with the
+project, at most 20 of each. The page itself finds one by its name, and a link by its address
+too.
+
+The words go along when a person goes from the files to the links or to the folders. The
+numbers at the tabs are those of all and do not follow the words. When nothing fits on one of
+the three pages, the line there says what fits on the other two and leads there.
+
+A link is a page that the agents may read, under a name. An agent is told the names and not
+the addresses. The coordinator is told both, since it adds and removes a link when a person
+asks for it. A turn of the console says so then, with the address, and the name leads to the
+links of the project. The name of a link opens its page in a new tab, and the address stands
+below it. A mark at a link lets its address lead inside the network of the worker.
+
+A folder lies at the workers, and the server knows its name alone. `views/linkRule.ts` and
+`views/folderNames.ts` hold the rules for a link and for a folder as the server has them.
+Each of them is changed by a request of its own. So a page that is open for long does not
+undo what the coordinator did meanwhile.
+
+A file belongs to one of two sides, and the first save of its name decides which. What a
+person gave the project is an attachment. What an agent saved is a result. Each side has a
+page of its own, and the server lists it by itself. It also says at each file where that
+belongs. `sideOf` in `live/files.ts` reads that.
+
+A page lists the newest version of each file, with its size, its kind and its time. A result
+also says who saved it: a person, the coordinator in a run of the console, or the thread of
+an agent. The versions of a file are loaded when a person asks for them. The name of a
+file and of each version is a download, and a button opens the preview. A file that no page
+can show has a button for its download instead.
+
+A person adds a file with a form. The name of a file is one word with an ending, and
+`views/fileName.ts` holds that rule as the server has it. For a name with spaces or marks
+the form offers one that fits, and a person can change it. A name that a result has is
+refused, since a name stands once in a project. The form asks the server whether a file has
+the name. It checks the name and the size before it sends. How much all files of a project
+hold together is known to the server alone, and the form shows what the server answers.
+
+Each file has a form for its next version, on both pages. A result with a version of a
+person stays a result.
+
+A version of a result can be a copy of a file in the repository. The server tells the path
+of that file then, and the row and the list of the versions name it. A line above the
+results says that a change here does not reach the repository. So do the form for the next
+version and the question before a file goes. `views/copies.ts` holds these words.
+
+A file is removed after a question, since it goes with all its versions. The coordinator
+removes a result too when a person asks for it. A turn of the console says so then, with
+what the server answered.
+
+The files of a project lie at the server or on a disk of the workers. The form for a
+new project asks for the place. The card for files in the settings changes it while
+the project has no files. With a disk the server knows what agents saved there and nothing
+else. So the results are a list alone, and the page with the files of a person says where
+they lie. A removal takes a result out of the list and leaves it on the disk.
+
+The button with the plus at the field for a text is switched off. A file cannot be
+attached to a text yet.
+
+## The files that a run saved
+
+The pages of a thread and of a console show each file that a run saved as a card below the
+answer. In the console these are the files that the coordinator saved itself, and those of
+the threads that it was told of. The card of such a file names its thread. A name has one
+card in a turn, with the newest version of that turn.
+
+A picture is shown itself, whole and on a light ground, since a drawing often has dark lines
+and no ground. A text shows its first lines, and a Markdown text is formatted. A web page
+shows the text that it is made of. Every other kind has a sign with the ending of its name.
+The same sign stands in the place of a picture or a text that cannot be shown.
+
+What a card shows is loaded when the card comes near to what a person sees. Its place has its
+height before that, so nothing moves. The page reads the beginning of a text and gives the
+rest of the request up. A drawing is shown as a picture, so a script in it does not run.
+
+Four files have a card. When there are more, the newest four have one, and the others stand
+in a list that unfolds. A file on a disk of the workers has its sign and no button, since the
+server cannot hand it out.
+
+`blocks/Exhibit.tsx` is the card and knows nothing of files. `views/FileCards.tsx` fills it.
+`views/fileKind.ts` holds the words, the colour and the look of each kind.
+
+A turn of the console also says which file the coordinator could not save, and why.
+
+## The preview of a file
+
+A picture, a text and a PDF have a preview. It is a window above the page with the name of
+the file, its download and what is in it. A button opens it, at a card and on the pages of the
+attachments and the results. At a card a click on what it shows does the same. Every other
+kind has the download alone.
+
+A picture is as large as the window allows and no larger than it is. A drawing has no size of
+its own, so it fills the window. Of a long text the first 200 kilobytes stand there, and a line
+says so. A PDF needs a viewer in the browser. Where there is none, it has no preview.
+
+The server hands a PDF out as a download, and no page can open that. So the page loads it and
+gives it an address of its own, with the type of a PDF. A picture never gets such an address.
+A script in a drawing would run there with the rights of the page, once a person opens it in a
+tab. The frame with the viewer has no `sandbox`, since the browser starts no viewer then.
+
+`blocks/Dialog.tsx` is the window, and the search uses it too. Escape and a click beside it
+close it, and the focus goes back to where it was. Inside the viewer the keys belong to the
+viewer. The Tab key leads out of it, back to the first button of the window.
+
+## Lists and the search
+
+The server filters and counts. The overview asks it for the projects of one state
+and for a part of a name or description. The page of the threads asks for threads by
+state, by who opened them and by a part of the title. The pages with files ask for one kind of
+file and for an order.
+
+A list that can get long shows 20 rows at first. The line at its end says how much of it
+stands there, as in "20 of 57", and a button brings 20 more. `blocks/LongList.tsx` is the one
+place for that. It keeps how much a person asked for, begins anew with another filter and
+gives the first new row the focus. In a talk the older ones come in above, so the line stands
+there. What a person reads stays where it is then.
+
+`live/pages.ts` reads such a list up to the number that a page asks for, with at most 100 rows
+in one request. When something new comes in at the top, it reads as many more. So no row goes
+away that a person has in sight.
+
+The search over all projects and threads opens from the bar and with Ctrl and K, in a window
+above the page. It finds names, titles and descriptions. It does not read tasks or what an
+agent wrote. The arrow keys go through the hits, and Enter opens the first one.
+
+These lists ask the server again at every key. An answer that arrives after the
+text changed is dropped, so an older answer never stands in place of a newer one.
+
+## What the pages keep up to date
+
+One connection tells the open page what changed in the lists. `live/loaded.ts`
+then loads what the change concerns. The page of a run has a connection of its own
+for its events. So have the page of a thread and the console while a run of them
+works. The numbers at the tabs begin with the last ones on the next page, so that the tabs
+do not move.
+
+The same connection says how far the answer of a model is. The page of a run shows it
+at the request that waits, and a thread and a console at the run that works. There the
+page also says how full the context of each agent at work is. The page of a run says it
+for every agent. `live/signs.ts` counts the seconds on between two signs and drops one
+that is older than 30 seconds.
+
+The server gives the points of a run and of a thread in pages, the oldest first, and what
+a project made from the points of a thread as well. `live/pages.ts` reads such a list to
+its end before the page shows it. A part of it would leave out the newest points, and the
+page could not tell a removed point from one that is still on its way.
+
+The console shows the newest 20 runs until a person asks for older ones. It loads the
+events of each run that it shows, to say what the coordinator did there. The console
+and the page of a thread stay at their end while they grow, until a person scrolls up.
+What a person opens there stays in sight from its beginning. In a narrow window the page
+scrolls as a whole, and the field is its end then.
+
+The server ends a run of the console before it begins when its notices are past by then.
+A person can take a run out of the line too. The run is stopped and has no event. The
+console says of it that the coordinator did not read what stands above it, and the page of
+a run says that no agent read the task.
+
+What waits for a person there stands above the field for the next text. The console
+says there how far the coordinator is with it, when it can deal with it too. In the
+field the Enter key sends, and Shift with Enter makes a new line.
+
+The page of a run folds the arguments and the result of a tool that are longer
+than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
+tools that agents use most stand there one by one: a command as a command, a path as a
+path, the new text of a change below the old one. Of a long command and a long task the
+first lines are shown. `views/Called.tsx` names these tools. An argument that it does not
+know stands below the others as name and value. The arguments of all other tools are shown
+as the JSON that they are, and so is what was cut off. What the check said about a command
+stands with its call. A result that says no more than that is left out.
+
+The answers on the pages of a console and of a thread are shown as Markdown, with the
+library `react-markdown` and its extension `remark-gfm` for tables. A line of an answer
+stays a line, while the lines of a paragraph in a file flow on. HTML in an answer
+is shown as text. A picture is not loaded, since the browser would then ask an address
+that a model chose. Its address is shown in its place. Only an address that begins with
+`http` or `https` becomes a link. It opens in a new tab. The timeline of a run shows the
+result of an agent like that, and what a model says between its calls. There a character
+that nobody sees is written out. All other texts of agents are shown as they are.
+
+The colours follow the system until a person picks light or dark in the menu at the
+foot of the bar. The browser keeps that choice.
+
+The name of the folder is a placeholder. It is not a Python package and not
+a member of the Python workspace.

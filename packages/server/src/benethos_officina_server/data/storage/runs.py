@@ -1,0 +1,365 @@
+"""Read and write the runs and their events."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, and_, distinct, func, insert, select, update
+from sqlalchemy.dialects.postgresql import aggregate_order_by
+from sqlalchemy.dialects.postgresql import insert as insert_or_skip
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from benethos_officina_common.messaging.events import Event, event_from_bytes
+from benethos_officina_common.messaging.turns import RemoteState
+from benethos_officina_common.states import AgentState, Author, RunPurpose, RunState
+from benethos_officina_server.data.storage.tables import (
+    agents,
+    events,
+    files,
+    projects,
+    runs,
+    threads,
+)
+from benethos_officina_server.data.storage.threads import ThreadTable
+from benethos_officina_server.shared.records import (
+    EarlierRun,
+    Failure,
+    NewRun,
+    Run,
+    RunOfThread,
+    StoredEvent,
+)
+
+# A run with the title of its thread and the name of its project.
+_RUNS = (
+    select(
+        runs,
+        threads.c.title.label("thread"),
+        threads.c.project_id,
+        projects.c.name.label("project"),
+    )
+    .outerjoin(threads, threads.c.id == runs.c.thread_id)
+    .outerjoin(projects, projects.c.id == threads.c.project_id)
+)
+_AT_WORK = (RunState.OPENED, RunState.RUNNING)
+
+
+class NumberTakenError(Exception):
+    """The number of an event is taken. The transaction is of no use after it."""
+
+
+class RunTable:
+    """The runs, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, run: NewRun) -> None:
+        await self._connection.execute(insert(runs).values(asdict(run)))
+
+    async def lock(self, run_id: UUID) -> Run | None:
+        """Return a run and hold back other writers of it until the end.
+
+        Its thread is held too, with the project, and always before the run. Two
+        that need both never wait for each other then.
+        """
+        thread_id = await self._connection.scalar(
+            select(runs.c.thread_id).where(runs.c.id == run_id)
+        )
+        if thread_id is not None:
+            await ThreadTable(self._connection).lock(thread_id)
+        return await self._one(run_id, lock=True)
+
+    async def set_state(self, run_id: UUID, state: RunState) -> None:
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(state=state)
+        )
+
+    async def set_place(self, run_id: UUID, place: int) -> None:
+        """Move a run in its line. No other run of the thread may have the place."""
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(place=place)
+        )
+
+    async def set_start(
+        self,
+        run_id: UUID,
+        branch: str | None,
+        commit: str,
+        remote: RemoteState | None,
+    ) -> None:
+        """Store where a run starts and what its remote pointed to then."""
+        await self._connection.execute(
+            update(runs)
+            .where(runs.c.id == run_id)
+            .values(
+                start_branch=branch,
+                start_commit=commit,
+                remote_branch=remote and remote.branch,
+                remote_commit=remote and remote.commit,
+            )
+        )
+
+    async def set_branch(self, run_id: UUID, branch: str, commit: str) -> None:
+        await self._connection.execute(
+            update(runs).where(runs.c.id == run_id).values(branch=branch, commit=commit)
+        )
+
+    async def every(
+        self, project_id: UUID | None = None, *, alone: bool, at_work: bool
+    ) -> list[Run]:
+        """Return every run, the newest first.
+
+        A project leaves those of the project, ``alone`` those without one and
+        ``at_work`` those that have begun and not ended, or begin next.
+        """
+        query = _RUNS.order_by(runs.c.opened_at.desc(), runs.c.id)
+        if project_id is not None:
+            query = query.where(threads.c.project_id == project_id)
+        if alone:
+            query = query.where(runs.c.thread_id.is_(None))
+        if at_work:
+            query = query.where(runs.c.state.in_(_AT_WORK))
+        rows = await self._connection.execute(query)
+        return [_run(row) for row in rows]
+
+    async def unfinished(self, project_id: UUID) -> list[Run]:
+        """Return the runs of a project that have not ended.
+
+        The one that was entered first comes first.
+        """
+        rows = await self._connection.execute(
+            _RUNS.where(threads.c.project_id == project_id)
+            .where(runs.c.state.in_((RunState.WAITING, *_AT_WORK)))
+            .order_by(runs.c.opened_at, runs.c.place, runs.c.id)
+        )
+        return [_run(row) for row in rows]
+
+    async def any_started(self, project_id: UUID) -> bool:
+        """Say whether a run of a project ever found the commit at which it starts."""
+        found = await self._connection.scalar(
+            select(runs.c.id)
+            .join(threads, threads.c.id == runs.c.thread_id)
+            .where(threads.c.project_id == project_id)
+            .where(runs.c.start_commit.is_not(None))
+            .limit(1)
+        )
+        return found is not None
+
+    async def of_thread(self, thread_id: UUID) -> list[Run]:
+        """Return the runs of a thread in the order of its line."""
+        rows = await self._connection.execute(
+            _RUNS.where(runs.c.thread_id == thread_id).order_by(runs.c.place)
+        )
+        return [_run(row) for row in rows]
+
+    async def read_in_thread(self, thread_id: UUID) -> list[RunOfThread]:
+        """Return the runs of a thread with how they ended, in the order of its line."""
+        end = (
+            select(events.c.data)
+            .join(agents, agents.c.id == events.c.agent_id)
+            .where(events.c.run_id == runs.c.id, agents.c.parent_id.is_(None))
+        )
+        finished = end.where(events.c.kind == "agent_finished").scalar_subquery()
+        failed = end.where(events.c.kind == "agent_failed").scalar_subquery()
+        message = events.c.data["text"]["text"].astext
+        not_taken = (
+            select(func.array_agg(aggregate_order_by(message, events.c.position)))
+            .where(events.c.run_id == runs.c.id, events.c.kind == "message_not_taken")
+            .scalar_subquery()
+        )
+        rows = await self._connection.execute(
+            _RUNS.add_columns(
+                finished["result"]["text"].astext.label("answer"),
+                failed.label("failed"),
+                not_taken.label("not_taken"),
+            )
+            .where(runs.c.thread_id == thread_id)
+            .order_by(runs.c.place)
+        )
+        found = []
+        for row in rows:
+            fields = _fields(row)
+            too_late = tuple(fields.pop("not_taken") or ())
+            why = fields.pop("failed")
+            failure = why and Failure(why["error"], why["message"]["text"])
+            found.append(
+                RunOfThread(**fields, failure=failure, messages_not_taken=too_late)
+            )
+        return found
+
+    async def earlier(self, thread_id: UUID, place: int) -> list[EarlierRun]:
+        """Return the runs before a place that began, in the order of the line."""
+        below = agents.alias()
+        ended = (AgentState.FAILED, AgentState.STOPPED)
+        unfinished = (
+            select(
+                func.array_agg(aggregate_order_by(below.c.branch, below.c.created_at))
+            )
+            .where(below.c.run_id == runs.c.id, below.c.state.in_(ended))
+            # The others went into the copy of another agent.
+            .where(below.c.branch.is_not(None), below.c.copy_origin.is_(None))
+            .scalar_subquery()
+        )
+        saved = (
+            select(func.array_agg(distinct(files.c.name)))
+            .where(files.c.run_id == runs.c.id, files.c.version.is_not(None))
+            .scalar_subquery()
+        )
+        rows = await self._connection.execute(
+            select(
+                runs.c.place,
+                runs.c.task,
+                runs.c.state,
+                runs.c.entered_by,
+                events.c.data["result"]["text"].astext.label("answer"),
+                unfinished.label("unfinished"),
+                saved.label("saved"),
+            )
+            .join(agents, agents.c.run_id == runs.c.id)
+            .outerjoin(
+                events,
+                and_(
+                    # The run is named for the index.
+                    events.c.run_id == runs.c.id,
+                    events.c.agent_id == agents.c.id,
+                    events.c.kind == "agent_finished",
+                ),
+            )
+            .where(runs.c.thread_id == thread_id, runs.c.place < place)
+            .where(agents.c.parent_id.is_(None), agents.c.turn > 0)
+            .order_by(runs.c.place)
+        )
+        return [
+            EarlierRun(
+                row.place,
+                row.task,
+                RunState(row.state),
+                row.answer,
+                tuple(row.unfinished or ()),
+                Author(row.entered_by),
+                tuple(row.saved or ()),
+            )
+            for row in rows
+        ]
+
+    async def one(self, run_id: UUID) -> Run | None:
+        return await self._one(run_id, lock=False)
+
+    async def _one(self, run_id: UUID, *, lock: bool) -> Run | None:
+        query = _RUNS.where(runs.c.id == run_id)
+        rows = await self._connection.execute(
+            query.with_for_update(of=runs) if lock else query
+        )
+        row = rows.one_or_none()
+        return None if row is None else _run(row)
+
+
+class EventTable:
+    """The events of the runs, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, event: Event) -> int | None:
+        """Store an event of a stored run and agent and return its position.
+
+        Return ``None`` when the id of the event is known. Raise
+        ``NumberTakenError`` when another event of its agent has its number.
+        """
+        try:
+            position: int | None = await self._connection.scalar(
+                insert_or_skip(events)
+                .values(
+                    id=event.id,
+                    run_id=event.run_id,
+                    agent_id=event.agent_id,
+                    turn=event.turn,
+                    seq=event.seq,
+                    time=event.time,
+                    kind=event.kind,
+                    data=event.data.model_dump(mode="json"),
+                )
+                .on_conflict_do_nothing(constraint="events_id")
+                .returning(events.c.position)
+            )
+        except IntegrityError:
+            # The run and the agent are there, and a known id is skipped.
+            raise NumberTakenError(str(event.id)) from None
+        return position
+
+    async def is_known(self, event_id: UUID) -> bool:
+        found = await self._connection.scalar(
+            select(events.c.position).where(events.c.id == event_id)
+        )
+        return found is not None
+
+    async def end_of(self, run_id: UUID) -> Event | None:
+        """Return the event with which the first agent of a run ended, if any."""
+        rows = await self._connection.execute(
+            select(events)
+            .join(agents, agents.c.id == events.c.agent_id)
+            .where(events.c.run_id == run_id, agents.c.parent_id.is_(None))
+            .where(events.c.kind.in_(("agent_finished", "agent_failed")))
+        )
+        row = rows.one_or_none()
+        return None if row is None else _stored_event(row).event
+
+    async def last_number(self, run_id: UUID, agent_id: UUID) -> int:
+        """Return the highest number of an event of an agent, or 0."""
+        number: int | None = await self._connection.scalar(
+            select(func.max(events.c.seq)).where(
+                events.c.run_id == run_id, events.c.agent_id == agent_id
+            )
+        )
+        return number or 0
+
+    async def pages_found(self, run_id: UUID) -> list[str]:
+        """Return the address of each page that a search of a run returned."""
+        searches = await self._connection.scalars(
+            select(events.c.data["pages"]).where(
+                events.c.run_id == run_id, events.c.kind == "web_searched"
+            )
+        )
+        return [page["address"] for pages in searches for page in pages]
+
+    async def of_run(self, run_id: UUID, after: int, limit: int) -> list[StoredEvent]:
+        """Return the events of a run after a position, in their order."""
+        rows = await self._connection.execute(
+            select(events)
+            .where(events.c.run_id == run_id, events.c.position > after)
+            .order_by(events.c.position)
+            .limit(limit)
+        )
+        return [_stored_event(row) for row in rows]
+
+
+def _run(row: Row[*tuple[Any, ...]]) -> Run:
+    return Run(**_fields(row))
+
+
+def _fields(row: Row[*tuple[Any, ...]]) -> dict[str, Any]:
+    return {
+        **row._mapping,
+        "state": RunState(row.state),
+        "entered_by": Author(row.entered_by),
+        "purpose": None if row.purpose is None else RunPurpose(row.purpose),
+    }
+
+
+def _stored_event(row: Row[*tuple[Any, ...]]) -> StoredEvent:
+    message = {
+        "id": str(row.id),
+        "run_id": str(row.run_id),
+        "agent_id": str(row.agent_id),
+        "turn": row.turn,
+        "seq": row.seq,
+        "time": row.time.isoformat(),
+        "kind": row.kind,
+        "data": row.data,
+    }
+    return StoredEvent(row.position, event_from_bytes(json.dumps(message).encode()))

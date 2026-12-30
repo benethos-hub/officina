@@ -1,6 +1,6 @@
 # PostgreSQL and NATS for development
 
-What the server of agent-xt needs when it runs from the repository.
+What the server of Officina needs when it runs from the repository.
 PostgreSQL keeps the runs and their events. NATS is the messaging system
 between the server and the workers. Both listen on the loopback address,
 PostgreSQL on port 45433 and NATS on port 44223, without TLS.

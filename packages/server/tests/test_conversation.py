@@ -9,8 +9,11 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.agent_types import FOLDING_TOOLS, MEMORY_TOOLS
-from agent_xt_common.messaging.console import (
+from benethos_officina_common.descriptions.agent_types import (
+    FOLDING_TOOLS,
+    MEMORY_TOOLS,
+)
+from benethos_officina_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
     ConsoleBriefing,
@@ -20,19 +23,19 @@ from agent_xt_common.messaging.console import (
     SummarizeConversation,
     SummarizeRun,
 )
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.messaging.turns import Briefing
-from agent_xt_common.states import Author, RunState
-from agent_xt_common.texts import MAX_LONG_TEXT, MAX_TEXT
-from agent_xt_server.domain.console.conversation import (
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.messaging.turns import Briefing
+from benethos_officina_common.states import Author, RunState
+from benethos_officina_common.texts import MAX_LONG_TEXT, MAX_TEXT
+from benethos_officina_server.domain.console.conversation import (
     SummarySizes,
     write_conversation,
 )
-from agent_xt_server.domain.console.folding import those_that_leave
-from agent_xt_server.domain.console.requests import Console
-from agent_xt_server.domain.projects.threads import RunOfThread, Threads
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.shared.records import RunOfConsole
+from benethos_officina_server.domain.console.folding import those_that_leave
+from benethos_officina_server.domain.console.requests import Console
+from benethos_officina_server.domain.projects.threads import RunOfThread, Threads
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.shared.records import RunOfConsole
 
 Work = Callable[[UUID], Awaitable[Any]]
 

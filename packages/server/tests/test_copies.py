@@ -7,10 +7,10 @@ from uuid import UUID
 
 import pytest
 
-from agent_xt_common.messaging.tree import Accepted, NotAllowed
-from agent_xt_common.messaging.turns import Task, Workplace
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
+from benethos_officina_common.messaging.tree import Accepted, NotAllowed
+from benethos_officina_common.messaging.turns import Task, Workplace
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
 
 an_engineer = pytest.mark.parametrize("family", ["engineer"], indirect=True)
 

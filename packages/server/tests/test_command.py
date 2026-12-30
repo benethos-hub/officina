@@ -16,17 +16,17 @@ import httpx
 import pytest
 from nats.aio.client import Client
 
-from agent_xt_agents.connection.opening import WorkerConnection
-from agent_xt_common.messages import from_bytes
-from agent_xt_common.messaging.events import Event
-from agent_xt_common.messaging.subjects import TASK_CONSUMER, tasks_stream
-from agent_xt_common.messaging.turns import Task
-from agent_xt_server.command import main
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.service import serve
-from agent_xt_server.shared.settings import Settings
+from benethos_officina_common.messages import from_bytes
+from benethos_officina_common.messaging.events import Event
+from benethos_officina_common.messaging.subjects import TASK_CONSUMER, tasks_stream
+from benethos_officina_common.messaging.turns import Task
+from benethos_officina_server.command import main
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.service import serve
+from benethos_officina_server.shared.settings import Settings
+from benethos_officina_worker.connection.opening import WorkerConnection
 
-PREFIX = "AGENT_XT_SERVER_"
+PREFIX = "OFFICINA_SERVER_"
 
 
 @pytest.fixture
@@ -124,7 +124,11 @@ async def test_the_command_stops_cleanly_on_a_signal(
     # A process group of its own, so the signal reaches this process only.
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0
     process = subprocess.Popen(
-        [sys.executable, "-c", "from agent_xt_server.command import main; main()"]
+        [
+            sys.executable,
+            "-c",
+            "from benethos_officina_server.command import main; main()",
+        ]
         + ["serve"],
         stderr=subprocess.PIPE,
         text=True,

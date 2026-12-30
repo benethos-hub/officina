@@ -1,0 +1,141 @@
+"""Take or give up the result of a thread, and ask again for one that stayed out.
+
+What follows from it is in ``runs.results``. It happens inside the line of the thread.
+"""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from benethos_officina_common.messaging.turns import BroughtIn, Noted
+from benethos_officina_common.states import ResultState, ThreadKind, ThreadState
+from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.opening import (
+    ConsoleError,
+    ProjectArchivedError,
+    known,
+)
+from benethos_officina_server.domain.runs.line import Effect, pass_on_the_rest
+from benethos_officina_server.domain.runs.live import Change, Live
+from benethos_officina_server.domain.runs.results import hand_out, take_in
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.shared.records import Project, Thread
+
+
+class ThreadAtWorkError(Exception):
+    """A run of the thread works or waits, so its result is not final."""
+
+
+class ThreadOpenError(Exception):
+    """The thread is open and has no result yet."""
+
+
+class StartStaysError(Exception):
+    """The project does not move the branch that its threads start from."""
+
+
+def moves_start(project: Project) -> bool:
+    """Say whether a confirmed result moves the branch that threads start from.
+
+    With a remote they start at the branch there, and nothing is pushed to it.
+    """
+    return (
+        project.repository is not None
+        and project.remote is None
+        and project.moves_start
+    )
+
+
+async def end_thread(
+    data: Transaction,
+    catalog: Catalog,
+    project: Project,
+    thread: Thread,
+    *,
+    take_result: bool,
+) -> Effect:
+    """Close a thread and say what becomes of its result. The project is locked.
+
+    Raise ``ThreadAtWorkError`` when the result is to be taken and is not final.
+    """
+    if thread.state == ThreadState.CLOSED:
+        return Effect()
+    if take_result:
+        await _refuse_at_work(data, thread)
+    await data.threads.close(thread.id)
+    if not take_result or not moves_start(project):
+        state = ResultState.NOT_ASKED
+        await data.threads.ask_result(thread.id, state, taken=take_result)
+        return Effect()
+    await data.threads.ask_result(thread.id, ResultState.WAITING)
+    return await hand_out(data, catalog, project.id)
+
+
+async def _refuse_at_work(data: Transaction, thread: Thread) -> None:
+    unfinished = await data.runs.unfinished(thread.project_id)
+    if any(one.thread_id == thread.id for one in unfinished):
+        raise ThreadAtWorkError(thread.short)
+
+
+class Results:
+    """Takes in what a worker did with a result, and lets a person ask again."""
+
+    def __init__(
+        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    ) -> None:
+        self._database = database
+        self._live = live
+        self._tasks = tasks
+        self._catalog = catalog
+
+    async def ask_again(self, thread_id: UUID) -> Thread:
+        """Bring the result of a thread in, also when that failed before.
+
+        The thread is closed, or open again since its result stayed out. It is closed
+        then. A result that is on its way or brought in stays as it is. Raise
+        ``UnknownThreadError``, ``ConsoleError``, ``ThreadOpenError``,
+        ``ThreadAtWorkError``, ``StartStaysError`` or ``ProjectArchivedError``.
+        """
+        async with self._database.transaction() as data:
+            thread = known(await data.threads.lock(thread_id), thread_id)
+            project = await data.projects.one(thread.project_id)
+            if thread.kind == ThreadKind.CONSOLE or project is None:
+                raise ConsoleError("The console of a project has no result.")
+            if project.archived_at is not None:
+                raise ProjectArchivedError(str(project.id))
+            if not moves_start(project):
+                raise StartStaysError(project.name)
+            effect = Effect()
+            if thread.result is None or thread.result.state not in _DONE:
+                if thread.state == ThreadState.OPEN and thread.result is None:
+                    raise ThreadOpenError(thread.short)
+                await _refuse_at_work(data, thread)
+                await data.threads.close(thread_id)
+                await data.threads.ask_result(thread_id, ResultState.WAITING)
+                effect = await hand_out(data, self._catalog, project.id)
+            thread = known(await data.threads.one(thread_id), thread_id)
+        change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
+        effect = effect.with_other(Effect(changes=(change,)))
+        await pass_on_the_rest(effect, self._tasks, self._live)
+        return thread
+
+    async def brought_in(self, request: BroughtIn) -> Noted:
+        """Store what became of a result and hand out the next. Twice does no harm."""
+        async with self._database.transaction() as data:
+            task = await data.tasks.one(request.task)
+            if task is None or task.kind != "bring_in":
+                return Noted()
+            run = await data.runs.lock(task.run_id)
+            # Another answer can have been faster.
+            task = await data.tasks.one(request.task)
+            if run is None or run.thread_id is None or task is None or task.ended:
+                return Noted()
+            await data.tasks.end_one(task.id)
+            thread = known(await data.threads.one(run.thread_id), run.thread_id)
+            effect = await take_in(data, self._catalog, thread, run, request)
+        await pass_on_the_rest(effect, self._tasks, self._live)
+        return Noted()
+
+
+_DONE = (ResultState.WAITING, ResultState.JOINING, ResultState.BROUGHT_IN)

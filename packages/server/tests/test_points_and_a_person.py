@@ -8,8 +8,8 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.console import Mode
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.messaging.memory import (
     AskAboutPoint,
     LeavePoints,
     ListPoints,
@@ -18,9 +18,9 @@ from agent_xt_common.messaging.memory import (
     PointKind,
     TakeInPoint,
 )
-from agent_xt_common.states import PointState
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.projects import Projects
+from benethos_officina_common.states import PointState
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.projects import Projects
 
 ADDRESS = "/api/waiting/points"
 OFFERED = ListPoints(level="offered", point_kind=None, after=None)

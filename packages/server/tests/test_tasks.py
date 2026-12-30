@@ -6,12 +6,12 @@ import asyncio
 
 import pytest
 
-from agent_xt_common.messaging.turns import Task
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
+from benethos_officina_common.messaging.turns import Task
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
 
 
 class Queue:

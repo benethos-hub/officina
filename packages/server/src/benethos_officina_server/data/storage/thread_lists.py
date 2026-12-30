@@ -1,0 +1,208 @@
+"""Read lists of threads with what is counted of each one."""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import (
+    ColumnElement,
+    Row,
+    Subquery,
+    and_,
+    func,
+    or_,
+    select,
+    true,
+)
+from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy.sql.selectable import LateralFromClause
+
+from benethos_officina_common.states import Author, RunState, ThreadFilter, ThreadKind
+from benethos_officina_server.data.storage.outside import threads_outside
+from benethos_officina_server.data.storage.tables import runs, threads
+from benethos_officina_server.data.storage.threads import thread_of
+from benethos_officina_server.data.storage.waiting import every_waiting
+from benethos_officina_server.shared.records import (
+    LastRun,
+    ListedThread,
+    Thread,
+    ThreadCounts,
+    WantedThreads,
+)
+
+
+class ThreadListTable:
+    """The threads of a project for a list, without its console."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def page(
+        self, project_id: UUID, wanted: WantedThreads, after: Thread | None, most: int
+    ) -> list[ListedThread]:
+        """Return at most so many threads, the one that was opened last first.
+
+        With ``after`` they begin behind that thread, whether or not it is wanted.
+        """
+        every = _counted(project_id, wanted.title)
+        last = _last_run(every)
+        begun = _last_run(every, runs.c.state != RunState.WAITING)
+        left = _last_run(every, runs.c.branch.is_not(None))
+        query = (
+            select(
+                every,
+                last.c.id.label("last_id"),
+                last.c.place.label("last_place"),
+                last.c.state.label("last_run_state"),
+                last.c.opened_at.label("last_opened_at"),
+                begun.c.state.label("last_state"),
+                left.c.branch.label("last_branch"),
+            )
+            .select_from(every)
+            .outerjoin(last, true())
+            .outerjoin(begun, true())
+            .outerjoin(left, true())
+            .where(_in_state(every, wanted.state), _by(every, wanted.opened_by))
+            .order_by(every.c.opened_at.desc(), every.c.id)
+            .limit(most)
+        )
+        if after is not None:
+            query = query.where(
+                or_(
+                    every.c.opened_at < after.opened_at,
+                    and_(every.c.opened_at == after.opened_at, every.c.id > after.id),
+                )
+            )
+        rows = await self._connection.execute(query)
+        return [_listed(row) for row in rows]
+
+    async def counts(self, project_id: UUID, wanted: WantedThreads) -> ThreadCounts:
+        """Count what each filter would show under the other ones that are given."""
+        every = _counted(project_id, wanted.title)
+        states = [None, *ThreadFilter]
+        openers = [None, Author.PERSON, Author.COORDINATOR]
+        in_state = _in_state(every, wanted.state)
+        by = _by(every, wanted.opened_by)
+        row = (
+            await self._connection.execute(
+                select(
+                    *(func.count().filter(by, _in_state(every, one)) for one in states),
+                    *(
+                        func.count().filter(in_state, _by(every, one))
+                        for one in openers
+                    ),
+                ).select_from(every)
+            )
+        ).one()
+        of_states, of_openers = row[: len(states)], row[len(states) :]
+        return ThreadCounts(
+            by_state={
+                one or "every": n for one, n in zip(states, of_states, strict=True)
+            },
+            by_opener={
+                one or "every": n for one, n in zip(openers, of_openers, strict=True)
+            },
+        )
+
+
+def _counted(project_id: UUID, title: str) -> Subquery:
+    """Select the threads for work with the numbers of their runs and what waits."""
+    of_runs = (
+        select(
+            runs.c.thread_id,
+            func.count().label("runs"),
+            func.count().filter(runs.c.state == RunState.WAITING).label("in_line"),
+            func.count()
+            .filter(runs.c.state.in_((RunState.OPENED, RunState.RUNNING)))
+            .label("at_work"),
+        )
+        .group_by(runs.c.thread_id)
+        .subquery()
+    )
+    waits = every_waiting()
+    of_waits = (
+        select(
+            waits.c.thread_id,
+            func.count(waits.c.question).label("questions_waiting"),
+            func.count(waits.c.command).label("commands_waiting"),
+        )
+        .group_by(waits.c.thread_id)
+        .subquery()
+    )
+    outside = threads_outside()
+    query = (
+        select(
+            threads,
+            outside.c.id.is_not(None).label("outside"),
+            *(
+                func.coalesce(one, 0).label(one.name)
+                for one in (
+                    of_runs.c.runs,
+                    of_runs.c.in_line,
+                    of_runs.c.at_work,
+                    of_waits.c.questions_waiting,
+                    of_waits.c.commands_waiting,
+                )
+            ),
+        )
+        .outerjoin(of_runs, of_runs.c.thread_id == threads.c.id)
+        .outerjoin(of_waits, of_waits.c.thread_id == threads.c.id)
+        .outerjoin(outside, outside.c.id == threads.c.id)
+        .where(threads.c.project_id == project_id, threads.c.kind == ThreadKind.WORK)
+    )
+    if title:
+        query = query.where(threads.c.title.icontains(title, autoescape=True))
+    return query.subquery()
+
+
+def _last_run(every: Subquery, *which: ColumnElement[bool]) -> LateralFromClause:
+    """Select the run of each thread that is the last one in its line."""
+    return (
+        select(runs)
+        .where(runs.c.thread_id == every.c.id, *which)
+        .order_by(runs.c.place.desc())
+        .limit(1)
+        .lateral()
+    )
+
+
+def _in_state(every: Subquery, state: ThreadFilter | None) -> ColumnElement[bool]:
+    match state:
+        case None:
+            return true()
+        case ThreadFilter.WORKING:
+            return every.c.at_work > 0
+        case ThreadFilter.WAITING:
+            asks = every.c.questions_waiting + every.c.commands_waiting > 0
+            return or_(asks, and_(every.c.held_by.is_not(None), every.c.in_line > 0))
+        case ThreadFilter.OUTSIDE:
+            return every.c.outside
+        case ThreadFilter.OPEN | ThreadFilter.CLOSED:
+            return every.c.state == state
+
+
+def _by(every: Subquery, author: Author | None) -> ColumnElement[bool]:
+    return true() if author is None else every.c.opened_by == author
+
+
+def _listed(row: Row[*tuple[Any, ...]]) -> ListedThread:
+    last = None
+    if row.last_id is not None:
+        last = LastRun(
+            id=row.last_id,
+            place=row.last_place,
+            state=RunState(row.last_run_state),
+            opened_at=row.last_opened_at,
+        )
+    return ListedThread(
+        thread=thread_of(row),
+        runs=row.runs,
+        in_line=row.in_line,
+        at_work=row.at_work,
+        questions_waiting=row.questions_waiting,
+        commands_waiting=row.commands_waiting,
+        last_run=last,
+        last_state=None if row.last_state is None else RunState(row.last_state),
+        last_branch=row.last_branch,
+    )

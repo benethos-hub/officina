@@ -3,17 +3,17 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agent-xt-client"
+name = "benethos-officina-client"
 version = "0.0.0"
-description = "The Python client of the HTTP API of the server of agent-xt."
+description = "The Python client of the HTTP API of the server of Officina."
 readme = "README.md"
 requires-python = ">=3.13"
 classifiers = ["Development Status :: 2 - Pre-Alpha"]
 dependencies = [
-    "agent-xt-common",
+    "benethos-officina-common",
     "httpx>=0.29.0",
     "pydantic>=2.14.4",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agent_xt_client"]
+packages = ["src/benethos_officina_client"]

@@ -1,7 +1,7 @@
 """The package is installed in the environment of the workspace."""
 
-import agent_xt_common
+import benethos_officina_common
 
 
 def test_the_package_says_what_it_is() -> None:
-    assert agent_xt_common.__doc__
+    assert benethos_officina_common.__doc__

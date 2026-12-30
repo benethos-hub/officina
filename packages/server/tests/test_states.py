@@ -9,8 +9,8 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,
@@ -30,9 +30,13 @@ from agent_xt_common.messaging.events import (
     WebSearched,
     WebSearchedData,
 )
-from agent_xt_common.texts import cut_text
-from agent_xt_server.domain.runs.states import agent_after, is_at_end, state_of_run
-from agent_xt_server.shared.records import Agent, AgentState, RunState
+from benethos_officina_common.texts import cut_text
+from benethos_officina_server.domain.runs.states import (
+    agent_after,
+    is_at_end,
+    state_of_run,
+)
+from benethos_officina_server.shared.records import Agent, AgentState, RunState
 
 AGENT = Agent(
     id=uuid4(),

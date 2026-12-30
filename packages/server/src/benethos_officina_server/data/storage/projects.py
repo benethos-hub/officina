@@ -1,0 +1,123 @@
+"""Read and write the projects."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, exists, func, select, update
+from sqlalchemy.dialects.postgresql import insert as insert_or_skip
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from benethos_officina_common.messaging.console import Mode
+from benethos_officina_common.states import FilePlace
+from benethos_officina_server.data.storage.tables import (
+    credentials,
+    projects,
+    runs,
+    threads,
+)
+from benethos_officina_server.shared.records import NewProject, Project
+
+# A project and whether a credential for its remote is stored. The credential itself is
+# never read with it.
+PROJECTS = select(
+    projects,
+    exists().where(credentials.c.project_id == projects.c.id).label("has_credential"),
+)
+
+
+class ProjectTable:
+    """The projects, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, project: NewProject) -> bool:
+        """Store a project. Return ``False`` when its name is taken."""
+        added = await self._connection.scalar(
+            insert_or_skip(projects)
+            .values(asdict(project))
+            .on_conflict_do_nothing(
+                index_elements=["name"], index_where=projects.c.archived_at.is_(None)
+            )
+            .returning(projects.c.id)
+        )
+        return added is not None
+
+    async def every(self, *, archived: bool) -> list[Project]:
+        """Return the projects in the order of the names.
+
+        ``archived`` says whether those in the archive are among them.
+        """
+        query = PROJECTS.order_by(projects.c.name, projects.c.created_at)
+        if not archived:
+            query = query.where(projects.c.archived_at.is_(None))
+        rows = await self._connection.execute(query)
+        return [project_of(row) for row in rows]
+
+    async def one(self, project_id: UUID) -> Project | None:
+        return await self._one(project_id, lock=False)
+
+    async def of_run(self, run_id: UUID) -> Project | None:
+        """Return the project of a run, or ``None`` when it has none."""
+        rows = await self._connection.execute(
+            PROJECTS.join(threads, threads.c.project_id == projects.c.id)
+            .join(runs, runs.c.thread_id == threads.c.id)
+            .where(runs.c.id == run_id)
+        )
+        row = rows.one_or_none()
+        return None if row is None else project_of(row)
+
+    async def lock(self, project_id: UUID) -> Project | None:
+        """Return a project and hold back other writers of it until the end."""
+        return await self._one(project_id, lock=True)
+
+    async def _one(self, project_id: UUID, *, lock: bool) -> Project | None:
+        query = PROJECTS.where(projects.c.id == project_id)
+        rows = await self._connection.execute(
+            query.with_for_update(of=projects) if lock else query
+        )
+        row = rows.one_or_none()
+        return None if row is None else project_of(row)
+
+    async def change(self, project_id: UUID, fields: dict[str, Any]) -> None:
+        await self._connection.execute(
+            update(projects).where(projects.c.id == project_id).values(fields)
+        )
+
+    async def archive(self, project_id: UUID) -> None:
+        await self.change(project_id, {"archived_at": func.now()})
+
+    async def take_back(self, project_id: UUID, name: str) -> bool:
+        """Take a project out of the archive under a name.
+
+        Return ``False`` when the name is taken. The transaction is of no use then.
+        """
+        try:
+            await self.change(project_id, {"archived_at": None, "name": name})
+        except IntegrityError:
+            return False
+        return True
+
+
+def project_of(row: Row[*tuple[Any, ...]]) -> Project:
+    """Make a project of a row that holds its columns, and maybe others."""
+    names = [*projects.c.keys(), "has_credential"]
+    fields: dict[str, Any] = {
+        **{name: row._mapping[name] for name in names},
+        "papers": tuple(row.papers),
+        "results": Mode(row.results),
+        "questions": Mode(row.questions),
+        "memory": Mode(row.memory),
+        "files_at": FilePlace(row.files_at),
+        "folders": tuple(row.folders),
+        # A link without the word for it does not lead inside.
+        "links": tuple({"inside": False, **one} for one in row.links),
+        "skills": "all" if row.skills == "all" else tuple(row.skills),
+        # Nobody else works in a repository that the system made.
+        "moves_start": row.moves_start or row.makes_repository,
+    }
+    return Project(**fields)

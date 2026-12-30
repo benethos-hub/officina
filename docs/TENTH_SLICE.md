@@ -1,7 +1,7 @@
 # The tenth slice
 
 Written 2026-12-29, changed 2026-12-30. This file is the design of the
-tenth slice of agent-xt: the roles of a change in a repository. An
+tenth slice of Officina: the roles of a change in a repository. An
 architect says what is built. An engineer cuts the work into packages
 when that helps. Agents below it build the packages side by side, and
 one agent brings their work together. It is a proposal. Nothing of it

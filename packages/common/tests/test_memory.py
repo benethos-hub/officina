@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from agent_xt_common.messages import ContractError, from_bytes, to_bytes
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.messages import ContractError, from_bytes, to_bytes
+from benethos_officina_common.messaging.memory import (
     MAX_EVIDENCE,
     MAX_NOTE,
     MAX_POINT,

@@ -11,9 +11,9 @@ import pytest
 from nats.aio.client import Client
 from nats.errors import TimeoutError as NatsTimeoutError
 
-from agent_xt_common.messages import Refused, answer_from_bytes, to_bytes
-from agent_xt_common.messaging import subjects
-from agent_xt_common.messaging.files import (
+from benethos_officina_common.messages import Refused, answer_from_bytes, to_bytes
+from benethos_officina_common.messaging import subjects
+from benethos_officina_common.messaging.files import (
     FILE_PART,
     LIST_ANSWER,
     READ_ANSWER,
@@ -24,9 +24,9 @@ from agent_xt_common.messaging.files import (
     ReportFile,
     SavePart,
 )
-from agent_xt_common.messaging.skills import LOAD_SKILL_ANSWER, LoadSkill
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.messaging.turns import (
+from benethos_officina_common.messaging.skills import LOAD_SKILL_ANSWER, LoadSkill
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
     READ_STEPS_ANSWER,
@@ -39,24 +39,24 @@ from agent_xt_common.messaging.turns import (
     StepStored,
     Task,
 )
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.console.requests import Console
-from agent_xt_server.domain.memory.requests import Memory
-from agent_xt_server.domain.projects.credentials import Credentials
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.results import Results
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.reading import StoredRuns
-from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.domain.tree.tree import Tree
-from agent_xt_server.domain.tree.verdicts import Verdicts
-from agent_xt_server.domain.turns.closing import Closing
-from agent_xt_server.domain.turns.skills import SkillsOfAgents
-from agent_xt_server.domain.turns.turns import Turns
-from agent_xt_server.intake.requests import answer_requests
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.conversation import SummarySizes
+from benethos_officina_server.domain.console.requests import Console
+from benethos_officina_server.domain.memory.requests import Memory
+from benethos_officina_server.domain.projects.credentials import Credentials
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.results import Results
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.tree import Tree
+from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.turns.closing import Closing
+from benethos_officina_server.domain.turns.skills import SkillsOfAgents
+from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.intake.requests import answer_requests
 
 
 @pytest.fixture
@@ -254,7 +254,9 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     with caplog.at_level(logging.ERROR), pytest.raises(NatsTimeoutError):
         await bare.request(subjects.read_steps(subject_prefix), request, timeout=0.3)
     # The error came from a class of the test. The last place of the project is this.
-    assert "RuntimeError in agent_xt_server.intake.requests, line " in caplog.text
+    assert (
+        "RuntimeError in benethos_officina_server.intake.requests, line " in caplog.text
+    )
     assert "private" not in caplog.text
 
 

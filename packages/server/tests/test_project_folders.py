@@ -9,10 +9,10 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.files import ListFiles
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
+from benethos_officina_common.messaging.files import ListFiles
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
 
 Work = Callable[[UUID], Awaitable[Any]]
 

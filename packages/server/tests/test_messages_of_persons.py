@@ -10,9 +10,9 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.events import MessageNotTaken
-from agent_xt_common.messaging.turns import (
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.events import MessageNotTaken
+from benethos_officina_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
@@ -21,15 +21,15 @@ from agent_xt_common.messaging.turns import (
     StepStored,
     Task,
 )
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.reading import Agent, StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.messages import (
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.reading import Agent, StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.messages import (
     MessageRefusedError,
     Messages,
     UnknownReceiverError,
 )
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.turns.turns import Turns
 
 Start = Callable[..., Awaitable[Task]]
 

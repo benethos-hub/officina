@@ -29,18 +29,18 @@ SERVER_PASSWORD: "$server"
 END
 
 # What the server and a worker read from their environment.
-database="postgresql://agent_xt:$postgres@127.0.0.1:45433/agent_xt" # pragma: allowlist secret
+database="postgresql://officina:$postgres@127.0.0.1:45433/officina" # pragma: allowlist secret
 cat > secrets/server.env <<END
-AGENT_XT_SERVER_DATABASE_URL=$database
-AGENT_XT_SERVER_NATS_ADDRESS=nats://127.0.0.1:44223
-AGENT_XT_SERVER_NATS_USER=server
-AGENT_XT_SERVER_NATS_PASSWORD=$server
-AGENT_XT_SERVER_CREDENTIALS_KEY_FILE=containers/development/server/secrets/credentials_key
+OFFICINA_SERVER_DATABASE_URL=$database
+OFFICINA_SERVER_NATS_ADDRESS=nats://127.0.0.1:44223
+OFFICINA_SERVER_NATS_USER=server
+OFFICINA_SERVER_NATS_PASSWORD=$server
+OFFICINA_SERVER_CREDENTIALS_KEY_FILE=containers/development/server/secrets/credentials_key
 END
 cat > secrets/worker.env <<END
-AGENT_XT_WORKER_NATS_ADDRESS=nats://127.0.0.1:44223
-AGENT_XT_WORKER_NATS_USER=worker
-AGENT_XT_WORKER_NATS_PASSWORD=$worker
+OFFICINA_WORKER_NATS_ADDRESS=nats://127.0.0.1:44223
+OFFICINA_WORKER_NATS_USER=worker
+OFFICINA_WORKER_NATS_PASSWORD=$worker
 END
 chmod 600 secrets/passwords.conf secrets/server.env secrets/worker.env
 

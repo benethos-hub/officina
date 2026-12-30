@@ -1,7 +1,7 @@
 # The sixth slice
 
 Written 2026-12-29. This file is the design of the sixth slice of
-agent-xt: the files of a project and context from outside. The slice
+Officina: the files of a project and context from outside. The slice
 is built. [Section 15](#15-what-the-build-showed) says where the build
 differs from the text before it. It follows the fourth slice in
 [FOURTH_SLICE.md](FOURTH_SLICE.md) and the fifth in
@@ -125,7 +125,7 @@ This is the state before the slice was built.
   text. An agent reads one with a command.
 - A project with several repositories.
 - A check of a file for secrets or for harmful content.
-- Files that are kept in step with a store outside agent-xt.
+- Files that are kept in step with a store outside Officina.
 - The memory of a project.
 
 ## 5. The files of a project

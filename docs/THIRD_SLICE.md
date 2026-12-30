@@ -1,7 +1,7 @@
 # The third slice
 
 Written 2026-12-29. This file is the design of the third slice of
-agent-xt. The design was confirmed for this slice on 2026-12-29.
+Officina. The design was confirmed for this slice on 2026-12-29.
 The slice is built. One run of it against a real model was made on
 2026-12-29. The second slice is described in
 [SECOND_SLICE.md](SECOND_SLICE.md). [IDEAS.md](IDEAS.md) holds the
@@ -500,9 +500,9 @@ them.
    of the worker.
 2. A copy below a parent that is made from a packed file, and its way
    back, were not tried in the trial. Both are built since, and
-   tests of the agents package hold them.
+   tests of the worker package hold them.
 3. The worker reaches the container runtime when it runs inside the
-   Linux of the machine. The tests of the agents package passed
+   Linux of the machine. The tests of the worker package passed
    there. The project needs a second environment for that.
 4. A container started in 0.35 seconds. A command in a running
    container took 0.1 seconds, the removal 0.16.
@@ -519,7 +519,7 @@ them.
    goes on with the verdict. Every open call needs its verdict
    before the agent goes on.
 10. The tests that need a container runtime are skipped without the
-    variable `AGENT_XT_CONTAINER_TESTS`. It names the image.
+    variable `OFFICINA_CONTAINER_TESTS`. It names the image.
 
 ## 14. What the run against a real model showed
 

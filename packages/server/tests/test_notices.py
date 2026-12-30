@@ -9,23 +9,27 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messaging.console import MAX_NOTICES, Mode
-from agent_xt_common.messaging.tree import Answer
-from agent_xt_common.messaging.turns import Briefing
-from agent_xt_common.states import (
+from benethos_officina_common.messaging.console import MAX_NOTICES, Mode
+from benethos_officina_common.messaging.tree import Answer
+from benethos_officina_common.messaging.turns import Briefing
+from benethos_officina_common.states import (
     Author,
     HeldFor,
     NoticeReason,
     RunState,
     ThreadKind,
 )
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.console.briefing import write_notices
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Notice, RunOfThread, Threads
-from agent_xt_server.domain.runs.line import MAX_NOTICE_RUNS
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.messages import Messages
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.console.briefing import write_notices
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import (
+    Notice,
+    RunOfThread,
+    Threads,
+)
+from benethos_officina_server.domain.runs.line import MAX_NOTICE_RUNS
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.messages import Messages
 
 Work = Callable[[UUID], Awaitable[Any]]
 FINISHED, OPENED, RUNNING, WAITING = (

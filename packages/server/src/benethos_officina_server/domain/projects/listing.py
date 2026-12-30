@@ -1,0 +1,158 @@
+"""Read the projects, and the threads of one in pages, with how each stands."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from uuid import UUID
+
+from benethos_officina_common.states import (
+    ProjectFilter,
+    RunState,
+    ThreadStanding,
+    ThreadState,
+)
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.opening import UnknownThreadError
+from benethos_officina_server.domain.projects.projects import UnknownProjectError
+from benethos_officina_server.shared.records import (
+    ListedProject,
+    ListedThread,
+    Project,
+    ThreadCounts,
+    ThreadHit,
+    WantedProjects,
+    WantedThreads,
+)
+
+# The layers above take this from here and not from the data.
+__all__ = [
+    "Found",
+    "ListedProject",
+    "ListedThread",
+    "Lists",
+    "ProjectList",
+    "ThreadPage",
+    "WantedProjects",
+    "WantedThreads",
+    "standing_of",
+    "standing_of_project",
+]
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProjectList:
+    """The projects that fit."""
+
+    projects: list[ListedProject]
+    by_state: Mapping[str, int]
+
+
+@dataclass(frozen=True, kw_only=True)
+class ThreadPage:
+    """Some of the threads of a project."""
+
+    threads: list[ListedThread]
+    # Whether others follow that were opened earlier.
+    older: bool
+    counts: ThreadCounts
+
+
+@dataclass(frozen=True, kw_only=True)
+class Found:
+    """What a search found, with whether each group leaves out others."""
+
+    projects: list[Project]
+    more_projects: bool
+    threads: list[ThreadHit]
+    more_threads: bool
+
+
+class Lists:
+    """What a person reads in the lists."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def projects(self, wanted: WantedProjects) -> ProjectList:
+        """Return the projects that are wanted, in the order of the names."""
+        async with self._database.transaction() as data:
+            return ProjectList(
+                projects=await data.project_lists.every(wanted),
+                by_state=await data.project_lists.counts(wanted.text),
+            )
+
+    async def threads(
+        self,
+        project_id: UUID,
+        wanted: WantedThreads,
+        *,
+        after: UUID | None = None,
+        most: int = 20,
+    ) -> ThreadPage:
+        """Return at most so many threads for work, the one opened last first.
+
+        ``after`` is the last thread that the reader has. Raise
+        ``UnknownProjectError``, or ``UnknownThreadError`` when that thread does not
+        belong to the project.
+        """
+        async with self._database.transaction() as data:
+            if await data.projects.one(project_id) is None:
+                raise UnknownProjectError(str(project_id))
+            last = None if after is None else await data.threads.one(after)
+            if after is not None and (last is None or last.project_id != project_id):
+                raise UnknownThreadError(str(after))
+            # One more than asked for says whether others follow.
+            found = await data.thread_lists.page(project_id, wanted, last, most + 1)
+            counts = await data.thread_lists.counts(project_id, wanted)
+        return ThreadPage(threads=found[:most], older=len(found) > most, counts=counts)
+
+    async def search(self, text: str, most: int = 10) -> Found:
+        """Return what holds a text, at most so many of each kind.
+
+        A project holds it in its name or its description, a thread in its title.
+        Without a text there is nothing to find.
+        """
+        projects: list[Project] = []
+        threads: list[ThreadHit] = []
+        if text:
+            async with self._database.transaction() as data:
+                projects = await data.search.projects(text, most + 1)
+                threads = await data.search.threads(text, most + 1)
+        return Found(
+            projects=projects[:most],
+            more_projects=len(projects) > most,
+            threads=threads[:most],
+            more_threads=len(threads) > most,
+        )
+
+
+def standing_of_project(one: ListedProject) -> ProjectFilter:
+    """Say how a project stands. What needs a person comes first."""
+    if one.project.archived_at is not None:
+        return ProjectFilter.ARCHIVED
+    if one.threads_waiting or one.points_waiting:
+        return ProjectFilter.NEEDS_PERSON
+    return ProjectFilter.WORKING if one.runs_working else ProjectFilter.AT_REST
+
+
+def standing_of(one: ListedThread) -> ThreadStanding:
+    """Say how a thread stands. What needs a person comes first."""
+    if one.questions_waiting or one.commands_waiting:
+        return ThreadStanding.ASKS
+    if one.thread.held:
+        return ThreadStanding.HELD
+    if one.at_work:
+        return ThreadStanding.WORKING
+    if one.thread.state == ThreadState.CLOSED:
+        return ThreadStanding.CLOSED
+    if one.last_state is None:
+        return ThreadStanding.NEW
+    return _ENDS[one.last_state]
+
+
+_ENDS = {
+    RunState.FINISHED: ThreadStanding.FINISHED,
+    RunState.FAILED: ThreadStanding.FAILED,
+    RunState.STOPPED: ThreadStanding.STOPPED,
+}

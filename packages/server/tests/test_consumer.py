@@ -8,7 +8,7 @@ import pytest
 from nats.aio.client import Client
 from nats.aio.msg import Msg
 
-from agent_xt_server.data.messaging.consumer import (
+from benethos_officina_server.data.messaging.consumer import (
     Consumer,
     NoMessagesError,
     is_from_stream,

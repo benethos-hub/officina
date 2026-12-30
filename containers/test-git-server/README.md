@@ -4,7 +4,7 @@ Forgejo is a Git server with a web interface and an API. Here it is the remote f
 trials and tests. It holds nothing that is worth keeping. It listens on port 44300
 of the loopback address, without TLS and without SSH. Nobody can register.
 
-It does not settle which Git server stands beside agent-xt later.
+It does not settle which Git server stands beside Officina later.
 
 Docker with Compose, `openssl`, Git and `python3` are required. Set it up from the
 root of the repository:
@@ -23,11 +23,11 @@ The script removes an earlier server with its data and starts a new one. It make
 Password and token lie in the folder `secrets`, which Git ignores. The file
 `secrets/tests.env` says how to connect. The script prints neither of them.
 
-The variable `AGENT_XT_GIT_SERVER_TESTS` names the file for pytest. A path that is
+The variable `OFFICINA_GIT_SERVER_TESTS` names the file for pytest. A path that is
 not absolute counts from the root of the repository. In a POSIX shell:
 
 ```
-export AGENT_XT_GIT_SERVER_TESTS=containers/test-git-server/secrets/tests.env
+export OFFICINA_GIT_SERVER_TESTS=containers/test-git-server/secrets/tests.env
 uv run pytest --cov
 ```
 
@@ -56,10 +56,10 @@ docker compose --file compose.yaml --file PATH/TO/port.yaml up --detach --wait
 ```
 
 - This opens the server to the machine and to every container on it, also to those that
-  have nothing to do with agent-xt. Whether another machine reaches the address depends
+  have nothing to do with Officina. Whether another machine reaches the address depends
   on the network of this one. It was not tried.
-- The credential then travels without TLS. The server of agent-xt takes such a remote
-  only when `AGENT_XT_SERVER_REMOTES_WITHOUT_TLS` names it as `BRIDGE:44300`.
+- The credential then travels without TLS. The server of Officina takes such a remote
+  only when `OFFICINA_SERVER_REMOTES_WITHOUT_TLS` names it as `BRIDGE:44300`.
 - The remote of the project is `http://BRIDGE:44300/trial/parking.git`. Its credential
   is the token in `secrets/tests.env`.
 - Take the port away after the trial, with `docker compose up --detach --wait`. The data

@@ -12,7 +12,7 @@ memory: all
 Two lines of work went on side by side. One is the work of this thread, which is
 confirmed. The other is the start of the project, which has moved since. You bring both
 together. You work in a copy of the repository that belongs to you, and it holds the work
-of the thread. The start has the name `agent-xt/start` there.
+of the thread. The start has the name `officina/start` there.
 
 The copy is on a branch of its own already. Create no branch and switch to none. The
 system stores your work when you have finished, and it moves the start by itself. Push

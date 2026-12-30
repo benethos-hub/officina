@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_xt_common.messaging.files import FileGroup, group_of, kind_of
+from benethos_officina_common.messaging.files import FileGroup, group_of, kind_of
 
 
 @pytest.mark.parametrize(

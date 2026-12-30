@@ -11,7 +11,7 @@ import pytest
 
 def _run(image: str, folder: Path, *command: str) -> subprocess.CompletedProcess[str]:
     """Run a command in a container without a network and remove the container."""
-    name = f"agent-xt-command-{uuid4().hex}"
+    name = f"officina-command-{uuid4().hex}"
     # Docker would look for a missing image in a public registry.
     options = ("--pull", "never", "--rm", "--name", name, "--network", "none")
     # The user of the image is another one than that of the folder.

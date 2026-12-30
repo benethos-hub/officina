@@ -14,12 +14,12 @@ The script removes an earlier server with its data and starts a new one.
 It creates a password in the folder `secrets`, which Git ignores. It writes
 `secrets/tests.env`, which says how to connect.
 
-The variable `AGENT_XT_POSTGRES_TESTS` names that file for pytest. A path
+The variable `OFFICINA_POSTGRES_TESTS` names that file for pytest. A path
 that is not absolute counts from the root of the repository. In a POSIX
 shell:
 
 ```
-export AGENT_XT_POSTGRES_TESTS=containers/test-database/secrets/tests.env
+export OFFICINA_POSTGRES_TESTS=containers/test-database/secrets/tests.env
 uv run pytest --cov
 ```
 

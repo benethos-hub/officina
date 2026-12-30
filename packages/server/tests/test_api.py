@@ -10,13 +10,13 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.events import Event
-from agent_xt_common.messaging.tree import Question, SendMessage
-from agent_xt_server.domain.runs.reading import StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.web.app import describe
+from benethos_officina_common.messaging.events import Event
+from benethos_officina_common.messaging.tree import Question, SendMessage
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.web.app import describe
 
 DESCRIPTION = Path(__file__).resolve().parent.parent / "openapi.json"
 

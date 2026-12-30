@@ -8,15 +8,15 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messages import Refused, TurnOver
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.messages import Refused, TurnOver
+from benethos_officina_common.messaging.events import (
     AgentFailed,
     Event,
     FoundPage,
     WebSearched,
     WebSearchedData,
 )
-from agent_xt_common.messaging.turns import (
+from benethos_officina_common.messaging.turns import (
     MAX_STEP,
     AddStep,
     BeginTurn,
@@ -31,11 +31,15 @@ from agent_xt_common.messaging.turns import (
     StepStored,
     Task,
 )
-from agent_xt_common.texts import cut_text
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
-from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_common.texts import cut_text
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.runs.reading import (
+    AgentState,
+    RunState,
+    StoredRuns,
+)
+from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.domain.turns.turns import Turns
 
 MakeEvent = Callable[..., Event]
 Start = Callable[..., Awaitable[Task]]

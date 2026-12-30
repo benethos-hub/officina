@@ -7,12 +7,12 @@ from uuid import uuid4
 import pytest
 from nats.aio.client import Client
 
-from agent_xt_server.data.messaging.connection import MessagingError, connect
-from agent_xt_server.data.messaging.stream import create_stream, stream_name
+from benethos_officina_server.data.messaging.connection import MessagingError, connect
+from benethos_officina_server.data.messaging.stream import create_stream, stream_name
 
 
 def test_the_stream_is_named_after_a_prefix_of_its_own() -> None:
-    assert stream_name("axt") == "EVENTS"
+    assert stream_name("officina") == "EVENTS"
     assert stream_name("t1") == "EVENTS_t1"
 
 

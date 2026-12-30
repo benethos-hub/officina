@@ -1,0 +1,167 @@
+"""Read and write the threads of the projects."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Row, func, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from benethos_officina_common.states import (
+    Author,
+    HeldFor,
+    ResultReason,
+    ResultState,
+    ThreadKind,
+    ThreadState,
+)
+from benethos_officina_server.data.storage.tables import projects, threads
+from benethos_officina_server.shared.records import NewThread, Thread
+from benethos_officina_server.shared.results import StoredResult
+
+
+class ThreadTable:
+    """The threads, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, thread: NewThread) -> None:
+        await self._connection.execute(
+            insert(threads).values(
+                **asdict(thread), state=ThreadState.OPEN, notice_runs=0
+            )
+        )
+
+    async def of_project(self, project_id: UUID) -> list[Thread]:
+        """Return the threads of a project, the newest first."""
+        rows = await self._connection.execute(
+            select(threads)
+            .where(threads.c.project_id == project_id)
+            .order_by(threads.c.opened_at.desc(), threads.c.id)
+        )
+        return [thread_of(row) for row in rows]
+
+    async def one(self, thread_id: UUID) -> Thread | None:
+        return await self._one(thread_id, lock=False)
+
+    async def lock(self, thread_id: UUID) -> Thread | None:
+        """Return a thread and hold back other writers of its line until the end.
+
+        Its project is held too, and always before the thread. Two transactions
+        that each need several threads of a project never wait for each other then.
+        """
+        project_id = select(threads.c.project_id).where(threads.c.id == thread_id)
+        await self._connection.execute(
+            select(projects.c.id)
+            .where(projects.c.id == project_id.scalar_subquery())
+            .with_for_update()
+        )
+        return await self._one(thread_id, lock=True)
+
+    async def close(self, thread_id: UUID) -> None:
+        await self._change(thread_id, state=ThreadState.CLOSED)
+
+    async def reopen(self, thread_id: UUID) -> None:
+        await self._change(thread_id, state=ThreadState.OPEN)
+
+    async def hold(self, thread_id: UUID, by: UUID, why: HeldFor) -> None:
+        """Hold the line behind a run."""
+        await self._change(thread_id, held_by=by, held_for=why)
+
+    async def release(self, thread_id: UUID) -> None:
+        """Let a line go on. The runs that notices began are counted anew."""
+        await self._change(thread_id, held_by=None, held_for=None, notice_runs=0)
+
+    async def count_notice_run(self, thread_id: UUID) -> None:
+        """Count one more run of a console that notices began."""
+        await self._change(thread_id, notice_runs=threads.c.notice_runs + 1)
+
+    async def set_branch(self, thread_id: UUID, branch: str) -> None:
+        await self._change(thread_id, branch=branch)
+
+    async def ask_result(
+        self, thread_id: UUID, state: ResultState, *, taken: bool = True
+    ) -> None:
+        """Begin anew with the result of a thread. ``taken`` says if it is confirmed."""
+        await self._change(
+            thread_id,
+            result_state=state,
+            result_taken=taken,
+            result_commit=None,
+            result_branch=None,
+            result_reason=None,
+            result_said=None,
+            result_asked_at=func.clock_timestamp(),
+        )
+
+    async def forget_result(self, thread_id: UUID) -> None:
+        """Take a result back, since the thread goes on."""
+        names = [name for name in threads.c.keys() if name.startswith("result_")]
+        await self._change(thread_id, **dict.fromkeys(names))
+
+    async def set_result_commit(self, thread_id: UUID, commit: str) -> None:
+        await self._change(thread_id, result_commit=commit)
+
+    async def end_result(
+        self,
+        thread_id: UUID,
+        state: ResultState,
+        branch: str | None = None,
+        reason: ResultReason | None = None,
+        said: str | None = None,
+    ) -> None:
+        """Store what became of a result, and why it stays out."""
+        await self._change(
+            thread_id,
+            result_state=state,
+            result_branch=branch,
+            result_reason=reason,
+            result_said=said,
+        )
+
+    async def _change(self, thread_id: UUID, **fields: object) -> None:
+        await self._connection.execute(
+            update(threads).where(threads.c.id == thread_id).values(fields)
+        )
+
+    async def _one(self, thread_id: UUID, *, lock: bool) -> Thread | None:
+        query = select(threads).where(threads.c.id == thread_id)
+        rows = await self._connection.execute(
+            query.with_for_update() if lock else query
+        )
+        row = rows.one_or_none()
+        return None if row is None else thread_of(row)
+
+
+def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
+    """Make a thread of a row that holds its columns, and maybe others."""
+    fields: dict[str, Any] = {
+        **{
+            name: row._mapping[name]
+            for name in threads.c.keys()
+            if not name.startswith("result_")
+        },
+        "result": _result_of(row),
+        "kind": ThreadKind(row.kind),
+        "opened_by": Author(row.opened_by),
+        "state": ThreadState(row.state),
+        "held_for": None if row.held_for is None else HeldFor(row.held_for),
+    }
+    return Thread(**fields)
+
+
+def _result_of(row: Row[*tuple[Any, ...]]) -> StoredResult | None:
+    if row.result_state is None:
+        return None
+    return StoredResult(
+        state=ResultState(row.result_state),
+        taken=row.result_taken,
+        commit=row.result_commit,
+        start_branch=row.result_branch,
+        asked_at=row.result_asked_at,
+        reason=None if row.result_reason is None else ResultReason(row.result_reason),
+        said=row.result_said,
+    )

@@ -52,7 +52,7 @@ the same as `medium`. With `low` a model can skip a search or a check in a long 
 asked with the protocol of Anthropic, or when its entry in the settings of the worker
 lists the level. Otherwise the agent works with the level that the entry names in its
 place, or without one. The worker then writes one warning into its log. The [README of
-the agents](../packages/agents/README.md) describes the entries.
+the worker](../packages/worker/README.md) describes the entries.
 
 The first agent of a run has the type `dispatcher`, unless the request that
 starts the run names another one. The web interface names none.
@@ -96,7 +96,7 @@ Every project has a console, a thread in which one agent works that is called th
 coordinator. It has the type `coordinator`, unless the project names another one. The
 server does not start without this type. Its model has the logical name `opus`, and a
 project can name another one. Enter what stands behind the name in the settings of every
-worker, in the variable `AGENT_XT_WORKER_MODELS`. Without the entry the coordinator
+worker, in the variable `OFFICINA_WORKER_MODELS`. Without the entry the coordinator
 fails, and its console is held. The agent works alone, whatever its type says: it spawns
 no agent, has no working copy and runs no command.
 
@@ -139,7 +139,7 @@ moves that branch.
 Every run of the console gets the summaries of the runs before it, the newest answer of
 the coordinator whole, the threads of the project with their state and the list of the
 notes. The coordinator writes the summary of a run together with its answer, with at most
-1,000 characters. `AGENT_XT_SERVER_SUMMARY_OF_RUN` sets another limit. A model cannot
+1,000 characters. `OFFICINA_SERVER_SUMMARY_OF_RUN` sets another limit. A model cannot
 count characters, so the server takes up to a quarter more. It refuses a longer one and
 cuts none. When a run left no summary, its text and its answer stand in for it.
 
@@ -150,7 +150,7 @@ points for the memory of the project. These points are only offered, and its nex
 decides on them. Then it writes the summary, with at most 4,000 characters and the same
 quarter. The later runs get it in front of the summaries that stayed. Until then they
 get every summary. A fold that fails holds nothing up. It is tried again after the next
-run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and `AGENT_XT_SERVER_SUMMARY_OF_CONVERSATION`
+run. `OFFICINA_SERVER_SUMMARIES_OF_RUNS` and `OFFICINA_SERVER_SUMMARY_OF_CONVERSATION`
 set other limits.
 
 What a run carries has at most 100,000 characters in all. When it would be more, the
@@ -199,7 +199,7 @@ adviser:
 1. Add `adviser` to the field `spawns` of the type that is to ask.
 2. Say in its instructions when it is to ask.
 3. Enter what stands behind the name `sonnet` in the settings of every worker,
-   in the variable `AGENT_XT_WORKER_MODELS`, next to the name `default`. The file
+   in the variable `OFFICINA_WORKER_MODELS`, next to the name `default`. The file
    `.env.example` shows the form. Without the entry the adviser fails, and the
    agent that asked gets the reason.
 4. Start the server and the workers again.
@@ -212,7 +212,7 @@ the agent that spawned it. A type that names `write_file`, `change_file` or
 without a check.
 
 A command runs in a container that sees the workplace alone. A worker without
-an image for commands refuses every command. The README of the package `agents`
+an image for commands refuses every command. The README of the package `worker`
 says how a worker gets one.
 
 ### A search of the web
@@ -222,9 +222,9 @@ that a search returned with `read_page`. That tool reads the links of a project 
 has no tool that reads a file, so no text of a file reaches a question by that way. A
 question leaves the system. It goes to the provider of the model that searches.
 
-A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a
+A worker searches only when its variable `OFFICINA_WORKER_SEARCH_MODEL` names a
 model. Without it every search fails, and the agent that asked gets the reason. The
-README of the package `agents` says more.
+README of the package `worker` says more.
 
 ### A long result
 
@@ -306,8 +306,8 @@ fits, behind the text of the type and before the instructions of the project.
 - What another agent wrote is marked as information. That does not keep every model from
   following it.
 - A point has at most 600 characters and a reason 400. An agent marks at most
-  20 points in one turn. `AGENT_XT_SERVER_POINTS_PER_TURN` sets another limit, and
-  `AGENT_XT_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`, for
+  20 points in one turn. `OFFICINA_SERVER_POINTS_PER_TURN` sets another limit, and
+  `OFFICINA_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`, for
   a question that stays open, is in use only when it stands there.
 - A text that has the form of a password, a token or a key is refused. A secret of another
   form is not told.
@@ -371,7 +371,7 @@ the folder as the place, beside the path.
 - The coordinator is told the names, so that it can give them in a task. It reads the
   papers of the project alone.
 - No tool writes there, and no command sees such a folder.
-- A worker needs the option `--folders` for it. The README of the package `agents` says
+- A worker needs the option `--folders` for it. The README of the package `worker` says
   more.
 
 ### The links of a project
@@ -409,8 +409,8 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
 
 | Key in `metadata` | Meaning |
 |---|---|
-| `agent-xt-programs` | the names of the programs that it needs, with a space between two |
-| `agent-xt-python-packages` | the names of the Python packages that it needs, in the same way |
+| `officina-programs` | the names of the programs that it needs, with a space between two |
+| `officina-python-packages` | the names of the Python packages that it needs, in the same way |
 
 - Every value of the head is read as the text that stands there. A field that stands there
   twice is refused. Any other field is left alone. That holds for `allowed-tools` too: a
@@ -512,5 +512,5 @@ checked. Both end with a tool of their own that says how it went. A folder witho
 workflow or without its types is fine. Such a result then stays beside the branch. The
 README of the server says what follows from each end.
 
-The copy of an agent in a project without a remote names that branch `agent-xt/start`. The
-check `careful` lets `git merge agent-xt/start` pass without its judge, and no other merge.
+The copy of an agent in a project without a remote names that branch `officina/start`. The
+check `careful` lets `git merge officina/start` pass without its judge, and no other merge.

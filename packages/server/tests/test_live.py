@@ -13,33 +13,33 @@ import uvicorn
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
-from agent_xt_common.messaging.events import Event
-from agent_xt_common.messaging.signs import RequestSign
-from agent_xt_common.messaging.tree import Answer
-from agent_xt_common.messaging.turns import BeginTurn, Task
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.memory.by_person import MemoryByPerson
-from agent_xt_server.domain.memory.questions import PointQuestions
-from agent_xt_server.domain.memory.stories import PointStories
-from agent_xt_server.domain.projects.credentials import Credentials
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
-from agent_xt_server.domain.projects.listing import Lists
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.results import Results
-from agent_xt_server.domain.projects.skills import SkillLists
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Change, Changes, Live
-from agent_xt_server.domain.runs.reading import Run, StoredEvent, StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.domain.tree.verdicts import Verdicts
-from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.domain.turns.turns import Turns
-from agent_xt_server.web.app import create_app
+from benethos_officina_common.messaging.events import Event
+from benethos_officina_common.messaging.signs import RequestSign
+from benethos_officina_common.messaging.tree import Answer
+from benethos_officina_common.messaging.turns import BeginTurn, Task
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.conversation import SummarySizes
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson
+from benethos_officina_server.domain.memory.questions import PointQuestions
+from benethos_officina_server.domain.memory.stories import PointStories
+from benethos_officina_server.domain.projects.credentials import Credentials
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.results import Results
+from benethos_officina_server.domain.projects.skills import SkillLists
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Change, Changes, Live
+from benethos_officina_server.domain.runs.reading import Run, StoredEvent, StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.web.app import create_app
 
 Working = Callable[..., Awaitable[UUID]]
 

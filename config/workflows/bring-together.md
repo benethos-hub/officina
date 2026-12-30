@@ -7,7 +7,7 @@ reviewer: integration-reviewer
 
 Work in four stages.
 
-1. **Merge.** Run `git merge --no-edit agent-xt/start`.
+1. **Merge.** Run `git merge --no-edit officina/start`.
 2. **Solve.** When Git names a conflict, read both sides of each file and find out what
    each one wanted. Write the file so that it holds both, without the marks of the
    conflict. When the two sides want opposite things, do not choose one. Give up and

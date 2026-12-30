@@ -1,7 +1,7 @@
 # The second slice
 
 Written 2026-12-29. This file is the design of the second slice of
-agent-xt. The slice is built. The first slice is described in
+Officina. The slice is built. The first slice is described in
 [FIRST_SLICE.md](FIRST_SLICE.md). [IDEAS.md](IDEAS.md) holds the ideas
 of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -52,7 +52,7 @@ Decided on 2026-12-29:
   that another solution can take its place.
 - The client package is the Python client of the HTTP API of the
   server. It holds nothing else. The worker's side of the connection
-  over NATS moves into the agents package.
+  over NATS moves into the worker package.
 - For now an agent does not report use cases nobody thought of. What
   rises is a question, to the level above or to the models it
   consults.

@@ -1,7 +1,7 @@
 # The eighth slice
 
 Written 2026-12-29. This file is the design of the eighth slice of
-agent-xt: agents that work with Git and with a remote. A first part
+Officina: agents that work with Git and with a remote. A first part
 of it was built on 2026-12-29: a project names a remote, the server
 keeps its credential, and an engineer fetches and pushes on the
 command line. The rest is a proposal. It follows the third slice in

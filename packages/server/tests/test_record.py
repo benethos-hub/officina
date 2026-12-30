@@ -8,13 +8,16 @@ from uuid import UUID
 
 import pytest
 
-from agent_xt_common.messaging.turns import MAX_RECORD, Briefing
-from agent_xt_common.states import Author, RunState
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.record import RECORD_OF_A_RUN, write_record
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.shared.records import EarlierRun
+from benethos_officina_common.messaging.turns import MAX_RECORD, Briefing
+from benethos_officina_common.states import Author, RunState
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.record import (
+    RECORD_OF_A_RUN,
+    write_record,
+)
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.shared.records import EarlierRun
 
 Work = Callable[[UUID], Awaitable[Any]]
 

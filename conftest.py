@@ -53,7 +53,7 @@ def _connection_file(variable: str) -> dict[str, str]:
 @contextmanager
 def _new_database() -> Iterator[str]:
     """Create a database with a random name and drop it at the end."""
-    values = _connection_file("AGENT_XT_POSTGRES_TESTS")
+    values = _connection_file("OFFICINA_POSTGRES_TESTS")
     user = quote(values["POSTGRES_USER"], safe="")
     password = quote(values["POSTGRES_PASSWORD"], safe="")
     server = (
@@ -89,7 +89,7 @@ def empty_postgres_url() -> Iterator[str]:
 @pytest.fixture(scope="session")
 def nats_values() -> dict[str, str]:
     """What the file of the NATS server says."""
-    return _connection_file("AGENT_XT_NATS_TESTS")
+    return _connection_file("OFFICINA_NATS_TESTS")
 
 
 @pytest.fixture(scope="session")
@@ -128,9 +128,9 @@ def trial_repository(tmp_path: Path) -> Path:
 @pytest.fixture(scope="session")
 def image_for_commands() -> str:
     """The name of the image in which the commands of an agent run."""
-    name = os.environ.get("AGENT_XT_CONTAINER_TESTS")
+    name = os.environ.get("OFFICINA_CONTAINER_TESTS")
     if not name:
-        pytest.skip("AGENT_XT_CONTAINER_TESTS is not set, see containers/README.md")
+        pytest.skip("OFFICINA_CONTAINER_TESTS is not set, see containers/README.md")
     return name
 
 
@@ -264,7 +264,7 @@ class GitServer:
 @pytest.fixture(scope="session")
 def git_server() -> GitServer:
     """The Git server that a test can push to."""
-    values = _connection_file("AGENT_XT_GIT_SERVER_TESTS")
+    values = _connection_file("OFFICINA_GIT_SERVER_TESTS")
     return GitServer(
         address=values["GIT_SERVER_ADDRESS"],
         user=values["GIT_SERVER_USER"],

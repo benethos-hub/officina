@@ -10,16 +10,16 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.turns import AnyTask, Task
-from agent_xt_common.states import AgentState, RunState
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.reading import StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.tree.messages import Messages
+from benethos_officina_common.messaging.turns import AnyTask, Task
+from benethos_officina_common.states import AgentState, RunState
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.tree.messages import Messages
 
 OPENED, WAITING, RUNNING = RunState.OPENED, RunState.WAITING, RunState.RUNNING
 FINISHED, FAILED, STOPPED = RunState.FINISHED, RunState.FAILED, RunState.STOPPED

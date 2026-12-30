@@ -1,11 +1,11 @@
 # The thirteenth slice
 
 Written 2026-12-30. This file is the design of the thirteenth slice of
-agent-xt: what a project is given, what its agents made, how an agent
+Officina: what a project is given, what its agents made, how an agent
 reads a picture and a document, and how a person sees a file on the
 page. The slice is built. [Section 14](#14-what-the-build-showed) says
 what a run against real models showed. The READMEs of the server
-package, of the agents package and of the folder `config` describe the
+package, of the worker package and of the folder `config` describe the
 result. The slice builds on the files, folders and links in
 [SIXTH_SLICE.md](SIXTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the ideas
 of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.

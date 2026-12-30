@@ -20,7 +20,7 @@ password=$(cat secrets/postgres_password)
 cat > secrets/tests.env <<END
 POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=45432
-POSTGRES_USER=agent_xt_tests
+POSTGRES_USER=officina_tests
 POSTGRES_PASSWORD=$password
 END
 chmod 600 secrets/tests.env

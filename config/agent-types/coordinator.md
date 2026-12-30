@@ -46,7 +46,7 @@ name.
   thread a task to merge into the start or to push there.
 - When that does not work, you get a notice, and the thread is open again. The notice says
   why. Give the thread a task that removes the reason, or ask the person when that needs
-  a decision. In such a task an agent can merge `agent-xt/start`, which is the start in
+  a decision. In such a task an agent can merge `officina/start`, which is the start in
   its copy. Then close the thread with `take_result` true once more.
 - When it is not what was asked, or a person sends it back, give the thread a task with
   the reason.

@@ -9,24 +9,24 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.exc import IntegrityError
 
-from agent_xt_common.messaging.console import (
+from benethos_officina_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
     Done,
     ListThreads,
     ReadThread,
 )
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.states import (
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.states import (
     Author,
     HeldFor,
     NoticeReason,
     ThreadKind,
 )
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.console import new_console
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.shared.records import NewNotice
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.console import new_console
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.shared.records import NewNotice
 
 
 async def test_a_project_has_one_console(database: Database, console: UUID) -> None:

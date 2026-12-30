@@ -11,7 +11,7 @@ allow:
   - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
   # The branch that the threads of a project start from, by the one name that every
   # copy has for it.
-  - 'git merge( --no-edit)? agent-xt/start( --no-edit)?'
+  - 'git merge( --no-edit)? officina/start( --no-edit)?'
   # The tests of a Python project. An option that names a program or a file of
   # settings is not among these.
   - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'

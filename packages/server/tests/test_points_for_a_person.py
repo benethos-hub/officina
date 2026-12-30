@@ -8,14 +8,14 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging.memory import (
     ChangePoint,
     LeavePoints,
     TakeBackPoint,
     TakeInPoint,
 )
-from agent_xt_server.domain.catalog import Catalog
+from benethos_officina_server.domain.catalog import Catalog
 
 
 @pytest.fixture

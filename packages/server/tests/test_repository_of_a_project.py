@@ -8,8 +8,11 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_server.domain.console.repository import about_places, about_repository
-from agent_xt_server.shared.records import Project
+from benethos_officina_server.domain.console.repository import (
+    about_places,
+    about_repository,
+)
+from benethos_officina_server.shared.records import Project
 
 NO_REMOTE = "It has no remote. So there is no origin"
 MOVES = "a worker moves that branch forward"

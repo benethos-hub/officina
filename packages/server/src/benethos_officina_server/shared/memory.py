@@ -1,0 +1,142 @@
+"""The points of the memory, as they are stored."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Literal
+from uuid import UUID
+
+from benethos_officina_common.messaging.memory import (
+    Evidence,
+    FindingOutcome,
+    PointKind,
+)
+from benethos_officina_common.states import (
+    PointAuthor,
+    PointChange,
+    PointLevel,
+    PointState,
+)
+
+# The result of a thread is not brought in yet, or the thread was given up.
+WorkMissing = Literal["not_in", "given_up"]
+
+# The kinds that an agent marks unless the settings say otherwise. A note has a request
+# of its own. A question that stays open is a kind that can be switched on.
+KINDS_IN_USE = tuple(
+    one for one in PointKind if one not in (PointKind.NOTE, PointKind.QUESTION)
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class NewPoint:
+    """A point that is not stored yet."""
+
+    level: PointLevel
+    # Whose it is. A point of a thread names no agent, and one of a project names
+    # neither. A run without a project has points of agents alone.
+    project_id: UUID | None
+    thread_id: UUID | None = None
+    agent_id: UUID | None = None
+    # The turn in which its agent marked it.
+    turn: int | None = None
+    kind: PointKind
+    text: str
+    # Why it matters.
+    reason: str = ""
+    evidence: tuple[Evidence, ...] = ()
+    state: PointState = PointState.IN_USE
+    # Only a finding has one.
+    outcome: FindingOutcome | None = None
+    outcome_reason: str = ""
+    # The agent that found it. A person who wrote it is no agent.
+    found_by: UUID | None = None
+    # The point one level below that it was made from.
+    made_from: int | None = None
+    # A point of a level above whose place it takes when it gets there.
+    corrects: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Point(NewPoint):
+    id: int
+    created_at: datetime
+    # Only an entry of a project that is in use can be pinned.
+    pinned: bool
+    # The entry that took its place.
+    replaced_by: int | None
+    # Whether what it was made from was removed when the archives were cleared.
+    original_removed: bool
+    # Whether a person has to decide on it, what the coordinator says about that, and
+    # what the point speaks against.
+    for_person: bool
+    question: str | None
+    against: int | None
+    against_instructions: bool
+    # The run of the console that was told of it last.
+    told_in: UUID | None
+
+    @property
+    def is_note(self) -> bool:
+        """Say whether the coordinator of a project keeps it for its later runs.
+
+        Nobody but the coordinator and a person reads such a point.
+        """
+        return self.level == PointLevel.THREAD and self.kind == PointKind.NOTE
+
+
+@dataclass(frozen=True, kw_only=True)
+class Origin:
+    """An agent that had to do with a point, and its run.
+
+    A run can belong to no thread.
+    """
+
+    id: UUID
+    # The name of its type.
+    agent: str
+    run_id: UUID
+    place: int | None
+    thread_id: UUID | None
+    thread: str | None
+    # Whether the work of its thread is missing in what new threads start from.
+    work_missing: WorkMissing | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PointInArchives:
+    """What a clearing has to know of a point of a project."""
+
+    id: int
+    level: PointLevel
+    kind: PointKind
+    state: PointState
+    made_from: int | None
+    # In bytes, with everything that was done with it.
+    size: int
+    # Whether it lies in the archives, and whether nothing goes on there any more.
+    archived: bool
+    at_rest: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class NewChange:
+    """What somebody did with a point, not stored yet."""
+
+    point_id: int
+    # What was done together has the same one. An undo takes all of it back.
+    decision: UUID
+    what: PointChange
+    by: PointAuthor
+    agent_id: UUID | None = None
+    run_id: UUID | None = None
+    reason: str = ""
+    # The fields of the point that it changed, as they were before.
+    before: dict[str, Any]
+
+
+@dataclass(frozen=True, kw_only=True)
+class Change(NewChange):
+    position: int
+    time: datetime

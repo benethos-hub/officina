@@ -7,9 +7,9 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from agent_xt_server.shared.settings import Settings
+from benethos_officina_server.shared.settings import Settings
 
-PREFIX = "AGENT_XT_SERVER_"
+PREFIX = "OFFICINA_SERVER_"
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def secret(monkeypatch: pytest.MonkeyPatch) -> str:
 def test_the_defaults_stay_on_the_machine(secret: str) -> None:
     settings = Settings()
     assert settings.host == "127.0.0.1"
-    assert settings.subject_prefix == "axt"
+    assert settings.subject_prefix == "officina"
     assert settings.nats_password.get_secret_value() == secret
 
 

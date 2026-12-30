@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from agent_xt_server.data.sealing import KeyFileError, Seal, SealError, read_seal
+from benethos_officina_server.data.sealing import (
+    KeyFileError,
+    Seal,
+    SealError,
+    read_seal,
+)
 
 
 def test_a_text_opens_with_its_key_and_its_purpose() -> None:

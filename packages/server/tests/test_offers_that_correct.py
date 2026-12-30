@@ -7,15 +7,15 @@ from uuid import UUID
 
 import pytest
 
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.messaging.memory import (
     LeavePoints,
     ListPoints,
     MarkOutOfDate,
     ReadPoint,
     TakeInPoint,
 )
-from agent_xt_common.states import PointState
-from agent_xt_server.domain.catalog import Catalog
+from benethos_officina_common.states import PointState
+from benethos_officina_server.domain.catalog import Catalog
 
 OFFERED = ListPoints(level="offered", point_kind=None, after=None)
 

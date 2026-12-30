@@ -8,8 +8,8 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     LeavePoints,
     ListPoints,
@@ -20,11 +20,11 @@ from agent_xt_common.messaging.memory import (
     TakeBackPoint,
     TakeInPoint,
 )
-from agent_xt_common.messaging.turns import Briefing
-from agent_xt_common.states import PointAuthor, PointChange, PointState
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.shared.memory import Change, Point
+from benethos_officina_common.messaging.turns import Briefing
+from benethos_officina_common.states import PointAuthor, PointChange, PointState
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.shared.memory import Change, Point
 
 FINDING = PointKind.FINDING
 

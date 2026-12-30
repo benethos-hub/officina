@@ -8,13 +8,17 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.reading import AgentState, StoredRuns, UnknownRunError
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.shared.records import NewAgent, RunState
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.reading import (
+    AgentState,
+    StoredRuns,
+    UnknownRunError,
+)
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.shared.records import NewAgent, RunState
 
 
 async def test_a_started_run_has_one_agent_that_is_ready(

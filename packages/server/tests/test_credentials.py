@@ -12,18 +12,18 @@ import psycopg
 import pytest
 from httpx import AsyncClient, Response
 
-from agent_xt_common.messages import TurnOver, from_bytes, to_bytes
-from agent_xt_common.messaging.credentials import (
+from benethos_officina_common.messages import TurnOver, from_bytes, to_bytes
+from benethos_officina_common.messaging.credentials import (
     AskCredential,
     Credential,
     CredentialGiven,
 )
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.projects.credentials import Credentials, Seal
-from agent_xt_server.domain.projects.projects import Project, Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Live
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.credentials import Credentials, Seal
+from benethos_officina_server.domain.projects.projects import Project, Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Live
 
 ADDRESS = "https://git.example/team/parking"
 OTHER_SITE = {"Origin": "https://other.example"}

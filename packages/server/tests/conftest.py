@@ -15,18 +15,16 @@ from httpx import ASGITransport, AsyncClient
 from nats.aio.client import Client
 from nats.js.errors import NotFoundError
 
-from agent_xt_agents.connection.opening import WorkerConnection
-from agent_xt_agents.connection.opening import connect as connect_worker
-from agent_xt_common.descriptions.agent_types import (
+from benethos_officina_common.descriptions.agent_types import (
     CONSOLE_TOOLS,
     MEMORY_TOOLS,
     AgentType,
     MemoryReach,
 )
-from agent_xt_common.descriptions.checks import Check
-from agent_xt_common.descriptions.workflows import Workflow
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.console import (
+from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_common.descriptions.workflows import Workflow
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.console import (
     AddLink,
     AskConsole,
     ConsoleAnswer,
@@ -35,7 +33,7 @@ from agent_xt_common.messaging.console import (
     Done,
     RemoveLink,
 )
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
     AgentFinished,
@@ -53,16 +51,16 @@ from agent_xt_common.messaging.events import (
     ModelRespondedData,
     WaitingCall,
 )
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.messaging.memory import (
     AskMemory,
     Evidence,
     MarkPoint,
     MemoryRequest,
     PointKind,
 )
-from agent_xt_common.messaging.outcomes import Outcome
-from agent_xt_common.messaging.subjects import tasks_stream
-from agent_xt_common.messaging.tree import (
+from benethos_officina_common.messaging.outcomes import Outcome
+from benethos_officina_common.messaging.subjects import tasks_stream
+from benethos_officina_common.messaging.tree import (
     Accepted,
     Answer,
     NotAllowed,
@@ -70,7 +68,7 @@ from agent_xt_common.messaging.tree import (
     SendMessage,
     SpawnAgent,
 )
-from agent_xt_common.messaging.turns import (
+from benethos_officina_common.messaging.turns import (
     AnyTask,
     BeginTurn,
     Briefing,
@@ -81,42 +79,44 @@ from agent_xt_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
-from agent_xt_common.states import PointLevel, PointState
-from agent_xt_common.texts import cut_text
-from agent_xt_server.data.messaging.connection import connect
-from agent_xt_server.data.messaging.stream import create_stream, stream_name
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.data.storage.revisions import upgrade
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.console.requests import Console
-from agent_xt_server.domain.memory.by_person import MemoryByPerson
-from agent_xt_server.domain.memory.own import PointLimits
-from agent_xt_server.domain.memory.questions import PointQuestions
-from agent_xt_server.domain.memory.requests import Memory
-from agent_xt_server.domain.memory.stories import PointStories
-from agent_xt_server.domain.projects.credentials import Credentials, Seal
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
-from agent_xt_server.domain.projects.listing import Lists
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.results import Results
-from agent_xt_server.domain.projects.skills import SkillLists
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.reading import Agent, AgentState, StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.domain.tree.tree import Limits, Tree
-from agent_xt_server.domain.tree.verdicts import Verdicts
-from agent_xt_server.domain.turns.closing import Closing
-from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.domain.turns.skills import SkillsOfAgents
-from agent_xt_server.domain.turns.turns import Turns
-from agent_xt_server.shared.memory import Change, NewPoint, Point
-from agent_xt_server.shared.records import LinkFields
-from agent_xt_server.web.app import create_app
+from benethos_officina_common.states import PointLevel, PointState
+from benethos_officina_common.texts import cut_text
+from benethos_officina_server.data.messaging.connection import connect
+from benethos_officina_server.data.messaging.stream import create_stream, stream_name
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.data.storage.revisions import upgrade
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.conversation import SummarySizes
+from benethos_officina_server.domain.console.requests import Console
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson
+from benethos_officina_server.domain.memory.own import PointLimits
+from benethos_officina_server.domain.memory.questions import PointQuestions
+from benethos_officina_server.domain.memory.requests import Memory
+from benethos_officina_server.domain.memory.stories import PointStories
+from benethos_officina_server.domain.projects.credentials import Credentials, Seal
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.results import Results
+from benethos_officina_server.domain.projects.skills import SkillLists
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.reading import Agent, AgentState, StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.tree import Limits, Tree
+from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.turns.closing import Closing
+from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.domain.turns.skills import SkillsOfAgents
+from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.shared.memory import Change, NewPoint, Point
+from benethos_officina_server.shared.records import LinkFields
+from benethos_officina_server.web.app import create_app
+from benethos_officina_worker.connection.opening import WorkerConnection
+from benethos_officina_worker.connection.opening import connect as connect_worker
 
 MakeEvent = Callable[..., Event]
 Start = Callable[..., Awaitable[Task]]

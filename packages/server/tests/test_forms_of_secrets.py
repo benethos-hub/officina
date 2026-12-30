@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from agent_xt_server.domain.memory.forms_of_secrets import secret_in
+from benethos_officina_server.domain.memory.forms_of_secrets import secret_in
 
 MIXED = "Ab1" * 14
 VALUE = MIXED[:9]

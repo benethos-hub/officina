@@ -9,8 +9,8 @@ from uuid import UUID
 
 import pytest
 
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.console import (
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.console import (
     AddTask,
     AnswerThread,
     AskConsole,
@@ -25,15 +25,15 @@ from agent_xt_common.messaging.console import (
     ReadThread,
     ReleaseThread,
 )
-from agent_xt_common.messaging.tree import Answer, NotAllowed
-from agent_xt_common.messaging.turns import Briefing
-from agent_xt_common.states import AgentState, Author, RunState, ThreadState
-from agent_xt_server.domain.console.requests import Console
-from agent_xt_server.domain.memory.by_person import MemoryByPerson
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Thread, Threads
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.messages import Messages
+from benethos_officina_common.messaging.tree import Answer, NotAllowed
+from benethos_officina_common.messaging.turns import Briefing
+from benethos_officina_common.states import AgentState, Author, RunState, ThreadState
+from benethos_officina_server.domain.console.requests import Console
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Thread, Threads
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.messages import Messages
 
 Work = Callable[[UUID], Awaitable[Any]]
 OPEN = OpenThread(title="Count cars", task="Count them.")

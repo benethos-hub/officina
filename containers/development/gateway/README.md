@@ -1,6 +1,6 @@
 # The model gateway for development
 
-[LiteLLM](https://docs.litellm.ai) between a worker of agent-xt and the
+[LiteLLM](https://docs.litellm.ai) between a worker of Officina and the
 Claude API. A worker is the process that runs an agent. The gateway listens
 on the loopback address, port 44000, without TLS. It offers three models of
 Anthropic:
@@ -49,14 +49,14 @@ PostgreSQL, NATS and the server must run, as the
 asks the gateway:
 
 ```
-uv run --env-file containers/development/gateway/secrets/worker.env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir docs
+uv run --env-file containers/development/gateway/secrets/worker.env --env-file containers/development/server/secrets/worker.env benethos-officina-worker work --workdir docs
 ```
 
 A run then starts in the web interface, with a small task such as "Name the
 title of IDEAS.md." Each run costs money, and what the agent reads goes to the
 Claude API.
 
-`secrets/worker.env` sets the variable `AGENT_XT_WORKER_MODELS`, which says
+`secrets/worker.env` sets the variable `OFFICINA_WORKER_MODELS`, which says
 what stands behind the names `default` and `opus`:
 
 ```
@@ -65,7 +65,7 @@ what stands behind the names `default` and `opus`:
 
 Both are asked with the protocol of Anthropic, which LiteLLM speaks too. The provider
 then keeps the prompts in a cache. The [README of the
-agents](../../../packages/agents/README.md) describes the entries.
+worker](../../../packages/worker/README.md) describes the entries.
 
 ## The spending limit
 

@@ -8,18 +8,22 @@ from uuid import uuid4
 
 import pytest
 
-from agent_xt_common.messaging.events import AgentFailed
-from agent_xt_common.messaging.turns import (
+from benethos_officina_common.messaging.events import AgentFailed
+from benethos_officina_common.messaging.turns import (
     BeginTurn,
     Briefing,
     NothingToDo,
     Task,
 )
-from agent_xt_common.states import HeldFor
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.reading import AgentState, RunState, StoredRuns
-from agent_xt_server.domain.turns import turns as module
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_common.states import HeldFor
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.reading import (
+    AgentState,
+    RunState,
+    StoredRuns,
+)
+from benethos_officina_server.domain.turns import turns as module
+from benethos_officina_server.domain.turns.turns import Turns
 
 Start = Callable[..., Awaitable[Task]]
 

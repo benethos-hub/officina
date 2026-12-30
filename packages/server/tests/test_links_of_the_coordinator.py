@@ -7,14 +7,14 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.console import AddLink
-from agent_xt_common.messaging.files import ListFiles
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.console.person import Person
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.shared.records import LinkFields
+from benethos_officina_common.messaging.console import AddLink
+from benethos_officina_common.messaging.files import ListFiles
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.person import Person
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.shared.records import LinkFields
 
 DOCS = "https://docs.example/parking"
 NOBODY = "No person asked for this in this run. Suggest it in your answer."

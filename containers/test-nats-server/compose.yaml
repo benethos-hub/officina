@@ -1,7 +1,7 @@
 # NATS with JetStream for the tests. setup.sh starts it, down.sh removes
 # it.
 
-name: agent-xt-test-nats-server
+name: officina-test-nats-server
 
 services:
   nats:

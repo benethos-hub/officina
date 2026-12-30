@@ -1,7 +1,7 @@
 # The project level
 
 Written 2026-12-29. This file draws the picture of a project in
-agent-xt and proposes where its parts end. It is a proposal as a
+Officina and proposes where its parts end. It is a proposal as a
 whole and no decision. [Section 2](#2-a-possible-order) says which
 parts are built.
 [FOURTH_SLICE.md](FOURTH_SLICE.md) is the design of the first step

@@ -1,7 +1,7 @@
 # Forgejo, a Git server with an API, for the tests. setup.sh starts it, down.sh
 # removes it.
 
-name: agent-xt-test-git-server
+name: officina-test-git-server
 
 services:
   git-server:

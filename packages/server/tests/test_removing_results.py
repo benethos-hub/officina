@@ -8,12 +8,12 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.console import RemoveResult
-from agent_xt_common.states import FilePlace
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.console.person import Person
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.shared.files import NewFile
+from benethos_officina_common.messaging.console import RemoveResult
+from benethos_officina_common.states import FilePlace
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.person import Person
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.shared.files import NewFile
 
 NOBODY = "No person asked for this in this run. Suggest it in your answer."
 NOT_NAMED = (

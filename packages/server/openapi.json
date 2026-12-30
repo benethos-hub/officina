@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "agent-xt server",
+    "title": "Officina server",
     "version": "0"
   },
   "paths": {
@@ -5825,7 +5825,7 @@
             "minLength": 1,
             "pattern": "^[!-9;-~]+$",
             "title": "User",
-            "default": "agent-xt"
+            "default": "officina"
           },
           "secret": {
             "type": "string",

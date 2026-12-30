@@ -8,12 +8,12 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messaging.events import BranchStored, BranchStoredData
-from agent_xt_common.messaging.tree import Accepted, NotAllowed
-from agent_xt_common.messaging.turns import Task, Workplace
-from agent_xt_server.domain.runs.reading import StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.turns.events import Events
+from benethos_officina_common.messaging.events import BranchStored, BranchStoredData
+from benethos_officina_common.messaging.tree import Accepted, NotAllowed
+from benethos_officina_common.messaging.turns import Task, Workplace
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.turns.events import Events
 
 ONE, TWO, THREE = "0a" * 20, "0b" * 20, "0c" * 20
 Leave = Callable[..., Awaitable[None]]

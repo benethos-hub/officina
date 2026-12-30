@@ -10,25 +10,30 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 
-from agent_xt_client import Client, RefusedError, ServerAwayError
-from agent_xt_common.api import Thread
-from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.descriptions.checks import Check
-from agent_xt_common.messaging.events import AgentStarted as Reported
-from agent_xt_common.messaging.events import (
+from benethos_officina_client import Client, RefusedError, ServerAwayError
+from benethos_officina_common.api import Thread
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_common.messaging.events import AgentStarted as Reported
+from benethos_officina_common.messaging.events import (
     AgentStartedData,
     AgentWaits,
     AgentWaitsData,
     WaitingCall,
 )
-from agent_xt_common.messaging.files import FileGroup, FileSide
-from agent_xt_common.messaging.links import ProjectLink
-from agent_xt_common.messaging.memory import PointKind
-from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
-from agent_xt_common.messaging.turns import BeginTurn, Task
-from agent_xt_common.points import ClearArchive, EntryChange, NewEntry, PointDecision
-from agent_xt_common.projects import NewProject, ProjectChange
-from agent_xt_common.states import (
+from benethos_officina_common.messaging.files import FileGroup, FileSide
+from benethos_officina_common.messaging.links import ProjectLink
+from benethos_officina_common.messaging.memory import PointKind
+from benethos_officina_common.messaging.tree import AskVerdict, Question, SendMessage
+from benethos_officina_common.messaging.turns import BeginTurn, Task
+from benethos_officina_common.points import (
+    ClearArchive,
+    EntryChange,
+    NewEntry,
+    PointDecision,
+)
+from benethos_officina_common.projects import NewProject, ProjectChange
+from benethos_officina_common.states import (
     AgentState,
     FileOrder,
     PointState,
@@ -37,32 +42,32 @@ from agent_xt_common.states import (
     RunState,
     ThreadState,
 )
-from agent_xt_common.stored_events import AgentStarted
-from agent_xt_common.texts import cut_text
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.data.storage.revisions import upgrade
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.memory.by_person import MemoryByPerson
-from agent_xt_server.domain.memory.questions import PointQuestions
-from agent_xt_server.domain.memory.stories import PointStories
-from agent_xt_server.domain.projects.credentials import Credentials, Seal
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
-from agent_xt_server.domain.projects.listing import Lists
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.results import Results
-from agent_xt_server.domain.projects.skills import SkillLists
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Live
-from agent_xt_server.domain.runs.reading import StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.domain.tree.verdicts import Verdicts
-from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.domain.turns.turns import Turns
-from agent_xt_server.web.app import create_app, describe
+from benethos_officina_common.stored_events import AgentStarted
+from benethos_officina_common.texts import cut_text
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.data.storage.revisions import upgrade
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.conversation import SummarySizes
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson
+from benethos_officina_server.domain.memory.questions import PointQuestions
+from benethos_officina_server.domain.memory.stories import PointStories
+from benethos_officina_server.domain.projects.credentials import Credentials, Seal
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.folders_and_links import FoldersAndLinks
+from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.results import Results
+from benethos_officina_server.domain.projects.skills import SkillLists
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.web.app import create_app, describe
 
 
 class Server:

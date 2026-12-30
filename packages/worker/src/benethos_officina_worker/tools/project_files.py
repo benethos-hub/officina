@@ -1,0 +1,390 @@
+"""The tools for the files of a project."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Final
+
+from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.messages import BinaryImage
+
+from benethos_officina_common.messaging.files import (
+    MAX_FILE,
+    FileSide,
+    can_be_text,
+    kind_of,
+)
+from benethos_officina_common.texts import (
+    MAX_FILE_NAME,
+    MAX_TEXT,
+    cut_name,
+    is_file_name,
+)
+from benethos_officina_worker.reading.program.answers import Document, Picture, Refused
+from benethos_officina_worker.reading.reader import BY_COMMAND, SENTENCES
+from benethos_officina_worker.shared.below import root_of
+from benethos_officina_worker.shared.containers import ContainerError
+from benethos_officina_worker.shared.parts import TEMP, WORKING_COPY, Place
+from benethos_officina_worker.tools.changes import (
+    content_of,
+    put,
+    refuse_without_workplace,
+)
+from benethos_officina_worker.tools.encodings import UTF_8, decoded
+from benethos_officina_worker.tools.files import (
+    FileMissingError,
+    FileRefusedError,
+    directory_of,
+    inside,
+    piece_of_text,
+)
+from benethos_officina_worker.tools.passages import encoded, replace_passage
+from benethos_officina_worker.tools.pictures import picture_of
+from benethos_officina_worker.tools.saving import (
+    files_of,
+    note,
+    origin_of,
+    save_changed,
+    save_whole,
+)
+from benethos_officina_worker.tools.surroundings import (
+    Context,
+    FileContent,
+    FileInList,
+    Listed,
+    NewVersion,
+    Surroundings,
+)
+from benethos_officina_worker.tools.texts import refuse_unfit
+
+# The room for the names in one answer. The rest is for the note at its end.
+_ROOM: Final = MAX_TEXT - 300
+_MOST: Final = f"{MAX_FILE // 1_000_000} megabytes"
+_WHAT_IT_IS: Final = {
+    "pdf": "a PDF",
+    "word": "a Word document",
+    "excel": "an Excel table",
+}
+
+
+async def list_project_files(context: Context) -> str:
+    """List the attachments and the results of the project.
+
+    Persons gave the attachments: files, links and folders. Agents saved the results.
+    They are not the files of the repository. Of each file you see the newest version
+    with its size, its kind and who saved it.
+    """
+    listed = await files_of(context.deps).listed()
+    given = [_line(one) for one in _by_name(listed, FileSide.ATTACHMENTS)]
+    saved = [_line(one) for one in _by_name(listed, FileSide.RESULTS)]
+    # The names of the links and folders are short, and there are few.
+    names = [
+        f"{what}: {', '.join(those)}"
+        for what, those in (("Links", listed.links), ("Folders", listed.folders))
+        if those
+    ]
+    room = _ROOM - sum(len(one) + 1 for one in names)
+    # Many files of one side do not push out those of the other.
+    for_saved = min(room // 2, sum(len(one) + 1 for one in saved))
+    parts = []
+    if given or names:
+        lines = _fitting(given, room - for_saved, listed.attachments_left_out)
+        head = "Attachments, which persons gave the project:"
+        parts.append("\n".join([head, *lines, *names]))
+        room -= sum(len(one) + 1 for one in lines)
+    if saved:
+        lines = _fitting(saved, room, listed.results_left_out)
+        parts.append("\n".join(["Results, which agents saved:", *lines]))
+    return "\n\n".join(parts) or "The project has no attachments and no results."
+
+
+def _by_name(listed: Listed, side: FileSide) -> list[FileInList]:
+    return sorted(listed.of(side), key=lambda one: one.name)
+
+
+def _fitting(lines: list[str], room: int, left_out: int) -> list[str]:
+    """Return the first lines that fit, and how many more there are."""
+    fitting = []
+    for line in lines:
+        room -= len(line) + 1
+        if room < 0:
+            break
+        fitting.append(line)
+    if more := len(lines) - len(fitting) + left_out:
+        fitting.append(f"[{more} more are not shown.]")
+    return fitting
+
+
+async def read_project_file(
+    context: Context,
+    name: str,
+    first_line: int = 1,
+    most_lines: int | None = None,
+    version: int | None = None,
+) -> str | list[str | BinaryImage]:
+    """Read a file of the project, whole or in parts.
+
+    Of a PDF, a Word document and an Excel table you get the text. A picture is shown to
+    you. Each line of a text begins with its number and a tab. One answer holds a
+    limited number of characters. When the file goes on, the end of the answer says at
+    which line.
+
+    Args:
+        name: The name of the file, as the list of the files shows it.
+        first_line: The first line to read. The file begins with line 1.
+        most_lines: The most lines to read. Without it as many as one answer holds.
+        version: The version to read. Without it that is the newest.
+    """
+    _refuse_version(version)
+    file = await files_of(context.deps).read(name, version)
+    shown = await _shown(context.deps, file, first_line, most_lines)
+    await note(context.deps, file, version)
+    return shown
+
+
+async def save_text(context: Context, name: str, text: str) -> str:
+    """Save a text as a file of the project. It lasts after your run.
+
+    A file that is there already gets a new version, and the earlier ones stay. Look at
+    the newest one first, so that nothing in it gets lost.
+
+    Args:
+        name: One word with an ending, such as parking-fees.md. The ending says what
+            the file is.
+        text: The whole text of the file.
+    """
+    _refuse_name(name)
+    _refuse_no_text(name)
+    refuse_unfit("text", text, MAX_FILE)
+    try:
+        content = encoded(text)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+    return await save_whole(context, NewVersion(name, content))
+
+
+async def change_project_file(
+    context: Context, name: str, passage: str, new: str
+) -> str:
+    """Replace one passage in the newest version of a text file of the project.
+
+    The result is saved as a new version, and the earlier ones stay. The passage has to
+    stand in the file exactly once. Give it as it stands there, without the numbers of
+    the lines. When it stands there more than once, give more of the text around it.
+
+    Args:
+        name: The name of the file, as the list of the files shows it.
+        passage: The text to replace.
+        new: The text that takes its place. An empty one removes the passage.
+    """
+    _refuse_no_text(name)
+
+    def changed(content: bytes) -> bytes:
+        try:
+            made = encoded(replace_passage(content, name, passage, new))
+        except FileRefusedError as error:
+            raise ToolFailed(str(error)) from None
+        if len(made) > MAX_FILE:
+            raise ToolFailed(f"{name} would be larger than {_MOST}. It is not changed.")
+        return made
+
+    return await save_changed(context, name, changed)
+
+
+async def save_result(
+    context: Context, path: str, name: str | None = None, place: Place | None = None
+) -> str:
+    """Save a file of your workplace as a file of the project. It lasts after your run.
+
+    A file that is there already gets a new version, and the earlier ones stay. Look at
+    the newest one first, so that nothing in it gets lost.
+
+    Args:
+        path: The path of the file, relative to the working directory or to the place.
+        name: The name in the project: one word with an ending, such as fees.xlsx.
+            Without it the file keeps its own name.
+        place: The part of your workplace in which the path begins. Without it that is
+            the working directory.
+    """
+    refuse_without_workplace(context)
+    name = name or Path(path).name
+    _refuse_name(name)
+    try:
+        directory = directory_of(context, place, path)
+        content = await asyncio.to_thread(_content_of, directory, path)
+        copy_of = await _in_repository(context, directory, path, len(content))
+        fetched_to = root_of(directory_of(context, TEMP)) / name
+        in_the_way = inside(directory, path) == fetched_to
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+    new = NewVersion(name, content, from_workplace=True, copy_of=copy_of)
+    return await save_whole(context, new, in_the_way=in_the_way)
+
+
+async def fetch_project_file(
+    context: Context, name: str, version: int | None = None
+) -> str:
+    """Copy a file of the project into the part temp of your workplace.
+
+    A command can work with it there. A file of that name in the part is replaced.
+
+    Args:
+        name: The name of the file, as the list of the files shows it.
+        version: The version to fetch. Without it that is the newest.
+    """
+    refuse_without_workplace(context)
+    _refuse_version(version)
+    file = await files_of(context.deps).read(name, version)
+    try:
+        directory = directory_of(context, TEMP)
+        await asyncio.to_thread(put, directory, name, file.content)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+    await note(context.deps, file, version)
+    return (
+        f"{name}, version {file.version}, lies in the part {TEMP} now. It has"
+        f" {len(file.content)} bytes."
+    )
+
+
+async def _shown(
+    around: Surroundings, file: FileContent, first_line: int, most_lines: int | None
+) -> str | list[str | BinaryImage]:
+    """Return a file as the agent gets it, or raise ``ToolFailed``."""
+    found = await _plain_text(file)
+    if found is None:
+        answer, data = await opened(around, file)
+        if isinstance(answer, Picture):
+            around.pictures.take(file.name)
+            picture = picture_of(
+                file.name, file.version, file.content, answer.kind, data
+            )
+            return [_about_picture(file, answer), picture]
+        found = _about_document(answer), data.decode()
+    about, text = found
+    piece = await asyncio.to_thread(
+        piece_of_text, text, file.name, first_line, most_lines
+    )
+    return f"[{about}]\n{piece}" if about else piece
+
+
+async def _plain_text(file: FileContent) -> tuple[str, str] | None:
+    """Return what an agent is told about a text, if anything, and the text.
+
+    Return ``None`` for a file that is no text.
+    """
+    # A PDF can consist of plain characters alone.
+    if file.content.startswith(b"%PDF-"):
+        return None
+    found = await asyncio.to_thread(decoded, file.content, file.name)
+    if found is None:
+        return None
+    text, encoding = found
+    if encoding == UTF_8:
+        return "", text
+    return f"This file is not in UTF-8. It was read as {encoding}.", text
+
+
+async def opened(
+    around: Surroundings, file: FileContent
+) -> tuple[Picture | Document, bytes]:
+    """Have a file opened that is no text, or raise ``ToolFailed`` with the reason."""
+    if around.reader is None:
+        raise ToolFailed(
+            f"{file.name} is no text in UTF-8, and this worker cannot open other files."
+        )
+    try:
+        answer, data = await around.reader.prepared(file.content)
+    except ContainerError as error:
+        raise ToolFailed(f"{file.name} could not be opened. {error}") from None
+    if isinstance(answer, Refused):
+        raise ToolFailed(f"{file.name} {SENTENCES[answer.reason]}")
+    return answer, data
+
+
+def _about_document(document: Document) -> str:
+    about = f"This is the text of {_WHAT_IT_IS[document.kind]}, without its layout."
+    if document.cut:
+        about += f" The document is longer than this text. {BY_COMMAND}"
+    return about
+
+
+def _about_picture(file: FileContent, picture: Picture) -> str:
+    """Say how large a picture is, and with what size a model gets it."""
+    width, height = picture.original
+    about = f"{file.name}, version {file.version}, is a picture of {width} x {height}"
+    about += " pixels."
+    if picture.turned:
+        about += " It was turned upright, as the camera had noted."
+    if picture.shown != picture.original:
+        width, height = picture.shown
+        about += (
+            f" You get it with {width} x {height} pixels. When small print matters, an"
+            " agent with a workplace can cut out a part and save it as a file of the"
+            " project."
+        )
+    return f"[{about}]"
+
+
+async def _in_repository(
+    context: Context, directory: Path, path: str, size: int
+) -> str | None:
+    """Return where a file of the workplace lies in the repository.
+
+    Return ``None`` when it does not get there, as all that lies in the part temp.
+    """
+    in_repository = context.deps.in_repository
+    if in_repository is None or directory.name != WORKING_COPY:
+        return None
+    place = inside(directory, path).relative_to(root_of(directory)).as_posix()
+    gets_there = await asyncio.to_thread(in_repository, place, size)
+    return cut_name(place) if gets_there else None
+
+
+def _line(file: FileInList) -> str:
+    origin = origin_of(file)
+    if file.copy_of is not None:
+        origin += f", a copy of {file.copy_of} in the repository"
+    return (
+        f"{file.name} (version {file.version}, {file.size} bytes, {kind_of(file.name)},"
+        f" saved {file.saved_at:%Y-%m-%d} by {origin})"
+    )
+
+
+def _refuse_name(name: str) -> None:
+    if not is_file_name(name):
+        raise ToolFailed(
+            f"{name!r} cannot be the name of a file. Take one word with an ending and"
+            f" at most {MAX_FILE_NAME} characters, such as parking-fees.md. Letters,"
+            " digits, hyphens and underscores are possible."
+        )
+
+
+def _refuse_no_text(name: str) -> None:
+    if not can_be_text(name):
+        raise ToolFailed(
+            "A text cannot become a file of this kind. Take an ending such as .md or"
+            " .csv, or leave it to an agent with a workplace."
+        )
+
+
+def _refuse_version(version: int | None) -> None:
+    if version is not None and version < 1:
+        raise ToolFailed("Versions are counted from 1.")
+
+
+def _content_of(directory: Path, path: str) -> bytes:
+    try:
+        content = content_of(directory, path, MAX_FILE + 1)
+    except FileMissingError as error:
+        if Path(path).parts[0] not in (WORKING_COPY, TEMP):
+            raise
+        raise FileRefusedError(
+            f"{error} Name the part with place and give the path in it."
+        ) from None
+    if len(content) > MAX_FILE:
+        raise FileRefusedError(
+            f"{path} has more than {_MOST}. A file of the project cannot be larger."
+        )
+    return content

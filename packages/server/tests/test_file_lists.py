@@ -10,20 +10,20 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.files import (
+from benethos_officina_common.messaging.files import (
     FILE_PART,
     FileSaved,
     PartKept,
     ReportFile,
     SavePart,
 )
-from agent_xt_common.states import FileOrder, FilePlace
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.file_lists import WantedFiles, choose
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.projects import Project, Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.shared.files import StoredFile
+from benethos_officina_common.states import FileOrder, FilePlace
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.file_lists import WantedFiles, choose
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.projects import Project, Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.shared.files import StoredFile
 
 Work = Callable[[UUID], Awaitable[Any]]
 Page = Callable[..., Awaitable[dict[str, Any]]]

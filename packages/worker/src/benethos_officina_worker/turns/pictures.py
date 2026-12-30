@@ -1,0 +1,102 @@
+"""The pictures in the messages between an agent and its model.
+
+A picture is too large for a stored step. The step names the file that it was made from.
+A later turn has the picture made ready again.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Iterator
+from dataclasses import replace
+from typing import Any
+
+from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.messages import (
+    BinaryImage,
+    ModelMessage,
+    ModelRequest,
+    ModelRequestPart,
+    ToolReturnPart,
+)
+
+from benethos_officina_worker.reading.program.answers import Picture
+from benethos_officina_worker.tools.pictures import Origin, checksum_of, origin_of
+from benethos_officina_worker.tools.project_files import opened
+from benethos_officina_worker.tools.saving import files_of
+from benethos_officina_worker.tools.surroundings import Surroundings
+
+_log = logging.getLogger(__name__)
+
+# Returns what takes the place of a picture.
+Change = Callable[[BinaryImage, Origin], BinaryImage | str]
+
+
+def without_pictures(message: ModelMessage) -> ModelMessage:
+    """Return a message as a step stores it. Its pictures are empty and named."""
+    return _changed(message, lambda picture, _: replace(picture, data=b""))
+
+
+async def with_pictures(
+    messages: list[ModelMessage], around: Surroundings
+) -> list[ModelMessage]:
+    """Return stored messages as the model got them, and count their pictures.
+
+    Where a picture cannot be had again, a sentence says why.
+    """
+    again: dict[Origin, BinaryImage | str] = {}
+    for picture, origin in _pictures_in(messages):
+        if origin not in again:
+            again[origin] = await _again(picture, origin, around)
+    filled = [_changed(one, lambda _, origin: again[origin]) for one in messages]
+    around.pictures.count = sum(1 for _ in _pictures_in(filled))
+    return filled
+
+
+async def _again(
+    picture: BinaryImage, origin: Origin, around: Surroundings
+) -> BinaryImage | str:
+    try:
+        if not around.pictures.sees:
+            raise ToolFailed("Your model takes no pictures now.")
+        file = await files_of(around).read(origin.file, origin.version)
+        if checksum_of(file.content) != origin.file_checksum:
+            raise ToolFailed(f"Another file has the name {origin.file} now.")
+        answer, data = await opened(around, file)
+        if not isinstance(answer, Picture):
+            raise ToolFailed(f"{origin.file} is not read as a picture now.")
+    except ToolFailed as error:
+        return f"[A picture stood here. {error.message}]"
+    if checksum_of(data) != origin.checksum:
+        # Another image for commands can write it in another way.
+        _log.warning("A picture is not the same as in an earlier turn.")
+    return replace(picture, data=data, media_type=answer.kind)
+
+
+def _pictures_in(messages: list[ModelMessage]) -> Iterator[tuple[BinaryImage, Origin]]:
+    for message in messages:
+        for part in message.parts:
+            for item in part.files if isinstance(part, ToolReturnPart) else ():
+                origin = origin_of(item)
+                if isinstance(item, BinaryImage) and origin is not None:
+                    yield item, origin
+
+
+def _changed(message: ModelMessage, change: Change) -> ModelMessage:
+    """Return a message with something else in the place of each picture."""
+    if not isinstance(message, ModelRequest):
+        return message
+
+    def item(one: object) -> object:
+        origin = origin_of(one)
+        if isinstance(one, BinaryImage) and origin is not None:
+            return change(one, origin)
+        return one
+
+    def part(one: ModelRequestPart) -> ModelRequestPart:
+        if isinstance(one, ToolReturnPart) and isinstance(one.content, list):
+            content: Any = [item(each) for each in one.content]
+            return replace(one, content=content)
+        return one
+
+    return replace(message, parts=[part(one) for one in message.parts])

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from agent_xt_common.texts import (
+from benethos_officina_common.texts import (
     MAX_NAME,
     MAX_NAMES,
     MAX_TEXT,
@@ -85,7 +85,7 @@ def test_a_name_that_could_be_a_path_or_an_option_is_refused(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["main", "release/1.2", "agent-xt/parking-fees_1/a", "A_b", "a" * 250]
+    "name", ["main", "release/1.2", "officina/parking-fees_1/a", "A_b", "a" * 250]
 )
 def test_the_name_of_a_branch_is_taken(name: str) -> None:
     assert TypeAdapter(BranchName).validate_python(name) == name

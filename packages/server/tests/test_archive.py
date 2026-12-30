@@ -8,10 +8,10 @@ from uuid import UUID, uuid4
 
 from httpx import AsyncClient
 
-from agent_xt_common.states import ThreadKind
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.runs import Runs
+from benethos_officina_common.states import ThreadKind
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.runs import Runs
 
 URL = "/api/projects"
 Work = Callable[[UUID], Awaitable[Any]]

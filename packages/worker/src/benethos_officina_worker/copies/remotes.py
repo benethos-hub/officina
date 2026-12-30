@@ -1,0 +1,91 @@
+"""Fetch from the remote of a project into its folder at the worker.
+
+What is fetched lies beside the branches of the folder. No branch of a person moves.
+"""
+
+from __future__ import annotations
+
+import time
+from hashlib import sha256
+from pathlib import Path
+
+from benethos_officina_common.messaging.turns import Remote, RemoteState
+from benethos_officina_worker.copies.branches import commit_of
+from benethos_officina_worker.copies.errors import CopyError
+from benethos_officina_worker.copies.git import FETCH, GitError, OnMachine
+from benethos_officina_worker.shared.signing_in import SignIn
+
+# Two workers that fetch into one folder at the same time can be in each other's way.
+_ATTEMPTS = 3
+_BETWEEN = 1.0
+_HEADS = "refs/heads/"
+
+
+def place_of(address: str) -> str:
+    """Return where the branches of a remote lie in a folder.
+
+    Projects with other remotes can share the folder.
+    """
+    return f"refs/officina/remotes/{sha256(address.encode()).hexdigest()[:12]}/"
+
+
+def fetch(folder: Path, remote: Remote, sign_in: SignIn | None) -> RemoteState | None:
+    """Fetch every branch of a remote. Return the state of the one it names.
+
+    Without a name that is the branch that the remote names itself. Return ``None`` when
+    there is no such branch. Raise ``CopyError`` with a reason for a person when the
+    remote does not answer.
+    """
+    repository, place = OnMachine(folder, sign_in), place_of(remote.address)
+    branch = remote.branch or _head_of(repository, remote.address, sign_in)
+    for attempt in range(_ATTEMPTS):
+        try:
+            repository.git(
+                *(*FETCH, "--prune", "--", remote.address),
+                f"+{_HEADS}*:{place}*",
+            )
+            break
+        except GitError as error:
+            if attempt == _ATTEMPTS - 1 or not error.is_about("cannot lock ref"):
+                raise CopyError(_reason(error, sign_in)) from None
+        time.sleep(_BETWEEN)
+    if branch is None:
+        return None
+    commit = commit_of(repository, f"{place}{branch}")
+    return None if commit is None else RemoteState(branch=branch, commit=commit)
+
+
+def branches_at(folder: Path, address: str, sign_in: SignIn | None) -> dict[str, str]:
+    """Ask a remote for its branches and their commits, or raise ``GitError``.
+
+    ``folder`` is any folder. No repository is needed.
+    """
+    said = OnMachine(folder, sign_in).git("ls-remote", "--heads", "--", address)
+    lines = (line.split("\t") for line in said.splitlines())
+    return {name.removeprefix(_HEADS): commit for commit, name in lines}
+
+
+def _head_of(repository: OnMachine, address: str, sign_in: SignIn | None) -> str | None:
+    """Ask a remote for the branch that it names itself. An empty one has none."""
+    try:
+        said = repository.git("ls-remote", "--symref", "--", address, "HEAD")
+    except GitError as error:
+        raise CopyError(_reason(error, sign_in)) from None
+    for line in said.splitlines():
+        words = line.split()
+        if words[0] == "ref:" and words[1].startswith(_HEADS):
+            return words[1].removeprefix(_HEADS)
+    return None
+
+
+def _reason(error: GitError, sign_in: SignIn | None) -> str:
+    """Say to a person why a remote gave nothing. The log says more."""
+    if error.is_about("Authentication failed", "could not read Username"):
+        if sign_in is None:
+            return "The remote asks for a credential, and the project has none."
+        return "The remote refused the credential of the project."
+    if error.is_about("error: 403"):
+        return "The credential of the project may not read the remote."
+    if error.is_about("not found"):
+        return "The remote has no such repository, or the credential does not reach it."
+    return "The remote of the project could not be reached."

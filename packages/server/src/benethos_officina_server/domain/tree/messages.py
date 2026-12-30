@@ -1,0 +1,172 @@
+"""Carry the messages between the agents, and between a person and an agent.
+
+A message goes one level up or one level down. The level above the root of a
+run is a person.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.tree import (
+    Accepted,
+    AgentMessage,
+    Answer,
+    NotAllowed,
+    Question,
+    SendMessage,
+)
+from benethos_officina_common.messaging.turns import PersonMessage
+from benethos_officina_common.states import ThreadKind
+from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.states import is_at_end
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.tree.waiting import (
+    agent_at_work,
+    give_result,
+    is_known,
+)
+from benethos_officina_server.shared.records import Agent, Run, StoredCall
+
+
+class UnknownReceiverError(Exception):
+    """There is no agent with this id."""
+
+
+class MessageRefusedError(Exception):
+    """The one who sends may not write this. The text says why."""
+
+
+class Messages:
+    """Takes the messages and lets the agents that waited for one go on."""
+
+    def __init__(self, database: Database, live: Live, tasks: Tasks) -> None:
+        self._database = database
+        self._live = live
+        self._tasks = tasks
+
+    async def send(self, request: SendMessage) -> Accepted | NotAllowed | TurnOver:
+        """Take a message of an agent. The agent waits for what comes back."""
+        async with self._database.transaction() as data:
+            sender = await agent_at_work(data, request)
+            if sender is None:
+                return TurnOver()
+            if await is_known(data, request):
+                return Accepted()
+            message = request.message
+            try:
+                goes_on = await deliver(data, sender, message)
+            except MessageRefusedError as error:
+                return NotAllowed(reason=str(error))
+            await data.calls.add(
+                StoredCall(
+                    agent_id=sender.id,
+                    step=request.step,
+                    call_id=request.call_id,
+                    # The answer to a question comes from above.
+                    child_id=message.to if isinstance(message, Answer) else None,
+                    outcome=None,
+                    result=None,
+                    question=_asked(message) if isinstance(message, Question) else None,
+                )
+            )
+        await self._tell(sender.run_id, goes_on)
+        return Accepted()
+
+    async def send_as_person(self, message: Answer) -> None:
+        """Take a message of a person.
+
+        Raise ``UnknownReceiverError`` or ``MessageRefusedError``.
+        """
+        async with self._database.transaction() as data:
+            run_id = await data.agents.run_of(message.to)
+            if run_id is None:
+                raise UnknownReceiverError(str(message.to))
+            run = await data.runs.lock(run_id)
+            await _count_anew(data, run)
+            goes_on = await deliver(data, None, message)
+        await self._tell(run_id, goes_on)
+
+    async def write(self, agent_id: UUID, text: str) -> None:
+        """Store what a person writes to an agent. It waits for the next request.
+
+        Raise ``UnknownReceiverError``, or ``MessageRefusedError`` when the agent
+        is at its end.
+        """
+        async with self._database.transaction() as data:
+            run_id = await data.agents.run_of(agent_id)
+            if run_id is None:
+                raise UnknownReceiverError(str(agent_id))
+            run = await data.runs.lock(run_id)
+            await _count_anew(data, run)
+            await write_to(data, agent_id, text)
+        await self._live.tell(run_id, run_changed=False)
+
+    async def _tell(self, run_id: UUID, goes_on: bool) -> None:
+        if goes_on:
+            self._tasks.wake()
+        await self._live.tell(run_id, run_changed=False)
+
+
+async def _count_anew(data: Transaction, run: Run | None) -> None:
+    """Count the runs that notices began anew, when a person writes to a console."""
+    if run is None or run.thread_id is None:
+        return
+    thread = await data.threads.one(run.thread_id)
+    if thread is not None and thread.kind == ThreadKind.CONSOLE and not thread.held:
+        await data.threads.release(thread.id)
+
+
+def _asked(question: Question) -> str:
+    return f"{question.text}\n\nTried so far:\n{question.tried}"
+
+
+async def write_to(data: Transaction, agent_id: UUID, text: str) -> None:
+    """Store a text for an agent whose run is locked.
+
+    Raise ``MessageRefusedError`` when the agent is at its end.
+    """
+    agent = await data.agents.lock(agent_id)
+    if agent is None or is_at_end(agent):
+        raise MessageRefusedError("The agent is at its end.")
+    message = PersonMessage(id=uuid4(), text=text, time=datetime.now(UTC))
+    await data.person_messages.add(agent_id, message)
+
+
+async def deliver(
+    data: Transaction, sender: Agent | None, message: AgentMessage
+) -> bool:
+    """Check who writes to whom and store what the message means.
+
+    ``sender`` is ``None`` for a person. The run is locked. Return whether the
+    receiver goes on now. Raise ``MessageRefusedError``.
+    """
+    match message:
+        case Question():
+            if sender is None:
+                raise MessageRefusedError("A person has no level above.")
+            if sender.question is not None:
+                raise MessageRefusedError("You have asked already. Ask one at a time.")
+            # The level above gets it when the agent waits.
+            await data.agents.change(replace(sender, question=_asked(message)))
+            return False
+        case Answer():
+            receiver = await data.agents.lock(message.to)
+            above = None if sender is None else sender.id
+            if (
+                receiver is None
+                or receiver.parent_id != above
+                or receiver.question is None
+            ):
+                raise MessageRefusedError(
+                    "No agent directly below you with this id has a question."
+                )
+            call = await data.calls.question_of(receiver.id)
+            await data.agents.change(replace(receiver, question=None))
+            return call is not None and await give_result(
+                data, call, "answered", message.text
+            )

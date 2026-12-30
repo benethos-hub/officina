@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from agent_xt_common.descriptions.agent_types import (
+from benethos_officina_common.descriptions.agent_types import (
     CONSOLE_TOOLS,
     MEMORY_TOOLS,
     AgentType,
 )
-from agent_xt_common.descriptions.checks import Check
-from agent_xt_common.descriptions.workflows import Workflow
-from agent_xt_server.domain.catalog import DescriptionError, read_catalog
+from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_common.descriptions.workflows import Workflow
+from benethos_officina_server.domain.catalog import DescriptionError, read_catalog
 
 SHIPPED = Path(__file__).resolve().parents[3] / "config"
 READER = """\

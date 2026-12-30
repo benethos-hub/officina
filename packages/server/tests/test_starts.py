@@ -8,13 +8,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.messages import TurnOver
+from benethos_officina_common.messaging.events import (
     BranchStored,
     BranchStoredData,
     ThreadBranchData,
 )
-from agent_xt_common.messaging.turns import (
+from benethos_officina_common.messaging.turns import (
     Briefing,
     CloseCopy,
     CopyClosed,
@@ -26,16 +26,16 @@ from agent_xt_common.messaging.turns import (
     StartKept,
     Task,
 )
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.copies import source_of
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.reading import StoredRuns
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.turns.closing import Closing
-from agent_xt_server.domain.turns.events import Events
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.copies import source_of
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.reading import StoredRuns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.turns.closing import Closing
+from benethos_officina_server.domain.turns.events import Events
+from benethos_officina_server.domain.turns.turns import Turns
 
 ONE, TWO = "0a" * 20, "0b" * 20
 Work = Callable[[UUID], Awaitable[Any]]
@@ -148,10 +148,10 @@ async def test_a_run_starts_at_the_remote_of_its_project(
         TWO,
     )
     # The next run goes on with what this one left, and knows the remote too.
-    await left(family, "agent-xt/one", ONE)
+    await left(family, "officina/one", ONE)
     await family.finish(family.root)
     await work(await threads.enter(thread, "b"))
-    assert published[-1].source == _source("agent-xt/one", remote=remote)
+    assert published[-1].source == _source("officina/one", remote=remote)
 
 
 async def test_a_run_starts_at_the_last_branch_that_a_run_left(
@@ -294,7 +294,7 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
 ) -> None:
     project = await projects.enter("parking", "Parking", lasting_branches=True)
     thread = (await threads.open(project.id, "Count cars", None)).id
-    lasting = f"agent-xt/parking_{project.id}/count-cars_{thread}"
+    lasting = f"officina/parking_{project.id}/count-cars_{thread}"
 
     async def start_of(run_id: UUID) -> str | None:
         async with database.transaction() as data:
@@ -374,7 +374,7 @@ async def test_a_task_to_close_a_copy_moves_the_branch_only_for_new_work(
     closing: Closing,
 ) -> None:
     project_id = (await threads.one(lasting)).project_id
-    name = f"agent-xt/parking_{project_id}/count_{lasting}"
+    name = f"officina/parking_{project_id}/count_{lasting}"
     family = await work(await threads.enter(lasting, "a", "engineer"))
     if reported:
         in_use = ThreadBranchData(branch=name, outcome="in_use")

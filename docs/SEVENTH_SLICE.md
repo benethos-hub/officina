@@ -1,7 +1,7 @@
 # The seventh slice
 
 Written 2026-12-29. This file is the design of the seventh slice of
-agent-xt: the memory and the skills of a project. The slice is built.
+Officina: the memory and the skills of a project. The slice is built.
 [Section 13](#13-what-the-build-showed) says what runs against real
 models showed. The README of the server package and the one of the
 folder `config` describe the result. The slice follows those in
@@ -588,7 +588,7 @@ on 2026-12-30. Its address is in [IDEAS.md](IDEAS.md), section 17.
 - A skill can hold more: a folder `scripts` with programs, a folder
   `references` with texts and a folder `assets` with templates and
   data.
-- The skills of agent-xt lie in a folder of the folder `config`. A
+- The skills of Officina lie in a folder of the folder `config`. A
   skill that was written for another agent system can be put
   there as it is.
 - A person puts a skill there. Its text counts as instructions, as
@@ -670,12 +670,12 @@ The format names three stages, and this design follows them.
 - The head of a skill says what it needs, in a form that code can
   check. The specification has the field `metadata` for what a
   system adds, a list of keys with a text each. Two keys belong to
-  agent-xt.
+  Officina.
 
 | Key | What it holds |
 |---|---|
-| `agent-xt-programs` | the names of programs, with a space between two |
-| `agent-xt-python-packages` | the names of Python packages, in the same way |
+| `officina-programs` | the names of programs, with a space between two |
+| `officina-python-packages` | the names of Python packages, in the same way |
 
 - A name stands there without a version. A skill that needs a
   certain version says so in its instructions.

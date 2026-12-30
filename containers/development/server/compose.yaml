@@ -1,13 +1,13 @@
 # PostgreSQL and NATS for a server that runs from the repository. setup.sh
 # starts them. Their data survives a restart.
 
-name: agent-xt-development-server
+name: officina-development-server
 
 services:
   database:
     image: postgres:19.0-trixie
     environment:
-      POSTGRES_USER: agent_xt
+      POSTGRES_USER: officina
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
     secrets:
       - postgres_password
@@ -18,7 +18,7 @@ services:
     healthcheck:
       # The server that prepares the volume does not listen on TCP. This
       # succeeds only when the real one runs.
-      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=agent_xt"]
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=officina"]
       interval: 1s
       timeout: 5s
       retries: 60

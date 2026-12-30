@@ -10,8 +10,8 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from agent_xt_common.messages import ContractError
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.messages import ContractError
+from benethos_officina_common.messaging.events import (
     MAX_PAGES,
     MAX_QUERIES,
     AgentFailed,
@@ -53,7 +53,13 @@ from agent_xt_common.messaging.events import (
     event_from_bytes,
     event_to_bytes,
 )
-from agent_xt_common.texts import MAX_ADDRESS, MAX_NAME, MAX_NAMES, MAX_TEXT, cut_text
+from benethos_officina_common.texts import (
+    MAX_ADDRESS,
+    MAX_NAME,
+    MAX_NAMES,
+    MAX_TEXT,
+    cut_text,
+)
 
 # As long as an address may be, of the character that takes the most room.
 ADDRESS = "https://".ljust(MAX_ADDRESS, '"')

@@ -1,7 +1,7 @@
 # The ninth slice
 
 Written 2026-12-29, changed 2026-12-30. This file is the design of
-the ninth slice of agent-xt: compacting the history of an agent that
+the ninth slice of Officina: compacting the history of an agent that
 works for long. It is a proposal. Nothing of it is built. It builds on
 the memory of an agent in [SEVENTH_SLICE.md](SEVENTH_SLICE.md), which
 comes before it. [IDEAS.md](IDEAS.md) holds the ideas of the project,

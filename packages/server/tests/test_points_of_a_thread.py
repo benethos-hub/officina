@@ -9,8 +9,8 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.memory import (
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     ListPoints,
     PointKind,
@@ -18,10 +18,10 @@ from agent_xt_common.messaging.memory import (
     SetOutcome,
     TakeInPoint,
 )
-from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.runs import Runs
+from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.runs import Runs
 
 FINDING = PointKind.FINDING
 OF_THREAD = ListPoints(level="thread", point_kind=None, after=None)

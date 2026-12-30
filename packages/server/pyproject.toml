@@ -3,14 +3,14 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agent-xt-server"
+name = "benethos-officina-server"
 version = "0.0.0"
-description = "The command and control server of agent-xt. It receives what the agents report and shows it."
+description = "The command and control server of Officina. It receives what the agents report and shows it."
 readme = "README.md"
 requires-python = ">=3.13"
 classifiers = ["Development Status :: 2 - Pre-Alpha"]
 dependencies = [
-    "agent-xt-common",
+    "benethos-officina-common",
     "alembic>=1.20.1",
     "cryptography>=51.0.1",
     "fastapi>=0.170.1",
@@ -25,7 +25,7 @@ dependencies = [
 ]
 
 [project.scripts]
-agent-xt-server = "agent_xt_server.command:main"
+benethos-officina-server = "benethos_officina_server.command:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agent_xt_server"]
+packages = ["src/benethos_officina_server"]

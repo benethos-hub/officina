@@ -9,10 +9,10 @@ from uuid import uuid4
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.descriptions.checks import Check
-from agent_xt_common.descriptions.workflows import Workflow
-from agent_xt_common.messages import (
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_common.descriptions.workflows import Workflow
+from benethos_officina_common.messages import (
     ContractError,
     Message,
     Refused,
@@ -21,7 +21,7 @@ from agent_xt_common.messages import (
     from_bytes,
     to_bytes,
 )
-from agent_xt_common.messaging.console import (
+from benethos_officina_common.messaging.console import (
     CONSOLE_ANSWER,
     MAX_NOTICES,
     MAX_OVERVIEW,
@@ -44,12 +44,12 @@ from agent_xt_common.messaging.console import (
     SummarizeConversation,
     SummarizeRun,
 )
-from agent_xt_common.messaging.events import (
+from benethos_officina_common.messaging.events import (
     BranchStoredData,
     CopyKeptData,
     ThreadBranchData,
 )
-from agent_xt_common.messaging.tree import (
+from benethos_officina_common.messaging.tree import (
     TREE_ANSWER,
     Accepted,
     Answer,
@@ -61,7 +61,7 @@ from agent_xt_common.messaging.tree import (
     SendMessage,
     SpawnAgent,
 )
-from agent_xt_common.messaging.turns import (
+from benethos_officina_common.messaging.turns import (
     ADD_STEP_ANSWER,
     ANY_TASK,
     BEGIN_TURN_ANSWER,
@@ -99,7 +99,7 @@ from agent_xt_common.messaging.turns import (
     WorkflowChoice,
     Workplace,
 )
-from agent_xt_common.texts import MAX_MESSAGE
+from benethos_officina_common.texts import MAX_MESSAGE
 
 COMMIT = "0a" * 20
 COPY = Workplace(owner=uuid4(), origin=uuid4(), start=COMMIT)
@@ -107,7 +107,7 @@ SOURCE = Source(
     repository="parking-fees",
     branch="main",
     commit=COMMIT,
-    thread_branch="agent-xt/parking-fees/receipt",
+    thread_branch="officina/parking-fees/receipt",
     remote=Remote(address="https://git.example/team/parking.git", branch="main"),
 )
 MESSAGE = PersonMessage(id=uuid4(), text="Look at b.txt.", time=datetime.now(UTC))
@@ -143,7 +143,7 @@ BRIEFING = Briefing(
     project_id=uuid4(),
     instructions="Write English.",
     record="Run 1 read a.txt.",
-    thread_branch="agent-xt/parking/count-cars",
+    thread_branch="officina/parking/count-cars",
     lacks_repository=False,
     last_step=3,
     last_seq=9,

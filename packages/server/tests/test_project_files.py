@@ -11,9 +11,9 @@ import pytest
 from httpx import AsyncClient
 from pydantic import ValidationError
 
-from agent_xt_common.descriptions.agent_types import Tool
-from agent_xt_common.messages import TurnOver, from_bytes, to_bytes
-from agent_xt_common.messaging.files import (
+from benethos_officina_common.descriptions.agent_types import Tool
+from benethos_officina_common.messages import TurnOver, from_bytes, to_bytes
+from benethos_officina_common.messaging.files import (
     FILE_PART,
     MAX_FILE,
     FileSaved,
@@ -27,14 +27,14 @@ from agent_xt_common.messaging.files import (
     ReportFile,
     SavePart,
 )
-from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.states import FilePlace
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.projects.files import Files
-from agent_xt_server.domain.projects.projects import Project, Projects
-from agent_xt_server.domain.projects.threads import Threads
-from agent_xt_server.domain.runs.live import Change, Live
-from agent_xt_server.domain.runs.runs import Runs
+from benethos_officina_common.messaging.tree import NotAllowed
+from benethos_officina_common.states import FilePlace
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.projects.files import Files
+from benethos_officina_server.domain.projects.projects import Project, Projects
+from benethos_officina_server.domain.projects.threads import Threads
+from benethos_officina_server.domain.runs.live import Change, Live
+from benethos_officina_server.domain.runs.runs import Runs
 
 Work = Callable[[UUID], Awaitable[Any]]
 # Two whole parts and a little more. Each part looks different.
@@ -212,7 +212,7 @@ async def test_the_files_of_a_project_have_a_limit_together(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "agent_xt_server.domain.projects.files._MOST_OF_PROJECT", 1_000_000
+        "benethos_officina_server.domain.projects.files._MOST_OF_PROJECT", 1_000_000
     )
     url = f"/api/projects/{project.id}/files"
     for _ in "ab":

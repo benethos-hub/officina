@@ -8,17 +8,17 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS
-from agent_xt_common.messaging.turns import BeginTurn, Briefing, Source, Task
-from agent_xt_common.states import RunState, ThreadKind
-from agent_xt_server.domain.projects.projects import Projects
-from agent_xt_server.domain.projects.threads import (
+from benethos_officina_common.descriptions.agent_types import CONSOLE_TOOLS
+from benethos_officina_common.messaging.turns import BeginTurn, Briefing, Source, Task
+from benethos_officina_common.states import RunState, ThreadKind
+from benethos_officina_server.domain.projects.projects import Projects
+from benethos_officina_server.domain.projects.threads import (
     ConsoleError,
     Threads,
 )
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.domain.turns.turns import Turns
 
 OPENED, WAITING, STOPPED = (
     RunState.OPENED,

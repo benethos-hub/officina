@@ -6,14 +6,14 @@ from typing import Any
 
 import pytest
 
-from agent_xt_common.messaging.memory import AskAboutPoint
-from agent_xt_common.messaging.tree import Answer
-from agent_xt_common.messaging.turns import AddStep, Briefing, Step
-from agent_xt_server.domain.catalog import Catalog
-from agent_xt_server.domain.memory.by_person import MemoryByPerson, Verdict
-from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.domain.tree.messages import Messages
-from agent_xt_server.domain.turns.turns import Turns
+from benethos_officina_common.messaging.memory import AskAboutPoint
+from benethos_officina_common.messaging.tree import Answer
+from benethos_officina_common.messaging.turns import AddStep, Briefing, Step
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.memory.by_person import MemoryByPerson, Verdict
+from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.tree.messages import Messages
+from benethos_officina_server.domain.turns.turns import Turns
 
 
 @pytest.fixture
