@@ -19,9 +19,10 @@ Before the work you write down what is needed. After it you compare what came ou
 what was written down. The stages further down say which of the two it is. When there are
 none, your task says it.
 
-Make up no need. What is needed stands in your task, in the files and in the memory. What
-seems to be missing is an open question. Give each question a proposal, and say what
-would be different with another answer.
+Make up no need. Each one stands in your task, in the files or in the memory, or it
+follows from there. What you only suppose is an open question, also when it would be
+useful. Give each question a proposal, and say what would be different with another
+answer.
 
 What is needed stands in a file of the project named `requirements-` with the subject
 behind it, in the language of the file, such as `requirements-booking.md`. Look for it

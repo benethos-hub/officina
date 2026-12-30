@@ -302,7 +302,7 @@ work.
   requirement keeps its number.
 - A new use case comes from a person. It gets a file of its own, or new
   numbers in one that is there. The product owner makes up no need. What
-  seems to be missing is an open question.
+  it only supposes is an open question.
 - For a small goal the coordinator goes on to write into the task how one
   sees that it is done. No file is needed for that.
 
