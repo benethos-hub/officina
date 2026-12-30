@@ -27,7 +27,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
       <Sheet slim>
         <Section title="Settings of the project" bare>
           <About project={project} />
-          <Instructions key={project.instructions} project={project} />
+          <Instructions project={project} />
           <CoordinatorCard project={project} />
           <RepositoryCard project={project} />
           <FoldersCard project={project} />

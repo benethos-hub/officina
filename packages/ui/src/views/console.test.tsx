@@ -632,7 +632,9 @@ test("a person changes and removes a note of the coordinator", async () => {
   server.gives.set(NOTES, [NOTE]);
   await open();
   expect(page().getByText(/By the coordinator/)).toBeTruthy();
-  await press("Change");
+  const note = () => page().getByText("goals").closest("details");
+  expect(note()?.open).toBe(false);
+  await press("Change goals");
   expect(field("Text of the note").value).toBe("Count cars.");
   fill("Text of the note", "Count bikes.");
   await press("Keep");
@@ -642,12 +644,14 @@ test("a person changes and removes a note of the coordinator", async () => {
   await tell({ what: "thread", thread_id: "talk", project_id: "parking" });
   expect(page().getByText("Count bikes.")).toBeTruthy();
   expect(page().getByText(/By a person/)).toBeTruthy();
-  await press("Remove");
+  // It stays open where it was changed.
+  expect(note()?.open).toBe(true);
+  await press("Remove goals");
   expect(page().getByText("Remove the note goals? Nobody can take that back.")).toBeTruthy();
   await press("Keep it");
   expect(page().queryByText(/Nobody can take that back/)).toBeNull();
   expect(server.sent).toHaveLength(1);
-  await press("Remove");
+  await press("Remove goals");
   await press("Remove the note");
   expect(server.sent).toEqual([
     { method: "PUT", path: `${NOTES}/goals`, body: { text: "Count bikes." } },

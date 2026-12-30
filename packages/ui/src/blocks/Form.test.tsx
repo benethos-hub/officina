@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
+import { Button } from "./Button";
 import { Area, Check, FilePick, Form, Group, Input, Select } from "./Form";
 
 afterEach(cleanup);
@@ -123,6 +125,34 @@ test("the first field has the focus when a person opens a form", () => {
   other.focus();
   again.unmount();
   expect(document.activeElement).toBe(other);
+});
+
+test("the focus goes back to a button that the form had replaced", () => {
+  function Folders() {
+    const [changing, setChanging] = useState(false);
+    function turn() {
+      setChanging(!changing);
+    }
+    return (
+      <section>
+        <Button>Other</Button>
+        {!changing && <Button onClick={turn}>Change</Button>}
+        {changing && (
+          <Form label="Folders" send={turn}>
+            <Input label="Name" value="" change={vi.fn()} />
+          </Form>
+        )}
+      </section>
+    );
+  }
+  render(<Folders />);
+  const opener = screen.getByRole("button", { name: "Change" });
+  opener.focus();
+  fireEvent.click(opener);
+  expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+  fireEvent.submit(screen.getByRole("form"));
+  expect(opener.isConnected).toBe(false);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change" }));
 });
 
 test("a form that is a part of its page takes no focus", () => {

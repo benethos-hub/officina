@@ -46,6 +46,7 @@ export function Notes({ projectId }: { projectId: string }) {
 
 function One({ projectId, note }: { projectId: string; note: Note }) {
   const [changing, setChanging] = useState(false);
+  const [changed, setChanged] = useState(false);
   const [removing, setRemoving] = useState(false);
   if (changing) {
     return (
@@ -54,12 +55,14 @@ function One({ projectId, note }: { projectId: string; note: Note }) {
         note={note}
         done={() => {
           setChanging(false);
+          setChanged(true);
         }}
       />
     );
   }
   return (
-    <Fold summary={note.name}>
+    // It was open when a person began to change it.
+    <Fold summary={note.name} open={changed}>
       <p className="quoted">{note.text}</p>
       <p className="hint">
         {note.written_by === "person" ? "By a person" : "By the coordinator"},{" "}
@@ -68,6 +71,7 @@ function One({ projectId, note }: { projectId: string; note: Note }) {
       <Buttons>
         <Button
           small
+          aria-label={`Change ${note.name}`}
           onClick={() => {
             setChanging(true);
           }}
@@ -76,6 +80,7 @@ function One({ projectId, note }: { projectId: string; note: Note }) {
         </Button>
         <Button
           small
+          aria-label={`Remove ${note.name}`}
           aria-expanded={removing}
           onClick={() => {
             setRemoving(!removing);

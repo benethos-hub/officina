@@ -18,14 +18,27 @@ export function useOwnFocus<Part extends HTMLElement>(
   useEffect(() => {
     const { current } = part;
     if (!opened || current === null) return undefined;
+    const around = current.closest("li, section");
     (current.querySelector<HTMLElement>(FIELDS) ?? current).focus();
     return () => {
       // While someone works at the code, React also runs this for a part that stays.
       if (current.isConnected) return;
       // Whoever went on elsewhere keeps the focus there.
       if (document.activeElement !== document.body) return;
-      if (before instanceof HTMLElement) before.focus();
+      openerIn(around, before)?.focus();
     };
   }, [before, opened]);
   return part;
+}
+
+/** Find what had the focus. A button that the part replaced stands there anew. */
+function openerIn(around: Element | null, before: Element | null) {
+  if (before === null) return undefined;
+  if (before instanceof HTMLElement && before.isConnected) return before;
+  const buttons = [...(around?.querySelectorAll("button") ?? [])];
+  return buttons.find((button) => nameOf(button) === nameOf(before));
+}
+
+function nameOf(part: Element): string {
+  return part.getAttribute("aria-label") ?? part.textContent;
 }
