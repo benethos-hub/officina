@@ -9,6 +9,7 @@ import { useCountOfFiles } from "../live/files";
 import { useCountInUse } from "../live/memory";
 import { useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
+import { useCountOfSkills } from "../live/skills";
 import { countInMemory, useWaiting } from "../live/waiting";
 import {
   OF_CONTEXT,
@@ -18,6 +19,7 @@ import {
   memoryAddress,
   projectAddress,
   settingsAddress,
+  skillsAddress,
   threadsAddress,
 } from "./address";
 import { sayStanding, standingOf } from "./standing";
@@ -35,6 +37,7 @@ const NAMES = {
   memory: "Memory",
   files: "Files",
   instructions: "Instructions",
+  skills: "Skills",
 } satisfies Record<Open | "context", string>;
 
 const ADDRESSES = {
@@ -46,6 +49,7 @@ const ADDRESSES = {
   memory: memoryAddress,
   files: filesAddress,
   instructions: instructionsAddress,
+  skills: skillsAddress,
 } satisfies Record<Open | "context", (projectId: string) => string>;
 
 function isOfContext(open: Open): open is PageOfContext {
@@ -109,10 +113,11 @@ interface ContextTabsProps {
 }
 
 /** The pages with what the agents are given, each with how much of it there is. */
-function ContextTabs({ project: { id, name }, open, mark }: ContextTabsProps) {
+function ContextTabs({ project: { id, name, skills }, open, mark }: ContextTabsProps) {
   const counts: Partial<Record<PageOfContext, number | null>> = {
     memory: useCountInUse(id),
     files: useCountOfFiles(id),
+    skills: useCountOfSkills(skills),
   };
   return (
     <Tabs

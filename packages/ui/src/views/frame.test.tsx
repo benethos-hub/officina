@@ -72,6 +72,7 @@ test("each address leads to one page", () => {
   expect(pageOf(entriesFrom("a", "1-b"))).toEqual({ name: "memory", id: "a", from: "1-b" });
   expect(pageOf(notesAddress("a"))).toEqual({ name: "memory", id: "a", notes: true });
   expect(pageOf("#/projects/a/instructions")).toEqual({ name: "instructions", id: "a" });
+  expect(pageOf("#/projects/a/skills")).toEqual({ name: "skills", id: "a" });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
   expect(pageOf(memorySettings("a"))).toEqual({ name: "settings", id: "a", card: "memory" });
   expect(pageOf("#/overview")).toEqual({ name: "overview" });
@@ -202,12 +203,12 @@ test("the pages with what the agents are given stand in a second row", async () 
   server.gives.set(inUse, aPointPage([aPoint(1), aPoint(2), aPoint(3)]));
   await open("#/projects/parking/files");
   expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context*", "Settings"]);
-  expect(row("Context of parking")).toEqual(["Memory 3", "Files 2*", "Instructions"]);
+  expect(row("Context of parking")).toEqual(["Memory 3", "Files 2*", "Instructions", "Skills"]);
   // The bar shows nothing of the second row.
   const context = bar().getByRole("link", { name: "Context" });
   expect(context.getAttribute("aria-current")).toBe("page");
   await go("#/projects/parking/context");
-  expect(row("Context of parking")).toEqual(["Memory 3*", "Files 2", "Instructions"]);
+  expect(row("Context of parking")).toEqual(["Memory 3*", "Files 2", "Instructions", "Skills"]);
   expect(context.getAttribute("aria-current")).toBe("page");
   await go("#/projects/parking/settings");
   expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context", "Settings*"]);
@@ -230,7 +231,7 @@ test("a mark shows the way to what waits in the memory", async () => {
   server.gives.set("/api/waiting", [aQuestion("a", inParking)]);
   await open("#/projects/parking/files");
   expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context 2*", "Settings"]);
-  expect(row("Context of parking")).toEqual(["Memory 2", "Files*", "Instructions"]);
+  expect(row("Context of parking")).toEqual(["Memory 2", "Files*", "Instructions", "Skills"]);
   const marks = screen.getAllByText("2").map((one) => [one.className, one.closest("a")?.title]);
   expect(marks).toEqual([
     ["count wait", "Context of the project, 2 wait for you"],

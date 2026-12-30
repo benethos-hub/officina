@@ -65,7 +65,6 @@ test("the settings are a tab of the project, with a card for each matter", async
     "Project",
     "Coordinator and threads",
     "Memory",
-    "Skills",
     "Repository",
     "Folders",
     "Links",

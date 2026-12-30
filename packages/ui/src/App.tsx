@@ -16,6 +16,7 @@ import { Overview } from "./views/Overview";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { SettingsView } from "./views/SettingsView";
+import { SkillsView } from "./views/SkillsView";
 import { ThreadList } from "./views/ThreadList";
 import { ThreadView } from "./views/ThreadView";
 import { WaitingList } from "./views/WaitingList";
@@ -105,6 +106,12 @@ function show(page: Page) {
       return (
         <OfProject id={page.id}>
           <InstructionsView projectId={page.id} />
+        </OfProject>
+      );
+    case "skills":
+      return (
+        <OfProject id={page.id}>
+          <SkillsView projectId={page.id} />
         </OfProject>
       );
     case "settings":

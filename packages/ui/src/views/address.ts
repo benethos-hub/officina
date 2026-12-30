@@ -5,7 +5,7 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files" | "instructions"; id: string }
+  | { name: "console" | "files" | "instructions" | "skills"; id: string }
   // `card` is the one that a link leads to.
   | { name: "settings"; id: string; card?: SettingsCard }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
@@ -18,7 +18,7 @@ export type Page =
   | { name: "threads"; id: string; outside?: boolean };
 
 /** The pages with what the agents of a project are given, in the order of their tabs. */
-export const OF_CONTEXT = ["memory", "files", "instructions"] as const;
+export const OF_CONTEXT = ["memory", "files", "instructions", "skills"] as const;
 
 /** The cards of the settings to which something leads. */
 export type SettingsCard = "memory";
@@ -48,6 +48,7 @@ const OF_PROJECT = new Map<string, Single>([
   ["memory", "memory"],
   ["files", "files"],
   ["instructions", "instructions"],
+  ["skills", "skills"],
   ["settings", "settings"],
 ]);
 
@@ -141,6 +142,10 @@ export function filesAddress(projectId: string): string {
 
 export function instructionsAddress(projectId: string): string {
   return `#/projects/${projectId}/instructions`;
+}
+
+export function skillsAddress(projectId: string): string {
+  return `#/projects/${projectId}/skills`;
 }
 
 export function settingsAddress(projectId: string): string {

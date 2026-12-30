@@ -59,6 +59,7 @@ stands at Context too, so that nobody misses it on another page.
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
 | the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
+| the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, what of its memory goes along with a task and how much is kept, its repository, the folders and the links that its agents read, the place of its files and its archive. `#/projects/<id>/settings/memory` shows the card of the memory. |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
@@ -90,11 +91,12 @@ with the address. A mark at a link lets its address lead inside the network of t
 `views/linkRule.ts` holds the rule for a link as the server has it. The card and the turn
 show an address as text and make no link of it.
 
-The card of the skills lists the skills of the server. A project lets its agents use all
+The page of the skills lists the skills of the server. A project lets its agents use all
 of them or only those that a person ticks. Each skill names what it needs, the types of
 agents that allow it and how its newest load went. A name in the project for which there
 is no skill stays in sight, so that a person can take it out. What is wrong with the
-skills at the server stands below them in every project.
+skills at the server stands below them in every project. The number at the tab counts the
+skills that an agent of the project can load.
 
 The timeline of a run names the skill that an agent loaded, and the file of a skill that
 it read. The event that says how a load went belongs to the entry of its call. The entry

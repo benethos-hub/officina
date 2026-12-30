@@ -16,7 +16,6 @@ import { MemoryCard } from "./MemoryCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
-import { SkillsCard } from "./SkillsCard";
 import { Unknown } from "./Unknown";
 
 interface Props {
@@ -38,7 +37,6 @@ export function SettingsView({ projectId, card }: Props) {
           <About project={project} />
           <CoordinatorCard project={project} />
           <MemoryCard project={project} led={card === "memory"} />
-          <SkillsCard project={project} />
           <RepositoryCard project={project} />
           <FoldersCard project={project} />
           <LinksCard project={project} />

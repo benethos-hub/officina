@@ -8,7 +8,7 @@ import { Time } from "./Time";
 
 interface Props {
   load: SkillLoad;
-  /** The project whose settings are open. The load can be one of another project. */
+  /** The project whose page is open. The load can be one of another project. */
   projectId: string;
 }
 
