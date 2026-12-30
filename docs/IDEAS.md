@@ -255,12 +255,14 @@ restart are stored by the server.
   text that could carry an instruction. The risk is that the detail
   that matters gets lost.
 - **Idea.** An adviser can have tools of its own, such as a search of
-  the web. As an agent type it names them like any other type. A
-  tool for a web search does not exist yet. **Open:** which search
-  it uses and how its foreign text is kept from giving instructions.
+  the web. As an agent type it names them like any other type. The
+  adviser has none so far. **Open:** how foreign text is kept from
+  giving instructions. Today the text that comes with it says that
+  it is information.
 - **Decided 2026-12-29.** An agent can search the web. A
   provisional tool for it is built first. How the search works in
-  the end is open.
+  the end is open. The tool is built. The type `web-researcher` has
+  it, and a worker searches only when its settings say so.
 - **Idea.** Strong disagreement among the advisers is a reason to hand
   the matter up.
 - **Idea.** Consultation is possible on every level and graded by
@@ -406,20 +408,16 @@ attacks.
   fetch a PDF from the files of a project today and gets no text
   out of it. Not ordered.
 - **Idea, 2026-12-29.** An agent gets a place for work beside the
-  repository: preparations, notes and files in between. Today a
-  command can write to the folder for temporary files of its
-  container. That folder lies in memory, holds 256 megabytes and is
-  gone with the container. The tools for files do not reach it, and
-  no type is told of it. Everything an agent leaves in its copy
-  becomes part of its branch. One way is a folder inside the copy
-  that Git leaves out by a rule of the copy itself. The tools for
-  files and the commands reach it, and a container still sees one
-  folder from outside.
+  repository: preparations, notes and files in between. Everything
+  an agent leaves in its copy becomes part of its branch. **Built**
+  with the sixth slice: an agent with a workplace has the part `temp`
+  beside its working copy. The tools for files and the commands
+  reach it, and it is removed at the end.
 - **Direction given 2026-12-29.** Nearly every part of the system is
   an agent, so such a place belongs to an agent and not to a
   repository. An agent without a repository needs it as well. An
   agent gets a workplace, and a copy of a repository is one part of
-  it. The design of the sixth slice holds this.
+  it. This is built with the sixth slice too.
 - **Idea, 2026-12-29.** A workplace has a part for memory: notes
   that an agent keeps for itself over a long run. When its context
   is shortened by itself, what matters is written there first, and
@@ -503,16 +501,19 @@ documentation calls each of them a filter, not a security boundary.
 - **Decided.** The server gets three layers. One takes HTTP and WebSocket in and
   out. One decides and knows no HTTP, no SQL and no messaging. One
   reads and writes and decides nothing. Imports point down only. The
-  first slice is built without the layers. They come after it.
+  first slice was built without the layers. They came with the
+  second slice.
 - **Idea.** The server gets a level of projects above the runs. A
   project holds what its runs share, among it the repository and
-  the steps that load its packages. Today the server knows runs
-  alone. A run has one task, and no run knows of another.
+  the steps that load its packages. **Built** with the fourth slice,
+  without the steps that load packages.
 - **Idea.** A project holds more than its runs: instructions for
   its agents, a memory, the skills its agents may use and a place
-  for files.
+  for files. The instructions and the place for files are built.
+  The memory and the skills are the seventh slice.
 - **Idea.** A project takes in context from outside, such as a
   folder or a link. A repository is one kind of such context.
+  **Built** with the sixth slice.
 - **Idea, 2026-12-29.** A project is a name with parts that a person
   adds to it one by one: a repository, files, links and folders as
   context, instructions, later a memory and skills. Each part is
@@ -520,13 +521,10 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea, 2026-12-29.** The repository of a project is one of three
   kinds: none, a local one, or a remote one with an address. A
   repository then is an entry of its own with a name and a place,
-  and no longer the name of a folder. **Open:** a remote repository
-  needs a credential. Where it lies and who uses it is not settled.
-  The slices built so far give agents no token for Git and push
-  nothing, which is no decision. One way is that the worker holds
-  the credential under a name, fetches the repository itself and
-  hands agents a copy. Another is a token of an agent that is
-  limited to one repository.
+  and no longer the name of a folder. All three kinds are built. A
+  remote comes on top of a folder at the worker. **Open:** where the
+  credential for a remote lies in the end. A decision further down
+  says where it lies for the start.
 - **Idea, 2026-12-29.** A Git server stands beside the server and
   holds the repositories of the projects. It is a finished product
   and is not built here. A worker fetches from it and stores its
@@ -793,27 +791,24 @@ documentation calls each of them a filter, not a security boundary.
 - **Decided 2026-12-29.** For now an engineer works with Git on
   the command line, the remote included. Not every agent talks
   to a remote. The pipeline of a remote and the like come later
-  and are open. Not built. Today the check
-  for commands lets an engineer read with Git and commit, and it
-  refuses `push`, `pull`, `fetch`, `clone` and `remote`. The copy
-  of an agent knows no remote. The engineer then has to be more
-  general than today. One way is the command line tools of the
-  remote, run as commands. Today a type says whether its commands
-  have a network, which tools it has and how its commands are
-  checked. Three things are missing for a remote: a network that
-  reaches the remote and nothing else, a credential for it, and
-  the tools. Three ways for the tools: the command line of the
-  remote in the image for commands, tools of this project that the
-  worker runs outside the container, or an MCP server of the
-  remote. MCP servers are decided for agents and not built. With
-  the first way the credential lies in the container, which the
-  third slice does not allow. With the other two it stays at the
-  worker. **Open:** which way, how narrow the credential is, and
-  what the check of commands says to a push.
+  and are open. **Built** in a first part: a project names a remote,
+  an engineer fetches and pushes there, and the page shows each push.
+  A push that forces or that removes a branch is a matter for a
+  person. Two things of the eighth slice are missing: a network that
+  reaches the remote and nothing else, and a rule which branches a
+  push may change.
+- **Open.** Which tools an agent gets for the pipeline, the tickets
+  and the requests to merge of a remote. Three ways are noted: the
+  command line of the remote in the image for commands, tools of
+  this project that the worker runs outside the container, or an
+  MCP server of the remote. MCP servers are decided for agents and
+  not built. With the first way the credential lies in the
+  container. With the other two it stays at the worker.
 - **Direction, 2026-12-29.** The server holds the credentials for
-  Git and hands them out when an agent needs one. The design of
-  the eighth slice follows this: a worker asks the server, keeps
-  the credential in memory and hands it into no container.
+  Git and hands them out when an agent needs one. This is built. A
+  worker asks the server and keeps the credential in memory. The
+  design of the eighth slice hands it into no container. A decision
+  puts that part off.
 - **Idea, 2026-12-29.** A project says how its agents work with the
   repository: a branch for each run, a lasting branch for each
   thread, or commits straight onto the branch that threads start
@@ -968,7 +963,8 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
 
 - **Idea, 2026-12-29.** The server knows which workers are there and
   shows it. Today it does not, so a task that no worker takes looks
-  like one that is about to begin.
+  like one that is about to begin. [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md)
+  proposes a way.
 - **Idea, 2026-12-29.** The server can ask for workers when tasks
   wait and none is free. Today a person starts each worker by
   hand. **Open:** who starts the process. A server cannot start one
@@ -1064,9 +1060,8 @@ is enough.
     summary.
   - That model thought for minutes over small things: 229 seconds
     before the first call of one run, and 41,462 output tokens in
-    377 seconds for one request. Nothing limits that. The setting
-    for the effort of a type does not reach the protocol of OpenAI,
-    and no largest output for one answer exists.
+    377 seconds for one request. Nothing limited that. What was
+    decided on it stands at the end of the next entry.
   - The gateway uses the price for cached tokens when the provider
     reports them. One of the models reported none.
 - **Found in a look on 2026-12-29**, in the pages of the provider,
@@ -1089,6 +1084,7 @@ is enough.
     name the levels of effort that its model takes and the level
     for a type that names none. An entry can name a largest output
     for one answer. Neither has a value unless an entry names one.
+    This is built.
     The largest of the other models gets the level high, and it
     is not used for now.
 
@@ -1206,10 +1202,11 @@ Accepted as a direction, not decided in detail.
     commands and the model of the search send no signs. In one
     real run with the small model the signs came every three
     seconds and the phases changed. One request thought for 175
-    seconds and 39,680 tokens. Nothing limits that.
+    seconds and 39,680 tokens. Nothing limited that.
   - **Decided 2026-12-29.** A type of agent can get a setting for
     the thinking of its model. A type without the setting is
-    asked as before. Which values the setting takes is open.
+    asked as before. This is built as the field `effort` in the file
+    of a type. No type in the folder `config` names it so far.
   - **Decided 2026-12-29.** The page shows the answers in a
     console as formatted text and not as the plain characters of
     Markdown.

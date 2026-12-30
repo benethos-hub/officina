@@ -2,7 +2,8 @@
 
 Written 2026-12-29. This file draws the picture of a project in
 agent-xt and proposes where its parts end. It is a proposal as a
-whole. Nothing of it is decided and nothing of it is built.
+whole and no decision. [Section 2](#2-a-possible-order) says which
+parts are built.
 [FOURTH_SLICE.md](FOURTH_SLICE.md) is the design of the first step
 towards it. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
 [CLAUDE.md](../CLAUDE.md) what is decided.
@@ -178,9 +179,9 @@ Proposed border:
 - An agent reaches the place for files through tools of its own, not
   through the tools for a working copy.
 
-One point is open here. An agent that makes a document with a
-command needs a workplace, also in a project without a repository.
-Today a workplace exists only as a clone of a repository.
+An agent that makes a document with a command needs a workplace, also
+in a project without a repository. The sixth slice gives it one. A
+working copy is only a part of a workplace, and it can be missing.
 
 ## 8. Console and thread
 
