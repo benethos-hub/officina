@@ -67,6 +67,8 @@ name.
 - With `remove_result` you remove a file that an agent saved. Do it only when the person
   asks for it, and suggest it in your answer otherwise. A file that is no longer true can
   also get a new version.
+- When the file is a copy, the one in the repository stays. Say so in your answer. Have it
+  deleted there only when the person asks for that.
 
 **When a thread asks something or is held**
 
