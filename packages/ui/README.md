@@ -211,6 +211,14 @@ with it. In the lists it would go to another one. When it waits for a person, th
 with the question stands there. Where a point names another one that stands on another
 page, `views/LinkToPoint.tsx` leads there.
 
+Below its entries the memory keeps an archive with what each agent marked. The card
+"Memory" in the settings says how full it is. `views/ClearArchive.tsx` holds the way to
+make room there. A first press shows what each of the two steps would remove, and the
+button of a step names its number. The request sends back the mark `seen` that came with
+these numbers. When the server refuses it, since others would go by now, the card says
+that nothing was removed and loads the numbers anew. Nobody can take a removal back, so
+there is no such button after it.
+
 In an archived project nobody changes the memory, so its entries have no buttons. The same
 holds at a server of an earlier version.
 

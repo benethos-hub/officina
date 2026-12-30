@@ -3,6 +3,7 @@
 import { post } from "../api/post";
 import type {
   EntryChange,
+  MemoryArchive,
   NewEntry,
   Point,
   PointDecision,
@@ -68,6 +69,33 @@ export async function putBack(number: number, bothHold: boolean) {
  */
 export async function undoDecision(number: number) {
   await post(`${pathOf(number)}/undo`, {});
+}
+
+/** How far a clearing of the archive goes. The second takes what the first takes too. */
+export type Cleared = "unreferenced" | "with_originals";
+
+function pathOfArchive(projectId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/memory/archive`;
+}
+
+/**
+ * What the archive of a memory holds and what each clearing would remove. Null at a server
+ * without it, and as long as a page does not ask for it. A new `stand` loads it again.
+ */
+export function useArchive(projectId: string | null, stand = 0): MemoryArchive | null {
+  return useLoaded<MemoryArchive>(
+    projectId === null ? null : pathOfArchive(projectId),
+    (change) => change.what === "memory" && change.project_id === projectId,
+    stand,
+  ).data;
+}
+
+/**
+ * Remove points from the archive for good. `seen` names those that the page showed. The
+ * server refuses it when others would go by now.
+ */
+export async function clearArchive(projectId: string, what: Cleared, seen: string) {
+  await post(`${pathOfArchive(projectId)}/clearing`, { what, seen });
 }
 
 /** The steps that are decisions. */

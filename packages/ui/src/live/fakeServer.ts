@@ -7,7 +7,9 @@ import type { components } from "../api/schema";
 import type {
   Agent,
   Change,
+  Clearing,
   HeldLine,
+  MemoryArchive,
   OpenPoint,
   Point,
   PointPage,
@@ -325,6 +327,30 @@ export function aPointPage(points: Point[], changes: Partial<PointPage> = {}): P
       question: count("kind", "question"),
       finding: count("kind", "finding"),
     },
+    ...changes,
+  };
+}
+
+/** What a clearing would remove. It names its points by how many they are. */
+export function aClearing(points: number, changes: Partial<Clearing> = {}): Clearing {
+  return {
+    points,
+    size: points * 1_000,
+    lose_original: 0,
+    seen: `these ${String(points)}`,
+    ...changes,
+  };
+}
+
+/** The archive of a memory, of which nothing can go unless a test says otherwise. */
+export function anArchive(changes: Partial<MemoryArchive> = {}): MemoryArchive {
+  return {
+    points: 0,
+    size: 0,
+    limit: 10_000_000,
+    full: false,
+    unreferenced: aClearing(0),
+    with_originals: aClearing(0),
     ...changes,
   };
 }
