@@ -5961,6 +5961,13 @@
             "type": "string",
             "format": "date-time",
             "title": "Time"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectFile"
+            },
+            "type": "array",
+            "title": "Files"
           }
         },
         "type": "object",
@@ -5971,7 +5978,8 @@
           "run_id",
           "reason",
           "text",
-          "time"
+          "time",
+          "files"
         ],
         "title": "Notice",
         "description": "What the server tells the console about a thread of the project."

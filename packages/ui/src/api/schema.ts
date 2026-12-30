@@ -2291,6 +2291,8 @@ export interface components {
              * Format: date-time
              */
             time: string;
+            /** Files */
+            files: components["schemas"]["ProjectFile"][];
         };
         /**
          * NoticeReason
