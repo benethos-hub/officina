@@ -546,13 +546,7 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
     tmp_path: Path,
 ) -> None:
     """Without this it asks a person for the content of a file."""
-    links = ({"name": "notice", "address": "https://example.org/"},)
-    fields: dict[str, Any] = {
-        "project_id": uuid4(),
-        "lacks_repository": True,
-        "folders": ("handbook",),
-        "links": links,
-    }
+    fields: dict[str, Any] = {"project_id": uuid4(), "lacks_repository": True}
     engineer = TypeChoice(
         name="engineer",
         description="Changes files.",
@@ -574,11 +568,10 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
         " file is asked for. When your task needs the files of a repository, do not try"
         " it and spawn no agent for it. End at once with an answer that says so: the"
         " project has no repository.\n\n"
-        "This is what the project has for its agents. It can have files that a person"
-        " or an earlier run saved. It has these folders: handbook. It has these links"
-        " to pages: notice. You cannot open that yourself. An agent that you spawn can,"
-        " when the list of the types says so. So do not ask for the content. Spawn an"
-        " agent that reads what the task needs, and give the names in its task.\n\n"
+        "The project can have files, links and folders for its agents. You cannot open"
+        " them yourself. An agent that you spawn can, when the list of the types says"
+        " so. So do not ask for the content. Spawn an agent that reads what the task"
+        " needs, and give the names in its task.\n\n"
         "You can spawn agents of these types:\n"
         "- engineer: Changes files. It runs commands. It reads the files and folders of"
         " the project. It can save a file to the project. It reads the memory of the"
@@ -594,11 +587,12 @@ async def test_an_agent_that_spawns_hears_what_it_cannot_open_itself(
     assert "You cannot open" not in told
     # One that spawns nobody could not do anything about it.
     told = await _told(tmp_path, _briefing(**fields))
-    assert "handbook" not in told
-    # A project without folders and links names none.
-    told = await _told(tmp_path, _briefing(spawns=spawns, project_id=uuid4()))
-    assert "It has these" not in told
-    assert "- researcher: Reads. It runs no command.\n" in told
+    assert "for its agents" not in told
+    # Without a project there is nothing to open.
+    told = await _told(tmp_path, _briefing(spawns=spawns))
+    assert "for its agents" not in told
+    assert "- researcher: Reads. It runs no command." in told
+    assert "It reads the" not in told
     # Every type here reads it, so nothing has to be handed on.
     told = await _told(tmp_path, _briefing(spawns=(engineer,), project_id=uuid4()))
     assert "knows nothing of it" not in told

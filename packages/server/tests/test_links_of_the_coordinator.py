@@ -15,10 +15,12 @@ from agent_xt_common.messaging.console import (
     Done,
     RemoveLink,
 )
+from agent_xt_common.messaging.files import ListFiles
 from agent_xt_common.messaging.tree import Answer, NotAllowed
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.person import Person
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
@@ -129,17 +131,19 @@ def _link(name: str = "docs", address: str = DOCS, *, inside: bool = False) -> A
 
 
 async def test_a_person_begins_a_run_and_asks_for_a_link(
-    coordinator: Coordinator, project: Any
+    coordinator: Coordinator, project: Any, files: Files
 ) -> None:
     await coordinator.begin(f"Take {DOCS} as docs.")
     assert await coordinator.add() == (
-        "The link docs is added. The agents of the threads can read it from their next"
-        " turn on."
+        "The link docs is added. The agents of the threads can read it now. One that"
+        " works already does not know of it."
     )
     assert await coordinator.links() == [_link()]
     # The threads get it, and the coordinator is told of it.
     thread = await project.begin(await project.thread())
-    (link,) = (await thread.family.begin(thread.root)).links
+    briefing = await thread.family.begin(thread.root)
+    asks = ListFiles(agent_id=thread.root, turn=briefing.turn)
+    (link,) = (await files.list_files(asks)).links
     assert (link.name, link.address, link.inside) == ("docs", DOCS, False)
     await coordinator.family.finish(coordinator.id)
     run, console = await project.brief()

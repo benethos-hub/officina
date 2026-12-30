@@ -175,6 +175,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "task": {"text": "a task", "cut": False},
             "record": None,
             "from_memory": {"text": "Pinned: Red.", "cut": False},
+            "attachments": None,
         },
         {"request": 1},
         {

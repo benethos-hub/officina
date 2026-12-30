@@ -274,8 +274,8 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 With a file `stays.csv` on the page "Files" and the rules for a report in that folder, a
 goal can say "Make a table and a chart of stays.csv by the rules in the folder handbook,
 and save both to the files of the project". The image for commands holds the libraries for
-that. An agent that hands a task on is told the names of the folders and links, and which
-type of agent reads them.
+that. An agent hears at its begin which files, folders and links the project has, when it
+or an agent that it can start opens them.
 
 The [README of the agents](packages/agents/README.md) describes the options, and the
 [README of the server](packages/server/README.md) the limits of files, folders and links.

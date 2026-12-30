@@ -88,14 +88,16 @@ async def work_turn(
     conversation: Conversation,
     workplace: PlaceOfAgent,
     reporter: Reporter,
+    attachments: str | None = None,
 ) -> None:
     """Let an agent go on from its last stored step until its turn ends.
 
+    ``attachments`` is what it is told of what persons gave its project, when it begins.
     It ends with a result, with a failure or with calls that wait.
     ``ServerConnectionError`` and ``TurnOverError`` mean that the turn did
     not end here.
     """
-    await _report_begin(briefing, reporter)
+    await _report_begin(briefing, attachments, reporter)
     try:
         # A worker can be lost between the last answer and the last event.
         # The model is then not asked again.
@@ -106,7 +108,10 @@ async def work_turn(
                 around = await workplace.open()
                 agent = build(briefing)
                 await _show_pictures(agent, conversation, around)
-                output = await _run(agent, briefing, conversation, around, reporter)
+                begins_with = first_prompt(briefing, attachments)
+                output = await _run(
+                    agent, briefing, begins_with, conversation, around, reporter
+                )
             finally:
                 await workplace.close()
     except (ServerConnectionError, TurnOverError):
@@ -162,7 +167,9 @@ def _failure(error: Exception, conversation: Conversation) -> AgentFailedData:
     )
 
 
-async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
+async def _report_begin(
+    briefing: Briefing, attachments: str | None, reporter: Reporter
+) -> None:
     if briefing.went_on is not None:
         await reporter.add(AgentWentOn, AgentWentOnData(reason=briefing.went_on))
         return
@@ -176,6 +183,7 @@ async def _report_begin(briefing: Briefing, reporter: Reporter) -> None:
         task=cut_text(briefing.task),
         record=None if record is None else cut_text(record),
         from_memory=None if memory is None else cut_text(memory),
+        attachments=None if attachments is None else cut_text(attachments),
     )
     await reporter.add(AgentStarted, started)
 
@@ -191,6 +199,7 @@ async def _show_pictures(
 async def _run(
     agent: RunnableAgent,
     briefing: Briefing,
+    begins_with: str,
     conversation: Conversation,
     surroundings: Surroundings,
     reporter: Reporter,
@@ -206,7 +215,7 @@ async def _run(
     if results is not None:
         given, decided_on = set(results.calls), set(results.approvals)
     async with agent.iter(
-        None if before else first_prompt(briefing),
+        None if before else begins_with,
         message_history=before or None,
         deferred_tool_results=results,
         deps=surroundings,

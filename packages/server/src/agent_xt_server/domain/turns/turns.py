@@ -11,7 +11,6 @@ from uuid import uuid4
 
 from agent_xt_common.messages import Refused, TurnOver
 from agent_xt_common.messaging.events import AgentFailed, AgentFailedData
-from agent_xt_common.messaging.links import ProjectLink
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.tree import CallResult, CallResults
 from agent_xt_common.messaging.turns import (
@@ -56,7 +55,7 @@ from agent_xt_server.domain.texts import shortened
 from agent_xt_server.domain.turns.events import store_event
 from agent_xt_server.domain.turns.skills import skills_for
 from agent_xt_server.shared.memory import KINDS_IN_USE
-from agent_xt_server.shared.records import Agent, Project, Run, StoredCall
+from agent_xt_server.shared.records import Agent, Run, StoredCall
 
 # The most steps in one answer. Each adds a little to the size of its message.
 _PAGE = 500
@@ -280,8 +279,6 @@ class Turns:
                 "lacks_repository": project is not None and project.repository is None,
                 "largest_file": source and source.largest_file,
                 "files_folder": project and files_folder_of(project),
-                "folders": () if console or project is None else project.folders,
-                "links": _links_of(None if console else project),
                 "last_step": last_step,
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
@@ -297,11 +294,6 @@ class Turns:
                 "messages": await _waiting(data, agent),
             }
         )
-
-
-def _links_of(project: Project | None) -> tuple[ProjectLink, ...]:
-    """Return the links for an agent. A coordinator reads the papers alone."""
-    return tuple(ProjectLink(**one) for one in project.links) if project else ()
 
 
 async def _waiting(data: Transaction, agent: Agent) -> tuple[PersonMessage, ...]:
