@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterator
+from io import BytesIO
 from pathlib import Path
-from typing import get_args
+from typing import Any, get_args
+from zipfile import ZipFile
 
+import openpyxl
 import pytest
+from openpyxl.chart import BarChart, Reference
 
 from benethos_officina_common.descriptions.agent_types import AgentType, Tool
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
@@ -56,6 +61,27 @@ def _commands_in(text: str) -> list[str]:
 def _to_spawn(text: str) -> set[str]:
     """Return the types that a text says to spawn, as in "Spawn one reviewer"."""
     return set(re.findall(r"[Ss]pawn\s+one\s+(?:more\s+)?([a-z-]+)", text))
+
+
+def _marks_of(chart: Any, names: set[str]) -> Counter[str]:
+    """Count the marks with these names that say no in the file of a chart."""
+    book, written = openpyxl.Workbook(), BytesIO()
+    fees: Any = book.active
+    for hour in range(4):
+        fees.append([hour, hour * 150])
+    chart.add_data(Reference(fees, min_col=2, min_row=1, max_row=4))
+    fees.add_chart(chart)
+    book.save(written)
+    text = ZipFile(written).read("xl/charts/chart1.xml").decode()
+    found = re.findall(r'<(\w+) val="0"', text)
+    return Counter(one for one in found if one in names)
+
+
+def _titled_chart() -> Any:
+    chart: Any = BarChart()
+    chart.title = "Fees"
+    chart.x_axis.title, chart.y_axis.title = "Hours", "Cents"
+    return chart
 
 
 def test_no_text_names_a_tool_that_its_agent_lacks(catalog: Catalog) -> None:
@@ -110,3 +136,19 @@ def test_the_page_on_the_memory_names_who_does_not_read_all(catalog: Catalog) ->
     assert sorted(named) == sorted(reach)
     # "The first three see what the agent above them holds."
     assert [reach[name] for name in named] == ["parent"] * 3 + ["own", "none"]
+
+
+def test_the_writer_sets_what_openpyxl_leaves_out_of_a_chart(catalog: Catalog) -> None:
+    writer = catalog.type("writer")
+    assert writer is not None
+    told = set(re.findall(r"`(\w+) = (?:False|None)`", writer.instructions))
+    assert told == {"delete", "overlay", "varyColors", "legend"}
+    # Excel reads a mark that is missing as a yes. When openpyxl writes them by itself,
+    # the passage can go.
+    assert not _marks_of(_titled_chart(), told)
+    chart = _titled_chart()
+    chart.x_axis.delete = chart.y_axis.delete = False
+    for one in (chart, chart.x_axis, chart.y_axis):
+        one.title.overlay = False
+    chart.varyColors, chart.legend = False, None
+    assert _marks_of(chart, told) == {"delete": 2, "overlay": 3, "varyColors": 1}

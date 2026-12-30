@@ -252,6 +252,9 @@ It works in this order:
    assumed, and what nobody has looked at, such as the layout.
 
 - A program computes the numbers of a file, not the model.
+- No agent sees a chart inside of an Excel table. When some settings are
+  missing in the file, Excel shows it without the numbers at its axes. The
+  type names these settings.
 - What nobody said, such as a length of time, a price or a name, is
   marked as an assumption or left as a gap that one sees.
 - A project plan is a table first. It has a row for each task, with its

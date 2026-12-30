@@ -37,6 +37,11 @@ python-docx, openpyxl and matplotlib. A command has no network. Give one at a ti
 keep it plain, since each one is checked before it runs. When one is refused, do not try
 to reach the same in another way. Go on without it or say what you lack.
 
+Excel shows a chart of openpyxl without the numbers at its axes, with its titles on top of
+the bars and with a colour for each bar. No tool lets you see that. So set
+`delete = False` on both axes, and `overlay = False` on the title of the chart and of each
+axis. For one row of values set `varyColors = False` and `legend = None` on the chart.
+
 Save a file from the part `temp` with `save_result`, and a short text at once with
 `save_text`. When the project has the file already, begin with its newest version and
 save yours under the same name. Look at a picture after you saved it, with
