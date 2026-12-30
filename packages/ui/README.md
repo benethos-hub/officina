@@ -50,7 +50,7 @@ The bar is narrow in a small window, and a person can change its width.
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, and see what is offered, left out, out of date or blocked |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
-| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
+| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
@@ -183,7 +183,7 @@ page knows no memory, and the page says that too.
 
 ## The points on which a person decides
 
-A person decides on every point of a project that is set so. In another project the
+A person decides on every point of a project whose settings say so. In another project the
 coordinator decides and asks a person when it is unsure. Such points stand among what waits
 for a person: on the page for that, on the overview and in the console. On the page of the
 memory they stand under "Offered", in front of those that wait for the coordinator.

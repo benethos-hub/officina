@@ -11,6 +11,7 @@ import { CoordinatorCard } from "./CoordinatorCard";
 import { FilesCard } from "./FilesCard";
 import { FoldersCard } from "./FoldersCard";
 import { LinksCard } from "./LinksCard";
+import { MemoryCard } from "./MemoryCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
@@ -29,6 +30,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <About project={project} />
           <Instructions project={project} />
           <CoordinatorCard project={project} />
+          <MemoryCard project={project} />
           <RepositoryCard project={project} />
           <FoldersCard project={project} />
           <LinksCard project={project} />

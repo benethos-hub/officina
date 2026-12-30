@@ -13,6 +13,12 @@ const WHO: Record<Mode, string> = {
   ai: "the coordinator",
 };
 const MODES = (["manual", "auto", "ai"] as const).map((one) => [one, WHO[one]] as const);
+/** Of a point for the memory the coordinator can ask a person in any case. */
+const MODES_OF_MEMORY = MODES.filter(([mode]) => mode !== "ai");
+
+function ofMemory(mode: Mode): Mode {
+  return mode === "manual" ? "manual" : "auto";
+}
 
 /** How the project works with its coordinator, with a way to change it. */
 export function CoordinatorCard({ project }: { project: Project }) {
@@ -44,6 +50,9 @@ export function CoordinatorCard({ project }: { project: Project }) {
         <Facts>
           <Fact name="Results">confirmed by {WHO[project.results]}</Fact>
           <Fact name="Questions">answered by {WHO[project.questions]}</Fact>
+          {project.memory !== undefined && (
+            <Fact name="Points">taken into the memory by {WHO[ofMemory(project.memory)]}</Fact>
+          )}
           <Fact name="Coordinator">
             {project.coordinator ?? "the usual type"}, with{" "}
             {project.coordinator_model ?? "the model of its type"}
@@ -74,6 +83,8 @@ export function CoordinatorCard({ project }: { project: Project }) {
 }
 
 function Fields({ project, done }: { project: Project; done: () => void }) {
+  // A server of an earlier version has no memory.
+  const [memory, setMemory] = useState(project.memory && ofMemory(project.memory));
   const [fields, setFields] = useState({
     results: project.results,
     questions: project.questions,
@@ -89,6 +100,7 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
     void send(async () => {
       await changeProject(project.id, {
         ...fields,
+        ...(memory !== undefined && { memory }),
         coordinator: orNull(fields.coordinator),
         coordinator_model: orNull(fields.coordinator_model),
         threads_at_work: Number(fields.threads_at_work),
@@ -131,6 +143,17 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
         }}
         choices={MODES}
       />
+      {memory !== undefined && (
+        <Select
+          label="Who takes a point into the memory"
+          value={memory}
+          change={(value) => {
+            setMemory(value as Mode);
+          }}
+          choices={MODES_OF_MEMORY}
+          hint="With a person, the points of each thread wait for you as one question, also those that are open now."
+        />
+      )}
       <Input
         label="Type of the coordinator"
         {...field("coordinator")}
