@@ -216,21 +216,25 @@ From earlier decisions:
 - The program writes the picture anew, as a JPEG or a PNG of at most
   3 megabytes. It turns it upright when the camera only marked how it
   has to be turned. It makes it smaller when a side has more than
-  2,576 pixels. It leaves out what the camera noted, such as the place
-  and the time. The file of the project stays as it is.
+  2,576 pixels, or when the picture has more than 4,784 fields of 28
+  by 28 pixels. So a newer Claude model gets it as it is. It leaves
+  out what the camera noted, such as the place and the time. The file
+  of the project stays as it is.
 - The tool says how large the picture is and how large the agent sees
   it. When small print matters, an agent with a workplace can cut out
   a part and save it as a result.
 - One agent gets at most 20 pictures. Beyond that the tool says so.
 - A stored step does not hold the picture. It names the file, the
-  version and a checksum of what the model got. When the agent goes on
+  version, a checksum of the file and one of what the model got. After
+  a file was removed, a new one can have its name and its version. The
+  checksum of the file tells them apart. When the agent goes on
   in a later turn, the worker prepares the picture again. The same
   program makes the same picture from the same version. After a change
   of the image for commands the picture can differ. A newer Claude
   model then loses its earlier thinking once, as in
   [section 6](#6-what-an-agent-is-told).
-- When the file was removed in between, a sentence stands in its
-  place.
+- When the file was removed in between, or when another one has its
+  name, a sentence stands in its place.
 - A picture stays in the history of the agent. It counts again in each
   further request. The cache of the provider lowers the price of that.
 - The timeline names the picture and its size. It does not hold it.
@@ -270,8 +274,8 @@ on 2026-12-30:
   tables.
 - The text holds no picture and little of the layout. A PDF that is a
   scan gives none, and the answer says so.
-- The worker keeps the text for the turn. The next part needs no
-  second container.
+- The worker keeps the last 20 files that it opened, for all its
+  agents. The next part needs no second container.
 - A Claude model also takes a PDF itself. It then gets the text and a
   picture of each page, which is up to about 4,600 tokens for a page.
   This slice does not use that.
