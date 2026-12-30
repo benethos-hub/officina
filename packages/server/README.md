@@ -267,19 +267,20 @@ single one to a person.
 | `GET /api/projects/{id}/memory/archive` | says how full the archives are and what each clearing would remove |
 | `POST /api/projects/{id}/memory/archive/clearing` | removes that. It cannot be undone. |
 
-- The archives hold every point of an agent that ended, and the points of closed
-  threads. The entries of the project are not among them.
+- The archives hold every point of an agent that ended, the points of closed
+  threads, and the notes that were taken back. The entries of the project are not among them.
 - `size` counts bytes: the words of a point, its reason, what it rests on, the question
   about it, and what is kept of every step with it. The earlier wordings are among that.
 - The archives are `full` when `size` reaches the `archive_size` of the project. That
   stops nothing. `archive_full` says so in the list of projects.
-- `unreferenced` removes the points of agents that no chain of references leads to.
+- `unreferenced` removes the points of agents that no chain of references leads to, and
+  the notes that were taken back.
   `with_originals` also removes the originals that only an entry out of use or the
   memory of a closed thread refers to. What loses its original says so in
   `original_removed`.
 - Nothing goes that an entry in use or an offered point was made from, over all steps.
   Nothing goes of a thread that is open, that has a run which did not end, or whose
-  result is on its way. The console is never closed, so nothing of it goes.
+  result is on its way. The console is never closed, so nothing of it goes but notes that were taken back.
 - A point of a closed thread that no entry was made from stays.
 - A person can ask later once more to bring the result of a closed thread in. An agent that
   does so finds what the clearing left of the memory of that thread. The work itself lies

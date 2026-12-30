@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
+from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.states import PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
@@ -83,7 +84,7 @@ async def clear(
 
 
 def _clearing(points: Sequence[PointInArchives], what: Cleared) -> Clearing:
-    """Choose what goes. Nothing of a thread that is open or at work does."""
+    """Choose what goes. Of a thread that is open or at work only old notes do."""
     goes = _unreferenced(points)
     if what == "with_originals":
         goes |= _originals(points)
@@ -98,7 +99,7 @@ def _clearing(points: Sequence[PointInArchives], what: Cleared) -> Clearing:
 
 
 def _unreferenced(points: Sequence[PointInArchives]) -> set[int]:
-    """Return the points of agents that no chain of references leads to."""
+    """Return the points of agents and the notes that nothing refers to."""
     kept = _with_originals_of(points, (one for one in points if not _can_go(one)))
     return {one.id for one in points if one.id not in kept}
 
@@ -129,7 +130,9 @@ def _needs(point: PointInArchives) -> bool:
 
 
 def _can_go(point: PointInArchives) -> bool:
-    return point.level == PointLevel.AGENT and point.archived and point.at_rest
+    # Of the points at the level of a thread only a note is made from nothing.
+    can = point.level == PointLevel.AGENT or point.kind == PointKind.NOTE
+    return can and point.archived and point.at_rest
 
 
 def _with_originals_of(

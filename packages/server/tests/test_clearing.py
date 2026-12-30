@@ -99,6 +99,26 @@ async def test_only_what_nothing_refers_to_goes_first(
     assert [one["id"] for one in chain["originals"]][-1] == taken
 
 
+async def test_a_note_that_was_taken_back_goes(
+    project: Any, archive: Archive, api: AsyncClient
+) -> None:
+    url = f"/api/projects/{project.project_id}/notes"
+    stays, goes = [
+        (await api.post(url, json={"text": text})).json()["id"]
+        for text in ("Ask Ada.", "Ask Ben.")
+    ]
+    assert (await archive.read())["points"] == 0
+    taken_back = await api.post(f"/api/points/{goes}/take-back", json={})
+    assert taken_back.status_code == 200
+    whole = await archive.read()
+    assert (whole["points"], whole["size"]) == (1, whole["unreferenced"]["size"])
+    for what in ("unreferenced", "with_originals"):
+        assert await archive.would_go(what) == (1, 0)
+    assert (await archive.clear("unreferenced")).json()["points"] == 0
+    assert (await api.get(f"/api/points/{goes}")).status_code == 404
+    assert [one["id"] for one in (await api.get(url)).json()] == [stays]
+
+
 async def test_an_entry_out_of_use_loses_its_originals(
     project: Any, archive: Archive, api: AsyncClient, threads: Threads
 ) -> None:
