@@ -247,6 +247,37 @@ test("the server narrows the threads by state, opener and title", async () => {
   );
 });
 
+test("a closed thread says in its row what became of its result", async () => {
+  server.gives.set(
+    "/api/projects/parking",
+    aProject("parking", { repository: "Parking", moves_start: true }),
+  );
+  const result = (state: "brought_in" | "beside" | "not_asked") => ({
+    state,
+    commit: null,
+    start_branch: "main",
+  });
+  server.gives.set(
+    `${THREADS}?state=open`,
+    aThreadPage([
+      aThreadInPage("in", { standing: "closed", runs: 2, result: result("brought_in") }),
+      aThreadInPage("by", { standing: "closed", runs: 1, result: result("beside") }),
+      aThreadInPage("no", { standing: "closed", runs: 1, result: result("not_asked") }),
+      aThreadInPage("old", { standing: "closed", runs: 1, result: null }),
+      aThreadInPage("open", { standing: "finished", runs: 1 }),
+    ]),
+  );
+  await open("#/projects/parking/threads");
+  expect(rows().map(([, about]) => about)).toEqual([
+    "2 runs. Opened by a person. Result: brought in.",
+    "1 run. Opened by a person. Result: beside the start.",
+    "1 run. Opened by a person. Result: not taken.",
+    // A thread without a word on its result says nothing about it.
+    "1 run. Opened by a person.",
+    "1 run. Opened by a person.",
+  ]);
+});
+
 test("a row shows the page of older threads, behind the last one that is shown", async () => {
   giveProject();
   const some = (from: number) =>
@@ -295,6 +326,41 @@ test("a thread is opened and its page opens", async () => {
     { method: "POST", path, body: { title: "Count cars" } },
   ]);
   expect(window.location.hash).toBe("#/threads/count-cars");
+});
+
+test("a new project can move its start with each result that is taken", async () => {
+  await open("#/overview/new");
+  fill("Name", "parking");
+  const moves = page().getByLabelText<HTMLInputElement>(/moves the branch that threads start/);
+  // Without a repository there is no start.
+  expect(moves.disabled).toBe(true);
+  fill("Repository", "Parking");
+  expect(moves.disabled).toBe(false);
+  expect(page().getByText(/only while that branch is checked out nowhere/)).toBeTruthy();
+  fireEvent.click(moves);
+  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
+  await press("Enter the project");
+  expect(server.sent[0]?.body).toEqual({
+    name: "parking",
+    description: "",
+    instructions: "",
+    repository: "Parking",
+    lasting_branches: false,
+    moves_start: true,
+  });
+});
+
+test("a repository that the system makes needs no switch for its start", async () => {
+  await open("#/overview/new");
+  fill("Name", "parking");
+  fireEvent.click(page().getByLabelText("The system makes the repository"));
+  expect(page().queryByLabelText(/moves the branch that threads start/)).toBeNull();
+  expect(
+    page().getByText(/moves the start of new threads in a repository that the system makes/),
+  ).toBeTruthy();
+  server.answers.set("/api/projects", { status: 201, body: aProject("parking") });
+  await press("Enter the project");
+  expect(server.sent[0]?.body).not.toHaveProperty("moves_start");
 });
 
 test("a new project can keep its files on a disk of the workers", async () => {

@@ -187,6 +187,7 @@ test("the remote of a project is entered and taken away", async () => {
   expect(server.sent[0]?.body).toEqual({
     start_branch: "team/next",
     lasting_branches: false,
+    moves_start: false,
     remote: REMOTE,
   });
 
@@ -554,4 +555,62 @@ test("a repository that the system makes says where the work lies", async () => 
   giveProject({ repository: "Parking" });
   await tell({ what: "project", project_id: "parking" });
   expect(card("Repository").queryByText(/The system makes this repository/)).toBeNull();
+});
+
+test("a project says whether a taken result moves the start of new threads", async () => {
+  giveProject({ repository: "Parking" });
+  await open();
+  expect(card("Repository").getByText("stay on the branches of their threads")).toBeTruthy();
+  await press("Change", card("Repository"));
+  const moves = page().getByLabelText<HTMLInputElement>(/moves the branch that threads start/);
+  expect(moves.checked).toBe(false);
+  expect(
+    card("Repository").getByText(
+      /only while that branch is checked out nowhere, and it does nothing with a remote/,
+    ),
+  ).toBeTruthy();
+  fireEvent.click(moves);
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).toEqual({
+    start_branch: null,
+    lasting_branches: false,
+    moves_start: true,
+  });
+  giveProject({ repository: "Parking", moves_start: true });
+  await tell({ what: "project", project_id: "parking" });
+  expect(
+    card("Repository").getByText("a result that is taken moves the start of new threads"),
+  ).toBeTruthy();
+
+  // With a remote nothing moves, whatever the setting says.
+  giveProject({
+    repository: "Parking",
+    moves_start: true,
+    remote: "https://git.example.org/one/parking.git",
+  });
+  await tell({ what: "project", project_id: "parking" });
+  expect(card("Repository").getByText(/nothing moves with a remote/)).toBeTruthy();
+});
+
+test("a repository that the system makes always moves its start", async () => {
+  giveProject({ repository: "parking_1f2e", makes_repository: true, moves_start: true });
+  await open();
+  expect(card("Repository").getByText(/That is fixed for a repository that the system makes/)).toBeTruthy();
+  await press("Change", card("Repository"));
+  // It is no switch there, and nothing is sent about it.
+  expect(page().queryByLabelText(/moves the branch that threads start/)).toBeNull();
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).not.toHaveProperty("moves_start");
+});
+
+test("a server that knows no moving of the start gets no word and no switch for it", async () => {
+  const older = aProject("parking", { repository: "Parking" });
+  delete older.moves_start;
+  server.gives.set(PATH, older);
+  await open();
+  expect(card("Repository").queryByText("Results")).toBeNull();
+  await press("Change", card("Repository"));
+  expect(page().queryByLabelText(/moves the branch that threads start/)).toBeNull();
+  await press("Keep the settings");
+  expect(server.sent[0]?.body).not.toHaveProperty("moves_start");
 });

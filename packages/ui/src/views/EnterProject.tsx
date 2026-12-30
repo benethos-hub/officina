@@ -19,11 +19,12 @@ const EMPTY = {
   start_branch: "",
   remote: "",
   lasting_branches: false,
+  moves_start: false,
   files_at: "server",
 };
 
 type Fields = typeof EMPTY;
-type Ticked = "lasting_branches" | "makes_repository";
+type Ticked = "lasting_branches" | "makes_repository" | "moves_start";
 
 /** Leave out what the form does not ask for. The server fills in the rest. */
 function projectOf(fields: Fields): NewProject {
@@ -42,6 +43,7 @@ function projectOf(fields: Fields): NewProject {
     project.lasting_branches = fields.lasting_branches;
     if (fields.start_branch !== "") project.start_branch = fields.start_branch;
     if (fields.remote !== "") project.remote = fields.remote.trim();
+    if (fields.moves_start) project.moves_start = true;
   }
   // The server keeps the files itself unless it is told otherwise.
   if (fields.files_at === "disk") project.files_at = "disk";
@@ -136,6 +138,27 @@ export function EnterProject() {
             setFields({ ...fields, lasting_branches: lasting });
           }}
         />
+        {fields.makes_repository ? (
+          <p className="hint">
+            A result that is taken moves the start of new threads in a repository that the
+            system makes.
+          </p>
+        ) : (
+          <>
+            <Check
+              label="A result that is taken moves the branch that threads start from"
+              checked={fields.moves_start}
+              disabled={!named}
+              change={(moves) => {
+                setFields({ ...fields, moves_start: moves });
+              }}
+            />
+            <p className="hint">
+              It works only while that branch is checked out nowhere, and it does nothing
+              with a remote.
+            </p>
+          </>
+        )}
         <Select
           label="The files of the project lie"
           {...text("files_at")}

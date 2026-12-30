@@ -62,6 +62,9 @@ export function RepositoryCard({ project }: { project: Project }) {
                 ? "each thread has one with a lasting name"
                 : "each run leaves its own"}
             </Fact>
+            {project.moves_start !== undefined && (
+              <Fact name="Results">{onResults(project, remote)}</Fact>
+            )}
             {remote !== "" && (
               <>
                 <Fact name="Remote">
@@ -90,11 +93,26 @@ export function RepositoryCard({ project }: { project: Project }) {
   );
 }
 
+/** What a result that is taken does to the start of new threads. */
+function onResults(project: Project, remote: string): string {
+  if (project.moves_start !== true) return "stay on the branches of their threads";
+  if (remote !== "") {
+    return "would move the start of new threads, but nothing moves with a remote";
+  }
+  return project.makes_repository
+    ? "a result that is taken moves the start of new threads. That is fixed for a repository that the system makes"
+    : "a result that is taken moves the start of new threads";
+}
+
 function Fields({ project, done }: { project: Project; done: () => void }) {
   const before = project.remote ?? "";
   const [branch, setBranch] = useState(project.start_branch ?? "");
   const [remote, setRemote] = useState(before);
   const [lasting, setLasting] = useState(project.lasting_branches);
+  const [moves, setMoves] = useState(project.moves_start === true);
+  // The system moves the start of a repository that it made. A server of an
+  // earlier version knows no such setting.
+  const canMove = project.moves_start !== undefined && !project.makes_repository;
   const { sending, failed, send } = useSending();
 
   function keep() {
@@ -102,6 +120,7 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
       await changeProject(project.id, {
         start_branch: orNull(branch),
         lasting_branches: lasting,
+        ...(canMove && { moves_start: moves }),
         // An address that stays is not sent. Another one needs its credential anew.
         ...(remote.trim() !== before && { remote: orNull(remote) }),
       });
@@ -130,6 +149,19 @@ function Fields({ project, done }: { project: Project; done: () => void }) {
         checked={lasting}
         change={setLasting}
       />
+      {canMove && (
+        <>
+          <Check
+            label="A result that is taken moves the branch that threads start from"
+            checked={moves}
+            change={setMoves}
+          />
+          <p className="hint">
+            It works only while that branch is checked out nowhere, and it does nothing
+            with a remote.
+          </p>
+        </>
+      )}
       <Buttons>
         <Button look="main" type="submit" disabled={sending}>
           Keep the settings
