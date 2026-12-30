@@ -1,0 +1,54 @@
+import type { ReactNode } from "react";
+
+import "./card.css";
+import "./unfold.css";
+
+interface ListProps {
+  /** What the list holds, for a screen reader. */
+  label: string;
+  /** For the narrow column beside a history: no card, and the name above the text. */
+  tight?: boolean;
+  children: ReactNode;
+}
+
+/** A list of rows that open in place. */
+export function Unfolds({ label, tight = false, children }: ListProps) {
+  return (
+    <ul className={tight ? "unfolds tight" : "card unfolds"} aria-label={label}>
+      {children}
+    </ul>
+  );
+}
+
+interface RowProps {
+  /** A word in front of the text that says what kind of thing the row is. */
+  name?: ReactNode;
+  text: ReactNode;
+  /** A line below the text. It holds no link, since the whole line opens the row. */
+  about?: ReactNode;
+  /** What stands at the end: a chip or a number. */
+  mark?: ReactNode;
+  /** Open from the start. */
+  open?: boolean;
+  /** What stands below the row once it is open. */
+  children: ReactNode;
+}
+
+/** One row that opens in place. Its arrow turns, as at every part that folds. */
+export function Unfold({ name, text, about, mark, open = false, children }: RowProps) {
+  return (
+    <li>
+      <details className={name === undefined ? "unfold nameless" : "unfold"} open={open}>
+        <summary>
+          {name !== undefined && <span className="name">{name}</span>}
+          <span className="text">
+            {text}
+            {about !== undefined && <small className="about">{about}</small>}
+          </span>
+          {mark !== undefined && <span className="mark">{mark}</span>}
+        </summary>
+        <div className="unfolded">{children}</div>
+      </details>
+    </li>
+  );
+}
