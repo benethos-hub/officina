@@ -57,6 +57,15 @@ class ThreadFilter(StrEnum):
     OUTSIDE = "outside"
 
 
+class FileOrder(StrEnum):
+    """In which order a list holds files."""
+
+    # What was saved last comes first.
+    NEWEST = "newest"
+    # Upper and lower case are the same.
+    NAME = "name"
+
+
 class ThreadStanding(StrEnum):
     """How a thread stands. When several fit, the first of these holds."""
 

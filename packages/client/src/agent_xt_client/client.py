@@ -25,8 +25,15 @@ from agent_xt_common.api import (
     WaitingCommand,
     WaitingForPerson,
 )
-from agent_xt_common.lists import Found, HeldLine, Opener, ProjectList, ThreadPage
-from agent_xt_common.messaging.files import FileSide
+from agent_xt_common.lists import (
+    FilePage,
+    Found,
+    HeldLine,
+    Opener,
+    ProjectList,
+    ThreadPage,
+)
+from agent_xt_common.messaging.files import FileGroup, FileSide
 from agent_xt_common.messaging.links import ProjectLink
 from agent_xt_common.projects import (
     NewCredential,
@@ -38,7 +45,7 @@ from agent_xt_common.projects import (
     ProjectReturn,
 )
 from agent_xt_common.skills import SkillList
-from agent_xt_common.states import ProjectFilter, ThreadFilter
+from agent_xt_common.states import FileOrder, ProjectFilter, ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 
 _PROJECTS = TypeAdapter(list[Project])
@@ -142,6 +149,55 @@ class Client(MemoryRequests):
         """Return the newest version of each file, in the order of their names."""
         path = f"/api/projects/{project_id}/files"
         return _FILES.validate_json(await self._ask("GET", path))
+
+    async def attachments(
+        self,
+        project_id: UUID,
+        *,
+        text: str = "",
+        group: FileGroup | None = None,
+        order: FileOrder = FileOrder.NEWEST,
+        skip: int = 0,
+        most: int = 20,
+    ) -> FilePage:
+        """Return attachments of a project, each one in its newest version.
+
+        Each word of ``text`` stands in the name. ``skip`` files are passed over.
+        """
+        path = f"/api/projects/{project_id}/attachments"
+        return await self._page_of_files(path, text, group, order, skip, most)
+
+    async def results(
+        self,
+        project_id: UUID,
+        *,
+        text: str = "",
+        group: FileGroup | None = None,
+        order: FileOrder = FileOrder.NEWEST,
+        skip: int = 0,
+        most: int = 20,
+    ) -> FilePage:
+        """Return results of a project, each one in its newest version.
+
+        Each word of ``text`` stands in the name, or in the title of the thread that
+        saved this version. ``skip`` files are passed over.
+        """
+        path = f"/api/projects/{project_id}/results"
+        return await self._page_of_files(path, text, group, order, skip, most)
+
+    async def _page_of_files(
+        self,
+        path: str,
+        text: str,
+        group: FileGroup | None,
+        order: FileOrder,
+        skip: int,
+        most: int,
+    ) -> FilePage:
+        query: dict[str, str | int] = {"text": text, "order": order.value}
+        query |= {"skip": skip, "most": most}
+        query |= {} if group is None else {"group": group.value}
+        return FilePage.model_validate_json(await self._ask("GET", path, None, **query))
 
     async def save_file(
         self,

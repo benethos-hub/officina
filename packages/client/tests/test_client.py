@@ -21,7 +21,7 @@ from agent_xt_common.messaging.events import (
     AgentWaitsData,
     WaitingCall,
 )
-from agent_xt_common.messaging.files import FileSide
+from agent_xt_common.messaging.files import FileGroup, FileSide
 from agent_xt_common.messaging.links import ProjectLink
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
@@ -30,6 +30,7 @@ from agent_xt_common.points import ClearArchive, EntryChange, NewEntry, PointDec
 from agent_xt_common.projects import NewProject, ProjectChange
 from agent_xt_common.states import (
     AgentState,
+    FileOrder,
     PointState,
     ProjectFilter,
     ResultState,
@@ -219,6 +220,11 @@ async def _use_files(client: Client, project_id: UUID) -> None:
     assert file.belongs_to == FileSide.ATTACHMENTS
     assert (await client.save_file(project_id, "fees.csv", b"")).version == 2
     assert [one.version for one in await client.files(project_id)] == [2]
+    page = await client.attachments(project_id, text="FEES", group=FileGroup.TABLE)
+    assert ([one.version for one in page.files], page.by_group.table) == ([2], 1)
+    page = await client.attachments(project_id, order=FileOrder.NAME, skip=1, most=1)
+    assert (page.files, page.more, page.total) == ([], False, 1)
+    assert (await client.results(project_id)).total == 0
     versions = await client.versions_of_file(project_id, "fees.csv")
     assert [one.size for one in versions] == [0, 3]
     assert await client.load_file(project_id, "fees.csv") == b""

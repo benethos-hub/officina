@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from agent_xt_common.api import Thread
-from agent_xt_common.projects import Project
+from agent_xt_common.projects import Project, ProjectFile
 from agent_xt_common.states import (
     Author,
     HeldFor,
@@ -145,6 +145,32 @@ class ThreadPage(BaseModel):
 # The server opens no thread for work.
 Opener = Literal[Author.PERSON, Author.COORDINATOR]
 ThreadsInPage = Annotated[int, Field(ge=1, le=100)]
+
+
+class FilesByGroup(BaseModel):
+    """How many files each filter for the group would show."""
+
+    picture: int
+    document: int
+    table: int
+    text: int
+    other: int
+
+
+class FilePage(BaseModel):
+    """Some of the attachments or of the results of a project."""
+
+    # Each one in its newest version.
+    files: list[ProjectFile]
+    # Whether others follow.
+    more: bool
+    # How many there are in all, whatever was asked for.
+    total: int
+    # They count under the text that was given, and not under the group.
+    by_group: FilesByGroup
+
+
+FilesInPage = Annotated[int, Field(ge=1, le=100)]
 
 
 class ProjectHit(BaseModel):

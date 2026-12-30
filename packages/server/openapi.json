@@ -818,6 +818,212 @@
         }
       }
     },
+    "/api/projects/{project_id}/attachments": {
+      "get": {
+        "summary": "Page Attachments",
+        "description": "List attachments of a project, each one in its newest version.\n\n`text` holds words, and each of them stands in the name. `skip` says how many\nfiles to pass over.",
+        "operationId": "page_attachments_api_projects__project_id__attachments_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Text"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FileGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/FileOrder",
+              "default": "newest"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilePage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/results": {
+      "get": {
+        "summary": "Page Results",
+        "description": "List results of a project, each one in its newest version.\n\n`text` holds words. Each of them stands in the name, or in the title of the\nthread that saved this version. `skip` says how many files to pass over.",
+        "operationId": "page_results_api_projects__project_id__results_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Text"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FileGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/FileOrder",
+              "default": "newest"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilePage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/files/{name}": {
       "post": {
         "summary": "Save File",
@@ -4785,6 +4991,58 @@
         "title": "Failure",
         "description": "Why the first agent of a run failed."
       },
+      "FileGroup": {
+        "type": "string",
+        "enum": [
+          "picture",
+          "document",
+          "table",
+          "text",
+          "other"
+        ],
+        "title": "FileGroup",
+        "description": "What a file is for the person who looks for it."
+      },
+      "FileOrder": {
+        "type": "string",
+        "enum": [
+          "newest",
+          "name"
+        ],
+        "title": "FileOrder",
+        "description": "In which order a list holds files."
+      },
+      "FilePage": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_group": {
+            "$ref": "#/components/schemas/FilesByGroup"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "more",
+          "total",
+          "by_group"
+        ],
+        "title": "FilePage",
+        "description": "Some of the attachments or of the results of a project."
+      },
       "FilePlace": {
         "type": "string",
         "enum": [
@@ -4802,6 +5060,40 @@
         ],
         "title": "FileSide",
         "description": "Where a file of a project belongs. Its first version decides for all of them."
+      },
+      "FilesByGroup": {
+        "properties": {
+          "picture": {
+            "type": "integer",
+            "title": "Picture"
+          },
+          "document": {
+            "type": "integer",
+            "title": "Document"
+          },
+          "table": {
+            "type": "integer",
+            "title": "Table"
+          },
+          "text": {
+            "type": "integer",
+            "title": "Text"
+          },
+          "other": {
+            "type": "integer",
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "picture",
+          "document",
+          "table",
+          "text",
+          "other"
+        ],
+        "title": "FilesByGroup",
+        "description": "How many files each filter for the group would show."
       },
       "FindingOutcome": {
         "type": "string",

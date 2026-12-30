@@ -39,6 +39,20 @@ class FileSide(StrEnum):
     RESULTS = "results"
 
 
+class FileGroup(StrEnum):
+    """What a file is for the person who looks for it."""
+
+    PICTURE = "picture"
+    # A Word document, a PDF or slides.
+    DOCUMENT = "document"
+    # An Excel table, or values in lines of text.
+    TABLE = "table"
+    # Any other text, such as Markdown, JSON or a program.
+    TEXT = "text"
+    # An archive, and what has an ending that nobody knows.
+    OTHER = "other"
+
+
 # Files with these endings are plain text, such as programs and their settings.
 _PLAIN: Final = (
     *("txt", "log", "rst", "tex", "tsv", "jsonl", "xml", "sql", "diff", "patch"),
@@ -68,8 +82,35 @@ _KINDS: Final = dict.fromkeys(_PLAIN, "text/plain") | {
 
 def kind_of(name: str) -> str:
     """Return the kind of a file, which its ending says. Nobody looked inside."""
-    ending = name.rpartition(".")[2].lower()
-    return _KINDS.get(ending, "application/octet-stream")
+    return _KINDS.get(_ending_of(name), "application/octet-stream")
+
+
+# These know more endings than the kinds. A person gives files that nothing here reads.
+_GROUPS: Final = (
+    dict.fromkeys(
+        ("docx", "pdf", "pptx", "doc", "odt", "rtf", "ppt", "odp"), FileGroup.DOCUMENT
+    )
+    | dict.fromkeys(("xlsx", "csv", "tsv", "xls", "ods"), FileGroup.TABLE)
+    | dict.fromkeys(("heic", "heif", "tif", "tiff", "bmp", "avif"), FileGroup.PICTURE)
+)
+
+
+def group_of(name: str) -> FileGroup:
+    """Return the group of a file, which its ending says as well."""
+    ending, kind = _ending_of(name), kind_of(name)
+    if ending in _GROUPS:
+        return _GROUPS[ending]
+    if kind.startswith("image/"):
+        return FileGroup.PICTURE
+    if kind.startswith("text/") or kind == "application/json":
+        return FileGroup.TEXT
+    return FileGroup.OTHER
+
+
+def _ending_of(name: str) -> str:
+    """Return the ending in small letters and without its dot, or an empty text."""
+    _, dot, ending = name.rpartition(".")
+    return ending.lower() if dot else ""
 
 
 # Files of these kinds are no text, so nobody can write one as a text.
@@ -80,7 +121,7 @@ _NO_TEXT: Final = frozenset(
 
 def can_be_text(name: str) -> bool:
     """Say whether a text can be a file of the kind that its ending says."""
-    return name.rpartition(".")[2].lower() not in _NO_TEXT
+    return _ending_of(name) not in _NO_TEXT
 
 
 def parts_of(size: int) -> int:

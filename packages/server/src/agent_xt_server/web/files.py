@@ -4,15 +4,25 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
-from agent_xt_common.messaging.files import MAX_FILE, FileSide, kind_of, parts_of
+from agent_xt_common.lists import FilePage, FilesByGroup, FilesInPage
+from agent_xt_common.messaging.files import (
+    MAX_FILE,
+    FileGroup,
+    FileSide,
+    kind_of,
+    parts_of,
+)
 from agent_xt_common.projects import ProjectFile
-from agent_xt_common.texts import FileName
+from agent_xt_common.states import FileOrder
+from agent_xt_common.texts import FileName, Name
+from agent_xt_server.domain.projects.file_lists import WantedFiles
 from agent_xt_server.domain.projects.files import (
     FileRefusedError,
     Files,
@@ -47,6 +57,17 @@ _AS_DOWNLOAD = {
 Version = Annotated[int | None, Query(ge=1)]
 
 
+@dataclass(frozen=True)
+class FileFilters:
+    """Which files a page holds, and in which order."""
+
+    text: Annotated[Name, Query()] = ""
+    group: FileGroup | None = None
+    order: FileOrder = FileOrder.NEWEST
+    skip: Annotated[int, Query(ge=0)] = 0
+    most: FilesInPage = 20
+
+
 def add_file_routes(app: FastAPI, files: Files) -> None:
     """Add the requests that list files, take them in, hand them out and remove them."""
 
@@ -55,6 +76,28 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         """List the newest version of each file, in the order of the names."""
         with _said_to_a_person():
             return [file_sent(one) for one in await files.of_project(project_id)]
+
+    @app.get("/api/projects/{project_id}/attachments", responses=UNKNOWN_PROJECT)
+    async def page_attachments(
+        project_id: UUID, filters: Annotated[FileFilters, Depends()]
+    ) -> FilePage:
+        """List attachments of a project, each one in its newest version.
+
+        `text` holds words, and each of them stands in the name. `skip` says how many
+        files to pass over.
+        """
+        return await _page(files, project_id, FileSide.ATTACHMENTS, filters)
+
+    @app.get("/api/projects/{project_id}/results", responses=UNKNOWN_PROJECT)
+    async def page_results(
+        project_id: UUID, filters: Annotated[FileFilters, Depends()]
+    ) -> FilePage:
+        """List results of a project, each one in its newest version.
+
+        `text` holds words. Each of them stands in the name, or in the title of the
+        thread that saved this version. `skip` says how many files to pass over.
+        """
+        return await _page(files, project_id, FileSide.RESULTS, filters)
 
     @app.post(
         "/api/projects/{project_id}/files/{name}",
@@ -135,6 +178,22 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         """Remove a file with all its versions."""
         with _said_to_a_person():
             await files.remove(project_id, name)
+
+
+async def _page(
+    files: Files, project_id: UUID, side: FileSide, filters: FileFilters
+) -> FilePage:
+    wanted = WantedFiles(text=filters.text, group=filters.group, order=filters.order)
+    with _said_to_a_person():
+        page = await files.page(
+            project_id, side, wanted, skip=filters.skip, most=filters.most
+        )
+    return FilePage(
+        files=[file_sent(one) for one in page.files],
+        more=page.more,
+        total=page.total,
+        by_group=FilesByGroup(**{one.value: page.by_group[one] for one in FileGroup}),
+    )
 
 
 async def _body_of(request: Request) -> bytes:

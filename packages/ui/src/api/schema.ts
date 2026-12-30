@@ -254,6 +254,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Attachments
+         * @description List attachments of a project, each one in its newest version.
+         *
+         *     `text` holds words, and each of them stands in the name. `skip` says how many
+         *     files to pass over.
+         */
+        get: operations["page_attachments_api_projects__project_id__attachments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Results
+         * @description List results of a project, each one in its newest version.
+         *
+         *     `text` holds words. Each of them stands in the name, or in the title of the
+         *     thread that saved this version. `skip` says how many files to pass over.
+         */
+        get: operations["page_results_api_projects__project_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/files/{name}": {
         parameters: {
             query?: never;
@@ -1715,6 +1761,31 @@ export interface components {
             message: string;
         };
         /**
+         * FileGroup
+         * @description What a file is for the person who looks for it.
+         * @enum {string}
+         */
+        FileGroup: "picture" | "document" | "table" | "text" | "other";
+        /**
+         * FileOrder
+         * @description In which order a list holds files.
+         * @enum {string}
+         */
+        FileOrder: "newest" | "name";
+        /**
+         * FilePage
+         * @description Some of the attachments or of the results of a project.
+         */
+        FilePage: {
+            /** Files */
+            files: components["schemas"]["ProjectFile"][];
+            /** More */
+            more: boolean;
+            /** Total */
+            total: number;
+            by_group: components["schemas"]["FilesByGroup"];
+        };
+        /**
          * FilePlace
          * @description Where the files of a project lie.
          * @enum {string}
@@ -1726,6 +1797,22 @@ export interface components {
          * @enum {string}
          */
         FileSide: "attachments" | "results";
+        /**
+         * FilesByGroup
+         * @description How many files each filter for the group would show.
+         */
+        FilesByGroup: {
+            /** Picture */
+            picture: number;
+            /** Document */
+            document: number;
+            /** Table */
+            table: number;
+            /** Text */
+            text: number;
+            /** Other */
+            other: number;
+        };
         /**
          * FindingOutcome
          * @description What became of a finding. The one who got it says so.
@@ -4386,6 +4473,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectFile"][];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_attachments_api_projects__project_id__attachments_get: {
+        parameters: {
+            query?: {
+                text?: string;
+                group?: components["schemas"]["FileGroup"] | null;
+                order?: components["schemas"]["FileOrder"];
+                skip?: number;
+                most?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePage"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_results_api_projects__project_id__results_get: {
+        parameters: {
+            query?: {
+                text?: string;
+                group?: components["schemas"]["FileGroup"] | null;
+                order?: components["schemas"]["FileOrder"];
+                skip?: number;
+                most?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePage"];
                 };
             };
             /** @description Unknown project */

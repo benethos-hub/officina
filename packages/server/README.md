@@ -358,6 +358,18 @@ an agent saves is a result. The server keeps both in PostgreSQL.
   same path lists the versions, and `/content` behind it hands one out. `DELETE` removes
   the file with all versions. `GET /api/projects/{id}/files` lists the newest version of
   each file, of both sides together.
+- `GET /api/projects/{id}/attachments` and `GET /api/projects/{id}/results` give the newest
+  versions of one side in pages. All of their parameters can be left out:
+  - `text` holds words that all have to stand in the name, in any order. Upper and lower
+    case are the same. For a result the title of the thread that saved it counts too.
+  - `group` is `picture`, `document`, `table`, `text` or `other`. The ending of the name
+    decides.
+  - `order` is `newest` or `name`. Without it what was saved last comes first.
+  - `skip` says how many files to pass over, and `most` how many to return. That is 20
+    without it and at most 100.
+
+  The answer says in `more` whether others follow. `total` counts all files of the side.
+  `by_group` counts those that hold the words, for every group.
 - A person removes a file. The coordinator of the project can remove a result, when a
   person took part in its run and the name of the file stood before that person. It cannot
   do so when the files lie on a disk.

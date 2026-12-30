@@ -33,6 +33,11 @@ from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.states import FilePlace
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.copies import is_in_console
+from agent_xt_server.domain.projects.file_lists import (
+    ChosenFiles,
+    WantedFiles,
+    choose,
+)
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.shared.files import NewFile, StoredFile
@@ -135,6 +140,20 @@ class Files:
             if await data.projects.one(project_id) is None:
                 raise UnknownProjectError(str(project_id))
             return await data.files.newest(project_id)
+
+    async def page(
+        self,
+        project_id: UUID,
+        side: FileSide,
+        wanted: WantedFiles,
+        *,
+        skip: int = 0,
+        most: int = 20,
+    ) -> ChosenFiles:
+        """Return some files of one side, or raise ``UnknownProjectError``."""
+        every = await self.of_project(project_id)
+        of_side = [one for one in every if one.belongs_to == side]
+        return choose(of_side, wanted, skip=skip, most=most)
 
     async def versions(self, project_id: UUID, name: str) -> list[StoredFile]:
         """Return the versions of a file, the newest first, or raise as ``find``."""
