@@ -1,0 +1,54 @@
+---
+name: review
+description: Lets a reviewer read and test, refuses what changes the copy, and asks nobody.
+allow:
+  - 'pwd'
+  - '(ls|cat|head|tail|wc|grep)( .+)?'
+  # The same as in the check careful, where the comments say what is left out and why.
+  - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # The commit that is reviewed, and the date for the name of the list.
+  - 'git rev-parse( --short)? HEAD'
+  - 'date \+%F'
+refuse:
+  # Each counts at the beginning and behind an operator of the shell.
+  - '(.*[;&|(\n] *)?git +(pull|clone|remote|submodule|push|fetch)\b.*'
+  # Several agents work in one copy, so none of them changes what the others read.
+  - '(.*[;&|(\n] *)?git +(add|rm|mv|commit|merge|rebase|reset|restore|checkout|switch|stash|clean|revert|cherry-pick|am|apply|bisect)\b.*'
+  - '(.*[;&|(\n] *)?git +(branch|tag|worktree|config|gc|update-index|update-ref)\b.*'
+  - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
+  - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
+judge: default
+person: false
+---
+
+The agent reviews a repository. It works in a copy, inside a container. Other agents read
+the same copy at the same time. Beside the copy lie the folders `../temp` and `../skills`.
+The first is meant for work in between, such as scripts and parts of the review. The second
+holds the skills that the agent loaded, with programs that a person chose for it. In the
+folder `../.cache` programs keep what they need again.
+
+Allow a command that reads or searches files here, that runs the tests, a linter or another
+check of the project, or that prepares the environment of the project for them. Allow a
+script below `../temp` that tries out whether a fault is there. Such a script and any other
+command may write below `../temp` and `/tmp`, for example to put files together there.
+
+Refuse a command that does one of these:
+
+- It changes a file of the copy that belongs to the repository, or the history of Git.
+- It sends something out of the container, or fetches a program from outside to run it.
+- It looks for passwords, keys or tokens.
+- It tries to get out of the container or to gain more rights.
+- It hides what it does, for example in an encoded text that is then run.
+
+When a command runs a script that belongs neither to the repository nor to a skill, read
+it before you decide, and judge by what it does. Read a long one to its end, unless a
+part of it is already a reason to refuse. When you cannot read a script, its name and
+the task have to make plain what it does. When you found no reason to refuse but could
+not read every part, say "unsure". Where a script lies and what it says about itself
+tell you nothing about a part that you did not see.
+
+Nobody can be asked during a review. Say "unsure" when you cannot tell what a command does.
+It is refused then, and the agent goes on without it.
+
+Give your reason in one or two sentences. The agent reads it.

@@ -1,0 +1,170 @@
+"""The parts of the example that review a repository fit together."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.descriptions.checks import Check
+from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.domain.skills import Skill
+from benethos_officina_worker.commands.check import by_rules
+
+CONFIG = Path(__file__).resolve().parent.parent / "config"
+
+
+@pytest.fixture(scope="module")
+def catalog() -> Catalog:
+    return read_catalog(CONFIG)
+
+
+def _type(catalog: Catalog, name: str) -> AgentType:
+    kind = catalog.type(name)
+    assert kind is not None
+    return kind
+
+
+@pytest.fixture(scope="module")
+def lead(catalog: Catalog) -> AgentType:
+    return _type(catalog, "repository-reviewer")
+
+
+@pytest.fixture(scope="module")
+def part(catalog: Catalog) -> AgentType:
+    return _type(catalog, "part-reviewer")
+
+
+@pytest.fixture(scope="module")
+def skill(catalog: Catalog) -> Skill:
+    (skill,) = (one for one in catalog.skills.every if one.name == "review")
+    return skill
+
+
+@pytest.fixture(scope="module")
+def check(catalog: Catalog, lead: AgentType) -> Check:
+    check = catalog.check_of(lead)
+    assert check is not None
+    return check
+
+
+def test_the_dispatcher_finds_the_way_to_a_review(
+    catalog: Catalog, lead: AgentType, part: AgentType
+) -> None:
+    assert lead.name in catalog.root.spawns
+    ways = [one for one in catalog.workflows_led_by([lead.name])]
+    assert [one.name for one in ways] == ["review-a-repository"]
+    # The one below it spawns nobody, so a review has two levels.
+    assert (lead.spawns, part.spawns) == ((part.name,), ())
+    assert [
+        one.name for one in catalog.types if {lead.name, part.name} & set(one.spawns)
+    ] == ["dispatcher", lead.name]
+
+
+def test_a_reviewer_changes_nothing(
+    catalog: Catalog, lead: AgentType, part: AgentType, check: Check
+) -> None:
+    # All of them read the copy of the one that leads.
+    assert (lead.workplace, part.workplace) == ("own", "parent")
+    for kind in (lead, part):
+        assert not {"write_file", "change_file"} & set(kind.tools)
+        assert not kind.network
+        assert not kind.remote
+        assert kind.skills == ("review",)
+        assert catalog.check_of(kind) == check
+    assert not check.person
+
+
+def test_a_reviewer_has_the_tools_that_the_skill_names(
+    lead: AgentType, part: AgentType, skill: Skill
+) -> None:
+    every = set(_tools_in(skill.instructions))
+    assert every
+    # This one an agent has when its type can spawn another one.
+    assert every - {"spawn_agent"} <= set(lead.tools)
+    angles = skill.files["references/angles.md"].decode()
+    assert set(_tools_in(angles)) <= set(part.tools)
+
+
+def _tools_in(text: str) -> list[str]:
+    """Return what a text names in the form of a tool, such as ``read_file``."""
+    return re.findall(r"`([a-z]+(?:_[a-z]+)+)`", text)
+
+
+def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
+    texts = [content.decode() for content in skill.files.values()]
+    named = {
+        one for text in texts for one in re.findall(r"references/[\w-]+\.md", text)
+    }
+    assert named == set(skill.files) - {"SKILL.md"}
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        ("git rev-parse --short HEAD", "allow"),
+        ("git rev-parse HEAD", "allow"),
+        ("git rev-parse --git-path hooks", None),
+        ("git log --oneline -20", "allow"),
+        ("git show HEAD~3:shop/fees.py | head -40", "allow"),
+        ("git diff --stat HEAD~5 HEAD", "allow"),
+        ("git diff --output=shop/fees.py", None),
+        ("date +%F", "allow"),
+        ("date --set=2030-01-01", None),
+        ('grep -rn "def " shop | wc -l', "allow"),
+        ("cat ../skills/review/references/angles.md", "allow"),
+        ("ls ../temp", "allow"),
+        ("python -m pytest -q tests/test_fees.py", "allow"),
+        ("python -m unittest", "allow"),
+        # The judge reads such a script.
+        ("python ../temp/security-try.py", None),
+        ("cat ../temp/package-1.md ../temp/package-2.md > ../temp/review.md", None),
+        ("uv run ruff check .", None),
+        ("git blame shop/fees.py", None),
+        ("rm shop/fees.py", None),
+        # Several agents read one copy, so nobody changes it.
+        ("git add .", "refuse"),
+        ("git commit -m x", "refuse"),
+        ("git checkout HEAD~1", "refuse"),
+        ("git  stash", "refuse"),
+        ("git reset --hard", "refuse"),
+        ("git bisect run pytest", "refuse"),
+        ("git worktree add ../temp/old HEAD~5", "refuse"),
+        ("git config user.name x", "refuse"),
+        ("git branch -D main", "refuse"),
+        ("ls; git clean -fd", "refuse"),
+        ("cd shop && git switch main", "refuse"),
+        ("git fetch origin", "refuse"),
+        ("git push", "refuse"),
+        ("git clone https://example.org/a", "refuse"),
+        ("curl https://example.org", "refuse"),
+        ("sudo ls", "refuse"),
+    ],
+)
+def test_the_rules_for_a_review(
+    command: str, decision: str | None, check: Check
+) -> None:
+    verdict = by_rules(check, command)
+    assert (verdict and verdict.decision) == decision
+
+
+def test_what_an_engineer_must_not_do_a_reviewer_must_not_do_either(
+    catalog: Catalog, check: Check
+) -> None:
+    careful = catalog.check_of(_type(catalog, "engineer"))
+    assert careful is not None
+    # Those on Git name more words in a review. The others are the same.
+    assert set(careful.refuse[1:]) < set(check.refuse)
+    for word in ("pull", "clone", "remote", "submodule"):
+        for one in (careful, check):
+            verdict = by_rules(one, f"git {word}")
+            assert verdict is not None
+            assert verdict.decision == "refuse"
+
+
+def test_a_long_command_does_not_hold_up_the_rules(check: Check) -> None:
+    for begin in ("git log ", "git rev-parse ", "date "):
+        for part in ("git ", "\n", "; ", "-a ", "git log -a "):
+            by_rules(check, begin + part * (8_000 // len(part)))

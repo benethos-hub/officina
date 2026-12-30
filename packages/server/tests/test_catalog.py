@@ -291,6 +291,7 @@ def test_the_files_of_the_repository_can_be_read() -> None:
     assert {(lead.name, lead.spawns) for lead in leads if lead} == {
         ("researcher", ("reader", "reviewer", "web-researcher")),
         ("engineer", ("change-reviewer",)),
+        ("repository-reviewer", ("part-reviewer",)),
     }
 
 
@@ -361,6 +362,8 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         "engineer": "all",
         "integrator": "all",
         "integration-reviewer": "all",
+        "repository-reviewer": "all",
+        "part-reviewer": "parent",
         "reviewer": "all",
         "change-reviewer": "all",
         "reader": "parent",
@@ -371,13 +374,15 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
     marks = {
         name for name, kind in types.items() if kind and "mark_point" in kind.tools
     }
-    assert marks == reach.keys() - {"adviser"}
-    # Whoever spawns reads the points of those below it and decides on them.
+    # A part-reviewer leaves its findings in files for the agent above it.
+    assert marks == reach.keys() - {"adviser", "part-reviewer"}
+    # Whoever spawns one that marks points reads these and decides on them.
     for kind in types.values():
         assert kind is not None
+        gets_points = bool(marks & set(kind.spawns))
         for tool in ("read_child", "take_in_point", "leave_points", "set_outcome"):
             decides = kind.name == "coordinator" and tool.endswith(("_point", "points"))
-            assert (tool in kind.tools) == (bool(kind.spawns) or decides)
+            assert (tool in kind.tools) == (gets_points or decides)
 
 
 def test_each_type_is_told_of_the_memory_what_fits_it(folder: Path) -> None:

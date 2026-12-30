@@ -434,7 +434,8 @@ The skill `word-document` makes a Word document from a text in Markdown, and it 
 one that exists without touching the rest of it. The skill `refresh-dependencies` brings
 the packages of a project up to date, tests them and lists what needs a decision. Its
 program asks public sources for the newest versions and for known vulnerabilities. It
-sends them the names and versions of public packages and nothing else. The type
+sends them the names and versions of public packages and nothing else. The skill `review`
+reviews a repository and makes a list of what to change. It has no program. The type
 `engineer` may use every skill.
 
 ## Checks
@@ -505,6 +506,15 @@ the worker was started when the run has no project.
 To bring the dependencies of a repository up to date the dispatcher picks the workflow
 `refresh-dependencies`. The engineer works as the skill of that name says, and no reviewer
 looks at it.
+
+For a review of a repository the dispatcher picks the workflow `review-a-repository` and
+spawns a repository-reviewer. That one works as the skill `review` says. It spawns a
+part-reviewer for each angle, such as security, and all of them read its working copy.
+They leave their findings in the part `temp`. The repository-reviewer reads each one in the
+code and saves a list as a file of the project. Nothing of the repository is changed. The
+list has packages, and the coordinator can hand out each one as a task for a thread. The
+check `review` stands before the commands. It refuses what changes the copy, and nobody is
+asked during a review.
 
 The server itself uses the workflow `bring-together`, and only by this name. It starts an
 agent of the type `lead` when the confirmed result of a thread and the branch that threads
