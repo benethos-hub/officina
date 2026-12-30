@@ -377,7 +377,9 @@ the findings of the first round with their outcome.
   what was decided and by whom.
 - An offer names the entry that it touches. That is the entry that
   the point corrects. Or it is the entry that was made from another
-  point of the thread, whose place the new point took there.
+  point of the thread, whose place the new point took there. When
+  that entry lost its place meanwhile, the offer also names the one
+  that has it now.
 - When the coordinator is unsure about a point, it asks a person.
   The question shows in the console and in the list of what waits
   for a person.
@@ -397,7 +399,9 @@ the findings of the first round with their outcome.
 - A project can say that a person decides on every point. The
   fifth slice proposes modes for that, and this matter is one of
   them. The points of one thread are then one question. What the
-  coordinator asked before stays a question of its own.
+  coordinator asked before stays a question of its own. When a
+  person changes that setting, the offers that are open go to the
+  one who decides from then on.
 - Every decision shows in the web interface with its reason. A
   person can undo the newest one. State, words, kind, reason and
   pin are then as before, also those of an entry that lost its
@@ -410,7 +414,9 @@ the findings of the first round with their outcome.
   person said in the console and what every later thread has to know.
   Such a point does not stay in the console. It goes into the project
   at the end of the run, since the coordinator decides there anyway.
-  Where a person decides on every point, it is offered. When the
+  After a run that failed or was stopped it is offered instead. So
+  nothing gets to every agent that nobody looked at. Where a person
+  decides on every point, it is offered too. When the
   coordinator itself decides something that binds all later work, it
   asks a person first, as it does for the decision of another agent.
 - A person can use an entry again that is out of date. The one that
