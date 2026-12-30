@@ -24,6 +24,7 @@ from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messages import Message, Refused, TurnOver
 from benethos_officina_common.messaging.console import ConsoleBriefing
 from benethos_officina_common.messaging.events import (
+    BranchLeftData,
     BranchStoredData,
     Commit,
     CopyKeptData,
@@ -335,6 +336,8 @@ class CopyClosed(Message):
     branch: BranchStoredData | None
     # What stays of a copy that could not be closed.
     kept: CopyKeptData | None
+    # The branches of agents below that the work in the copy does not hold.
+    left: Annotated[tuple[BranchLeftData, ...], Field(max_length=MAX_NAMES)] = ()
 
 
 class BroughtIn(Message):

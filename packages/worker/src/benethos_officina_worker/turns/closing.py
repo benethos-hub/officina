@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from benethos_officina_common.messaging.events import CopyKeptData
+from benethos_officina_common.messaging.events import BranchLeftData, CopyKeptData
 from benethos_officina_common.messaging.turns import (
     BringIn,
     BroughtIn,
@@ -29,8 +29,10 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
     workplace stays where it is and holds back no other one.
     """
     workplace, branch, kept = task.workplace, None, None
+    left: tuple[BranchLeftData, ...] = ()
     try:
         branch = await asyncio.to_thread(copies.store, task.run_id, workplace)
+        left = await asyncio.to_thread(copies.store_from_below, task.run_id, workplace)
         await asyncio.to_thread(copies.remove, workplace)
     except CopyError as error:
         if attempt < _ATTEMPTS:
@@ -45,6 +47,7 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
         owner=workplace.owner,
         branch=branch,
         kept=None if kept is None else CopyKeptData(folder=cut_name(kept.name)),
+        left=left,
     )
 
 

@@ -1436,6 +1436,59 @@ export interface components {
          * @enum {string}
          */
         Author: "person" | "coordinator" | "server";
+        /** BranchLeft */
+        BranchLeft: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "branch_left";
+            data: components["schemas"]["BranchLeftData"];
+        };
+        /**
+         * BranchLeftData
+         * @description Where work of an agent below went that is not in the work of this one.
+         */
+        BranchLeftData: {
+            /** Branch */
+            branch: string;
+            /** Commit */
+            commit: string;
+            /** Origin */
+            origin: string | null;
+        };
         /** BranchPushed */
         BranchPushed: {
             /** Position */
@@ -1736,7 +1789,7 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchLeft"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
          * Evidence
          * @description One thing that a point rests on.

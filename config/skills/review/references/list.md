@@ -12,6 +12,10 @@ One file holds the whole review. The coordinator hands out its packages, and an 
 - **Findings:** <n> High, <n> Medium, <n> Low, in <n> packages
 - **Not looked at:** <what was left out, such as the versions of packages>
 
+| Finding | Package | Angle | Weight | Place | In a few words | Decision |
+|---|---|---|---|---|---|---|
+| 1 | 1 | Security | High | `<path>:<line>` | <the fault> | <the letter of the open decision that it waits for, or nothing> |
+
 ## How to work through it
 
 - One thread for each package, in the order below. A package that needs another one waits until the result of that one was confirmed.
@@ -23,7 +27,9 @@ One file holds the whole review. The coordinator hands out its packages, and an 
 
 ## Open decisions
 
-1. **<the question in one sentence>** Findings <numbers>. <The ways to go, each with what it costs.> Advice: <one of them, with the reason>.
+**A. <the question in one sentence>** Findings <numbers>.
+(a) <One way to go, with what it costs.> (b) <Another one, with what it costs.>
+Advice: <one of them, with the reason>.
 
 ## Package 1: <subject>
 
@@ -41,6 +47,7 @@ One file holds the whole review. The coordinator hands out its packages, and an 
 - **Change:** <so exact that nobody has to judge>
 - **Test:** <the test that proves it>
 - **Must stay:** <what has to be the same afterwards, if anything>
+- **Decision:** <the letter of the open decision that it waits for, if there is one>
 
 ## Package 4: <a change of the structure>
 
@@ -67,7 +74,7 @@ One file holds the whole review. The coordinator hands out its packages, and an 
 
 ## What makes a finding good
 
-- **The number** is the same everywhere. Finding 14 stays finding 14.
+- **The number** is the same everywhere. Finding 14 stays finding 14. An open decision has a letter, so that nobody takes one for the other.
 - **The place** has the path, the line and the name of the function, since lines move.
 - **One change** for each finding. Two changes that do not need each other are two findings.
 - **A change, no direction.** "Refuse the request when the start is later than the end" can be built. "Improve the check" cannot.

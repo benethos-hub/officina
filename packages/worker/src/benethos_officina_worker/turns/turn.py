@@ -41,6 +41,7 @@ from benethos_officina_common.messaging.events import (
     AgentWaits,
     AgentWentOn,
     AgentWentOnData,
+    BranchLeft,
     BranchStored,
     CommandChecked,
     MessageTaken,
@@ -128,6 +129,8 @@ async def work_turn(
     branch = await workplace.store_work()
     if branch is not None:
         await reporter.add(BranchStored, branch)
+    for left in await workplace.store_from_below():
+        await reporter.add(BranchLeft, left)
     await workplace.leave()
     responses = conversation.responses
     finished = AgentFinishedData(
@@ -269,8 +272,8 @@ async def _to_say(
 ) -> list[UserPromptPart]:
     """Return what an agent hears before it ends.
 
-    It is what persons wrote, or else the one reminder of files that would not last and
-    of points that it did not decide on.
+    It is what persons wrote, or else the one reminder: of branches from below that it
+    did not merge, of files that would not last and of points that it did not decide on.
     """
     if conversation.prompts:
         return conversation.prompts
@@ -280,8 +283,16 @@ async def _to_say(
     folds = briefing.console is not None and briefing.console.folds
     if "take_in_point" in briefing.type.tools and not folds:
         points = await surroundings.tree.undecided()
+    branches: list[str] = []
+    if briefing.spawns and surroundings.not_merged is not None:
+        branches = await asyncio.to_thread(surroundings.not_merged)
     text = await asyncio.to_thread(
-        reminder, briefing, surroundings.works_in, conversation.messages, points
+        reminder,
+        briefing,
+        surroundings.works_in,
+        conversation.messages,
+        points,
+        branches,
     )
     return [] if text is None else [UserPromptPart(text)]
 

@@ -173,6 +173,25 @@ def test_points_and_files_stand_in_one_reminder(parts: Parts) -> None:
     assert reminder(_briefing(), parts, _begun() + told, points) is None
 
 
+def test_branches_from_below_stand_first_in_the_reminder(parts: Parts) -> None:
+    (parts.temp / "report.md").write_text("a")
+    names = [f"officina/0a0a0a0a/{number:08}" for number in (2, 1)]
+    points = "- 41, finding (open): The fee is wrong."
+    text = reminder(_briefing(), parts, _begun(), points, names)
+    assert text is not None
+    assert _named(text) == [*sorted(names), "temp: report.md", points[2:]]
+    assert text.startswith(
+        "[A note of the system] Your last commit does not hold these branches of agents"
+        " below you:"
+    )
+    assert "Name in your answer each one that you leave out, and say why." in text
+    # An agent that cannot save a file is told of the branches too.
+    alone = reminder(_briefing("own", "read_file"), parts, _begun(), branches=names)
+    assert _named(alone) == sorted(names)
+    told: list[ModelMessage] = [ModelRequest([UserPromptPart(text)])]
+    assert reminder(_briefing(), parts, _begun() + told, points, names) is None
+
+
 def test_a_coordinator_is_reminded_of_what_threads_offer() -> None:
     briefing = _briefing("none", "read_file")
     console = ConsoleBriefing.model_construct(place=1)

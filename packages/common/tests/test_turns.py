@@ -45,6 +45,7 @@ from benethos_officina_common.messaging.console import (
     SummarizeRun,
 )
 from benethos_officina_common.messaging.events import (
+    BranchLeftData,
     BranchStoredData,
     CopyKeptData,
     ThreadBranchData,
@@ -242,6 +243,7 @@ REFUSED = Refused(reason="Not at the moment.")
                 thread=ThreadBranchData(branch="lasting", outcome="moved"),
             ),
             kept=None,
+            left=(BranchLeftData(branch="left", commit="0b" * 20, origin=None),),
         ),
         BroughtIn(task=uuid4(), state="brought_in", branch="main"),
         BroughtIn(task=uuid4(), state="failed", branch=None),

@@ -190,6 +190,15 @@ class BranchStoredData(_Part):
     thread: ThreadBranchData | None
 
 
+class BranchLeftData(_Part):
+    """Where work of an agent below went that is not in the work of this one."""
+
+    branch: AnyBranch
+    commit: Commit
+    # As for the work of the agent itself.
+    origin: UUID | None
+
+
 class BranchPushedData(_Part):
     """A branch that a command of an agent pushed to the remote of the project."""
 
@@ -313,6 +322,13 @@ class BranchStored(EventFrame):
     data: BranchStoredData
 
 
+class BranchLeft(EventFrame):
+    """The agent is at its end and did not merge this branch from below."""
+
+    kind: Literal["branch_left"] = "branch_left"
+    data: BranchLeftData
+
+
 class BranchPushed(EventFrame):
     kind: Literal["branch_pushed"] = "branch_pushed"
     data: BranchPushedData
@@ -338,7 +354,7 @@ class MessageNotTaken(EventFrame):
 
 
 class AgentReminded(EventFrame):
-    """The next request to the model tells the agent of files that do not last."""
+    """The next request to the model tells the agent of what would be lost."""
 
     kind: Literal["agent_reminded"] = "agent_reminded"
     data: AgentRemindedData
@@ -370,6 +386,7 @@ Event = Annotated[
     | WebSearched
     | SkillLoadEnded
     | BranchStored
+    | BranchLeft
     | BranchPushed
     | CopyKept
     | MessageTaken

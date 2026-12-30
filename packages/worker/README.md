@@ -80,7 +80,8 @@ An agent reads and saves the files of its project with tools. The README of the 
   says that it is a text and when it holds no control character. The answer names the
   encoding. A text in a third one is not recognized, so some of its letters come out
   wrong. `change_project_file` refuses all of them, since it would save them in UTF-8.
-- An agent that would leave a file behind is reminded once before it ends. An event of
+- An agent that would leave a file behind is reminded once before it ends. So is one
+  that did not merge a branch of an agent below it, in the same reminder. An event of
   the run holds what it was told. When a worker is lost between the stored step and its
   report, this event is missing, as that of a message of a person is.
 
@@ -263,6 +264,9 @@ benethos-officina-worker work --workdir path/to/repository --copies path/to/copi
   a name that does not fit. Only an agent without a copy can name one. Two agents can
   begin with the same work. Each then has a copy and a branch of its own.
 - An agent that changed nothing leaves no branch.
+- A branch of an agent below that the agent did not merge goes along to the same place,
+  beside its work. An event of the agent names it. When the work of the agent itself does
+  not count, every branch from below goes along. So no work is lost with a copy.
 - When the result of a thread is confirmed, the server asks a worker to move the branch
   that threads start from. The worker moves it forward only. It does not touch a file that
   a person changed. No agent and no container takes part.
@@ -608,8 +612,10 @@ The modules lie in nine folders.
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `commands/scripts` | gives the judge the text of a script or another file of the workplace |
 | `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
+| `copies/places` | finds the folder of a workplace, and what its commands and its Git run in |
 | `copies/notes` | writes down beside a workplace how it was made, and reads that |
 | `copies/branches` | clones a repository and brings work back as a branch |
+| `copies/from_below` | finds the branches in a copy that agents below its owner left there |
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
 | `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
@@ -637,7 +643,7 @@ The modules lie in nine folders.
 | `turns/attachments` | asks the server what persons gave the project of an agent |
 | `turns/files` | reads and saves the files of a project, at the server or on a disk |
 | `turns/skills` | the skills of an agent, which the server has |
-| `turns/results` | reminds an agent of files that would not last and of points that it did not decide on |
+| `turns/results` | reminds an agent of branches from below that it did not merge, of files that would not last and of points that it did not decide on |
 | `turns/web` | searches the web and reads its pages for an agent in one turn |
 | `web/search` | makes the request for a search and reads its results |
 | `web/pages` | fetches a page, with a guard for the network around the worker |

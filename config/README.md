@@ -362,6 +362,8 @@ with them when its type names these tools:
   of files that are too large for a commit. Whether it then saves one is its choice. The
   reminder costs one more request to the model, and the timeline shows it. It leaves out
   a folder of `temp` that has the name of a skill which the agent loaded.
+- The same reminder names the branches of agents below that the agent did not merge into
+  its copy.
 
 ### The folders of a project
 

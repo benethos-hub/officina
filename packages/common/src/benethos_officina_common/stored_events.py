@@ -58,6 +58,10 @@ class BranchStored(events.BranchStored, _Stored):
     pass
 
 
+class BranchLeft(events.BranchLeft, _Stored):
+    pass
+
+
 class BranchPushed(events.BranchPushed, _Stored):
     pass
 
@@ -101,6 +105,7 @@ StoredEvent = (
     | WebSearched
     | SkillLoadEnded
     | BranchStored
+    | BranchLeft
     | BranchPushed
     | CopyKept
     | MessageTaken
