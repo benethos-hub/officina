@@ -346,8 +346,8 @@ The package holds a program that makes both ready.
   Claude model makes it smaller by itself.
 - An agent gets at most 20 pictures over all its turns, since each request to its model
   holds all of them. `MOST_PICTURES` in `reading/reader.py` is the one place for this
-  number. Nobody has tried yet whether the gateway has a limit of its own for the size of
-  a request.
+  number. A request with 20 pictures and 61 megabytes passed the gateway on 2026-12-30.
+  The provider names 128 megabytes as its own limit.
 - No event and no stored step holds a picture. The step names the file, its version, a
   checksum of the file and one of what the model got. When the agent goes on in a later
   turn, the worker makes the picture ready again.

@@ -26,6 +26,7 @@ Play = Generator[list[Call] | str, str]
 MakeCast = Callable[[list[Callable[[str], Play]]], Any]
 
 GOAL = "What do the files show? Write a report."
+CLEAR = "I need report.md no more, and rules.md neither. Remove both."
 TASK = "Write the report on the sign."
 # A PDF that consists of plain characters alone.
 FEES = b"""%PDF-1.4
@@ -165,6 +166,31 @@ class Team:
         self.read.append((yield [("list_project_files", {})]))
         yield [("end_run", {"answer": "Here it is.", "summary": "It is there."})]
 
+    def clears(self, told: str) -> Play:
+        self.told["removal"] = told
+        # The person has named both. What a person gave stays all the same.
+        self.refused.append((yield [("remove_result", {"name": "rules.md"})]))
+        self.read.append((yield [("remove_result", {"name": "report.md"})]))
+        self.read.append((yield [("list_project_files", {})]))
+        yield [("end_run", {"answer": "That is done.", "summary": "Cleared."})]
+
+
+async def _begin(api: httpx.AsyncClient, place: str, files: Path) -> tuple[Path, Yard]:
+    """Make the project and give it the attachments. Return its folder and itself."""
+    entered = await api.post("/api/projects", json={"name": "fees", "files_at": place})
+    project = entered.json()["id"]
+    (console,) = (await api.get(f"/api/projects/{project}/threads")).json()
+    yard = Yard(api, project, console["id"])
+    folder = files / f"fees_{project}"
+    folder.mkdir(parents=True)
+    for name, content in ATTACHMENTS.items():
+        if place == "disk":
+            (folder / name).write_bytes(content())
+        else:
+            saved = await api.post(f"{yard.url}/files/{name}", content=content())
+            assert saved.status_code == 201, saved.text
+    return folder, yard
+
 
 @pytest.mark.parametrize("place", ["server", "disk"])
 async def test_what_a_person_gives_becomes_a_result(
@@ -177,27 +203,18 @@ async def test_what_a_person_gives_becomes_a_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr("agent_xt_agents.turns.turn.sees", lambda model: True)
-    entered = await api.post("/api/projects", json={"name": "fees", "files_at": place})
-    project = entered.json()["id"]
-    (console,) = (await api.get(f"/api/projects/{project}/threads")).json()
-    yard = Yard(api, project, console["id"])
-    folder = tmp_path / "files" / f"fees_{project}"
-    folder.mkdir(parents=True)
-    for name, content in ATTACHMENTS.items():
-        if place == "disk":
-            (folder / name).write_bytes(content())
-        else:
-            saved = await api.post(f"{yard.url}/files/{name}", content=content())
-            assert saved.status_code == 201, saved.text
-
+    folder, yard = await _begin(api, place, tmp_path / "files")
     team = Team()
-    cast = make_cast([team.looks, team.corrects])
+    cast = make_cast([team.looks, team.corrects, team.clears])
     cast.plays = {TASK: team.hands_on, "write report.md.": team.writes}
     disk = Disk(tmp_path / "files")
     async with run_worker(cast, tmp_path, containers=opened_here, disk=disk):
         await yard.say(GOAL)
         await yard.answer("The red one.")
         await yard.rests(3)
+        kept, (first, second) = await yard.files(), await yard.runs()
+        await yard.say(CLEAR)
+        await yard.rests(4)
 
     # Everybody heard of the files with the first message. The first of the thread opens
     # none and hands the names on.
@@ -206,7 +223,7 @@ async def test_what_a_person_gives_becomes_a_result(
             assert f"{name} (" in team.told[who], who
     assert "You cannot open the files yourself." in team.told["dispatcher"]
     assert "Read a file with read_project_file." in team.told["researcher"]
-    by_coordinator, by_researcher, report, listed = team.read
+    by_coordinator, by_researcher, report, listed = team.read[:4]
     # The photo stands upright, and it was made smaller.
     about = "sign.jpg, version 1, is a picture of 3024 x 4032 pixels. It was turned"
     for read in (by_coordinator, by_researcher):
@@ -227,7 +244,7 @@ async def test_what_a_person_gives_becomes_a_result(
     if place == "server":
         for refusal in team.refused:
             assert "A person gave the project this file" in refusal
-        assert await yard.files() == {
+        assert kept == {
             "fees.pdf": ("attachments", 1),
             "report.md": ("results", 2),
             "rules.md": ("attachments", 1),
@@ -236,8 +253,7 @@ async def test_what_a_person_gives_becomes_a_result(
         }
     else:
         assert (folder / "rules.md").read_bytes() == ATTACHMENTS["rules.md"]()
-        assert await yard.files() == {"report.md": ("results", 2)}
-    first, second = await yard.runs()
+        assert kept == {"report.md": ("results", 2)}
     # The page shows a card for what the thread saved and for what was changed.
     assert (first["files"], len(first["notices"])) == ([], 0)
     (notice,) = second["notices"]
@@ -247,3 +263,15 @@ async def test_what_a_person_gives_becomes_a_result(
     assert [(one["name"], one["version"]) for one in second["files"]] == [
         ("report.md", 2)
     ]
+
+    # The person names the result, and the coordinator removes it for good.
+    removed, left = team.read[4:]
+    if place == "server":
+        assert removed == "The result report.md is removed. Its 2 versions are gone."
+        assert "report.md" not in left
+        del kept["report.md"]
+    else:
+        assert "Only a person removes one there" in removed
+        assert "report.md (version 2" in left
+    assert await yard.files() == kept
+    assert (folder / "rules.md").exists() == (place == "disk")
