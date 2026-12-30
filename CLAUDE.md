@@ -442,10 +442,15 @@ Decided 2026-12-28, unless a section names another date.
   start in the names alone.
 - A project has five entries in the web interface, in this order:
   Console, Threads, Context, Results and Settings. Context holds what
-  its agents are given: the memory, the attachments, the instructions
-  and the skills. These four stand in a second row of tabs on that
-  page, in the same form and right below the first row. The bar at the
-  side does not show them.
+  its agents are given: the instructions, the memory, the attachments
+  and the skills. These four stand in this order in a second row of
+  tabs on that page, in the same form and right below the first row.
+  The bar at the side does not show them.
+- The page Attachments shows its files, its links or its folders, one
+  of them at a time. A further bar switches between them.
+- A list that can get long comes in pages, with filters and a search.
+  One building block does the pages for every list of the web
+  interface, so that no list does it in a way of its own.
 - An agent is told at its start which attachments there are. It reads
   them and changes none. A person removes them. An agent reads and
   changes results. A person removes a result, and the coordinator does

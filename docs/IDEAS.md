@@ -420,6 +420,13 @@ slice builds both parts without the harness.
   get the tools of many languages.
 - **Decided 2026-12-29.** The image for commands gets libraries
   that make documents, tables and charts.
+- **Idea.** The image for commands gets `zip` and `unzip`. Agents
+  try them first and find that they are missing. Python opens an
+  archive as well, so this saves a request and no more.
+- **Idea.** A verdict of the judge is kept within a turn. An agent
+  that runs the same long script ten times has it read ten times.
+  A kept verdict holds for the same command alone, and as long as
+  the files that the judge read are the same.
 - **Open, found 2026-12-30.** An agent built a program with a window
   in two runs and could not start it. The image for commands has
   neither the library that Python needs for windows nor a screen
