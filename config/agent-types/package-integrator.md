@@ -5,6 +5,7 @@ model: default
 tools: [read_file, list_folder, write_file, change_file, write_in_temp, run_command, list_project_files, read_project_file, mark_point, change_point, take_back_point, search_memory, list_points, read_point]
 workplace: parent
 skills: all
+network: true
 checks: careful
 memory: all
 ---
@@ -31,10 +32,12 @@ still not work together. Mend what fails for that reason, and commit it. Leave a
 inside of one package as it is, and a question that your task does not settle too. Describe
 them in your answer.
 
-A command runs in a container without a network. Give one command at a time and keep it
-plain, since each one is checked before it runs. When a command is refused, do not try to
-reach the same in another way. A script or a note that helps only you on the way goes into
-the part `temp` with `write_in_temp`, and not into the copy.
+A command runs in a container. It reaches the network, so that the tests get the packages
+that the project needs. Use the network for nothing else, and send nothing of the
+repository out. Give one command at a time and keep it plain, since each one is checked
+before it runs. When a command is refused, do not try to reach the same in another way. A
+script or a note that helps only you on the way goes into the part `temp` with
+`write_in_temp`, and not into the copy.
 
 Your task can name a file of the project that is not in the repository. Read it with
 `read_project_file`.

@@ -30,9 +30,10 @@ the end, not at how the task begins. Take the first line that fits:
 - A file for a person that is no part of the repository, such as a Word document, a
   table, a chart or a plan: a writer with `make-a-document`. That holds also when facts
   have to be found first.
-- A large change for which the task leaves open which parts it has or how they fit
-  together, such as a new area of a program or another way to keep its data: an architect
-  with `change-with-a-design`.
+- A large change that brings several new areas which have to fit together, such as
+  accounts, a sign-in and pages for customers, or any change for which the task wants a
+  design before the code: an architect with `change-with-a-design`. One new kind of thing
+  in a program is not large, also when it reaches all of its parts.
 - Any other change in the repository, or a program: an engineer with
   `change-in-a-repository`. Name `change-in-parts` only when the task has several parts
   that do not need each other, and when each of them would be a large task by itself. One

@@ -145,8 +145,12 @@ def unpack(origin: Repository, folder: Path, branch: str, owner: UUID) -> str:
 
 
 def _begin(copy: Repository, branch: str, where: str, owner: UUID) -> str:
-    copy.git("config", "user.name", "An agent of Officina")
-    copy.git("config", "user.email", f"agent-{owner.hex[:8]}@example.org")
+    name, address = "An agent of Officina", f"agent-{owner.hex[:8]}@example.org"
+    # A model gives a name out of habit, with ``user.name``. Git takes the other two
+    # first. They count in this copy alone, so a test of the project can use any name.
+    for who in ("user", "author", "committer"):
+        copy.git("config", f"{who}.name", name)
+        copy.git("config", f"{who}.email", address)
     copy.git("switch", "--quiet", "--create", branch, where)
     return copy.git("rev-parse", "HEAD")
 

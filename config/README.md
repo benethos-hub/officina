@@ -510,9 +510,10 @@ model, and the lines settle it where two descriptions could both fit. For a work
 own write such a line, and enter its lead in the field `spawns` of the dispatcher.
 
 The same text says how the dispatcher hands a task on: in the words of the person, with
-nothing added. Behind them it only reports what the earlier runs of the thread did. It asks
-no question before an agent works, since it does not see the project. A question of that
-agent it passes on.
+nothing added. So the text of a type says by itself what such words can leave open, such as
+the language of a file, its name and where it goes. Behind the words the dispatcher only
+reports what the earlier runs of the thread did. It asks no question before an agent works,
+since it does not see the project. A question of that agent it passes on.
 
 ## The example
 
@@ -537,17 +538,24 @@ copy of its own that begins with this commit. Their work comes back into the cop
 engineer as branches. A package-integrator merges them there and runs the tests, and a
 change-reviewer looks at the whole. An engineer that finds no such parts does the work
 alone. This way costs more than one engineer alone, and for small parts it saves no time.
-The commands of a builder and of a package-integrator have no network.
+The commands of a builder and of a package-integrator reach the network, so that the tests
+get the packages of the project.
 
-When it is not clear which parts a larger change has or what they offer each other, the
-dispatcher picks the workflow `change-with-a-design` and spawns an architect. It writes the
-parts, what they offer each other and the restrictions, each with a way to check it. It
-hands this design to one engineer, which builds it in one of the two ways above. Then the
+When a large change brings several new areas that have to fit together, the dispatcher
+picks the workflow `change-with-a-design` and spawns an architect. It writes the parts,
+what they offer each other and the restrictions, each with a way to check it. It hands
+this design to one engineer, which builds it in one of the two ways above. Then the
 architect merges the work into its own copy and compares it with the design. When the
 instructions of a project name a folder for designs, the design becomes a file there.
 Otherwise it is a part of the task of the engineer. This way takes four levels of the tree,
-which is what the server allows without another setting. The commands of the architect have
-no network.
+which is what the server allows without another setting. The commands of the architect reach
+the network, and it works with the remote of the project, as the engineer does.
+
+The architect has its design built without waiting for a person. It stops after it when the
+person asks for a design first, or when the task, its record, the memory or the
+instructions of the project show that the person wants to approve it. The design is a file
+in the branch of the thread then. The next task of the thread says what to change in it, or
+has it built.
 
 To bring the dependencies of a repository up to date the dispatcher picks the workflow
 `refresh-dependencies`. The engineer works as the skill of that name says, and no reviewer
