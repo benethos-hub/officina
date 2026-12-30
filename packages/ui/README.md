@@ -79,6 +79,12 @@ address lead inside the network of the worker. `views/linkRule.ts` holds the rul
 a link as the server has it. The card shows an address as text and makes no link of
 it.
 
+The card of the skills lists the skills of the server. A project lets its agents use all
+of them or only those that a person ticks. Each skill names what it needs, the types of
+agents that allow it and how its newest load went. A name in the project for which there
+is no skill stays in sight, so that a person can take it out. What is wrong with the
+skills at the server stands below them in every project.
+
 When the server refuses a field, the form names the field and gives the reason of the
 server.
 

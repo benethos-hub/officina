@@ -12,11 +12,12 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  * A project. The page can be newer than the server. A server that
  * knows no archive leaves the time of the archive out. One that keeps
  * every file itself leaves out where the files lie, and one that knows
- * no folders or no links leaves them out.
+ * no folders, no links or no skills leaves them out.
  */
 export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
-type Later = "archived_at" | "files_at" | "folders" | "links" | "moves_start" | OfMemory;
+type Later =
+  "archived_at" | "files_at" | "folders" | "links" | "moves_start" | "skills" | OfMemory;
 /** How the memory of a project is kept. A server of an earlier version has none. */
 type OfMemory = "memory" | "pinned_size" | "thread_points_size" | "archive_size";
 /** A page that a person names for the agents of a project. */
@@ -32,7 +33,7 @@ export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
 /** A server of an earlier version counts no lines that are held, and it has no memory. */
 export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
   Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
-type LaterInList = "lines_waiting" | "points_waiting" | "archive_full" | OfMemory;
+type LaterInList = "lines_waiting" | "points_waiting" | "archive_full" | "skills" | OfMemory;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** What changes in a project. The rest stays as it is. */
@@ -108,6 +109,11 @@ export type PointDecision = Pick<Schemas["PointDecision"], "answer"> &
 export type MemoryArchive = Schemas["MemoryArchive"];
 /** What a clearing of the archive would remove. */
 export type Clearing = Schemas["Clearing"];
+/** The skills of the server, and the folders and names that lead to none. */
+export type SkillList = Schemas["SkillList"];
+export type Skill = Schemas["Skill"];
+/** How it went when an agent loaded a skill. */
+export type SkillLoad = Schemas["SkillLoad"];
 /** What a person writes into the memory of a project. */
 export type NewEntry = Pick<Schemas["NewEntry"], "kind" | "text"> &
   Partial<Schemas["NewEntry"]>;
