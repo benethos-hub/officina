@@ -1,9 +1,8 @@
 import type { Point } from "../api/types";
 import { Fact } from "../blocks/Card";
 import { Chip } from "../blocks/Chip";
-import { Link } from "../blocks/Link";
 import { AboutPoint } from "./AboutPoint";
-import { pointAddress, runAddress } from "./address";
+import { FoundBy } from "./FoundBy";
 import { showHidden } from "./hidden";
 import { ListOfPoints } from "./ListOfPoints";
 import { fateOf, knownOf } from "./ofPoints";
@@ -45,7 +44,9 @@ export function PointsOfThread({ points, open, led }: Props) {
       >
         {(point) => (
           <AboutPoint point={point} known={known}>
-            <FoundBy point={point} name="Marked by" />
+            {point.found_by !== null && (
+              <FoundBy name="Marked by" who={point.found_by} original={point.made_from} />
+            )}
           </AboutPoint>
         )}
       </ListOfPoints>
@@ -56,7 +57,9 @@ export function PointsOfThread({ points, open, led }: Props) {
       >
         {(point) => (
           <AboutPoint point={point} known={known}>
-            <FoundBy point={point} name="Found by" />
+            {point.found_by !== null && (
+              <FoundBy name="Found by" who={point.found_by} original={point.made_from} />
+            )}
             {point.outcome === "dropped" && point.outcome_reason !== "" && (
               <Fact name="Why it was dropped">{showHidden(point.outcome_reason)}</Fact>
             )}
@@ -73,19 +76,4 @@ export function PointsOfThread({ points, open, led }: Props) {
 function sayWho({ found_by: who }: Point): string | undefined {
   if (who === null) return undefined;
   return who.place === null ? who.type : `${who.type}, run ${String(who.place)}`;
-}
-
-/** The agent that found a point, with a way to the point of the run that it was made from. */
-function FoundBy({ point, name }: { point: Point; name: string }) {
-  const { found_by: who, made_from: original } = point;
-  if (who === null) return null;
-  const { run_id: run, place, type } = who;
-  return (
-    <Fact name={name}>
-      {type},{" "}
-      <Link href={original === null ? runAddress(run) : pointAddress(run, original)}>
-        run {place}
-      </Link>
-    </Fact>
-  );
 }

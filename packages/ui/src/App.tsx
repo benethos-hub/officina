@@ -10,6 +10,7 @@ import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
 import { ConsoleView } from "./views/ConsoleView";
 import { FilesView } from "./views/FilesView";
+import { MemoryView } from "./views/MemoryView";
 import { Overview } from "./views/Overview";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
@@ -80,6 +81,12 @@ function show(page: Page) {
       return (
         <OfProject id={page.id}>
           <ThreadList projectId={page.id} outside={page.outside === true} />
+        </OfProject>
+      );
+    case "memory":
+      return (
+        <OfProject id={page.id}>
+          <MemoryView projectId={page.id} />
         </OfProject>
       );
     case "files":

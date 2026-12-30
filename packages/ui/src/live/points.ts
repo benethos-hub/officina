@@ -1,6 +1,6 @@
 // The points of the memory.
 
-import type { Event, Point } from "../api/types";
+import type { Event, Point, PointWithOriginals } from "../api/types";
 import { useLoaded } from "./loaded";
 
 /** The tools with which an agent does something to a point. */
@@ -48,8 +48,8 @@ export function usePointsOfThread(threadId: string): Point[] | null {
 }
 
 /** One point, or null before the first load. */
-export function usePoint(number: number): Point | null {
-  return useLoaded<Point>(`/api/points/${String(number)}`, () => false).data;
+export function usePoint(number: number): PointWithOriginals | null {
+  return useLoaded<PointWithOriginals>(`/api/points/${String(number)}`, () => false).data;
 }
 
 /** The position of the newest event after which a point can be another than before. */

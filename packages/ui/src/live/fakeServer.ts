@@ -8,6 +8,8 @@ import type {
   Agent,
   Change,
   HeldLine,
+  Point,
+  PointPage,
   Project,
   ProjectFile,
   ProjectInList,
@@ -280,6 +282,32 @@ export function aPoint(
         time: "2026-01-02T03:04:05Z",
       },
     ],
+    ...changes,
+  };
+}
+
+/** A page of the memory of a project. Without counts of its own it counts its points. */
+export function aPointPage(points: Point[], changes: Partial<PointPage> = {}): PointPage {
+  const count = (field: "state" | "kind", value: string) =>
+    points.filter((point) => point[field] === value).length;
+  return {
+    points,
+    older: false,
+    by_state: {
+      in_use: count("state", "in_use"),
+      offered: count("state", "offered"),
+      out_of_date: count("state", "out_of_date"),
+      left_out: count("state", "left_out"),
+      blocked: count("state", "blocked"),
+    },
+    by_kind: {
+      decision: count("kind", "decision"),
+      fact: count("kind", "fact"),
+      convention: count("kind", "convention"),
+      warning: count("kind", "warning"),
+      question: count("kind", "question"),
+      finding: count("kind", "finding"),
+    },
     ...changes,
   };
 }

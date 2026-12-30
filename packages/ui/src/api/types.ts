@@ -75,6 +75,10 @@ export type HeldLine = Schemas["HeldLine"];
 export type Point = Schemas["Point"];
 /** One thing that was done with a point. */
 export type PointStep = Schemas["PointStep"];
+/** One page of the points of a project, with how many each filter would show. */
+export type PointPage = Schemas["PointPage"];
+/** A point with those that it was made from, the nearest first. */
+export type PointWithOriginals = Schemas["PointWithOriginals"];
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {
@@ -97,7 +101,7 @@ export interface RequestAtWork {
 
 /** Something in the lists is new or changed. Sent by a live connection alone. */
 export interface Change {
-  what: "run" | "thread" | "project" | "waiting";
+  what: "run" | "thread" | "project" | "waiting" | "memory";
   run_id: string | null;
   thread_id: string | null;
   project_id: string | null;

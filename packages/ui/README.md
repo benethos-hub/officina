@@ -48,6 +48,7 @@ The bar is narrow in a small window, and a person can change its width.
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
+| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, and see what is offered, left out, out of date or blocked |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
 | the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
@@ -156,6 +157,26 @@ when new ones come on top.
 Each point names the agent and the run that it came from. The run leads to the point
 there, where every step stands. The page loads the points again when a run of the thread
 changes.
+
+## The memory of a project
+
+When a thread comes to rest, it offers its points to the project. The coordinator takes a
+point into the memory or leaves it out. The page of the memory shows the entries in use at
+first. Filters lead to those that are offered, left out, out of date or blocked. The server
+filters them and says how many each filter would show.
+
+The line below an entry says where it comes from: a thread, the console or a person. It
+also says when the result of that thread is not brought in yet or was given up, since the
+entry can speak of work that nobody finds in the project. An entry that is not in use says
+why instead.
+
+An entry opens in its row, as a point of a run does. What it was made from is loaded when a
+person opens it. Its story begins with the agent that marked it. On its way up the server
+moves a point from one level to the next. The story leaves these steps out, since nobody
+decided them.
+
+A memory without an entry says how something gets there. A server that is older than the
+page knows no memory, and the page says that too.
 
 ## The files of a project
 

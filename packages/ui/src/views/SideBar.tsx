@@ -23,6 +23,7 @@ import {
   WAITING,
   WORKING,
   filesAddress,
+  memoryAddress,
   projectAddress,
   settingsAddress,
   threadsAddress,
@@ -123,6 +124,13 @@ export function SideBar({ page }: { page: Page }) {
               <ThreadsEntry
                 projectId={chosen.id}
                 current={inProject("threads") || (isBelow && open === chosen.id)}
+              />
+              <BarEntry
+                icon="memory"
+                href={memoryAddress(chosen.id)}
+                label="Memory"
+                title="Memory of the project"
+                current={inProject("memory")}
               />
               <BarEntry
                 icon="files"

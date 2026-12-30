@@ -146,13 +146,14 @@ test("the bar belongs to one project, also on a page above the projects", async 
   expect(links(project)).toEqual([
     ["Console", "#/projects/parking"],
     ["Threads", "#/projects/parking/threads"],
+    ["Memory", "#/projects/parking/memory"],
     ["Files", "#/projects/parking/files"],
     ["Settings", "#/projects/parking/settings"],
   ]);
   const settings = project.getByRole("link", { name: "Settings" });
   expect(settings.getAttribute("aria-current")).toBe("page");
   await go("#/waiting");
-  expect(links(project)).toHaveLength(4);
+  expect(links(project)).toHaveLength(5);
   expect(project.getByTitle("Change the project").textContent).toContain("parking");
   expect(settings.getAttribute("aria-current")).toBeNull();
   // The browser keeps it.

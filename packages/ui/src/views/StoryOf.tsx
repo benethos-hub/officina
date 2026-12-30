@@ -1,7 +1,7 @@
 import type { Agent, Point, PointStep } from "../api/types";
 import { Link } from "../blocks/Link";
 import { Story, StoryStep } from "../blocks/Story";
-import { pointAddress, pointOfThread } from "./address";
+import { pointAddress, pointOfThread, runAddress } from "./address";
 import { showHidden } from "./hidden";
 import { sayAbove, storyOf } from "./ofPoints";
 import type { Known, StepOfStory } from "./ofPoints";
@@ -44,7 +44,7 @@ interface Props {
   point: Point;
   known: Known;
   /** The agent whose points the page shows. A way leads to the points of others. */
-  agent: Agent;
+  agent?: Agent;
 }
 
 /** What was done with a point, from the agent that marked it up to now. */
@@ -73,16 +73,22 @@ export function StoryOf({ point, known, agent }: Props) {
 interface WhoProps {
   one: StepOfStory;
   known: Known;
-  agent: Agent;
+  agent: Agent | undefined;
 }
 
-/** Who did it. An agent that has a point of its own for it leads there. */
+/**
+ * Who did it. An agent that has a point of its own for it leads there, and the
+ * coordinator to the run in which it decided.
+ */
 function Who({ one: { step, point }, known, agent }: WhoProps) {
+  if (step.by === "coordinator" && step.run_id !== null) {
+    return <Link href={runAddress(step.run_id)}>{BY.coordinator}</Link>;
+  }
   if (step.by !== "agent") return BY[step.by];
   if (step.agent === null) return "An agent";
   const { id, type, run_id: run } = step.agent;
   const name = known.names.get(id) ?? type;
-  if (id === agent.id || id !== point.agent?.id) return name;
+  if (id === agent?.id || id !== point.agent?.id) return name;
   return <Link href={pointAddress(run, point.id)}>{name}</Link>;
 }
 

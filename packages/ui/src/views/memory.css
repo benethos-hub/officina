@@ -56,3 +56,56 @@
 .tight .unfolded > .facts + .story {
   margin-top: 4px;
 }
+
+/* What the memory is for */
+.aboutmemory > p {
+  margin: 0 0 6px;
+  color: var(--soft);
+}
+
+.aboutmemory h3 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+
+.aboutmemory .folded {
+  max-width: 640px;
+  font-size: 13px;
+}
+
+.aboutmemory ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.aboutmemory .folded p {
+  margin: 0;
+}
+
+.aboutmemory .meanings + p {
+  margin-top: 6px;
+}
+
+/* Words with what they mean */
+.meanings {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.meanings > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 0 12px;
+}
+
+.meanings dt {
+  color: var(--soft);
+  font-weight: 600;
+}
+
+.meanings dd {
+  margin: 0;
+}

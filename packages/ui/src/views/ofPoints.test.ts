@@ -95,6 +95,30 @@ test("words that were taken in as they were are not said twice", () => {
   expect(story.map(({ words }) => words)).toEqual([null, null]);
 });
 
+test("the story of an entry of the project has the steps that somebody decided", () => {
+  const handing = step("handed_on", 7, { by: "server", agent: null });
+  const original = aPoint(1, { text: "Whole euros.", steps: [step("marked", 5), handing] });
+  const ofThread = aPoint(2, { ...original, id: 2, level: "thread", made_from: 1, steps: [handing] });
+  const entry = aPoint(3, {
+    ...original,
+    id: 3,
+    level: "project",
+    made_from: 2,
+    steps: [
+      step("offered", 8, { by: "server", agent: null }),
+      step("put_to_use", 9, { by: "coordinator", agent: null }),
+    ],
+  });
+  const all = known(original, ofThread, entry);
+  const told = (point: Point) => storyOf(point, all).map((one) => [one.step.what, one.point.id]);
+  expect(told(entry)).toEqual([
+    ["marked", 1],
+    ["put_to_use", 3],
+  ]);
+  // What went to the thread is noted at both points and told once.
+  expect(told(original).filter(([what]) => what === "handed_on")).toEqual([["handed_on", 2]]);
+});
+
 test("an agent says what it handed up", () => {
   const [top, worker] = agents as [(typeof agents)[0], (typeof agents)[0]];
   const own = { agent: by("worker"), above: "undecided" as const };

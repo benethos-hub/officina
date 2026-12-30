@@ -5,7 +5,7 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files" | "settings"; id: string }
+  | { name: "console" | "memory" | "files" | "settings"; id: string }
   // `point` is the number of one of its points, which is open then.
   | { name: "thread" | "run"; id: string; point?: number }
   // `outside` begins with the threads whose results were not brought in.
@@ -31,6 +31,7 @@ const SINGLE = new Map<string, Single>([
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
   ["outside", "threads"],
+  ["memory", "memory"],
   ["files", "files"],
   ["settings", "settings"],
 ]);
@@ -83,6 +84,10 @@ export function threadsAddress(projectId: string): string {
 /** The list of threads with those picked whose results were not brought in. */
 export function outsideAddress(projectId: string): string {
   return `#/projects/${projectId}/outside`;
+}
+
+export function memoryAddress(projectId: string): string {
+  return `#/projects/${projectId}/memory`;
 }
 
 export function filesAddress(projectId: string): string {

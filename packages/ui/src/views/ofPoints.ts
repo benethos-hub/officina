@@ -90,6 +90,11 @@ export interface StepOfStory {
   words: string | null;
 }
 
+/** These are noted at two points: at the one that was there, and at the new one. */
+const AT_BOTH = new Set<PointStep["what"]>(["taken_in", "handed_on"]);
+/** On the way to the project the server moves a point by itself. Nobody decides it. */
+const MOVES = new Set<PointStep["what"]>(["handed_on", "offered"]);
+
 /**
  * Everything that was done with a point: to those that it was made from, to itself and
  * to those that were made from it.
@@ -99,11 +104,12 @@ export function storyOf(point: Point, known: Known): StepOfStory[] {
   const taken = new Set(line.map((one) => one.steps[0]?.decision));
   return line
     .flatMap((one) => one.steps.map((step, index) => ({ step, point: one, index })))
-    // What an agent took in is noted at both points. The newer one has the words.
+    // The newer point has the words.
     .filter(
       ({ step, index }) =>
-        index === 0 || step.what !== "taken_in" || !taken.has(step.decision),
+        index === 0 || !AT_BOTH.has(step.what) || !taken.has(step.decision),
     )
+    .filter(({ step }) => point.level !== "project" || !MOVES.has(step.what))
     .map(({ step, point: one, index }) => {
       const words = newWords(one, index, known);
       return { step, point: one, words: words === point.text ? null : words };

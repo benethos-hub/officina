@@ -10,6 +10,7 @@ import { useWaiting } from "../live/waiting";
 import {
   OVERVIEW,
   filesAddress,
+  memoryAddress,
   projectAddress,
   settingsAddress,
   threadsAddress,
@@ -17,12 +18,13 @@ import {
 import { standingOf } from "./standing";
 import type { Standing } from "./standing";
 
-const PAGES = ["console", "threads", "files", "settings"] as const;
+const PAGES = ["console", "threads", "memory", "files", "settings"] as const;
 type Open = (typeof PAGES)[number];
 
 const NAMES: Record<Open, string> = {
   console: "Console",
   threads: "Threads",
+  memory: "Memory",
   files: "Files",
   settings: "Settings",
 };
@@ -43,6 +45,7 @@ export function ProjectHead({ project, open, children }: Props) {
   const addresses: Record<Open, string> = {
     console: projectAddress(project.id),
     threads: threadsAddress(project.id),
+    memory: memoryAddress(project.id),
     files: filesAddress(project.id),
     settings: settingsAddress(project.id),
   };

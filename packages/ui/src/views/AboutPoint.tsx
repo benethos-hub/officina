@@ -12,10 +12,12 @@ interface Props {
   known: Known;
   /** What only this page says of it. */
   children?: ReactNode;
+  /** How it came to be what it is, on a page with room for it. */
+  story?: ReactNode;
 }
 
 /** What there is to know about a point beside its words. */
-export function AboutPoint({ point, known, children }: Props) {
+export function AboutPoint({ point, known, children, story }: Props) {
   return (
     <Facts>
       {point.reason !== "" && <Fact name="Why">{showHidden(point.reason)}</Fact>}
@@ -37,6 +39,7 @@ export function AboutPoint({ point, known, children }: Props) {
       )}
       {/* An agent names a point by its number, as in an answer. */}
       <Fact name="Number">{point.id}</Fact>
+      {Boolean(story) && <Fact name="How it got here">{story}</Fact>}
     </Facts>
   );
 }
