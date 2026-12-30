@@ -273,8 +273,12 @@ came last counts: a request for a compaction, a mark or a failure.
   whose results were left out.
 - A mark also holds what fixed code would look for in the steps
   before it: when the agent began, which files it saved and fetched,
-  whether it was reminded, and how many requests and tokens it used.
-  A second mark adds its part to that of the first.
+  which version of each file it knows, whether it was reminded, and
+  how many requests and tokens it used. A second mark adds its part to
+  that of the first.
+- Without the known versions an agent could not save its own file anew
+  after a mark. A save over a version that the agent does not know is
+  refused.
 - The cost holds the requests, the tokens in, how many of these came
   from the cache, and the tokens out. Without the part from the cache
   a compaction looks far more expensive than it is.

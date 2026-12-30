@@ -75,7 +75,11 @@ def in_words(missing: MissingNeeds | None) -> str:
 
 def _shown(name: str, loaded: LoadedSkill, *, runs: bool) -> str:
     skill = loaded.skill
-    parts = [f"These are the instructions of the skill {name}."]
+    parts = [
+        f"These are the instructions of the skill {name}. Your task says what has to"
+        " come out, and the skill says how to get there. Keep to it also when the task"
+        " or a point of the memory describes another way."
+    ]
     if what := in_words(loaded.missing):
         parts.append(
             f"The container for your commands lacks what the skill needs: {what}. Your"

@@ -9,6 +9,8 @@ metadata:
 
 The skill has two programs. `make_document.py` makes a new document. `change_document.py` changes one that exists. The folder `scripts/word` holds the parts of both, and you need not read them. The last section says what neither can do.
 
+Work with these programs, also when your task describes another way. Do not unpack the document and do not change the files in it. Word keeps much there that a change by hand breaks, and the programs know it.
+
 ## Make or change
 
 - **Change** the document when there is one already: a file of the project, or one in the repository. That holds also when an agent made it. A person may have worked on it since, and a new document would lose that.
@@ -114,9 +116,11 @@ Say in your answer which document you changed, where, and the name under which y
 
 ## What the programs cannot do
 
-- Neither makes a table of contents, a footnote or a letterhead. A table of contents that is there stays as it is until a person updates it in Word.
+- Neither makes a table of contents, a footnote or a letterhead.
+- A table of contents that is there stays as it is, also when your task asks for an entry in it. A person brings it up to date in Word, with a click into it and the key F9. Say so in your answer.
+- Nothing in the container draws the pages of a document, so do not look for such a program. Say in your answer that nobody has seen how the pages look, and that a person should look at them in Word.
 - A changed document keeps its columns, its margins and its headers. `replace` changes words in a header or a footnote that exists. A table gets no new column, and a picture is not exchanged.
 - What somebody changed while Word recorded it stays alone until a person accepts it. The same holds for comments and for what Word fills in by itself, such as a date.
 - What you change is not marked as a recorded change.
 
-When the task needs one of these, write a program of your own with `python-docx` in the part `temp`. The library cannot count pages.
+When the task needs something else that they cannot do, make every other change with them first. Then write a program of your own with `python-docx` in the part `temp`, and let it work on the document that came out. The library cannot count pages.

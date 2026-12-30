@@ -340,8 +340,9 @@ def _about_skills(skills: tuple[SkillInList, ...]) -> str:
     return "\n".join(
         [
             "A skill says how one kind of work is done well. When your task needs such"
-            " work, load the skill with load_skill before you begin. You can use these"
-            " skills:",
+            " work, load the skill with load_skill before you begin. Do so also when"
+            " the task or a point of the memory describes a way to do it. You can use"
+            " these skills:",
             *(
                 f"- {one.name}"
                 + ("" if one.description is None else f": {one.description}")
