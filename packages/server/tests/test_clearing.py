@@ -150,6 +150,30 @@ async def test_an_entry_out_of_date_is_used_again_without_its_original(
     assert (back.status_code, back.json()["state"]) == (200, "in_use")
 
 
+async def test_an_undo_does_not_name_a_successor_that_was_removed(
+    project: Any, archive: Archive, api: AsyncClient, threads: Threads
+) -> None:
+    thread = await project.thread()
+    (first,) = await project.leave(thread, "Two gates.")
+    (of_thread,) = await project.of_thread(thread)
+    run = await project.begin(thread)
+    await run.mark(text="Three gates.", corrects=of_thread.id)
+    await run.family.finish(run.root)
+    second = max(one.id for one in await project.entries())
+    back = await api.post(f"/api/points/{first}/use-again", json={"both_hold": True})
+    assert back.status_code == 200, back.text
+    left = {"answer": "leave"}
+    await api.post(f"/api/points/{second}/decision", json=left)
+    await threads.close(thread)
+    assert (await archive.clear("with_originals")).status_code == 200
+    (kept,) = await project.of_thread(thread)
+    assert (kept.id, kept.state) == (of_thread.id, PointState.IN_USE)
+    undone = await api.post(f"/api/points/{first}/undo", json={})
+    assert (undone.status_code, undone.json()["state"]) == (200, "out_of_date")
+    (kept,) = await project.of_thread(thread)
+    assert (kept.state, kept.replaced_by) == (PointState.OUT_OF_DATE, None)
+
+
 async def test_a_closed_thread_keeps_a_point_that_no_entry_was_made_from(
     project: Any, archive: Archive, api: AsyncClient, threads: Threads
 ) -> None:

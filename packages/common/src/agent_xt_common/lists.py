@@ -56,7 +56,7 @@ class ProjectInList(Project):
     threads_waiting: int
     # On how many points for its memory a person decides. They belong to no run.
     points_waiting: int
-    # Whether the archives of its memory are over their limit. That stops nothing.
+    # Whether the archives of its memory have reached their limit. That stops nothing.
     archive_full: bool
     # How many runs are at work, and in how many threads. The console is one too.
     runs_working: int

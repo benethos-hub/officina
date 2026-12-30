@@ -81,6 +81,10 @@ async def _restore(
 ) -> None:
     if before.get("state") == PointState.OFFERED:
         before["for_person"] = True
+    successor = before.get("replaced_by")
+    if successor is not None and await data.points.one(successor) is None:
+        # A clearing of the archives removed it.
+        before["replaced_by"] = None
     if before.get("pinned"):
         # Others can have been pinned meanwhile.
         before["pinned"] = await characters_over(data, point, **before) is None
