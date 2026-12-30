@@ -13,6 +13,16 @@
   border-left: 1px solid var(--line);
 }
 
+/* In a narrow window each group has a line of its own, and nothing stands beside it. */
+@media (width < 700px) {
+  .tools > .picks + .picks,
+  .tools > .field.small + .picks {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
 /* The search gives room to the other filters before one of them goes to the next line. */
 .tools > .field[type="search"] {
   flex: 1 1 130px;
