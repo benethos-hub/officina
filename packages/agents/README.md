@@ -240,6 +240,11 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   files come into the branch. The history in there goes with the workplace. A submodule that
   the project has stays as it is, and so does one that came with a merge. What an agent
   writes into the folder of a submodule is not stored.
+- A second working tree of the copy, made with `git worktree add`, holds the files of the
+  project once more. The worker leaves such a folder out as a whole.
+- The worker stores the branch that is checked out in the copy at the end. What an agent did
+  on another branch or in a second working tree is stored only when it was merged into that
+  one.
 - A project can give each of its threads a branch with a lasting name:
   `agent-xt/<project>_<id>/<thread>_<id>`, with the name of the project, the short form
   of the thread and the whole id of each. The worker moves it to the work of a run,
@@ -591,7 +596,7 @@ The modules lie in nine folders.
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
 | `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
-| `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy |
+| `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy, and leaves a second working tree of the copy out |
 | `copies/large_files` | leaves files above a limit out when the work is stored |
 | `copies/remotes` | fetches from the remote of a project into its folder |
 | `copies/origin` | lets the commands in a copy work with the remote |

@@ -84,6 +84,13 @@ class Copy:
     def begin(self, name: str, *, commits: bool = True) -> Path:
         return _begin(self.folder / name, commits=commits)
 
+    def second_tree(self, name: str, branch: str = "other") -> Path:
+        """Begin a second working tree of the copy, with one file that is new there."""
+        _git(self.folder, "worktree", "add", "--quiet", "-b", branch, name)
+        folder = self.folder / name
+        (folder / "new.txt").write_text("words")
+        return folder
+
     def commit(self) -> tuple[int, str]:
         """Commit everything as an agent does. Return the code and what Git says."""
         _git(self.folder, "add", "--all")
@@ -189,6 +196,7 @@ def test_what_stays_out_of_a_branch_stays_out(open_copy: Open) -> None:
     with (copy.folder / ".gitignore").open("a") as ignored:
         ignored.write("out/\n*.log\n")
     copy.begin("out/five", commits=False)
+    copy.second_tree("out/tree")
     folder = copy.begin("two")
     (folder / "run.log").write_text("words")
     (folder / "large.txt").write_text("a" * (LIMIT + 1))
@@ -198,12 +206,83 @@ def test_what_stays_out_of_a_branch_stays_out(open_copy: Open) -> None:
     assert set(copy.stored()) == {".gitignore", "two/file.txt"}
     # Nobody touches what Git ignores.
     assert (copy.closed / "out" / "five" / ".git").is_dir()
+    assert (copy.closed / "out" / "tree" / "new.txt").is_file()
 
 
 def test_a_repository_without_a_file_leaves_no_branch(copy: Copy) -> None:
     (copy.folder / "two").mkdir()
     _git(copy.folder / "two", "init", "--quiet")
     assert copy.copies.store(RUN, copy.workplace) is None
+
+
+@pytest.mark.parametrize("committed", [False, True])
+def test_a_second_working_tree_is_left_out(copy: Copy, committed: bool) -> None:
+    folder = copy.second_tree("tree")
+    _git(folder, "add", "new.txt")
+    _git(folder, "commit", "--quiet", "--message", "New")
+    _git(copy.folder, "merge", "--quiet", "other")
+    # What is not merged is not stored.
+    (folder / "late.txt").write_text("words")
+    if committed:
+        _git(copy.folder, "add", "--all")
+        _git(copy.folder, "commit", "--quiet", "--no-verify", "--message", "Work")
+    assert copy.stored() == {"new.txt": FILE}
+    # The folder goes with the workplace.
+    assert not (copy.closed / "tree").exists()
+
+
+# The first lead of these is the one that Git writes on this machine. It leads nowhere
+# once the workplace is closed. Then Git takes the folder for a plain one.
+@pytest.mark.parametrize(
+    "leads_to",
+    [
+        None,
+        "/workplace/working-copy/.git/worktrees/tree",
+        "../../.git/worktrees/tree",
+    ],
+)
+def test_a_second_working_tree_is_known_by_the_end_of_a_path(
+    copy: Copy, leads_to: str | None
+) -> None:
+    folder = copy.second_tree("deep/tree")
+    # Its files can all lie deeper.
+    _git(folder, "rm", "--quiet", "-r", ".")
+    (folder / "docs").mkdir()
+    (folder / "new.txt").rename(folder / "docs" / "new.txt")
+    if leads_to is not None:
+        # Git hides the file on Windows. Such a one cannot be written anew.
+        (folder / ".git").unlink()
+        (folder / ".git").write_text(f"gitdir: {leads_to}\n")
+    (copy.folder / "deep" / "plain.txt").write_text("words")
+    assert copy.stored() == {"deep/plain.txt": FILE}
+
+
+def test_what_lies_in_a_second_working_tree_is_left_out_with_it(copy: Copy) -> None:
+    folder = copy.second_tree("tree")
+    _git(folder, "worktree", "add", "--quiet", "-b", "third", "inner")
+    copy.begin("tree/two")
+    # This one lies in another repository, which is taken in.
+    copy.begin("three")
+    copy.second_tree("three/tree", "fourth")
+    assert copy.stored() == {"three/file.txt": FILE}
+
+
+def test_a_copy_with_a_second_working_tree_alone_leaves_no_branch(copy: Copy) -> None:
+    copy.second_tree("tree")
+    assert copy.copies.store(RUN, copy.workplace) is None
+
+
+def test_other_folders_are_not_taken_for_a_second_working_tree(copy: Copy) -> None:
+    copy.second_tree("tree")
+    # This one is a second working tree of another repository, under the same name.
+    folder = copy.begin("two")
+    _git(folder, "worktree", "add", "--quiet", "-b", "other", "tree")
+    # The copy knows none of this name.
+    (copy.folder / "three").mkdir()
+    (copy.folder / "three" / "file.txt").write_text("words")
+    (copy.folder / "three" / ".git").write_text("gitdir: ../.git/worktrees/gone\n")
+    files = ("two/file.txt", "two/tree/file.txt", "three/file.txt")
+    assert copy.stored() == dict.fromkeys(files, FILE)
 
 
 @pytest.mark.parametrize("commit", [ELSEWHERE, "0b" * 20])
@@ -326,6 +405,24 @@ def test_an_agent_can_leave_such_a_folder_out(copy: Copy) -> None:
     assert copy.stored() == {"plain.txt": FILE}
 
 
+def test_a_refusal_says_how_to_remove_a_second_working_tree(copy: Copy) -> None:
+    (copy.folder / "plain.txt").write_text("words")
+    folder = copy.second_tree("a tree")
+    code, said = copy.commit()
+    assert code != 0
+    assert "is a second working tree:\na tree\nIt holds" in said
+    assert "a repository of its own" not in said
+    # Git keeps what is not committed there.
+    with pytest.raises(subprocess.CalledProcessError):
+        copy.follow(said, "git rm ", "a tree")
+    _git(folder, "add", "new.txt")
+    _git(folder, "commit", "--quiet", "--message", "New")
+    copy.follow(said, "git rm ", "a tree")
+    assert copy.commit() == (0, "")
+    _git(copy.folder, "merge", "--quiet", "--no-edit", "other")
+    assert copy.stored() == {"plain.txt": FILE, "new.txt": FILE}
+
+
 def test_a_pointer_whose_repository_is_gone_is_refused_too(copy: Copy) -> None:
     folder = copy.begin("two")
     _git(copy.folder, "add", "--all")
@@ -341,11 +438,13 @@ def test_a_refusal_names_large_files_and_folders(open_copy: Open) -> None:
     copy = open_copy(LIMIT)
     (copy.folder / "large.txt").write_text("a" * (LIMIT + 1))
     copy.begin("two")
+    copy.second_tree("tree")
     # A setting of the copy hides a pointer from most calls of Git.
     _git(copy.folder, "config", "diff.ignoreSubmodules", "all")
     _, said = copy.commit()
-    assert "megabytes:\nlarge.txt\n" in said
-    assert "in the commit:\ntwo\n" in said
+    assert "megabytes:\nlarge.txt\nTake" in said
+    assert "working tree:\ntree\nIt" in said
+    assert "in the commit:\ntwo\nTo" in said
 
 
 def test_the_copy_of_an_agent_below_begins_with_the_files(copy: Copy) -> None:

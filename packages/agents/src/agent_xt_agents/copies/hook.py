@@ -38,14 +38,35 @@ fi
 
 # Git stores a pointer for a folder with a repository of its own. A merge can bring a
 # submodule of the project, which is such a pointer too. Its folder is empty then.
+# A second working tree of the copy looks like such a folder. A file in it leads to what
+# the copy keeps for it.
 # At its end an agent is reminded of the files in the part for work in between. A name
 # with a dot in front is not among them.
 _FOLDERS: Final = rf"""
-folders=$(entries | while IFS= read -r about && IFS= read -r path; do
-    set -- $about
-    [ "$2" = 160000 ] && [ "$1" != :160000 ] &&
-        [ -n "$(ls -A "./$path" 2>/dev/null)" ] && printf '%s\n' "$path"
-done)
+inner() {{
+    entries | while IFS= read -r about && IFS= read -r path; do
+        set -- "$1" $about
+        [ "$3" = 160000 ] && [ "$2" != :160000 ] &&
+            [ -n "$(ls -A "./$path" 2>/dev/null)" ] || continue
+        case $(cat "./$path/.git" 2>/dev/null) in
+            */.git/worktrees/*) kind=tree ;;
+            *) kind=other ;;
+        esac
+        [ "$kind" = "$1" ] && printf '%s\n' "$path"
+    done
+}}
+trees=$(inner tree)
+if [ -n "$trees" ]; then
+    refused=1
+    cat >&2 <<END
+Nothing was committed. Each of these folders is a second working tree:
+$trees
+It holds the files of this repository once more. Commit what is new in there and
+remove it. Its branch stays, so you can still merge that:
+git rm --cached -qf <folder>; git worktree remove <folder>
+END
+fi
+folders=$(inner other)
 if [ -n "$folders" ]; then
     refused=1
     cat >&2 <<END

@@ -150,11 +150,11 @@ def commit_the_rest(
     """Commit what is not committed. Return the last commit of the copy.
 
     ``workplace`` is the folder that holds the copy. The files of a repository inside of
-    the copy come along. A file with more bytes than ``largest_file`` is left out.
-    Return ``None`` when the copy holds nothing new since the commit ``start``.
+    the copy come along, and a second working tree of the copy does not. A file with
+    more bytes than ``largest_file`` is left out. Return ``None`` when the copy holds
+    nothing new since the commit ``start``.
     """
-    if inner := dissolve_inner_repositories(copy, workplace, start):
-        _log.warning("%s repositories inside of a copy became plain folders.", inner)
+    dissolve_inner_repositories(copy, workplace, start)
     copy.git("add", "--all")
     if largest_file is not None and (
         left_out := leave_out_large_files(copy, largest_file)

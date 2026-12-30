@@ -220,6 +220,23 @@ async def test_the_files_of_a_repository_inside_of_a_copy_are_stored(
     assert list(place.folder.iterdir()) == []
 
 
+async def test_a_second_working_tree_of_a_copy_is_left_out(place: Place) -> None:
+    copy, _ = place.copy()
+    await place.works(
+        copy,
+        "git worktree add -q -b other tree && cd tree && echo words > new.txt"
+        " && git add new.txt && git commit -qm New && cd .. && git merge -q other",
+    )
+    # The path in there is the one of the container.
+    assert "/workplace/working-copy/.git/" in await place.works(copy, "cat tree/.git")
+    stored = place.copies.store(RUN, copy)
+    assert stored is not None
+    changed = _git(place.source, "diff", "--name-only", f"HEAD..{stored.branch}")
+    assert changed.split() == ["new.txt"]
+    place.copies.remove(copy)
+    assert list(place.folder.iterdir()) == []
+
+
 async def test_a_command_begins_in_the_part_for_work_when_there_is_no_copy(
     place: Place,
 ) -> None:
