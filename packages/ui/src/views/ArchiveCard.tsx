@@ -63,7 +63,7 @@ function TakeBack({ project, since }: { project: Project; since: string }) {
         The project is in the archive since <Time value={since} />. It takes no task. Its
         settings can still be changed.
       </p>
-      <Form label="Take the project back" send={takeBack}>
+      <Form label="Take the project back" send={takeBack} alwaysThere>
         {failed !== null && (
           <>
             <p role="alert">{failed}</p>

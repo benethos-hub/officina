@@ -245,7 +245,6 @@ function OpenThread({ projectId, cancel }: { projectId: string; cancel: () => vo
             value={title}
             change={setTitle}
             maxLength={200}
-            autoFocus
           />
           <Buttons>
             <Button look="main" type="submit" disabled={sending || title.trim() === ""}>

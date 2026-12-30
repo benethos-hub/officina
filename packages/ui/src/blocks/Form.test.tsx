@@ -99,3 +99,37 @@ test("fields that belong together stand under a name of their own", () => {
   fireEvent.click(within(screen.getByRole("group", { name: "Link 1" })).getByRole("button"));
   expect(remove).toHaveBeenCalledTimes(1);
 });
+
+test("the first field has the focus when a person opens a form", () => {
+  const button = render(<button type="button">Change</button>).getByRole("button");
+  button.focus();
+  const { unmount } = render(
+    <Form label="A place" send={vi.fn()}>
+      <Select label="Place" value="a" change={vi.fn()} choices={[["a", "a disk"]]} />
+      <Input label="Name" value="" change={vi.fn()} />
+    </Form>,
+  );
+  expect(document.activeElement).toBe(screen.getByLabelText("Place"));
+  unmount();
+  expect(document.activeElement).toBe(button);
+
+  // A person who went on elsewhere stays there.
+  const again = render(
+    <Form label="A place" send={vi.fn()}>
+      <Input label="Name" value="" change={vi.fn()} />
+    </Form>,
+  );
+  const other = render(<input aria-label="Other" />).getByLabelText("Other");
+  other.focus();
+  again.unmount();
+  expect(document.activeElement).toBe(other);
+});
+
+test("a form that is a part of its page takes no focus", () => {
+  render(
+    <Form label="Take the project back" send={vi.fn()} alwaysThere>
+      <Input label="Name" value="" change={vi.fn()} />
+    </Form>,
+  );
+  expect(document.activeElement).toBe(document.body);
+});

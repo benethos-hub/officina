@@ -137,6 +137,8 @@ function Fields({ project, links, done }: FieldsProps) {
             short
             maxLength={100}
             placeholder="docs"
+            // The fields of a new link stand above the button that added it.
+            autoFocus={row.key >= links.length}
           />
           <Input
             label="Address"

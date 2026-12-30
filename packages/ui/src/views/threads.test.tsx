@@ -413,8 +413,17 @@ test("closing a thread asks whether its result is taken", async () => {
     document.activeElement,
   );
 
+  // The question has the focus, so a screen reader says it.
+  const question = page().getByRole("article", { name: "Close the thread" });
+  expect(document.activeElement).toBe(question);
+
   // The thread can stay open.
   await press("Do not close");
+  expect(page().queryByRole("article", { name: "Close the thread" })).toBeNull();
+  await press("Close the thread");
+  fireEvent.keyDown(page().getByRole("button", { name: "Take the result" }), {
+    key: "Escape",
+  });
   expect(page().queryByRole("article", { name: "Close the thread" })).toBeNull();
   expect(server.sent).toEqual([]);
 

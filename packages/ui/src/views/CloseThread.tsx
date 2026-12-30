@@ -28,7 +28,7 @@ export function CloseThread({ threadId, project, atWork, cancel }: Props) {
     void send(() => closeThread(threadId, takeResult));
   };
   return (
-    <Ask label="Close the thread">
+    <Ask label="Close the thread" putAway={cancel}>
       <h3>Is the result of this thread taken?</h3>
       <div className="choices">
         <div>

@@ -6,6 +6,7 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 
+import { useOwnFocus } from "./ownFocus";
 import "./field.css";
 import "./form.css";
 
@@ -14,18 +15,31 @@ interface FormProps {
   label: string;
   /** Called when a person sends the form and every field is valid. */
   send: () => void;
+  /** No person opened the form. It is a part of its page and takes no focus. */
+  alwaysThere?: boolean;
   children: ReactNode;
 }
 
-/** A form in a card. Each field stands under its name. */
-export function Form({ label, send, children }: FormProps) {
+/**
+ * A form in a card. Each field stands under its name. The first one has the focus
+ * when a person opens the form.
+ */
+export function Form({ label, send, alwaysThere = false, children }: FormProps) {
+  const own = useOwnFocus<HTMLFormElement>(!alwaysThere);
+
   function submit(submitted: SubmitEvent) {
     submitted.preventDefault();
     send();
   }
 
   return (
-    <form className="fields" aria-label={label} onSubmit={submit}>
+    <form
+      ref={own}
+      className="fields"
+      aria-label={label}
+      tabIndex={alwaysThere ? undefined : -1}
+      onSubmit={submit}
+    >
       {children}
     </form>
   );
