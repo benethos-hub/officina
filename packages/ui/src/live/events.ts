@@ -66,6 +66,25 @@ function pairWithCalls<Kind extends ToolReturned | CommandChecked>(
   return results;
 }
 
+/**
+ * Find the answers whose text is the result of their agent. An agent ends with such an
+ * answer, or with the call of a tool that holds its result.
+ */
+export function answersAtEnd(events: Event[]): Set<number> {
+  const newest = new Map<string, Extract<Event, { kind: "model_responded" }>>();
+  const found = new Set<number>();
+  for (const event of events) {
+    if (event.kind === "model_responded") newest.set(event.agent_id, event);
+    if (event.kind !== "agent_finished") continue;
+    const answer = newest.get(event.agent_id);
+    const result = event.data.result.text;
+    if (answer !== undefined && result !== "" && answer.data.text.text === result) {
+      found.add(answer.position);
+    }
+  }
+  return found;
+}
+
 /** Put a changed agent into the list. A new one goes to the end. */
 export function mergeAgent(agents: Agent[], changed: Agent): Agent[] {
   if (agents.some((agent) => agent.id === changed.id)) {

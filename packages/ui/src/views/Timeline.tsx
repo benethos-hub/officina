@@ -4,7 +4,7 @@ import type { Agent, Event, Run } from "../api/types";
 import { Picks } from "../blocks/Filters";
 import { History, Said } from "../blocks/History";
 import { None, Tools } from "../blocks/Page";
-import { pairChecks, pairResults } from "../live/events";
+import { answersAtEnd, pairChecks, pairResults } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { nameAgents } from "./AgentTree";
 import { hasEnded } from "./atWork";
@@ -34,6 +34,7 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
   const paired = new Set(
     [...results.values(), ...checks.values()].map((event) => event.position),
   );
+  const atEnd = answersAtEnd(events);
   const newest = new Map(events.map((event) => [event.agent_id, event.position]));
   const ended = new Set(agents.filter(hasEnded).map((agent) => agent.id));
 
@@ -89,6 +90,7 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
                       event.position === newest.get(event.agent_id) &&
                       !ended.has(event.agent_id)
                     }
+                    isResult={atEnd.has(event.position)}
                   />
                 ))}
               </ol>

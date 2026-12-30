@@ -6,6 +6,7 @@ import { Fold } from "../blocks/Fold";
 import type { CommandChecked, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer } from "./answers";
+import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
 import { sayOutcome } from "./outcome";
 import { Time } from "./Time";
@@ -20,6 +21,8 @@ interface Props {
   check?: CommandChecked | undefined;
   /** Its agent did nothing since, so what this event began is still going on. */
   last: boolean;
+  /** The text of this answer is the result of the agent. The event at its end has it. */
+  isResult?: boolean;
 }
 
 const THREAD_BRANCH = {
@@ -52,8 +55,8 @@ const VERDICT = {
  * itself and those that it changes.
  */
 export const EventView = memo(function EventView(props: Props) {
-  const { event, agent, result, check, last } = props;
-  const { title, body } = describe(event, result, check, last);
+  const { event, agent } = props;
+  const { title, body } = describe(props);
   return (
     <li className={`event ${event.kind}`}>
       <header>
@@ -65,12 +68,13 @@ export const EventView = memo(function EventView(props: Props) {
   );
 });
 
-function describe(
-  event: Event,
-  result: ToolReturned | undefined,
-  check: CommandChecked | undefined,
-  last: boolean,
-): { title: string; body: ReactNode } {
+function describe({
+  event,
+  result,
+  check,
+  last,
+  isResult = false,
+}: Props): { title: string; body: ReactNode } {
   switch (event.kind) {
     case "agent_started":
       return {
@@ -101,7 +105,10 @@ function describe(
         title: "The model answered",
         body: (
           <>
-            {event.data.text.text !== "" && <Block text={event.data.text} />}
+            {isResult && <p>This is the result of the agent. It stands below.</p>}
+            {!isResult && event.data.text.text !== "" && (
+              <Block text={event.data.text} />
+            )}
             {event.data.tools.length > 0 && (
               <p>
                 Calls {event.data.tools.join(", ")}
@@ -231,7 +238,10 @@ function describe(
         body: (
           <>
             {event.data.outcome != null && <p>{sayOutcome(event.data.outcome)}</p>}
-            <Block text={event.data.result} />
+            <div className="atend">
+              <Formatted text={event.data.result.text} />
+              {event.data.result.cut && <Cut />}
+            </div>
             <p>Requests to the model: {event.data.requests}</p>
             <Tokens data={event.data} />
           </>
@@ -329,9 +339,13 @@ function Block({ text, hidden = false, fold }: BlockProps) {
   const shown = (
     <>
       <pre>{hidden ? showHidden(text.text) : text.text}</pre>
-      {text.cut && <p className="cut">The end of this text was cut off.</p>}
+      {text.cut && <Cut />}
     </>
   );
   if (fold === undefined || !isLong(text.text)) return shown;
   return <Fold summary={fold}>{shown}</Fold>;
+}
+
+function Cut() {
+  return <p className="cut">The end of this text was cut off.</p>;
 }

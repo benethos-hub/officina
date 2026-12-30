@@ -48,8 +48,13 @@
   font-size: 12.5px;
 }
 
-.event p {
+/* A text of its own, as the result of an agent, keeps the distances that it brings. */
+:where(.event) p {
   margin: 5px 0 0;
+}
+
+.event > .atend {
+  margin: 8px 0 12px;
 }
 
 .event > .fold {

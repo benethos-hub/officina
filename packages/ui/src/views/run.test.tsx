@@ -39,16 +39,22 @@ function follow(...sent: (Event | Agent)[]) {
   });
 }
 
-function started(task: string): Event {
+function at(position: number) {
   return {
-    position: 1,
-    contract: 6,
-    id: "event-1",
+    position,
+    contract: 6 as const,
+    id: `event-${String(position)}`,
     run_id: "one",
     agent_id: "a",
     turn: 1,
-    seq: 1,
+    seq: position,
     time: "2026-01-02T03:04:05Z",
+  };
+}
+
+function started(task: string): Event {
+  return {
+    ...at(1),
     kind: "agent_started",
     data: {
       agent: "reader",
@@ -57,6 +63,42 @@ function started(task: string): Event {
       record: null,
     },
   };
+}
+
+function answered(position: number, text: string, tools: string[] = []): Event {
+  return {
+    ...at(position),
+    kind: "model_responded",
+    data: {
+      text: { text, cut: false },
+      tools,
+      tools_cut: false,
+      input_tokens: 1200,
+      output_tokens: 80,
+      cache_read_tokens: 0,
+      cache_write_tokens: 0,
+      thinking_tokens: 0,
+      context_window: 200_000,
+    },
+  };
+}
+
+function finished(position: number, text: string, cut = false): Event {
+  return {
+    ...at(position),
+    kind: "agent_finished",
+    data: {
+      result: { text, cut },
+      outcome: null,
+      requests: 2,
+      input_tokens: 2400,
+      output_tokens: 160,
+    },
+  };
+}
+
+function entry(title: string) {
+  return page().getByText(title).closest<HTMLElement>(".event");
 }
 
 test("a run in line shows its task until the timeline holds it", async () => {
@@ -107,6 +149,44 @@ test("what waits in a run stands above the field, and the head says that it asks
   follow(anAgent("a", null, { state: "finished" }));
   expect(page().queryByRole("region", { name: "Waiting for you" })).toBeNull();
   expect(page().getByText("The agent 1 reader is at its end. It takes no message.")).toBeTruthy();
+});
+
+test("the result of an agent stands in the timeline once, and formatted", async () => {
+  server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
+  await open();
+  const result = "**Done.** All tests pass.\n\n- `fees.py`";
+  follow(anAgent("a", null), started("task one"), answered(2, result));
+  // The agent goes on or ends here. Nobody knows yet, so it is an answer like any other.
+  expect(entry("The model answered")?.querySelector("pre")?.textContent).toBe(result);
+
+  follow(finished(3, result));
+  const answer = entry("The model answered");
+  expect(answer?.querySelector("pre")).toBeNull();
+  expect(answer?.textContent).toContain("This is the result of the agent.");
+  expect(answer?.textContent).toContain("1200 in, 80 out");
+  const end = entry("The agent finished");
+  expect(end?.querySelector("pre")).toBeNull();
+  expect(end?.querySelector("strong + time")).toBeTruthy();
+  expect(page().getByText("Done.").tagName).toBe("STRONG");
+  expect(page().getByText("fees.py").tagName).toBe("CODE");
+  expect(end?.textContent).not.toContain("cut off");
+});
+
+test("an answer that is not the result keeps its text, and a cut result says so", async () => {
+  server.gives.set("/api/runs/one", aRun("one", { state: "finished" }));
+  await open();
+  follow(
+    anAgent("a", null, { state: "finished" }),
+    started("task one"),
+    answered(2, "I read the code first.", ["read_file"]),
+    answered(3, "", ["end_run"]),
+    finished(4, "The fees are right.", true),
+  );
+  expect(page().getByText("I read the code first.").tagName).toBe("PRE");
+  expect(page().queryByText(/This is the result of the agent/)).toBeNull();
+  const end = entry("The agent finished");
+  expect(end?.textContent).toContain("The fees are right.");
+  expect(end?.textContent).toContain("The end of this text was cut off.");
 });
 
 test("a run that the server does not know is said", async () => {
