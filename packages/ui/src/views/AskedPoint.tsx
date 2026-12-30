@@ -151,6 +151,7 @@ function Against(props: PartProps & { replaced: Point[] }) {
   const isOne = replaced.length === 1;
   const place = `It ${takesPlaceOf(replaced.length, "takes")}.`;
   const gone = `No agent gets ${isOne ? "the old one" : "them"} any more.`;
+  const pin = replaced.some((one) => one.pinned) ? " It gets the pin when it fits." : "";
   return (
     <>
       <h3>{isOne ? "Which of these two holds?" : "Which of these hold?"}</h3>
@@ -182,7 +183,9 @@ function Against(props: PartProps & { replaced: Point[] }) {
           button={
             <HintedButton
               hint={
-                both ? "All of them are in the memory then." : short ? place : `${place} ${gone}`
+                both
+                  ? "All of them are in the memory then."
+                  : `${short ? place : `${place} ${gone}`}${pin}`
               }
               disabled={busy}
               onClick={() => {

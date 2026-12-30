@@ -175,6 +175,16 @@ test("a card names every entry that would lose its place", async () => {
   expect(said()).toBe("The entries stay. Left out: Fact: point 7");
 });
 
+test("the new one gets the pin of the entry whose place it takes", async () => {
+  await open(asked(offered(7, [{ ...CENTS, pinned: true }])));
+  expect(choice("In the memory now").textContent).toContain(
+    "It is pinned and goes along with every task.",
+  );
+  expect(choice("New").textContent).toContain("It gets the pin when it fits.");
+  fireEvent.click(page().getByRole("checkbox", { name: "The old one holds too" }));
+  expect(choice("New").textContent).not.toContain("pin");
+});
+
 test("a card says when no entry loses its place", async () => {
   await open(asked(offered(7, [{ ...CENTS, state: "blocked" }])));
   expect(page().getByRole("heading", { name: "Should this go into the memory?" })).toBeTruthy();

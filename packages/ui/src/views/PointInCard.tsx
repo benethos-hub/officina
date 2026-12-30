@@ -25,6 +25,7 @@ export function PointInCard({ point, short }: Props) {
       <p className="hint">
         <Origin point={point} />
       </p>
+      {point.pinned && <p className="hint">It is pinned and goes along with every task.</p>}
     </>
   );
   return (
