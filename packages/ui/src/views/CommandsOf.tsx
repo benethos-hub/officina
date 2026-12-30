@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 import type { Event } from "../api/types";
 import type { CommandChecked } from "../live/events";
 import { Chip } from "../blocks/Chip";
@@ -18,22 +20,33 @@ type ToolCalled = Extract<Event, { kind: "tool_called" }>;
 export function CommandsOf({ events }: { events: Event[] }) {
   const calls = events.filter(isCommand);
   if (calls.length === 0) return null;
+  const checks = lastChecks(events);
   return (
     <section aria-label="Commands">
       <h2>Commands</h2>
       <ul className="commands">
         {calls.map((call) => (
-          <li key={call.position}>
-            <Verdict check={lastCheck(call, events)} />{" "}
-            <code className="branch">
-              {showHidden(commandOf(call.data.arguments.text))}
-            </code>
-          </li>
+          <Command key={call.position} call={call} check={checks.get(call.position)} />
         ))}
       </ul>
     </section>
   );
 }
+
+interface CommandProps {
+  call: ToolCalled;
+  check: CommandChecked | undefined;
+}
+
+/** One command. An agent that works for long has very many, so each stays as it is. */
+const Command = memo(function Command({ call, check }: CommandProps) {
+  return (
+    <li>
+      <Verdict check={check} />{" "}
+      <code className="branch">{showHidden(commandOf(call.data.arguments.text))}</code>
+    </li>
+  );
+});
 
 function Verdict({ check }: { check: CommandChecked | undefined }) {
   if (check === undefined) return <Chip look="idle">not checked yet</Chip>;
@@ -44,20 +57,21 @@ function Verdict({ check }: { check: CommandChecked | undefined }) {
 }
 
 /**
- * Find who spoke last about the command of a call.
+ * Find who spoke last about the command of each call, by the position of the call.
  *
  * A person decides after the judge, often in a later turn. A model may use the id
- * of a call again, so what follows the next call with this id does not count.
+ * of a call again, so what is said belongs to the newest call with this id.
  */
-function lastCheck(call: ToolCalled, events: Event[]): CommandChecked | undefined {
-  const id = call.data.call_id;
-  let last: CommandChecked | undefined;
+function lastChecks(events: Event[]): Map<number, CommandChecked> {
+  const calls = new Map<string, number>();
+  const checks = new Map<number, CommandChecked>();
   for (const event of events) {
-    if (event.position <= call.position) continue;
-    if (event.kind === "tool_called" && event.data.call_id === id) break;
-    if (event.kind === "command_checked" && event.data.call_id === id) last = event;
+    if (event.kind === "tool_called") calls.set(event.data.call_id, event.position);
+    if (event.kind !== "command_checked") continue;
+    const call = calls.get(event.data.call_id);
+    if (call !== undefined) checks.set(call, event);
   }
-  return last;
+  return checks;
 }
 
 export function isCommand(event: Event): event is ToolCalled {

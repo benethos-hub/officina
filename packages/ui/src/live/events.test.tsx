@@ -69,6 +69,11 @@ test("a known position is ignored", () => {
   expect(mergeEvents(known, [requested(2)])).toBe(known);
 });
 
+test("the next event goes to the end", () => {
+  expect(positions(mergeEvents([], [requested(4)]))).toEqual([4]);
+  expect(positions(mergeEvents([requested(4)], [requested(9)]))).toEqual([4, 9]);
+});
+
 test("events out of order end up in order", () => {
   const merged = mergeEvents(
     [requested(2)],
@@ -391,6 +396,25 @@ test("a result is shown with its call and nothing waits any more", () => {
   expect(shown()).toHaveLength(2);
   expect(shown()[1]).toContain("three words");
   expect(document.body.textContent).not.toContain("Waiting");
+});
+
+test("a new event draws no more than itself and what it changes", () => {
+  show(...Array.from({ length: 40 }, (_, at) => called(at + 1, String(at))));
+  // Each event that is drawn writes its time.
+  const written = vi.spyOn(Date.prototype, "toLocaleString");
+  act(() => {
+    FakeSocket.last.send(called(41, "40"));
+  });
+  expect(shown()).toHaveLength(41);
+  // The one before it is the newest no more.
+  expect(written).toHaveBeenCalledTimes(2);
+  written.mockClear();
+  act(() => {
+    FakeSocket.last.send(returned(42, "7", "three words"));
+  });
+  expect(shown()[7]).toContain("three words");
+  expect(written).toHaveBeenCalledTimes(2);
+  written.mockRestore();
 });
 
 test("the check of a command is shown with its call", () => {

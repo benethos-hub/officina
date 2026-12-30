@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ReactNode } from "react";
 
 import type { Event, Text } from "../api/types";
@@ -46,8 +47,12 @@ const VERDICT = {
   unsure: "is unsure about the command",
 };
 
-/** Shows one event of a run. */
-export function EventView({ event, agent, result, check, last }: Props) {
+/**
+ * Shows one event of a run. A long run has thousands of them. A new one draws only
+ * itself and those that it changes.
+ */
+export const EventView = memo(function EventView(props: Props) {
+  const { event, agent, result, check, last } = props;
   const { title, body } = describe(event, result, check, last);
   return (
     <li className={`event ${event.kind}`}>
@@ -58,7 +63,7 @@ export function EventView({ event, agent, result, check, last }: Props) {
       {body}
     </li>
   );
-}
+});
 
 function describe(
   event: Event,

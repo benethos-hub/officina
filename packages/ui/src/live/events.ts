@@ -11,6 +11,11 @@ export type CommandChecked = Extract<Event, { kind: "command_checked" }>;
 
 /** Add events by their position. A known position is ignored. */
 export function mergeEvents(known: Event[], incoming: Event[]): Event[] {
+  const [event, ...more] = incoming;
+  // Nearly each event is the next one. A look at all others is slow in a long run.
+  if (event !== undefined && more.length === 0 && event.position > newestOf(known)) {
+    return [...known, event];
+  }
   const positions = new Set(known.map((event) => event.position));
   const merged = [...known];
   for (const event of incoming) {
@@ -20,6 +25,10 @@ export function mergeEvents(known: Event[], incoming: Event[]): Event[] {
   }
   if (merged.length === known.length) return known;
   return merged.sort((one, other) => one.position - other.position);
+}
+
+function newestOf(events: Event[]): number {
+  return events.at(-1)?.position ?? 0;
 }
 
 /**
