@@ -420,6 +420,9 @@ the findings of the first round with their outcome.
 
 - An agent whose type reads the level of the project gets the
   pinned entries with its task. It asks for nothing to get them.
+- The sentence that comes with a task, as section 1 says, counts the
+  points of the agents above too. So a reviewer of a second round
+  learns that findings of the first one are there.
 - A tool searches the levels above an agent by words and returns
   what fits, with the level it came from. Another tool lists the
   points of one level by kind. Of the project they return the
