@@ -1,6 +1,6 @@
 import type { Agent } from "../api/types";
 import { Fact, Facts } from "../blocks/Card";
-import { sayContext } from "./answers";
+import { sayContext, sayTokens } from "./answers";
 
 const MEANING: Record<Agent["state"], string> = {
   ready: "waits for a worker",
@@ -21,9 +21,7 @@ export function AgentCard({ agent, name }: { agent: Agent; name: string }) {
         <Fact name="State">{meaningOf(agent)}</Fact>
         <Fact name="Model">{agent.model}</Fact>
         <Fact name="Turn">{agent.turn}</Fact>
-        <Fact name="Tokens">
-          {`${agent.input_tokens.toLocaleString()} in, ${agent.output_tokens.toLocaleString()} out`}
-        </Fact>
+        <Fact name="Tokens">{sayTokens(agent)}</Fact>
         {context !== null && <Fact name="Context">{context}</Fact>}
         {agent.working_copy !== null && (
           <Fact name="Works in">
