@@ -266,7 +266,7 @@ test("the tab of the skills counts those that an agent can load", async () => {
   // No type of agent allows the last one.
   const skills = [LETTER, aSkill("maps"), aSkill("signs", { types: [] })];
   await open(skills);
-  expect(document.title).toBe("Skills of parking - agent-xt");
+  expect(document.title).toBe("Skills of parking - Officina");
   expect(tab()).toBe("Skills 2");
   server.gives.set(PATH, aProject("parking", { skills: ["letter", "signs", "slides"] }));
   await tell({ what: "project", project_id: "parking" });

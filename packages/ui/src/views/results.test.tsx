@@ -69,7 +69,7 @@ test("the results are a page of the project, and what a person gave is not there
   expect(tab.getAttribute("aria-current")).toBe("page");
   expect(tab.getAttribute("href")).toBe("#/projects/parking/results");
   expect(screen.getByTitle("Results of the project").getAttribute("aria-current")).toBe("page");
-  expect(document.title).toBe("Results of parking - agent-xt");
+  expect(document.title).toBe("Results of parking - Officina");
   expect(page().getByText(/^Agents save here what they made\./)).toBeTruthy();
   expect(names()).toEqual(["report.docx", "signs.md"]);
   // A person adds what agents read, and that has a page of its own.

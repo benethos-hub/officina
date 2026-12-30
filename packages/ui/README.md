@@ -44,10 +44,11 @@ change its width.
 
 The pages of a project are tabs at its head. The tab Context stands for what its agents are
 given: the instructions, the memory, the attachments and the skills. These pages stand in a
-second row of tabs right below the first, and the bar shows Context alone. A number behind
-the word of a page says how much there is. A number in the colour for what waits says that a
-person has to decide on something in the memory. It stands at Context too, so that nobody
-misses it on another page. Context leads to the memory then, and to the instructions else.
+second row of tabs right below the first, and the bar shows Context alone. The attachments
+have a third row, since files, links and folders have a page each. A number behind the word
+of a page says how much there is. A number in the colour for what waits says that a person
+has to decide on something in the memory. It stands at Context too, so that nobody misses it
+on another page. Context leads to the memory then, and to the instructions else.
 
 | Page | Address | What it is for |
 |---|---|---|
@@ -59,7 +60,9 @@ misses it on another page. Context leads to the memory then, and to the instruct
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
-| the attachments of a project | `#/projects/<id>/attachments` | what a person gives its agents: files, links and folders, one of the three at a time. Find one, add one, change it and remove it. The address shows the files. `#/projects/<id>/attachments/links` shows the links and `#/projects/<id>/attachments/folders` the folders. |
+| the files that a person gave a project | `#/projects/<id>/attachments` | find a file, load it, see its versions, add one, give it a new version and remove it. The tab Attachments leads here. |
+| the links of a project | `#/projects/<id>/attachments/links` | the web pages that its agents may read: find one, add one, change it and remove it |
+| the folders of a project | `#/projects/<id>/attachments/folders` | the folders at the workers that its agents read: find one, add one and remove it |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
 | the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one and remove it |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
@@ -73,7 +76,7 @@ the server knows none of these addresses. The older addresses `#/projects` and
 `#/consoles/<id of the project>` lead to the overview and to the console. The address
 `#/projects/<id>/context` leads to the first page of Context, which is the one of the
 instructions. The address `#/projects/<id>/settings/memory` leads to the memory, since that
-had a card in the settings once, and `#/projects/<id>/files` leads to the attachments.
+had a card in the settings once, and `#/projects/<id>/files` leads to the files of a person.
 
 The card of the repository takes the credential for the remote of a project. A person
 can set it, replace it and remove it. No request returns it, so the page only says
@@ -307,12 +310,15 @@ server answered, also when the card is gone by then.
 
 ## The attachments and the results of a project
 
-Attachments are what a person gives a project for its agents: files, links and folders. The
-page shows one of the three at a time, and the bar with the search switches between them. The
-button at the head of the page adds one. Results are the files that agents saved. A field on
-each of the two pages finds by name in what the page has loaded already, and a link by its
-address too. The words stay when a person switches. The bar says how many fit in each of the
-three, so that a hit in another part is seen.
+Attachments are what a person gives a project for its agents: files, links and folders. Each
+of the three has a page of its own, with its list, its forms and what the server says to
+them. The button at the head of the page adds one. Results are the files that agents saved.
+
+A field on each page finds by name in what the page has loaded already, and a link by its
+address too. The words go along when a person goes from the files to the links or to the
+folders. The numbers at the tabs are those of all and do not follow the words. When nothing
+fits on one of the three pages, the line there says what fits on the other two and leads
+there.
 
 A link is a page that the agents may read, under a name. An agent is told the names and not
 the addresses. The coordinator is told both, since it adds and removes a link when a person
@@ -336,7 +342,7 @@ an agent. The versions of a file are loaded when a person asks for them. The nam
 file and of each version is a download, and a button opens the preview. A file that no page
 can show has a button for its download instead.
 
-A person adds an attachment with a form. The name of a file is one word with an ending, and
+A person adds a file with a form. The name of a file is one word with an ending, and
 `views/fileName.ts` holds that rule as the server has it. For a name with spaces or marks
 the form offers one that fits, and a person can change it. A name that a result has is
 refused, since a name stands once in a project. The form checks the name and the size
@@ -358,8 +364,8 @@ what the server answered.
 The files of a project lie at the server or on a disk of the workers. The form for a
 new project asks for the place. The card for files in the settings changes it while
 the project has no files. With a disk the server knows what agents saved there and nothing
-else. So the results are a list alone, and the attachments say where the files lie. A
-removal takes a result out of the list and leaves it on the disk.
+else. So the results are a list alone, and the page with the files of a person says where
+they lie. A removal takes a result out of the list and leaves it on the disk.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.

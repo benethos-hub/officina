@@ -62,12 +62,14 @@ interface Props {
   project: Project;
   /** The page of the project that is open. */
   open: Open;
+  /** The page of the row below, where the open one has some: its name and that row. */
+  part?: { name: string; tabs: ReactNode };
   /** The buttons of the page. */
   children?: ReactNode;
 }
 
 /** The head of the pages of a project: its name, how it stands and its tabs. */
-export function ProjectHead({ project, open, children }: Props) {
+export function ProjectHead({ project, open, part, children }: Props) {
   const { waiting } = useWaiting();
   const atWork = useRunsAtWork() ?? [];
   const threads = useThreadCounts(project.id);
@@ -91,8 +93,15 @@ export function ProjectHead({ project, open, children }: Props) {
       title={project.name}
       tabs={tabs}
       open={addressOf(isOfContext(open) ? "context" : open)}
-      under={isOfContext(open) && <ContextTabs project={project} open={open} mark={mark} />}
-      tabName={`${NAMES[open]} of ${project.name}`}
+      under={
+        isOfContext(open) && (
+          <>
+            <ContextTabs project={project} open={open} mark={mark} />
+            {part?.tabs}
+          </>
+        )
+      }
+      tabName={`${part?.name ?? NAMES[open]} of ${project.name}`}
       within={project.id}
     >
       <ProjectChip

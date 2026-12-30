@@ -56,8 +56,7 @@
 }
 
 /* What is picked among others has the soft accent, on every page. */
-.pill[aria-pressed="true"],
-.pill[aria-current] {
+.pill[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);

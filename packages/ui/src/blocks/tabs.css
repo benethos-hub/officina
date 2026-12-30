@@ -16,7 +16,7 @@
   color: var(--soft);
 }
 
-/* A second row belongs to the open tab above it. A line stands between the two. */
+/* A further row belongs to the open tab above it. A line stands between the two. */
 .tabs + .tabs {
   margin: 0 -28px;
   padding: 3px 28px 0;

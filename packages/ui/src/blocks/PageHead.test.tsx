@@ -71,11 +71,11 @@ test("the head names its page in the tab of the browser", () => {
       <PageHead title="Run 2" tabName="Run 2 - Count cars" within="p" />
     </Frame>,
   );
-  expect(document.title).toBe("(2) Run 2 - Count cars - agent-xt");
+  expect(document.title).toBe("(2) Run 2 - Count cars - Officina");
   rerender(
     <Frame>
       <PageHead title="Overview" />
     </Frame>,
   );
-  expect(document.title).toBe("(5) Overview - agent-xt");
+  expect(document.title).toBe("(5) Overview - Officina");
 });

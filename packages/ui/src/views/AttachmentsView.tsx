@@ -1,13 +1,15 @@
 import { useState } from "react";
 
 import { Button } from "../blocks/Button";
-import { Parts, SearchField, holds } from "../blocks/Filters";
-import { Page, Sheet, Tools } from "../blocks/Page";
+import { holds } from "../blocks/Filters";
+import { Page } from "../blocks/Page";
+import { Tabs } from "../blocks/Tabs";
 import { sideOf, useFiles } from "../live/files";
 import { useProject } from "../live/projects";
 import { ATTACHED, attachmentsAddress } from "./address";
 import type { Attached } from "./address";
-import { AttachedFiles } from "./AttachedFiles";
+import { WORDS } from "./attached";
+import { AttachedFiles, FilesOnDisk } from "./AttachedFiles";
 import { AttachedFolders } from "./AttachedFolders";
 import { AttachedLinks } from "./AttachedLinks";
 import { MAX_FOLDERS } from "./folderNames";
@@ -15,42 +17,34 @@ import { MAX_LINKS } from "./linkRule";
 import { ProjectHead } from "./ProjectHead";
 import { Unknown } from "./Unknown";
 
-const NAMES: Record<Attached, { all: string; one: string }> = {
-  files: { all: "Files", one: "file" },
-  links: { all: "Links", one: "link" },
-  folders: { all: "Folders", one: "folder" },
-};
-
 interface Props {
   projectId: string;
-  /** What the page shows. */
+  /** The page that shows. */
   part: Attached;
 }
 
 /**
- * What a person gives a project for its agents: files, links or folders. A search counts in
- * all three, so that a person sees where the hits are.
+ * What a person gives a project for its agents. Files, links and folders have a page each,
+ * and a row of tabs leads to the three. They share the words of a search and nothing else.
  */
 export function AttachmentsView({ projectId, part }: Props) {
   const { data: project, unknown } = useProject(projectId);
   const files = useFiles(projectId);
   const [words, setWords] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [partBefore, setPartBefore] = useState(part);
-  if (part !== partBefore) {
-    // The words stay. The form was for the other part.
-    setPartBefore(part);
-    setAdding(false);
-  }
+  // The form for a new one while it is open, with the page that it belongs to.
+  const [form, setForm] = useState<{ on: Attached } | null>(null);
+  if (form !== null && form.on !== part) setForm(null);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   // A server of an earlier version knows no links and no folders.
   const { id, name, links = [], folders = [] } = project;
   const onDisk = project.files_at === "disk";
-  const fitting = {
-    files: files?.filter((file) => sideOf(file) === "attachments" && holds(file.name, words)),
-    links: links.filter((link) => holds(`${link.name} ${link.address}`, words)),
-    folders: folders.filter((folder) => holds(folder, words)),
+  const given = files?.filter((file) => sideOf(file) === "attachments") ?? null;
+  const counts = {
+    // Nobody knows how many files a person put on a disk.
+    files: onDisk ? undefined : given?.length,
+    links: links.length,
+    folders: folders.length,
   };
   const hasRoom = {
     // The server puts nothing on a disk of the workers.
@@ -58,52 +52,72 @@ export function AttachmentsView({ projectId, part }: Props) {
     links: links.length < MAX_LINKS,
     folders: folders.length < MAX_FOLDERS,
   };
-  const rest = {
+  const fitting = {
+    files: onDisk ? undefined : given?.filter((file) => holds(file.name, words)),
+    links: links.filter((link) => holds(`${link.name} ${link.address}`, words)),
+    folders: folders.filter((folder) => holds(folder, words)),
+  };
+  const adding = form?.on === part;
+  const shared = {
     projectId: id,
-    searching: words.trim() !== "",
+    words,
+    search: setWords,
+    fitting: {
+      files: fitting.files?.length,
+      links: fitting.links.length,
+      folders: fitting.folders.length,
+    },
     adding,
     close: () => {
-      setAdding(false);
+      // The answer to a form can come when another one is open. That one stays.
+      setForm((now) => (now === form ? null : now));
     },
   };
   return (
     <Page>
-      <ProjectHead project={project} open="attachments">
+      <ProjectHead
+        project={project}
+        open="attachments"
+        part={{
+          name: WORDS[part].page,
+          tabs: (
+            <Tabs
+              label={`Attachments of ${name}`}
+              tabs={ATTACHED.map((one) => ({
+                label: WORDS[one].page,
+                address: attachmentsAddress(id, one),
+                icon: WORDS[one].icon,
+                count: counts[one],
+              }))}
+              open={attachmentsAddress(id, part)}
+            />
+          ),
+        }}
+      >
         {hasRoom[part] && (
           <Button
             look="main"
             aria-expanded={adding}
             onClick={() => {
-              setAdding(!adding);
+              setForm(adding ? null : { on: part });
             }}
           >
-            Add a {NAMES[part].one}
+            Add a {WORDS[part].one}
           </Button>
         )}
       </ProjectHead>
-      <Tools slim>
-        <SearchField label="Find an attachment" words={words} change={setWords} />
-        <Parts
-          label={`Attachments of ${name}`}
-          parts={ATTACHED.map((one) => ({
-            label: NAMES[one].all,
-            address: attachmentsAddress(id, one),
-            // Nobody knows how many files a person put on a disk.
-            count: one === "files" && onDisk ? undefined : fitting[one]?.length,
-          }))}
-          open={attachmentsAddress(id, part)}
-        />
-      </Tools>
-      {/* Each part begins at its top. */}
-      <Sheet key={part} slim>
-        {part === "files" && (
-          <AttachedFiles fitting={fitting.files} all={files ?? []} onDisk={onDisk} {...rest} />
-        )}
-        {part === "links" && <AttachedLinks fitting={fitting.links} all={links} {...rest} />}
-        {part === "folders" && (
-          <AttachedFolders fitting={fitting.folders} all={folders} {...rest} />
-        )}
-      </Sheet>
+      {part === "files" &&
+        (onDisk ? (
+          <FilesOnDisk projectId={id} />
+        ) : (
+          <AttachedFiles shared={shared} given={given} fitting={fitting.files} all={files} />
+        ))}
+      {part === "links" && (
+        <AttachedLinks shared={shared} all={links} fitting={fitting.links} />
+      )}
+      {part === "folders" && (
+        <AttachedFolders shared={shared} all={folders} fitting={fitting.folders} />
+      )}
     </Page>
   );
 }

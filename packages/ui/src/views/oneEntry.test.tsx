@@ -67,7 +67,7 @@ const means = () => page().getByRole("region", { name: "The entry" }).firstChild
 test("a link to an entry shows it alone, with everything about it", async () => {
   await open(anEntry(12, { reason: "The law says so.", characters: 40 }));
   expect(title()).toBe("Entry 12");
-  expect(document.title).toBe("Entry 12 of parking - agent-xt");
+  expect(document.title).toBe("Entry 12 of parking - Officina");
   expect(chip()).toBe("in use");
   expect(means()).toMatch(/^The agents of every thread can look it up\./);
   // The row is open, and no list stands around it.

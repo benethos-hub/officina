@@ -23,7 +23,7 @@ interface Props {
   tabs?: Tab[];
   /** The address of the tab that is open. */
   open?: string;
-  /** A second row of tabs, for the pages that belong to the open one. */
+  /** Further rows of tabs. Each belongs to the tab that is open in the row above it. */
   under?: ReactNode;
   /** What the tab of the browser names, when it is not the title. */
   tabName?: string;
@@ -38,12 +38,14 @@ interface Props {
  *
  * It stays where it is while the part below it scrolls. It also names the page in
  * the tab of the browser. The title takes the focus when a person comes from another
- * page. So the Tab key begins with the page, and a screen reader says which one it is.
+ * page, also when both pages share one head. So the Tab key begins with the page, and a
+ * screen reader says which one it is.
  */
 export function PageHead(props: Props) {
   const { steps, title, lead, tabs, open, under, tabName, within = null, children } = props;
-  const heading = useHeading();
-  useTabName(tabName ?? title, within);
+  const name = tabName ?? title;
+  const heading = useHeading(name);
+  useTabName(name, within);
   return (
     <header className={tabs === undefined ? "pagehead flat" : "pagehead"}>
       {steps !== undefined && (
@@ -73,7 +75,8 @@ export function PageHead(props: Props) {
   );
 }
 
-function useHeading(): RefObject<HTMLHeadingElement | null> {
+/** `page` is the name of the page. With another name another page stands there. */
+function useHeading(page: string): RefObject<HTMLHeadingElement | null> {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!takeWayOn()) return;
@@ -81,6 +84,6 @@ function useHeading(): RefObject<HTMLHeadingElement | null> {
     // person in another field.
     if (document.activeElement?.matches("input, select, textarea") === true) return;
     heading.current?.focus({ preventScroll: true });
-  }, []);
+  }, [page]);
   return heading;
 }
