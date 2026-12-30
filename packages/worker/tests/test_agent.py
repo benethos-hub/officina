@@ -306,6 +306,16 @@ def test_the_record_stands_before_the_task_and_is_marked() -> None:
     )
 
 
+def test_the_day_stands_right_before_the_task() -> None:
+    today = "Monday, 2026-12-28 (UTC+01:00)"
+    line = f"Today is {today}.\n\nThis is your task:\n\nLook."
+    assert first_prompt(_briefing(today=today)) == line
+    # What stands in front of it is the same on another day.
+    prompt = first_prompt(_briefing(today=today, record="Run 1."), "A folder.")
+    assert prompt.startswith("A folder.\n\nYour task belongs to a thread of runs.")
+    assert prompt.endswith(f"\n\n> Run 1.\n\n{line}")
+
+
 def test_what_comes_from_the_memory_stands_in_front() -> None:
     briefing = _briefing(from_memory="Pinned:\n- 3, fact: Red.", record="Run 1.")
     memory, points, record, *_ = first_prompt(briefing).split("\n\n")

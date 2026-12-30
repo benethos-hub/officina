@@ -241,6 +241,9 @@ class Briefing(Message):
     # The kinds of points that are in use. Empty when the agent marks none.
     point_kinds: tuple[MarkedKind, ...] = ()
     task: Annotated[BoundedText, Field(min_length=1)]
+    # The day on which the agent begins, with its zone. Missing once the first step is
+    # stored.
+    today: Annotated[BoundedText, Field(min_length=1)] | None = None
     # What comes with it from the levels of the memory above the agent. Missing once the
     # first step is stored.
     from_memory: Annotated[LongText, Field(min_length=1)] | None = None

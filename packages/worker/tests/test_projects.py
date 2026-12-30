@@ -200,7 +200,8 @@ async def test_three_tasks_of_a_thread_build_on_each_other(
         *(one["commit"] for one in runs[:2]),
     ]
     first, _, third = team.given
-    assert first == TASKS[0]
+    assert first.endswith(f"This is your task:\n\n{TASKS[0]}")
+    assert "> " not in first
     for place, task in enumerate(TASKS[:2], 1):
         assert f"> Run {place}, finished." in third
         assert f"> Its task: {task}" in third
@@ -216,7 +217,7 @@ async def test_a_project_without_a_repository_goes_on_with_what_was_said(
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         tools.update(one.name for one in info.function_tools)
         (asked,) = _prompts(messages)
-        if asked == "a part":
+        if asked.endswith("a part"):
             return ModelResponse([TextPart("Nine.")])
         if isinstance(messages[-1].parts[-1], ToolReturnPart):
             return ModelResponse([TextPart("There are nine reasons.")])
@@ -233,7 +234,8 @@ async def test_a_project_without_a_repository_goes_on_with_what_was_said(
     async with run_worker(answer, tmp_path):
         assert await line.ended() == ["finished", "finished"]
     first, second = given
-    assert first == "Count the reasons."
+    assert first.endswith("This is your task:\n\nCount the reasons.")
+    assert "> " not in first
     assert "> Its task: Count the reasons." in second
     assert "> Its answer: There are nine reasons." in second
     assert second.endswith("Name the best one.")

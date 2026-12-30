@@ -38,6 +38,7 @@ from benethos_officina_server.domain.runs.reading import (
     RunState,
     StoredRuns,
 )
+from benethos_officina_server.domain.turns import turns as module
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 
@@ -59,14 +60,20 @@ def _add(agent_id: UUID, turn: int, number: int, message: bytes = b"text") -> Ad
 
 
 async def test_the_first_turn_brings_a_briefing(
-    start: Start, turns: Turns, stored_runs: StoredRuns, catalog: Catalog
+    start: Start,
+    turns: Turns,
+    stored_runs: StoredRuns,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(module, "day_in_words", lambda _: "Monday, 2026-12-28 (UTC)")
     task = await start("Read a file.")
     assert await turns.begin(_begin(task)) == Briefing(
         turn=1,
         went_on=None,
         type=catalog.root,
         task="Read a file.",
+        today="Monday, 2026-12-28 (UTC)",
         project_id=None,
         instructions=None,
         record=None,

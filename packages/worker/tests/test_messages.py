@@ -322,7 +322,7 @@ async def test_an_agent_that_waits_gets_a_message_with_the_results(
 
     async def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         texts = _texts(messages)
-        if texts[0] == "a part":
+        if texts[0].endswith("a part"):
             await go_on.wait()
             return ModelResponse([TextPart("done")])
         if len(messages) == 1:

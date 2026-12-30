@@ -52,6 +52,7 @@ from benethos_officina_server.domain.runs.states import (
 from benethos_officina_server.domain.skills import in_a_list
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.texts import shortened
+from benethos_officina_server.domain.turns.day import day_in_words
 from benethos_officina_server.domain.turns.events import store_event
 from benethos_officina_server.domain.turns.skills import skills_for
 from benethos_officina_server.shared.memory import KINDS_IN_USE
@@ -261,6 +262,7 @@ class Turns:
         skills = skills_for(self._catalog, agent, project)
         # What the agent begins with is a part of its first step.
         begins = last_step == 0 and not (console and console.folds)
+        today = day_in_words(datetime.now(UTC).astimezone()) if begins else None
         marks = "mark_point" in agent.type.tools
         place = agent.workplace
         # Work that does not count never comes into the branch of the thread.
@@ -274,6 +276,7 @@ class Turns:
                 "memory": self._catalog.memory_text(agent.type),
                 "point_kinds": self._point_kinds if marks else (),
                 "task": agent.task,
+                "today": today,
                 "from_memory": await from_memory(data, agent) if begins else None,
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,

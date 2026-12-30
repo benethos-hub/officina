@@ -162,6 +162,8 @@ def first_prompt(briefing: Briefing, attachments: str | None = None) -> str:
                 " this run on each point that is offered.",
                 _marked(briefing.console.points),
             ]
+    if briefing.today is not None:
+        parts.append(f"Today is {briefing.today}.")
     if not parts:
         return briefing.task
     return "\n\n".join([*parts, "This is your task:", briefing.task])

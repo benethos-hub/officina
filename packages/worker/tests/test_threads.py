@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import shutil
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
@@ -54,18 +55,20 @@ async def test_a_run_knows_what_the_runs_before_it_did(
             while len(prompts) < 5:
                 await asyncio.sleep(0.02)
 
-    first, child_of_first, second, child_of_second, last = prompts
-    # Neither the first run of a thread nor a child gets a record.
-    assert first == "How many cars?"
-    assert [child_of_first, child_of_second] == ["part", "part"]
+    given = [one.split("\n\nThis is your task:\n\n") for one in prompts]
+    tasks = ["How many cars?", "part", "And bicycles?", "part", "Alone, part"]
+    assert [task for _, task in given] == tasks
+    # Neither the first run of a thread nor a child gets a record. All get the day.
+    second = given.pop(2)[0]
+    day = r"Today is \w+day, \d{4}-\d\d-\d\d \(UTC\S*\)\."
+    assert all(re.fullmatch(day, before) for before, _ in given)
+    assert re.search(rf"\n\n{day}\Z", second)
     assert "> The thread has the title: Count" in second
     assert "> Run 1, finished." in second
     assert "> Its task: How many cars?" in second
     assert "> Its answer: There are 7 cars." in second
-    assert second.endswith("This is your task:\n\nAnd bicycles?")
     # Every agent of the project gets its instructions, and no other one does.
     assert ["Write English." in one for one in instructions] == [True] * 4 + [False]
-    assert last == "Alone, part"
 
     begun = (await line.events())[0]["data"]
     assert "How many cars?" in begun["record"]["text"]

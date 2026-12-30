@@ -83,6 +83,14 @@ not. The section on skills says more.
 `scripts/write_openapi.py` writes it anew. The models of the API are in the module
 `benethos_officina_common.api`, because the Python client uses them too.
 
+## The day
+
+Every agent is told at its start which day it is, in a line right before its task:
+`Today is Monday, 2026-12-28 (UTC+01:00).` It is the day on the machine of the server, in
+the zone that is set there. The server does not know the zone of a person, so the line
+always names its own. The line is written once and stored with the first step. An agent
+that works past midnight keeps its first day.
+
 ## A turn that does not begin or does not end
 
 A worker that is gone leaves a turn open. The next worker then begins another one. An

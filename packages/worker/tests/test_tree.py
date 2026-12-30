@@ -34,7 +34,8 @@ def _spawn(task: str, kind: str = "helper") -> ToolCallPart:
 def _task(messages: list[ModelMessage]) -> str:
     part = messages[0].parts[0]
     assert isinstance(part, UserPromptPart)
-    return str(part.content)
+    # The day stands before it.
+    return str(part.content).rpartition("\n\n")[2]
 
 
 def _results(messages: list[ModelMessage]) -> dict[str, tuple[str, str]]:
