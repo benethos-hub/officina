@@ -27,6 +27,8 @@ PYTHON_PACKAGES = {
 }
 # Folders under packages/ that are not a Python package.
 OTHER_PACKAGES = {"ui"}
+# The state of the project. The main README says what follows from it.
+STATE = "Development Status :: 2 - Pre-Alpha"
 
 MAX_LINES = 500
 
@@ -68,6 +70,12 @@ def test_a_python_package_is_named_after_its_folder(folder: str, name: str) -> N
     assert name == f"agent_xt_{folder}"
     wheel = settings["tool"]["hatch"]["build"]["targets"]["wheel"]
     assert wheel["packages"] == [f"src/{name}"]
+
+
+@pytest.mark.parametrize("folder", sorted(PYTHON_PACKAGES))
+def test_a_python_package_names_the_state_of_the_project(folder: str) -> None:
+    settings = _toml(PACKAGES / folder / "pyproject.toml")
+    assert settings["project"]["classifiers"] == [STATE]
 
 
 def test_the_workspace_lists_every_python_package() -> None:

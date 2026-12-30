@@ -8,6 +8,7 @@ version = "0.0.0"
 description = "The command and control server of agent-xt. It receives what the agents report and shows it."
 readme = "README.md"
 requires-python = ">=3.13"
+classifiers = ["Development Status :: 2 - Pre-Alpha"]
 dependencies = [
     "agent-xt-common",
     "alembic>=1.20.1",

@@ -8,6 +8,7 @@ version = "0.0.0"
 description = "The Python client of the HTTP API of the server of agent-xt."
 readme = "README.md"
 requires-python = ">=3.13"
+classifiers = ["Development Status :: 2 - Pre-Alpha"]
 dependencies = [
     "agent-xt-common",
     "httpx>=0.29.0",

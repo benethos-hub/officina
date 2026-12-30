@@ -1,5 +1,10 @@
 # agent-xt
 
+**State: pre-alpha.** Everything can still change, also the form of the
+stored data. From the alpha at the earliest, and maybe only from the beta,
+data is carried over to a new version. Until then a new version can start
+with empty data.
+
 agent-xt is a system of AI agents that work together on a task. A person
 gives a task to a server. A first agent takes it, splits it and starts
 further agents for the parts. Each agent uses a language model and a set of
@@ -38,9 +43,9 @@ it looks at a picture when its model can. Files that agents make are the
 results of the project. The console shows such a file as a card, with a
 preview and a download.
 
-The project is at an early stage. What agents are and how they work
-together is set in description files, not in code. The aim is a system that
-runs whole IT projects, not only changes to code.
+What agents are and how they work together is set in description files, not
+in code. The aim is a system that runs whole IT projects, not only changes
+to code.
 
 [docs/FIRST_SLICE.md](docs/FIRST_SLICE.md),
 [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),

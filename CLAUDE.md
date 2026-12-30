@@ -473,6 +473,10 @@ Decided 2026-12-28, unless a section names another date.
 - Two skills for coding are taken in. One refreshes what a project
   depends on, and one reviews a repository. Both exist for other
   agent systems and are adapted to this one.
+- The project counts as pre-alpha. The files of the Python packages
+  and the main README say so. Stored data is carried over to a new
+  version from the alpha at the earliest, maybe only from the beta.
+  Before that it is not ruled out that all data is deleted.
 
 ## Not decided
 
