@@ -1,7 +1,7 @@
 import type { Agent, Point, PointStep } from "../api/types";
 import { Link } from "../blocks/Link";
 import { Story, StoryStep } from "../blocks/Story";
-import { pointAddress } from "./address";
+import { pointAddress, pointOfThread } from "./address";
 import { showHidden } from "./hidden";
 import { storyOf } from "./ofPoints";
 import type { Known, StepOfStory } from "./ofPoints";
@@ -56,7 +56,7 @@ export function StoryOf({ point, known, agent }: Props) {
           key={index}
           what={
             <>
-              <Who one={one} known={known} agent={agent} /> {whatWasDone(one)}
+              <Who one={one} known={known} agent={agent} /> <What {...one} />
               {one.words !== null && ", in these words"}
             </>
           }
@@ -86,7 +86,16 @@ function Who({ one: { step, point }, known, agent }: WhoProps) {
   return <Link href={pointAddress(run, point.id)}>{name}</Link>;
 }
 
-function whatWasDone({ step, point: { outcome, steps } }: StepOfStory): string {
+/** What was done. A point that went to the thread leads to the one that it became there. */
+function What({ step, point }: StepOfStory) {
+  const { outcome, steps, thread_id: thread, taken_in_as: entry } = point;
+  if (step.what === "handed_on" && thread !== null && entry !== null) {
+    return (
+      <>
+        handed it to <Link href={pointOfThread(thread, entry)}>the thread</Link>
+      </>
+    );
+  }
   // A step does not say which outcome it set. The newest one set the one of today.
   const isNewest = steps.findLast((one) => one.what === "outcome_set") === step;
   return isNewest && outcome !== null ? OUTCOMES[outcome] : DONE[step.what];

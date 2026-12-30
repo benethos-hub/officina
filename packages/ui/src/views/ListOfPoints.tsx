@@ -18,7 +18,7 @@ interface Props {
   points: Point[];
   known: Known;
   /** The point that a link led to. */
-  led?: number | undefined;
+  led: number | undefined;
   /** Who found it, where the page does not say that already. */
   from?: (point: Point) => string | undefined;
   /** What became of a point that is no finding. */

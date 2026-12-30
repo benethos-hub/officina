@@ -15,14 +15,17 @@ interface Props {
   points: Point[];
   /** The thread takes more tasks. */
   open: boolean;
+  /** The point that a link led to. */
+  led: number | undefined;
 }
 
 /** What the runs of a thread left for the next one. The newest stands first. */
-export function PointsOfThread({ points, open }: Props) {
+export function PointsOfThread({ points, open, led }: Props) {
   const known = knownOf(points, []);
   const newest = points.toReversed();
   const rest = {
     known,
+    led,
     from: sayWho,
     mark: (point: Point) => {
       const fate = fateOf(point, known);

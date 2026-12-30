@@ -265,6 +265,9 @@ test("the points of the first agent say that they went to the thread", async () 
   const [fact] = rows("Points it marked");
   expect(fact?.querySelector(".mark")?.textContent).toBe("handed on");
   expect(fact?.textContent).toContain("The server handed it to the thread");
+  expect(within(fact as HTMLElement).getByRole("link", { hidden: true }).getAttribute("href")).toBe(
+    "#/threads/fees/20",
+  );
   expect(page().getByRole("region", { name: "Points it marked" }).textContent).toContain(
     "When it ended, they went to the thread.",
   );

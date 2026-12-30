@@ -5,9 +5,9 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files" | "settings" | "thread"; id: string }
+  | { name: "console" | "files" | "settings"; id: string }
   // `point` is the number of one of its points, which is open then.
-  | { name: "run"; id: string; point?: number }
+  | { name: "thread" | "run"; id: string; point?: number }
   // `outside` begins with the threads whose results were not brought in.
   | { name: "threads"; id: string; outside?: boolean };
 
@@ -44,10 +44,13 @@ export function pageOf(hash: string): Page {
   }
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
   if (hash === NEW_PROJECT) return { name: "entering" };
-  if (folder === "runs" && Number(part) > 0) return { name: "run", id, point: Number(part) };
+  const single = SINGLE.get(folder);
+  if ((single === "thread" || single === "run") && Number(part) > 0) {
+    return { name: single, id, point: Number(part) };
+  }
   const name =
     part === undefined
-      ? SINGLE.get(folder)
+      ? single
       : folder === "projects"
         ? OF_PROJECT.get(part)
         : undefined;
@@ -101,4 +104,9 @@ export function runAddress(id: string): string {
 /** The page of a run with one of its points open. */
 export function pointAddress(runId: string, number: number): string {
   return `${runAddress(runId)}/${String(number)}`;
+}
+
+/** The page of a thread with one of its points open. */
+export function pointOfThread(threadId: string, number: number): string {
+  return `${threadAddress(threadId)}/${String(number)}`;
 }

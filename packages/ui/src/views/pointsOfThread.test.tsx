@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
@@ -10,6 +10,7 @@ import {
   aRunOf,
   aThread,
   join,
+  settle,
   tell,
 } from "../live/fakeServer";
 
@@ -58,9 +59,9 @@ function left(id: number, run: number, changes: Partial<Point> = {}): Point {
   });
 }
 
-async function open(points: Point[]) {
+async function open(points: Point[], address = "#/threads/cars") {
   server.gives.set("/api/threads/cars/points", points);
-  window.location.hash = "#/threads/cars";
+  window.location.hash = address;
   render(<App />);
   await join();
 }
@@ -142,6 +143,24 @@ test("the findings of a thread stand by themselves, with what became of each", a
   ]);
   expect(dropped).toContainEqual(["Why it was dropped", "It is fixed text."]);
   expect(stillOpen).toContainEqual(["What became of it", "Nobody has dealt with it yet."]);
+});
+
+test("the address of a point opens it on the page of its thread", async () => {
+  await open([left(20, 1), left(21, 2)], "#/threads/cars/20");
+  const isOpen = () => rows("Points for later").map((row) => row.open);
+  expect(isOpen()).toEqual([false, true]);
+  expect(document.activeElement).toBe(rows("Points for later")[1]?.querySelector("summary"));
+  const loads = server.asked.length;
+  await act(async () => {
+    window.location.hash = "#/threads/cars/21";
+    await new Promise((resolve) => {
+      window.addEventListener("hashchange", resolve, { once: true });
+    });
+  });
+  await settle();
+  // The page stays, so nothing is loaded again.
+  expect(isOpen()).toEqual([true, false]);
+  expect(server.asked).toHaveLength(loads);
 });
 
 test("a closed thread speaks of no next run", async () => {

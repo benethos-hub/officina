@@ -50,7 +50,7 @@ The bar is narrow in a small window, and a person can change its width.
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
 | the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
-| a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work |
+| a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 
@@ -126,7 +126,8 @@ A point opens in its row. It says why it matters and what it rests on. Below tha
 every step with its time, from the agent that marked it to the newest one.
 `views/ofPoints.ts` puts the steps together from all points that were made from one
 another. The name of an agent in a step leads to the point of that agent. So there is a
-way from a point that was taken in to its original, and back.
+way from a point that was taken in to its original, and back. A point of the first agent
+leads to the one that the thread got from it.
 
 The timeline says in words what an agent did with the memory, and the filter "Points"
 shows these entries alone. A call that was refused is shown as the call of any other tool.

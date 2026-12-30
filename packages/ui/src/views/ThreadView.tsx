@@ -29,16 +29,22 @@ import { Turn } from "./Turn";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 
+interface Props {
+  id: string;
+  /** The number of a point that a link led to. It stands open. */
+  point?: number | undefined;
+}
+
 /** One thread: its runs in their order and a field for the next task. */
-export function ThreadView({ id }: { id: string }) {
+export function ThreadView({ id, point }: Props) {
   const { data: thread, unknown } = useThread(id);
   useProjectOfPage(thread?.project_id ?? null);
   if (thread?.kind === "console") return <ConsoleView projectId={thread.project_id} />;
   if (unknown) return <Unknown what="thread" />;
-  return thread === null ? null : <Known thread={thread} />;
+  return thread === null ? null : <Known thread={thread} point={point} />;
 }
 
-function Known({ thread }: { thread: Thread }) {
+function Known({ thread, point }: { thread: Thread; point: number | undefined }) {
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id, thread.project_id);
   const points = usePointsOfThread(thread.id);
@@ -134,7 +140,7 @@ function Known({ thread }: { thread: Thread }) {
             <ThreadResult thread={thread} project={project} runs={runs} />
           )}
           {points !== null && (
-            <PointsOfThread points={points} open={thread.state === "open"} />
+            <PointsOfThread points={points} open={thread.state === "open"} led={point} />
           )}
           {runs !== null && runs.length > 0 && (
             <section aria-label="Runs">
