@@ -630,6 +630,20 @@ the worker compacts it:
 - An agent that ends by a tool alone can write its summary in words. That was tried with
   Claude Haiku alone.
 
+### Instructions that change meanwhile
+
+An agent keeps the instructions of its first turn in front of its history. When a person
+changes those of the project, the agent is told the new ones behind the history at its
+next turn. The same holds for what it is told about its run, its thread and its
+workplace. So the thinking of the model so far still counts, and the cache of the
+provider holds. The changed text is a part of the history, so it is told once.
+
+- After a mark the newest instructions stand in front.
+- What the files of the configuration say changes only with the server. That text stands
+  in front as it is now. The model then loses its thinking of the turns before.
+- A part that can change stands between marks with a name, such as `agent:project`. The
+  framework writes them and one sentence that says what they mean.
+
 ## The code
 
 The modules lie in nine folders.

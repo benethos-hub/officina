@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -244,11 +245,18 @@ async def test_the_model_gets_the_instructions_of_the_type(tmp_path: Path) -> No
     assert given == ["Read what the task needs."]
 
 
+def _plain(instructions: str | None) -> str:
+    """Return instructions without the marks around the parts that can change."""
+    text = re.sub(r"</?pyai:context[^>]*>\n?", "", str(instructions))
+    text = re.sub(r"\n?A later  ?element with the same id .*", "", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 async def test_the_instructions_of_the_project_follow_those_of_the_type(
     tmp_path: Path,
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     texts = {"system": "The system.", "memory": "The memory."}
     briefing = _briefing(**texts, instructions="Write English.", spawns=HELPER)
@@ -365,7 +373,7 @@ async def test_an_agent_that_may_spawn_sees_what_it_can_choose(tmp_path: Path) -
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         names = [tool.name for tool in info.function_tools]
         assert names == ["ask_above", "spawn_agent", "answer_agent"]
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     workflow = WorkflowChoice(name="help", description="For help.", lead="helper")
     briefing = _briefing(spawns=HELPER, workflows=(workflow,))
@@ -380,7 +388,7 @@ async def test_an_agent_that_may_spawn_sees_what_it_can_choose(tmp_path: Path) -
 
 async def test_an_agent_that_leads_a_workflow_gets_its_text(tmp_path: Path) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     workflow = Workflow(
         name="read", description="Reads.", lead="reader", instructions="Read twice."
@@ -493,7 +501,7 @@ async def test_an_agent_hears_that_its_project_has_no_repository(
     lacks: bool, place: str, tmp_path: Path
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     briefing = _briefing(lacks_repository=lacks)
     kind = briefing.type.model_copy(update={"workplace": place})
@@ -518,7 +526,7 @@ async def test_an_agent_hears_which_files_are_not_committed(
     largest: int | None, tmp_path: Path
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     briefing = _briefing(largest_file=largest)
     kind = briefing.type.model_copy(update={"workplace": "own"})
@@ -533,7 +541,7 @@ async def _told(directory: Path, briefing: Briefing, **more: bool) -> str:
     """Return the instructions of an agent."""
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     agent = build_agent(briefing, FunctionModel(answer), **more)
     return str((await agent.run("Go.", deps=_around(directory))).output)
@@ -640,7 +648,7 @@ async def test_an_agent_hears_where_the_work_of_its_thread_goes(
     branch: str | None, tmp_path: Path
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     agent = build_agent(_briefing(thread_branch=branch), FunctionModel(answer))
     instructions = str((await agent.run("Go.", deps=_around(tmp_path))).output)
@@ -659,7 +667,7 @@ async def test_a_coordinator_hears_who_decides(
     results: str, questions: str, said: str, not_said: str, tmp_path: Path
 ) -> None:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse([TextPart(str(info.instructions))])
+        return ModelResponse([TextPart(_plain(info.instructions))])
 
     told = {
         "place": 5,
