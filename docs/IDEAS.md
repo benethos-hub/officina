@@ -909,12 +909,16 @@ documentation calls each of them a filter, not a security boundary.
   program. A later change is made there, and the document is made anew.
   That does not fit a document that a person gave the project or
   changed by hand.
-  **Proposed** to join both ways: the source belongs to the version of
-  the file and not to its name.
-  - A version that an agent made from a source keeps it. The next agent
-    changes the source and makes the document anew.
-  - A version that a person saved has no source. An agent changes that
-    document in place, so what the person did stays. The skill says how.
+  **Proposed:** a change in place is the ordinary way, for every
+  document. It keeps what a person did by hand, and nothing has to be
+  kept beside the file. The skill gets a program for it, since Word cuts
+  a sentence into pieces inside of the file, and each agent would have
+  to deal with that anew. The source is worth keeping for a large
+  rebuild alone. It would then belong to the version of the file and not
+  to its name, since a version that a person saved has none.
+  Both ways take little time by themselves. With a text of 442 lines the
+  program made the document in 0.3 seconds, and a change in place took
+  0.2 seconds. What costs time and money are the requests to the model.
   Later a program in the image draws the pages. An agent then looks at
   them as pictures, and the web interface can show them too. Not
   ordered.
