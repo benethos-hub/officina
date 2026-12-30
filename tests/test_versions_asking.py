@@ -112,7 +112,7 @@ def test_without_a_network_the_program_says_so(
         "No source answered. Perhaps commands have no network here. So this program"
         " cannot say what is newer.\n"
     )
-    assert not (shop.temp / "versions.md").exists()
+    assert not (shop.lists / "versions.md").exists()
 
 
 def test_a_host_that_fails_again_and_again_is_asked_no_more(

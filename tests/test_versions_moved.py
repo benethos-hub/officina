@@ -52,10 +52,10 @@ What moved since {first[:10]}: 1 major, 2 minor, 1 built anew, 1 changed, 1 new,
 |---|---|---|---|---|
 | deep | 1.0 | 1.1 | minor | uv.lock |
 
-The whole lies in ../temp/moved.md.
+The whole lies in ../temp/refresh-dependencies/moved.md.
 """
     )
-    whole = (repository.temp / "moved.md").read_text(encoding="utf-8")
+    whole = (repository.lists / "moved.md").read_text(encoding="utf-8")
     assert whole.startswith(f"# What moved\n\nWhat moved since {first[:10]}: ")
     # The files count as they lie there, with a commit or without one.
     assert _table(run("moved", first)) == _table(whole)
@@ -213,7 +213,7 @@ def test_a_long_table_is_cut_and_stands_whole_in_the_file(
     assert len(printed.encode()) < 12_100
     assert "What moved since" in printed and ": 400 minor.\n" in printed
     assert printed.count("140 more rows stand in the whole table.") == 2
-    whole = (repository.temp / "moved.md").read_text(encoding="utf-8")
+    whole = (repository.lists / "moved.md").read_text(encoding="utf-8")
     assert len(_table(whole)) == 402
 
 
