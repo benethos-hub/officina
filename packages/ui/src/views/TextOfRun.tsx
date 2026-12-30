@@ -34,7 +34,7 @@ export function Result({ event }: { event: ToolReturned }) {
   if (isLong(result.text)) {
     // What went wrong is shown without a click.
     return (
-      <Fold summary={`${words}, ${sayLines(result.text)}`} open={!succeeded}>
+      <Fold summary={withLines(words, result.text)} open={!succeeded}>
         <Block text={result} />
       </Fold>
     );
@@ -54,7 +54,8 @@ export function isLong(text: string): boolean {
   return text.length > LONG.characters || text.split("\n").length > LONG.lines;
 }
 
-export function sayLines(text: string): string {
+/** A title with the number of lines below it. A single line can be long, so it is not counted. */
+export function withLines(title: string, text: string): string {
   const lines = text.trimEnd().split("\n").length;
-  return lines === 1 ? "1 line" : `${String(lines)} lines`;
+  return lines === 1 ? title : `${title}, ${String(lines)} lines`;
 }

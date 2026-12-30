@@ -16,7 +16,7 @@ import "./memory.css";
 import type { Known } from "./ofPoints";
 import { RestsOn } from "./RestsOn";
 import { TextOfPoint } from "./TextOfPoint";
-import { Result, isLong, sayLines } from "./TextOfRun";
+import { Result, isLong, withLines } from "./TextOfRun";
 
 interface Said {
   title: string;
@@ -368,7 +368,7 @@ function Quoted({ text }: { text: string }) {
 function Note({ text }: { text: string }) {
   if (!isLong(text)) return <Quoted text={text} />;
   return (
-    <Fold summary={`The note, ${sayLines(text)}`}>
+    <Fold summary={withLines("The note", text)}>
       <Quoted text={text} />
     </Fold>
   );
