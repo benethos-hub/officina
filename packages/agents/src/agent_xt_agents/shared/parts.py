@@ -8,7 +8,7 @@ before the worker uses it.
 from __future__ import annotations
 
 from contextlib import suppress
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Final, Literal, get_args
 
 # What an agent can name as the place of a path.
@@ -29,6 +29,18 @@ CACHE: Final = ".cache"
 
 class PartGoneError(Exception):
     """A part of a workplace is no folder of it any more."""
+
+
+def part_in(path: str) -> Place | None:
+    """Return the part that a path leads to as in a command, or ``None``.
+
+    A command begins in one part and sees the other one beside it. There a file of the
+    part for work in between is ``../temp/notes.txt``.
+    """
+    match PurePosixPath(path).parts:
+        case ("..", name, *_):
+            return next((one for one in PLACES if one == name), None)
+    return None
 
 
 class Parts:

@@ -141,6 +141,9 @@ async def test_a_file_goes_from_the_workplace_to_the_project_and_back(
     (parts.temp / "chart 1.png").write_bytes(b"png")
     await tools.save_result(context, "out/fees.xlsx")
     await tools.save_result(context, "chart 1.png", "chart.png", "temp")
+    # A path as in a command names the part itself.
+    await tools.save_result(context, "../temp/chart 1.png", "same.png")
+    assert kept.files.pop("same.png") == [b"png"]
     assert kept.files == {"fees.xlsx": [b"\x00\xff"], "chart.png": [b"png"]}
     kept.files["fees.xlsx"].append(b"new")
     said = await tools.fetch_project_file(context, "fees.xlsx")

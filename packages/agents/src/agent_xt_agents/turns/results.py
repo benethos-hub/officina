@@ -17,7 +17,13 @@ from pydantic_ai.messages import (
 )
 
 from agent_xt_agents.shared.below import files_below
-from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, PartGoneError, Parts
+from agent_xt_agents.shared.parts import (
+    TEMP,
+    WORKING_COPY,
+    PartGoneError,
+    Parts,
+    part_in,
+)
 from agent_xt_common.messaging.turns import Briefing
 
 _BEGIN: Final = "[A note of the system]"
@@ -162,7 +168,8 @@ def _calls(
             given: dict[str, Any] = call.args_as_dict()
             if call.tool_name == "save_result":
                 path = os.path.normpath(str(given["path"])).replace(os.sep, "/")
-                saved.add((given.get("place") or works_in.first, path))
+                part = given.get("place") or part_in(path) or works_in.first
+                saved.add((part, path.removeprefix(f"../{part}/")))
             elif call.tool_name == "fetch_project_file":
                 fetched.add(str(given["name"]))
     return saved, fetched

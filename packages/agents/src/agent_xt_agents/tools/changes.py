@@ -36,7 +36,7 @@ async def write_file(
     refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
-            write_text, directory_of(context, place), path, text
+            write_text, directory_of(context, place, path), path, text
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
@@ -74,7 +74,7 @@ async def change_file(
     refuse_without_workplace(context)
     try:
         return await asyncio.to_thread(
-            change_text, directory_of(context, place), path, passage, new
+            change_text, directory_of(context, place, path), path, passage, new
         )
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
