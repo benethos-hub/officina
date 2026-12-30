@@ -257,23 +257,34 @@ test("a closed thread says in its row what became of its result", async () => {
     commit: null,
     start_branch: "main",
   });
+  const closed = {
+    state: "closed",
+    standing: "closed",
+    runs: 1,
+    work_branch: "agent-xt/first/agent",
+  } as const;
   server.gives.set(
     `${THREADS}?state=open`,
     aThreadPage([
-      aThreadInPage("in", { standing: "closed", runs: 2, result: result("brought_in") }),
-      aThreadInPage("by", { standing: "closed", runs: 1, result: result("beside") }),
-      aThreadInPage("no", { standing: "closed", runs: 1, result: result("not_asked") }),
-      aThreadInPage("old", { standing: "closed", runs: 1, result: null }),
-      aThreadInPage("open", { standing: "finished", runs: 1 }),
+      aThreadInPage("in", { ...closed, runs: 2, result: result("brought_in") }),
+      aThreadInPage("by", { ...closed, result: result("beside") }),
+      aThreadInPage("no", { ...closed, result: result("not_asked") }),
+      aThreadInPage("old", { ...closed, result: null }),
+      aThreadInPage("none", { ...closed, work_branch: null, result: null }),
+      aThreadInPage("again", { ...closed, state: "open", result: result("beside") }),
+      aThreadInPage("open", { ...closed, state: "open", standing: "finished" }),
     ]),
   );
   await open("#/projects/parking/threads");
   expect(rows().map(([, about]) => about)).toEqual([
     "2 runs. Opened by a person. Result: brought in.",
-    "1 run. Opened by a person. Result: beside the start.",
+    "1 run. Opened by a person. Result: not brought in.",
     "1 run. Opened by a person. Result: not taken.",
-    // A thread without a word on its result says nothing about it.
+    // It was closed before the server kept results.
+    "1 run. Opened by a person. Result: not known.",
     "1 run. Opened by a person.",
+    // It is open again, since its result stayed out.
+    "1 run. Opened by a person. Result: not brought in.",
     "1 run. Opened by a person.",
   ]);
 });

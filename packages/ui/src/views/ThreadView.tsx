@@ -19,6 +19,7 @@ import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
+import { leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { ThreadChip } from "./ThreadChip";
 import { ResultChip, ThreadResult } from "./ThreadResult";
@@ -57,8 +58,8 @@ function Known({ thread }: { thread: Thread }) {
         within={thread.project_id}
       >
         <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} />
-        {thread.result != null && project !== null && project.repository !== null && (
-          <ResultChip result={thread.result} project={project} />
+        {project !== null && runs !== null && (
+          <ResultChip thread={thread} project={project} left={leftWork(runs)} />
         )}
         {thread.state === "open" && (
           <Button
@@ -121,7 +122,9 @@ function Known({ thread }: { thread: Thread }) {
           {project !== null && project.repository !== null && (
             <Work thread={thread} runs={runs ?? []} />
           )}
-          {project !== null && <ThreadResult thread={thread} project={project} />}
+          {project !== null && runs !== null && (
+            <ThreadResult thread={thread} project={project} runs={runs} />
+          )}
           {runs !== null && runs.length > 0 && (
             <section aria-label="Runs">
               <h2>Runs</h2>
@@ -157,7 +160,13 @@ interface FieldProps {
 /** The field for the next task, or the reason why the thread takes none. */
 function Field({ thread, archived, children }: FieldProps) {
   if (thread.state !== "open") {
-    return <NoField>The thread is closed. It takes no more tasks.</NoField>;
+    return (
+      <NoField>
+        The thread is closed. It takes no more tasks.
+        {thread.result?.state === "joining" &&
+          " An agent still brings its result together with the start of the project."}
+      </NoField>
+    );
   }
   if (archived) return <NoField>The project is archived. It takes no task.</NoField>;
   return children;
@@ -165,7 +174,8 @@ function Field({ thread, archived, children }: FieldProps) {
 
 /** Where the work of the thread stands in the repository. */
 function Work({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) {
-  const last = runs.findLast((run) => run.branch !== null);
+  // What an agent made of this work and of other work is no work of the thread.
+  const last = ownRuns(runs).findLast((run) => run.branch !== null);
   const branch = thread.branch ?? last?.branch ?? null;
   const first = runs.find((run) => run.start_commit !== null);
   return (

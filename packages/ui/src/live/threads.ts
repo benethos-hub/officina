@@ -46,7 +46,10 @@ export async function closeThread(id: string, takeResult: boolean) {
   await post(`${pathOf(id)}/close`, { take_result: takeResult });
 }
 
-/** Ask again to bring the result of a closed thread into the start of the project. */
+/**
+ * Bring the result of a thread into the start of the project, for the first time or
+ * once more. A thread that is open again since its result stayed out is closed with it.
+ */
 export async function bringIn(id: string) {
   await post(`${pathOf(id)}/bring-in`);
 }

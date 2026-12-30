@@ -198,10 +198,10 @@ function aboutOf(thread: ThreadInPage, project: Project): string {
   return `${count}${inLine}. ${who}`;
 }
 
-/** What became of the result of a closed thread, where the server says it. */
+/** What became of the result of a thread, where there is something to say. */
 function resultOf(thread: ThreadInPage, project: Project): string {
-  if (thread.result == null || project.repository === null) return "";
-  return ` Result: ${wordsOf(thread.result, project).short}.`;
+  const words = wordsOf({ ...thread, left: thread.work_branch !== null }, project);
+  return words === null ? "" : ` Result: ${words.short}.`;
 }
 
 /** The form to open a thread. The page of the thread opens. */

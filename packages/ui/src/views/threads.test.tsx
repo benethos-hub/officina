@@ -468,17 +468,98 @@ test("a closed thread says what became of its result", async () => {
   expect(result.queryByRole("button")).toBeNull();
 });
 
-test("a result that stayed beside the start says so and offers no button", async () => {
+/** The run in which an agent brings the result together with the start. */
+const JOINING = aRunOf("cars", 2, {
+  entered_by: "server",
+  state: "finished",
+  branch: "agent-xt/second/agent",
+  commit: "3333333cccc",
+});
+
+function theResult() {
+  return within(page().getByRole("region", { name: "Result of the thread" }));
+}
+
+test("a closed thread leads to the agent that brings its result together", async () => {
   giveMoving();
+  await open([FIRST, { ...JOINING, state: "running", branch: null, commit: null }], {
+    state: "closed",
+    result: { state: "joining", commit: null, start_branch: "main" },
+  });
+  // A run works, so the head does not say that all is over.
+  const head = within(page().getByRole("banner"));
+  expect(head.getByText("running")).toBeTruthy();
+  expect(head.getByText("being brought together")).toBeTruthy();
+  expect(theResult().getByRole("link", { name: "run 2" }).getAttribute("href")).toBe(
+    "#/runs/cars-2",
+  );
+  expect(theResult().queryByRole("button")).toBeNull();
+  expect(
+    page().getByText(
+      "The thread is closed. It takes no more tasks. An agent still brings its result together with the start of the project.",
+    ),
+  ).toBeTruthy();
+});
+
+test("what the server lets an agent make is not the work of the thread", async () => {
+  giveMoving();
+  await open([FIRST, JOINING], {
+    state: "closed",
+    result: { state: "joining", commit: null, start_branch: "main" },
+  });
+  const work = within(page().getByRole("region", { name: "Work of the thread" }));
+  expect(work.getByText("2222222")).toBeTruthy();
+  expect(work.queryByText("3333333")).toBeNull();
+  expect(work.getByText("agent-xt/first/agent")).toBeTruthy();
+});
+
+test("a result that stayed out says why, and the open thread asks again", async () => {
+  giveMoving();
+  await open([FIRST, JOINING], {
+    result: {
+      state: "beside",
+      commit: null,
+      start_branch: "main",
+      reason: "tests_failed",
+      said: "The test of the prices failed.",
+    },
+  });
+  const head = within(page().getByRole("banner"));
+  expect(head.getByText("not brought in")).toBeTruthy();
+  expect(theResult().getByText(/After that a test failed\./)).toBeTruthy();
+  // The words of the agent stand apart from those of the page, with the way to its run.
+  const said = theResult().getByText("The test of the prices failed.");
+  expect(said.className).toBe("quoted");
+  const fold = said.closest("details");
+  expect(fold?.querySelector("summary")?.textContent).toBe("What the agent said");
+  expect(fold?.open).toBe(true);
+  expect(theResult().getByRole("link", { name: "run 2" })).toBeTruthy();
+
+  // The thread takes a task that removes the reason, or it is closed once more.
+  expect(nextTask()).toBeTruthy();
+  expect(theResult().getByText(/^The thread is open again\./)).toBeTruthy();
+  await press("Ask again", theResult());
+  expect(server.sent).toEqual([
+    { method: "POST", path: "/api/threads/cars/bring-in", body: undefined },
+  ]);
+});
+
+test("a long text of the agent is folded, and none is asked for when nothing was said", async () => {
+  giveMoving();
+  const beside = { state: "beside", commit: null, start_branch: "main" } as const;
+  await open([FIRST, JOINING], {
+    result: { ...beside, reason: "refused", said: "It is wrong. ".repeat(40) },
+  });
+  const fold = theResult().getByText("What the agent said").closest("details");
+  expect(fold?.open).toBe(false);
+
+  cleanup();
   await open([FIRST], {
     state: "closed",
-    result: { state: "beside", commit: null, start_branch: "main" },
+    result: { ...beside, reason: "no_agent", said: null },
   });
-  const result = within(page().getByRole("region", { name: "Result of the thread" }));
-  expect(result.getByText("beside the start")).toBeTruthy();
-  expect(result.getByText(/An agent that brings such work together is being built\.$/)).toBeTruthy();
-  expect(result.queryByRole("button")).toBeNull();
-  expect(screen.getByRole("main").textContent).not.toMatch(/conflict/i);
+  expect(theResult().getByText(/This server has no agent that brings both together/)).toBeTruthy();
+  expect(theResult().queryByText("What the agent said")).toBeNull();
 });
 
 test("after a folder in use or a failure a person asks again", async () => {
@@ -487,9 +568,8 @@ test("after a folder in use or a failure a person asks again", async () => {
     state: "closed",
     result: { state: "in_use", commit: null, start_branch: "main" },
   });
-  const result = () => within(page().getByRole("region", { name: "Result of the thread" }));
-  expect(result().getByText(/Someone works in the folder of the repository/)).toBeTruthy();
-  await press("Ask again", result());
+  expect(theResult().getByText(/Someone works in the folder of the repository/)).toBeTruthy();
+  await press("Ask again", theResult());
   expect(server.sent).toEqual([
     { method: "POST", path: "/api/threads/cars/bring-in", body: undefined },
   ]);
@@ -498,23 +578,53 @@ test("after a folder in use or a failure a person asks again", async () => {
     result: { state: "failed", commit: null, start_branch: null },
   });
   await tell({ what: "thread", thread_id: "cars" });
-  expect(result().getByText("not brought in")).toBeTruthy();
+  expect(theResult().getByText("not brought in")).toBeTruthy();
   server.answers.set("/api/threads/cars/bring-in", {
     status: 409,
     body: { detail: "The project is archived." },
   });
-  await press("Ask again", result());
-  expect(result().getByRole("alert").textContent).toBe("The project is archived.");
+  await press("Ask again", theResult());
+  expect(theResult().getByRole("alert").textContent).toBe("The project is archived.");
+});
+
+test("a result that nobody took is taken later", async () => {
+  giveMoving();
+  await open([FIRST], {
+    state: "closed",
+    result: { state: "not_asked", commit: null, start_branch: null },
+  });
+  expect(theResult().getByText("not taken")).toBeTruthy();
+  await press("Take the result", theResult());
+  expect(server.sent).toEqual([
+    { method: "POST", path: "/api/threads/cars/bring-in", body: undefined },
+  ]);
+
+  // Where the project moves nothing, the server would refuse it.
+  cleanup();
+  giveMoving({ moves_start: false });
+  await open([FIRST], {
+    state: "closed",
+    result: { state: "not_asked", commit: null, start_branch: null },
+  });
+  expect(theResult().getByText("on its branch")).toBeTruthy();
+  expect(theResult().queryByRole("button")).toBeNull();
+});
+
+test("a thread of before the results were kept says so and can be taken in", async () => {
+  giveMoving();
+  await open([FIRST], { state: "closed", result: null });
+  expect(theResult().getByText("not known")).toBeTruthy();
+  expect(theResult().getByRole("button", { name: "Take the result" })).toBeTruthy();
 });
 
 test("a closed thread without a word on its result says nothing about it", async () => {
-  giveMoving();
   await open([FIRST], { state: "closed", result: null });
   expect(page().queryByRole("region", { name: "Result of the thread" })).toBeNull();
   expect(within(page().getByRole("banner")).getByText("closed")).toBeTruthy();
 
   // A server of an earlier version leaves the field out.
   cleanup();
+  giveMoving();
   const older = aThread("cars", { state: "closed" });
   delete older.result;
   server.gives.set("/api/threads/cars", older);

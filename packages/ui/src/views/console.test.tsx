@@ -519,7 +519,7 @@ test("the closed threads whose work the start lacks stand beside the talk", asyn
   expect(
     left.getAllByRole("link").map((row) => [row.getAttribute("href"), row.textContent]),
   ).toEqual([
-    ["#/threads/by", "thread bybeside the start"],
+    ["#/threads/by", "thread bynot brought in"],
     ["#/threads/used", "thread usedstart in use"],
     ["#/threads/lost", "thread lostnot brought in"],
     ["#/threads/no", "thread nonot taken"],

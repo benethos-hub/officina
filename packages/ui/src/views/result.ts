@@ -1,9 +1,28 @@
-// What became of the result of a closed thread, in words without Git.
+// What became of the result of a thread, in words without Git.
 
-import type { Project, ResultOfThread } from "../api/types";
+import type { Project, ResultOfThread, RunOfThread, Thread } from "../api/types";
 import type { Look } from "../blocks/Chip";
 
 type State = ResultOfThread["state"];
+type Reason = NonNullable<ResultOfThread["reason"]>;
+/** What the words follow from. */
+type Ended = Pick<Thread, "state" | "result"> & {
+  /** A run of the thread left work. */
+  left: boolean;
+};
+
+/**
+ * The runs in which the work of a thread was done. The server enters others, in
+ * which agents bring the result together with the start of the project.
+ */
+export function ownRuns(runs: RunOfThread[]): RunOfThread[] {
+  return runs.filter((run) => run.entered_by !== "server");
+}
+
+/** Say whether a run of the thread left work. The server goes by the same rule. */
+export function leftWork(runs: RunOfThread[]): boolean {
+  return ownRuns(runs).some((run) => run.state === "finished" && run.commit !== null);
+}
 
 /**
  * Say whether a taken result moves the start of new threads in a project.
@@ -39,8 +58,22 @@ interface Words {
 }
 
 const KEPT = "The work is kept on the branch of the thread.";
+const FIRST = "Other work came into the start of the project first.";
 
-const WORDS: Record<Exclude<State, "not_asked">, Words> = {
+/** Why a result stayed out. "Both" are that other work and the work of the thread. */
+const WHY: Record<Reason, string> = {
+  no_agent: "This server has no agent that brings both together.",
+  not_finished: "An agent that was to bring both together, or to check that, did not finish.",
+  gave_up: "An agent could not bring both together.",
+  tests_failed: "An agent brought both together. After that a test failed.",
+  work_missing: "An agent brought both together. After that some work of this thread was missing.",
+  refused: "An agent brought both together. A second one checked it and found something wrong.",
+  unsure:
+    "An agent brought both together. A second one checked it and could not say whether it is right.",
+  moved_again: "Each time an agent had brought both together, more work had come in.",
+};
+
+const WORDS: Record<Exclude<State, "not_asked" | "beside">, Words> = {
   waiting: {
     look: "run",
     short: "being brought in",
@@ -49,17 +82,12 @@ const WORDS: Record<Exclude<State, "not_asked">, Words> = {
   joining: {
     look: "run",
     short: "being brought together",
-    long: `Other work came into the start of the project first. An agent brings both together. ${KEPT}`,
+    long: `${FIRST} An agent brings both together. Nobody has to do anything.`,
   },
   brought_in: {
     look: "ok",
     short: "brought in",
     long: "The start of the project holds this work. New threads start with it.",
-  },
-  beside: {
-    look: "wait",
-    short: "beside the start",
-    long: `Other work came into the start of the project first. This result does not build on it, so it was not brought in. ${KEPT} An agent that brings such work together is being built.`,
   },
   in_use: {
     look: "wait",
@@ -78,9 +106,33 @@ const WORDS: Record<Exclude<State, "not_asked">, Words> = {
   },
 };
 
-/** The words for a result. A project that moves nothing reads `not_asked` otherwise. */
-export function wordsOf(result: ResultOfThread, project: Project): Words {
+/** The words for a thread that was closed before the server kept results. */
+const NOT_KNOWN: Words = {
+  look: "idle",
+  short: "not known",
+  long: "The thread was closed before the server kept what became of a result. The start of the project may hold its work or not.",
+};
+
+/**
+ * The words for the result of a thread, or null where there is nothing to say. An
+ * open thread has a result only when it stayed out. A server of an earlier version
+ * leaves the result out.
+ */
+export function wordsOf({ state, result, left }: Ended, project: Project): Words | null {
+  // A project without a repository has no start that could hold the work.
+  if (project.repository === null || result === undefined) return null;
+  if (result === null) {
+    return state === "closed" && left && movesStart(project) ? NOT_KNOWN : null;
+  }
+  if (result.state === "beside") {
+    const why =
+      result.reason == null
+        ? "This result does not build on it, so it was not brought in."
+        : WHY[result.reason];
+    return { look: "wait", short: "not brought in", long: `${FIRST} ${why} ${KEPT}` };
+  }
   if (result.state !== "not_asked") return WORDS[result.state];
+  if (!left) return WORDS.nothing;
   if (movesStart(project)) {
     return {
       look: "idle",
@@ -91,9 +143,50 @@ export function wordsOf(result: ResultOfThread, project: Project): Words {
   return { look: "idle", short: "on its branch", long: whyNothingMoves(project) };
 }
 
-/** Say whether a person can ask again to bring the result in. */
-export function canAskAgain(result: ResultOfThread): boolean {
-  return result.state === "in_use" || result.state === "failed";
+/** A way to bring in what the start of a project lacks: the button and what follows. */
+interface Way {
+  button: string;
+  follows?: string;
+}
+
+/** What a person can do about the result of a thread, or null where nothing is left. */
+export function wayIn({ state, result, left }: Ended, project: Project): Way | null {
+  if (!movesStart(project) || project.archived_at != null) return null;
+  if (!left || result === undefined) return null;
+  if (result === null) {
+    if (state !== "closed") return null;
+    return {
+      button: "Take the result",
+      follows: "The work comes into the start of the project, unless it is there already.",
+    };
+  }
+  switch (result.state) {
+    case "not_asked":
+      return {
+        button: "Take the result",
+        follows: "The work comes into the start of the project.",
+      };
+    case "in_use":
+    case "failed":
+      return { button: "Ask again" };
+    case "beside":
+      if (state === "open") {
+        return {
+          button: "Ask again",
+          follows:
+            "The thread is open again. A new task can remove the reason. Asking again closes the thread, and agents try once more.",
+        };
+      }
+      if (result.reason === "no_agent") {
+        return {
+          button: "Ask again",
+          follows: "It helps once the server has such an agent.",
+        };
+      }
+      return { button: "Ask again" };
+    default:
+      return null;
+  }
 }
 
 /**

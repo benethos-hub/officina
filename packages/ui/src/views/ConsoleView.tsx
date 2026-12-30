@@ -226,9 +226,7 @@ function LeftOut({ project, threads }: { project: Project; threads: Thread[] }) 
           key={thread.id}
           href={threadAddress(thread.id)}
           title={thread.title}
-          state={
-            thread.result != null && <ResultChip result={thread.result} project={project} />
-          }
+          state={<ResultChip thread={thread} project={project} left />}
         />
       ))}
       <p className="hint">
