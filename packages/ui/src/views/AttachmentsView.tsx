@@ -110,7 +110,7 @@ export function AttachmentsView({ projectId, part }: Props) {
         (onDisk ? (
           <FilesOnDisk projectId={id} />
         ) : (
-          <AttachedFiles shared={shared} given={given} fitting={fitting.files} all={files} />
+          <AttachedFiles shared={shared} given={given} fitting={fitting.files} />
         ))}
       {part === "links" && (
         <AttachedLinks shared={shared} all={links} fitting={fitting.links} />

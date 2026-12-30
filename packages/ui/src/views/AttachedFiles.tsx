@@ -13,12 +13,10 @@ interface Props {
   given: ProjectFile[] | null;
   /** Those of them that fit what a person looks for. */
   fitting: ProjectFile[] | undefined;
-  /** The files of the agents too. A name stands once in a project. */
-  all: ProjectFile[] | null;
 }
 
 /** The files that a person gave the project. */
-export function AttachedFiles({ shared, given, fitting = [], all }: Props) {
+export function AttachedFiles({ shared, given, fitting = [] }: Props) {
   const { projectId, close } = shared;
   return (
     <AttachedPart
@@ -26,7 +24,7 @@ export function AttachedFiles({ shared, given, fitting = [], all }: Props) {
       shared={shared}
       hint="The agents of the project read these files and change none of them."
       count={given?.length}
-      form={<AddFile projectId={projectId} files={all ?? []} close={close} />}
+      form={<AddFile projectId={projectId} close={close} />}
     >
       {fitting.map((file) => (
         <FileEntry key={file.name} projectId={projectId} file={file} onDisk={false} />

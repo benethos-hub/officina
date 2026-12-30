@@ -1,7 +1,7 @@
 // The files of a project.
 
 import { post, postBytes } from "../api/post";
-import type { FileSide, Project, ProjectFile } from "../api/types";
+import type { Change, FileSide, Project, ProjectFile } from "../api/types";
 import { useLoaded } from "./loaded";
 
 /** The most bytes of one file, by the contract of the server. */
@@ -44,13 +44,25 @@ export function useVersions(projectId: string, name: string): ProjectFile[] | nu
   return useFilesAt(projectId, pathOf(projectId, name));
 }
 
+/**
+ * The newest version of the file with this name, on either side. Undefined when there is none
+ * and as long as the server did not answer. Without a name nothing is asked.
+ */
+export function useFileNamed(projectId: string, name: string | null): ProjectFile | undefined {
+  const path = name === null ? null : pathOf(projectId, name);
+  const { data, unknown } = useLoaded<ProjectFile[]>(path, ofProject(projectId));
+  const newest = unknown ? undefined : data?.[0];
+  // What was loaded for another name stays until the answer is there.
+  return newest?.name === name ? newest : undefined;
+}
+
 function useFilesAt(projectId: string, path: string, keep = false): ProjectFile[] | null {
-  // A change of the files arrives as a change of their project.
-  return useLoaded<ProjectFile[]>(
-    path,
-    (change) => change.what === "project" && change.project_id === projectId,
-    { keep },
-  ).data;
+  return useLoaded<ProjectFile[]>(path, ofProject(projectId), { keep }).data;
+}
+
+/** A change of the files arrives as a change of their project. */
+function ofProject(projectId: string) {
+  return (change: Change) => change.what === "project" && change.project_id === projectId;
 }
 
 /** The address that hands one version of a file out as a download. */

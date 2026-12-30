@@ -3,15 +3,13 @@ import { useState } from "react";
 import type { ProjectFile } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { FilePick, Form, Input } from "../blocks/Form";
-import { MAX_ALL, MAX_FILE, saveFile, sideOf } from "../live/files";
+import { MAX_ALL, MAX_FILE, saveFile, sideOf, useFileNamed } from "../live/files";
 import { MAX_NAME, fittingName, whyNot } from "./fileName";
 import { useSending } from "./sending";
 import { saySize, whyTooLarge } from "./size";
 
 interface Props {
   projectId: string;
-  /** The files that the project has on both sides, since a name stands there once. */
-  files: ProjectFile[];
   /** Close the form. */
   close: () => void;
 }
@@ -22,13 +20,15 @@ interface Props {
  * The name and the size are checked before the file is sent. The limit for all
  * files together is known to the server alone, which says when it is reached.
  */
-export function AddFile({ projectId, files, close }: Props) {
+export function AddFile({ projectId, close }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const { sending, failed, send } = useSending();
-  const before = files.find((one) => one.name === name);
   const tooLarge = file === null ? null : whyTooLarge(file.size);
-  const wrong = file === null ? null : (whyNot(name) ?? whyNotOverResult(before));
+  const wrongName = file === null ? null : whyNot(name);
+  // A name stands once in a project, whether it is an attachment or a result.
+  const before = useFileNamed(projectId, file === null || wrongName !== null ? null : name);
+  const wrong = wrongName ?? whyNotOverResult(before);
 
   function pick(picked: File | null) {
     setFile(picked);

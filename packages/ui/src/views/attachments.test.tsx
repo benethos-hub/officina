@@ -23,9 +23,15 @@ const FILES = `${PROJECT}/files`;
 
 const ADDRESS = "#/projects/parking/attachments";
 
+/** Give a project these files. Each has a path of its own too. */
+function give(files: ProjectFile[]) {
+  server.gives.set(FILES, files);
+  for (const file of files) server.gives.set(`${FILES}/${file.name}`, [file]);
+}
+
 async function open(files: ProjectFile[], project: Partial<Project> = {}, address = ADDRESS) {
   server.gives.set(PROJECT, aProject("parking", project));
-  server.gives.set(FILES, files);
+  give(files);
   window.location.hash = address;
   render(<App />);
   await join();
@@ -331,7 +337,7 @@ test("a file of a person is saved under a name that the server takes", async () 
   ]);
   // The form closes, and the list follows the change that the server tells.
   expect(page().queryByRole("form", { name: "A new file" })).toBeNull();
-  server.gives.set(FILES, [aFile("my-fees.csv", { version: 5 })]);
+  give([aFile("my-fees.csv", { version: 5 })]);
   await tell({ what: "project", project_id: "parking" });
   expect(entry("my-fees.csv").getByText(/^Version 5,/)).toBeTruthy();
 });
@@ -444,10 +450,21 @@ test("a name that a result has is refused before it is sent", async () => {
     "disabled",
     true,
   );
-  fireEvent.change(page().getByLabelText("Name in the project"), {
-    target: { value: "report-of-2025.docx" },
-  });
+  const name = (value: string) => {
+    fireEvent.change(page().getByLabelText("Name in the project"), { target: { value } });
+  };
+  // What is known of one name says nothing of the next one, also before the answer to it.
+  name("report-of-2025.docx");
   expect(page().queryByRole("alert")).toBeNull();
+  await settle();
+  expect(page().queryByRole("alert")).toBeNull();
+  // The server is asked for names alone that it would take.
+  server.asked.length = 0;
+  name("report");
+  name("report of 2025.docx");
+  await settle();
+  expect(server.asked).toEqual([]);
+  name("report-of-2025.docx");
   await press("Save the file");
   expect(sent()).toEqual([`POST ${FILES}/report-of-2025.docx?belongs_to=attachments`]);
 });
