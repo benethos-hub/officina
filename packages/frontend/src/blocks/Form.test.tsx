@@ -3,7 +3,7 @@ import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { Button } from "./Button";
-import { Area, Check, FilePick, Form, Group, Input, Select } from "./Form";
+import { Area, Check, FilePick, Form, Group, Input, Password, Select } from "./Form";
 
 afterEach(cleanup);
 
@@ -217,4 +217,55 @@ test("a form that is a part of its page takes no focus", () => {
     </Form>,
   );
   expect(document.activeElement).toBe(document.body);
+});
+
+test("a password is hidden until a person wants to see it", () => {
+  function Fields() {
+    const [value, setValue] = useState("");
+    return (
+      <Form label="Sign in" send={vi.fn()} alwaysThere>
+        <Password
+          label="Password"
+          hint="At least 12 characters."
+          which="current"
+          value={value}
+          change={setValue}
+          maxLength={200}
+          required
+        />
+      </Form>
+    );
+  }
+  render(<Fields />);
+  const field = screen.getByLabelText<HTMLInputElement>("Password");
+  expect([field.type, field.autocomplete, field.maxLength]).toEqual([
+    "password",
+    "current-password",
+    200,
+  ]);
+  expect(field.required).toBe(true);
+  expect(field.getAttribute("aria-describedby")).toBe(
+    screen.getByText("At least 12 characters.").id,
+  );
+  fireEvent.change(field, { target: { value: "a long sentence" } });
+  expect(field.value).toBe("a long sentence");
+  // The button says what it does next, and of which field.
+  fireEvent.click(screen.getByRole("button", { name: "Show: Password" }));
+  expect([field.type, field.value]).toEqual(["text", "a long sentence"]);
+  const hide = screen.getByRole("button", { name: "Hide: Password" });
+  expect(hide.textContent).toBe("Hide");
+  fireEvent.click(hide);
+  expect(field.type).toBe("password");
+  expect(screen.getByRole("button", { name: "Show: Password" }).textContent).toBe("Show");
+});
+
+test("a browser offers a password of its own where a person sets a new one", () => {
+  render(
+    <Form label="Your password" send={vi.fn()} alwaysThere>
+      <Password label="New password" which="new" value="" change={vi.fn()} />
+    </Form>,
+  );
+  const field = screen.getByLabelText<HTMLInputElement>("New password");
+  expect(field.autocomplete).toBe("new-password");
+  expect(field.hasAttribute("aria-describedby")).toBe(false);
 });

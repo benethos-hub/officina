@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type {
   InputHTMLAttributes,
   ReactNode,
@@ -7,6 +7,7 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 
+import { Button } from "./Button";
 import { useOwnFocus } from "./ownFocus";
 import "./field.css";
 import "./form.css";
@@ -88,6 +89,54 @@ export function Input({ label, hint, value, change, short = false, ...rest }: In
         }}
         {...rest}
       />
+      <Hint id={id} hint={hint} />
+    </>
+  );
+}
+
+type WithoutKind<Props> = Omit<Without<Props>, "type" | "autoComplete">;
+
+interface PasswordProps extends Named, WithoutKind<InputHTMLAttributes<HTMLInputElement>> {
+  /**
+   * The one that a person has, or one that they set. A browser offers the kept one
+   * for the first and a made-up one for the second.
+   */
+  which: "current" | "new";
+}
+
+/** A field for a password. A person can look at what they wrote. */
+export function Password({ label, hint, value, change, which, ...rest }: PasswordProps) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <span className="withshow">
+        <input
+          id={id}
+          className="field"
+          type={shown ? "text" : "password"}
+          autoComplete={`${which}-password`}
+          // Nothing corrects a password or makes its first letter large.
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+          value={value}
+          onChange={(changed) => {
+            change(changed.target.value);
+          }}
+          {...rest}
+        />
+        <Button
+          small
+          aria-label={`${shown ? "Hide" : "Show"}: ${label}`}
+          onClick={() => {
+            setShown(!shown);
+          }}
+        >
+          {shown ? "Hide" : "Show"}
+        </Button>
+      </span>
       <Hint id={id} hint={hint} />
     </>
   );
