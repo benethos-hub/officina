@@ -81,6 +81,8 @@ class Kept:
         self.copies: dict[str, str | None] = {}
         # The names of those that lay in the workplace, in the order of their saves.
         self.from_workplace: list[str] = []
+        # The names of those that go among the attachments, in the same order.
+        self.attachments: list[str] = []
         # What the list says of every file.
         self.thread: str | None = None
         self.side = FileSide.RESULTS
@@ -127,6 +129,8 @@ class Kept:
         self.copies[new.name] = new.copy_of
         if new.from_workplace:
             self.from_workplace.append(new.name)
+        if new.as_attachment:
+            self.attachments.append(new.name)
         return len(self.files[new.name])
 
 
@@ -663,11 +667,53 @@ async def test_an_agent_hears_what_no_agent_changes(
         # The agent has not seen it, so the server is not asked.
         assert said == (
             "plan.md is not saved, so that nothing gets lost. It is an attachment of"
-            " the project, and no agent changes one. Save yours under another name."
+            " the project, and only the coordinator changes one. Save yours under"
+            " another name."
         )
         await _read(context, "plan.md")
         said = await _refused(tools.save_text(context, "plan.md", "new"))
     assert said == "The server says why."
+
+
+async def test_an_attachment_is_saved_like_a_text(context: Any, kept: Kept) -> None:
+    kept.side = FileSide.ATTACHMENTS
+    save = tools.save_attachment
+    said = "hours.md was saved to the files of the project as version 1."
+    assert await save(context, "hours.md", "open") == said
+    kept.files["plan.md"] = [b"one", b"by hand"]
+    # What a person put there is not lost.
+    assert await _refused(save(context, "plan.md", "new")) == _not_seen(2)
+    await _read(context, "plan.md")
+    assert (await save(context, "plan.md", "by hand, new")).endswith("version 3.")
+    assert (await save(context, "plan.md", "by hand, new")).startswith(
+        "plan.md holds the same as version 3"
+    )
+    assert "no text" not in await _refused(save(context, "../plan.md", "new"))
+    assert "cannot become a file" in await _refused(save(context, "plan.pdf", "new"))
+    assert kept.attachments == ["hours.md", "plan.md"]
+
+
+async def test_the_server_says_that_a_result_has_the_name(
+    context: Any, kept: Kept
+) -> None:
+    # The agent has not seen it, and the content is the same. Neither counts here.
+    kept.files["plan.md"] = [b"one"]
+    kept.refuses = "The server says why."
+    for text in ("one", "two"):
+        saving = tools.save_attachment(context, "plan.md", text)
+        assert await _refused(saving) == "The server says why."
+
+
+async def test_only_a_person_puts_an_attachment_on_a_disk(tmp_path: Path) -> None:
+    listed = FilesAtServer(Server(), uuid4(), 1, ())
+    files = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), listed)
+    around: Any = Mock(deps=Surroundings(None, Mock(), files=files))
+    said = await _refused(tools.save_attachment(around, "hours.md", "open"))
+    assert said == (
+        "The files of this project lie on a disk. Only a person puts an attachment"
+        " there, by hand. Suggest it in your answer."
+    )
+    assert not list((tmp_path / "parking").iterdir())
 
 
 async def test_a_file_that_is_not_reported_yet_is_not_lost(tmp_path: Path) -> None:
@@ -812,6 +858,7 @@ class Server:
         self._refuses = refuses
         self.version = 1
         self.copy_of: str | None = None
+        self.side = FileSide.RESULTS
 
     async def save_part(
         self, request: SavePart
@@ -822,6 +869,8 @@ class Server:
             return Outdated()
         self.parts.append(request.content)
         self.copy_of = request.copy_of
+        if request.as_attachment:
+            self.side = FileSide.ATTACHMENTS
         whole = sum(map(len, self.parts)) == request.size
         return FileSaved(version=self.version) if whole else PartKept()
 
@@ -851,7 +900,7 @@ class Server:
             name="a.bin",
             version=self.version,
             size=size,
-            belongs_to=FileSide.RESULTS,
+            belongs_to=self.side,
             saved_at=WHEN,
             thread="Count",
             by_coordinator=True,
@@ -876,6 +925,13 @@ async def test_a_file_travels_to_the_server_and_back_in_parts() -> None:
         (FileInList("a.bin", 2, len(LARGE), WHEN, "Count", by_coordinator=True),),
         results_left_out=2,
     )
+
+
+async def test_the_server_hears_that_a_file_is_an_attachment() -> None:
+    files = FilesAtServer(Server(), uuid4(), 1, ())
+    await files.save(NewVersion("a.bin", LARGE, as_attachment=True))
+    (told,) = (await files.listed()).files
+    assert told.side == FileSide.ATTACHMENTS
 
 
 async def test_a_newer_version_is_told_at_both_places(tmp_path: Path) -> None:

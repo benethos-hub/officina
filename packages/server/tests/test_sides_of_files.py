@@ -6,7 +6,6 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID, uuid4
 
-import psycopg
 import pytest
 from httpx import AsyncClient, Response
 
@@ -29,12 +28,15 @@ from benethos_officina_server.domain.projects.projects import Project, Projects
 from benethos_officina_server.domain.projects.threads import Threads
 
 Work = Callable[[UUID], Awaitable[Any]]
+OF_THE_COORDINATOR = NotAllowed(
+    reason="This file is an attachment of the project. Only the coordinator changes"
+    " one, when a person asks for it. Save yours under another name."
+)
+# What an agent hears of one that lies on a disk.
 OF_A_PERSON = NotAllowed(
     reason="A person gave the project this file, and no agent changes it. Save yours"
     " under another name."
 )
-
-
 OF_A_COPY = NotAllowed(
     reason="about.md is a copy of docs/about.md in the repository. A change here would"
     " not reach it. Save yours under another name, or say in your answer what has to"
@@ -190,7 +192,7 @@ async def test_a_person_saves_nothing_on_the_wrong_side(
             "fees.csv",
             "results",
             409,
-            "A file of a person has this name. Give it a new version on the page"
+            "An attachment has this name. Give it a new version on the page"
             " Attachments.",
         ),
         ("new.md", "results", 404, "The project has no such file."),
@@ -201,14 +203,17 @@ async def test_a_person_saves_nothing_on_the_wrong_side(
     assert await person.sees() == before
 
 
-async def test_no_agent_saves_under_the_name_of_an_attachment(
+async def test_no_agent_of_a_thread_saves_under_the_name_of_an_attachment(
     person: Person, agent: Agent
 ) -> None:
     await person.save("fees.csv")
-    assert await agent.save("fees.csv") == OF_A_PERSON
+    # It cannot make one of its own either.
+    for name in ("fees.csv", "new.csv"):
+        assert await agent.save(name, as_attachment=True) == OF_THE_COORDINATOR
+    assert await agent.save("fees.csv") == OF_THE_COORDINATOR
     # The same holds when it changes one that it read, whatever version that was.
     for version in (1, 2):
-        assert await agent.save("fees.csv", made_from=version) == OF_A_PERSON
+        assert await agent.save("fees.csv", made_from=version) == OF_THE_COORDINATOR
     assert await agent.save("gone.csv", made_from=1) == Outdated()
     assert await person.sees() == {"fees.csv": ("attachments", 1)}
 
@@ -221,7 +226,7 @@ async def test_a_person_can_be_faster_than_a_file_in_parts(
     # Nobody has the name yet.
     assert (await person.save("report.pdf")).status_code == 201
     for part in (second, last, first):
-        assert await agent.files.save_part(part) == OF_A_PERSON
+        assert await agent.files.save_part(part) == OF_THE_COORDINATOR
     assert await person.sees() == {"report.pdf": ("attachments", 1)}
 
 
@@ -273,26 +278,6 @@ async def test_a_name_that_was_removed_is_free_for_the_other_side(
     await person.remove("fees.csv")
     assert (await person.save("fees.csv")).status_code == 201
     assert await person.sees() == {"fees.csv": ("attachments", 1)}
-
-
-async def test_what_was_saved_before_there_were_sides_has_one(
-    person: Person, agent: Agent, tables: str
-) -> None:
-    await agent.save("report.md")
-    for _ in range(2):
-        await person.save("fees.csv")
-    # An agent could change the file of a person then.
-    with psycopg.connect(tables) as connection:
-        connection.execute(
-            "UPDATE files SET run_id = (SELECT run_id FROM files WHERE name ="
-            " 'report.md') WHERE name = 'fees.csv' AND version = 2"
-        )
-    assert await person.sees() == {
-        "fees.csv": ("attachments", 2),
-        "report.md": ("results", 1),
-    }
-    assert await person.sides("fees.csv") == ["attachments"] * 2
-    assert await agent.save("fees.csv") == OF_A_PERSON
 
 
 async def test_the_server_knows_an_attachment_on_a_disk_by_its_number(

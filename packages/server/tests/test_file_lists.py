@@ -189,7 +189,6 @@ def test_files_that_were_saved_at_the_same_moment_keep_their_order() -> None:
             thread=None,
             place=None,
             by_coordinator=False,
-            begun_by_person=True,
         )
 
     names = ("b.md", "C.md", "a.md", "B.md")

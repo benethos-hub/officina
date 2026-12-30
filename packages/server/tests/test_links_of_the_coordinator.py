@@ -10,9 +10,9 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.console import AddLink
 from benethos_officina_common.messaging.files import ListFiles
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.console.person import Person
 from benethos_officina_server.domain.projects.files import Files
 from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.person import Person
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.shared.records import LinkFields
 

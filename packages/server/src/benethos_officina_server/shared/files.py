@@ -22,6 +22,8 @@ class NewFile:
     run_id: UUID | None
     # The path in the repository, when an agent saves a copy of a file there.
     copy_of: str | None = None
+    # The same for every version of a name.
+    belongs_to: FileSide = FileSide.RESULTS
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -35,10 +37,3 @@ class StoredFile(NewFile):
     place: int | None
     # Whether that is the console of the project.
     by_coordinator: bool
-    # Whether a person saved the first version of its name.
-    begun_by_person: bool
-
-    @property
-    def belongs_to(self) -> FileSide:
-        """The first save of a name decides for all its versions."""
-        return FileSide.ATTACHMENTS if self.begun_by_person else FileSide.RESULTS

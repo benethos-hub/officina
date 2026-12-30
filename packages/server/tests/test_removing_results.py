@@ -11,8 +11,8 @@ from httpx import AsyncClient
 from benethos_officina_common.messaging.console import RemoveResult
 from benethos_officina_common.states import FilePlace
 from benethos_officina_server.domain.catalog import Catalog
-from benethos_officina_server.domain.console.person import Person
 from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.person import Person
 from benethos_officina_server.shared.files import NewFile
 
 NOBODY = "No person asked for this in this run. Suggest it in your answer."
@@ -147,13 +147,10 @@ async def test_a_person_says_yes_to_the_newest_answer(
     assert (await files.remove()).startswith("The result report.md is removed.")
 
 
-async def test_only_a_person_removes_an_attachment(
+async def test_an_attachment_is_no_result(
     files: Files, coordinator: Any, project: Any
 ) -> None:
-    said = (
-        "A person gave the project this file. Only a person removes it, on the page"
-        " Attachments."
-    )
+    said = "fees.csv is an attachment. remove_attachment removes it."
     assert await files.give("fees.csv") == 201
     await coordinator.begin("Remove fees.csv.")
     assert await files.remove("fees.csv") == said
@@ -218,7 +215,7 @@ async def test_who_looks_at_the_project_hears_of_it(
     ],
 )
 def test_the_name_of_a_file_is_found_as_people_write_it(text: str) -> None:
-    assert Person(took_part=True, texts=("Hello.", text)).saw_file("report.md")
+    assert Person(took_part=True, texts=("Hello.", text)).named("report.md")
 
 
 @pytest.mark.parametrize(
@@ -242,4 +239,4 @@ def test_the_name_of_a_file_is_found_as_people_write_it(text: str) -> None:
     ],
 )
 def test_a_part_of_a_name_is_not_enough(text: str) -> None:
-    assert not Person(took_part=True, texts=(text,)).saw_file("report.md")
+    assert not Person(took_part=True, texts=(text,)).named("report.md")

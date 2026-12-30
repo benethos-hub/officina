@@ -23,6 +23,7 @@ from benethos_officina_common.texts import (
     MAX_TEXT,
     BoundedText,
     FileName,
+    FolderName,
     LongText,
     Name,
     PaperPath,
@@ -168,6 +169,25 @@ class RemoveLink(Message):
     name: RepositoryName
 
 
+class AddFolder(Message):
+    """Adds a folder that the agents of the project read. The workers know it."""
+
+    kind: Literal["add_folder"] = "add_folder"
+    name: FolderName
+
+
+class RemoveFolder(Message):
+    kind: Literal["remove_folder"] = "remove_folder"
+    name: FolderName
+
+
+class RemoveAttachment(Message):
+    """Removes a file among the attachments, with all its versions."""
+
+    kind: Literal["remove_attachment"] = "remove_attachment"
+    name: FileName
+
+
 class RemoveResult(Message):
     """Removes a file that an agent saved, with all its versions."""
 
@@ -207,6 +227,9 @@ ConsoleRequest = Annotated[
     | ReadRun
     | AddLink
     | RemoveLink
+    | AddFolder
+    | RemoveFolder
+    | RemoveAttachment
     | RemoveResult
     | SummarizeRun
     | SummarizeConversation,
