@@ -348,7 +348,8 @@ tools that agents use most stand there one by one: a command as a command, a pat
 path, the new text of a change below the old one. Of a long command and a long task the
 first lines are shown. `views/Called.tsx` names these tools. An argument that it does not
 know stands below the others as name and value. The arguments of all other tools are shown
-as the JSON that they are, and so is what was cut off.
+as the JSON that they are, and so is what was cut off. What the check said about a command
+stands with its call. A result that says no more than that is left out.
 
 The answers on the pages of a console and of a thread are shown as Markdown, with the
 library `react-markdown` and its extension `remark-gfm` for tables. HTML in an answer

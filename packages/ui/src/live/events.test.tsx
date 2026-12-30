@@ -477,6 +477,39 @@ test("the check of a command is shown with its call", () => {
   expect(shown()[1]).not.toContain("Tokens");
 });
 
+test("a refused command is told once", () => {
+  const refused = (position: number, verdict: "refuse" | "unsure", result: string): Event[] => {
+    const call_id = `call-${String(position)}`;
+    const reason = text("A rule refuses it: git push.*");
+    const none = { input_tokens: 0, output_tokens: 0 };
+    return [
+      called(position, call_id),
+      {
+        ...frame(position + 1),
+        kind: "command_checked",
+        data: { call_id, stage: "rules", verdict, reason, ...none },
+      },
+      {
+        ...frame(position + 2),
+        kind: "tool_returned",
+        data: { call_id, tool: "read_file", succeeded: false, result: text(result) },
+      },
+    ];
+  };
+  const said = "The command was refused and did not run. A rule refuses it: git push.*";
+  show(
+    ...refused(1, "refuse", said),
+    ...refused(4, "refuse", `${said} Ask a person.`),
+    ...refused(7, "unsure", said),
+  );
+  const [once, more, unsure] = shown();
+  expect(once).toMatch(/The rules refused the command\.A rule refuses it: git push\.\*$/);
+  // What the result says beyond the check stays.
+  expect(more).toContain("The call failed");
+  expect(more).toContain("Ask a person.");
+  expect(unsure).toContain("The call failed");
+});
+
 test("a lost connection is joined again after the last position", () => {
   vi.useFakeTimers();
   try {

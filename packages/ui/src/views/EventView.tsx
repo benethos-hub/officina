@@ -155,7 +155,7 @@ function describe({
           <>
             <Called call={event} />
             {check !== undefined && <Check event={check} />}
-            {result !== undefined && <Result event={result} />}
+            {result !== undefined && !isSaid(check, result) && <Result event={result} />}
             {result === undefined && last && (
               <p className="waiting">Waiting for the result.</p>
             )}
@@ -299,6 +299,16 @@ function OnItsWay({ agentId }: { agentId: string }) {
       {answer === null ? "Waiting for the answer." : sayAnswer(answer)}
     </p>
   );
+}
+
+/**
+ * Whether the check of a refused command says all that the result says. A command that the
+ * judge was unsure about can be refused too, and then the result alone says so.
+ */
+function isSaid(check: CommandChecked | undefined, { data }: ToolReturned): boolean {
+  if (check?.data.verdict !== "refuse" || data.succeeded) return false;
+  const reason = check.data.reason.text;
+  return data.result.text === `The command was refused and did not run. ${reason}`;
 }
 
 function Check({ event }: { event: CommandChecked }) {
