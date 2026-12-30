@@ -20,7 +20,7 @@ _NOTES: Final = {
 }
 _RELATION: Final = qn("r:id").removesuffix("id")
 _NAME: Final = qn("w:id")
-# Two marks belong together: one at the begin of a range and one at its end.
+# Two marks belong together: one at the start of a range and one at its end.
 _PAIRS: Final = tuple(
     (qn(f"w:{begin}"), qn(f"w:{end}"))
     for begin, end in (

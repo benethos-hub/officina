@@ -31,7 +31,7 @@ from benethos_officina_common.texts import (
 )
 
 MAX_PAPERS: Final = 20
-# What the server says to a coordinator at the begin of a run.
+# What the server says to a coordinator at the start of a run.
 MAX_NOTICES: Final = 12_000
 MAX_OVERVIEW: Final = 16_000
 # What threads offer to the memory of the project, and what a person decided on that.

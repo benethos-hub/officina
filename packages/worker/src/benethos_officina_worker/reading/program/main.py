@@ -76,7 +76,7 @@ def _is_webp(content: bytes) -> bool:
 def _document(content: bytes) -> tuple[Document, str]:
     if content.startswith(_ARCHIVE):
         return _unpacked(content)
-    # Something else can stand before the begin of a PDF.
+    # Something else can stand before the beginning of a PDF.
     if b"%PDF-" in content[:1024]:
         from benethos_officina_worker.reading.program import pdf
 

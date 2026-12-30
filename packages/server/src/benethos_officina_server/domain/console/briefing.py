@@ -1,4 +1,4 @@
-"""Write what an agent of a console gets at the begin of its turn."""
+"""Write what an agent of a console gets at the start of its turn."""
 
 from __future__ import annotations
 

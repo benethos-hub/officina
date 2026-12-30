@@ -1,4 +1,4 @@
-"""An agent hears at its begin what persons gave its project."""
+"""An agent hears at its start what persons gave its project."""
 
 from __future__ import annotations
 
@@ -227,7 +227,7 @@ async def test_nobody_is_asked_when_nothing_would_be_said() -> None:
     server.list_files.assert_not_awaited()
     refused = Server(NotAllowed(reason="No."))
     assert await _told(_briefing(*ALL), refused) is None
-    # A disk that cannot be read keeps no agent from its begin.
+    # A disk that cannot be read keeps no agent from starting.
     files = AsyncMock(side_effect=ToolFailed("The disk is gone."))
     disk = Mock(of=Mock(side_effect=files.side_effect))
     told = await _told(_briefing(*ALL, files_folder="fees"), server, disk)

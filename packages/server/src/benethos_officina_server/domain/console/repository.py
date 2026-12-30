@@ -50,7 +50,7 @@ def about_places(project: Project) -> str | None:
 
 
 def _named(link: LinkFields) -> str:
-    """Write the name of a link with the begin of its address."""
+    """Write the name of a link with the beginning of its address."""
     address = link["address"]
     if len(address) > _ADDRESS:
         address = f"{address[:_ADDRESS]}..."

@@ -20,7 +20,7 @@ def done(text: str) -> Done:
 
 
 def without_middle(text: str, size: int) -> str:
-    """Cut a text to a size and keep its begin and its end. It says where it was cut."""
+    """Cut a text to a size and keep its start and its end. It says where it was cut."""
     if len(text) <= size:
         return text
     room = size - len(_GAP)
