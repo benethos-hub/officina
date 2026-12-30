@@ -197,6 +197,19 @@ test("a server without a key says why nothing can be added", async () => {
   expect(card().queryByRole("button")).toBeNull();
 });
 
+test("a server that takes no passkeys is offered none", async () => {
+  giveDevice(answers);
+  give({ devices: undefined, apps: [aFactor("a1", "phone")], recovery_codes_left: 9 });
+  await openProfile();
+  const own = card();
+  expect(own.queryByRole("button", { name: "Add a passkey" })).toBeNull();
+  expect(own.queryByText(/passkey/i)).toBeNull();
+  expect(own.getByRole("button", { name: "Add an app" })).toBeDefined();
+  // The form of a proof asks for what the user has all the same.
+  await press("Remove phone");
+  expect(own.getByLabelText("Code from your app")).toBeDefined();
+});
+
 test("an app is added with its first code, and the recovery codes are shown once", async () => {
   give();
   await openProfile();

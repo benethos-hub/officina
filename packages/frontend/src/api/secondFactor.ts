@@ -28,8 +28,8 @@ export interface Factor {
 
 /** The second factor of the user who is signed in. */
 export interface SecondFactor {
-  /** Each holds a passkey. */
-  devices: Factor[];
+  /** Each holds a passkey. A server that takes no passkeys leaves them out. */
+  devices?: Factor[];
   /** Each shows codes. */
   apps: Factor[];
   recovery_codes_left: number;
