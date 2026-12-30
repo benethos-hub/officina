@@ -78,6 +78,18 @@ class MessageNotTaken(events.MessageNotTaken, _Stored):
     pass
 
 
+class AgentCompacted(events.AgentCompacted, _Stored):
+    pass
+
+
+class CompactionFailed(events.CompactionFailed, _Stored):
+    pass
+
+
+class CompactionNotDone(events.CompactionNotDone, _Stored):
+    pass
+
+
 class AgentReminded(events.AgentReminded, _Stored):
     pass
 
@@ -110,6 +122,9 @@ StoredEvent = (
     | CopyKept
     | MessageTaken
     | MessageNotTaken
+    | AgentCompacted
+    | CompactionFailed
+    | CompactionNotDone
     | AgentReminded
     | AgentWaits
     | AgentFinished

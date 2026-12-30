@@ -14,7 +14,11 @@ from benethos_officina_common.descriptions.skills import AllowedSkills
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messaging.console import Mode
 from benethos_officina_common.messaging.events import Event, WentOn
-from benethos_officina_common.messaging.turns import PersonMessage, Workplace
+from benethos_officina_common.messaging.turns import (
+    CompactionWish,
+    PersonMessage,
+    Workplace,
+)
 from benethos_officina_common.states import (
     AgentState,
     Author,
@@ -238,6 +242,8 @@ class NewRun:
     place: int | None = None
     # A run of a console that folds the summaries up to this place into one.
     folds_to: int | None = None
+    # What a person who asked for the fold wants to keep.
+    keep: str | None = None
     # What it is for, when the server entered it to bring the result of its thread in.
     purpose: RunPurpose | None = None
 
@@ -391,6 +397,11 @@ class Agent(NewAgent):
     # its model holds. They are missing as long as nobody said them.
     context_tokens: int | None
     context_window: int | None
+    # The size at which its history is compacted next, as its worker said.
+    compacts_at: int | None
+    # What a person asked for, and whether the agent has begun with it.
+    wish: CompactionWish | None
+    wish_begun: bool
     # What it asks the level above, until the answer is there.
     question: str | None
     # The branch with the work that it did in a copy of its own, and its last commit.

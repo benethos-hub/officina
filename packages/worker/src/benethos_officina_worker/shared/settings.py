@@ -21,6 +21,12 @@ def _is_token(prefix: str) -> str:
     return prefix
 
 
+# The instructions, the task and a summary have to fit well below it.
+CompactAt = (
+    Annotated[int, Field(ge=5_000)] | Annotated[str, Field(pattern=r"^[1-9][0-9]%$")]
+)
+
+
 class ModelEntry(BaseModel):
     """What stands behind a logical name.
 
@@ -43,6 +49,9 @@ class ModelEntry(BaseModel):
 
     ``sees`` says whether the model takes pictures. Without it a Claude model does and
     any other does not.
+
+    ``compact_at`` is how many tokens the context of an agent has when its history is
+    compacted, or that number as a share of the context window, such as ``60%``.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -61,6 +70,7 @@ class ModelEntry(BaseModel):
     effort: Effort | None = None
     max_output: Annotated[int, Field(ge=1)] | None = None
     sees: bool | None = None
+    compact_at: CompactAt | None = None
 
 
 class Settings(BaseSettings):

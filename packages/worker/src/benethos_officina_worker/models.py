@@ -74,6 +74,13 @@ NO_KEY = "no-key"
 _MARKS_HEADER = "x-litellm-spend-logs-metadata"
 # With it Anthropic says in a stream about how many tokens a model has thought.
 _COUNT_OF_THINKING = "thinking-token-count-2026-05-13"
+# The size of a context, in tokens, at which a history is compacted when the entry of
+# the model names none.
+COMPACT_AT = 150_000
+# Haiku costs several times as much once a prompt passes 100,000 tokens.
+_COMPACT_AT_OF = {"claude-haiku": 80_000}
+# The most that it is of a context window that is known.
+_MOST_OF_WINDOW = 0.7
 
 
 class ModelNameError(Exception):
@@ -270,6 +277,23 @@ def sees(model: Model) -> bool:
     return isinstance(_innermost(model), AnthropicModel)
 
 
+def compact_at(model: Model) -> int:
+    """Return the size of a context at which the history of an agent is compacted."""
+    entry, window = _entry_behind(model), model.context_window
+    wanted = None if entry is None else entry.compact_at
+    if isinstance(wanted, str):
+        # The entry was refused when its window is not known.
+        return int((window or 0) * int(wanted.removesuffix("%")) / 100)
+    if wanted is not None:
+        return wanted
+    name = (entry and entry.model) or _innermost(model).model_name
+    size = next(
+        (size for one, size in _COMPACT_AT_OF.items() if name.startswith(one)),
+        COMPACT_AT,
+    )
+    return size if window is None else min(size, int(window * _MOST_OF_WINDOW))
+
+
 def protocol_of(model: Model) -> str:
     """Return the provider whose protocol a model is asked with."""
     return "Anthropic" if isinstance(_innermost(model), AnthropicModel) else "OpenAI"
@@ -288,6 +312,9 @@ def _described(model: Model, entry: ModelEntry) -> Model:
         entry.effort,
         entry.max_output,
         entry.sees,
+        entry.compact_at,
+        # The gateway has a name of its own for it.
+        entry.model,
     )
     if entry.streams and all(one is None for one in said):
         return model
@@ -296,6 +323,11 @@ def _described(model: Model, entry: ModelEntry) -> Model:
         raise ModelNameError(
             f"Its entry names the effort {entry.effort}, and the model does not take"
             " it. For a model that is no Claude model efforts names what it takes."
+        )
+    if isinstance(entry.compact_at, str) and described.context_window is None:
+        raise ModelNameError(
+            "Its entry names a share of the context window for compact_at, and nobody"
+            " knows that window. Name it as context_window, or name a number of tokens."
         )
     return described
 

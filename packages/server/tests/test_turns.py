@@ -260,6 +260,22 @@ async def test_a_step_is_stored_once_and_in_order(start: Start, turns: Turns) ->
     assert page == StepsPage(steps=(first.step,))
 
 
+async def test_a_step_keeps_what_it_is(start: Start, turns: Turns) -> None:
+    task = await start()
+    await turns.begin(_begin(task))
+    steps = (
+        Step(number=1, message=b"a"),
+        Step(number=2, sort="compaction", message=b"b"),
+        Step(number=3, sort="mark", message=b"c"),
+    )
+    for step in steps:
+        request = AddStep(agent_id=task.agent_id, turn=1, step=step, takes=())
+        assert await turns.add_step(request) == StepStored(messages=())
+        assert await turns.add_step(request) == StepStored(messages=())
+    page = await turns.read_steps(ReadSteps(agent_id=task.agent_id, after=0))
+    assert page == StepsPage(steps=steps)
+
+
 async def test_a_worker_that_was_cut_off_stores_no_step(
     start: Start, turns: Turns
 ) -> None:

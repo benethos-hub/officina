@@ -275,6 +275,21 @@ function describe({
         title: "A message of a person came too late",
         body: <Block text={event.data.text} />,
       };
+    case "agent_compacted":
+      return {
+        title: "The history of the agent was compacted",
+        body: <Block text={event.data.summary} />,
+      };
+    case "compaction_failed":
+      return {
+        title: "The history of the agent could not be compacted",
+        body: <Block text={event.data.reason} />,
+      };
+    case "compaction_not_done":
+      return {
+        title: "The agent ended before its history was compacted",
+        body: event.data.keep !== null && <p>{showHidden(event.data.keep)}</p>,
+      };
     case "agent_reminded":
       return {
         title: "The system reminded the agent before it ended",
