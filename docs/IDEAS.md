@@ -894,6 +894,12 @@ documentation calls each of them a filter, not a security boundary.
   [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md) says how a chat works, how it
   becomes a thread of a project, how a file is attached to a text and
   what the settings for all projects hold.
+- **Decided 2026-12-30.** Every agent gets a short text on the system
+  itself, so that it can use the system better. It is a static text in
+  a file of the folder `config`. The web interface does not show it.
+- **Direction given 2026-12-30.** Later each user has a text of their
+  own for their agents and can change it.
+  [TWELFTH_SLICE.md](TWELFTH_SLICE.md) names what is open about it.
 - **Direction given 2026-12-29.** The server gets users and a
   sign-in, later and in the usual way: an administration of users,
   a sign-in with a second factor by a code that changes with the

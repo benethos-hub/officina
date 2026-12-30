@@ -342,6 +342,8 @@ The numbers for a PDF are from the same documentation:
   its type and in front of the instructions of its project. One
   sentence says that the project counts where the two differ. The
   server does not compare them.
+- A text on the system itself stands in front of all of these. It is
+  static, lies in the folder `config` and is not shown on the page.
 - **The language of the answers** is a short text, such as "German".
   Only an agent that a person talks to gets it. So it does not reach
   code and commits.

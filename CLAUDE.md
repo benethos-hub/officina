@@ -412,6 +412,9 @@ Decided 2026-12-28, unless a section names another date.
   stay private: the coordinator and a person read them. The notes
   that exist are moved there, and nobody has to release them.
 - The other agents keep no notes for now.
+- Every agent gets a short text on the system itself, so that it can
+  use the system better. It is a static text in a file of the folder
+  `config`. The web interface does not show it.
 
 ## Not decided
 

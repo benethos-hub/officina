@@ -50,6 +50,8 @@ Directions given that are not decided:
   administration of users, a second factor with a code that changes
   with the time (TOTP) and with passkeys, and OAuth.
 - A person has a profile of their own.
+- Each user has a text of their own for their agents and can change
+  it. That was given on 2026-12-30.
 - The API tells roles apart, and each role has rights of its own.
 - A missing sign-in is accepted as long as the server is reached from
   its own machine alone.
@@ -85,6 +87,7 @@ Directions given that are not decided:
 6. A program uses the API with a token of a user.
 7. What a person does is stored with the user who did it.
 8. The server can stand behind a proxy with TLS.
+9. A user writes a text for the agents that work for them.
 
 ## 4. What it leaves out
 
@@ -299,8 +302,9 @@ again.
 - **Sign in:** the name, the password, then the second factor. While
   no user exists, the page shows the command that makes the first
   one.
-- **Your profile:** the shown name, the password, the second factor,
-  the sessions, the tokens and the own part of the record.
+- **Your profile:** the shown name, the text for the own agents, the
+  password, the second factor, the sessions, the tokens and the own
+  part of the record.
 - **Users,** for administrators: the list with role, state and last
   sign-in, the form for a new user, and the page of one user.
 - **The session ended:** the sign-in lies over the open page and
@@ -448,9 +452,11 @@ differently.
 3. Whether the three roles are enough, or a user gets rights for single
    projects.
 4. Whether a second factor is asked of everyone.
-5. Whether a user gets writing rules of their own, and where they stand
-   in the order type, all projects, project. The proposal is to use
-   them in the chats of that user alone.
+5. Which agents work for a user, and so get the text of that user. The
+   proposal is those of a run that the user entered, and those of the
+   runs that follow from it. Open as well is where the text stands in
+   the order type, all projects, project. The proposal is in front of
+   the instructions of the project, so that a project counts more.
 6. Whether the chats of the eleventh slice are seen by their user
    alone. The proposal is yes.
 7. When it is built. The proposal is before anything outside of its
