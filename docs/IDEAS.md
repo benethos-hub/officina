@@ -541,6 +541,16 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** A project takes in context from outside, such as a
   folder or a link. A repository is one kind of such context.
   **Built** with the sixth slice.
+- **Idea, 2026-12-30.** A link of a project can lead to a repository
+  that somebody else keeps. The worker fetches it and lays a copy
+  beside the work of an agent, to read. The address that a person
+  entered is the permission for it. Today a link is read as one page
+  of text, and a fixed rule refuses `git clone` and `curl` in a
+  command. So an agent that is to build on a public program gets no
+  further than its README. A yes of a person in the console changes
+  nothing about the rule. **Open:** whether a page below a link may be
+  read too, how large such a copy may be, and how the licence of the
+  other repository is respected.
 - **Idea, 2026-12-29.** A project is a name with parts that a person
   adds to it one by one: a repository, files, links and folders as
   context, instructions, later a memory and skills. Each part is
