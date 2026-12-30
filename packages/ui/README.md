@@ -131,6 +131,9 @@ way from a point that was taken in to its original, and back. A point of the fir
 leads to the one that the thread got from it. The row that a link leads to is open, has the
 focus and stands in sight as a whole.
 
+The start of an agent holds, folded, what came with its task from the memory, as the model
+got it.
+
 The timeline says in words what an agent did with the memory, and the filter "Points"
 shows these entries alone. A call that was refused is shown as the call of any other tool.
 What a search or a list found is a text that the server wrote for the agent.

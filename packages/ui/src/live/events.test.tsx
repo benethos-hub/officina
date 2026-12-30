@@ -176,9 +176,16 @@ const each: [string, Event, string[]][] = [
         model: "small",
         task: text("Read it."),
         record: text("Run 1 found a.txt."),
+        from_memory: text("- 20, decision: Keep whole cents."),
       },
     },
-    ["reader", "small", "Read it.", "earlier runs", "Run 1 found a.txt."],
+    [
+      "reader",
+      "small",
+      // In the order in which the model reads it.
+      "Read it.What came with it from the memory- 20, decision: Keep whole cents." +
+        "What it was told about earlier runsRun 1 found a.txt.",
+    ],
   ],
   [
     "agent_went_on",
@@ -342,6 +349,15 @@ test.each(each)(
     for (const part of parts) expect(item).toContain(part);
   },
 );
+
+test.each([
+  ["that got nothing from the memory", { from_memory: null }],
+  ["of an earlier version of the server", {}],
+])("the start of an agent %s shows its task alone", (_, fields) => {
+  const data = { agent: "reader", model: "small", task: text("Read it."), record: null };
+  show({ ...frame(1), kind: "agent_started", data: { ...data, ...fields } });
+  expect(shown()[0]).toMatch(/Read it\.$/);
+});
 
 test.each<[Outcome, string]>([
   [

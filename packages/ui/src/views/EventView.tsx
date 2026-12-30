@@ -91,6 +91,12 @@ function describe({
         body: (
           <>
             <Block text={event.data.task} />
+            {/* In the order in which the model reads them. An old event lacks the first. */}
+            {event.data.from_memory != null && (
+              <Fold summary="What came with it from the memory">
+                <Block text={event.data.from_memory} />
+              </Fold>
+            )}
             {event.data.record !== null && (
               <Fold summary="What it was told about earlier runs">
                 <Block text={event.data.record} />
