@@ -808,9 +808,9 @@ documentation calls each of them a filter, not a security boundary.
     is unsure, where the check of the engineer asks a person.
   **Decided 2026-12-30:** the agent that leads the review uses the
   Claude model above the cheapest one, for a start. Its helpers use
-  the cheapest one.
-  **Open:** whether its commands may reach the network. The tests of a
-  project need its packages.
+  the cheapest one. For now its commands have a network, since the
+  tests of a project need its packages. Those of its helpers have
+  none, which is a choice of the build.
 - **Idea, 2026-12-30.** A third skill works through the list of a
   review. The coordinator opens a thread for each package of it, and
   the engineer makes a commit for each finding. Without that skill the

@@ -486,6 +486,8 @@ Decided 2026-12-28, unless a section names another date.
   exception from the cheapest Claude model. For a start it uses the
   one above it, Claude Sonnet 5.6. The agents that it spawns use the
   cheapest one. Trials are to stay cheap.
+- For now the type of that agent allows the network for its commands,
+  as the engineer does. The risk is the same.
 - The gateway names each model `<provider>/<model>`. The Claude
   models are `anthropic/haiku`, `anthropic/sonnet`,
   `anthropic/opus` and `anthropic/fable`. For now these names leave
