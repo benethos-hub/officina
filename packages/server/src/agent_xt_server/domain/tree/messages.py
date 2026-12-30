@@ -67,6 +67,7 @@ class Messages:
                     child_id=message.to if isinstance(message, Answer) else None,
                     outcome=None,
                     result=None,
+                    question=_asked(message) if isinstance(message, Question) else None,
                 )
             )
         await self._tell(sender.run_id, goes_on)
@@ -116,6 +117,10 @@ async def _count_anew(data: Transaction, run: Run | None) -> None:
         await data.threads.release(thread.id)
 
 
+def _asked(question: Question) -> str:
+    return f"{question.text}\n\nTried so far:\n{question.tried}"
+
+
 async def write_to(data: Transaction, agent_id: UUID, text: str) -> None:
     """Store a text for an agent whose run is locked.
 
@@ -142,9 +147,8 @@ async def deliver(
                 raise MessageRefusedError("A person has no level above.")
             if sender.question is not None:
                 raise MessageRefusedError("You have asked already. Ask one at a time.")
-            question = f"{message.text}\n\nTried so far:\n{message.tried}"
             # The level above gets it when the agent waits.
-            await data.agents.change(replace(sender, question=question))
+            await data.agents.change(replace(sender, question=_asked(message)))
             return False
         case Answer():
             receiver = await data.agents.lock(message.to)

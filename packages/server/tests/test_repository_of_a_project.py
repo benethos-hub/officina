@@ -67,13 +67,17 @@ def test_it_says_what_there_is_and_what_moves(
     assert "You have no Git" in text
 
 
-def test_folders_and_links_are_named_without_their_address() -> None:
+def test_folders_and_links_are_named() -> None:
     link = {"name": "notice", "address": "https://example.org/", "inside": False}
+    long = {"name": "wiki", "address": f"https://{'a' * 80}.example/", "inside": True}
     assert about_places(_project()) is None
-    text = about_places(_project(folders=("handbook", "plans"), links=(link,)))
+    text = about_places(_project(folders=("handbook", "plans"), links=(link, long)))
     assert text is not None
-    assert "these folders: handbook, plans and these links to pages: notice." in text
-    assert "example.org" not in text
+    assert (
+        "these folders: handbook, plans and these links to pages: notice"
+        f" (https://example.org/), wiki (https://{'a' * 72}..., inside the network of"
+        " the workers)."
+    ) in text
     assert "You cannot." in text
     text = about_places(_project(folders=("handbook",)))
     assert text is not None

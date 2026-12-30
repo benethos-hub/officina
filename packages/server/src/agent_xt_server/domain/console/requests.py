@@ -15,7 +15,9 @@ from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes, summarize
 from agent_xt_server.domain.console.earlier import read_run
+from agent_xt_server.domain.console.links import LinkRequest, do_with_links
 from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
+from agent_xt_server.domain.console.person import person_in
 from agent_xt_server.domain.console.threads import ThreadRequest, do_with_threads
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
@@ -86,6 +88,9 @@ class Console:
             return await do_with_threads(data, self._catalog, project, call.request)
         if isinstance(call.request, _SUMMARIES):
             return await summarize(data, run, call.request, self._summaries)
+        if isinstance(call.request, LinkRequest):
+            person = await person_in(data, run, call.agent_id)
+            return await do_with_links(data, project, person, call.request)
         return await read_run(data, run, call.request)
 
     async def _tell(self, outcome: Outcome) -> None:
@@ -100,6 +105,8 @@ class Console:
             thread = outcome.thread
             change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
             self._live.put(change)
+        if outcome.project_id is not None:
+            self._live.put(Change("project", project_id=outcome.project_id))
 
 
 async def _project_of(

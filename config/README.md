@@ -113,6 +113,14 @@ These tools are for the coordinator. The server answers each of them at once.
 | `release_thread` | lets the line of a held thread go on |
 | `close_thread` | closes a thread and says whether its result is confirmed |
 | `read_run` | returns an earlier run of the console whole, by its number |
+| `add_link` | adds a link to the project, or gives one a new address |
+| `remove_link` | removes a link of the project |
+
+The last two work only in a run in which a person took part: one began it, wrote to the
+coordinator or answered a question of it. A new address has to stand in what that person
+wrote, or in a question or the newest answer that the person got. The coordinator cannot
+let a link lead into the network of the workers. A link that gets a new address loses the
+mark for that.
 
 A project with a repository can name papers, which are files and folders there. The
 coordinator reads them with `read_file` and `list_folder`, when its type names these

@@ -398,6 +398,8 @@ CONSOLE_CALLS: list[tuple[Tool, dict[str, Any]]] = [
     ("release_thread", {"thread": "count-cars"}),
     ("close_thread", {"thread": "count-cars", "take_result": True}),
     ("read_run", {"run": 3, "part": 2}),
+    ("add_link", {"name": "docs", "address": "https://docs.example/"}),
+    ("remove_link", {"name": "docs"}),
 ]
 
 
@@ -652,6 +654,11 @@ async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
         (("add_task", {"thread": "cars", "task": ""}), "The task is empty."),
         (("read_thread", {"thread": "../cars"}), "The thread is not valid."),
         (("read_run", {"run": 0}), "The run is not valid."),
+        (
+            ("add_link", {"name": "docs", "address": "docs.example"}),
+            "The address is not valid.",
+        ),
+        (("remove_link", {"name": "two words"}), "The name is not valid."),
         (
             ("write_note", {"text": "a" * 8_001}),
             "The text is longer than 8000 characters.",

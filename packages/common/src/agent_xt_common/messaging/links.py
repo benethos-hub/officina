@@ -26,12 +26,16 @@ def _of_a_page(address: str) -> str:
     return address
 
 
+# Neither a name nor a password may stand in it, since every agent reads it.
+LinkAddress = Annotated[PageAddress, AfterValidator(_of_a_page)]
+
+
 class ProjectLink(Message):
     """A page that a person names for the agents of a project."""
 
     # One word. An agent gives it in place of an address.
     name: RepositoryName
-    address: Annotated[PageAddress, AfterValidator(_of_a_page)]
+    address: LinkAddress
     # Whether it may lead inside the network of the worker. A person alone says so.
     inside: bool = False
 

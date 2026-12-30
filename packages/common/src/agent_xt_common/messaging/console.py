@@ -1,8 +1,8 @@
 """What the coordinator of a project gets, and what it asks of the server.
 
 The console of a project is a thread of its own kind. The agent that works there
-asks for something outside its own tree: the other threads of the project, and
-the notes that it keeps for its later runs.
+asks for something outside its own tree: the other threads of the project, its
+earlier runs, and the settings that it may change when a person asks for it.
 
 The server answers at once, so no such call ends a turn. A call that is made
 again gets the answer of the first one and does nothing a second time.
@@ -16,6 +16,7 @@ from typing import Annotated, Final, Literal
 from pydantic import Field, TypeAdapter
 
 from agent_xt_common.messages import Message, Refused, TurnOver
+from agent_xt_common.messaging.links import LinkAddress
 from agent_xt_common.messaging.tree import NotAllowed, TreeCall
 from agent_xt_common.texts import (
     MAX_MESSAGE,
@@ -25,12 +26,13 @@ from agent_xt_common.texts import (
     Name,
     PaperPath,
     PlainName,
+    RepositoryName,
 )
 
 MAX_PAPERS: Final = 20
 # What the server says to a coordinator at the begin of a run.
 MAX_NOTICES: Final = 12_000
-MAX_OVERVIEW: Final = 8_000
+MAX_OVERVIEW: Final = 16_000
 # What threads offer to the memory of the project, and what a person decided on that.
 MAX_OFFERED: Final = 12_000
 # What a coordinator writes into a thread. The server says in front of it who writes.
@@ -152,6 +154,19 @@ class ReadRun(Message):
     part: _Place = 1
 
 
+class AddLink(Message):
+    """Adds a link to the project. One with this name gets the new address."""
+
+    kind: Literal["add_link"] = "add_link"
+    name: RepositoryName
+    address: LinkAddress
+
+
+class RemoveLink(Message):
+    kind: Literal["remove_link"] = "remove_link"
+    name: RepositoryName
+
+
 class SummarizeRun(Message):
     """Leaves a summary of the run for the later ones. A second one replaces it.
 
@@ -182,6 +197,8 @@ ConsoleRequest = Annotated[
     | ReleaseThread
     | CloseThread
     | ReadRun
+    | AddLink
+    | RemoveLink
     | SummarizeRun
     | SummarizeConversation,
     Field(discriminator="kind"),

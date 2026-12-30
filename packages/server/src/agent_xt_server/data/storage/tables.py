@@ -292,6 +292,8 @@ calls = Table(
     # A command that waits for a person, and what the judge said about it.
     Column("command", Text),
     Column("reason", Text),
+    # What an agent asked the level above.
+    Column("question", Text),
     # At most one call waits for an agent.
     Index(
         "calls_waiting_for_child",
