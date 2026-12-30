@@ -424,7 +424,7 @@ test("the title of a page takes the focus when a person comes from another one",
   await go("#/projects/parking/attachments");
   expect(document.activeElement).toBe(title());
   expect(title().textContent).toBe("parking");
-  expect(title().getAttribute("aria-label")).toBe("Attachments of parking");
+  expect(title().getAttribute("aria-label")).toBe("Files of parking");
 
   // A form that is open from the start has its first field.
   await go(NEW_PROJECT);

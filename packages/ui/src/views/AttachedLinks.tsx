@@ -7,24 +7,27 @@ import { LinkOutside } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
 import { removeLink } from "../live/foldersAndLinks";
 import { AttachedPart } from "./AttachedPart";
-import type { PartProps } from "./AttachedPart";
+import type { Shared } from "./AttachedPart";
 import { showHidden } from "./hidden";
 import { LinkForm } from "./LinkForm";
 import { MAX_LINKS } from "./linkRule";
 import { Removing } from "./Removing";
 
+interface Props {
+  shared: Shared;
+  all: ProjectLink[];
+  /** Those that fit what a person looks for. */
+  fitting: ProjectLink[];
+}
+
 /** The pages that the agents of the project may read, each under a name. */
-export function AttachedLinks({
-  projectId,
-  fitting = [],
-  all,
-  ...rest
-}: PartProps<ProjectLink>) {
-  const { searching, adding, close } = rest;
+export function AttachedLinks({ shared, all, fitting }: Props) {
+  const { projectId, close } = shared;
   const names = all.map(({ name }) => name);
   return (
     <AttachedPart
-      title="Links"
+      part="links"
+      shared={shared}
       hint={
         <>
           Pages that the agents of the project may read, such as documentation. An agent reads a
@@ -33,13 +36,8 @@ export function AttachedLinks({
           {all.length >= MAX_LINKS && " The project has as many links as it can have."}
         </>
       }
-      form={
-        adding && {
-          title: "A new link",
-          fields: <LinkForm projectId={projectId} taken={names} close={close} />,
-        }
-      }
-      none={searching ? "No link fits." : "No link yet."}
+      count={all.length}
+      form={<LinkForm projectId={projectId} taken={names} close={close} />}
     >
       {fitting.map((link) => (
         <LinkEntry

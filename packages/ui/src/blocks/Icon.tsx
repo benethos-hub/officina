@@ -8,6 +8,8 @@ const SHAPES = {
   inbox: <path d="M2.5 9.5 4.5 3.5h7l2 6v3h-11zM2.5 9.5h3l.8 1.5h3.4l.8-1.5h3" />,
   pulse: <path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" />,
   folder: <path d="M2 4h4l1.5 1.5H14v7H2z" />,
+  files: <path d="M6 2.5h4.5L13 5v6H6zM10.5 2.5V5H13M3.5 5v8.5H10" />,
+  link: <path d="M7 5H5a3 3 0 0 0 0 6h2M9 5h2a3 3 0 0 1 0 6H9M5.8 8h4.4" />,
   attachments: (
     <path d="M13.2 7.3 8 12.5a3.3 3.3 0 0 1-4.7-4.7l5.3-5.2a2.3 2.3 0 0 1 3.2 3.2L6.6 11" />
   ),

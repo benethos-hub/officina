@@ -35,17 +35,20 @@ function page() {
   return within(screen.getByRole("main"));
 }
 
-/** The parts of the page as the bar names them, the one that shows with a star. */
-function parts() {
-  return within(page().getByRole("navigation", { name: "Attachments of parking" }))
+/** The third row of tabs. */
+function row() {
+  return within(page().getByRole("navigation", { name: "Attachments of parking" }));
+}
+
+/** The tabs of that row with their numbers, the open one with a star. */
+function tabs() {
+  return row()
     .getAllByRole("link")
     .map((one) => `${one.textContent}${one.getAttribute("aria-current") === null ? "" : "*"}`);
 }
 
-/** Follow the link in the bar to a part of the page. */
-async function show(part: string) {
-  const links = within(page().getByRole("navigation", { name: "Attachments of parking" }));
-  const link = links.getByRole("link", { name: new RegExp(`^${part}`) });
+/** Follow a link of the page. */
+async function follow(link: HTMLElement) {
   act(() => {
     window.location.hash = link.getAttribute("href") ?? "";
     window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -53,14 +56,24 @@ async function show(part: string) {
   await settle();
 }
 
-function find(value: string) {
-  const field = page().getByRole("searchbox", { name: "Find an attachment" });
-  fireEvent.change(field, { target: { value } });
+/** Open one of the three pages by its tab. */
+async function show(tab: string) {
+  await follow(row().getByRole("link", { name: new RegExp(`^${tab}`) }));
 }
 
-/** The names in one part of the page. A part without a row has no list. */
-function names(part: string) {
-  const list = page().queryByRole("list", { name: part });
+/** The words of the search, or nothing when there is none. */
+const search = () => page().queryByRole<HTMLInputElement>("searchbox");
+
+function find(value: string) {
+  fireEvent.change(page().getByRole("searchbox"), { target: { value } });
+}
+
+/** The line that stands in the place of the rows. */
+const none = () => screen.getByRole("main").querySelector(".none");
+
+/** The names on one of the three pages. A page without a row has no list. */
+function names(tab: string) {
+  const list = page().queryByRole("list", { name: tab });
   if (list === null) return [];
   const rows = within(list).getAllByRole("listitem");
   return rows.map((row) => row.querySelector(".what")?.firstChild?.textContent);
@@ -88,86 +101,129 @@ async function pick(file: File) {
 
 const sent = () => server.sent.map(({ method, path }) => `${method} ${path}`);
 
-test("the attachments are a page of the project that shows one of three parts", async () => {
+test("files, links and folders are three pages in a row of tabs of their own", async () => {
   await open([]);
   expect(page().getByRole("heading", { level: 1 }).textContent).toBe("parking");
   const tab = page().getByRole("link", { name: "Attachments" });
-  expect(tab.getAttribute("aria-current")).toBe("page");
   expect(tab.getAttribute("href")).toBe(ADDRESS);
-  expect(document.title).toBe("Attachments of parking - agent-xt");
-  // The bar is there when nothing is attached yet.
-  expect(page().getByRole("searchbox", { name: "Find an attachment" })).toBeTruthy();
-  expect(parts()).toEqual(["Files 0*", "Links 0", "Folders 0"]);
-  // Each part says what belongs there, and has the one button that adds to it.
+  // The row stands right below the one with the attachments, and each tab has a sign.
+  const rows = [...document.querySelectorAll(".pagehead .tabs")];
+  expect(rows.map((one) => one.getAttribute("aria-label"))).toEqual([
+    "Pages of parking",
+    "Context of parking",
+    "Attachments of parking",
+  ]);
+  const signs = [...(rows[2]?.querySelectorAll("svg") ?? [])].map((one) => one.dataset.icon);
+  expect(signs).toEqual(["files", "link", "folder"]);
+  // Each page says what belongs there, and has the one button that adds to it.
   const said = {
     Files: /read these files and change none of them/,
     Links: /reads a page by its name and is not told the address/,
     Folders: /They write nothing there\./,
   };
   const adds = () => page().getAllByRole("button", { name: /^Add a / });
-  for (const [part, words] of Object.entries(said)) {
-    await show(part);
-    const one = part.toLowerCase().slice(0, -1);
+  for (const [name, words] of Object.entries(said)) {
+    await show(name);
+    const one = name.toLowerCase().slice(0, -1);
     expect(page().getByText(words)).toBeTruthy();
-    expect(page().getByText(`No ${one} yet.`)).toBeTruthy();
+    expect(none()?.textContent).toBe(`No ${one} yet.`);
     expect(adds().map((button) => button.textContent)).toEqual([`Add a ${one}`]);
-    // The page has one address in the tabs, whatever it shows.
+    // There is nothing to find.
+    expect(search()).toBeNull();
+    expect(document.title).toBe(`${name} of parking - agent-xt`);
+    // They all belong to the attachments.
     expect(tab.getAttribute("aria-current")).toBe("page");
   }
 });
 
-test("each part has an address of its own", async () => {
+test("each of the three pages has an address of its own", async () => {
   const project = { links: [DOCS], folders: ["plans", "contracts"] };
   await open([aFile("fees.csv")], project, `${ADDRESS}/links`);
-  expect(parts()).toEqual(["Files 1", "Links 1*", "Folders 2"]);
+  expect(tabs()).toEqual(["Files 1", "Links 1*", "Folders 2"]);
   expect(names("Links")).toEqual(["docs"]);
   expect(page().queryByRole("list", { name: "Files" })).toBeNull();
-  const bar = within(page().getByRole("navigation", { name: "Attachments of parking" }));
-  const ways = bar.getAllByRole("link").map((link) => link.getAttribute("href"));
+  const ways = row().getAllByRole("link").map((link) => link.getAttribute("href"));
   expect(ways).toEqual([ADDRESS, `${ADDRESS}/links`, `${ADDRESS}/folders`]);
   await show("Folders");
   expect(window.location.hash).toBe(`${ADDRESS}/folders`);
   expect(names("Folders")).toEqual(["plans", "contracts"]);
   expect(page().queryByRole("list", { name: "Links" })).toBeNull();
+  // The title says which page it is, as on the way to every other page.
+  const title = page().getByRole("heading", { level: 1 });
+  expect(title.getAttribute("aria-label")).toBe("Folders of parking");
+  expect(document.activeElement).toBe(title);
 });
 
 test("the number at the tab counts files, links and folders", async () => {
   const report = aFile("report.docx", { run_id: "r" });
   await open([aFile("fees.csv"), report], { links: [DOCS], folders: ["plans", "contracts"] });
   expect(page().getByRole("link", { name: "Attachments 4" })).toBeTruthy();
-  expect(parts()).toEqual(["Files 1*", "Links 1", "Folders 2"]);
+  expect(tabs()).toEqual(["Files 1*", "Links 1", "Folders 2"]);
 });
 
-test("a search counts in every part, so that a person sees where the hits are", async () => {
-  const links = [DOCS, { name: "Plan-2026", address: "https://pages.example.org/", inside: false }];
+const PLAN = { name: "Plan-2026", address: "https://pages.example.org/", inside: false };
+
+test("each page finds in its own list, and the words go along to the next one", async () => {
   await open([aFile("fees.csv"), aFile("floor-plan.png")], {
-    links,
+    links: [DOCS, PLAN],
     folders: ["plans", "contracts"],
   });
+  expect(search()?.getAttribute("aria-label")).toBe("Find a file");
   find(" plan ");
-  expect(parts()).toEqual(["Files 1*", "Links 1", "Folders 1"]);
   expect(names("Files")).toEqual(["floor-plan.png"]);
-  // The number at the tab is that of all.
-  expect(page().getByRole("link", { name: "Attachments 6" })).toBeTruthy();
-  // The words stay when a person looks at another part.
   await show("Folders");
-  expect(page().getByRole<HTMLInputElement>("searchbox").value).toBe(" plan ");
+  expect(search()?.getAttribute("aria-label")).toBe("Find a folder");
+  expect(search()?.value).toBe(" plan ");
   expect(names("Folders")).toEqual(["plans"]);
+  await show("Links");
+  expect(search()?.getAttribute("aria-label")).toBe("Find a link");
+  expect(names("Links")).toEqual(["Plan-2026"]);
   // A link is found by its address too.
   find("guide docs.example");
-  expect(parts()).toEqual(["Files 0", "Links 1", "Folders 0*"]);
-  expect(page().getByText("No folder fits.")).toBeTruthy();
-  await show("Links");
   expect(names("Links")).toEqual(["docs"]);
-  find("nothing");
-  expect(page().getByText("No link fits.")).toBeTruthy();
-  await show("Files");
-  expect(page().getByText("No file fits.")).toBeTruthy();
-  find("");
-  expect(names("Files")).toEqual(["fees.csv", "floor-plan.png"]);
+  // The numbers at the tabs are those of all, whatever a person looks for.
+  expect(tabs()).toEqual(["Files 2", "Links 2*", "Folders 2"]);
+  expect(page().getByRole("link", { name: "Attachments 6" })).toBeTruthy();
 });
 
-test("a search leaves a form that is open where it is, and another part closes it", async () => {
+test("an empty page says what fits on the other two and leads there", async () => {
+  await open([aFile("fees.csv"), aFile("plan.png")], {
+    links: [DOCS, PLAN],
+    folders: ["plans", "planning"],
+  });
+  const says = async (words: string) => {
+    find(words);
+    await settle();
+    return none()?.textContent;
+  };
+  expect(await says("nothing")).toBe("No file fits.");
+  expect(await says("docs")).toBe("No file fits. 1 link does.");
+  expect(await says("example")).toBe("No file fits. 2 links do.");
+  await show("Links");
+  expect(await says("plan")).toBeUndefined();
+  expect(await says("plann")).toBe("No link fits. 1 folder does.");
+  await show("Folders");
+  expect(await says("plan-2026")).toBe("No folder fits. 1 link does.");
+  expect(await says(".")).toBe("No folder fits. 2 files and 2 links do.");
+  const ways = within(none() as HTMLElement).getAllByRole("link");
+  expect(ways.map((way) => way.getAttribute("href"))).toEqual([ADDRESS, `${ADDRESS}/links`]);
+  await follow(within(none() as HTMLElement).getByRole("link", { name: "2 links" }));
+  expect(names("Links")).toEqual(["docs", "Plan-2026"]);
+  // The link is gone with its page. A person goes on from the title.
+  expect(document.activeElement).toBe(page().getByRole("heading", { level: 1 }));
+});
+
+test("a page that holds nothing says so, whatever a person looks for elsewhere", async () => {
+  await open([aFile("fees.csv")], { folders: ["plans"] });
+  find("plans");
+  await show("Links");
+  expect(none()?.textContent).toBe("No link yet.");
+  expect(search()).toBeNull();
+  await show("Files");
+  expect(search()?.value).toBe("plans");
+});
+
+test("a search leaves a form that is open where it is, and another page closes it", async () => {
   await open([aFile("fees.csv")], { folders: ["plans"] }, `${ADDRESS}/folders`);
   await press("Add a folder");
   const button = page().getByRole("button", { name: "Add a folder" });
@@ -178,14 +234,51 @@ test("a search leaves a form that is open where it is, and another part closes i
   find("fees");
   expect(field()?.value).toBe("contracts");
   // The form stands in the place of the words that nothing fits.
-  expect(page().queryByText("No folder fits.")).toBeNull();
+  expect(none()).toBeNull();
   await press("Cancel");
-  expect(page().getByText("No folder fits.")).toBeTruthy();
+  expect(none()?.textContent).toBe("No folder fits. 1 file does.");
   await press("Add a folder");
   await show("Links");
   expect(field()).toBeNull();
   await show("Folders");
   expect(field()).toBeNull();
+});
+
+test("a late answer to a form closes no form of another page", async () => {
+  await open([], { links: [DOCS], folders: ["plans"] }, `${ADDRESS}/links`);
+  let answer = () => {};
+  const quick = globalThis.fetch;
+  vi.stubGlobal("fetch", async (path: string, request?: RequestInit) => {
+    if (request?.method === "POST") await new Promise<void>((resolve) => (answer = resolve));
+    return quick(path, request);
+  });
+  await press("Add a link");
+  fireEvent.change(page().getByLabelText("Name"), { target: { value: "wiki" } });
+  fireEvent.change(page().getByLabelText("Address"), {
+    target: { value: "https://wiki.example.org/" },
+  });
+  await press("Add the link");
+  await show("Folders");
+  await press("Add a folder");
+  fireEvent.change(page().getByLabelText("Name"), { target: { value: "contracts" } });
+  answer();
+  await settle();
+  expect(sent()).toEqual([`POST ${PROJECT}/links`]);
+  expect(page().getByLabelText<HTMLInputElement>("Name").value).toBe("contracts");
+});
+
+test("what the server refused on one page stands on that page alone", async () => {
+  await open([aFile("fees.csv")], { links: [DOCS], folders: ["plans"] }, `${ADDRESS}/links`);
+  const refused = { status: 409, body: { detail: "The project has no link docs." } };
+  server.answers.set(`${PROJECT}/links/docs`, refused);
+  await press("Remove the link docs");
+  await press("Remove the link");
+  expect(page().getByRole("alert").textContent).toBe("The project has no link docs.");
+  for (const other of ["Files", "Folders", "Links"]) {
+    await show(other);
+    expect(page().queryByRole("alert")).toBeNull();
+    expect(page().queryByText(/^Remove the link docs/)).toBeNull();
+  }
 });
 
 test("a file that a person gave shows its size and its kind, and its name saves it", async () => {
@@ -313,6 +406,7 @@ test("the form says why the server refused a file and stays open", async () => {
 test("a project with its files on a disk takes none, and the page says where they lie", async () => {
   await open([aFile("fees.csv", { run_id: "r", thread_id: "t", thread: "Rates" })], {
     files_at: "disk",
+    links: [DOCS],
   });
   const where = page().getByText(/lie on a disk of the workers/);
   const results = within(where).getByRole("link", { name: "results" });
@@ -320,11 +414,14 @@ test("a project with its files on a disk takes none, and the page says where the
   expect(page().queryByRole("button", { name: "Add a file" })).toBeNull();
   expect(page().queryByRole("list", { name: "Files" })).toBeNull();
   expect(page().queryByText("No file yet.")).toBeNull();
-  // Nobody knows how many files a person put there.
-  expect(parts()).toEqual(["Files*", "Links 0", "Folders 0"]);
+  // Nobody knows how many files a person put there, and which of them fit.
+  expect(tabs()).toEqual(["Files*", "Links 1", "Folders"]);
+  expect(search()).toBeNull();
   // Links and folders are there as in every project.
   await show("Links");
   expect(page().getByRole("button", { name: "Add a link" })).toBeTruthy();
+  find("fees");
+  expect(none()?.textContent).toBe("No link fits.");
 });
 
 test("a new version of a file goes to the files of a person", async () => {
@@ -384,5 +481,5 @@ test("a server that knows less than the page shows what it knows", async () => {
   await join();
   expect(page().getByRole("button", { name: "Add a file" })).toBeTruthy();
   expect(entry("fees.csv").getByRole("link", { name: "fees.csv" })).toBeTruthy();
-  expect(parts()).toEqual(["Files 1*", "Links 0", "Folders 0"]);
+  expect(tabs()).toEqual(["Files 1*", "Links", "Folders"]);
 });

@@ -4,17 +4,25 @@ import { Button } from "../blocks/Button";
 import { Entry } from "../blocks/Rows";
 import { removeFolder } from "../live/foldersAndLinks";
 import { AttachedPart } from "./AttachedPart";
-import type { PartProps } from "./AttachedPart";
+import type { Shared } from "./AttachedPart";
 import { FolderForm } from "./FolderForm";
 import { MAX_FOLDERS } from "./folderNames";
 import { Removing } from "./Removing";
 
+interface Props {
+  shared: Shared;
+  all: string[];
+  /** Those that fit what a person looks for. */
+  fitting: string[];
+}
+
 /** The folders at the workers that the agents of the project read. */
-export function AttachedFolders({ projectId, fitting = [], all, ...rest }: PartProps<string>) {
-  const { searching, adding, close } = rest;
+export function AttachedFolders({ shared, all, fitting }: Props) {
+  const { projectId, close } = shared;
   return (
     <AttachedPart
-      title="Folders"
+      part="folders"
+      shared={shared}
       hint={
         <>
           Folders at the workers with papers that the agents of the project read, such as plans
@@ -22,13 +30,8 @@ export function AttachedFolders({ projectId, fitting = [], all, ...rest }: PartP
           {all.length >= MAX_FOLDERS && " The project has as many folders as it can have."}
         </>
       }
-      form={
-        adding && {
-          title: "A new folder",
-          fields: <FolderForm projectId={projectId} taken={all} close={close} />,
-        }
-      }
-      none={searching ? "No folder fits." : "No folder yet."}
+      count={all.length}
+      form={<FolderForm projectId={projectId} taken={all} close={close} />}
     >
       {fitting.map((name) => (
         <FolderEntry key={name} projectId={projectId} name={name} />
