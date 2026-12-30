@@ -23,8 +23,11 @@ export interface Loaded<Data> {
 export interface Options<Data> {
   /** A new one makes what was loaded out of date. */
   stand?: number;
-  /** How to read the path. It gives null for what the server does not know. */
-  read?: (path: string, signal: AbortSignal) => Promise<Data | null>;
+  /**
+   * How to read the path. It gives null for what the server does not know. `before` is what
+   * the same path gave last, or null.
+   */
+  read?: (path: string, signal: AbortSignal, before: Data | null) => Promise<Data | null>;
   /**
    * Begin with what this path gave last, also to another page, until the new answer is
    * there. That can be out of date. So it is for a number that would come and go, and not
@@ -80,6 +83,7 @@ export function useLoaded<Data>(
     const from = path;
     const ended = new AbortController();
     const loading = { now: false, again: false };
+    let before: Data | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     async function load() {
@@ -88,10 +92,11 @@ export function useLoaded<Data>(
       if (loading.now) return;
       loading.now = true;
       try {
-        const given = await readPath(from, ended.signal);
+        const given = await readPath(from, ended.signal, before);
         // An answer that arrives after the path changed is not shown. So an older
         // answer never takes the place of a newer one.
         if (ended.signal.aborted) return;
+        before = given;
         setUnknown(given === null);
         if (keep) kept.set(from, given);
         if (given !== null || keep) setData(given);

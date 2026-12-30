@@ -28,7 +28,7 @@ function give(project: Partial<Project>) {
 /** Open the page with one of its parts. */
 async function open(part: "links" | "folders", project: Partial<Project> = {}) {
   give(project);
-  server.gives.set(`${PATH}/files`, []);
+  server.giveFiles("parking", []);
   window.location.hash = `#/projects/parking/attachments/${part}`;
   render(<App />);
   await join();

@@ -31,6 +31,10 @@ export type ProjectFile = Omit<Schemas["ProjectFile"], LaterInFile> &
 type LaterInFile = "by_coordinator" | "belongs_to" | "copy_of";
 /** Where a file belongs: to what a person gave the project or to what agents made. */
 export type FileSide = Schemas["FileSide"];
+/** Some files of one side, how many there are, and how many each group would show. */
+export type FilePage = Omit<Schemas["FilePage"], "files"> & { files: ProjectFile[] };
+/** What a file is for a person who looks for it. */
+export type FileGroup = Schemas["FileGroup"];
 /** Where the files of a project lie. */
 export type FilePlace = Schemas["FilePlace"];
 /** The projects with how each one stands, and how many each filter would show. */

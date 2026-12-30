@@ -140,11 +140,6 @@
   margin-bottom: 8px;
 }
 
-/* The button that shows older runs stands in the middle. */
-.older {
-  text-align: center;
-}
-
 /* Small facts side by side, as how far an agent is */
 .meta {
   display: flex;

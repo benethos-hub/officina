@@ -4,6 +4,7 @@ import type { Point, Project } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Count } from "../blocks/Chip";
+import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Section } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
 import { canChangeMemory } from "../live/memory";
@@ -23,11 +24,15 @@ interface Props {
 export function NotesInMemory({ project, words, led }: Props) {
   const { data: notes, unknown } = useNotes(project.id);
   const [writing, setWriting] = useState(false);
-  const shown = notes?.filter((note) => hasWords(note, words)) ?? [];
+  // The server gives them all at once.
+  const fitting = notes?.filter((note) => hasWords(note, words)) ?? null;
+  const all = fitting?.length ?? null;
+  const soFar = useSoFar({ filter: words, all });
+  const shown = fitting?.slice(0, soFar.most) ?? [];
   return (
     <Section
       title="Notes of the coordinator"
-      mark={shown.length > 0 && <Count of={shown.length} />}
+      mark={all !== null && all > 0 && <Count of={all} />}
       tools={
         notes !== null &&
         canChangeMemory(project) && (
@@ -57,12 +62,14 @@ export function NotesInMemory({ project, words, led }: Props) {
           />
         </Card>
       )}
-      {shown.length > 0 ? (
-        <Unfolds label="Notes of the coordinator">
-          {shown.map((note) => (
-            <OneNote key={note.id} note={note} project={project} />
-          ))}
-        </Unfolds>
+      {all !== null && all > 0 ? (
+        <LongList soFar={soFar} shown={shown.length} of={all}>
+          <Unfolds label="Notes of the coordinator">
+            {shown.map((note) => (
+              <OneNote key={note.id} note={note} project={project} />
+            ))}
+          </Unfolds>
+        </LongList>
       ) : (
         <None>{sayNone(notes, unknown)}</None>
       )}

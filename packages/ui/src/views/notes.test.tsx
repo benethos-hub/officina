@@ -245,14 +245,35 @@ test("the words of a search count for the notes too, and other filters leave the
   expect(isThere()).toBe(false);
 });
 
+test("many notes come in parts, and a new one takes none of them away", async () => {
+  const some = (count: number) =>
+    Array.from({ length: count }, (_, at) => aNote(count - at, `note ${String(count - at)}`));
+  const rest = () =>
+    part().queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+  give(...some(45));
+  await open();
+  expect(rows()).toHaveLength(20);
+  expect(rest()).toBe("20 of 45Show more");
+  expect(part().getByText("45").className).toBe("count");
+  await press("Show more", part());
+  expect(rest()).toBe("40 of 45Show more");
+  give(...some(46));
+  await changed();
+  expect(rest()).toBe("41 of 46Show more");
+  expect(lines()[40]?.[0]).toBe("note 6");
+});
+
 test("a link to the notes brings them into sight once everything above is there", async () => {
   const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   give(GOALS);
   server.gives.set(IN_USE, aPointPage([anEntry(5)], { pinned_characters: 40 }));
   await open(notesAddress("parking"));
-  // The pinned entries stand above, and they are still on their way.
+  // The entries with and without a pin stand above, and they are still on their way.
   expect(scroll).not.toHaveBeenCalled();
   server.gives.set(`${IN_USE}&pinned=true`, aPointPage([anEntry(6, { pinned: true })]));
+  await changed();
+  expect(scroll).not.toHaveBeenCalled();
+  server.gives.set(`${IN_USE}&pinned=false`, aPointPage([anEntry(5)]));
   await changed();
   const notes = page().getByRole("region", { name: "Notes of the coordinator" });
   expect(scroll.mock.contexts).toEqual([notes]);

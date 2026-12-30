@@ -1,12 +1,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Entry, More, Row, Rows, Tile, Tiles } from "./Rows";
+import { Entry, Row, Rows, Tile, Tiles } from "./Rows";
 
 afterEach(cleanup);
 
 test("a row is one link with its title, its state and its time", () => {
-  const show = vi.fn();
   render(
     <Rows label="Threads">
       <Row
@@ -17,7 +16,6 @@ test("a row is one link with its title, its state and its time", () => {
         when="10:12"
       />
       <Row href="#/threads/b" title="Monthly report" state={null} />
-      <More show={show}>Show older threads</More>
     </Rows>,
   );
   const list = within(screen.getByRole("list", { name: "Threads" }));
@@ -29,8 +27,6 @@ test("a row is one link with its title, its state and its time", () => {
   // A row without a state keeps the place of one, so the times stand in a line.
   expect(second?.querySelector(".mark")?.textContent).toBe("");
   expect(second?.querySelector(".about")).toBeNull();
-  fireEvent.click(list.getByRole("button", { name: "Show older threads" }));
-  expect(show).toHaveBeenCalledOnce();
 });
 
 test("a plain list has rows without a state", () => {

@@ -297,7 +297,7 @@ test("a project comes back from the archive, under a new name when its own is ta
 
 test("the place of the files is changed while the project has none", async () => {
   giveProject();
-  server.gives.set(`${PATH}/files`, []);
+  server.giveFiles("parking", []);
   await open();
   expect(card("Files").getByText("at the server")).toBeTruthy();
   expect(card("Files").getByText("none")).toBeTruthy();
@@ -315,7 +315,7 @@ test("the place of the files is changed while the project has none", async () =>
 
 test("the place of the files stays once the project has files", async () => {
   giveProject();
-  server.gives.set(`${PATH}/files`, [
+  server.giveFiles("parking", [
     aFile("fees.csv"),
     aFile("notes.md"),
     aFile("report.docx", { run_id: "r" }),
@@ -334,7 +334,7 @@ test("the place of the files stays once the project has files", async () => {
 
 test("the card says why the server refused another place", async () => {
   giveProject();
-  server.gives.set(`${PATH}/files`, []);
+  server.giveFiles("parking", []);
   server.answers.set(PATH, {
     status: 409,
     body: { detail: "The project has files. Their place stays." },

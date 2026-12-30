@@ -82,17 +82,6 @@ export function Entry({ title, about, when, tools, children }: EntryProps) {
   );
 }
 
-/** The last row of a list that shows a part of itself: it shows more. */
-export function More({ show, children }: { show: () => void; children: ReactNode }) {
-  return (
-    <li>
-      <button type="button" className="line more" onClick={show}>
-        {children}
-      </button>
-    </li>
-  );
-}
-
 interface TileProps {
   href: string;
   title: string;

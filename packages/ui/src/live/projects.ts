@@ -14,7 +14,8 @@ import type {
   ThreadPage,
 } from "../api/types";
 import { useLoaded } from "./loaded";
-import type { Loaded } from "./loaded";
+import type { Loaded, Options } from "./loaded";
+import { readSomeThreads } from "./pages";
 
 function pathOf(id: string): string {
   return `/api/projects/${encodeURIComponent(id)}`;
@@ -76,43 +77,36 @@ export interface ThreadFilter {
   title: string;
 }
 
-interface Part {
-  /** The id of the last thread that the page has. The part begins behind it. */
-  after?: string | undefined;
-  most?: number;
-}
-
-function pathOfThreads(projectId: string, filter: Partial<ThreadFilter>, part: Part) {
+function useSomeThreads(
+  projectId: string,
+  filter: Partial<ThreadFilter>,
+  most: number,
+  options?: Options<ThreadPage>,
+): ThreadPage | null {
   const asked = new URLSearchParams();
   if (filter.state != null) asked.set("state", filter.state);
   if (filter.openedBy != null) asked.set("opened_by", filter.openedBy);
   if (filter.title !== undefined && filter.title !== "") asked.set("title", filter.title);
-  if (part.after !== undefined) asked.set("after", part.after);
-  if (part.most !== undefined) asked.set("most", String(part.most));
-  const query = asked.toString();
-  return `${pathOf(projectId)}/threads/page${query === "" ? "" : `?${query}`}`;
-}
-
-function useThreadsAt(projectId: string, path: string, keep = false): ThreadPage | null {
+  asked.set("most", String(most));
   // The end of a run and a question change how a thread stands.
   return useLoaded<ThreadPage>(
-    path,
+    `${pathOf(projectId)}/threads/page?${asked.toString()}`,
     (change) => change.what !== "project" && change.project_id === projectId,
-    { keep },
+    options,
   ).data;
 }
 
 /**
- * One page of the threads of a project under a filter, the newest first, or null
- * before the first load. The console is not among them. The server filters, and
- * it counts what each filter would show.
+ * The threads of a project under a filter, the newest first and at least `most` when there
+ * are as many, or null before the first load. The console is not among them. The server
+ * filters, and it counts what each filter would show.
  */
 export function useThreadPage(
   projectId: string,
   filter: ThreadFilter,
-  after?: string,
+  most: number,
 ): ThreadPage | null {
-  return useThreadsAt(projectId, pathOfThreads(projectId, filter, { after }));
+  return useSomeThreads(projectId, filter, most, { read: readSomeThreads });
 }
 
 /**
@@ -120,13 +114,12 @@ export function useThreadPage(
  * null before the first load. The counts say how many there are.
  */
 export function useThreadsOutside(projectId: string, most: number): ThreadPage | null {
-  return useThreadsAt(projectId, pathOfThreads(projectId, { state: "outside" }, { most }));
+  return useSomeThreads(projectId, { state: "outside" }, most);
 }
 
 /** How many threads of a project are open, work and wait, or null before the load. */
 export function useThreadCounts(projectId: string): ThreadPage["by_state"] | null {
-  const page = useThreadsAt(projectId, pathOfThreads(projectId, {}, { most: 1 }), true);
-  return page?.by_state ?? null;
+  return useSomeThreads(projectId, {}, 1, { keep: true })?.by_state ?? null;
 }
 
 /** The runs of all threads of a project, the newest first. */

@@ -221,8 +221,8 @@ On its way up the server moves a point from one level to the next. The story lea
 steps out, since nobody decided them.
 
 The entries in use stand in two parts. Those that are pinned go along with every task and
-share a limit of characters. The agents look up the others. `views/EntriesInUse.tsx` asks
-for the pinned ones by themselves. So they stand first, however old they are.
+share a limit of characters. The agents look up the others. The page asks for each part by
+itself. So the pinned ones stand first, however old they are, and each part can be long.
 
 A person writes an entry, changes it, pins it or blocks it. `views/WhatToDo.tsx` holds the
 buttons for that. Each of these decisions holds at once. The page says in a line what was
@@ -418,9 +418,18 @@ viewer. The Tab key leads out of it, back to the first button of the window.
 ## Lists and the search
 
 The server filters and counts. The overview asks it for the projects of one state
-and for a part of a name or description. The page of the threads asks for one page
-of threads at a time, by state, by who opened them and by a part of the title. A
-button below the list loads the older ones.
+and for a part of a name or description. The page of the threads asks for threads by
+state, by who opened them and by a part of the title.
+
+A list that can get long shows 20 rows at first. The line at its end says how much of it
+stands there, as in "20 of 57", and a button brings 20 more. `blocks/LongList.tsx` is the one
+place for that. It keeps how much a person asked for, begins anew with another filter and
+gives the first new row the focus. In a talk the older ones come in above, so the line stands
+there.
+
+`live/pages.ts` reads such a list up to the number that a page asks for, with at most 100 rows
+in one request. When something new comes in at the top, it reads as many more. So no row goes
+away that a person has in sight.
 
 The search over all projects and threads opens from the bar and with Ctrl and K, in a window
 above the page. It finds names, titles and descriptions. It does not read tasks or what an

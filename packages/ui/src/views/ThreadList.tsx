@@ -6,8 +6,9 @@ import { Card } from "../blocks/Card";
 import { Picks, SearchField } from "../blocks/Filters";
 import type { Choice } from "../blocks/Filters";
 import { Form, Input } from "../blocks/Form";
+import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
-import { More, Row, Rows } from "../blocks/Rows";
+import { Row, Rows } from "../blocks/Rows";
 import { openThread, useProject, useThreadPage } from "../live/projects";
 import type { ThreadFilter } from "../live/projects";
 import { threadAddress } from "./address";
@@ -81,15 +82,16 @@ function Threads({ project, begin, opening, cancel }: ThreadsProps) {
     openedBy: by === "anyone" ? null : by,
     title: words.trim(),
   };
-  const first = useThreadPage(project.id, filter);
+  const soFar = useSoFar({ filter: JSON.stringify(filter) });
+  const page = useThreadPage(project.id, filter, soFar.most);
   return (
     <>
-      {first !== null && (
+      {page !== null && (
         <Tools>
           <SearchField label="Find a thread" words={words} change={setWords} />
           <Picks
             label="State"
-            choices={statesOf(first.by_state, state)}
+            choices={statesOf(page.by_state, state)}
             picked={state}
             pick={setState}
           />
@@ -97,12 +99,12 @@ function Threads({ project, begin, opening, cancel }: ThreadsProps) {
             label="Opened by"
             named
             choices={[
-              { value: "anyone", label: "Anyone", count: first.by_opener.every },
-              { value: "person", label: "A person", count: first.by_opener.person },
+              { value: "anyone", label: "Anyone", count: page.by_opener.every },
+              { value: "person", label: "A person", count: page.by_opener.person },
               {
                 value: "coordinator",
                 label: "The coordinator",
-                count: first.by_opener.coordinator,
+                count: page.by_opener.coordinator,
               },
             ]}
             picked={by}
@@ -113,18 +115,27 @@ function Threads({ project, begin, opening, cancel }: ThreadsProps) {
       <Sheet>
         {opening && <OpenThread projectId={project.id} cancel={cancel} />}
         <Section title="Threads" bare>
-          {first === null && <None>The threads are loading.</None>}
-          {first?.threads.length === 0 && <None>{wordsWithout(first, filter)}</None>}
-          {first !== null && first.threads.length > 0 && (
-            <Rows label="Threads">
-              {/* Another filter begins with its first page again. */}
-              <PageOf
-                key={JSON.stringify(filter)}
-                page={first}
-                project={project}
-                filter={filter}
-              />
-            </Rows>
+          {page === null && <None>The threads are loading.</None>}
+          {page?.threads.length === 0 && <None>{wordsWithout(page, filter)}</None>}
+          {page !== null && page.threads.length > 0 && (
+            <LongList
+              soFar={soFar}
+              shown={page.threads.length}
+              of={page.by_state[filter.state ?? "every"]}
+            >
+              <Rows label="Threads">
+                {page.threads.map((thread) => (
+                  <Row
+                    key={thread.id}
+                    href={threadAddress(thread.id)}
+                    title={thread.title}
+                    about={aboutOf(thread, project)}
+                    state={<StandingChip thread={thread} standing={thread.standing} />}
+                    when={<Time value={thread.last_run?.opened_at ?? thread.opened_at} />}
+                  />
+                ))}
+              </Rows>
+            </LongList>
           )}
         </Section>
       </Sheet>
@@ -157,51 +168,6 @@ function wordsWithout(page: ThreadPage, filter: ThreadFilter): string {
     return "There is no thread yet. A thread holds runs that build on each other.";
   }
   return "No thread fits.";
-}
-
-interface PageProps {
-  page: ThreadPage;
-  project: Project;
-  filter: ThreadFilter;
-}
-
-/** The rows of one page, and below them the way to the page of older threads. */
-function PageOf({ page, project, filter }: PageProps) {
-  const [further, setFurther] = useState(false);
-  const last = page.threads.at(-1);
-  return (
-    <>
-      {page.threads.map((thread) => (
-        <Row
-          key={thread.id}
-          href={threadAddress(thread.id)}
-          title={thread.title}
-          about={aboutOf(thread, project)}
-          state={<StandingChip thread={thread} standing={thread.standing} />}
-          when={<Time value={thread.last_run?.opened_at ?? thread.opened_at} />}
-        />
-      ))}
-      {page.older && last !== undefined && !further && (
-        <More
-          show={() => {
-            setFurther(true);
-          }}
-        >
-          Show older threads
-        </More>
-      )}
-      {page.older && last !== undefined && further && (
-        <Older key={last.id} after={last.id} project={project} filter={filter} />
-      )}
-    </>
-  );
-}
-
-/** The page behind a thread. It loads when a person asks for it. */
-function Older({ after, project, filter }: Omit<PageProps, "page"> & { after: string }) {
-  const page = useThreadPage(project.id, filter, after);
-  if (page === null) return null;
-  return <PageOf page={page} project={project} filter={filter} />;
 }
 
 const WHO: Record<ThreadInPage["opened_by"], string> = {

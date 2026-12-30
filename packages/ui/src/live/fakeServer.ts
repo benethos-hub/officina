@@ -8,6 +8,8 @@ import type {
   Agent,
   Change,
   Clearing,
+  FileGroup,
+  FilePage,
   HeldLine,
   MemoryArchive,
   OpenPoint,
@@ -40,7 +42,10 @@ export class Content {
   constructor(readonly content: string | Uint8Array<ArrayBuffer>) {}
 }
 
-/** Gives what a test put under a path, and keeps what was sent. */
+/**
+ * Gives what a test put under a path, and keeps what was sent. A test puts a long list whole
+ * under its path with the filter alone. It is given in parts, as the server does it.
+ */
 export class FakeServer {
   /** What a path gives. A path that is missing here does not exist. */
   readonly gives = new Map<string, unknown>([
@@ -64,21 +69,37 @@ export class FakeServer {
     );
   }
 
-  /** One page of a list that a test put under its path without a query. */
-  private pageOf(path: string): Point[] | undefined {
+  /** Give a project these files: each on its side, and each under a path of its own. */
+  giveFiles(project: string, files: ProjectFile[]) {
+    const path = `/api/projects/${project}`;
+    this.gives.set(`${path}/files`, files);
+    for (const side of ["attachments", "results"] as const) {
+      const ofSide = files.filter((one) => one.belongs_to === side);
+      this.gives.set(`${path}/${side}`, aFilePage(ofSide));
+    }
+    for (const file of files) this.gives.set(`${path}/files/${file.name}`, [file]);
+  }
+
+  /** What stands under a path, or the part of a long list that the path names. */
+  private given(path: string): unknown {
     const { pathname, searchParams: asked } = new URL(path, "http://localhost");
-    if (!asked.has("most") || !this.gives.has(pathname)) return undefined;
-    const after = Number(asked.get("after") ?? 0);
-    return (this.gives.get(pathname) as Point[])
-      .filter(({ id }) => id > after)
-      .slice(0, Number(asked.get("most")));
+    if (this.gives.has(path)) return partOf(this.gives.get(path), new URLSearchParams());
+    const part = new URLSearchParams();
+    for (const name of ["most", "after", "skip"]) {
+      const value = asked.get(name);
+      if (value !== null) part.set(name, value);
+      asked.delete(name);
+    }
+    if (part.size === 0) return undefined;
+    const filter = asked.toString();
+    return partOf(this.gives.get(filter === "" ? pathname : `${pathname}?${filter}`), part);
   }
 
   private answer(path: string, request?: RequestInit): Response {
     const method = request?.method ?? "GET";
     if (method === "GET") {
       this.asked.push(path);
-      const given = this.gives.has(path) ? this.gives.get(path) : this.pageOf(path);
+      const given = this.given(path);
       if (given === undefined) return new Response(null, { status: 404 });
       return given instanceof Content ? new Response(given.content) : Response.json(given);
     }
@@ -94,6 +115,33 @@ export class FakeServer {
       { status: answer.status },
     );
   }
+}
+
+/** The rows of a list, and the word that says whether others follow. */
+const LISTS = [
+  ["points", "older"],
+  ["threads", "older"],
+  ["files", "more"],
+] as const;
+
+/** The part of a long list that a request names. What is no list is given as it is. */
+function partOf(whole: unknown, asked: URLSearchParams): unknown {
+  if (Array.isArray(whole)) {
+    // The points of a run or a thread, the oldest first. Without a number they come whole.
+    const after = Number(asked.get("after") ?? 0);
+    if (!asked.has("most")) return whole;
+    const points = whole as Point[];
+    return points.filter(({ id }) => id > after).slice(0, Number(asked.get("most")));
+  }
+  const page = (whole ?? {}) as Record<string, unknown>;
+  const [name, further] = LISTS.find(([one]) => Array.isArray(page[one])) ?? [];
+  if (name === undefined) return whole;
+  const rows = page[name] as { id?: string | number }[];
+  const last = rows.findIndex(({ id }) => String(id) === asked.get("after"));
+  const from = Number(asked.get("skip") ?? last + 1);
+  const until = from + Number(asked.get("most") ?? 20);
+  if (from === 0 && until >= rows.length) return whole;
+  return { ...page, [name]: rows.slice(from, until), [further]: until < rows.length };
 }
 
 /** Let everything end that a test has begun. */
@@ -161,6 +209,25 @@ export function aFile(name: string, changes: Partial<ProjectFile> = {}): Project
     ...changes,
   };
 }
+
+/** The files of one side. The counts are theirs, unless a test names others. */
+export function aFilePage(files: ProjectFile[], changes: Partial<FilePage> = {}): FilePage {
+  const by_group = { picture: 0, document: 0, table: 0, text: 0, other: 0 };
+  for (const { name } of files) by_group[GROUPS[name.split(".").at(-1) ?? ""] ?? "other"] += 1;
+  return { files, more: false, total: files.length, by_group, ...changes };
+}
+
+/** The groups of the endings that the tests use. */
+const GROUPS: Partial<Record<string, FileGroup>> = {
+  png: "picture",
+  svg: "picture",
+  pdf: "document",
+  docx: "document",
+  csv: "table",
+  xlsx: "table",
+  md: "text",
+  txt: "text",
+};
 
 export function aProject(name: string, changes: Partial<Project> = {}): Project {
   return {

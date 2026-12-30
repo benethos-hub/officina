@@ -602,9 +602,30 @@ test("the oldest runs of a long talk are shown when a person asks", async () => 
   await open();
   expect(page().getAllByRole("article")).toHaveLength(20);
   expect(server.asked).not.toContain("/api/runs/talk-1/events?limit=1000");
-  await press("Show older ones");
+  const talk = page().getByRole("log");
+  const rest = () =>
+    page().queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+  // The older ones come in above, and so the line stands there.
+  expect(rest()).toBe("20 of 25Show more");
+  expect(talk.querySelector(".sofar")?.previousElementSibling).toBeNull();
+  await press("Show more");
   expect(page().getAllByRole("article")).toHaveLength(25);
-  expect(page().queryByRole("button", { name: "Show older ones" })).toBeNull();
+  expect(rest()).toBeUndefined();
+});
+
+test("a new run of a long talk takes none away that a person sees", async () => {
+  const some = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      aRunOf("talk", index + 1, { state: "finished" }),
+    );
+  give(some(50));
+  await open();
+  const rest = () => page().getByRole("button", { name: "Show more" }).parentElement?.textContent;
+  await press("Show more");
+  expect(rest()).toBe("40 of 50Show more");
+  give(some(51));
+  await tell({ what: "run", run_id: "talk-51", thread_id: "talk", project_id: "parking" });
+  expect(rest()).toBe("41 of 51Show more");
 });
 
 test("a person decides on the page of the console", async () => {

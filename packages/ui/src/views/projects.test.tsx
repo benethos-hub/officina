@@ -332,25 +332,35 @@ test("a closed thread says in its row what became of its result", async () => {
   ]);
 });
 
-test("a row shows the page of older threads, behind the last one that is shown", async () => {
+test("a long list of threads comes in parts, and what stands there stays", async () => {
   giveProject();
-  const some = (from: number) =>
-    Array.from({ length: 2 }, (_, at) => aThreadInPage(`t${String(from + at)}`));
-  server.gives.set(`${THREADS}?state=open`, aThreadPage(some(0), { older: true }));
-  server.gives.set(`${THREADS}?state=open&after=t1`, aThreadPage(some(2), { older: true }));
-  server.gives.set(`${THREADS}?state=open&after=t3`, aThreadPage(some(4)));
+  const some = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, at) => aThreadInPage(`t${String(from - at)}`));
+  server.gives.set(`${THREADS}?state=open`, aThreadPage(some(57, 1)));
   await open("#/projects/parking/threads");
-  const shown = () => page().getAllByRole("link", { name: /^thread t/ });
-  expect(shown()).toHaveLength(2);
-  // A page is asked for when a person wants it.
-  expect(server.asked).not.toContain(`${THREADS}?state=open&after=t1`);
-  await press("Show older threads");
-  expect(shown()).toHaveLength(4);
-  await press("Show older threads");
-  expect(shown().map((row) => row.getAttribute("href"))).toEqual(
-    [0, 1, 2, 3, 4, 5].map((at) => `#/threads/t${String(at)}`),
-  );
-  expect(page().queryByRole("button", { name: "Show older threads" })).toBeNull();
+  const titles = () => rows().map(([title]) => title);
+  /** The line below the list with its button. */
+  const line = () =>
+    page().queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+  expect(titles()).toEqual(some(57, 38).map(({ title }) => title));
+  expect(line()).toBe("20 of 57Show more");
+  await press("Show more");
+  expect(rows()).toHaveLength(40);
+  expect(line()).toBe("40 of 57Show more");
+  // A new thread takes no row away, neither the last one nor those that came later.
+  server.gives.set(`${THREADS}?state=open`, aThreadPage(some(58, 1)));
+  await tell({ what: "thread", project_id: "parking", thread_id: "t58" });
+  expect(titles()).toEqual(some(58, 18).map(({ title }) => title));
+  expect(line()).toBe("41 of 58Show more");
+  await press("Show more");
+  expect(rows()).toHaveLength(58);
+  expect(line()).toBeUndefined();
+  // Another filter begins anew.
+  server.gives.set(THREADS, aThreadPage(some(90, 1)));
+  await press(/^All/);
+  expect(line()).toBe("20 of 90Show more");
+  await press(/^Open/);
+  expect(line()).toBe("20 of 58Show more");
 });
 
 test("the open threads are counted at the tab and at the entry of the bar", async () => {

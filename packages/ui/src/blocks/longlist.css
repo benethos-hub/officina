@@ -1,0 +1,15 @@
+/* How much of a long list stands there, and the way to more. In the middle, as it belongs to
+   no row. */
+.sofar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+/* Below a list. In a talk the line stands above the first part. */
+* + .sofar {
+  margin: 12px 0 0;
+}
