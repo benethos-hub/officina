@@ -159,6 +159,17 @@
   font-weight: 600;
 }
 
+/* The branches that nobody merged, each below the agent whose work it is */
+.notmerged {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notmerged li + li {
+  margin-top: 12px;
+}
+
 /* The commands of an agent, each under who decided on it */
 .commands {
   margin: 8px 0 0;

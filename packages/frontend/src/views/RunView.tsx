@@ -29,6 +29,7 @@ import { Commit } from "./Commit";
 import { Connection } from "./Connection";
 import { MessageField } from "./MessageField";
 import { NoPoint } from "./NoPoint";
+import { NotMerged } from "./NotMerged";
 import { knownOf } from "./ofPoints";
 import { OnTheWay } from "./OnTheWay";
 import { PointsOf } from "./PointsOf";
@@ -117,6 +118,12 @@ export function RunView({ runId, point }: Props) {
                 <h2>Agents</h2>
                 <AgentTree agents={agents} picked={picked.id} pick={pick} />
               </section>
+              <NotMerged
+                events={timeline.events}
+                agents={agents}
+                names={known.names}
+                pick={pick}
+              />
             </Beside>
             <Beside label="The agent that is picked">
               <AgentCard agent={picked} name={known.names.get(picked.id) ?? ""} />

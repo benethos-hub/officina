@@ -249,7 +249,16 @@ function describe({
     case "branch_left":
       return {
         title: `The branch ${event.data.branch} from below is not merged into the work`,
-        body: <p>Commit {event.data.commit}</p>,
+        body: (
+          <>
+            <p>Commit {event.data.commit}</p>
+            <p>
+              {event.data.origin === null
+                ? "The branch stays in the repository."
+                : "The branch lies in the working copy of an agent above now."}
+            </p>
+          </>
+        ),
       };
     case "branch_pushed":
       return {
