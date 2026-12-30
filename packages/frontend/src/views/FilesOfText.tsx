@@ -11,7 +11,12 @@ export function FilesOfText({ files }: { files: FileOfText[] }) {
     <div className="filecards" role="group" aria-label="Files that went with the text">
       <Exhibits>
         {files.map((file) => (
-          <FileCard key={file.id} file={file} at={addressesOfText(file)} />
+          <FileCard
+            key={file.id}
+            file={file}
+            at={addressesOfText(file)}
+            from={file.named_before == null ? undefined : `Named ${file.named_before} in the chat`}
+          />
         ))}
       </Exhibits>
     </div>

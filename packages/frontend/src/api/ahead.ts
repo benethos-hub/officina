@@ -3,7 +3,7 @@
 // are built on these forms first. When the description holds them, the types come from
 // schema.ts as the others do, and this file goes.
 
-import type { RunOfThread } from "./types";
+import type { RunOfThread, Thread } from "./types";
 
 /** The two texts that hold for all projects. */
 export interface Settings {
@@ -48,6 +48,8 @@ export interface FileOfText {
   version: number;
   kind: string;
   size: number;
+  /** The name that it had in its chat, when the project gave it another one. */
+  named_before?: string | null;
 }
 
 /** A run of a chat. Its task is the text of a person, and it names the files of the text. */
@@ -72,3 +74,8 @@ export interface Chat {
 export type MoveOfChat =
   | { project_id: string }
   | { new_project: { name: string; makes_repository: boolean } };
+
+/** A thread that began as a chat says after which run it was taken into its project. */
+export type ThreadFromChat = Thread & {
+  from_chat?: { after_run: number; moved_at: string } | null;
+};

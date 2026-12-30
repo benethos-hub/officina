@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Chat, ChatRun } from "../api/ahead";
+import type { Chat, ChatRun, ThreadFromChat } from "../api/ahead";
 import { App } from "../App";
 import {
   FakeServer,
@@ -171,4 +171,35 @@ test("the form says why the server did not take the chat there", async () => {
   expect(window.location.hash).toBe(chatAddress("c1"));
   fireEvent.click(form.getByRole("button", { name: "Stay in the chat" }));
   expect(screen.queryByRole("form", { name: "Continue in a project" })).toBeNull();
+});
+
+test("a thread that began as a chat shows where the chat ended", async () => {
+  const moved: ThreadFromChat = {
+    ...aThread("c1", { title: "Tables" }),
+    from_chat: { after_run: 2, moved_at: "2026-01-05T08:00:00Z" },
+  };
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  server.gives.set("/api/threads/c1", moved);
+  server.gives.set("/api/threads/c1/runs", [
+    aRunOf("c1", 1, { state: "finished" }),
+    aRunOf("c1", 2, {
+      state: "finished",
+      attachments: [{ ...CHART, name: "chart-2.png", named_before: "chart.png" }],
+    } as Partial<ChatRun>),
+    aRunOf("c1", 3, { state: "finished" }),
+  ]);
+  window.location.hash = threadAddress("c1");
+  render(<App />);
+  await join();
+  const runs = screen.getByRole("log", { name: "The runs of the thread" });
+  const entries = [...(runs.querySelector(".entries")?.children ?? [])];
+  expect(
+    entries.map((entry) => entry.getAttribute("aria-label") ?? entry.querySelector("b")?.textContent),
+  ).toEqual(["Run 1", "Run 2", "Here a chat became a thread of parking", "Run 3"]);
+  expect(runs.querySelector(".historymark time")?.getAttribute("datetime")).toBe(
+    "2026-01-05T08:00:00Z",
+  );
+  const files = within(within(runs).getByRole("group", { name: "Files that went with the text" }));
+  expect(files.getByText("chart-2.png")).toBeTruthy();
+  expect(files.getByText("Named chart.png in the chat")).toBeTruthy();
 });
