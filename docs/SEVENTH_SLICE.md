@@ -374,7 +374,8 @@ the findings of the first round with their outcome.
   offered. Later runs of the console are told how many such points
   there are, and not the points again.
 - The first decision on a point holds. Whoever comes later is told
-  what was decided and by whom.
+  what was decided and by whom. A person can decide on every open
+  offer, also on one that nobody asked them about.
 - An offer names the entry that it touches. That is the entry that
   the point corrects. Or it is the entry that was made from another
   point of the thread, whose place the new point took there. When
@@ -391,8 +392,14 @@ the findings of the first round with their outcome.
   entry in words of their own. That holds at once, without a model.
   The coordinator is told at its next run. No run is started for
   it.
+- A question shows every entry whose place the new one would take at
+  that moment. That is the entry that the point corrects and the one
+  that the coordinator named, or what stands in their place by now.
+  Taking the new one replaces exactly these, unless the person says
+  that both hold.
 - A question stays open when the old entry changes its state
-  meanwhile. It then shows that state.
+  meanwhile. When nothing stands in its place, the question shows the
+  old one with its state, and nothing is replaced.
 - When a point speaks against the instructions, the question shows
   both. A person changes the instructions by hand. The point is
   left out then, since the instructions hold it.
@@ -415,8 +422,9 @@ the findings of the first round with their outcome.
   Such a point does not stay in the console. It goes into the project
   at the end of the run, since the coordinator decides there anyway.
   After a run that failed or was stopped it is offered instead. So
-  nothing gets to every agent that nobody looked at. Where a person
-  decides on every point, it is offered too. When the
+  nothing gets to every agent that nobody looked at. It is offered too
+  where a person decides on every point, and when another entry took
+  the place of the one that it corrects during the run. When the
   coordinator itself decides something that binds all later work, it
   asks a person first, as it does for the decision of another agent.
 - A person can use an entry again that is out of date. The one that
