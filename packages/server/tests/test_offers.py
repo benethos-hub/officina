@@ -30,6 +30,7 @@ from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.points.decisions import Decision, block
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.shared.memory import Change, NewPoint, Point
 
 OFFERED = ListPoints(level="offered", point_kind=None, after=None)
@@ -146,7 +147,7 @@ async def test_the_coordinator_gets_what_a_thread_offers_and_decides(
     first, second, third = await project.leave(thread_id, "One.", "Two.", "Three.")
     coordinator, told = await project.coordinate()
     heading, *lines = told.splitlines()
-    assert heading == "Threads offer these points to the memory of the project:"
+    assert heading == "These points are offered to the memory of the project:"
     assert [line.partition(",")[0] for line in lines] == [
         f"- {one}" for one in (first, second, third)
     ]
@@ -362,6 +363,46 @@ async def test_what_the_coordinator_marks_goes_into_the_project(
         ("handed_on", "server"),
         ("put_to_use", "coordinator"),
     ]
+
+
+@pytest.mark.parametrize("stopped", [True, False])
+async def test_what_a_coordinator_marked_that_did_not_finish_is_only_offered(
+    project: Memories, runs: Runs, stopped: bool
+) -> None:
+    coordinator, _ = await project.coordinate()
+    await coordinator.mark(text="Three gates.")
+    if stopped:
+        await runs.stop(coordinator.family.run_id)
+    else:
+        await coordinator.family.fail(coordinator.root)
+    (offer,) = await project.entries()
+    assert (offer.state, offer.for_person) == (PointState.OFFERED, False)
+    _, told = await project.coordinate()
+    assert "Three gates." in told
+
+
+async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one(
+    project: Memories,
+) -> None:
+    thread_id = await project.thread()
+    (first,) = await project.leave(thread_id, "Two gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(first))
+    run = await project.begin(await project.thread("Gates"))
+    await run.mark(text="Four gates.", corrects=first)
+    await coordinator.mark(text="Three gates.", corrects=first)
+    await coordinator.family.finish(coordinator.root)
+    (_, newer) = await project.entries()
+    await run.family.finish(run.root)
+    coordinator, told = await project.coordinate()
+    assert "takes the place" not in told
+    assert (
+        f"It corrects entry {first}, which is out of date. Entry {newer.id} took its"
+        " place." in told
+    )
+    offer = (await project.entries())[-1]
+    said = await coordinator.told(_take(offer.id, replaces=newer.id))
+    assert said.endswith(f"Point {newer.id} is out of date.")
 
 
 async def test_an_entry_says_that_its_work_is_not_there(

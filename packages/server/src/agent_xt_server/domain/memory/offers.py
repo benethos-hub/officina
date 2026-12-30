@@ -191,7 +191,9 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
     parts = []
     if offers:
         ids = {one.found_by for one in offers if one.found_by is not None}
-        lines = write_offered(offers, await data.points.origins(ids))
+        origins = await data.points.origins(ids)
+        corrected = {one.id: await _corrected(data, one) for one in offers}
+        lines = write_offered(offers, origins, corrected)
         parts.append(_as_many(_OFFERS, lines, _OFFERED))
     if decided:
         parts.append(_as_many(_VERDICTS, write_verdicts(decided), _DECIDED))
@@ -203,7 +205,26 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
     return "\n\n".join(parts) or None
 
 
-_OFFERS = "Threads offer these points to the memory of the project:"
+async def _corrected(data: Transaction, offer: Point) -> list[Point]:
+    """Return the entry that an offer corrects, and those that took its place since."""
+    entries: list[Point] = []
+    number = offer.corrects
+    # What takes a place is newer, or a person used an older entry again.
+    while number is not None and all(one.id != number for one in entries):
+        entry = await data.points.one(number)
+        if entry is None or entry.project_id != offer.project_id:
+            break
+        if entry.level != PointLevel.PROJECT:
+            break
+        # What a person blocked is not told.
+        if entry.state == PointState.BLOCKED:
+            break
+        entries.append(entry)
+        number = entry.replaced_by
+    return entries
+
+
+_OFFERS = "These points are offered to the memory of the project:"
 _VERDICTS = "You asked a person about these points. The person decided:"
 
 
