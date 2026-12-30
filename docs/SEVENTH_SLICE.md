@@ -238,10 +238,10 @@ This is the state before the slice was built.
   archive. This is meant for an agent that does one plain piece
   of work, such as running a command. Which types that are is
   set in their files and can be changed there.
-- A type with a tool that reaches outside of the system reads
-  nothing but its own, unless its file says otherwise. What such
-  an agent read could leave with its next question. The search of
-  the web is such a tool, and later the remote of a repository.
+- A type that reaches outside of the system reads nothing but its
+  own, unless its file says otherwise. What such an agent read could
+  leave with its next question. That holds for a type with a tool for
+  the web and for one whose commands have a network.
 - A parent reads the memory of its children with a tool while they
   work. It changes nothing there.
 - Agents that work side by side do not read each other. What one
@@ -733,9 +733,9 @@ differently.
 12. A parent reads the memory of its children while they work.
 13. The memory of an agent that ended is kept whole, as an archive
     of its parent.
-14. A type says how far its agents read. One with a tool that
-    reaches outside reads nothing above it unless its file says
-    otherwise. A type can also say that its agents keep no memory
+14. A type says how far its agents read. One with a tool for the web
+    or with a network for its commands reads nothing above it unless
+    its file says otherwise. A type can also say that its agents keep no memory
     at all.
 15. A point that corrects one of a level above takes its place only
     when it gets to that level.
