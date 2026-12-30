@@ -1,6 +1,10 @@
-// The icon of agent-xt. Its source lies with the other pictures of the repository.
+// The name and the icon of the project. The source of the icon lies with the other pictures
+// of the repository.
 
 import icon from "../../../assets/brand/icon.svg";
+
+/** The name, as a person reads it. `index.html` has it too. */
+export const NAME = "Officina";
 
 /** The address of the icon, for a picture on a page. */
 export const ICON = icon;

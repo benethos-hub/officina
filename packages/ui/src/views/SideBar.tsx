@@ -11,7 +11,7 @@ import {
 } from "../blocks/Bar";
 import { useTabTitle } from "../blocks/tabTitle";
 import { Spoken } from "../blocks/Unseen";
-import { ICON } from "../brand";
+import { ICON, NAME } from "../brand";
 import { useChanges } from "../live/changes";
 import { useProjects, useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
@@ -69,7 +69,7 @@ export function SideBar({ page }: { page: Page }) {
       </Spoken>
       <BarHead
         icon={ICON}
-        name="agent-xt"
+        name={NAME}
         home={OVERVIEW}
         narrow={narrow}
         flip={flip}

@@ -45,7 +45,7 @@ async function press(name: string) {
 test("the instructions of a project are changed", async () => {
   giveProject({ instructions: "Write English.\nTest first." });
   await open();
-  expect(document.title).toBe("Instructions of parking - agent-xt");
+  expect(document.title).toBe("Instructions of parking - Officina");
   expect(page().getByText(/Write English/).className).toBe("written");
   await press("Edit");
   fill("Write German.");

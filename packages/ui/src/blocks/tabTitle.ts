@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-const PRODUCT = "agent-xt";
+import { NAME } from "../brand";
 
 interface Shown {
   name: string;
@@ -28,7 +28,7 @@ function listen(listener: () => void) {
 
 /** Build the title. A count of zero is left out, and so is a page without a name. */
 export function titleOf(name: string, waiting: number): string {
-  const title = name === "" ? PRODUCT : `${name} - ${PRODUCT}`;
+  const title = name === "" ? NAME : `${name} - ${NAME}`;
   return waiting > 0 ? `(${String(waiting)}) ${title}` : title;
 }
 

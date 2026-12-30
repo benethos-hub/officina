@@ -18,27 +18,27 @@ function Named({ name, within }: { name: string; within?: string }) {
 }
 
 test("the title names what waits first, then the page", () => {
-  expect(titleOf("", 0)).toBe("agent-xt");
-  expect(titleOf("", 2)).toBe("(2) agent-xt");
-  expect(titleOf("parking", 0)).toBe("parking - agent-xt");
-  expect(titleOf("parking", 1)).toBe("(1) parking - agent-xt");
+  expect(titleOf("", 0)).toBe("Officina");
+  expect(titleOf("", 2)).toBe("(2) Officina");
+  expect(titleOf("parking", 0)).toBe("parking - Officina");
+  expect(titleOf("parking", 1)).toBe("(1) parking - Officina");
 });
 
 test("a page names itself in the tab and counts what waits in its part", () => {
   const { rerender } = render(<Frame />);
-  expect(document.title).toBe("(3) agent-xt");
+  expect(document.title).toBe("(3) Officina");
   rerender(
     <Frame>
       <Named name="parking" within="parking" />
     </Frame>,
   );
-  expect(document.title).toBe("(1) parking - agent-xt");
+  expect(document.title).toBe("(1) parking - Officina");
   rerender(
     <Frame>
       <Named name="trains" within="trains" />
     </Frame>,
   );
-  expect(document.title).toBe("trains - agent-xt");
+  expect(document.title).toBe("trains - Officina");
   rerender(<Frame />);
-  expect(document.title).toBe("(3) agent-xt");
+  expect(document.title).toBe("(3) Officina");
 });

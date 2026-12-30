@@ -9,7 +9,7 @@ afterEach(cleanup);
 function show(narrow: boolean, flip = vi.fn()) {
   return render(
     <Bar narrow={narrow}>
-      <BarHead icon="icon.svg" name="agent-xt" home="#/overview" narrow={narrow} flip={flip} />
+      <BarHead icon="icon.svg" name="Officina" home="#/overview" narrow={narrow} flip={flip} />
       <BarNav label="Pages">
         <BarSection title="All projects">
           <BarEntry icon="home" href="#/overview" label="Overview" />

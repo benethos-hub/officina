@@ -130,7 +130,7 @@ test("files, links and folders are three pages in a row of tabs of their own", a
     expect(adds().map((button) => button.textContent)).toEqual([`Add a ${one}`]);
     // There is nothing to find.
     expect(search()).toBeNull();
-    expect(document.title).toBe(`${name} of parking - agent-xt`);
+    expect(document.title).toBe(`${name} of parking - Officina`);
     // They all belong to the attachments.
     expect(tab.getAttribute("aria-current")).toBe("page");
   }
