@@ -5,10 +5,10 @@ import { Meter } from "./Meter";
 
 afterEach(cleanup);
 
-function measure(used: number, most: number) {
+function measure(used: number, most: number, calm = false) {
   cleanup();
   render(
-    <Meter label="Pinned" used={used} most={most}>
+    <Meter label="Pinned" used={used} most={most} calm={calm}>
       {`${String(used)} of ${String(most)}`}
     </Meter>,
   );
@@ -22,6 +22,11 @@ test("a bar shows how much of a limit is used", () => {
   expect(screen.getByText("1000 of 4000")).toBeTruthy();
   expect(measure(3_200, 4_000)).toEqual(["meter near", "80%", "3200"]);
   expect(measure(4_000, 4_000)).toEqual(["meter full", "100%", "4000"]);
+});
+
+test("a calm bar keeps its colour up to its limit", () => {
+  expect(measure(3_200, 4_000, true)).toEqual(["meter", "80%", "3200"]);
+  expect(measure(4_600, 4_000, true)).toEqual(["meter", "100%", "4000"]);
 });
 
 test("a bar ends at its limit", () => {

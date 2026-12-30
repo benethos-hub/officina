@@ -7,6 +7,8 @@ interface Props {
   label: string;
   used: number;
   most: number;
+  /** Nothing is wrong when it is full. So the bar keeps its colour. */
+  calm?: boolean;
   /** The words beside the bar, as "612 of 4,000 characters". */
   children: ReactNode;
 }
@@ -15,9 +17,10 @@ interface Props {
 const NEAR = 0.8;
 
 /** A short bar that says how much of a limit is used. */
-export function Meter({ label, used, most, children }: Props) {
+export function Meter({ label, used, most, calm = false, children }: Props) {
   const share = most === 0 ? 1 : used / most;
-  const look = share >= 1 ? "meter full" : share >= NEAR ? "meter near" : "meter";
+  const near = share >= 1 ? "meter full" : share >= NEAR ? "meter near" : "meter";
+  const look = calm ? "meter" : near;
   return (
     <span className="measured">
       <span
