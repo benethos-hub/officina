@@ -355,6 +355,9 @@ the findings of the first round with their outcome.
 - When a thread comes to rest, its points that were not offered yet
   are offered to the project. A finding that was dropped is not
   offered. It matters in its thread alone.
+- The points of a run that brought the result of its thread in, or
+  checked it, are offered as well. The coordinator gets no notice
+  of such a run. Its points come with the next run of the console.
 - When a point loses its place in its thread before anybody decided
   on its offer, that offer is out of date too.
 - The coordinator gets them with the notice of that thread. It
@@ -616,6 +619,8 @@ The format names three stages, and this design follows them.
   in the image.
 - A parent decides what it takes in. What it leaves is seen by the
   level above only through the archive.
+- The memory of a thread can hold the same point twice, when two of
+  its runs marked it. The server does not compare them.
 - A skill can do what the tools of its agent can do, and no more.
 
 ## 11. Choices of this design
