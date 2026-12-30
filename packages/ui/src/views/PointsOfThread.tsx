@@ -9,6 +9,8 @@ import { ListOfPoints } from "./ListOfPoints";
 import { fateOf, knownOf } from "./ofPoints";
 
 const HINT = "What the agents marked, so that the next one does not have to find it again.";
+/** How many stand there at first. Below them the page lists the runs. */
+const NEWEST = 5;
 
 interface Props {
   /** The points of the thread, the oldest first. */
@@ -26,6 +28,7 @@ export function PointsOfThread({ points, open, led }: Props) {
   const rest = {
     known,
     led,
+    most: NEWEST,
     from: sayWho,
     mark: (point: Point) => {
       const fate = fateOf(point, known);

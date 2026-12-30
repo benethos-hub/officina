@@ -144,6 +144,10 @@ At its end a run leaves the points of its first agent to its thread. The page of
 thread shows them beside the runs, the newest first. What the checks found stands by
 itself. A point whose place another one took stays in the list and says so.
 
+The five newest of each of the two lists stand there at first. A button shows the older
+ones, and it says how many findings among them are open. A point that stands there stays
+when new ones come on top.
+
 Each point names the agent and the run that it came from. The run leads to the point
 there, where every step stands. The page loads the points again when a run of the thread
 changes.

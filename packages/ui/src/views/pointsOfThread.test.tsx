@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
@@ -161,6 +161,63 @@ test("the address of a point opens it on the page of its thread", async () => {
   // The page stays, so nothing is loaded again.
   expect(isOpen()).toEqual([true, false]);
   expect(server.asked).toHaveLength(loads);
+});
+
+/** That many points of a thread, with the numbers from 1 on. */
+function many(count: number, changes: Partial<Point> = {}): Point[] {
+  return Array.from({ length: count }, (_, index) => left(index + 1, 1, changes));
+}
+
+/** The numbers of the points that stand in a list. */
+function numbersIn(title: string) {
+  return rows(title).map((row) => Number(factsOf(row).at(-1)?.[1]));
+}
+
+test("of many points the newest stand there, and a button shows the older ones", async () => {
+  await open(many(9));
+  expect(numbersIn("Points for later")).toEqual([9, 8, 7, 6, 5]);
+  const button = page().getByRole("button", { name: "Show 4 older ones" });
+  button.focus();
+  fireEvent.click(button);
+  expect(numbersIn("Points for later")).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1]);
+  // The same button takes them away again, so it keeps the focus.
+  expect(document.activeElement).toBe(button);
+  expect(button.textContent).toBe("Show fewer");
+  fireEvent.click(button);
+  expect(numbersIn("Points for later")).toEqual([9, 8, 7, 6, 5]);
+});
+
+test("a point that stands there stays when new ones come", async () => {
+  await open(many(9));
+  server.gives.set("/api/threads/cars/points", many(11));
+  await tell({ what: "run", thread_id: "cars" });
+  expect(numbersIn("Points for later")).toEqual([11, 10, 9, 8, 7, 6, 5]);
+  expect(page().getByRole("button", { name: "Show 4 older ones" })).toBeTruthy();
+});
+
+test("a single older point stands there itself, not a button for it", async () => {
+  await open(many(6));
+  expect(numbersIn("Points for later")).toHaveLength(6);
+  expect(page().queryByRole("button", { name: /older/ })).toBeNull();
+});
+
+test("a link to one of the older points shows them all", async () => {
+  await open(many(9), "#/threads/cars/2");
+  expect(numbersIn("Points for later")).toHaveLength(9);
+  expect(rows("Points for later")[7]?.open).toBe(true);
+  expect(page().queryByRole("button", { name: /older|fewer/ })).toBeNull();
+});
+
+test("the button says how many of the older findings are open", async () => {
+  const settled = many(9, { kind: "finding", outcome: "settled" });
+  await open([
+    left(1, 1, { kind: "finding", outcome: "open" }),
+    // Nobody reads this one any more.
+    left(2, 1, { kind: "finding", outcome: "open", state: "out_of_date" }),
+    ...settled.slice(2),
+  ]);
+  expect(numbersIn("What the checks found")).toHaveLength(5);
+  expect(page().getByRole("button", { name: "Show 4 older ones, 1 open" })).toBeTruthy();
 });
 
 test("a closed thread speaks of no next run", async () => {
