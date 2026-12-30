@@ -9,7 +9,7 @@ from typing import Final
 
 from pydantic_ai.exceptions import ToolFailed
 
-from agent_xt_agents.shared.parts import TEMP, Place
+from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, Place
 from agent_xt_agents.tools.changes import file_to_change, refuse_without_workplace
 from agent_xt_agents.tools.files import FileRefusedError, directory_of, numbered_text
 from agent_xt_agents.tools.surroundings import Context, FileInList, ProjectFiles
@@ -195,7 +195,10 @@ def _refuse_version(version: int | None) -> None:
 def _content_of(directory: Path, path: str) -> bytes:
     file = file_to_change(directory, path)
     if not file.exists():
-        raise FileRefusedError(f"There is no file {path}.")
+        begins = Path(path).parts[0]
+        hint = " Name the part with place and give the path in it."
+        of_part = begins in (WORKING_COPY, TEMP)
+        raise FileRefusedError(f"There is no file {path}.{hint if of_part else ''}")
     try:
         with file.open("rb") as opened:
             # It can grow after its size was asked for.

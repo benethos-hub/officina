@@ -140,6 +140,7 @@ async def test_a_file_goes_from_the_workplace_to_the_project_and_back(
         (lambda c: tools.save_text(c, "a.md", " "), "The text is empty."),
         (lambda c: tools.save_text(c, "a.md", "\ud800"), "not valid"),
         (lambda c: tools.save_result(c, "gone.md"), "There is no file gone.md."),
+        (lambda c: tools.save_result(c, "temp/a.md"), "a.md. Name the part with place"),
         (lambda c: tools.save_result(c, "../a.md"), "outside the working directory"),
         (lambda c: tools.save_result(c, "Makefile"), "one word with an ending"),
         (lambda c: tools.save_result(c, "."), "one word with an ending"),
