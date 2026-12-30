@@ -18,24 +18,31 @@ export interface SoFar {
 interface Asked {
   /** What narrows the list. Another filter begins anew. */
   filter?: string;
-  /** How many rows there are, for a page that has all of them itself. */
-  all?: number;
+  /** How many rows there are, for a page that has all of them itself. Null until it has. */
+  all?: number | null;
 }
 
 /**
  * Keep how much of a long list a person asked for. It stays when something new comes in.
  * A page that has the whole list shows as many more then, so that no row goes away.
  */
-export function useSoFar({ filter = "", all = 0 }: Asked = {}): SoFar {
+export function useSoFar({ filter = "", all = null }: Asked = {}): SoFar {
   const [asked, setAsked] = useState({ filter, most: STEP, of: all });
-  const now = asked.filter === filter ? asked : { filter, most: STEP, of: all };
+  let now = asked;
+  if (asked.filter !== filter) now = { filter, most: STEP, of: all };
+  else if (asked.of !== all) now = { filter, most: asked.most + added(asked.of, all), of: all };
   if (now !== asked) setAsked(now);
   return {
-    most: now.most + Math.max(0, all - now.of),
+    most: now.most,
     further: (shown) => {
       setAsked({ filter, most: shown + STEP, of: all });
     },
   };
+}
+
+/** How many rows came in. Those that a page began with are no new ones. */
+function added(before: number | null, now: number | null): number {
+  return before === null || now === null ? 0 : Math.max(0, now - before);
 }
 
 interface Props {

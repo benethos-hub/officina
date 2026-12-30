@@ -6,7 +6,8 @@ import { LongList, useSoFar } from "./LongList";
 afterEach(cleanup);
 
 interface ListProps {
-  all: number;
+  /** Null as long as the page has none of them. */
+  all: number | null;
   filter?: string;
   /** The page has all rows itself. Otherwise the server gives as many as are asked for. */
   whole?: boolean;
@@ -14,10 +15,10 @@ interface ListProps {
 
 /** A list of so many rows, of which each filter finds some. */
 function List({ all, filter = "", whole = false }: ListProps) {
-  const soFar = useSoFar({ filter, all: whole ? all : 0 });
-  const shown = Math.min(all, soFar.most);
+  const soFar = useSoFar(whole ? { filter, all } : { filter });
+  const shown = Math.min(all ?? 0, soFar.most);
   return (
-    <LongList soFar={soFar} shown={shown} of={all}>
+    <LongList soFar={soFar} shown={shown} of={all ?? 0}>
       <RowsUpTo count={shown} />
     </LongList>
   );
@@ -82,16 +83,21 @@ test("what a person asked for stays with something new, and another filter begin
 });
 
 test("a page that has all rows shows as many more as come in, so that none goes away", () => {
-  const { rerender } = render(<List whole all={57} />);
+  const { rerender } = render(<List whole all={null} />);
+  // Those that it begins with are no new ones.
+  rerender(<List whole all={57} />);
+  expect(line()).toBe("20 of 57Show more");
   rerender(<List whole all={59} />);
   expect(line()).toBe("22 of 59Show more");
   press();
   expect(line()).toBe("42 of 59Show more");
   rerender(<List whole all={60} />);
   expect(line()).toBe("43 of 60Show more");
-  // What goes takes no other row along.
+  // What goes takes no other row along, and what comes after it neither.
   rerender(<List whole all={50} />);
-  expect(line()).toBe("42 of 50Show more");
+  expect(line()).toBe("43 of 50Show more");
+  rerender(<List whole all={51} />);
+  expect(line()).toBe("44 of 51Show more");
   rerender(<List whole all={30} filter="fees" />);
   expect(line()).toBe("20 of 30Show more");
 });
