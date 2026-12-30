@@ -1,0 +1,122 @@
+/* Cards of things that were made. They stand out from the text above them. */
+.exhibits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exhibit {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+}
+
+.look {
+  height: 180px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* One picture alone has more room, as far as the card is wide enough for it. */
+.exhibit:only-child .look:has(.picturelook) {
+  height: clamp(180px, 50cqw, 300px);
+}
+
+.picturelook,
+.signlook {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 100%;
+  padding: 10px;
+  background: var(--hover);
+}
+
+/* The picture is whole. Its ground is light, so that dark lines are seen on it as well. */
+
+.picturelook img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.textlook {
+  height: 100%;
+  padding: 10px 14px 0;
+  mask-image: linear-gradient(#000000 55%, transparent);
+}
+
+.look .lettersign {
+  width: 60px;
+  height: 72px;
+}
+
+.caption {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+}
+
+.caption .what {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.caption strong {
+  display: block;
+  font-weight: 600;
+}
+
+.caption small {
+  display: block;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.captiontools {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+/* A text in the place of a look is small. Its lines stay as they are. */
+.textlook pre {
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  font-size: 11.5px;
+}
+
+.textlook .formatted {
+  font-size: 12.5px;
+}
+
+.textlook .formatted :is(h3, h4, h5, h6) {
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+
+.textlook .formatted h3 {
+  font-size: 14.5px;
+}
+
+.textlook .formatted p {
+  margin: 0.6em 0;
+}
