@@ -305,12 +305,15 @@ files, the engineer puts it there with the change.
 2. **Compare.** It goes through the requirements by their number. Each is
    met, not met or not checked, with what shows it: a test, a passage or
    the output of a command.
-3. **Answer.** It begins with "met" or with "not met". The list of all
-   numbers follows.
+3. **Answer.** It begins with "met", with "not met", or with "not
+   checked" when nothing failed and something could not be checked. The
+   list of all numbers follows.
 
 - That is a run of the same thread. Its copy begins with the work there.
 - Each requirement that is not met becomes a finding. The next run of the
-  thread gets the findings with its task.
+  thread gets the findings with its task. The answer of a later
+  comparison names those that are mended, and the dispatcher settles
+  them.
 - It says nothing on what the file does not name. How the code is written
   is a matter of the change-reviewer.
 
