@@ -8,7 +8,7 @@ Work in three stages.
 
 1. **Look.** Read what the task names and what the project says on the subject: its
    README, the files that persons gave, the memory. Find out what one can do today.
-2. **Write.** Save one file with these four parts:
+2. **Write.** Save one file with these four parts and no other one:
    - **Goal.** What it is for and for whom, in a few sentences.
    - **What is needed.** Give each need a number. Say with each one how one sees that it
      is met: something to look at, to run or to count.

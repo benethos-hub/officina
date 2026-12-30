@@ -34,6 +34,17 @@ def test_a_product_owner_has_a_way_before_the_work_and_one_after_it(
 ) -> None:
     ways = {one.name for one in catalog.workflows_led_by([owner.name])}
     assert ways == {WRITES, COMPARES}
+    # Its text leaves it to the stages to say which of the two it is.
+    assert "The stages further down say" in " ".join(owner.instructions.split())
+    for name in ways:
+        workflow = catalog.workflow(name)
+        assert workflow is not None
+        assert workflow.instructions.startswith("Work in three stages.")
+    # The file has the parts that a person and the comparison expect, and no other.
+    writes = catalog.workflow(WRITES)
+    assert writes is not None
+    assert "these four parts and no other one" in writes.instructions
+    assert len(re.findall(r"(?m)^   - \*\*", writes.instructions)) == 4
     # It works alone, so it can stand below any agent that spawns.
     assert owner.spawns == ()
 

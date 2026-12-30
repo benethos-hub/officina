@@ -92,8 +92,8 @@ attachments and the settings for all projects.
 sign-in and the profile of a person.
 [docs/FOURTEENTH_SLICE.md](docs/FOURTEENTH_SLICE.md) proposes the
 roles beside a change: a writer of documents, a product owner and a
-keeper of the memory. All seven are proposals. The tenth and the
-fourteenth are being built.
+keeper of the memory. All seven began as proposals. The ninth, the
+tenth, the eleventh, the twelfth and the fourteenth are being built.
 
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
@@ -512,6 +512,40 @@ Decided 2026-12-28, unless a section names another date.
   and the main README say so. Stored data is carried over to a new
   version from the alpha at the earliest, maybe only from the beta.
   Before that it is not ruled out that all data is deleted.
+- Three further parts are built: the history of an agent that works
+  for long is compacted, chats, and users with the sign-in. They are
+  built side by side where that is possible. The drafts of their
+  pages hold for now.
+- For now the types of the architect, of the builder and of the
+  agent that brings the packages of a change together allow the
+  network for their commands, as the engineer does. The architect
+  works with the remote of a project as well. The risk is the same.
+- The architect and the engineer may ask the adviser, which uses
+  Claude Sonnet 5.6. No number of its own limits how often. The
+  limits of a run hold.
+- The coordinator corrects an entry of the memory by itself when a
+  file of the repository shows that it is wrong. The memory of a
+  project is to be current and correct.
+- An architect has its design built without waiting for a person.
+  It stops after the design and waits when the person asks for a
+  design first, or when the context shows that the person wants to
+  approve it.
+- In a project whose Git server lies outside, an agent opens a
+  request to merge there when a result is confirmed.
+- A person can download a project as an archive, and single files
+  of it. That is a small step after the chats.
+- An agent may fetch public source code from an address that a
+  project names as a link. It looks something up there and takes
+  over an idea. It copies no code from there.
+- The coordinator adds, changes and removes the files and folders
+  among the attachments when a person asks for it, as it does with
+  the links. That changes the decision above by which a person
+  alone removes an attachment. A file that a person attached to a
+  text can become an attachment in the same way.
+- An agent looks at a picture in its working folder as well, such
+  as a chart that it just made.
+- An agent sees a photo in the format HEIC when that is simple to
+  build.
 
 ## Not decided
 
@@ -536,6 +570,8 @@ same holds for docs/FIFTH_SLICE.md and the fifth slice, for
 docs/SIXTH_SLICE.md and the sixth slice, for
 docs/SEVENTH_SLICE.md and the seventh slice, and for
 docs/THIRTEENTH_SLICE.md and the thirteenth slice.
-docs/PROJECT_LEVEL.md, docs/EIGHTH_SLICE.md, docs/NINTH_SLICE.md,
-docs/TENTH_SLICE.md, docs/ELEVENTH_SLICE.md, docs/TWELFTH_SLICE.md
-and docs/FOURTEENTH_SLICE.md are proposals as a whole.
+docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
+whole. docs/NINTH_SLICE.md, docs/TENTH_SLICE.md,
+docs/ELEVENTH_SLICE.md, docs/TWELFTH_SLICE.md and
+docs/FOURTEENTH_SLICE.md are designs that are being built. What they
+say beyond the decisions listed above is no decision for the project.

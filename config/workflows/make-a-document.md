@@ -12,9 +12,11 @@ Work in five stages.
    says so, take the most likely reader and name that in your answer. Ask above only when
    no useful file can come out otherwise.
 2. **Plan.** Settle the kind of file and its parts: the chapters of a document, the
-   columns of a table, what a chart shows. A project plan is a table with a row for each
-   task: how long it takes, which tasks it waits for, who does it, when it begins and when
-   it ends. A program computes the last two. A chart can be drawn from that table.
+   columns of a table, what a chart shows. When your task names no kind, take one that the
+   reader can open and change, such as a Word document for a text or an Excel table for
+   numbers. A project plan is a table with a row for each task: how long it takes, which
+   tasks it waits for, who does it, when it begins and when it ends. A program computes the
+   last two. A chart can be drawn from that table.
 3. **Make.** Make the file in the part `temp`.
 4. **Check.** Open the file once more with a program. Every part of your plan is there,
    every sum is right, and no task begins before the ones that it waits for have ended.
