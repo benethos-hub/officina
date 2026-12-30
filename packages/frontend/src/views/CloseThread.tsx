@@ -1,8 +1,8 @@
-import type { PointPage, Project, Thread } from "../api/types";
+import type { PointPage, Project, RunOfThread, Thread } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, HintedButton, HintedButtons } from "../blocks/Button";
 import { closeThread } from "../live/threads";
-import { movesStart, whyNothingMoves } from "./result";
+import { isAtWork, leftWork, movesStart, whyNothingMoves } from "./result";
 import { useSending } from "./sending";
 import { StillInUse } from "./StillInUse";
 
@@ -12,8 +12,8 @@ interface Props {
   project: Project | null;
   /** What the project made from the points of the thread. */
   entries: PointPage | null;
-  /** A run of the thread works or waits. The server takes no result before its end. */
-  atWork: boolean;
+  /** The runs of the thread. The server takes no result while one works or waits. */
+  runs: RunOfThread[];
   /** The line is held. What waits in it does not begin by itself. */
   held: boolean;
   /** The thread stays open. */
@@ -26,8 +26,9 @@ interface Props {
  * Neither choice is the one that the Enter key picks. A result is taken by a
  * person who pressed its button.
  */
-export function CloseThread({ thread, project, entries, atWork, held, cancel }: Props) {
+export function CloseThread({ thread, project, entries, runs, held, cancel }: Props) {
   const { sending, failed, send } = useSending();
+  const atWork = isAtWork(runs);
   const close = (takeResult: boolean) => {
     void send(() => closeThread(thread.id, takeResult));
   };
@@ -40,7 +41,7 @@ export function CloseThread({ thread, project, entries, atWork, held, cancel }: 
           onClick={() => {
             close(true);
           }}
-          hint={atWork ? (held ? HELD_UP : NOT_YET) : onTaking(project)}
+          hint={atWork ? (held ? HELD_UP : NOT_YET) : onTaking(project, runs)}
         >
           Take the result
         </HintedButton>
@@ -51,7 +52,7 @@ export function CloseThread({ thread, project, entries, atWork, held, cancel }: 
           }}
           hint={
             <>
-              The work stays on the branch of the thread. New threads do not start with it.
+              {onGivingUp(project, runs)}
               {atWork && !held && " A run that works or waits still has its turn."}
               {atWork && held && " What waits begins when the line goes on."}{" "}
               <StillInUse thread={thread} entries={entries} />
@@ -75,9 +76,34 @@ const NOT_YET =
 const HELD_UP =
   "A task waits in the line, and the line is held. Let it go on or take the task out first.";
 
+/** Say whether a run left a commit, also one that did not finish. */
+function hasCommit(runs: RunOfThread[]): boolean {
+  return runs.some((run) => run.commit !== null);
+}
+
+/** What stays of the thread when its result is given up. */
+function onGivingUp(project: Project | null, runs: RunOfThread[]): string {
+  const saved = runs.some((run) => (run.files?.length ?? 0) > 0);
+  const files = saved ? " The files that the thread saved stay in the project." : "";
+  if (hasCommit(runs)) {
+    return `The work stays on the branch of the thread. New threads do not start with it.${files}`;
+  }
+  if (project === null || project.repository === null) {
+    return `The result is not confirmed.${files}`;
+  }
+  const soFar = isAtWork(runs) ? " so far" : "";
+  return `The thread changed nothing in the repository${soFar}.${files}`;
+}
+
 /** What taking a result means in this project. */
-function onTaking(project: Project | null): string {
+function onTaking(project: Project | null, runs: RunOfThread[]): string {
   if (project === null) return "The result is confirmed.";
+  if (project.repository !== null && !leftWork(runs)) {
+    const why = hasCommit(runs)
+      ? "No run that finished left work"
+      : "The thread changed nothing in the repository";
+    return `The result is confirmed. ${why}, so nothing is moved.`;
+  }
   if (movesStart(project)) {
     return "The work comes into the start of the project. New threads then start with it.";
   }

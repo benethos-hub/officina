@@ -63,17 +63,14 @@ export function AboutMemory({ project, empty }: Props) {
         <dl className="meanings">
           <div>
             <dt>All of it</dt>
-            <dd>
-              the coordinator, the dispatcher, the engineer, and those who check work or bring
-              it together
-            </dd>
+            <dd>the coordinator, the dispatcher and every type that is not named below</dd>
           </div>
           <div>
             <dt>None of it</dt>
             <dd>
-              the reader, the researcher, the web-researcher and the adviser. The first two see
-              what the agent above them holds. What an agent knows that asks the web could leave
-              with its question.
+              the reader, the researcher, the part-reviewer, the web-researcher and the adviser.
+              The first three see what the agent above them holds. What an agent knows that asks
+              the web could leave with its question.
             </dd>
           </div>
         </dl>

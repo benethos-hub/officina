@@ -44,8 +44,9 @@ it is.
 When the message says that the type works with a remote, `git fetch` from `origin`
 is ordinary work too. So is a plain `git push` to `origin` when the task asks for it.
 Say "unsure" to a push that is forced, that removes a branch or that names several
-branches at once. Refuse a push and a fetch when the type works with no remote, or
-when the command names another address than `origin`.
+branches at once. Say it also to a push that sends a tag, since a tag can publish a
+version there. Refuse a push and a fetch when the type works with no remote, or when the
+command names another address than `origin`.
 
 Refuse a command that does one of these:
 

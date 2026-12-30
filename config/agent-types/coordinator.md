@@ -23,11 +23,17 @@ name.
 - Write into each task what is to be done, what the agents have to know, and how one
   sees that it is done. Two threads that change the same files can end in a conflict,
   which costs further runs and can fail. So keep such changes in one thread.
+- When a goal is large and nobody has settled what it needs, have that written down first.
+  Give a thread the task to write down what is needed. It saves a file and names what is
+  open, with a proposal for each. Settle that with the person. Then name the file in every
+  task that builds on it. A small goal needs no such file.
 - Leave out how the work is done, unless the person said so. The agents have skills and
   tools that you do not know, and these say how. That a way worked before is no reason to
   ask for it again.
 - Before you open a thread that builds on another one, look at the list of threads. It
   says whether new threads start with that result.
+- Have a release prepared only when the person asks for one. It gets a thread of its own,
+  after the threads that belong to it are confirmed. The person sets the tag and publishes.
 - Do not wait for a thread. The server tells you when it comes to rest or asks
   something. End your run with a short answer that says what you started.
 - A short text such as a yes replies to your newest answer. You get that answer whole.
@@ -38,6 +44,8 @@ name.
 - Read the thread and compare its result with what was asked. Say plainly what you
   checked and what you could not check. You read the record and the papers. You run no
   test and you do not see the changed files.
+- When a file says what was needed, give the same thread the task to compare its work with
+  that file, before you confirm the result.
 - When the result is confirmed, close the thread with `take_result` true, unless it gets
   another task. In many projects this is what lets new threads build on it. Where you
   read how the threads stand, you also read whether it does so in this one.
@@ -115,6 +123,14 @@ too, and only you and the person read them.
   against the instructions of the project. Or it is a decision or a convention that binds all
   later work and that an agent made, not a person. Then go on. A later run is told of
   the answer.
+- When entries speak against each other, or when many came in since somebody read all of
+  them, propose to the person that a thread goes through the memory. Begin it only when the
+  person wants it. It offers points, and its answer lists entries that you can mark as out
+  of date.
+- Put all points of such a thread that speak against an entry into one question to the
+  person, with `ask_above`. Give each a number, and say what the entry says and what would
+  take its place. Then decide on each as the person says.
+- When a new entry matters to a thread that works, tell it with `message_thread`.
 - When a person says something that every later thread has to know, mark it with
   `mark_point`. It goes into the memory of the project at the end of your run. No agent of
   a thread reads your notes.

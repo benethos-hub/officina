@@ -1,0 +1,65 @@
+"""The parts of the example that say what is needed fit together."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from benethos_officina_common.descriptions.agent_types import SAVING_TOOLS, AgentType
+from benethos_officina_common.messaging.files import can_be_text
+from benethos_officina_common.texts import is_file_name
+from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_worker.commands.check import by_rules
+
+CONFIG = Path(__file__).resolve().parent.parent / "config"
+WRITES, COMPARES = "write-requirements", "compare-with-requirements"
+
+
+@pytest.fixture(scope="module")
+def catalog() -> Catalog:
+    return read_catalog(CONFIG)
+
+
+@pytest.fixture(scope="module")
+def owner(catalog: Catalog) -> AgentType:
+    owner = catalog.type("product-owner")
+    assert owner is not None
+    return owner
+
+
+def test_a_product_owner_has_a_way_before_the_work_and_one_after_it(
+    catalog: Catalog, owner: AgentType
+) -> None:
+    ways = {one.name for one in catalog.workflows_led_by([owner.name])}
+    assert ways == {WRITES, COMPARES}
+    # It works alone, so it can stand below any agent that spawns.
+    assert owner.spawns == ()
+
+
+def test_a_product_owner_changes_no_repository_and_asks_for_no_command(
+    catalog: Catalog, owner: AgentType
+) -> None:
+    assert (owner.workplace, owner.keeps_work) == ("own", False)
+    assert not {"write_file", "change_file"} & set(owner.tools)
+    assert (owner.network, owner.remote) == (False, False)
+    check = catalog.check_of(owner)
+    assert check is not None
+    assert not check.person
+    # What it does most needs no judge, and what changes the copy is refused.
+    for command in ("git log", "git log --oneline -10", "python -m unittest"):
+        verdict = by_rules(check, command)
+        assert verdict is not None
+        assert verdict.decision == "allow"
+    verdict = by_rules(check, "git commit -am done")
+    assert verdict is not None
+    assert verdict.decision == "refuse"
+
+
+def test_what_is_needed_becomes_a_text_that_can_be_changed(owner: AgentType) -> None:
+    """A result from its workplace could be of any kind. It writes texts alone."""
+    assert SAVING_TOOLS & set(owner.tools) == {"save_text", "change_project_file"}
+    (example,) = re.findall(r"`(requirements-[^`]+)`", owner.instructions)
+    assert is_file_name(example)
+    assert can_be_text(example)

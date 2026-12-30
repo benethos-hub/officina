@@ -70,7 +70,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
-| a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
+| a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 
 Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and
@@ -101,6 +101,12 @@ it read. The event that says how a load went belongs to the entry of its call. T
 names what the image for commands lacked. A load that was refused says so in its title.
 `views/skillCalls.tsx` holds these words.
 
+An agent can end without the work of an agent below it. The page of the run then lists
+that work below the agents: whose it is, how that agent ended, the branch and the commit.
+It takes this from the events, and only from those whose branch lies in the repository.
+While a branch lies in the copy of an agent above, that one can still merge it. The
+timeline says for each branch where it lies.
+
 When the server refuses a field, the form names the field and gives the reason of the
 server. The page can be newer than the server. When the server does not know a request, the
 form says that.
@@ -108,7 +114,8 @@ form says that.
 ## The result of a thread
 
 Closing a thread asks whether its result is taken or given up. Neither choice is the
-one that the Enter key picks. Where a project moves nothing, the question says so.
+one that the Enter key picks. Where a project moves nothing, the question says so. It says
+it too when the thread changed nothing in the repository, and it names no branch then.
 
 What the project took into its memory from a thread stays in use when the result is given
 up. The question says how many entries that are, and the closed thread says it too. A link

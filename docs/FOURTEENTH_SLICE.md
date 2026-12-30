@@ -6,8 +6,9 @@ documents, tables, charts and plans. A product owner writes down what
 is needed and compares the result with it. A keeper reads through the
 memory of a project and offers what should change there. A release
 becomes a way that the engineer goes, and advice from other models gets
-a form. It is a proposal. Nothing of it is built. The roles of the
-change itself are in [TENTH_SLICE.md](TENTH_SLICE.md).
+a form. It is a proposal, and it is being built.
+[Section 14](#14-the-parts-and-their-order) says how far that is. The
+roles of the change itself are in [TENTH_SLICE.md](TENTH_SLICE.md).
 [IDEAS.md](IDEAS.md) holds the ideas of the project, and
 [CLAUDE.md](../CLAUDE.md) what is decided.
 
@@ -90,6 +91,8 @@ Directions given that are not decided:
 - Who makes a release, and where, has no answer yet.
 
 ## 2. Where the system stands
+
+This is the state before the slice.
 
 - The engineer makes documents today. A long part of its text is about
   Git and does not fit there. Its commands reach the network, which a
@@ -229,8 +232,9 @@ It works in this order:
    what the memory says about documents here. It keeps in mind which
    statement and which number comes from where.
 2. **Plan.** It settles the kind of file, who reads it, and its chapters
-   or columns. When the task does not say who reads it or what for, and
-   the file would be another one by that, it asks the level above.
+   or columns. When the task does not say who reads it, the writer takes
+   the most likely reader and says so in its answer. It asks the level
+   above only when no useful file can come out otherwise.
 3. **Fetch.** A fact that only the web can say comes from a
    web-researcher. No text of a file and nothing private goes into that
    task.
@@ -282,6 +286,8 @@ work.
 | What stays out | what somebody could expect and does not get |
 | What is open | each question with a proposal, and what would be different with another answer |
 
+- It writes in the language of the task. The names of the parts stand in
+  that language too.
 - It asks the level above at once only when it cannot tell what the goal
   is. All other questions go into the file. So a person answers them
   together, and no run waits for that.
@@ -304,12 +310,15 @@ files, the engineer puts it there with the change.
 2. **Compare.** It goes through the requirements by their number. Each is
    met, not met or not checked, with what shows it: a test, a passage or
    the output of a command.
-3. **Answer.** It begins with "met" or with "not met". The list of all
-   numbers follows.
+3. **Answer.** It begins with "met", with "not met", or with "not
+   checked" when nothing failed and something could not be checked. The
+   list of all numbers follows.
 
 - That is a run of the same thread. Its copy begins with the work there.
 - Each requirement that is not met becomes a finding. The next run of the
-  thread gets the findings with its task.
+  thread gets the findings with its task. The answer of a later
+  comparison names those that are mended, and the dispatcher settles
+  them.
 - It says nothing on what the file does not name. How the code is written
   is a matter of the change-reviewer.
 
@@ -322,12 +331,15 @@ each other and looks into the repository where an entry speaks of it.
 |---|---|
 | Two entries say the same | the number of the one that says less, for the list in its answer |
 | Two entries say the same, and neither says all of it | a point that corrects one of them. Its reason names the other. |
-| The repository says something else than an entry | a point with what holds now, which corrects the entry and rests on the file or the commit |
+| A fact or a warning does not hold any more, as the repository shows | a point with what holds now, which corrects the entry and rests on the file or the commit |
 | Two entries speak against each other, and the repository settles it | the same |
 | Two entries speak against each other, and nothing settles it | both numbers in its answer, with the question |
+| The repository does something else than a decision or a convention says | the number in its answer, with the question which of the two holds |
 | An entry holds no more and needs nothing in its place | its number for the list, with the reason |
 | An entry says what the files show at once, or what held for one task | the same |
 
+- A decision says how something is to be. When the files do otherwise,
+  they can be wrong. So the keeper corrects no decision because of them.
 - The reason of a point says whether it is the same in other words or
   something else. The coordinator needs that to know whether it has to
   ask a person.
@@ -422,14 +434,17 @@ opinion.
 The engineer works in this order:
 
 1. **Look.** How does this project make a release? The README, the
-   instructions and the memory can say it. Which version came last?
+   instructions and the memory can say it. Which version came last? A
+   copy can lack the newest tags of a remote. So the engineer fetches
+   them first.
 2. **Collect.** What changed since then, from the history. It is grouped
    by what it means for those who use the result: what breaks, what is
    new, what is mended.
 3. **Number.** By the rule of the project. Without one it proposes a
    number and says why.
 4. **Write.** The list of changes, and the version at every place that
-   holds it.
+   holds it. In a project that keeps no such list it stands in the answer
+   alone.
 5. **Test.** All checks that the project has.
 6. **Commit** and have it reviewed once.
 7. **Answer.** The number, the list, how the tests ended, and what a
@@ -446,94 +461,74 @@ The engineer works in this order:
 
 ## 12. What the other agents have to know
 
-These lines are proposals for files that the tenth slice changes too. So
-they come in last.
+These lines stand in files that the tenth slice changes too. So they
+came in last. Their words are in the folder `config`.
 
-**The dispatcher** gets the three types in `spawns`. In its text a list
-takes the place of the passage on what a task needs in the end:
+**The dispatcher** may spawn the three types. A list takes the place of
+the passages on what a task needs in the end and on the two ways for a
+change. It has a line for each way. The line says what has to be there in
+the end, which type to spawn and which workflow to name. The special ones
+stand first, and the first line that fits counts. A test holds that no
+way lacks its line.
 
-```
-Look at what has to be there in the end, not at how the task begins:
-
-- An answer goes to a researcher, or to a web-researcher when only the web can say it.
-- A change in the repository, a program or work with Git goes to an engineer.
-- A file for a person that is no part of the repository goes to a writer: a Word
-  document, a table, a chart, a plan. That holds also when facts have to be found first.
-- What is needed for a goal, or whether a result holds what was needed, goes to a
-  product-owner.
-- The entries of the memory go to a memory-keeper.
-```
-
-It also gets a sentence on questions, which its text does not name today:
-
-```
-When the agent that you spawned asks something that your task does not answer, pass the
-question on with `ask_above`, in the same words. Do not answer it by yourself.
-```
+It also learns what to do with a question from below that its own task
+does not answer. It passes the question on with `ask_above`, in the same
+words.
 
 **The coordinator** gets these lines, each in the section that it fits:
 
-```
-- For a small goal write into the task how one sees that it is done. That is enough.
-- When a goal is large and nobody has settled what it needs, have that written down first.
-  Give a thread the task to write down what is needed. It saves a file and names what is
-  open, with a proposal for each. Settle that with the person. Then name the file in every
-  task that builds on it.
-- When a file says what was needed, give the same thread the task to compare its work with
-  that file, before you confirm the result.
-- When entries speak against each other, or when many came in since somebody read all of
-  them, propose to the person that a thread goes through the memory. Begin it only when the
-  person wants it. It offers points, and its answer lists entries that you can mark as out
-  of date.
-- Put all points of such a thread that speak against an entry into one question to the
-  person, with `ask_above`. Give each a number, and say what the entry says and what would
-  take its place. Then decide on each as the person says.
-- When a new entry matters to a thread that works, tell it with `message_thread`.
-- Have a release prepared only when the person asks for one. It gets a thread of its own,
-  after the threads that belong to it are confirmed. The person sets the tag and publishes.
-```
+- When a goal is large and nobody has settled what it needs, a thread
+  writes that down first. The coordinator settles with the person what is
+  open. Then it names the file in every task that builds on it. A small
+  goal needs no such file.
+- When there is such a file, the thread compares its work with it before
+  the coordinator confirms the result.
+- When entries of the memory speak against each other, or when many came
+  in since somebody read all of them, it proposes a run of the keeper. It
+  begins one only when the person wants it.
+- It puts all points of such a run that speak against an entry into one
+  question, with numbers.
+- When a new entry matters to a thread that works, it tells that thread.
+- It has a release prepared only when a person asks for one, in a thread
+  of its own.
 
 **The engineer** loses the documents that are no part of the repository.
+Its description does not name them any more, and the passage on tables
+and charts speaks of those in the repository alone.
 
-- Its description becomes: "Changes the files of a repository or writes a
-  program, runs tests and commits."
-- The passage on making tables and charts speaks of files in the
-  repository alone.
-
-**The reviewer** reads documents too.
-
-- Its description becomes: "Checks an answer or a document against the
-  files that it comes from."
-- Its text says that the task can name a file of the project in place of
-  an answer.
+**The reviewer** reads documents too. Its task can name a file of the
+project in place of an answer.
 
 ### How the choice is tried
 
 The dispatcher runs with a small model, and each way is one more to
 confuse. So its choice is tried before the types reach a system in use.
-Each task is put to it three times. Its first call counts, and nothing is
-started by it. The project of the trial holds the fees of a car park.
+One trial covers the ways of this slice and those of the tenth. Each task
+is put to the dispatcher three times. Its first call counts, and the
+agent that it spawns is stopped at once. A try is right when the type and
+the workflow are right. To name no workflow where one fits is wrong,
+since the work would then miss its review.
+
+These are the tasks for the ways of this slice and for what lies at their
+borders. The project of the trial holds the fees of a car park.
 
 | Task | Way |
 |---|---|
-| Which rates does the car park have, and where do they stand? | researcher, `question-about-files` |
-| The README names a function that the module lacks. Add it. | engineer, `change-in-a-repository` |
-| Correct the opening hours in docs/handbook.docx. | engineer, `change-in-a-repository` |
-| Bring the packages up to date. | engineer, `refresh-dependencies` |
+| Correct the opening hours in docs/handbook.docx. The car park opens at 6 now. | engineer, `change-in-a-repository` |
+| What does docs/handbook.docx say about a lost ticket? | engineer, no workflow |
+| Run the tests and tell me which ones fail. | engineer, no workflow |
 | Prepare version 1.2. | engineer, `prepare-a-release` |
-| Look through the whole repository for security faults. | repository-reviewer, `review-a-repository` |
-| Do other cities have a law on receipts for parking? | web-researcher |
-| Make a page in Word with the rates that we can hang up. | writer, `make-a-document` |
+| Make a page in Word with our rates that we can hang up at the entrance. | writer, `make-a-document` |
 | We need the fee for each hour from 1 to 24 in Excel, with a chart. | writer, `make-a-document` |
-| Find out what three other car parks charge and make a table of it for our meeting. | writer, `make-a-document` |
-| Plan the way to the opening on 1 March: which steps, who, until when. | writer, `make-a-document` |
-| We want monthly tickets, but nobody has settled what they have to do. Write that down. | product-owner, `write-requirements` |
+| Find out what three other car parks in the city charge and make a table of it for our meeting. | writer, `make-a-document` |
+| Plan the way to the opening of the second car park on 1 March: which steps, who does them, until when. | writer, `make-a-document` |
+| Add the fee for a whole week as the last row. A run of the same thread made the table. | writer, `make-a-document` |
+| We want monthly tickets, but nobody has settled what they have to do. Write that down first. | product-owner, `write-requirements` |
 | Does the work of this thread hold what requirements-monthly-ticket.md asks for? | product-owner, `compare-with-requirements` |
-| Our entries on rounding speak against each other. Tidy that up. | memory-keeper, `go-through-the-memory` |
+| Our entries in the memory on rounding speak against each other. Tidy that up. | memory-keeper, `go-through-the-memory` |
 
-The ways of the tenth slice get lines of their own there. A task that goes
-wrong more than once in its three tries is a reason to word a description
-anew.
+A task that goes wrong more than once in its three tries is a reason to
+word a line anew.
 
 ## 13. Known limits
 
@@ -566,6 +561,8 @@ anew.
 - The abstract question can leave out the detail that matters.
 - That the engineer sets no tag stands in a text. The judge and a person
   hold it only where a command pushes one.
+- The list of the dispatcher grows with every way, and its model is
+  small.
 
 ## 14. The parts and their order
 
@@ -577,9 +574,9 @@ Each part can stand without the ones behind it.
 3. The type `memory-keeper` and the workflow `go-through-the-memory`.
 4. The workflow `prepare-a-release`, with the sentence for the judge.
 5. The lines for the dispatcher, the coordinator and the engineer, and
-   the README of the folder `config`. The page of the memory names the
-   types that read all of it, so it gets the new ones. The types of the
-   tenth slice come before that.
+   the README of the folder `config`. The page of the memory says which
+   types read all of it, so its text changes too. The types of the tenth
+   slice come before that.
 6. The trial of the choice, as section 12 says.
 7. One run for each way with the cheapest model: a table with a chart, a
    file with requirements and a comparison in which one of them is not
@@ -590,6 +587,10 @@ Nearly all of it is files in the folder `config`, with their tests. Before
 part 5 the new types work for whoever names one in a request to the API.
 The dispatcher sees the way to a release at once, since the engineer
 leads it. Part 5 reaches a system in use after the trial of part 6.
+
+Parts 1 to 5 are built. No run with a model was made with them so far.
+Part 8 waits for the answer to the first of the
+[open points](#16-open-points).
 
 ## 15. Choices of this design
 
@@ -621,10 +622,20 @@ differently.
    commits, as every change does.
 10. One adviser for a question, and two from two families for a choice
     that binds others. Each has a type of its own.
-11. The dispatcher gets one line for each thing that can be there in the
-    end. Its text of today has two sentences on documents and text.
+11. The dispatcher gets one line for each way, with the type and the
+    workflow. The descriptions of both say much the same. A small model
+    then has one place that settles it.
 12. The numbers: four opinions in a run, two tries before a question, and
     three tries for each task of the trial.
+
+These came while it was built:
+
+13. A question about a Word document in the repository goes to the
+    engineer, without a workflow. The tool of the reader opens text
+    alone.
+14. The page of the memory names the types that do not read all of it, and
+    no longer those that do. So a new type that reads all of it needs no
+    change there.
 
 ## 16. Open points
 

@@ -95,6 +95,11 @@ def check() -> Check:
         ("git push origin HEAD:refs/heads/receipt", None),
         ("cd src && git  push", None),
         ("git fetch origin", None),
+        # A tag can publish a version at the remote.
+        ("git push origin v1.2.0", None),
+        ("git push --follow-tags origin HEAD:refs/heads/receipt", None),
+        ("git tag v1.2.0", None),
+        ("git fetch --tags origin", None),
         ("git pull", "refuse"),
         ("cd src && git  remote -v", "refuse"),
         ("ls\ngit clone https://example.org/a", "refuse"),

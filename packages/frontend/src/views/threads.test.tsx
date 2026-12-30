@@ -499,6 +499,71 @@ test("in a project that moves nothing the question says what taking means", asyn
   expect(page().getByText(/start at its remote. Nothing is pushed there/)).toBeTruthy();
 });
 
+/** What stands below a button of the question on closing. */
+function hintOf(button: string): string | undefined {
+  const id = page().getByRole("button", { name: button }).getAttribute("aria-describedby");
+  return document.getElementById(id ?? "")?.textContent.trim();
+}
+
+const NO_COMMIT = { branch: null, commit: null };
+
+test.each([
+  [
+    "work",
+    {},
+    "The work comes into the start of the project. New threads then start with it.",
+    "The work stays on the branch of the thread. New threads do not start with it.",
+  ],
+  [
+    "nothing",
+    NO_COMMIT,
+    "The result is confirmed. The thread changed nothing in the repository, so nothing is moved.",
+    "The thread changed nothing in the repository.",
+  ],
+  [
+    "a file of the project alone",
+    { ...NO_COMMIT, files: [aFile("offer.docx")] },
+    "The result is confirmed. The thread changed nothing in the repository, so nothing is moved.",
+    "The thread changed nothing in the repository. The files that the thread saved stay in the project.",
+  ],
+  [
+    "work of a run that did not finish",
+    { state: "failed" as const },
+    "The result is confirmed. No run that finished left work, so nothing is moved.",
+    "The work stays on the branch of the thread. New threads do not start with it.",
+  ],
+])("the question on closing fits a thread that left %s", async (_, run, taken, given) => {
+  giveMoving();
+  await open([{ ...FIRST, ...run }]);
+  await press("Close the thread");
+  expect(hintOf("Take the result")).toBe(taken);
+  expect(hintOf("Give the result up")).toBe(given);
+});
+
+test("while a run works the question says what the thread changed so far", async () => {
+  giveMoving();
+  await open([
+    { ...FIRST, ...NO_COMMIT },
+    aRunOf("cars", 2, { state: "running" }),
+  ]);
+  await press("Close the thread");
+  expect(hintOf("Give the result up")).toBe(
+    "The thread changed nothing in the repository so far. A run that works or waits still has its turn.",
+  );
+});
+
+test("without a repository the question on closing speaks of none that changed", async () => {
+  giveMoving({ repository: null });
+  await open([{ ...FIRST, ...NO_COMMIT, files: [aFile("offer.docx")] }]);
+  await press("Close the thread");
+  expect(hintOf("Take the result")).toBe(
+    "The result is confirmed. This project has no repository, so nothing is moved.",
+  );
+  expect(hintOf("Give the result up")).toBe(
+    "The result is not confirmed. The files that the thread saved stay in the project.",
+  );
+});
+
 test("the question says why the server refused to take a result", async () => {
   giveMoving();
   server.answers.set("/api/threads/cars/close", {

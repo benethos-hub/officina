@@ -292,6 +292,9 @@ def test_the_files_of_the_repository_can_be_read() -> None:
         ("researcher", ("reader", "reviewer", "web-researcher")),
         ("engineer", ("change-reviewer", "builder", "package-integrator")),
         ("repository-reviewer", ("part-reviewer",)),
+        ("writer", ("reviewer", "web-researcher")),
+        ("product-owner", ()),
+        ("memory-keeper", ()),
     }
 
 
@@ -391,6 +394,9 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         "reader": "parent",
         "researcher": "parent",
         "web-researcher": "own",
+        "writer": "all",
+        "product-owner": "all",
+        "memory-keeper": "all",
         "adviser": "none",
     }
     marks = {

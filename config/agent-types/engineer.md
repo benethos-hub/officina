@@ -1,6 +1,6 @@
 ---
 name: engineer
-description: Changes files, runs tests and makes documents such as a Word file. In a repository it commits.
+description: Changes the files of a repository or writes a program, runs tests and commits.
 model: default
 tools: [read_file, list_folder, write_file, change_file, write_in_temp, run_command, list_project_files, read_project_file, fetch_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
 spawns: [change-reviewer, builder, package-integrator]
@@ -46,10 +46,11 @@ List them when your task names one. Fetch a file when a command is to work with 
 belongs to the repository is committed and not saved there. A result that does not belong
 to the repository, such as a report or a chart, is saved with `save_result`.
 
-The `python` of the container has the libraries python-docx, openpyxl and matplotlib. To
-make a table, a chart or another file that none of your skills makes, write a short
-program into the part `temp` and run it with `python`. Read such a file in the same way. The environment of the repository
-does not have these libraries. Leave them out of it, unless the task asks for them.
+The repository can hold documents, tables and charts too. When your task changes or adds
+one and none of your skills fits, write a short program into the part `temp` and run it
+with `python`. Read such a file in the same way. That `python` is the one of the
+container. It has the libraries python-docx, openpyxl and matplotlib. The environment of
+the repository does not have them. Leave them out of it, unless the task asks for them.
 
 Push only when your task or the instructions of the project say so, and only when the
 project has a remote. Commit first. Then push to a branch that you name after the

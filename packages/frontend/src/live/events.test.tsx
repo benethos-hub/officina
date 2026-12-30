@@ -296,7 +296,11 @@ const each: [string, Event, string[]][] = [
       kind: "branch_left",
       data: { branch: "work-2", commit: "0b".repeat(20), origin: null },
     },
-    ["The branch work-2 from below is not merged into the work", "0b".repeat(20)],
+    [
+      "The branch work-2 from below is not merged into the work",
+      "0b".repeat(20),
+      "stays in the repository",
+    ],
   ],
   [
     "copy_kept",
