@@ -462,9 +462,9 @@ a project made from the points of a thread as well. `live/pages.ts` reads such a
 its end before the page shows it. A part of it would leave out the newest points, and the
 page could not tell a removed point from one that is still on its way.
 
-The console shows the newest 20 runs until a person asks for older ones. It loads the
-events of each run that it shows, to say what the coordinator did there. The console
-and the page of a thread stay at their end while they grow, until a person scrolls up.
+The console and the page of a thread show the newest 20 runs until a person asks for older
+ones. The console loads the events of each run that it shows, to say what the coordinator
+did there. Both pages stay at their end while they grow, until a person scrolls up.
 What a person opens there stays in sight from its beginning. In a narrow window the page
 scrolls as a whole, and the field is its end then.
 

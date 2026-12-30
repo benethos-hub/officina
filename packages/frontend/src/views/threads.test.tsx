@@ -108,6 +108,34 @@ test("the runs stand in their order with state, answer and branch", async () => 
   ]);
 });
 
+test("the oldest runs of a long thread are shown when a person asks", async () => {
+  const some = (count: number) =>
+    Array.from({ length: count }, (_, at) => aRunOf("cars", at + 1, { state: "finished" }));
+  const rest = () =>
+    page().queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+  const names = () =>
+    page()
+      .getAllByRole("article")
+      .map((one) => one.getAttribute("aria-label"));
+  await open(some(45));
+  expect(rest()).toBe("20 of 45Show more");
+  expect(names().at(0)).toBe("Run 26");
+  expect(names().at(-1)).toBe("Run 45");
+  // All of them stand beside the history, and each leads to its page.
+  const beside = within(page().getByRole("region", { name: "Runs" }));
+  expect(beside.getAllByRole("link")).toHaveLength(45);
+  await press("Show more");
+  expect(rest()).toBe("40 of 45Show more");
+  // A new run takes none away.
+  give(some(46));
+  await tell({ what: "run", run_id: "cars-46", thread_id: "cars", project_id: "parking" });
+  expect(rest()).toBe("41 of 46Show more");
+  expect(names().at(0)).toBe("Run 6");
+  await press("Show more");
+  expect(names()).toHaveLength(46);
+  expect(rest()).toBeUndefined();
+});
+
 test("the card at the side shows branch, last commit and start", async () => {
   const branch = "officina/parking/cars";
   const second = aRunOf("cars", 2, { state: "failed", start_commit: "2222222bbbb" });
