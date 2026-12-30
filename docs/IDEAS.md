@@ -902,14 +902,22 @@ documentation calls each of them a filter, not a security boundary.
   **What is missing:**
   - The skill for Word documents makes a document. It changes none that
     exists.
-  - The text that a document was made from is gone with the workplace
-    of its run.
+  - The text and the program that a document was made from are gone
+    with the workplace of its run.
   - No agent sees how its document looks.
-  **Proposed:** the skill also says how to change a document in place,
-  so that what a person changed by hand stays. The text that a document
-  was made from is saved beside it. Later a program in the image draws
-  the pages. An agent then looks at them as pictures, and the web
-  interface can show them too. Not ordered.
+  **Idea:** what a document was made from is kept, the text and the
+  program. A later change is made there, and the document is made anew.
+  That does not fit a document that a person gave the project or
+  changed by hand.
+  **Proposed** to join both ways: the source belongs to the version of
+  the file and not to its name.
+  - A version that an agent made from a source keeps it. The next agent
+    changes the source and makes the document anew.
+  - A version that a person saved has no source. An agent changes that
+    document in place, so what the person did stays. The skill says how.
+  Later a program in the image draws the pages. An agent then looks at
+  them as pictures, and the web interface can show them too. Not
+  ordered.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The
