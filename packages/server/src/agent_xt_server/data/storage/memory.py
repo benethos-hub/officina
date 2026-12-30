@@ -174,6 +174,12 @@ class PointTable:
             update(points).where(points.c.id.in_(numbers)).values(told_in=run_id)
         )
 
+    async def take_back_told(self, run_id: UUID) -> None:
+        """Say that a run was told of nothing."""
+        await self._connection.execute(
+            update(points).where(points.c.told_in == run_id).values(told_in=None)
+        )
+
     async def made_from(self, numbers: Collection[int]) -> list[Point]:
         """Return the points that were made from one of these, one level above it."""
         return await self._of(points.c.made_from.in_(numbers))

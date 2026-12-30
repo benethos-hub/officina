@@ -44,6 +44,9 @@ async def hand_on(
     thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
     if thread is None:
         return
+    if not finished and await data.steps.last_number(root_id) == 0:
+        # Its agent read nothing. So a later run of the console is told the same.
+        await data.points.take_back_told(run.id)
     points = [one for one in await data.points.of_agent(root_id) if goes_up(one)]
     if thread.kind == ThreadKind.CONSOLE:
         project = await data.projects.one(thread.project_id)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from itertools import takewhile
 from uuid import UUID
 
 from agent_xt_common.messaging.console import Mode
@@ -21,6 +20,7 @@ from agent_xt_server.domain.memory.own import refuse_long_text, refuse_secrets
 from agent_xt_server.domain.memory.reading import is_open_offer
 from agent_xt_server.domain.memory.wording import (
     as_many,
+    how_many_fit,
     write_offered,
     write_undecided,
     write_verdicts,
@@ -31,7 +31,7 @@ from agent_xt_server.domain.points.decisions import (
     put_to_use,
     set_fields,
 )
-from agent_xt_server.domain.points.offering import standing_for, touched_entry
+from agent_xt_server.domain.points.offering import entries_corrected, touched_entry
 from agent_xt_server.shared.memory import Point
 from agent_xt_server.shared.records import Agent, Project, Run
 
@@ -176,12 +176,18 @@ def _by(agent: Agent, reason: str) -> Decision:
 async def news_of_points(data: Transaction, project: Project, run: Run) -> str | None:
     """Write what a run of the console is told of the memory, and keep that it was.
 
-    The same run is told the same again. A later one is told how many offers are open.
+    That happens when the run begins. When it begins once more, it is told the same
+    again. A later one is told how many offers are open. What a person decided comes
+    with a later run when it does not fit, since no tool lists it.
     """
     news = await data.points.news_for(project.id, run.id)
-    await data.points.tell([one.id for one in news], run.id)
     offers = [one for one in news if one.state == PointState.OFFERED]
     decided = [one for one in news if one.state != PointState.OFFERED]
+    verdicts = write_verdicts(decided, await last_reasons(data, decided))
+    fits = how_many_fit(_VERDICTS, verdicts, _DECIDED)
+    told = [one.id for one in (*offers, *decided[:fits])]
+    await data.points.tell(told, run.id)
+    await data.points.tell([one.id for one in decided[fits:]], None)
     known = {one.id for one in offers}
     earlier = sum(
         is_open_offer(one) and one.id not in known
@@ -191,12 +197,11 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
     if offers:
         ids = {one.found_by for one in offers if one.found_by is not None}
         origins = await data.points.origins(ids)
-        corrected = {one.id: await _corrected(data, one) for one in offers}
+        corrected = {one.id: await entries_corrected(data, one) for one in offers}
         lines = write_offered(offers, origins, corrected)
         parts.append(as_many(_OFFERS, lines, _OFFERED, _READ_THEM))
     if decided:
-        lines = write_verdicts(decided, await last_reasons(data, decided))
-        parts.append(as_many(_VERDICTS, lines, _DECIDED, _READ_THEM))
+        parts.append(as_many(_VERDICTS, verdicts, _DECIDED, _LATER))
     if earlier:
         parts.append(
             f"Points from before that nobody decided on yet: {earlier}. list_points"
@@ -205,17 +210,9 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
     return "\n\n".join(parts) or None
 
 
-async def _corrected(data: Transaction, offer: Point) -> list[Point]:
-    """Return the entry that an offer corrects, and those that took its place since."""
-    if offer.corrects is None or offer.project_id is None:
-        return []
-    entries = await standing_for(data, offer.corrects, offer.project_id)
-    # What a person blocked is not told.
-    return list(takewhile(lambda one: one.state != PointState.BLOCKED, entries))
-
-
 _OFFERS = "These points are offered to the memory of the project:"
 _READ_THEM = "list_points and read_point show them."
+_LATER = "They come with your next run."
 _VERDICTS = "You asked a person about these points. The person decided:"
 
 

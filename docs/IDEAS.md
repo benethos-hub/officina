@@ -338,6 +338,24 @@ models is a small part of its own.
   that no agent writes over what another one marked.
 - **Decided 2026-12-29.** Skills follow the format of Agent Skills.
 
+A run that tidies the memory:
+
+- **Idea, 2026-12-30.** A model goes through the memory of a project from
+  time to time. It joins entries that say the same, sums up several into
+  one, words long ones shorter and finds what is out of date. Today
+  nobody looks at the memory as a whole. The coordinator decides on each
+  point by itself, when a thread offers it.
+- What is there for it already: an entry can take the place of another
+  one, keeps the way to its original, and a person can undo a decision.
+  Each entry has the time when it was marked and the time of every
+  change. Nothing says when an agent last read an entry. That would show
+  what nobody needs any more.
+- Open: who starts such a run and when. Whether it changes entries itself
+  or only offers the changes. What it does with an entry that a person
+  wrote. How one entry can take the place of several. How a loss is
+  noticed, since a shorter text says less. Whether the archive is a part
+  of it. Fixed code clears that today, when a person asks for it.
+
 The harness has a memory part with a store on PostgreSQL. It knows two
 levels, a namespace and the name of the agent. Its documentation says
 that this separation is no authorization system, that the search is
@@ -523,6 +541,16 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** A project takes in context from outside, such as a
   folder or a link. A repository is one kind of such context.
   **Built** with the sixth slice.
+- **Idea, 2026-12-30.** A link of a project can lead to a repository
+  that somebody else keeps. The worker fetches it and lays a copy
+  beside the work of an agent, to read. The address that a person
+  entered is the permission for it. Today a link is read as one page
+  of text, and a fixed rule refuses `git clone` and `curl` in a
+  command. So an agent that is to build on a public program gets no
+  further than its README. A yes of a person in the console changes
+  nothing about the rule. **Open:** whether a page below a link may be
+  read too, how large such a copy may be, and how the licence of the
+  other repository is respected.
 - **Idea, 2026-12-29.** A project is a name with parts that a person
   adds to it one by one: a repository, files, links and folders as
   context, instructions, later a memory and skills. Each part is

@@ -212,9 +212,11 @@ class Turns:
         project = await data.projects.of_run(run.id)
         is_first = agent.parent_id is None
         source = await source_of(data, run.id)
-        console = await console_briefing(data, run, self._summaries)
-        skills = skills_for(self._catalog, agent, project)
         last_step = await data.steps.last_number(agent.id)
+        console = await console_briefing(
+            data, run, agent, self._summaries, begins=last_step == 0
+        )
+        skills = skills_for(self._catalog, agent, project)
         # What the agent begins with is a part of its first step.
         begins = last_step == 0 and not (console and console.folds)
         return Briefing.model_validate(

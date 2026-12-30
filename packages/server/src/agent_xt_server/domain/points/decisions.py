@@ -87,7 +87,8 @@ async def lose_place(
     replaced = replaced_by is not None
     what = PointChange.REPLACED if replaced else PointChange.OUT_OF_DATE
     new = {"state": PointState.OUT_OF_DATE, "replaced_by": replaced_by}
-    await set_fields(data, decision, entry, what, **new, pinned=False)
+    fields: dict[str, Any] = {**new, "pinned": False, "for_person": False}
+    await set_fields(data, decision, entry, what, **fields)
     if (below := await _in_its_thread(data, entry)) is not None:
         await set_fields(data, decision, below, what, **new)
 

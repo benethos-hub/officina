@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import takewhile
 from uuid import UUID
 
 from agent_xt_common.messaging.console import Mode
@@ -29,7 +30,7 @@ async def offer(data: Transaction, project: Project, thread: Thread, run: Run) -
     entries = [one for one in made if one.level == PointLevel.PROJECT]
     offered = {one.made_from for one in entries}
     new = [
-        _Offer(point, _touched(point, of_thread, entries))
+        _Offer(point, await _touched(data, point, of_thread, entries))
         for point in of_thread
         if point.state == PointState.IN_USE
         and point.id not in offered
@@ -144,39 +145,13 @@ async def standing_for(
     return entries
 
 
-async def entries_to_replace(data: Transaction, offered: Point) -> list[Point]:
-    """Return the entries whose place a point would take now, by a person's word.
-
-    It goes from the entry that the point corrects, and from the one that the
-    coordinator named, to the one in use that stands for each. When none is in use any
-    more, the named ones come back as they are.
-    """
-    if offered.project_id is None:
+async def entries_corrected(data: Transaction, offer: Point) -> list[Point]:
+    """Return the entry that an offer corrects, and those that took its place since."""
+    if offer.corrects is None or offer.project_id is None:
         return []
-    named = {one for one in (offered.corrects, offered.against) if one is not None}
-    lines = [await standing_for(data, one, offered.project_id) for one in sorted(named)]
-    in_use = {
-        line[-1].id: line[-1]
-        for line in lines
-        if line and line[-1].state == PointState.IN_USE
-    }
-    return list(in_use.values()) or [line[0] for line in lines if line]
-
-
-async def entries_that_go(data: Transaction, point: Point) -> list[Point]:
-    """Return the entries whose place a point takes when a person puts it to use.
-
-    That is one that was offered, left out or out of date. For every other one nothing
-    comes back.
-    """
-    if point.level != PointLevel.PROJECT or point.project_id is None:
-        return []
-    if point.state in (PointState.OFFERED, PointState.LEFT_OUT):
-        return await entries_to_replace(data, point)
-    if point.state != PointState.OUT_OF_DATE:
-        return []
-    line = await standing_for(data, point.id, point.project_id)
-    return [one for one in line[-1:] if one.state == PointState.IN_USE]
+    entries = await standing_for(data, offer.corrects, offer.project_id)
+    # What a person blocked is not told.
+    return list(takewhile(lambda one: one.state != PointState.BLOCKED, entries))
 
 
 @dataclass(frozen=True)
@@ -216,27 +191,59 @@ async def _entered(
     return entered
 
 
-def _touched(
-    point: Point, of_thread: Sequence[Point], entries: Sequence[Point]
+async def _touched(
+    data: Transaction, point: Point, of_thread: Sequence[Point], entries: list[Point]
 ) -> int | None:
     """Return the entry that a point of a thread touches.
 
-    The point corrects it. Or it was made from an earlier point of the thread, whose
-    place this one took, maybe over several steps.
+    The point corrects it. Or an earlier point of the thread, whose place this one took,
+    became that entry or corrects it. The nearest one counts. The entry can be out of
+    use meanwhile. One that nobody used is none.
     """
-    if point.corrects is not None:
-        return point.corrects
-    before = {point.id}
+    for one in await _line_of(data, point, of_thread):
+        made = [entry for entry in entries if entry.made_from == one.id]
+        for entry in reversed(made):
+            if await _was_in_use(data, entry):
+                return entry.id
+        if one.corrects is not None:
+            corrected = await data.points.one(one.corrects)
+            if corrected is not None and corrected.level == PointLevel.PROJECT:
+                return corrected.id
+    return None
+
+
+async def _line_of(
+    data: Transaction, point: Point, of_thread: Sequence[Point]
+) -> list[Point]:
+    """Return a point of a thread and the earlier ones that it follows, by age.
+
+    It took their place, maybe over several steps. Or it was marked to correct one that
+    lost its place in the project before it got to the thread.
+    """
+    line, wanted = [point], {point.id}
+    corrected = await _corrected_below(data, point)
     # A point takes the place of an older one, so the newest are looked at first.
     for one in reversed(of_thread):
-        if one.replaced_by in before:
-            before.add(one.id)
-    made = [
-        one.id
-        for one in entries
-        if one.made_from in before and one.state == PointState.IN_USE
-    ]
-    return max(made, default=None)
+        if one.id in wanted:
+            continue
+        if one.replaced_by in wanted or one.id in corrected:
+            line.append(one)
+            wanted.add(one.id)
+            corrected |= await _corrected_below(data, one)
+    return line
+
+
+async def _corrected_below(data: Transaction, point: Point) -> set[int]:
+    """Return what a point of a thread corrected when its agent marked it."""
+    below = None if point.made_from is None else await data.points.one(point.made_from)
+    return set() if below is None or below.corrects is None else {below.corrects}
+
+
+async def _was_in_use(data: Transaction, entry: Point) -> bool:
+    if entry.state != PointState.OUT_OF_DATE:
+        return entry.state == PointState.IN_USE
+    steps = await data.points.changes_of(entry.id)
+    return any(one.what == PointChange.PUT_TO_USE for one in steps)
 
 
 async def _blocked(data: Transaction, project: Project) -> dict[str, int]:

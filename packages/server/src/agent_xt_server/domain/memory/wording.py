@@ -29,6 +29,8 @@ _IN_A_LIST = 600
 # The most characters of the entries of a thread that is given up, and of each one.
 _ENTRIES = 8_000
 _OF_AN_ENTRY = 300
+# The most characters of a point on which a person decided, without the reason.
+_OF_A_VERDICT = 1_500
 _STATES = {
     PointState.TAKEN_BACK: "It was taken back.",
     PointState.OUT_OF_DATE: "It is out of date.",
@@ -38,8 +40,13 @@ _STATES = {
 }
 
 
-def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
-    """Write everything that an agent reads of a point."""
+def whole_point(
+    point: Point, reach: Reach, origin: Origin | None, corrected: Sequence[Point] = ()
+) -> str:
+    """Write everything that an agent reads of a point.
+
+    ``corrected`` is for an offer, as ``about_its_place`` takes it.
+    """
     parts = [
         f"Point {point.id}, {kind_of(point)}, {place_of(point, reach)}."
         f" {came_from(point, origin)}"
@@ -54,7 +61,9 @@ def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
         parts.append(f"It rests on: {', '.join(map(piece_of, point.evidence))}.")
     if point.outcome_reason:
         parts.append(f"On its outcome: {in_one_line(point.outcome_reason)}")
-    if point.corrects is not None:
+    if corrected:
+        parts.append(about_its_place(corrected))
+    elif point.corrects is not None:
         parts.append(f"It corrects point {point.corrects}.")
     if point.replaced_by is not None:
         parts.append(f"Point {point.replaced_by} took its place.")
@@ -128,17 +137,22 @@ def write_offered(
     lines = []
     for one in points:
         line = of_entry(one, origin_in(origins, one))
-        lines.append(line + _about_its_place(corrected.get(one.id, ())))
+        place = about_its_place(corrected.get(one.id, ()))
+        lines.append(" ".join(filter(None, [line, place])))
     return lines
 
 
-def _about_its_place(corrected: Sequence[Point]) -> str:
+def about_its_place(corrected: Sequence[Point]) -> str:
+    """Say what becomes of the entry that an offer corrects.
+
+    ``corrected`` holds that entry and those that took its place one after the other.
+    """
     if not corrected:
         return ""
     first, last = corrected[0], corrected[-1]
     if first.state == PointState.IN_USE:
-        return f" When you take it in, it takes the place of entry {first.id}."
-    text = f" It corrects entry {first.id}, which is not in use any more."
+        return f"When you take it in, it takes the place of entry {first.id}."
+    text = f"It corrects entry {first.id}, which is not in use any more."
     if last.state == PointState.IN_USE:
         text += f" Entry {last.id} took its place."
     return text
@@ -147,15 +161,19 @@ def _about_its_place(corrected: Sequence[Point]) -> str:
 def write_verdicts(points: Sequence[Point], reasons: Mapping[int, str]) -> list[str]:
     """Write what a person decided on points that the coordinator asked about.
 
-    ``reasons`` holds why, by the number of the point.
+    ``reasons`` holds why, by the number of the point. Of a point that the person
+    blocked the coordinator gets no words. Each line has a limit, so that one fits.
     """
     said = {**_STATES, PointState.IN_USE: "It is in the memory now."}
     lines = []
     for one in points:
-        line = f"{with_reason(one)} {said[one.state]}"
+        if one.state == PointState.BLOCKED:
+            lines.append(f"- {one.id} stays out of the memory.")
+            continue
+        end = f" {said[one.state]}"
         if reason := reasons.get(one.id):
-            line += f" The reason: {in_one_line(reason)}"
-        lines.append(line)
+            end += f" The reason: {in_one_line(reason)}"
+        lines.append(_begin_of(with_reason(one), _OF_A_VERDICT) + end)
     return lines
 
 
@@ -171,12 +189,21 @@ def as_many(heading: str, lines: Sequence[str], size: int, how: str) -> str:
 
     The last line says how many are missing, and ``how`` to read them.
     """
-    text = heading
+    fits = how_many_fit(heading, lines, size)
+    text = "\n".join([heading, *lines[:fits]])
+    if fits == len(lines):
+        return text
+    return f"{text}\n{len(lines) - fits} more are left out here. {how}"
+
+
+def how_many_fit(heading: str, lines: Sequence[str], size: int) -> int:
+    """Say how many lines fit into a size below a heading."""
+    size -= len(heading)
     for number, line in enumerate(lines):
-        if len(text) + len(line) + 1 > size:
-            return f"{text}\n{len(lines) - number} more are left out here. {how}"
-        text += f"\n{line}"
-    return text
+        size -= len(line) + 1
+        if size < 0:
+            return number
+    return len(lines)
 
 
 def _begin_of(line: str, size: int) -> str:

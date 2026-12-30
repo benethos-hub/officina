@@ -28,13 +28,17 @@ from agent_xt_server.domain.console.repository import (
 from agent_xt_server.domain.memory.offers import news_of_points
 from agent_xt_server.domain.runs.notices import MAX_NOTICE
 from agent_xt_server.domain.texts import shortened
-from agent_xt_server.shared.records import Note, Notice, Project, Run
+from agent_xt_server.shared.records import Agent, Note, Notice, Project, Run
 
 
 async def console_briefing(
-    data: Transaction, run: Run, sizes: SummarySizes
+    data: Transaction, run: Run, agent: Agent, sizes: SummarySizes, *, begins: bool
 ) -> ConsoleBriefing | None:
-    """Return what the coordinator gets, or ``None`` for a run of another thread."""
+    """Return what the coordinator gets, or ``None`` for a run of another thread.
+
+    ``begins`` says that no step of the agent is stored yet. It is told of the memory
+    then alone, since a later turn does not show it. What comes up goes to the next run.
+    """
     if run.thread_id is None or run.place is None:
         return None
     thread = await data.threads.one(run.thread_id)
@@ -43,13 +47,14 @@ async def console_briefing(
         return None
     notices = await data.notices.of_run(run.id)
     folds = run.folds_to is not None
+    is_told = begins and not folds and _reads_the_project(agent)
     return ConsoleBriefing(
         place=run.place,
         conversation=await conversation_before(data, run),
         folds=folds,
         summary_size=sizes.conversation if folds else sizes.run,
         notices=write_notices(notices) if notices else None,
-        points=None if folds else await news_of_points(data, project, run),
+        points=await news_of_points(data, project, run) if is_told else None,
         overview=write_overview(
             project,
             await standings(data, project),
@@ -59,6 +64,10 @@ async def console_briefing(
         results=project.results,
         questions=project.questions,
     )
+
+
+def _reads_the_project(agent: Agent) -> bool:
+    return agent.parent_id is None and agent.type.memory == "all"
 
 
 def write_overview(
