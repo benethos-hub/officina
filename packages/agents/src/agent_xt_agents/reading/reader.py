@@ -16,8 +16,12 @@ from agent_xt_agents.reading import program
 from agent_xt_agents.reading.program.answers import Answer, Reason, Refused
 from agent_xt_agents.shared.containers import ContainerError, Containers
 
-# How many files are kept ready. An agent reads a long document in parts.
-_MOST_KEPT: Final = 10
+# How many pictures an agent gets. Each request to its model holds all of them. A
+# provider or a gateway can have a limit of its own, so this is the one place for it.
+MOST_PICTURES: Final = 20
+# How many files are kept ready. An agent reads a long document in parts, and it gets
+# its pictures again with each turn.
+_MOST_KEPT: Final = MOST_PICTURES
 # It runs in the container. The program stands in front of the file.
 _LOADER: Final = f"""
 import sys
@@ -70,6 +74,9 @@ class Reader:
         Raise ``ContainerError`` when the program does not run on this machine.
         """
         name = hashlib.sha256(content).digest()
+        # A file that is kept does not wait until another one was opened.
+        if name in self._kept:
+            return self._kept[name]
         async with self._one_by_one:
             if name in self._kept:
                 return self._kept[name]

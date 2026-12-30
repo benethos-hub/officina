@@ -23,6 +23,7 @@ from agent_xt_agents.shared.containers import ContainerError, Containers
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools import project_files as tools
+from agent_xt_agents.tools.encodings import decoded
 from agent_xt_agents.tools.surroundings import (
     FileContent,
     FileInList,
@@ -180,6 +181,46 @@ async def test_a_document_is_read_in_parts(
     ]
 
 
+async def test_a_text_in_another_encoding_is_read_and_not_changed(
+    context: Any, kept: Kept
+) -> None:
+    kept.files["fees.csv"] = ["Müllerweg;3 €\r\nTor;4 €\r\n".encode("cp1252")]
+    assert await tools.read_project_file(context, "fees.csv", 2) == (
+        "[This file is not in UTF-8. It was read as Windows-1252.]\n2\tTor;4 €"
+    )
+    # It would lie there in another encoding afterwards.
+    with pytest.raises(ToolFailed, match="fees.csv is no text in UTF-8"):
+        await tools.change_project_file(context, "fees.csv", "Tor", "Gate")
+
+
+@pytest.mark.parametrize(
+    ("content", "name", "encoding"),
+    [
+        ("Höhe".encode(), "any.bin", "UTF-8"),
+        ("Höhe\t3 €\r\n".encode("cp1252"), "fees.csv", "Windows-1252"),
+        # Nothing but the name tells such a text from another file.
+        ("Höhe".encode("cp1252"), "fees.bin", None),
+        ("Höhe\x00".encode("cp1252"), "fees.csv", None),
+        ("Höhe\x1b".encode("cp1252"), "fees.txt", None),
+        ("Höhe\x7f".encode("cp1252"), "fees.txt", None),
+        ("Höhe".encode("cp1252") + b"\x81", "fees.txt", None),
+        ("Höhe".encode("utf-16"), "fees.bin", "UTF-16"),
+        (b"\xfe\xff" + "Höhe".encode("utf-16-be"), "fees.csv", "UTF-16"),
+        ("Höhe\x00".encode("utf-16"), "fees.csv", None),
+        ("Höhe".encode("utf-16") + b"x", "fees.csv", None),
+    ],
+)
+def test_a_text_is_told_from_other_files(
+    content: bytes, name: str, encoding: str | None
+) -> None:
+    found = decoded(content, name)
+    if encoding is None:
+        assert found is None
+    else:
+        assert found is not None
+        assert (found[0][:4], found[1]) == ("Höhe", encoding)
+
+
 async def test_an_agent_is_told_that_a_document_is_longer(
     context: Any, kept: Kept, opened_here: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -207,7 +248,7 @@ async def test_a_file_that_cannot_be_read_says_why(
         "half.docx": [_word("one")[:2_000]],
     }
     for reader, name, reason in (
-        (Reader(opened_here), "photo.txt", "photo.txt is a picture. An agent with a"),
+        (Reader(opened_here), "photo.txt", "photo.txt is a picture, and your model"),
         (Reader(opened_here), "old.doc", "old.doc is of a kind that is not read here."),
         (Reader(opened_here), "half.docx", "half.docx cannot be read. The file is dam"),
         (
@@ -317,7 +358,7 @@ async def test_a_passage_of_a_file_is_replaced(context: Any, kept: Kept) -> None
     ("content", "said"),
     [
         (b"aaa", "stands in x.txt more than once"),
-        (b"\xff\xfe", "x.txt is no text file"),
+        (b"\xff\xfe", "x.txt is no text in UTF-8"),
     ],
 )
 async def test_a_passage_has_to_stand_in_a_text_once(

@@ -65,7 +65,7 @@ def test_a_file_keeps_its_ends_of_lines(directory: Path) -> None:
         ("notes.txt", "one\ntwo\nfour", "does not stand in notes.txt"),
         ("notes.txt", "", "The passage is empty"),
         ("missing.txt", "one", "There is no file missing.txt"),
-        ("picture", "one", "no text file"),
+        ("picture", "one", "no text in UTF-8"),
         ("twice.txt", "aa", "more than once"),
     ],
 )

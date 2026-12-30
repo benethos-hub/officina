@@ -84,14 +84,33 @@ def test_a_photo_that_is_too_large_becomes_smaller() -> None:
     photo = _file(_four_colours("BDAC", 8_165, 6_124), "JPEG", exif=notes)
     answer, picture = _opened(photo)
     # The sizes are those that a person sees.
-    assert answer == Picture("image/jpeg", (6_124, 8_165), (1_932, 2_576), turned=True)
+    assert answer == Picture("image/jpeg", (6_124, 8_165), (1_659, 2_212), turned=True)
     assert _is(picture.getpixel((100, 100)), RED)
-    assert _is(picture.getpixel((1_800, 2_500)), YELLOW)
+    assert _is(picture.getpixel((1_600, 2_200)), YELLOW)
 
 
-def test_a_long_strip_keeps_at_least_one_line() -> None:
-    answer, _ = _opened(_file(Image.new("RGB", (9_000, 1), RED), "PNG"))
-    assert (answer.original, answer.shown) == ((9_000, 1), (2_576, 1))
+@pytest.mark.parametrize(
+    ("original", "shown"),
+    [
+        ((1_920, 1_080), (1_920, 1_080)),
+        ((1_932, 1_932), (1_932, 1_932)),
+        # Here the fields of 28 by 28 pixels are too many.
+        ((1_933, 1_933), (1_932, 1_932)),
+        ((4_032, 3_024), (2_212, 1_659)),
+        ((3_024, 4_032), (1_659, 2_212)),
+        # Here a side is too long.
+        ((3_840, 2_160), (2_576, 1_449)),
+        ((1_290, 2_796), (1_188, 2_576)),
+        ((9_000, 1), (2_576, 1)),
+        # One field more than the limit.
+        ((2_436, 1_540), (2_408, 1_522)),
+    ],
+)
+def test_a_picture_gets_the_largest_size_that_a_model_leaves(
+    original: tuple[int, int], shown: tuple[int, int]
+) -> None:
+    answer, _ = _opened(_file(Image.new("L", original), "PNG"))
+    assert (answer.original, answer.shown) == (original, shown)
 
 
 @pytest.mark.parametrize("kind", ["JPEG", "PNG", "WEBP"])
@@ -148,9 +167,9 @@ def test_a_drawing_that_would_be_too_large_becomes_a_photo_on_white() -> None:
 
 
 def test_even_the_worst_photo_is_small_enough() -> None:
-    noise = _noise("RGB", 2_576, 2_576)
+    noise = _noise("RGB", 1_932, 1_932)
     answer, data = prepared(_file(noise, "JPEG", quality=95))
-    assert answer == Picture("image/jpeg", (2_576, 2_576), (2_576, 2_576), turned=False)
+    assert answer == Picture("image/jpeg", (1_932, 1_932), (1_932, 1_932), turned=False)
     assert len(data) <= 3_000_000
 
 

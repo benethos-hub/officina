@@ -66,6 +66,11 @@ An agent reads and saves the files of its project with tools. The README of the 
   nothing from the folder `.git`. A file that holds the credential for the remote as it
   is, is refused. One that hides it, such as a packed file, is not recognized.
 - A worker that does not reach the files of a project says so to the agent.
+- `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
+  UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name
+  says that it is a text and when it holds no control character. The answer names the
+  encoding. A text in a third one is not recognized, so some of its letters come out
+  wrong. `change_project_file` refuses all of them, since it would save them in UTF-8.
 - An agent that would leave a file behind is reminded once before it ends. An event of
   the run holds what it was told. When a worker is lost between the stored step and its
   report, this event is missing, as that of a message of a person is.
@@ -296,8 +301,8 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
 ## Pictures and documents
 
 The tool `read_project_file` returns the text of a PDF, a Word document and an Excel table
-in parts, as it does for a text file. The package holds a program for that. It can make a
-picture ready for a model too. No tool uses that yet.
+in parts, as it does for a text file. It shows a picture to an agent whose model can see.
+The package holds a program that makes both ready.
 
 - A file can be made to do harm to the program that opens it. So the worker opens none
   itself. The program runs in a container of its own, from the image for commands. That
@@ -306,7 +311,7 @@ picture ready for a model too. No tool uses that yet.
   opens one file at a time.
 - It works for an agent without a workplace too, and no model checks it, since no agent
   wrote the program. A worker that runs no containers reads text files alone and says so.
-- The worker keeps the last ten files that were opened, so the next part of a document
+- The worker keeps the last 20 files that were opened, so the next part of a document
   needs no second container.
 - The image holds the libraries. The program comes with the worker, so a change of it
   needs no new image.
@@ -317,11 +322,25 @@ picture ready for a model too. No tool uses that yet.
 
 | Kind | What comes out |
 |---|---|
-| PNG, JPEG, WebP, GIF | The picture, upright, with at most 2,576 pixels at a side and 3 megabytes. Of a GIF it is the first one. A photo is a JPEG again. Any other picture is a PNG, or a JPEG on white when that would be too large. |
+| PNG, JPEG, WebP, GIF | The picture, upright, with at most 3 megabytes. No side has more than 2,576 pixels, and it has at most 4,784 fields of 28 by 28 pixels. Of a GIF it is the first one. A photo is a JPEG again. Any other picture is a PNG, or a JPEG on white when that would be too large. |
 | PDF | The text page by page, in the order in which the file holds it. A page without a text says so. What was filled into the fields of a form stands at the end. |
 | Word, `.docx` | The headings, paragraphs, lists and tables in their order, with the numbers that Word shows. The place of a picture, a chart or a drawing is named. The headers of the pages stand before the text. The footers, the notes and the comments stand after it. |
 | Excel, `.xlsx` | The rows sheet by sheet. Each row begins with its number, and each value with the letter of its column. Of a formula it is the stored value, or the formula itself when nobody calculated it. |
 
+- A Claude model from 4.7 on leaves a picture of this size as it is. The answer of the
+  tool says how large the picture is and with what size the agent gets it. An older
+  Claude model makes it smaller by itself.
+- An agent gets at most 20 pictures over all its turns, since each request to its model
+  holds all of them. `MOST_PICTURES` in `reading/reader.py` is the one place for this
+  number. Nobody has tried yet whether the gateway has a limit of its own for the size of
+  a request.
+- No event and no stored step holds a picture. The step names the file, its version, a
+  checksum of the file and one of what the model got. When the agent goes on in a later
+  turn, the worker makes the picture ready again.
+- When that is not possible any more, a sentence stands in the place of the picture and
+  says why. The file can be gone, another one can have its name, or the model takes no
+  pictures now. A picture that comes out in another way than before is shown, and a
+  warning stands in the log.
 - A picture is opened as a whole, so one that is broken is found. It is written anew.
   Nothing of what a camera noted goes along, such as the place. The same file gives the
   same picture each time.
@@ -417,6 +436,9 @@ as a table in JSON. An entry has one of two ways:
 - `"max_output"` is the most tokens of one answer, the thinking included. Without it a
   Claude model is asked for up to as many as the framework knows for it, 128,000 for
   the newer ones. For any other model the limit is that of its provider.
+- `"sees"` says whether the model takes pictures. Without it a model does that is asked
+  with the protocol of Anthropic, and any other does not. An agent whose model does not
+  see gets no picture and is told so.
 - An answer that reaches the largest output fails its agent, also when it is a text that
   could be read. The reason names the number of tokens and this field. What the agent
   did in its working copy is stored as a branch.
@@ -517,7 +539,7 @@ The modules lie in nine folders.
 | `files` | the files of a project on a disk | `shared` |
 | `reading` | what makes a picture or a document ready for a model | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other eight, and `agent` |
+| `turns` | the work on a turn, from the task to the last event | the other eight, `agent` and `models` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test

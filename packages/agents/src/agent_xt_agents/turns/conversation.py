@@ -17,6 +17,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 
+from agent_xt_agents.turns.pictures import without_pictures
 from agent_xt_common.messaging.turns import MAX_STEP, PersonMessage, Step
 
 _log = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ class Conversation:
         self._waiting = waiting
 
     async def add(self, message: ModelMessage, takes: Messages = ()) -> None:
-        data = ModelMessagesTypeAdapter.dump_json([message])
+        data = ModelMessagesTypeAdapter.dump_json([without_pictures(message)])
         if len(data) > MAX_STEP and isinstance(message, ModelResponse):
             # The thinking helps with the next request, and it works without it.
             _log.warning("An answer of %s bytes is stored without thinking.", len(data))

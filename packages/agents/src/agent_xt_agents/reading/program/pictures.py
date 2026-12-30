@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 from io import BytesIO
+from math import ceil
 from typing import Final, Literal
 
 from PIL import ExifTags, Image
 
 from agent_xt_agents.reading.program.answers import Picture, RefusedError
 
-# A model makes a picture with a longer side smaller by itself.
+# A model makes a picture smaller that has a longer side or more fields. These are the
+# limits of the Claude models from 4.7 on. The older ones have lower limits. See
+# https://platform.claude.com/docs/en/build-with-claude/vision-coordinates
 LONGEST_SIDE: Final = 2_576
+MOST_FIELDS: Final = 4_784
+# How many pixels a side of a field has. A field that is not full counts as well.
+_FIELD: Final = 28
 # The provider takes 10 megabytes as base64, which is a third longer.
 MOST_BYTES: Final = 3_000_000
 MOST_PIXELS: Final = 100_000_000
@@ -66,12 +72,41 @@ def _mark_of(picture: Image.Image) -> int:
 
 
 def _smaller(picture: Image.Image) -> Image.Image:
-    """Return the whole picture in plain colours, with no side that is too long."""
-    share = LONGEST_SIDE / max(picture.size)
-    if share >= 1:
+    """Return the whole picture in plain colours, in a size that a model leaves."""
+    size = _fitting(*picture.size)
+    if size == picture.size:
         return _plain(picture)
-    width, height = (max(1, round(side * share)) for side in picture.size)
-    return _plain(picture).resize((width, height), Image.Resampling.LANCZOS)
+    return _plain(picture).resize(size, Image.Resampling.LANCZOS)
+
+
+def _fitting(width: int, height: int) -> tuple[int, int]:
+    """Return the largest size of the same shape that keeps both limits.
+
+    The provider finds the size in the same way. So the model gets every point.
+    """
+    long = max(width, height)
+    shape = long / min(width, height)
+
+    def other(side: int) -> int:
+        return max(1, round(side / shape))
+
+    def fits(side: int) -> bool:
+        fields = ceil(side / _FIELD) * ceil(other(side) / _FIELD)
+        return side <= LONGEST_SIDE and fields <= MOST_FIELDS
+
+    if fits(long):
+        return width, height
+    # The first one fits, and the last one does not.
+    fitting, too_long = 1, long
+    while fitting + 1 < too_long:
+        middle = (fitting + too_long) // 2
+        if fits(middle):
+            fitting = middle
+        else:
+            too_long = middle
+    if width > height:
+        return fitting, other(fitting)
+    return other(fitting), fitting
 
 
 def _plain(picture: Image.Image) -> Image.Image:

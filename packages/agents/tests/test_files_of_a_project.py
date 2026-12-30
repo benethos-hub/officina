@@ -38,11 +38,13 @@ LINK = {"name": "rules", "address": "https://rules.example/parking"}
 PROGRAM = """
 import csv
 from openpyxl import Workbook
+from PIL import Image
 
 table = Workbook()
 for row in csv.reader(open("../temp/fees.csv")):
     table.active.append(row)
 table.save("../temp/fees.xlsx")
+Image.new("RGB", (4032, 3024), "red").save("../temp/sign.png")
 """
 # What each agent does. In the place of ``None`` it says that it is done.
 ENGINEER: list[Call | None] = [
@@ -52,6 +54,7 @@ ENGINEER: list[Call | None] = [
     ("write_file", {"path": "make.py", "text": PROGRAM, "place": "temp"}),
     ("run_command", {"command": "python ../temp/make.py"}),
     ("save_result", {"path": "fees.xlsx", "place": "temp"}),
+    ("save_result", {"path": "sign.png", "place": "temp"}),
     ("read_project_file", {"name": "fees.xlsx"}),
     ("run_command", {"command": "head -c 11000000 /dev/zero > scan.bin"}),
     ("write_file", {"path": "notes.md", "text": "How it was made."}),
@@ -69,6 +72,7 @@ WRITER: list[Call | None] = [
 RESEARCHER: list[Call | None] = [
     ("read_page", {"address": "rules"}),
     ("read_project_file", {"name": "fees.xlsx"}),
+    ("read_project_file", {"name": "sign.png"}),
     ("list_project_files", {}),
     ("save_text", {"name": "report.md", "text": "The fees follow the rules."}),
 ]
@@ -140,6 +144,7 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
         return Page(address, ["Everybody pays."])
 
     monkeypatch.setattr("agent_xt_agents.turns.web.fetch", fetch)
+    monkeypatch.setattr("agent_xt_agents.turns.turn.sees", lambda model: True)
     line = await open_line(
         name="fees",
         makes_repository=True,
@@ -172,13 +177,17 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
         assert await line.ended() == ["finished", "finished"], team.said
 
     first, second = await line.runs()
-    assert [one["name"] for one in first["files"]] == ["fees.xlsx", "scan.bin"]
+    saved = [one["name"] for one in first["files"]]
+    assert saved == ["fees.xlsx", "sign.png", "scan.bin"]
     assert [one["name"] for one in second["files"]] == ["report.md"]
     assert "saved 20" in team.said[0]
     assert "by a person" in team.said[0]
     assert "1\tFour euros." in team.said
     # Both got the text of the table. The second has no workplace.
     assert sum("3\trow 2 | A: 1 | B: 3" in one for one in team.said) == 2
+    (shown,) = [one for one in team.said if "BinaryImage" in one]
+    assert "sign.png, version 1, is a picture of 4032 x 3024 pixels." in shown
+    assert "You get it with 2212 x 1659 pixels." in shown
     assert any("Everybody pays." in one for one in team.said)
     listed = team.said[-2]
     assert "fees.xlsx (version 1" in listed

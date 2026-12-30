@@ -259,6 +259,17 @@ def _entry_behind(model: Model) -> ModelEntry | None:
     return None
 
 
+def sees(model: Model) -> bool:
+    """Say whether a model takes pictures.
+
+    What its entry says goes first. Without that a Claude model does.
+    """
+    entry = _entry_behind(model)
+    if entry is not None and entry.sees is not None:
+        return entry.sees
+    return isinstance(_innermost(model), AnthropicModel)
+
+
 def protocol_of(model: Model) -> str:
     """Return the provider whose protocol a model is asked with."""
     return "Anthropic" if isinstance(_innermost(model), AnthropicModel) else "OpenAI"
@@ -271,7 +282,13 @@ def _innermost(model: Model) -> Model:
 
 
 def _described(model: Model, entry: ModelEntry) -> Model:
-    said = (entry.context_window, entry.efforts, entry.effort, entry.max_output)
+    said = (
+        entry.context_window,
+        entry.efforts,
+        entry.effort,
+        entry.max_output,
+        entry.sees,
+    )
     if entry.streams and all(one is None for one in said):
         return model
     described = _Described(model, entry)

@@ -16,7 +16,7 @@ def replace_passage(content: bytes, name: str, passage: str, new: str) -> str:
         # Every end of a line stays as it is.
         text = content.decode()
     except UnicodeDecodeError:
-        raise FileRefusedError(f"{name} is no text file.") from None
+        raise FileRefusedError(f"{name} is no text in UTF-8.") from None
     if "\r\n" in text:
         # The tool that reads a file does not show this end of a line.
         passage, new = _with_crlf(passage), _with_crlf(new)

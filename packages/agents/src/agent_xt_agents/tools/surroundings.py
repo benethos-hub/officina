@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Protocol
@@ -22,6 +22,7 @@ from agent_xt_agents.shared.parts import (
     part_in,
 )
 from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.tools.pictures import Pictures
 from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
 from agent_xt_common.messaging.console import Papers
@@ -144,8 +145,10 @@ class Surroundings:
     # Missing when the run has no project, and when the files of the project lie on a
     # disk that the worker does not know.
     files: ProjectFiles | None = None
-    # Opens the documents among them. Missing when the worker runs no containers.
+    # Opens the documents and the pictures among them. Missing when the worker runs no
+    # containers.
     reader: Reader | None = None
+    pictures: Pictures = field(default_factory=Pictures)
     # Missing when the project names none.
     folders: Folders | None = None
     # The files and folders that a coordinator reads, and nothing else below the
