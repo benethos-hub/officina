@@ -324,8 +324,10 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 
 ### The web interface
 
-- **Context** opens with the memory. Each page of its second row has an
-  address of its own. That of the page Files leads to Attachments.
+- **Context** leads to the first of its pages, the instructions. While a
+  point of the memory waits for a person, it leads to the memory. Each
+  page of its second row has an address of its own. That of the page
+  Files leads to Attachments.
 - A small number behind Memory, Attachments and Skills says how much
   lies there. When a point of the memory waits for a person, Context
   carries a mark in the bar and in the first row, and Memory in the
@@ -337,14 +339,17 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 - This order of the pages needs nothing of the server and is built
   first. Until the server tells the two kinds of files apart, the page
   Files stands in the second row of Context.
-- **Attachments** has three parts: files, links and folders. Each has
-  a button that adds one. Each row can be changed and removed by
-  itself. Today a person changes the links as one list.
+- **Attachments** shows its files, its links or its folders. The bar
+  with the search switches between them, and each has an address of its
+  own. A button at the head of the page adds one of what is shown. Each
+  row can be changed and removed by itself.
 - **Results** lists what agents saved: who did, the version, the size,
   the time, and the path in the repository of a copy. A person loads a
   result down, sees its versions, gives it a new one and removes it.
 - A field on each of the two pages finds by name. On Attachments it
-  covers all three parts.
+  finds a link by its address too. It counts what fits in each of the
+  three, so that a hit in another part is seen.
+- A file without a preview has a button for its download in its row.
 - The page of a thread and the console still show what their runs
   saved, now as cards.
 
@@ -456,8 +461,9 @@ differently.
 9. A document becomes text for every model, also for one that takes a
    PDF itself.
 10. A result that the coordinator removes cannot be brought back.
-11. Context opens with the memory. The limits and the archive of the
-    memory stand there and not in the settings.
+11. Context leads to the memory while something waits there. The limits
+    and the archive of the memory stand on that page and not in the
+    settings.
 12. The coordinator removes a result only when its name stood before
     the person who asked.
 13. The page of a thread shows the same card as the console.
