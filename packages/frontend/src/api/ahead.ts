@@ -3,7 +3,7 @@
 // are built on these forms first. When the description holds them, the types come from
 // schema.ts as the others do, and this file goes.
 
-import type { Mode, RunOfThread, Thread } from "./types";
+import type { Found, Mode, RunOfThread, Thread } from "./types";
 
 /** The values with which the form of a new project begins, named as a project names them. */
 export interface ValuesOfNewProject {
@@ -180,3 +180,8 @@ export interface ConfigRead {
   workflows: WorkflowRead[];
   checks: CheckRead[];
 }
+
+/** What a search found, with the chats whose titles fit. A server without chats names none. */
+export type FoundWithChats = Found & {
+  chats?: { hits: Pick<ChatInList, "id" | "title">[]; more: boolean };
+};
