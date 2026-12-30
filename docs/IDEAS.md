@@ -1145,9 +1145,12 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   Opus 5.6 at first, and a project can set its model. A second
   exception came on 2026-12-30 and stands in section 9.
 - **Decided 2026-12-30.** The gateway names each model
-  `<provider>/<model>`, for now without the version, such as
-  `anthropic/haiku`. The provider of the models at Hetzner is
-  `hetzner`. The four Claude models are Haiku, Sonnet, Opus and Fable.
+  `<provider>/<model>`. The names of the four Claude models leave the
+  version out for now, such as `anthropic/haiku`, and lead to the
+  newest one. The provider of the models at Hetzner is `hetzner`, and
+  their names keep the number. When a newer Claude model comes out,
+  two places follow by hand: the gateway with its prices, and the
+  entries of the workers, which hold the real name as well.
 - **Decided.** Embedding models are used where they help.
 - **Idea.** Agents and the registry name models by logical names only.
   A mapping in the configuration says which model stands behind a name
