@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import type { Event } from "../api/types";
 import { Fold } from "../blocks/Fold";
-import type { CommandChecked, ToolReturned } from "../live/events";
+import type { CommandChecked, SkillLoadEnded, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer } from "./answers";
 import { Formatted } from "./Formatted";
@@ -11,6 +11,7 @@ import { showHidden } from "./hidden";
 import { sayMemoryCall } from "./memoryCalls";
 import type { Known } from "./ofPoints";
 import { sayOutcome } from "./outcome";
+import { Lacked, sayLoaded, saySkillCall } from "./skillCalls";
 import { Block, Cut, Result } from "./TextOfRun";
 import { Time } from "./Time";
 
@@ -22,6 +23,8 @@ interface Props {
   result?: ToolReturned | undefined;
   /** What the check said about the command of a tool call. */
   check?: CommandChecked | undefined;
+  /** How it went when a tool call loaded a skill. */
+  load?: SkillLoadEnded | undefined;
   /** Its agent did nothing since, so what this event began is still going on. */
   last: boolean;
   /** The text of this answer is the result of the agent. The event at its end has it. */
@@ -79,6 +82,7 @@ function describe({
   event,
   result,
   check,
+  load,
   last,
   isResult = false,
   known,
@@ -136,9 +140,11 @@ function describe({
       };
     case "tool_called": {
       const said =
-        known === undefined || result === undefined
+        result === undefined
           ? null
-          : sayMemoryCall(event, result, known);
+          : known === undefined
+            ? saySkillCall(event, result, load)
+            : sayMemoryCall(event, result, known);
       return said ?? {
         title: `Tool ${event.data.tool}`,
         body: (
@@ -190,18 +196,11 @@ function describe({
           </>
         ),
       };
-    case "skill_load_ended": {
-      const { skill, loaded, missing } = event.data;
-      const names = [...(missing?.programs ?? []), ...(missing?.python_packages ?? [])];
+    case "skill_load_ended":
       return {
-        title: loaded
-          ? `The agent loaded the skill ${skill}`
-          : `The skill ${skill} could not be loaded`,
-        body: names.length > 0 && (
-          <p>{`Missing in the container for commands: ${names.join(", ")}`}</p>
-        ),
+        title: sayLoaded(event.data.skill, event.data.loaded),
+        body: <Lacked load={event} />,
       };
-    }
     case "copy_kept":
       return {
         title: "The working copy could not be closed",

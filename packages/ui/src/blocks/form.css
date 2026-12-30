@@ -38,8 +38,13 @@
 }
 
 .fields .checkrow input {
-  margin-top: 4px;
+  width: 13px;
+  margin: 4px 0 0;
   accent-color: var(--accent);
+}
+
+.fields .hint.ofbox {
+  margin-left: 21px;
 }
 
 .fields [role="alert"] {

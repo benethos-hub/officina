@@ -182,6 +182,11 @@
   margin-inline: auto;
 }
 
+/* In a card it keeps the distance that its buttons keep. */
+.pad > .acted {
+  margin: 10px 0 0;
+}
+
 .acted > p {
   margin: 0;
 }

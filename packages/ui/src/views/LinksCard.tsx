@@ -151,15 +151,12 @@ function Fields({ project, links, done }: FieldsProps) {
           />
           <Check
             label="The address may lead inside the network of the worker"
+            hint="With this mark the worker asks addresses inside its own network, on its own machine too."
             checked={row.inside}
             change={(inside) => {
               change(row.key, { inside });
             }}
           />
-          <p className="hint">
-            With this mark the worker asks addresses inside its own network, on its own
-            machine too.
-          </p>
         </Group>
       ))}
       {rows.length === 0 && <p className="hint">The project names no link.</p>}

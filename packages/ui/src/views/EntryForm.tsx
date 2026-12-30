@@ -79,15 +79,13 @@ export function EntryForm({ project, entry, pinned: used, close }: Props) {
         hint="An agent that knows the reason can tell when it no longer holds."
       />
       {isNew && (
-        <>
-          <Check
-            label="It goes along with every task"
-            checked={pinned}
-            disabled={used >= most}
-            change={setPinned}
-          />
-          <p className="hint">Pinned entries together {sayUsed(used, most)}.</p>
-        </>
+        <Check
+          label="It goes along with every task"
+          hint={`Pinned entries together ${sayUsed(used, most)}.`}
+          checked={pinned}
+          disabled={used >= most}
+          change={setPinned}
+        />
       )}
       <Buttons>
         <Button

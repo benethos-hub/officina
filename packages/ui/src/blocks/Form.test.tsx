@@ -22,7 +22,13 @@ test("each field stands under its name and tells what a person entered", () => {
           ["coordinator", "the coordinator"],
         ]}
       />
-      <Check label="The system makes the repository" checked={false} change={change} />
+      <Check
+        label="The system makes the repository"
+        hint="A worker makes it."
+        checked={false}
+        change={change}
+      />
+      <Check label="It has a remote" checked disabled change={change} />
     </Form>,
   );
   expect(screen.getByRole("form", { name: "A new project" }).className).toBe("fields");
@@ -37,7 +43,14 @@ test("each field stands under its name and tells what a person entered", () => {
   expect(area.getAttribute("aria-describedby")).toBeNull();
   fireEvent.change(area, { target: { value: "Test first." } });
   fireEvent.change(screen.getByLabelText("Results"), { target: { value: "coordinator" } });
-  fireEvent.click(screen.getByLabelText("The system makes the repository"));
+  const makes = screen.getByLabelText("The system makes the repository");
+  expect(makes.getAttribute("aria-describedby")).toBe(
+    screen.getByText("A worker makes it.").id,
+  );
+  fireEvent.click(makes);
+  const remote = screen.getByLabelText<HTMLInputElement>("It has a remote");
+  expect([remote.checked, remote.disabled]).toEqual([true, true]);
+  expect(remote.getAttribute("aria-describedby")).toBeNull();
   expect(change.mock.calls).toEqual([["parking"], ["Test first."], ["coordinator"], [true]]);
 });
 

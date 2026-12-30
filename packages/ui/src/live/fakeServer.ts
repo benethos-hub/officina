@@ -20,6 +20,8 @@ import type {
   ProjectList,
   Run,
   RunOfThread,
+  Skill,
+  SkillList,
   Thread,
   ThreadInPage,
   ThreadPage,
@@ -340,6 +342,27 @@ export function aPointPage(points: Point[], changes: Partial<PointPage> = {}): P
     },
     ...changes,
   };
+}
+
+/** A skill that every engineer may use, and that no agent has loaded yet. */
+export function aSkill(name: string, changes: Partial<Skill> = {}): Skill {
+  return {
+    name,
+    description: `Does ${name} well.`,
+    compatibility: null,
+    programs: [],
+    python_packages: [],
+    files: 1,
+    size: 2_000,
+    types: ["engineer"],
+    newest_load: null,
+    ...changes,
+  };
+}
+
+/** The skills of a server, with nothing wrong unless a test says otherwise. */
+export function aSkillList(skills: Skill[], changes: Partial<SkillList> = {}): SkillList {
+  return { skills, refused: [], missing: [], ...changes };
 }
 
 /** What a clearing would remove. It names its points by how many they are. */

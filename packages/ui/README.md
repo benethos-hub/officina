@@ -79,6 +79,17 @@ address lead inside the network of the worker. `views/linkRule.ts` holds the rul
 a link as the server has it. The card shows an address as text and makes no link of
 it.
 
+The card of the skills lists the skills of the server. A project lets its agents use all
+of them or only those that a person ticks. Each skill names what it needs, the types of
+agents that allow it and how its newest load went. A name in the project for which there
+is no skill stays in sight, so that a person can take it out. What is wrong with the
+skills at the server stands below them in every project.
+
+The timeline of a run names the skill that an agent loaded, and the file of a skill that
+it read. The event that says how a load went belongs to the entry of its call. The entry
+names what the image for commands lacked. A load that was refused says so in its title.
+`views/skillCalls.tsx` holds these words.
+
 When the server refuses a field, the form names the field and gives the reason of the
 server.
 

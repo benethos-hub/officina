@@ -1,4 +1,4 @@
-// What a model gave a tool of the memory. The server stores it as text.
+// What a model gave a tool. The server stores it as text.
 
 import type { Point } from "../api/types";
 import { KINDS } from "./kinds";
