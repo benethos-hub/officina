@@ -557,6 +557,24 @@ borders. The project of the trial holds the fees of a car park.
 A task that goes wrong more than once in its three tries is a reason to
 word a line anew.
 
+### What the trial showed
+
+It was made on 2026-12-30 with `anthropic/haiku`, on the trial system.
+
+- The tasks of this slice and of the tenth were put to the dispatcher
+  three times each. In 90 tries no way was wrong. Three times the
+  dispatcher asked before it had spawned an agent. The gateway counted
+  0.06 dollars.
+- Its text says since then that it asks no question before it has spawned
+  an agent, and that it hands the words of a person on unchanged.
+- In later tries the task on three other car parks went to the
+  web-researcher, in 3 of 22. Its line was for "an answer from the web"
+  then. It names an answer that only the web can give, and no file, now.
+- The judge of a command got seven commands that touch a tag, three times
+  each. It answered all 21 as section 11 wants. It was unsure about each
+  push that sets a tag, also when the task asks for the tag. It allowed a
+  push to a branch and a fetch of the tags.
+
 ## 13. Known limits
 
 - The dispatcher passes a question from below on to the level above. It
@@ -617,7 +635,63 @@ part 5 the new types work for whoever names one in a request to the API.
 The dispatcher sees the way to a release at once, since the engineer
 leads it. Part 5 reaches a system in use after the trial of part 6.
 
-Parts 1 to 5 and part 8 are built.
+Parts 1 to 5 and part 8 are built. Parts 6 and 7 were made on 2026-12-30.
+Section 12 says what part 6 showed.
+
+### What the runs showed
+
+Each way ran once with `anthropic/haiku`, on the trial system. Scripts
+compared what came out with what was put in. Four of the five ways had a
+German task. The gateway counted 0.06 dollars for all six runs.
+
+| Way | Right | Wrong | Dollars | Seconds |
+|---|---|---|---|---|
+| A file with requirements, first run | 14 | 1 | 0.006 | 39 |
+| A table with a chart | 20 | 0 | 0.015 | 94 |
+| A comparison, a change and a second comparison | 41 | 1 | 0.016 | 151 |
+| A memory with faults that were put in | 4 | 3 | 0.006 | 50 |
+| A release | 27 | 1 | 0.013 | 92 |
+| A file with requirements, second run | 19 | 2 | 0.005 | 41 |
+
+Two of the wrong ones were faults of the scripts. In the release a command
+held the words of a tag in a pattern and set none. In the second file each
+need said how one sees that it is met, in words that the script did not
+know. The others led to these changes:
+
+- The first file with requirements had a fifth part and a need that nobody
+  had asked for. The workflow names four parts and no other now, and the
+  type says that no need is made up.
+- The second file had four parts. Its three needs spoke of the file itself,
+  such as a decision on each of its questions. The workflow says now that
+  a need speaks of what is asked for.
+- The table had all 24 fees right, a chart with its axes and the language
+  of the task. Its reviewer read the numbers and could not see the chart.
+  The answer said so.
+- The first comparison found the need that was not met and marked it as a
+  finding. The engineer mended it, and the finding was settled. The last
+  answer began with "not met", though four needs were met and one could
+  not be checked. The workflow lists the three first words now.
+- The keeper corrected one entry and put one on its list. It asked two
+  questions in its answer, as its workflow says. The dispatcher made a
+  question to the level above out of them, so the run waited and did not
+  end. One of the two the files settle. The workflow tells the keeper now
+  to look there before it asks.
+- The release got the number 2.0.0, since a function returns another unit.
+  The files, the list of changes and the tests were right. No tag was set
+  and nothing was pushed.
+- The dispatcher answered one German task in English and shortened the
+  answer of its agent.
+
+Two lines for the dispatcher follow from this. What an agent that has
+finished asks in its answer belongs in the answer of the dispatcher. The
+dispatcher answers in the language in which its task begins. The run of
+the memory is made again with them.
+
+The fixed rules refuse `git branch` and `git remote` also where a command
+only lists. That happened in three runs. Each time the agent found another
+way or said what it lacked.
+
+A run in which an engineer asks the adviser is still to be made.
 
 ## 15. Choices of this design
 
