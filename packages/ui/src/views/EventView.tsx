@@ -214,7 +214,7 @@ function describe({
       };
     case "agent_reminded":
       return {
-        title: "The system reminded the agent of files that do not last",
+        title: "The system reminded the agent before it ended",
         body: <Block text={event.data.text} />,
       };
     case "agent_waits":
