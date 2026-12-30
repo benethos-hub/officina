@@ -18,6 +18,22 @@ export function Button({ look, small = false, type = "button", ...rest }: Props)
   return <button type={type} className={names.filter(Boolean).join(" ")} {...rest} />;
 }
 
+interface DownloadProps {
+  href: string;
+  /** What it loads down. A screen reader says it with the button. */
+  what: string;
+}
+
+/** A small button that loads something down. It is a link, and no page opens. */
+export function DownloadButton({ href, what }: DownloadProps) {
+  return (
+    <a className="btn small signed" href={href} download aria-label={`Download ${what}`}>
+      <Icon name="download" />
+      Download
+    </a>
+  );
+}
+
 /** Buttons side by side, as below a question. */
 export function Buttons({ children }: { children: ReactNode }) {
   return <div className="buttons">{children}</div>;

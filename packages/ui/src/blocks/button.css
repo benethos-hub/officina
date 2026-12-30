@@ -38,6 +38,18 @@
   font-size: 12.5px;
 }
 
+/* A sign stands before the word. */
+.btn.signed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn.signed .icon {
+  width: 14px;
+  height: 14px;
+}
+
 .btn:disabled {
   border-color: var(--line);
   background: transparent;
