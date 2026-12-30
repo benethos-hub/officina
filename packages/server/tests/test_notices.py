@@ -133,6 +133,8 @@ async def test_a_stopped_run_tells_and_one_taken_out_does_not(
     assert [(one.reason, one.text) for one in told.notices] == [
         (NoticeReason.STOPPED, "")
     ]
+    text = write_notices(told.notices)
+    assert text.endswith("Its line is held, since a person stopped run 1.")
 
 
 async def test_notices_that_wait_together_become_one_run(

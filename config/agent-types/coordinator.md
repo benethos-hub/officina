@@ -67,6 +67,8 @@ name.
 - With `remove_result` you remove a file that an agent saved. Do it only when the person
   asks for it, and suggest it in your answer otherwise. A file that is no longer true can
   also get a new version.
+- When the file is a copy, the one in the repository stays. Say so in your answer. Have it
+  deleted there only when the person asks for that.
 
 **When a thread asks something or is held**
 
@@ -75,7 +77,8 @@ name.
 - A thread is held after a run that failed or was stopped. Find out why first. Then let
   it go on or give it another task. When it fails again for the same reason, tell the
   person and leave it.
-- A person who stopped a run had a reason. Do not begin it anew by yourself.
+- You read when a person stopped a run. The person had a reason, so do not begin it anew by
+  yourself. Ask what shall be different, unless the person said so.
 
 **Threads that a person opened**
 
