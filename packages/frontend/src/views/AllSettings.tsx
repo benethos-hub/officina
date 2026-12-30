@@ -6,6 +6,7 @@ import { PageHead } from "../blocks/PageHead";
 import { keepSettings, useSettings } from "../live/settings";
 import { OVERVIEW } from "./address";
 import { AnswerLanguage } from "./AnswerLanguage";
+import { NewProjectValues } from "./NewProjectValues";
 import { WritingRules } from "./WritingRules";
 
 /** The page with what holds for every project and every chat. */
@@ -36,6 +37,11 @@ export function AllSettings() {
           <Section title="What the agents are told">
             <WritingRules rules={settings.writing_rules} keep={keep} />
             <AnswerLanguage language={settings.answer_language} keep={keep} />
+          </Section>
+        )}
+        {settings?.new_project !== undefined && (
+          <Section title="What a new project begins with">
+            <NewProjectValues values={settings.new_project} keep={keep} />
           </Section>
         )}
       </Sheet>

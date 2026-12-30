@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Settings } from "../api/ahead";
+import type { Settings, ValuesOfNewProject } from "../api/ahead";
 import { App } from "../App";
 import { FakeServer, join, settle } from "../live/fakeServer";
 import { ALL_SETTINGS, pageOf } from "./address";
@@ -130,4 +130,96 @@ test("a server of an earlier version has no such settings, and the page says so"
     "The server knows no settings for all projects. It can be older than this page.",
   );
   expect(page().queryByRole("heading", { name: "Writing rules" })).toBeNull();
+});
+
+const VALUES: ValuesOfNewProject = {
+  results: "auto",
+  questions: "manual",
+  memory: "auto",
+  pinned_size: 4000,
+  thread_points_size: 2000,
+  archive_size: 10_000_000,
+  skills: ["word-document", "review"],
+  coordinator_model: null,
+  notices: true,
+  threads_at_work: 3,
+  lasting_branches: false,
+};
+
+test("a server with the two texts alone shows no values of a new project", async () => {
+  give();
+  await open();
+  expect(page().queryByRole("heading", { name: "What a new project begins with" })).toBeNull();
+});
+
+test("the page shows what a new project begins with", async () => {
+  give({ new_project: VALUES });
+  await open();
+  const values = card("Coordinator, threads and memory");
+  const facts = [...(values.getByText("Results").closest("dl")?.querySelectorAll("dd") ?? [])];
+  expect(facts.map((fact) => fact.textContent)).toEqual([
+    "confirmed by the coordinator, a person when it is unsure",
+    "answered by a person",
+    "taken into the memory by the coordinator, a person when it is unsure",
+    "with the model of its type",
+    "the coordinator hears of each thread",
+    "up to 3 threads",
+    "each run gets one of its own",
+    "4,000 characters of pinned entries, 2,000 of the points of a thread, an archive of 10 MB",
+    "word-document, review",
+  ]);
+  expect(values.getByText(/A project that exists keeps its own/)).toBeTruthy();
+});
+
+test("the values of a new project are changed, and the texts go along as they are", async () => {
+  give({ new_project: VALUES });
+  await open();
+  const values = card("Coordinator, threads and memory");
+  await press(values, "Change");
+  fireEvent.change(values.getByRole("combobox", { name: "Who confirms the result of a thread" }), {
+    target: { value: "manual" },
+  });
+  fireEvent.change(values.getByRole("textbox", { name: "Model of the coordinator" }), {
+    target: { value: " sonnet " },
+  });
+  fireEvent.click(values.getByRole("checkbox", { name: /The coordinator hears/ }));
+  fireEvent.change(values.getByRole("spinbutton", { name: "Threads that work side by side" }), {
+    target: { value: "5" },
+  });
+  fireEvent.click(values.getByRole("checkbox", { name: /lasting name/ }));
+  fireEvent.change(values.getByRole("spinbutton", { name: /Megabytes of the archive/ }), {
+    target: { value: "2.5" },
+  });
+  const changed: ValuesOfNewProject = {
+    ...VALUES,
+    results: "manual",
+    coordinator_model: "sonnet",
+    notices: false,
+    threads_at_work: 5,
+    lasting_branches: true,
+    archive_size: 2_500_000,
+  };
+  give({ new_project: changed });
+  await press(values, "Keep the values");
+  expect(server.sent).toEqual([
+    {
+      method: "PUT",
+      path: PATH,
+      body: { writing_rules: RULES, answer_language: "German", new_project: changed },
+    },
+  ]);
+  expect(values.getByText("up to 5 threads")).toBeTruthy();
+  expect(values.queryByRole("form")).toBeNull();
+});
+
+test("values that the server refuses stay in their form", async () => {
+  give({ new_project: VALUES });
+  server.answers.set(PATH, { status: 422, body: { detail: "No worker has this model." } });
+  await open();
+  const values = card("Coordinator, threads and memory");
+  await press(values, "Change");
+  await press(values, "Keep the values");
+  expect(values.getByRole("alert").textContent).toBe("No worker has this model.");
+  await press(values, "Cancel");
+  expect(values.getByText("up to 3 threads")).toBeTruthy();
 });

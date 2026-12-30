@@ -3,14 +3,31 @@
 // are built on these forms first. When the description holds them, the types come from
 // schema.ts as the others do, and this file goes.
 
-import type { RunOfThread, Thread } from "./types";
+import type { Mode, RunOfThread, Thread } from "./types";
 
-/** The two texts that hold for all projects. */
+/** The values with which the form of a new project begins, named as a project names them. */
+export interface ValuesOfNewProject {
+  results: Mode;
+  questions: Mode;
+  memory: Mode;
+  pinned_size: number;
+  thread_points_size: number;
+  archive_size: number;
+  skills: "all" | string[];
+  coordinator_model: string | null;
+  notices: boolean;
+  threads_at_work: number;
+  lasting_branches: boolean;
+}
+
+/** What holds for all projects: two texts and the values of a new project. */
 export interface Settings {
   /** Every agent gets them. */
   writing_rules: string;
   /** Only an agent that a person talks to gets it. */
   answer_language: string;
+  /** A server that has the two texts alone leaves them out. */
+  new_project?: ValuesOfNewProject;
 }
 
 /** A chat in a list. */
