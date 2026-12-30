@@ -339,6 +339,10 @@ The package holds a program that makes both ready.
   holds all of them. `MOST_PICTURES` in `reading/reader.py` is the one place for this
   number. A request with 20 pictures and 61 megabytes passed the gateway on 2026-12-30.
   The provider names 128 megabytes as its own limit.
+- A picture costs about one token for each field. A photo of 1,659 by 2,212 pixels added
+  about 4,750 tokens to a request to Claude Haiku on 2026-12-30. A later request of the
+  same run read it from the cache of the provider, also in the turn after an answer. The
+  next run begins without the picture and pays for it anew when it opens it.
 - No event and no stored step holds a picture. The step names the file, its version, a
   checksum of the file and one of what the model got. When the agent goes on in a later
   turn, the worker makes the picture ready again.
