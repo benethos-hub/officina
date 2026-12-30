@@ -178,6 +178,10 @@ person opens it. Its story begins with the agent that marked it. On its way up t
 moves a point from one level to the next. The story leaves these steps out, since nobody
 decided them.
 
+The entries in use stand in two parts. Those that are pinned go along with every task and
+share a limit of characters. The agents look up the others. `views/EntriesInUse.tsx` asks
+for the pinned ones by themselves. So they stand first, however old they are.
+
 A memory without an entry says how something gets there. A server that is older than the
 page knows no memory, and the page says that too.
 

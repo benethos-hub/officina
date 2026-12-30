@@ -4,18 +4,18 @@ import type { PointPage, Project } from "../api/types";
 import { Button } from "../blocks/Button";
 import { PickFrom, Picks, SearchField } from "../blocks/Filters";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
-import { More } from "../blocks/Rows";
 import { Unfolds } from "../blocks/Unfold";
 import { usePointPage } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { usePointsWaiting } from "../live/waiting";
 import { AboutMemory } from "./AboutMemory";
+import { EntriesInUse } from "./EntriesInUse";
 import { IN_MEMORY, KINDS } from "./kinds";
 import { LastAct } from "./LastAct";
 import "./memory.css";
-import { MemoryEntry } from "./MemoryEntry";
 import { OnPoints } from "./OnPoints";
+import { PagesOfPoints } from "./PagesOfPoints";
 import { ProjectHead } from "./ProjectHead";
 import "./turn.css";
 import { Unknown } from "./Unknown";
@@ -26,44 +26,29 @@ type Kind = NonNullable<PointFilter["kind"]>;
 
 interface Words {
   label: string;
-  /** What a list of them is. */
-  means: string;
   /** What stands there without one. */
   none: string;
 }
 
 const STATES: Record<State, Words> = {
-  in_use: {
-    label: "In use",
-    means: "The agents of every thread can look these up. They find them by their words.",
-    none: "No entry is in use.",
-  },
-  offered: {
-    label: "Offered",
-    means:
-      "The agents of a thread marked these. Nobody has decided on them yet. The coordinator does so in its next run, unless it asks you.",
-    none: "Nothing is offered. Every point was decided on.",
-  },
-  left_out: {
-    label: "Left out",
-    means:
-      "These did not seem to help later work. Their own thread keeps them. The agents of other threads do not read them.",
-    none: "Nothing was left out.",
-  },
-  out_of_date: {
-    label: "Out of date",
-    means: "These do not hold any more. No agent reads them.",
-    none: "Nothing is out of date.",
-  },
-  blocked: {
-    label: "Blocked",
-    means:
-      "A person took these away from the agents. No agent reads them. A new point that says the same, word for word, comes here by itself.",
-    none: "Nothing is blocked.",
-  },
+  in_use: { label: "In use", none: "No entry is in use." },
+  offered: { label: "Offered", none: "Nothing is offered. Every point was decided on." },
+  left_out: { label: "Left out", none: "Nothing was left out." },
+  out_of_date: { label: "Out of date", none: "Nothing is out of date." },
+  blocked: { label: "Blocked", none: "Nothing is blocked." },
 };
 const ALL_STATES = Object.keys(STATES) as State[];
 
+/** What a list of points is that no agent looks up. */
+const MEANS: Record<Exclude<State, "in_use">, string> = {
+  offered:
+    "The agents of a thread marked these. Nobody has decided on them yet. The coordinator does so in its next run, unless it asks you.",
+  left_out:
+    "These did not seem to help later work. Their own thread keeps them. The agents of other threads do not read them.",
+  out_of_date: "These do not hold any more. No agent reads them.",
+  blocked:
+    "A person took these away from the agents. No agent reads them. A new point that says the same, word for word, comes here by itself.",
+};
 /** What stands under "Offered" when the coordinator does not decide. */
 const FOR_PERSON =
   "The agents of a thread marked these. In this project a person decides on each of them.";
@@ -87,7 +72,7 @@ const AT_FIRST: PointFilter = { state: "in_use", kind: null, text: "" };
 function Entries({ project }: { project: Project }) {
   const [filter, setFilter] = useState(AT_FIRST);
   const { data: first, unknown } = usePointPage(project.id, filter);
-  const questions = usePointsWaiting(project.id);
+  const waiting = usePointsWaiting(project.id).flatMap((one) => one.points).length;
   const { state, kind, text } = filter;
 
   if (first === null) {
@@ -106,17 +91,8 @@ function Entries({ project }: { project: Project }) {
   // The filters come with the first entry. Whoever used one of them has seen some.
   const isEmpty = filter === AT_FIRST && ALL_STATES.every((one) => first.by_state[one] === 0);
   const isNarrowed = kind !== null || text.trim() !== "";
-  const waiting = questions.flatMap((one) => one.points).length;
-  // Under a filter a card stands there when the server found one of its points.
-  const found = new Set(first.points.map((one) => one.id));
-  const cards = questions.filter(
-    ({ points }) =>
-      state === "offered" && (!isNarrowed || points.some((one) => found.has(one.id))),
-  );
-  const inCards = new Set(cards.flatMap(({ points }) => points.map((one) => one.id)));
-  const hasRows =
-    first.points.some((one) => !inCards.has(one.id)) ||
-    (first.older && first.by_state[state] > inCards.size);
+  const none = isNarrowed ? "No entry fits." : STATES[state].none;
+  const asks = waiting > 0 && state !== "offered";
   return (
     <>
       {!isEmpty && (
@@ -159,11 +135,15 @@ function Entries({ project }: { project: Project }) {
       )}
       <Sheet slim>
         <LastAct />
-        {(state === "in_use" || (waiting > 0 && state !== "offered")) && (
+        {(asks || state === "in_use") && (
           <Section title="About the memory" bare>
-            {waiting > 0 && (
+            {asks && (
               <div className="note room">
-                <p>{sayWaiting(waiting)}</p>
+                <p>
+                  {waiting === 1
+                    ? "One point waits for your decision."
+                    : `${String(waiting)} points wait for your decision.`}
+                </p>
                 <Button
                   small
                   onClick={() => {
@@ -177,31 +157,21 @@ function Entries({ project }: { project: Project }) {
             {state === "in_use" && <AboutMemory project={project} empty={isEmpty} />}
           </Section>
         )}
-        {!isEmpty && (
+        {!isEmpty && state === "in_use" && (
+          <EntriesInUse project={project} filter={filter} page={first} none={none} />
+        )}
+        {state !== "in_use" && (
           <Section title={STATES[state].label} bare>
             <p className="hint onpage">
-              {state === "offered" && project.memory === "manual"
-                ? FOR_PERSON
-                : STATES[state].means}
+              {state === "offered" && project.memory === "manual" ? FOR_PERSON : MEANS[state]}
             </p>
-            {cards.length === 0 && !hasRows && (
-              <None>{isNarrowed ? "No entry fits." : STATES[state].none}</None>
-            )}
-            {cards.map((one) => (
-              <OnPoints key={nameOf(one)} question={one} inProject />
-            ))}
-            {hasRows && (
-              <Unfolds label="Entries">
-                {/* Another filter begins with its first page again. */}
-                <PageOf
-                  key={JSON.stringify(filter)}
-                  page={first}
-                  projectId={project.id}
-                  filter={filter}
-                  inCards={inCards}
-                />
-              </Unfolds>
-            )}
+            <Others
+              project={project}
+              filter={filter}
+              page={first}
+              none={none}
+              isNarrowed={isNarrowed}
+            />
           </Section>
         )}
       </Sheet>
@@ -209,50 +179,45 @@ function Entries({ project }: { project: Project }) {
   );
 }
 
-function sayWaiting(count: number): string {
-  if (count === 1) return "One point waits for your decision.";
-  return `${String(count)} points wait for your decision.`;
-}
-
-interface PageProps {
-  page: PointPage;
-  projectId: string;
+interface OthersProps {
+  project: Project;
   filter: PointFilter;
-  /** The points that stand in a card above. They are not listed once more. */
-  inCards: ReadonlySet<number>;
+  page: PointPage;
+  none: string;
+  isNarrowed: boolean;
 }
 
-/** The entries of one page, and below them the way to the page of older ones. */
-function PageOf({ page, projectId, filter, inCards }: PageProps) {
-  const [further, setFurther] = useState(false);
-  const last = page.points.at(-1);
-  const isLast = !page.older || last === undefined;
+/** The points that no agent looks up. What waits for a person stands first, in cards. */
+function Others({ project, filter, page, none, isNarrowed }: OthersProps) {
+  const { state } = filter;
+  const { points, older, by_state: counts } = page;
+  const questions = usePointsWaiting(project.id);
+  // Under a filter a card stands there when the server found one of its points.
+  const found = new Set(points.map((one) => one.id));
+  const cards = questions.filter(
+    (one) => state === "offered" && (!isNarrowed || one.points.some(({ id }) => found.has(id))),
+  );
+  const inCards = new Set(cards.flatMap((one) => one.points.map(({ id }) => id)));
+  const hasRows =
+    points.some(({ id }) => !inCards.has(id)) || (older && counts[state] > inCards.size);
   return (
     <>
-      {page.points
-        .filter((point) => !inCards.has(point.id))
-        .map((point) => (
-          <MemoryEntry key={point.id} entry={point} />
-        ))}
-      {!isLast && !further && (
-        <More
-          show={() => {
-            setFurther(true);
-          }}
-        >
-          Show older ones
-        </More>
-      )}
-      {!isLast && further && (
-        <Older after={last.id} projectId={projectId} filter={filter} inCards={inCards} />
+      {cards.length === 0 && !hasRows && <None>{none}</None>}
+      {cards.map((one) => (
+        <OnPoints key={nameOf(one)} question={one} inProject />
+      ))}
+      {hasRows && (
+        <Unfolds label="Entries">
+          {/* Another filter begins with its first page again. */}
+          <PagesOfPoints
+            key={JSON.stringify(filter)}
+            project={project}
+            filter={filter}
+            page={page}
+            isElsewhere={({ id }) => inCards.has(id)}
+          />
+        </Unfolds>
       )}
     </>
   );
-}
-
-/** The page behind a point. It loads when a person asks for it. */
-function Older({ after, ...rest }: Omit<PageProps, "page"> & { after: number }) {
-  const { data: page } = usePointPage(rest.projectId, rest.filter, after);
-  if (page === null) return null;
-  return <PageOf page={page} {...rest} />;
 }

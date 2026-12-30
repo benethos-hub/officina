@@ -1,0 +1,45 @@
+// Entries of a made-up memory, for the tests of its pages.
+
+import type { Point, PointStep } from "../api/types";
+import { aPoint } from "../live/fakeServer";
+
+export const ENGINEER = {
+  id: "engineer",
+  type: "engineer",
+  run_id: "run-2",
+  place: 2,
+  thread_id: "report",
+  thread: "Monthly report",
+};
+
+export function step(
+  what: PointStep["what"],
+  by: PointStep["by"],
+  minute: number,
+  changes: Partial<PointStep> = {},
+): PointStep {
+  return {
+    decision: `${what} at ${String(minute)}`,
+    what,
+    by,
+    agent: null,
+    run_id: null,
+    reason: "",
+    words_before: null,
+    time: `2026-01-02T03:${String(minute).padStart(2, "0")}:00Z`,
+    ...changes,
+  };
+}
+
+/** A point that a thread offered to the project and that the coordinator took in. */
+export function anEntry(id: number, changes: Partial<Point> = {}): Point {
+  return aPoint(id, {
+    level: "project",
+    thread_id: "report",
+    agent: null,
+    found_by: ENGINEER,
+    made_from: id - 1,
+    steps: [step("offered", "server", 10), step("put_to_use", "coordinator", 12)],
+    ...changes,
+  });
+}

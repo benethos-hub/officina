@@ -17,6 +17,11 @@ export function MemoryEntry({ entry }: { entry: Point }) {
       name={<KindOf kind={entry.kind} />}
       text={showHidden(entry.text)}
       about={<About entry={entry} />}
+      mark={
+        entry.pinned && entry.characters !== null
+          ? `${entry.characters.toLocaleString()} characters`
+          : undefined
+      }
       onDemand
     >
       <Opened entry={entry} />
