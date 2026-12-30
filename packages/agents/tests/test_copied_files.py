@@ -16,7 +16,8 @@ from agent_xt_common.messaging.turns import Source, Workplace
 
 RUN = uuid4()
 LIMIT = 2_000
-# Each file that the test writes, and whether it gets into the repository.
+INNER = "other/inner.md"
+# Each file that the test writes, and whether Git says that it gets into the repository.
 WRITTEN = {
     "README.md": True,
     "docs/Über uns [1].md": True,
@@ -25,8 +26,8 @@ WRITTEN = {
     "out/kept.md": True,
     "out/table.csv": False,
     "docs/run.log": False,
-    # The copy of the agent holds another repository.
-    "other/inner.md": False,
+    # The copy of the agent holds another repository. Its files get there all the same.
+    INNER: False,
 }
 
 
@@ -79,7 +80,8 @@ def test_git_names_the_files_that_come_into_the_branch(
     stored = copies.store(RUN, copy)
     assert stored is not None
     listed = _git(trial_repository, "ls-tree", "-r", "-z", "--name-only", stored.branch)
-    assert {name: name in listed.split("\0") for name in WRITTEN} == WRITTEN
+    there = {name: name in listed.split("\0") for name in WRITTEN}
+    assert there == WRITTEN | {INNER: True}
     # Nobody can ask a workplace that is closed.
     assert not copies.in_repository(copy, "README.md", 5)
 

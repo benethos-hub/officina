@@ -17,6 +17,7 @@ from agent_xt_agents.shared.below import (
     NotPlainError,
     PathChangedError,
     files_below,
+    move,
     open_to_read,
     remove,
     remove_whole,
@@ -145,6 +146,25 @@ def test_a_whole_folder_goes_and_not_what_a_link_leads_to(part: Path) -> None:
     remove_whole(part, part / "folder")
     assert not (part / "folder").is_symlink()
     assert (outside / "deep" / "note.txt").read_text() == "outside/deep"
+
+
+def test_what_moves_is_a_link_and_not_what_it_leads_to(part: Path) -> None:
+    workplace, outside = part.parent, part.parent.parent / "outside"
+    move(workplace, part / "folder" / "deep", workplace / "deep")
+    assert (workplace / "deep" / "note.txt").read_text() == "workplace/part/folder/deep"
+    (part / "link").symlink_to(outside, target_is_directory=True)
+    move(workplace, part / "link", workplace / "link")
+    assert (workplace / "link").is_symlink()
+    # A link in the path to it, and one in the path to its new place.
+    _swap(part / "folder", outside)
+    for place, target in (
+        (part / "folder" / "note.txt", workplace / "note.txt"),
+        (workplace / "deep", part / "folder" / "new"),
+    ):
+        with pytest.raises(PathChangedError):
+            move(workplace, place, target)
+    assert (outside / "note.txt").read_text() == "private words"
+    assert not (outside / "new").exists()
 
 
 def test_a_new_file_can_be_a_program(part: Path) -> None:

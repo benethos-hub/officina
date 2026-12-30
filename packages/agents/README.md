@@ -68,7 +68,8 @@ An agent reads and saves the files of its project with tools. The README of the 
 - A file of the working copy is saved with its path in the repository, so that everybody
   sees that it is a copy. Git says whether the file gets into the repository. One that Git
   ignores does not, nor one above the limit for a commit, nor one from the part `temp`.
-  Such a file is saved without a path. So is one of which Git can say nothing.
+  Such a file is saved without a path. So is one of which Git can say nothing, and one in
+  a repository that was begun inside of the copy.
 - An agent knows the version of a file that it read, fetched or saved as the newest one.
   It saves a whole file only on top of a version that it knows. The stored steps hold the
   number, and the model does not see it. So it also counts after the agent has waited, or
@@ -235,6 +236,19 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   the repository that the copy came from. What it did not commit is committed
   first. The name of the branch begins with `agent-xt/`. The worker pushes nothing, and
   the branch that a person works on stays as it is. Then the copy is removed.
+- An agent can begin a repository in a folder of its copy, and so can a program that sets
+  up a project. Git keeps a pointer for such a folder and none of its files. A hook in each
+  copy refuses a commit that would add one. It names the folder and says how the files come
+  in. An agent can go around it.
+- Before the worker stores the work, it puts each such repository away that is left. So its
+  files come into the branch. The history in there goes with the workplace. A submodule that
+  the project has stays as it is, and so does one that came with a merge. What an agent
+  writes into the folder of a submodule is not stored.
+- A second working tree of the copy, made with `git worktree add`, holds the files of the
+  project once more. The worker leaves such a folder out as a whole.
+- The worker stores the branch that is checked out in the copy at the end. What an agent did
+  on another branch or in a second working tree is stored only when it was merged into that
+  one.
 - A project can give each of its threads a branch with a lasting name:
   `agent-xt/<project>_<id>/<thread>_<id>`, with the name of the project, the short form
   of the thread and the whole id of each. The worker moves it to the work of a run,
@@ -589,7 +603,9 @@ The modules lie in nine folders.
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
-| `copies/large_files` | keeps files above a limit out of the commits of a copy |
+| `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
+| `copies/inner_repositories` | takes in the files of a repository that lies inside of a copy, and leaves a second working tree of the copy out |
+| `copies/large_files` | leaves files above a limit out when the work is stored |
 | `copies/remotes` | fetches from the remote of a project into its folder |
 | `copies/origin` | lets the commands in a copy work with the remote |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |

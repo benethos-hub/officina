@@ -36,6 +36,11 @@ to read and change files here and in `../temp`, to run the tests, a linter, a pr
 the repository or a program of a skill below `../skills`, and to commit with Git on the
 branch of the copy.
 
+A folder in the copy can hold a repository that the agent or a program began there. A
+commit of the copy would lack the files of that folder. So it is ordinary work too to move
+its `.git` to `../temp` and to add the files. The `.git` at the top of the copy stays where
+it is.
+
 When the message says that the type works with a remote, `git fetch` from `origin`
 is ordinary work too. So is a plain `git push` to `origin` when the task asks for it.
 Say "unsure" to a push that is forced, that removes a branch or that names several

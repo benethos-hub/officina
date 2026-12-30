@@ -71,7 +71,9 @@ def test_nothing_in_a_copy_leads_back_to_its_origin(
     for file in files:
         assert file.stat().st_nlink == 1, file
         assert name.encode() not in file.read_bytes(), file
-    assert not (folder / ".git" / "hooks").exists()
+    # No hook comes from the settings of the machine.
+    hooks = (folder / ".git" / "hooks").iterdir()
+    assert [hook.name for hook in hooks] == ["pre-commit"]
 
 
 def test_a_copy_is_made_from_the_copy_above(
