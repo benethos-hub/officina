@@ -29,6 +29,7 @@ class CallTable:
                 result=call.result,
                 command=call.command,
                 reason=call.reason,
+                question=call.question,
             )
         )
 
@@ -89,6 +90,19 @@ class CallTable:
         )
         return bool(found)
 
+    async def answered(self, agent_id: UUID) -> list[StoredCall]:
+        """Return the questions of an agent that the level above answered."""
+        rows = await self._connection.execute(
+            select(calls)
+            .where(
+                calls.c.agent_id == agent_id,
+                calls.c.child_id.is_(None),
+                calls.c.outcome == "answered",
+            )
+            .order_by(calls.c.step)
+        )
+        return [_call(row) for row in rows]
+
     async def commands_of(self, run_id: UUID) -> list[StoredCall]:
         """Return the commands of a run without a verdict, in a fixed order."""
         rows = await self._connection.execute(
@@ -125,4 +139,5 @@ def _call(row: Row[*tuple[Any, ...]]) -> StoredCall:
         result=row.result,
         command=row.command,
         reason=row.reason,
+        question=row.question,
     )

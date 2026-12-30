@@ -11,6 +11,7 @@ from collections.abc import Awaitable, Callable
 from agent_xt_agents.tools.changes import change_file, write_file, write_in_temp
 from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
+from agent_xt_agents.tools.links import add_link, remove_link
 from agent_xt_agents.tools.memory import (
     ask_about_point,
     change_point,
@@ -70,6 +71,8 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "close_thread": close_thread,
     "write_note": write_note,
     "read_run": read_run,
+    "add_link": add_link,
+    "remove_link": remove_link,
     "list_project_files": list_project_files,
     "read_project_file": read_project_file,
     "save_text": save_text,

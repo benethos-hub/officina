@@ -25,6 +25,7 @@ from agent_xt_common.messaging.console import (
     CONSOLE_ANSWER,
     MAX_NOTICES,
     MAX_OVERVIEW,
+    AddLink,
     AddTask,
     AnswerThread,
     AskConsole,
@@ -39,6 +40,7 @@ from agent_xt_common.messaging.console import (
     ReadRun,
     ReadThread,
     ReleaseThread,
+    RemoveLink,
     SummarizeConversation,
     SummarizeRun,
 )
@@ -201,6 +203,8 @@ ASKED: tuple[ConsoleRequest, ...] = (
     ReleaseThread(thread="count-cars"),
     CloseThread(thread="count-cars", take_result=True),
     ReadRun(run=3),
+    AddLink(name="docs", address="https://docs.example/"),
+    RemoveLink(name="docs"),
     SummarizeRun(text="Cars were counted."),
     SummarizeConversation(text="Cars and bicycles were counted."),
 )

@@ -7,7 +7,7 @@ advice that does not fit, and a thread a task without what the thread needs.
 from __future__ import annotations
 
 from agent_xt_server.domain.projects.results import moves_start
-from agent_xt_server.shared.records import Project
+from agent_xt_server.shared.records import LinkFields, Project
 
 _NO_REPOSITORY = (
     "The project has no repository. An agent whose type works on files has an empty"
@@ -31,10 +31,13 @@ def about_repository(project: Project) -> str:
 
 
 def about_places(project: Project) -> str | None:
-    """Name the folders and links of a project, when it has any."""
+    """Name the folders and links of a project, when it has any.
+
+    The addresses let the coordinator tell links apart. It opens none.
+    """
     names = (
         ("folders", project.folders),
-        ("links to pages", [one["name"] for one in project.links]),
+        ("links to pages", [_named(one) for one in project.links]),
     )
     has = [f"these {what}: {', '.join(those)}" for what, those in names if those]
     if not has:
@@ -44,6 +47,19 @@ def about_places(project: Project) -> str | None:
         " You cannot. When a task needs one, give its name in the task and say that it"
         " is a folder or a link of the project."
     )
+
+
+def _named(link: LinkFields) -> str:
+    """Write the name of a link with the begin of its address."""
+    address = link["address"]
+    if len(address) > _ADDRESS:
+        address = f"{address[:_ADDRESS]}..."
+    mark = ", inside the network of the workers" if link["inside"] else ""
+    return f"{link['name']} ({address}{mark})"
+
+
+# The most characters of the address of a link.
+_ADDRESS = 80
 
 
 def _where(project: Project) -> list[str]:

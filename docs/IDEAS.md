@@ -875,6 +875,10 @@ documentation calls each of them a filter, not a security boundary.
   Word document and an Excel table.
   [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) says how. It is built
   directly after the seventh slice.
+- **Idea, 2026-12-30.** A project names MCP servers for its agents. They
+  get a place in the web interface beside its memory, its attachments,
+  its instructions and its skills. That agents can use MCP servers is
+  decided. How a project or a type names one is open. Not ordered.
 - **Idea, 2026-12-30.** The coordinator also adds, changes and removes
   the attachments of a project when a person asks for it. For links
   that is decided. A file that is removed is gone with its versions.

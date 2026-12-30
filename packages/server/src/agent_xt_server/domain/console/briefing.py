@@ -80,8 +80,12 @@ def write_overview(
     of_notes = f"Your notes, the one changed last first:\n{list_of_notes(notes)}"
     about = [about_repository(project), about_places(project)]
     before = "\n\n".join([*filter(None, about), "The threads of the project:\n"])
-    room = MAX_OVERVIEW - len(of_notes) - len(before) - 2
+    room = min(_THREADS, MAX_OVERVIEW - len(of_notes) - len(before) - 2)
     return f"{before}{list_of_threads(threads, room)}\n\n{of_notes}"
+
+
+# The most characters of the list of the threads.
+_THREADS = 6_000
 
 
 def write_notices(notices: Sequence[Notice]) -> str:

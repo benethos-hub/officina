@@ -40,6 +40,12 @@ Decided on 2026-12-30:
   Attachments and Results. They take the place of the page Files.
 - Files, links and folders are all handled on the page Attachments.
   Links and folders leave the settings of the project.
+- A project has five entries in the web interface, in this order:
+  Console, Threads, Context, Results and Settings. Context holds what
+  its agents are given: the memory, the attachments, the instructions
+  and the skills. These four stand in a second row of tabs on that
+  page, in the same form and right below the first row. The bar at the
+  side does not show them.
 - Each of the two pages has a search. For a start it covers the names
   alone.
 - An agent is told at its start which attachments there are. It reads
@@ -79,8 +85,8 @@ From earlier decisions:
 ## 3. What the slice does
 
 1. A file of a project is an attachment or a result.
-2. A person handles files, links and folders on one page and finds
-   what agents made on another one.
+2. What the agents of a project are given stands in one place, and
+   what they made in another one.
 3. An agent knows from its start what a person gave the project.
 4. A result that is a copy names its place in the repository.
 5. The coordinator removes a result when a person asks for it.
@@ -270,9 +276,19 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 
 ### The web interface
 
-- The bar and the tabs of a project name Console, Threads, Memory,
-  Attachments, Results and Settings. The old address of the page Files
-  leads to Attachments.
+- **Context** opens with the memory. Each page of its second row has an
+  address of its own. That of the page Files leads to Attachments.
+- A small number behind Memory, Attachments and Skills says how much
+  lies there. When a point of the memory waits for a person, Context
+  carries a mark in the bar and in the first row, and Memory in the
+  second.
+- **The settings** keep how a project works: its name, its coordinator
+  and threads, its repository and the place of its files. The
+  instructions and the skills leave them, and so do the limits and the
+  archive of the memory, which move to the page of the memory.
+- This order of the pages needs nothing of the server and is built
+  first. Until the server tells the two kinds of files apart, the page
+  Files stands in the second row of Context.
 - **Attachments** has three parts: files, links and folders. Each has
   a button that adds one. Each row can be changed and removed by
   itself. Today a person changes the links as one list.
@@ -286,13 +302,14 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 
 ## 10. The parts and their order
 
-1. Where a file belongs, at the server and in the API.
-2. What an agent is told and under which names it may save.
-3. The two pages with their search.
-4. The path of a copy, and the tool that removes a result.
-5. The program in the image for commands.
-6. Documents as text.
-7. Pictures.
+1. The five entries of a project, with Context and its second row.
+2. Where a file belongs, at the server and in the API.
+3. What an agent is told and under which names it may save.
+4. The pages Attachments and Results with their search.
+5. The path of a copy, and the tool that removes a result.
+6. The program in the image for commands.
+7. Documents as text.
+8. Pictures.
 
 One run against a real model proves all parts together.
 
@@ -332,6 +349,8 @@ differently.
 9. A document becomes text for every model, also for one that takes a
    PDF itself.
 10. A result that the coordinator removes cannot be brought back.
+11. Context opens with the memory. The limits and the archive of the
+    memory stand there and not in the settings.
 
 ## 13. Open points
 

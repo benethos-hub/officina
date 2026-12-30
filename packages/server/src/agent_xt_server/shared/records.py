@@ -458,6 +458,8 @@ class StoredCall:
     # A command that waits for a person, and what the judge said about it.
     command: str | None = None
     reason: str | None = None
+    # What an agent asked the level above.
+    question: str | None = None
 
 
 @dataclass(frozen=True)

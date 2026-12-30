@@ -432,6 +432,12 @@ Decided 2026-12-28, unless a section names another date.
   folders are all handled on the page Attachments. Links and folders
   leave the settings of the project. Both pages have a search, for a
   start in the names alone.
+- A project has five entries in the web interface, in this order:
+  Console, Threads, Context, Results and Settings. Context holds what
+  its agents are given: the memory, the attachments, the instructions
+  and the skills. These four stand in a second row of tabs on that
+  page, in the same form and right below the first row. The bar at the
+  side does not show them.
 - An agent is told at its start which attachments there are. It reads
   them and changes none. A person removes them. An agent reads and
   changes results. A person removes a result, and the coordinator does

@@ -26,3 +26,5 @@ class Outcome:
     written_to: UUID | None = None
     # A thread that is new or changed.
     thread: Thread | None = None
+    # A project whose settings changed.
+    project_id: UUID | None = None
