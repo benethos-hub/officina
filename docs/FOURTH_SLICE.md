@@ -39,7 +39,7 @@ picture that this slice is the base of.
 
 Decided on 2026-12-28:
 
-- A command and control server receives what the agents report. It
+- A central server receives what the agents report. It
   keeps its data in PostgreSQL. The server alone writes there.
 - A worker reaches the system through NATS alone.
 - An integration agent merges the results of the workers.

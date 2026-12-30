@@ -248,7 +248,7 @@ Decided 2026-12-28, unless a section names another date.
 
 ### The server and what it runs on
 
-- A command and control server receives what the agents report. It is
+- A central server receives what the agents report. It is
   written in Python and keeps its data in PostgreSQL.
 - A worker on another machine gets no direct access to the database.
 - NATS is part of the plan.
@@ -486,6 +486,7 @@ Decided 2026-12-28, unless a section names another date.
   `benethos_officina_<package>` in the code. On PyPI, as a command and
   as an image the name is `benethos-officina-<package>`. A setting
   begins with `OFFICINA_`, a branch of an agent with `officina/`.
+- The server is called the central server of Officina.
 - The package that runs the agents is named `worker` and the one of the
   web interface `frontend`. Their folders under `packages/` have these
   names, as the other three have theirs.

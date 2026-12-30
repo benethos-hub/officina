@@ -522,7 +522,7 @@ documentation calls each of them a filter, not a security boundary.
 
 ## 10. The server
 
-- **Decided.** A command and control server receives what the agents
+- **Decided.** A central server receives what the agents
   report. It is written in Python and keeps its data in PostgreSQL.
 - **Decided.** A worker on another machine gets no direct access to the
   database.

@@ -93,7 +93,7 @@ which of them are decided.
 | Folder | What it holds |
 |---|---|
 | `packages/common` | what the other packages share |
-| `packages/server` | the command and control server, which receives what the agents report |
+| `packages/server` | the central server, which keeps the projects, hands tasks to the workers and stores what their agents report |
 | `packages/client` | a Python client of the API of the server |
 | `packages/worker` | the program that runs the agents, built on Pydantic AI, a Python framework for agents on language models |
 | `packages/frontend` | the web interface of the server, in TypeScript with React |
