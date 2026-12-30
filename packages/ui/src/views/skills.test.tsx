@@ -45,7 +45,7 @@ async function open(
 ) {
   server.gives.set("/api/skills", aSkillList(skills, wrong));
   server.gives.set(PATH, aProject("parking", changes));
-  window.location.hash = "#/projects/parking/settings";
+  window.location.hash = "#/projects/parking/skills";
   render(<App />);
   await join();
 }
@@ -258,13 +258,31 @@ test("the skills of an archived project can be changed, as its other settings", 
   expect(boxes()).toEqual([["letter", true]]);
 });
 
-test("a server that knows no skills gets no card for them", async () => {
+test("the tab of the skills counts those that an agent can load", async () => {
+  const tab = () =>
+    within(screen.getByRole("navigation", { name: "Context of parking" })).getByRole("link", {
+      current: "page",
+    }).textContent;
+  // No type of agent allows the last one.
+  const skills = [LETTER, aSkill("maps"), aSkill("signs", { types: [] })];
+  await open(skills);
+  expect(document.title).toBe("Skills of parking - agent-xt");
+  expect(tab()).toBe("Skills 2");
+  server.gives.set(PATH, aProject("parking", { skills: ["letter", "signs", "slides"] }));
+  await tell({ what: "project", project_id: "parking" });
+  expect(tab()).toBe("Skills 1");
+  server.gives.set(PATH, aProject("parking", { skills: [] }));
+  await tell({ what: "project", project_id: "parking" });
+  expect(tab()).toBe("Skills");
+});
+
+test("a server that knows no skills has the page say so", async () => {
   const older = aProject("parking");
   delete older.skills;
   server.gives.set(PATH, older);
-  window.location.hash = "#/projects/parking/settings";
+  window.location.hash = "#/projects/parking/skills";
   render(<App />);
   await join();
-  expect(screen.getByRole("region", { name: "Memory" })).toBeTruthy();
+  expect(screen.getByText(/^The server is older than this page\./)).toBeTruthy();
   expect(screen.queryByRole("region", { name: "Skills" })).toBeNull();
 });

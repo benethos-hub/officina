@@ -100,11 +100,12 @@ class PointInArchives:
 
     id: int
     level: PointLevel
+    kind: PointKind
     state: PointState
     made_from: int | None
     # In bytes, with everything that was done with it.
     size: int
-    # Whether it lies in the archives, and whether its thread is closed for good.
+    # Whether it lies in the archives, and whether nothing goes on there any more.
     archived: bool
     at_rest: bool
 

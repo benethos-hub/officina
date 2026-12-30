@@ -3,31 +3,58 @@ import type { ReactNode } from "react";
 import type { Project } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import { PageHead } from "../blocks/PageHead";
-import type { Tab } from "../blocks/PageHead";
+import { Tabs } from "../blocks/Tabs";
+import type { Tab } from "../blocks/Tabs";
+import { useCountOfFiles } from "../live/files";
+import { useCountInUse } from "../live/memory";
 import { useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
-import { useWaiting } from "../live/waiting";
+import { useCountOfSkills } from "../live/skills";
+import { countInMemory, useWaiting } from "../live/waiting";
 import {
+  OF_CONTEXT,
   OVERVIEW,
   filesAddress,
+  instructionsAddress,
   memoryAddress,
   projectAddress,
   settingsAddress,
+  skillsAddress,
   threadsAddress,
 } from "./address";
-import { standingOf } from "./standing";
+import { sayStanding, standingOf } from "./standing";
 import type { Standing } from "./standing";
 
-const PAGES = ["console", "threads", "memory", "files", "settings"] as const;
-type Open = (typeof PAGES)[number];
+const PAGES = ["console", "threads", "context", "settings"] as const;
+type PageOfContext = (typeof OF_CONTEXT)[number];
+type Open = Exclude<(typeof PAGES)[number], "context"> | PageOfContext;
 
-const NAMES: Record<Open, string> = {
+const NAMES = {
   console: "Console",
   threads: "Threads",
+  context: "Context",
+  settings: "Settings",
   memory: "Memory",
   files: "Files",
-  settings: "Settings",
-};
+  instructions: "Instructions",
+  skills: "Skills",
+} satisfies Record<Open | "context", string>;
+
+const ADDRESSES = {
+  console: projectAddress,
+  threads: threadsAddress,
+  // It is no page of its own and begins with the first of its pages.
+  context: memoryAddress,
+  settings: settingsAddress,
+  memory: memoryAddress,
+  files: filesAddress,
+  instructions: instructionsAddress,
+  skills: skillsAddress,
+} satisfies Record<Open | "context", (projectId: string) => string>;
+
+function isOfContext(open: Open): open is PageOfContext {
+  return OF_CONTEXT.some((one) => one === open);
+}
 
 interface Props {
   project: Project;
@@ -42,26 +69,23 @@ export function ProjectHead({ project, open, children }: Props) {
   const { waiting } = useWaiting();
   const atWork = useRunsAtWork() ?? [];
   const threads = useThreadCounts(project.id);
-  const addresses: Record<Open, string> = {
-    console: projectAddress(project.id),
-    threads: threadsAddress(project.id),
-    memory: memoryAddress(project.id),
-    files: filesAddress(project.id),
-    settings: settingsAddress(project.id),
-  };
+  const mark = markFor(countInMemory(waiting, project.id));
   const tabs: Tab[] = PAGES.map((one) => ({
     label: NAMES[one],
-    address: addresses[one],
+    address: ADDRESSES[one](project.id),
     icon: one,
     // The open threads are counted, on every tab.
-    count: one === "threads" && threads !== null && threads.open > 0 ? threads.open : undefined,
+    ...(one === "threads" && { count: threads?.open }),
+    // What waits stands one row below. The mark leads there.
+    ...(one === "context" && mark),
   }));
   return (
     <PageHead
       steps={[{ label: "Overview", address: OVERVIEW }, { label: project.name }]}
       title={project.name}
       tabs={tabs}
-      open={addresses[open]}
+      open={ADDRESSES[isOfContext(open) ? "context" : open](project.id)}
+      under={isOfContext(open) && <ContextTabs project={project} open={open} mark={mark} />}
       tabName={`${NAMES[open]} of ${project.name}`}
       within={project.id}
     >
@@ -71,6 +95,42 @@ export function ProjectHead({ project, open, children }: Props) {
       />
       {children}
     </PageHead>
+  );
+}
+
+type Mark = Pick<Tab, "waiting" | "title">;
+
+/** What a tab shows when something waits behind it for a person. */
+function markFor(waiting: number): Mark {
+  return waiting === 0 ? {} : { waiting, title: sayStanding({ waiting, working: 0 }) };
+}
+
+interface ContextTabsProps {
+  project: Project;
+  open: PageOfContext;
+  /** What waits in the memory. */
+  mark: Mark;
+}
+
+/** The pages with what the agents are given, each with how much of it there is. */
+function ContextTabs({ project: { id, name, skills }, open, mark }: ContextTabsProps) {
+  const counts: Partial<Record<PageOfContext, number | null>> = {
+    memory: useCountInUse(id),
+    files: useCountOfFiles(id),
+    skills: useCountOfSkills(skills),
+  };
+  return (
+    <Tabs
+      label={`${NAMES.context} of ${name}`}
+      tabs={OF_CONTEXT.map((one) => ({
+        label: NAMES[one],
+        address: ADDRESSES[one](id),
+        icon: one,
+        count: counts[one] ?? undefined,
+        ...(one === "memory" && mark),
+      }))}
+      open={ADDRESSES[open](id)}
+    />
   );
 }
 

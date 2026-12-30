@@ -10,11 +10,13 @@ import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
 import { ConsoleView } from "./views/ConsoleView";
 import { FilesView } from "./views/FilesView";
+import { InstructionsView } from "./views/InstructionsView";
 import { MemoryView } from "./views/MemoryView";
 import { Overview } from "./views/Overview";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { SettingsView } from "./views/SettingsView";
+import { SkillsView } from "./views/SkillsView";
 import { ThreadList } from "./views/ThreadList";
 import { ThreadView } from "./views/ThreadView";
 import { WaitingList } from "./views/WaitingList";
@@ -100,10 +102,22 @@ function show(page: Page) {
           <FilesView projectId={page.id} />
         </OfProject>
       );
+    case "instructions":
+      return (
+        <OfProject id={page.id}>
+          <InstructionsView projectId={page.id} />
+        </OfProject>
+      );
+    case "skills":
+      return (
+        <OfProject id={page.id}>
+          <SkillsView projectId={page.id} />
+        </OfProject>
+      );
     case "settings":
       return (
         <OfProject id={page.id}>
-          <SettingsView projectId={page.id} card={page.card} />
+          <SettingsView projectId={page.id} />
         </OfProject>
       );
     case "thread":

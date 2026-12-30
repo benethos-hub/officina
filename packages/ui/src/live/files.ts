@@ -16,18 +16,25 @@ function pathOf(projectId: string, name?: string): string {
 
 /** The newest version of each file, by name, or null before the first load. */
 export function useFiles(projectId: string): ProjectFile[] | null {
-  // A change of the files arrives as a change of their project.
-  return useLoaded<ProjectFile[]>(
-    pathOf(projectId),
-    (change) => change.what === "project" && change.project_id === projectId,
-  ).data;
+  return useFilesAt(projectId, pathOf(projectId));
+}
+
+/** How many files a project has, or null before the first load. */
+export function useCountOfFiles(projectId: string): number | null {
+  return useFilesAt(projectId, pathOf(projectId), true)?.length ?? null;
 }
 
 /** Every version of one file, the newest first, or null before the first load. */
 export function useVersions(projectId: string, name: string): ProjectFile[] | null {
+  return useFilesAt(projectId, pathOf(projectId, name));
+}
+
+function useFilesAt(projectId: string, path: string, keep = false): ProjectFile[] | null {
+  // A change of the files arrives as a change of their project.
   return useLoaded<ProjectFile[]>(
-    pathOf(projectId, name),
+    path,
     (change) => change.what === "project" && change.project_id === projectId,
+    { keep },
   ).data;
 }
 

@@ -232,9 +232,11 @@ async def _use_the_memory(client: Client, project_id: UUID) -> None:
         await client.use_entry_again(entry.id, both_hold=True)
     assert (await client.block_point(entry.id)).state == PointState.BLOCKED
     archive = await client.memory_archive(project_id)
-    assert (archive.points, archive.full) == (0, False)
+    # A note was taken back before.
+    assert (archive.points, archive.full) == (1, False)
     wanted = ClearArchive(what="with_originals", seen=archive.with_originals.seen)
-    assert await client.clear_memory_archive(project_id, wanted) == archive
+    cleared = await client.clear_memory_archive(project_id, wanted)
+    assert (cleared.points, cleared.limit) == (0, archive.limit)
 
 
 async def _use_notes(client: Client, project_id: UUID) -> None:

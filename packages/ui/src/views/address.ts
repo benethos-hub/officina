@@ -5,9 +5,7 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files"; id: string }
-  // `card` is the one that a link leads to.
-  | { name: "settings"; id: string; card?: SettingsCard }
+  | { name: "console" | "files" | "instructions" | "skills" | "settings"; id: string }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
   // thread, of which it shows everything that came into the memory. `notes` begins with
   // the notes of the coordinator.
@@ -17,8 +15,8 @@ export type Page =
   // `outside` begins with the threads whose results were not brought in.
   | { name: "threads"; id: string; outside?: boolean };
 
-/** The cards of the settings to which something leads. */
-export type SettingsCard = "memory";
+/** The pages with what the agents of a project are given, in the order of their tabs. */
+export const OF_CONTEXT = ["memory", "files", "instructions", "skills"] as const;
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -40,8 +38,12 @@ const SINGLE = new Map<string, Single>([
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
   ["outside", "threads"],
+  // What the agents are given begins with the memory.
+  ["context", "memory"],
   ["memory", "memory"],
   ["files", "files"],
+  ["instructions", "instructions"],
+  ["skills", "skills"],
   ["settings", "settings"],
 ]);
 
@@ -57,8 +59,10 @@ export function pageOf(hash: string): Page {
   if (within !== undefined) {
     if (folder !== "projects") return { name: "unknown" };
     if (part === "memory") return partOfMemory(id, within);
-    const isCard = part === "settings" && within === "memory";
-    return isCard ? { name: "settings", id, card: within } : { name: "unknown" };
+    // The memory had a card in the settings once.
+    return part === "settings" && within === "memory"
+      ? { name: "memory", id }
+      : { name: "unknown" };
   }
   const single = SINGLE.get(folder);
   if ((single === "thread" || single === "run") && Number(part) > 0) {
@@ -133,13 +137,16 @@ export function filesAddress(projectId: string): string {
   return `#/projects/${projectId}/files`;
 }
 
-export function settingsAddress(projectId: string): string {
-  return `#/projects/${projectId}/settings`;
+export function instructionsAddress(projectId: string): string {
+  return `#/projects/${projectId}/instructions`;
 }
 
-/** The settings of a project with the card of its memory in sight. */
-export function memorySettings(projectId: string): string {
-  return `${settingsAddress(projectId)}/memory`;
+export function skillsAddress(projectId: string): string {
+  return `#/projects/${projectId}/skills`;
+}
+
+export function settingsAddress(projectId: string): string {
+  return `#/projects/${projectId}/settings`;
 }
 
 export function threadAddress(id: string): string {

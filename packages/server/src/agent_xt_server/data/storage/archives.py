@@ -23,6 +23,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.states import (
     AgentState,
     PointLevel,
@@ -53,6 +54,7 @@ class ArchiveTable:
             PointInArchives(
                 id=row.id,
                 level=PointLevel(row.level),
+                kind=PointKind(row.kind),
                 state=PointState(row.state),
                 made_from=row.made_from,
                 size=row.size,
@@ -108,12 +110,14 @@ def _sized(*more: ColumnElement[Any]) -> Select[Any]:
         and_(
             points.c.level == PointLevel.THREAD, threads.c.state == ThreadState.CLOSED
         ),
+        _is_old_note(),
     )
     return (
         select(
             points.c.id,
             points.c.project_id,
             points.c.level,
+            points.c.kind,
             (words + func.coalesce(of_changes.c.size, 0)).label("size"),
             archived.label("archived"),
             *more,
@@ -131,6 +135,15 @@ def _bytes(*parts: ColumnElement[Any]) -> ColumnElement[int]:
     return sum(others, first)
 
 
+def _is_old_note() -> ColumnElement[bool]:
+    """Say whether a point is a note out of use. The console, its thread, stays open."""
+    return and_(
+        points.c.level == PointLevel.THREAD,
+        points.c.kind == PointKind.NOTE,
+        points.c.state != PointState.IN_USE,
+    )
+
+
 def _at_rest() -> ColumnElement[bool]:
     """Say whether nothing of the thread of a point goes on any more.
 
@@ -146,9 +159,10 @@ def _at_rest() -> ColumnElement[bool]:
     on_its_way = func.coalesce(
         threads.c.result_state.in_((ResultState.WAITING, ResultState.JOINING)), False
     )
-    return and_(
+    closed = and_(
         threads.c.state == ThreadState.CLOSED,
         threads.c.kind == ThreadKind.WORK,
         not_(on_its_way),
         not_(unfinished),
     )
+    return or_(closed, _is_old_note())

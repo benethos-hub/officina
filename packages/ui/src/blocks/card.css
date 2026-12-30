@@ -8,8 +8,6 @@
 
 .pad {
   padding: 12px 16px;
-  /* A card that a link leads to keeps a distance to the head of the page. */
-  scroll-margin-top: 12px;
 }
 
 /* A card for something that is not there yet */

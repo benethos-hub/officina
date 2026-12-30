@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { PointPage, Project } from "../api/types";
+import type { PointPage, PointQuestion, Project } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { PickFrom, Picks, SearchField } from "../blocks/Filters";
@@ -19,11 +19,12 @@ import { useProject } from "../live/projects";
 import { useThread } from "../live/threads";
 import { usePointsWaiting } from "../live/waiting";
 import { AboutMemory } from "./AboutMemory";
-import { memoryAddress, memorySettings, threadAddress } from "./address";
+import { memoryAddress, threadAddress } from "./address";
 import { EntriesInUse } from "./EntriesInUse";
 import { EntryForm } from "./EntryForm";
 import { IN_MEMORY, KINDS } from "./kinds";
 import { LastAct } from "./LastAct";
+import { LimitsOfMemory } from "./LimitsOfMemory";
 import "./memory.css";
 import { NotesInMemory } from "./NotesInMemory";
 import { OneEntry } from "./OneEntry";
@@ -132,11 +133,15 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
   });
   const [filter, setFilter] = useState(atFirst);
   const { data: first, unknown } = usePointPage(project.id, filter);
-  const waiting = usePointsWaiting(project.id)
-    .filter((one) => from === undefined || one.thread_id === from)
-    .flatMap((one) => one.points).length;
+  const waiting = usePointsWaiting(project.id).filter(
+    (one) => from === undefined || one.thread_id === from,
+  );
+  const [stand, setStand] = useState(0);
+  const archive = useArchive(project.archive_size === undefined ? null : project.id, stand);
   // Nobody makes room in the archive of an archived project.
-  const isFull = useArchive(canChangeMemory(project) ? project.id : null)?.full === true;
+  const isFull = canChangeMemory(project) && archive?.full === true;
+  /** How often a person came from the line that says so. Each time the question opens. */
+  const [clearings, setClearings] = useState(0);
   const { state, kind, text } = filter;
   const hasPins = state === "in_use" && first !== null && first.pinned_characters > 0;
   const pins = usePinned(project.id, filter, hasPins);
@@ -161,7 +166,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
     ALL_STATES.every((one) => first.by_state[one] === 0);
   const isNarrowed = kind !== null || isSearch(filter) || from !== undefined;
   const none = isNarrowed ? "No entry fits." : STATES[state].none;
-  const asks = waiting > 0 && state !== "offered";
+  const asks = waiting.length > 0 && state !== "offered";
   return (
     <>
       {!isEmpty && (
@@ -210,16 +215,20 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
             {isFull && (
               <p className="hint onpage">
                 The archive of the memory is full. It still takes new points.{" "}
-                <Link href={memorySettings(project.id)}>Make room in the settings</Link>
+                <Button
+                  small
+                  onClick={() => {
+                    setFilter({ ...atFirst });
+                    setClearings(clearings + 1);
+                  }}
+                >
+                  Make room
+                </Button>
               </p>
             )}
             {asks && (
               <div className="note room">
-                <p>
-                  {waiting === 1
-                    ? "One point waits for your decision."
-                    : `${String(waiting)} points wait for your decision.`}
-                </p>
+                <p>{sayWaiting(waiting)}</p>
                 <Button
                   small
                   onClick={() => {
@@ -236,7 +245,18 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
               </Card>
             )}
             {state === "in_use" && from === undefined && (
-              <AboutMemory project={project} empty={isEmpty} />
+              <>
+                <AboutMemory project={project} empty={isEmpty} />
+                <LimitsOfMemory
+                  key={clearings}
+                  project={project}
+                  archive={archive}
+                  again={() => {
+                    setStand((before) => before + 1);
+                  }}
+                  clearing={clearings > 0}
+                />
+              </>
             )}
           </Section>
         )}
@@ -268,6 +288,17 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
       </Sheet>
     </>
   );
+}
+
+/** Say what waits. The points of a thread can share a question, and marks count that once. */
+function sayWaiting(questions: PointQuestion[]): string {
+  const points = questions.flatMap((one) => one.points).length;
+  if (points === 1) return "One point waits for your decision.";
+  const wait = `${String(points)} points wait for your decision`;
+  if (points === questions.length) return `${wait}.`;
+  return `${wait}, in ${
+    questions.length === 1 ? "one question" : `${String(questions.length)} questions`
+  }.`;
 }
 
 /** Says that the page shows a part of the memory, with the ways to the thread and to all. */

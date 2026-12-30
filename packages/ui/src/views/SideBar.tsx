@@ -15,14 +15,14 @@ import { ICON } from "../brand";
 import { useChanges } from "../live/changes";
 import { useProjects, useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
-import { useWaiting } from "../live/waiting";
+import { countInMemory, useWaiting } from "../live/waiting";
 import { AccountMenu } from "./AccountMenu";
 import {
+  OF_CONTEXT,
   OVERVIEW,
   RUNS,
   WAITING,
   WORKING,
-  filesAddress,
   memoryAddress,
   projectAddress,
   settingsAddress,
@@ -58,7 +58,8 @@ export function SideBar({ page }: { page: Page }) {
   // A thread and a run are no page of their project. They belong to its threads, and those of
   // the coordinator to its console.
   const isBelow = (page.name === "thread" || page.name === "run") && open === chosen?.id;
-  const inProject = (name: Page["name"]) => page.name === name && open === chosen?.id;
+  const inProject = (...names: Page["name"][]) =>
+    names.includes(page.name) && open === chosen?.id;
   return (
     <Bar narrow={narrow}>
       {/* The count at the entry changes in silence. */}
@@ -126,19 +127,10 @@ export function SideBar({ page }: { page: Page }) {
                 projectId={chosen.id}
                 current={inProject("threads") || (isBelow && !ofConsole)}
               />
-              <BarEntry
-                icon="memory"
-                href={memoryAddress(chosen.id)}
-                label="Memory"
-                title="Memory of the project"
-                current={inProject("memory")}
-              />
-              <BarEntry
-                icon="files"
-                href={filesAddress(chosen.id)}
-                label="Files"
-                title="Files of the project"
-                current={inProject("files")}
+              <ContextEntry
+                projectId={chosen.id}
+                current={inProject(...OF_CONTEXT)}
+                waiting={countInMemory(waiting, chosen.id)}
               />
               <BarEntry
                 icon="settings"
@@ -180,6 +172,29 @@ function ThreadsEntry({ projectId, current }: { projectId: string; current: bool
       label="Threads"
       current={current}
       count={threads?.open ?? 0}
+    />
+  );
+}
+
+interface ContextProps {
+  projectId: string;
+  current: boolean;
+  /** How much waits for a person in the memory of the project. */
+  waiting: number;
+}
+
+/** The entry for what the agents of the project are given. It says when something waits. */
+function ContextEntry({ projectId, current, waiting }: ContextProps) {
+  const said = waiting === 0 ? "" : `, ${sayStanding({ waiting, working: 0 })}`;
+  return (
+    <BarEntry
+      icon="context"
+      href={memoryAddress(projectId)}
+      label="Context"
+      title={`Context of the project${said}`}
+      current={current}
+      count={waiting}
+      look="wait"
     />
   );
 }

@@ -1,9 +1,8 @@
 import { Fragment, useEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
-import { Count } from "./Chip";
-import { Icon } from "./Icon";
-import type { IconName } from "./Icon";
+import { Tabs } from "./Tabs";
+import type { Tab } from "./Tabs";
 import { useTabName } from "./tabTitle";
 import { takeWayOn } from "./wayOn";
 import "./pagehead.css";
@@ -12,13 +11,6 @@ export interface Step {
   label: string;
   /** Missing for the page itself. */
   address?: string | undefined;
-}
-
-export interface Tab {
-  label: string;
-  address: string;
-  icon: IconName;
-  count?: number | undefined;
 }
 
 interface Props {
@@ -31,6 +23,8 @@ interface Props {
   tabs?: Tab[];
   /** The address of the tab that is open. */
   open?: string;
+  /** A second row of tabs, for the pages that belong to the open one. */
+  under?: ReactNode;
   /** What the tab of the browser names, when it is not the title. */
   tabName?: string;
   /** The part whose waiting things the tab of the browser counts, as a project. */
@@ -47,7 +41,7 @@ interface Props {
  * page. So the Tab key begins with the page, and a screen reader says which one it is.
  */
 export function PageHead(props: Props) {
-  const { steps, title, lead, tabs, open, tabName, within = null, children } = props;
+  const { steps, title, lead, tabs, open, under, tabName, within = null, children } = props;
   const heading = useHeading();
   useTabName(tabName ?? title, within);
   return (
@@ -72,22 +66,8 @@ export function PageHead(props: Props) {
         </div>
         <div className="headend">{children}</div>
       </div>
-      {tabs !== undefined && (
-        <nav className="tabs" aria-label={`Pages of ${title}`}>
-          {tabs.map(({ label, address, icon, count }) => (
-            <a key={address} href={address} aria-current={address === open ? "page" : undefined}>
-              <Icon name={icon} />
-              {label}
-              {count !== undefined && (
-                <>
-                  {" "}
-                  <Count of={count} />
-                </>
-              )}
-            </a>
-          ))}
-        </nav>
-      )}
+      {tabs !== undefined && <Tabs label={`Pages of ${title}`} tabs={tabs} open={open} />}
+      {under}
     </header>
   );
 }

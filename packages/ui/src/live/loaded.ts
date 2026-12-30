@@ -25,7 +25,16 @@ export interface Options<Data> {
   stand?: number;
   /** How to read the path. It gives null for what the server does not know. */
   read?: (path: string, signal: AbortSignal) => Promise<Data | null>;
+  /**
+   * Begin with what this path gave last, also to another page, until the new answer is
+   * there. That can be out of date. So it is for a number that would come and go, and not
+   * for what a form begins with.
+   */
+  keep?: boolean;
 }
+
+/** What each path gave last that keeps it. */
+const kept = new Map<string, unknown>();
 
 /** Read a path of the API once. Null means that the server knows no such thing. */
 export async function read<Data>(path: string, signal: AbortSignal): Promise<Data | null> {
@@ -51,10 +60,12 @@ export async function read<Data>(path: string, signal: AbortSignal): Promise<Dat
 export function useLoaded<Data>(
   path: string | null,
   concerns: (change: Change) => boolean,
-  { stand = 0, read: readPath = read<Data> }: Options<Data> = {},
+  { stand = 0, read: readPath = read<Data>, keep = false }: Options<Data> = {},
 ): Loaded<Data> {
   const { connected, listen } = useChanges();
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<Data | null>(() =>
+    keep && path !== null ? ((kept.get(path) as Data | undefined) ?? null) : null,
+  );
   const [unknown, setUnknown] = useState(false);
   const isConcerned = useEffectEvent(concerns);
   const loadAgain = useRef<(() => void) | null>(null);
@@ -82,7 +93,8 @@ export function useLoaded<Data>(
         // answer never takes the place of a newer one.
         if (ended.signal.aborted) return;
         setUnknown(given === null);
-        if (given !== null) setData(given);
+        if (keep) kept.set(from, given);
+        if (given !== null || keep) setData(given);
       } catch {
         if (!ended.signal.aborted) timer = setTimeout(reload, WAIT_AFTER_FAILURE);
       }
@@ -106,7 +118,7 @@ export function useLoaded<Data>(
       clearTimeout(timer);
       ended.abort();
     };
-  }, [connected, listen, path, readPath]);
+  }, [connected, listen, path, readPath, keep]);
 
   return { data, unknown };
 }

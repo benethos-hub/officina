@@ -42,6 +42,12 @@ A page of a thread or a run is marked there at the threads of its project, and o
 the coordinator at the console. The bar is narrow in a small window, and a person can
 change its width.
 
+The pages of a project are tabs at its head. The tab Context stands for what its agents are
+given. The pages of that stand in a second row of tabs right below the first, and the bar
+shows Context alone. A number behind the word of a page says how much there is. A number in
+the colour for what waits says that a person has to decide on something in the memory. It
+stands at Context too, so that nobody misses it on another page.
+
 | Page | Address | What it is for |
 |---|---|---|
 | overview | `#/overview` | what waits for a person, the projects with their state, and the newest runs without a project. The first page. |
@@ -50,9 +56,11 @@ change its width.
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
-| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
+| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
-| the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task and how much is kept, its repository, the folders and the links that its agents read, the place of its files and its archive. `#/projects/<id>/settings/memory` shows the card of the memory. |
+| the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
+| the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
+| the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
@@ -60,7 +68,9 @@ change its width.
 Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and
 the server knows none of these addresses. The older addresses `#/projects` and
-`#/consoles/<id of the project>` lead to the overview and to the console.
+`#/consoles/<id of the project>` lead to the overview and to the console. The address
+`#/projects/<id>/context` leads to the first page of Context, which is the memory. So does
+`#/projects/<id>/settings/memory`, since the memory had a card in the settings once.
 
 The card of the repository takes the credential for the remote of a project. A person
 can set it, replace it and remove it. No request returns it, so the page only says
@@ -82,11 +92,12 @@ with the address. A mark at a link lets its address lead inside the network of t
 `views/linkRule.ts` holds the rule for a link as the server has it. The card and the turn
 show an address as text and make no link of it.
 
-The card of the skills lists the skills of the server. A project lets its agents use all
+The page of the skills lists the skills of the server. A project lets its agents use all
 of them or only those that a person ticks. Each skill names what it needs, the types of
 agents that allow it and how its newest load went. A name in the project for which there
 is no skill stays in sight, so that a person can take it out. What is wrong with the
-skills at the server stands below them in every project.
+skills at the server stands below them in every project. The number at the tab counts the
+skills that an agent of the project can load.
 
 The timeline of a run names the skill that an agent loaded, and the file of a skill that
 it read. The event that says how a load went belongs to the entry of its call. The entry
@@ -234,17 +245,20 @@ with it. In the lists it would go to another one. When it waits for a person, th
 with the question stands there. Where a point names another one that stands on another
 page, `views/LinkToPoint.tsx` leads there.
 
-Below its entries the memory keeps an archive with what each agent marked. The card
-"Memory" in the settings says how full it is. `views/ClearArchive.tsx` holds the way to
+The part "Limits and archive" of the page is folded, since a person seldom needs it. It says
+how much of the memory goes along with a task, and a person changes that there.
+
+Below its entries the memory keeps an archive with what each agent marked. The same part says
+how full it is. `views/ClearArchive.tsx` holds the way to
 make room there. A first press shows what each of the two steps would remove, and the
 button of a step names its number. The request sends back the mark `seen` that came with
 these numbers. When the server refuses it, since others would go by now, the card says
 that nothing was removed and loads the numbers anew. Nobody can take a removal back, so
 there is no such button after it.
 
-A full archive stops nothing. The page of the memory says that it is full and leads to the
-card. The overview says it at the project. It does not count as something that waits for a
-person.
+A full archive stops nothing. A line at the top of the page says that it is full, and its
+button leads to the question what goes. The overview says it at the project. It does not
+count as something that waits for a person.
 
 Other places can still name a point that a clearing removed. The page then says so in its
 place: at an address with the number of a point, in the timeline of a run, and where a
@@ -342,7 +356,8 @@ text changed is dropped, so an older answer never stands in place of a newer one
 One connection tells the open page what changed in the lists. `live/loaded.ts`
 then loads what the change concerns. The page of a run has a connection of its own
 for its events. So have the page of a thread and the console while a run of them
-works.
+works. The numbers at the tabs begin with the last ones on the next page, so that the tabs
+do not move.
 
 The same connection says how far the answer of a model is. The page of a run shows it
 at the request that waits, and a thread and a console at the run that works. There the

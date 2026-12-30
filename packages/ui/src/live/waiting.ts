@@ -29,6 +29,11 @@ export interface AllWaiting {
   complete: boolean;
 }
 
+/** Count what waits in the memory of one project. A question can be on several points. */
+export function countInMemory(waiting: Waiting[], projectId: string): number {
+  return waiting.filter((one) => isOnPoints(one) && one.project_id === projectId).length;
+}
+
 /** Everything that waits for a person, in all projects. */
 export function useWaiting(): AllWaiting {
   return useEvery("");

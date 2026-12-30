@@ -21,12 +21,9 @@ type Chosen = NonNullable<Project["skills"]>;
 const NOT_THERE = "There is no skill with this name.";
 
 /** The skills of the server, and which of them the agents of the project may load. */
-export function SkillsCard({ project }: { project: Project }) {
+export function SkillsCard({ project, chosen }: { project: Project; chosen: Chosen }) {
   const [changing, setChanging] = useState(false);
   const list = useSkills();
-  const chosen = project.skills;
-  // A server of an earlier version knows no skills. It gets no card for them.
-  if (chosen === undefined) return null;
   const canChoose = list !== null && list.skills.length + lostIn(chosen, list).length > 0;
   return (
     <Card
@@ -171,7 +168,7 @@ function Row({ skill, on, project }: { skill: Skill; on: boolean; project: Proje
 
 /** What is wrong with the skills at the server, for all projects. Mostly nothing is. */
 function AtServer({ list: { refused, missing } }: { list: SkillList }) {
-  // A name of another project stands in the settings of that one.
+  // A name of another project stands on the page of that one.
   const ofTypes = missing.filter(({ type }) => type !== null);
   if (refused.length + ofTypes.length === 0) return null;
   return (
