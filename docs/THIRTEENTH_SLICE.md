@@ -51,7 +51,9 @@ Decided on 2026-12-30:
   tabs on that page, in the same form and right below the first row.
   The bar at the side does not show them.
 - The page Attachments shows its files, its links or its folders, one
-  of them at a time. A further bar switches between them.
+  of them at a time. A third row of tabs switches between them, in the
+  form of the two above. Each of the three has its own table, dialogs
+  and errors.
 - A list that can get long comes in pages, with filters and a search.
   One building block does the pages for every list of the web
   interface, so that no list does it in a way of its own.
@@ -339,16 +341,19 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 - This order of the pages needs nothing of the server and is built
   first. Until the server tells the two kinds of files apart, the page
   Files stands in the second row of Context.
-- **Attachments** shows its files, its links or its folders. The bar
-  with the search switches between them, and each has an address of its
-  own. A button at the head of the page adds one of what is shown. Each
-  row can be changed and removed by itself.
+- **Attachments** shows its files, its links or its folders. A third
+  row of tabs switches between them and says how many there are. Each
+  has an address, a table, a form and errors of its own. A button at
+  the head of the page adds one of what is shown. Each row can be
+  changed and removed by itself.
 - **Results** lists what agents saved: who did, the version, the size,
   the time, and the path in the repository of a copy. A person loads a
   result down, sees its versions, gives it a new one and removes it.
 - A field on each of the two pages finds by name. On Attachments it
-  finds a link by its address too. It counts what fits in each of the
-  three, so that a hit in another part is seen.
+  stands below the third row and looks through the open part alone. It
+  finds a link by its address too. The words stay when a person goes on
+  to another part. Where nothing fits, the page says what fits in the
+  other two and leads there.
 - A file without a preview has a button for its download in its row.
 - The page of a thread and the console still show what their runs
   saved, now as cards.
