@@ -433,7 +433,7 @@ slice builds both parts without the harness.
 - **Idea, 2026-12-30.** The image for commands gets a library that
   reads the text out of a PDF, for example pypdf. An agent can
   fetch a PDF from the files of a project today and gets no text
-  out of it. Not ordered.
+  out of it. It comes with the thirteenth slice.
 - **Idea, 2026-12-29.** An agent gets a place for work beside the
   repository: preparations, notes and files in between. Everything
   an agent leaves in its copy becomes part of its branch. **Built**
@@ -861,6 +861,28 @@ documentation calls each of them a filter, not a security boundary.
 - **Idea.** A project has a console of a coordinator. Everything in
   the project is started there. The coordinator opens threads and
   gives them their tasks.
+- **Decided 2026-12-30.** The coordinator changes certain settings of
+  its project when a person asks for it. For a start these are the
+  links. [SIXTH_SLICE.md](SIXTH_SLICE.md), section 8, says how.
+  **Open:** which other settings follow.
+- **Decided 2026-12-30.** The coordinator also saves and changes the
+  files of its project. [SIXTH_SLICE.md](SIXTH_SLICE.md), section 7,
+  says how.
+- **Decided 2026-12-30.** A project tells apart what goes in and what
+  comes out: attachments of a person, which are files, links and
+  folders, and results, which are files that agents saved. An agent
+  sees a picture when its model can, and gets the text of a PDF, a
+  Word document and an Excel table.
+  [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) says how. It is built
+  directly after the seventh slice.
+- **Idea, 2026-12-30.** The coordinator also adds, changes and removes
+  the attachments of a project when a person asks for it. For links
+  that is decided. A file that is removed is gone with its versions.
+  **Proposed** for that: a removed file can be brought back for some
+  time. Not ordered.
+- **Idea, 2026-12-30.** The page shows a text file of the project,
+  formatted as an answer is. Today a person loads it down to read
+  it. Not ordered.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The

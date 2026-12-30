@@ -13,6 +13,7 @@ from agent_xt_common.points import (
     EntryChange,
     MemoryArchive,
     NewEntry,
+    NewNote,
     Point,
     PointDecision,
     PointPage,
@@ -146,6 +147,23 @@ class MemoryRequests(Connection):
         path = f"/api/projects/{project_id}/memory/archive/clearing"
         answer = await self._ask("POST", path, sent(wanted))
         return MemoryArchive.model_validate_json(answer)
+
+    async def notes(self, project_id: UUID) -> list[Point]:
+        """Return the notes in use of the coordinator, the one changed last first."""
+        path = f"/api/projects/{project_id}/notes"
+        return _POINTS.validate_json(await self._ask("GET", path))
+
+    async def write_note(self, project_id: UUID, text: str) -> Point:
+        """Write a note for the coordinator. ``change_entry`` changes its text."""
+        body = body_of(NewNote, text=text)
+        answer = await self._ask("POST", f"/api/projects/{project_id}/notes", body)
+        return Point.model_validate_json(answer)
+
+    async def take_back_note(self, number: int, reason: str = "") -> Point:
+        """Take back a note. It stays stored, and ``undo_decision`` brings it back."""
+        body = body_of(PointReason, reason=reason)
+        answer = await self._ask("POST", f"/api/points/{number}/take-back", body)
+        return Point.model_validate_json(answer)
 
     async def undo_decision(self, number: int, reason: str = "") -> Point:
         """Take back the newest decision on a point of a project."""

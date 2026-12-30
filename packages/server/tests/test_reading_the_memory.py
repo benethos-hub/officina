@@ -142,7 +142,7 @@ async def test_the_next_run_of_a_thread_reads_the_thread_and_not_the_run_before(
     of_thread = await store(PointLevel.THREAD, "of the thread")
     of_project = await store(PointLevel.PROJECT, "of the project")
     # A note is not handed on to the thread, so it stays with its run.
-    of_run = await marking.mark(point_kind=PointKind.NOTE, text="of the run before")
+    of_run = await marking.old_note(text="of the run before")
     await marking.family.finish(marking.root)
     async with database.transaction() as data:
         run = await data.runs.one(marking.family.run_id)
@@ -236,7 +236,7 @@ async def test_a_parent_reads_its_children_while_they_work(
 ) -> None:
     child = await marking.spawn("own")
     fact = await marking.mark(child, text="The fee is wrong.")
-    note = await marking.mark(child, point_kind=PointKind.NOTE, text="Look at b.txt.")
+    note = await marking.old_note(child, "Look at b.txt.")
     grandchild = await marking.spawn("own", await marking.spawn("all"))
     text = await marking.told(ReadChild(child=child, after=None))
     assert text.splitlines() == [
@@ -288,7 +288,7 @@ async def test_a_search_ranks_and_cuts(marking: Any, store: Store) -> None:
     long = "a" * 500 + " the parking FEE is rounded " + "b" * 3_000
     both = await store(PointLevel.PROJECT, "The parking fees are in fees.py.")
     one = await store(PointLevel.PROJECT, "The clock has a fee of its own.")
-    note = await store(PointLevel.THREAD, long, kind=PointKind.NOTE)
+    note = await store(PointLevel.THREAD, long)
     await store(PointLevel.PROJECT, "Nothing of that kind.")
     offered = await store(
         PointLevel.PROJECT, "An offered parking fee.", state=PointState.OFFERED

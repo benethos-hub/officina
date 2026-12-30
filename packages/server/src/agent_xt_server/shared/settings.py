@@ -66,7 +66,7 @@ class Settings(BaseSettings):
         NoDecode,
         BeforeValidator(_in_parts),
         Field(min_length=1),
-    ] = tuple(PointKind)
+    ] = tuple(one for one in PointKind if one != PointKind.NOTE)
     # The file with the key that encrypts the credentials for remotes. Without it the
     # server stores none.
     credentials_key_file: Path | None = None

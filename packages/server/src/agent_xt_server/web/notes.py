@@ -2,70 +2,63 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-from dataclasses import asdict
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI
 
-from agent_xt_common import api
-from agent_xt_common.texts import PlainName
-from agent_xt_server.domain.console.notes import (
-    Note,
-    NoteRefusedError,
-    Notes,
-    UnknownNoteError,
-)
-from agent_xt_server.domain.projects.projects import UnknownProjectError
+from agent_xt_common.points import NewNote, Point, PointReason
+from agent_xt_server.domain.memory.by_person import MemoryByPerson
+from agent_xt_server.domain.memory.stories import PointStories
+from agent_xt_server.web.entries import refuse_with_reason
 from agent_xt_server.web.origin import refuse_other_sites
-from agent_xt_server.web.projects import UNKNOWN_PROJECT, unknown_project
+from agent_xt_server.web.points import PointId, point_fields
+from agent_xt_server.web.projects import UNKNOWN_PROJECT
+
+_CHANGES = [Depends(refuse_other_sites)]
 
 
-def add_note_routes(app: FastAPI, notes: Notes) -> None:
-    """Add the requests that read and change the notes."""
+def add_note_routes(
+    app: FastAPI, stories: PointStories, memory: MemoryByPerson
+) -> None:
+    """Add the requests that list the notes, write one and take one back."""
+
+    async def one(number: int) -> Point:
+        return Point(**point_fields((await stories.one(number)).story))
 
     @app.get("/api/projects/{project_id}/notes", responses=UNKNOWN_PROJECT)
-    async def list_notes(project_id: UUID) -> list[api.Note]:
-        """List the notes that the coordinator keeps, in the order of their names."""
-        with _refuse():
-            return [_sent(one) for one in await notes.every(project_id)]
+    async def list_notes(project_id: UUID) -> list[Point]:
+        """List the notes in use of the coordinator, the one changed last first.
 
-    @app.put(
-        "/api/projects/{project_id}/notes/{name}",
-        dependencies=[Depends(refuse_other_sites)],
-        responses=UNKNOWN_PROJECT | {409: {"description": "There is no room for it"}},
+        They are points of the kind `note` at the level of the console. No other list of
+        points has them.
+        """
+        with refuse_with_reason():
+            notes = await stories.notes(project_id)
+        return [Point(**point_fields(note)) for note in notes]
+
+    @app.post(
+        "/api/projects/{project_id}/notes",
+        status_code=201,
+        dependencies=_CHANGES,
+        responses=UNKNOWN_PROJECT
+        | {409: {"description": "There is no room for it, or the words are refused"}},
     )
-    async def write_note(
-        project_id: UUID, name: PlainName, note: api.NoteText
-    ) -> api.Note:
-        """Write a note, in place of one with the same name."""
-        with _refuse():
-            return _sent(await notes.write(project_id, name, note.text))
+    async def write_note(project_id: UUID, note: NewNote) -> Point:
+        """Write a note. The next run of the coordinator finds it."""
+        with refuse_with_reason():
+            number = await memory.write_note(project_id, note.text)
+        return await one(number)
 
-    @app.delete(
-        "/api/projects/{project_id}/notes/{name}",
-        status_code=204,
-        dependencies=[Depends(refuse_other_sites)],
-        responses={404: {"description": "Unknown project or note"}},
+    @app.post(
+        "/api/points/{number}/take-back",
+        dependencies=_CHANGES,
+        responses={
+            404: {"description": "Unknown point"},
+            409: {"description": "It is no note, or it is not in use"},
+        },
     )
-    async def remove_note(project_id: UUID, name: PlainName) -> None:
-        with _refuse():
-            await notes.remove(project_id, name)
-
-
-def _sent(note: Note) -> api.Note:
-    return api.Note(**asdict(note))
-
-
-@contextmanager
-def _refuse() -> Iterator[None]:
-    """Refuse what cannot be done with the notes, with a reason."""
-    try:
-        yield
-    except UnknownProjectError:
-        raise unknown_project() from None
-    except UnknownNoteError:
-        raise HTTPException(404, "There is no note with this name.") from None
-    except NoteRefusedError as error:
-        raise HTTPException(409, str(error)) from None
+    async def take_note_back(number: PointId, why: PointReason) -> Point:
+        """Take back a note of a coordinator. It stays stored, and an undo brings it."""
+        with refuse_with_reason():
+            await memory.take_back(number, why.reason)
+        return await one(number)

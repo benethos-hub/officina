@@ -17,7 +17,6 @@ from agent_xt_server.data.messaging.stream import create_stream
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog, read_catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.memory.own import PointLimits
@@ -155,7 +154,6 @@ async def _serve(
             runs,
             messages,
             verdicts,
-            Notes(database, live),
             PointStories(database),
             PointQuestions(database),
             MemoryByPerson(database, live),

@@ -12,7 +12,6 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from agent_xt_common.messaging.memory import (
-    MAX_NOTE_POINT,
     ChangePoint,
     FindingOutcome,
     MarkPoint,
@@ -48,8 +47,10 @@ async def mark(
     data: Transaction, agent: Agent, asked: MarkPoint, limits: PointLimits
 ) -> str:
     """Add a point to the memory of an agent, or raise ``PointRefusedError``."""
-    if asked.point_kind not in limits.kinds:
-        kinds = ", ".join(limits.kinds)
+    # A note is no point for others. It has a tool of its own.
+    known = [one for one in limits.kinds if one != PointKind.NOTE]
+    if asked.point_kind not in known:
+        kinds = ", ".join(known)
         raise PointRefusedError(f"This kind is not in use. Take one of: {kinds}.")
     refuse_secrets([asked.text, asked.reason, *(one.text for one in asked.evidence)])
     own = await data.points.of_agent(agent.id)
@@ -122,9 +123,9 @@ async def take_back(data: Transaction, agent: Agent, asked: TakeBackPoint) -> st
 
 def refuse_long_text(kind: PointKind, text: str) -> None:
     if len(text) > most_characters(kind):
+        what = "note" if kind == PointKind.NOTE else "point"
         raise PointRefusedError(
-            f"A point has at most {most_characters(kind)} characters. Only a note may"
-            f" have {MAX_NOTE_POINT}."
+            f"A {what} has at most {most_characters(kind)} characters."
         )
 
 

@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.memory import PointKind, TakeInPoint
+from agent_xt_common.messaging.memory import TakeInPoint
 from agent_xt_common.states import PointState
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.projects import Projects
@@ -71,7 +71,7 @@ async def test_only_what_nothing_refers_to_goes_first(
     child = await run.spawn("all")
     taken = await run.mark(child, text="Two gates.")
     left = await run.mark(child, text="A crow.")
-    await run.mark(text="To do.", point_kind=PointKind.NOTE)
+    await run.old_note(text="To do.")
     await run.family.finish(child)
     await run.told(TakeInPoint(point=taken, text=None, reason="", replaces=None))
     await run.family.finish(run.root)
@@ -227,7 +227,7 @@ async def test_nothing_goes_while_a_closed_thread_works(
 ) -> None:
     thread = await project.thread()
     run = await project.begin(thread)
-    await run.mark(text="To do.", point_kind=PointKind.NOTE)
+    await run.old_note(text="To do.")
     waits = await threads.enter(thread, "b")
     await threads.close(thread)
     await run.family.finish(run.root)

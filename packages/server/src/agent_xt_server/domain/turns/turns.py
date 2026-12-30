@@ -224,6 +224,7 @@ class Turns:
                 "turn": agent.turn,
                 "went_on": agent.went_on,
                 "type": agent.type,
+                "system": self._catalog.system,
                 "memory": self._catalog.memory_text(agent.type),
                 "task": agent.task,
                 "from_memory": await from_memory(data, agent) if begins else None,

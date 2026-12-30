@@ -79,7 +79,8 @@ class Point(BaseModel):
     # Only a finding has one.
     outcome: FindingOutcome | None
     outcome_reason: str
-    # The agent that found it. It is missing when a person wrote it.
+    # The agent that found it. It is missing when a person wrote it, and for a note from
+    # before the notes were points. The first step says who wrote it.
     found_by: AgentOfPoint | None
     # The point one level below that it was made from.
     made_from: int | None
@@ -231,6 +232,14 @@ class EntryChange(BaseModel):
     def _is_no_note(self) -> Self:
         _refuse_note(self.kind)
         return self
+
+
+class NewNote(BaseModel):
+    """What a person writes for the later runs of a coordinator."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: PointText
 
 
 class PointReason(BaseModel):

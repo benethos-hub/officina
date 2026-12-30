@@ -246,17 +246,48 @@ async def test_the_instructions_of_the_project_follow_those_of_the_type(
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse([TextPart(str(info.instructions))])
 
-    briefing = _briefing(
-        memory="The memory.", instructions="Write English.", spawns=HELPER
-    )
+    texts = {"system": "The system.", "memory": "The memory."}
+    briefing = _briefing(**texts, instructions="Write English.", spawns=HELPER)
     agent = build_agent(briefing, FunctionModel(answer))
     result = await agent.run("a task", deps=_around(tmp_path))
     assert str(result.output).startswith(
+        "The system.\n\n"
         "Read what the task needs.\n\n"
         "The memory.\n\n"
         "This holds in the whole project:\n\nWrite English.\n\n"
         "You can spawn agents"
     )
+
+
+class _HeardError(Exception):
+    """The model was asked. Nothing more is of interest."""
+
+
+async def test_a_run_that_folds_is_told_about_the_system_too(tmp_path: Path) -> None:
+    given: list[str] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        given.append(str(info.instructions))
+        raise _HeardError
+
+    console = {
+        "place": 5,
+        "conversation": None,
+        "folds": True,
+        "summary_size": 1_000,
+        "notices": None,
+        "overview": "None.",
+        "papers": (),
+        "results": Mode.AUTO,
+        "questions": Mode.AUTO,
+    }
+    briefing = _briefing(system="The system.", memory="The memory.", console=console)
+    with pytest.raises(_HeardError):
+        await build_agent(briefing, FunctionModel(answer)).run(
+            "Fold it.", deps=_around(tmp_path)
+        )
+    assert given[0].startswith("The system.\n\nRead what the task needs.")
+    assert "The memory." not in given[0]
 
 
 def test_the_record_stands_before_the_task_and_is_marked() -> None:
@@ -366,10 +397,6 @@ CONSOLE_CALLS: list[tuple[Tool, dict[str, Any]]] = [
     ("answer_thread", {"thread": "count-cars", "answer": "All of them."}),
     ("release_thread", {"thread": "count-cars"}),
     ("close_thread", {"thread": "count-cars", "take_result": True}),
-    ("list_notes", {}),
-    ("read_note", {"name": "goals"}),
-    ("write_note", {"name": "goals", "text": "Know the cars."}),
-    ("remove_note", {"name": "goals"}),
     ("read_run", {"run": 3, "part": 2}),
 ]
 
@@ -625,9 +652,8 @@ async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
         (("add_task", {"thread": "cars", "task": ""}), "The task is empty."),
         (("read_thread", {"thread": "../cars"}), "The thread is not valid."),
         (("read_run", {"run": 0}), "The run is not valid."),
-        (("write_note", {"name": "My goals", "text": "a"}), "The name is not valid."),
         (
-            ("write_note", {"name": "goals", "text": "a" * 8_001}),
+            ("write_note", {"text": "a" * 8_001}),
             "The text is longer than 8000 characters.",
         ),
     ],

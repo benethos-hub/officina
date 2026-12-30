@@ -8,8 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Row, delete, func, insert, select
-from sqlalchemy.dialects.postgresql import insert as insert_or_change
+from sqlalchemy import Row, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.messages import answer_from_bytes, to_bytes
@@ -22,12 +21,11 @@ from agent_xt_common.messaging.memory import AskMemory
 from agent_xt_common.states import Author, NoticeReason
 from agent_xt_server.data.storage.tables import (
     answered_requests,
-    notes,
     notices,
     runs,
     threads,
 )
-from agent_xt_server.shared.records import NewNotice, Note, Notice
+from agent_xt_server.shared.records import NewNotice, Notice
 
 
 class NoticeTable:
@@ -71,48 +69,6 @@ _NOTICES = (
     .join(_about, _about.c.id == notices.c.about)
     .order_by(notices.c.position)
 )
-
-
-class NoteTable:
-    """The notes of the coordinators, inside one transaction.
-
-    They belong to the thread that is the console of the project.
-    """
-
-    def __init__(self, connection: AsyncConnection) -> None:
-        self._connection = connection
-
-    async def every(self, thread_id: UUID) -> list[Note]:
-        """Return the notes of a console in the order of their names."""
-        rows = await self._connection.execute(
-            select(notes).where(notes.c.thread_id == thread_id).order_by(notes.c.name)
-        )
-        return [_note(row) for row in rows]
-
-    async def one(self, thread_id: UUID, name: str) -> Note | None:
-        rows = await self._connection.execute(
-            select(notes).where(notes.c.thread_id == thread_id, notes.c.name == name)
-        )
-        row = rows.one_or_none()
-        return None if row is None else _note(row)
-
-    async def write(self, thread_id: UUID, name: str, text: str, by: Author) -> None:
-        """Write a note, in place of one with the same name."""
-        what = {"text": text, "written_by": by, "written_at": func.now()}
-        await self._connection.execute(
-            insert_or_change(notes)
-            .values(thread_id=thread_id, name=name, **what)
-            .on_conflict_do_update(index_elements=["thread_id", "name"], set_=what)
-        )
-
-    async def remove(self, thread_id: UUID, name: str) -> bool:
-        """Remove a note. Return ``False`` when there is none."""
-        removed = await self._connection.scalar(
-            delete(notes)
-            .where(notes.c.thread_id == thread_id, notes.c.name == name)
-            .returning(notes.c.name)
-        )
-        return removed is not None
 
 
 class AnsweredTable:
@@ -173,13 +129,4 @@ def _notice(row: Row[*tuple[Any, ...]]) -> Notice:
         short=row.short,
         opened_by=Author(row.opened_by),
         place=row.place,
-    )
-
-
-def _note(row: Row[*tuple[Any, ...]]) -> Note:
-    return Note(
-        name=row.name,
-        text=row.text,
-        written_by=Author(row.written_by),
-        written_at=row.written_at,
     )

@@ -17,8 +17,6 @@ from agent_xt_common.api import (
     NewRun,
     NewRunOfThread,
     NewThread,
-    Note,
-    NoteText,
     Run,
     RunOfThread,
     Thread,
@@ -42,7 +40,6 @@ from agent_xt_common.stored_events import Event, StoredEvent
 
 _PROJECTS = TypeAdapter(list[Project])
 _FILES = TypeAdapter(list[ProjectFile])
-_NOTES = TypeAdapter(list[Note])
 _THREADS = TypeAdapter(list[Thread])
 _RUNS = TypeAdapter(list[Run])
 _RUNS_OF_THREAD = TypeAdapter(list[RunOfThread])
@@ -167,22 +164,6 @@ class Client(MemoryRequests):
     async def remove_file(self, project_id: UUID, name: str) -> None:
         """Remove a file with all its versions."""
         await self._ask("DELETE", _file(project_id, name))
-
-    async def notes(self, project_id: UUID) -> list[Note]:
-        """Return the notes of the coordinator in the order of their names."""
-        return _NOTES.validate_json(
-            await self._ask("GET", f"/api/projects/{project_id}/notes")
-        )
-
-    async def write_note(self, project_id: UUID, name: str, text: str) -> Note:
-        """Write a note of the coordinator, in place of one with the same name."""
-        body = body_of(NoteText, text=text)
-        path = f"/api/projects/{project_id}/notes/{quote(name, safe='')}"
-        return Note.model_validate_json(await self._ask("PUT", path, body))
-
-    async def remove_note(self, project_id: UUID, name: str) -> None:
-        path = f"/api/projects/{project_id}/notes/{quote(name, safe='')}"
-        await self._ask("DELETE", path)
 
     async def open_thread(
         self, project_id: UUID, title: str, short: str | None = None

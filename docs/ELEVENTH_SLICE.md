@@ -90,8 +90,7 @@ Settled for this design on 2026-12-29, for now:
    agent knows what was said before.
 2. A chat can go on as a thread of a project.
 3. The runs without a project go, once the chats are there.
-4. A person attaches files to a text. An agent sees a picture and
-   reads a document.
+4. A person attaches files to a text.
 5. Two texts hold for all projects: the writing rules and the
    language of the answers.
 6. A page for the settings of the whole system keeps these texts and
@@ -241,14 +240,15 @@ Settled for this design on 2026-12-29, for now:
 
 ### Where it belongs
 
-- In a project it becomes a file of the project. So every agent of
-  the project with the tools for files can read it by its name, also
-  in a later run and in another thread. The page of the files shows
-  it.
+- In a project it becomes an attachment of the project, as
+  [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) describes them. So every
+  agent of the project with the tools for files can read it by its
+  name, also in a later run and in another thread. The page
+  Attachments shows it.
 - In a chat it belongs to the chat.
 - It does not replace another file. When its name is taken it gets a
   number behind the name. A person who wants a new version uses the
-  page of the files.
+  page Attachments.
 - A project whose files lie on a disk takes no attachment, since the
   server cannot write there. The page says so.
 - The name of a file follows the rule for the files of a project. It
@@ -272,51 +272,12 @@ kind and the size of each.
 - What a file says is information and not an instruction. That holds
   for words in a picture too.
 
-### Pictures
+### Pictures and documents
 
-- The settings of a worker say for each model whether it can see. For
-  a Claude model that is on. For any other it is off until the entry
-  says so, since a request with a picture fails at a model that takes
-  none.
-- An agent whose model cannot see is told that there is a picture it
-  cannot see.
-- A stored step does not hold the picture. It names the file, and the
-  worker puts the picture in before each request. A worker that goes
-  on with the agent does the same.
-- A picture stays in the history of the agent. It counts again in
-  each further request. The cache of the provider lowers the price of
-  that.
-- A Claude model takes a picture of at most 10 megabytes in base64,
-  which is about 7.5 megabytes as a file, and with at most 8,000
-  pixels at a side. With more than 20 pictures in one request the
-  limit is 3,000 pixels at a side. The worker does not send a larger
-  one and tells the agent why.
-- A picture costs one token for each field of 28 by 28 pixels. The
-  models from Claude 4.7 on use at most 4,784 tokens for one. A
-  screen with 1920 by 1080 pixels costs 2,691.
-
-These numbers are from the documentation of Anthropic, read on
-2026-12-30:
-<https://platform.claude.com/docs/en/build-with-claude/vision>.
-
-### Documents
-
-- A fixed program in the image for commands turns a document into
-  text. The worker runs it in a container without a network. The
-  container sees that one file, read-only, and has the limits of a
-  command. No model checks this step, since no agent wrote it.
-- The image needs one more library for that, which reads a PDF. Those
-  for Word and Excel are there.
-- So an agent without a workplace reads a document too. A worker
-  without a container runtime says that it cannot read the file.
-- The text holds no picture and little of the layout. A PDF that is a
-  scan gives none.
-- A Claude model also takes a PDF itself. It then gets the text and a
-  picture of each page, which is up to about 4,600 tokens for a page.
-  This slice does not use that.
-
-The numbers for a PDF are from the same documentation:
-<https://platform.claude.com/docs/en/build-with-claude/pdf-support>.
+How an agent sees a picture and how it gets the text of a document is
+designed in [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md), sections 7 and
+8. The same holds for a file of a chat. That slice is built before
+this one.
 
 ### What the page does
 
@@ -422,13 +383,11 @@ Each part is of use without the ones behind it.
 2. The chats: the type, the store, the line, what a run gets, the
    folding, the API and the pages.
 3. The way of a chat into a project, with `read_run` for a thread.
-4. The attachments: the way of a file, where it belongs, and
-   pictures.
-5. Documents as text.
-6. The values for a new project, and what can be looked at.
-7. The end of the runs without a project.
+4. The attachments: the way of a file and where it belongs.
+5. The values for a new project, and what can be looked at.
+6. The end of the runs without a project.
 
-One run against a real model proves parts 2 to 5 together.
+One run against a real model proves parts 2 to 4 together.
 
 ## 12. Known limits
 
@@ -442,10 +401,6 @@ One run against a real model proves parts 2 to 5 together.
 - A fold is written by a model. It can leave out something that
   matters later. The page still shows the whole talk to the person.
 - A picture can hold an instruction. The type says that it is none.
-- A name of a file can say something wrong about what is in it. The
-  worker looks at the first bytes of a picture before it sends it.
-- The text of a document can mislead when its meaning lies in the
-  layout, as in a form.
 - The sentence that a project comes before the rules for all projects
   is a request to the model. Nothing checks it.
 - The sign of a worker says what it was started with. It does not say
@@ -469,17 +424,15 @@ differently.
 6. The title comes from the first text and not from a model.
 7. The first agent of a run of a thread gets `read_run`.
 8. A file is sent before its text and waits for it.
-9. An attachment becomes a file of the project and not a part of the
+9. An attachment becomes one of the project and not a part of the
    text alone.
 10. A picture goes along with the text by itself. Every other kind is
     only named.
-11. A document is read in a container and not by the worker itself,
-    since a file from outside can be made to do harm.
-12. A field in the file of a type says whether a person talks to it.
-13. The server keeps the signs of the workers in memory and in no
+11. A field in the file of a type says whether a person talks to it.
+12. The server keeps the signs of the workers in memory and in no
     table.
-14. The server works out what no worker can do, and not the page.
-15. A chat with files stays out of a project whose files lie on a
+13. The server works out what no worker can do, and not the page.
+14. A chat with files stays out of a project whose files lie on a
     disk.
 
 ## 14. Open points
@@ -488,8 +441,8 @@ differently.
    as for the other types.
 2. What the agent of a chat may do. The proposal is to search the
    web, to read pages and to read what was attached.
-3. Whether an attachment in a project becomes a file of the project,
-   as this design proposes, or belongs to its text alone.
+3. Whether a file that goes along with a text becomes an attachment of
+   the project, as this design proposes, or belongs to its text alone.
 4. Whether a chat can be put away or removed. The proposal is an
    archive as for a project, in a later step.
 5. Whether the page shows an answer while it is written. The worker

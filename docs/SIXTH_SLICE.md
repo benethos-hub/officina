@@ -130,6 +130,10 @@ This is the state before the slice was built.
 
 ## 5. The files of a project
 
+[THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) parts these files into what a
+person gave and what agents made. It also lets an agent look at a
+picture and read a document. It is not built yet.
+
 ### What a file is
 
 - A file of a project has a name, a size and a kind. The name is one
@@ -290,6 +294,16 @@ work is done belongs to the agent and not to a repository.
   name. So the next run knows what is there without reading it all.
 - The coordinator of a project gets the tools that list and read.
   Its own files stay where the fifth slice puts them.
+- The coordinator also saves and changes the files of its project.
+  That was decided on 2026-12-30. How it does so is a proposal. It
+  saves a text with `save_text`. It replaces one passage of a text
+  file with a tool of its own, `change_project_file`. Each change is a
+  new version, so nobody has to release it. The coordinator has no
+  workplace. So a document, a table or a picture is work for a thread.
+- A file of the project can be a copy of one in the repository.
+  Nothing keeps the two in step. So the coordinator gives a change to
+  such a file to a thread.
+- The coordinator removes no file, as no other agent does.
 
 ## 8. Folders and links
 
@@ -323,6 +337,17 @@ work is done belongs to the agent and not to a repository.
   refused too.
 - What a link returns counts as information and is marked as text
   from outside.
+- The coordinator adds and removes a link when a person asks for it.
+  That was decided on 2026-12-30. How it does so is a proposal. The
+  server refuses it in a run in which no person took part. A person
+  took part who began the run, wrote to it or answered a question in
+  it. The address of a new link has to stand in what that person
+  wrote, in the question that they answered, or in the newest answer
+  of the coordinator before the run. So no agent brings in an address
+  that no person saw.
+- The coordinator cannot mark a link as inside. A link that gets a new
+  address from it loses that mark.
+- The console shows every link that the coordinator added or removed.
 - The root README says under what reaches other machines that a
   worker fetches the links that a project names.
 
@@ -499,8 +524,9 @@ Known limits of the search:
 - A link returns text from outside. An instruction in it can reach
   the agent. The mark as text from outside is a filter and no border.
 - A link that a person marked as inside reaches an address inside
-  the network of the worker. That is the choice of that person. An
-  agent cannot enter a link and cannot set the mark.
+  the network of the worker. That is the choice of that person. No
+  agent can set the mark. The coordinator alone can enter a link, when
+  a person asks for it.
 - A command that replaces a part of the workplace by a link at the
   very moment a tool uses it is not caught. The same holds today
   for a folder inside the copy.

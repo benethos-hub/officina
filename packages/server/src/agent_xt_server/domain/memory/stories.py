@@ -16,6 +16,7 @@ from agent_xt_server.domain.memory.listing import (
     WantedPoints,
     choose,
 )
+from agent_xt_server.domain.memory.notes import console_in, notes_in
 from agent_xt_server.domain.points.handing_on import goes_up
 from agent_xt_server.domain.points.lines import of_entry, origin_in
 from agent_xt_server.domain.points.pins import characters, pinned_in
@@ -111,6 +112,18 @@ class PointStories:
         async with self._database.transaction() as data:
             points = await data.points.of_thread(thread_id, after=after, most=most)
             return await stories_of(data, points)
+
+    async def notes(self, project_id: UUID) -> list[Story]:
+        """Return the notes in use of a coordinator, the one changed last first.
+
+        Raise ``UnknownProjectError``.
+        """
+        async with self._database.transaction() as data:
+            console_id = await console_in(data, project_id)
+            if console_id is None:
+                raise UnknownProjectError(str(project_id))
+            notes = await notes_in(data, console_id)
+            return await stories_of(data, [one.point for one in notes])
 
     async def archive(self, project_id: UUID) -> Archive:
         """Say what the archives of a project hold. Raise ``UnknownProjectError``."""

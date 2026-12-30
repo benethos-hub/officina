@@ -3,12 +3,27 @@
 The folder `agent-types` holds one Markdown file for each type of agent, the
 folder `checks` one for each check, and the folder `workflows` one for each
 workflow. The folder `skills` holds one folder for each skill. The file `memory.md`
-holds what agents are told about the memory. It and the folders `checks` and `skills` may
-be missing. The server reads the files at its start. After a change it has to be started again. An agent that is under way keeps what
-it began with.
+holds what agents are told about the memory, and the file `system-prompt.md` what every
+agent is told about the system. These two files and the folders `checks` and `skills` may
+be missing. The server reads the files at its start. After a change it has to be started
+again. An agent that is under way keeps its type, its workflow and its check as they were
+when it began. The texts on the system and on the memory, the skills and the
+descriptions of other types it gets anew with its next turn.
 
 A file begins with a head in YAML between two lines of three dashes. The text
 after it holds up to 16,000 characters. A skill has limits of its own.
+
+## The text on the system
+
+The body of `system-prompt.md` goes to every agent, also to the coordinator and to one
+that the server started by itself. The model that judges a command is no agent and does
+not get it. The head holds the field `description` alone, for whoever reads the file. A
+file with another field, without a text or with more than 16,000 characters stops the
+start of the server.
+
+An agent gets its texts in this order: the system, its type, the memory, the instructions
+of the project. What else holds for its run follows. The web interface shows the text on
+the system nowhere, and no answer of the API holds it.
 
 ## Agent types
 
@@ -97,10 +112,6 @@ These tools are for the coordinator. The server answers each of them at once.
 | `answer_thread` | answers the question with which a thread waits |
 | `release_thread` | lets the line of a held thread go on |
 | `close_thread` | closes a thread and says whether its result is confirmed |
-| `list_notes` | lists the notes of the coordinator with the first line of each |
-| `read_note` | returns a note |
-| `write_note` | writes a note, in place of one with the same name |
-| `remove_note` | removes a note |
 | `read_run` | returns an earlier run of the console whole, by its number |
 
 A project with a repository can name papers, which are files and folders there. The
@@ -132,9 +143,12 @@ tried again after the next run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and
 What a run carries has at most 100,000 characters in all. When it would be more, the
 oldest runs are named and not told.
 
-The notes are texts that the coordinator keeps for its later runs. A project has up to
-30 of them. One has at most 8,000 characters, and all together have at most 60,000. A
-person can read and change them too. No other agent gets them.
+The notes are points of the memory that the coordinator keeps for its later runs. It
+writes one with `write_note`. It reads a note, words it anew and takes it back with the
+tools for points, by its number. A run gets the list of the notes with the first line of
+each, and the one that was changed last comes first. A project has up to 30 of them. One
+has at most 8,000 characters, and all together have at most 60,000. A person can read and
+change them too. No other agent gets them.
 
 A project says for two matters who decides: the confirmation of a result, and the answer
 to the question of a thread.
@@ -210,10 +224,10 @@ as well.
 ### The memory
 
 An agent keeps points in a memory of its own at the server. A point is a decision, a fact,
-a convention, a warning, a question, a finding or a note. The memory has three levels: an
-agent, a thread and a project. An agent writes into its own alone. When it ends, the agent
-that spawned it gets its points beside the answer and decides on each one. At the end of a
-run the points of its first agent go into the memory of the thread. A thread that comes to
+a convention, a warning, a question or a finding. The coordinator of a project also writes
+notes, which only it and a person read. The memory has three levels: an agent, a thread
+and a project. An agent writes into its own alone. When it ends, the agent that spawned
+it gets its points beside the answer and decides on each one. At the end of a run the points of its first agent go into the memory of the thread. A thread that comes to
 rest offers its points to the project, and the coordinator decides on each one.
 
 | `memory` | What the agent reads |
@@ -231,6 +245,7 @@ integration-reviewer, the reader and the researcher.
 | Tool | What it does |
 |---|---|
 | `mark_point` | keeps a point, with its kind, a reason and what it rests on |
+| `write_note` | writes a note of the coordinator, in the console of a project alone |
 | `change_point` | words a point of the agent anew. The earlier words stay stored. |
 | `take_back_point` | takes a point of the agent back |
 | `search_memory` | finds points of the levels above by words. A point has to hold at least half of them. |
@@ -253,8 +268,8 @@ fits, behind the text of the type and before the instructions of the project.
 | `marks` | those with the tool `mark_point`, without a coordinator |
 | `spawns` | those with the tool `take_in_point`, without a coordinator |
 
-- An agent hands its points up once, when it ends. Its notes stay with it, and so do the
-  findings that are settled. What the agent above takes in becomes a point of its own and
+- An agent hands its points up once, when it ends. Findings that are settled stay with it.
+  What the agent above takes in becomes a point of its own and
   names the one that it was made from. What it leaves stays stored and goes no further.
 - An agent that is about to end is reminded once of the points that it did not decide on.
   The reminder costs one more request to the model.
@@ -270,7 +285,7 @@ fits, behind the text of the type and before the instructions of the project.
   that does not exist.
 - What another agent wrote is marked as information. That does not keep every model from
   following it.
-- A point has at most 600 characters, a note 4,000 and a reason 400. An agent marks at most
+- A point has at most 600 characters and a reason 400. An agent marks at most
   20 points in one turn. `AGENT_XT_SERVER_POINTS_PER_TURN` sets another limit, and
   `AGENT_XT_SERVER_POINT_KINDS` names the kinds that are in use.
 - A text that has the form of a password, a token or a key is refused. A secret of another

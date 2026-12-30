@@ -7,17 +7,25 @@ from dataclasses import dataclass, replace
 from typing import Any, Literal, TypedDict, Unpack
 from uuid import UUID
 
-from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
+from agent_xt_common.messaging.memory import Evidence, PointKind
 from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.memory.clearing import Cleared, clear
 from agent_xt_server.domain.memory.decided import what_was_decided
 from agent_xt_server.domain.memory.errors import PointRefusedError, UnknownProjectError
+from agent_xt_server.domain.memory.notes import (
+    add_note,
+    console_in,
+    refuse_without_room,
+    take_note_back,
+    word_note,
+)
 from agent_xt_server.domain.memory.own import refuse_long_text, refuse_secrets
 from agent_xt_server.domain.memory.stories import UnknownPointError
 from agent_xt_server.domain.points.decisions import (
     Decision,
     block,
+    first_outcome,
     lose_place,
     put_to_use,
     set_fields,
@@ -131,7 +139,7 @@ class MemoryByPerson:
                     text=new.text,
                     reason=new.reason,
                     evidence=new.evidence,
-                    outcome=_outcome(new.kind),
+                    outcome=first_outcome(new.kind),
                 )
             )
             entry = await _of_project(data, number, project_id)
@@ -150,31 +158,49 @@ class MemoryByPerson:
         self._tell(entry)
         return number
 
+    async def write_note(self, project_id: UUID, text: str) -> int:
+        """Write a note for the coordinator of a project and return its number.
+
+        Raise ``UnknownProjectError``.
+        """
+        async with self._database.transaction() as data:
+            project = await data.projects.lock(project_id)
+            console_id = await console_in(data, project_id)
+            if project is None or console_id is None:
+                raise UnknownProjectError(str(project_id))
+            if project.archived_at is not None:
+                raise PointRefusedError(_IN_ARCHIVE)
+            decision = Decision(by=PointAuthor.PERSON)
+            number = await add_note(data, decision, (project_id, console_id), text)
+        self._live.put(Change("memory", project_id=project_id))
+        return number
+
+    async def take_back(self, number: int, reason: str = "") -> None:
+        """Take back a note of a coordinator. It stays stored."""
+        refuse_secrets([reason])
+        async with self._database.transaction() as data:
+            note = await _of_project(data, number, with_notes=True)
+            if not note.is_note:
+                raise PointRefusedError(f"Point {number} is no note.")
+            decision = Decision(by=PointAuthor.PERSON, reason=reason)
+            await take_note_back(data, decision, _in_use(note))
+        self._tell(note)
+
     async def change(
         self, number: int, *, why: str = "", **fields: Unpack[EntryFields]
     ) -> None:
-        """Change the words of an entry in use, its kind or its pin."""
+        """Change the words of an entry in use, its kind or its pin.
+
+        Of a note only the words can change.
+        """
         async with self._database.transaction() as data:
-            entry = _in_use(await _of_project(data, number))
-            new: dict[str, Any] = {
-                name: value
-                for name, value in fields.items()
-                if value != getattr(entry, name)
-            }
-            wanted = replace(entry, **new)
-            _refuse_words(wanted.kind, wanted.text, wanted.reason, wanted.evidence)
-            refuse_secrets([why])
-            if wanted.pinned:
-                _refuse_too_many(await characters_over(data, wanted))
-            decision = Decision(by=PointAuthor.PERSON, reason=why)
-            pinned = new.pop("pinned", None)
-            if "kind" in new:
-                new["outcome"] = _outcome(wanted.kind)
-            if new:
-                await set_fields(data, decision, entry, PointChange.REWORDED, **new)
-            if pinned is not None:
-                what = PointChange.PINNED if pinned else PointChange.UNPINNED
-                await set_fields(data, decision, entry, what, pinned=pinned)
+            entry = _in_use(await _of_project(data, number, with_notes=True))
+            if entry.is_note:
+                refuse_secrets([why])
+                decision = Decision(by=PointAuthor.PERSON, reason=why)
+                await _change_note(data, decision, entry, fields)
+            else:
+                await _change_entry(data, entry, why, fields)
         self._tell(entry)
 
     async def block(self, number: int, reason: str = "") -> None:
@@ -209,14 +235,16 @@ class MemoryByPerson:
         self._tell(entry)
 
     async def undo(self, number: int, reason: str = "") -> None:
-        """Take back the newest decision on a point of a project."""
+        """Take back the newest decision on a point of a project or on a note."""
         refuse_secrets([reason])
         async with self._database.transaction() as data:
-            point = await _of_project(data, number)
+            point = await _of_project(data, number, with_notes=True)
             try:
                 await undo(data, Decision(by=PointAuthor.PERSON, reason=reason), point)
             except NothingToUndoError as error:
                 raise PointRefusedError(str(error)) from None
+            if point.is_note:
+                await refuse_without_room(data, point)
         self._tell(point)
 
     async def clear(self, project_id: UUID, what: Cleared, seen: str) -> None:
@@ -254,11 +282,6 @@ def _refuse_too_many(over: tuple[int, int] | None) -> None:
         raise PointRefusedError(
             f"The pinned entries would have {count} characters. They may have {most}."
         )
-
-
-def _outcome(kind: PointKind) -> FindingOutcome | None:
-    """Only a finding has an outcome."""
-    return FindingOutcome.OPEN if kind == PointKind.FINDING else None
 
 
 async def _use(
@@ -301,16 +324,22 @@ def _in_use(entry: Point) -> Point:
 
 
 async def _of_project(
-    data: Transaction, number: int, project_id: UUID | None = None
+    data: Transaction,
+    number: int,
+    project_id: UUID | None = None,
+    *,
+    with_notes: bool = False,
 ) -> Point:
     """Lock a point of a project, with the project before it.
 
-    With ``project_id`` it has to be one of that project.
+    With ``project_id`` it has to be one of that project. ``with_notes`` allows a note
+    of its coordinator too.
     """
     found = await data.points.one(number)
     if found is None:
         raise UnknownPointError(str(number))
-    if found.level != PointLevel.PROJECT or found.project_id is None:
+    fits = found.level == PointLevel.PROJECT or (with_notes and found.is_note)
+    if not fits or found.project_id is None:
         raise PointRefusedError(f"Point {number} is not one of a project.")
     if project_id not in (None, found.project_id):
         raise PointRefusedError(f"Point {number} is one of another project.")
@@ -322,3 +351,36 @@ async def _of_project(
     if point is None:
         raise UnknownPointError(str(number))
     return point
+
+
+async def _change_note(
+    data: Transaction, decision: Decision, note: Point, fields: EntryFields
+) -> None:
+    if fields.keys() - {"text"}:
+        raise PointRefusedError("Only the words of a note can change.")
+    text = fields.get("text", note.text)
+    if text != note.text:
+        await word_note(data, decision, note, text)
+
+
+async def _change_entry(
+    data: Transaction, entry: Point, why: str, fields: EntryFields
+) -> None:
+    new: dict[str, Any] = {
+        name: value for name, value in fields.items() if value != getattr(entry, name)
+    }
+    wanted = replace(entry, **new)
+    _refuse_words(wanted.kind, wanted.text, wanted.reason, wanted.evidence)
+    refuse_secrets([why])
+    if wanted.pinned:
+        _refuse_too_many(await characters_over(data, wanted))
+    decision = Decision(by=PointAuthor.PERSON, reason=why)
+    pinned = new.pop("pinned", None)
+    if "kind" in new:
+        new["outcome"] = first_outcome(wanted.kind)
+        new["outcome_reason"] = ""
+    if new:
+        await set_fields(data, decision, entry, PointChange.REWORDED, **new)
+    if pinned is not None:
+        what = PointChange.PINNED if pinned else PointChange.UNPINNED
+        await set_fields(data, decision, entry, what, pinned=pinned)

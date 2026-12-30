@@ -410,7 +410,10 @@ the findings of the first round with their outcome.
   person decided and did not fit. A run that ended before its first
   step was told of nothing.
 - A coordinator whose type does not read the level of the project is
-  told of no point. A person decides on the offers then.
+  told of no point. The offers stand on the page of the memory then,
+  and a person can decide on each. They are not listed among what
+  waits for a person. The setting that a person decides on every point
+  does that.
 - The first decision on a point holds. Whoever comes later is told
   what was decided and by whom. A person can decide on every open
   offer, also on one that nobody asked them about.

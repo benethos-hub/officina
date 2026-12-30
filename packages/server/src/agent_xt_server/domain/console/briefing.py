@@ -15,7 +15,6 @@ from agent_xt_server.domain.console.conversation import (
     SummarySizes,
     conversation_before,
 )
-from agent_xt_server.domain.console.notes import list_of_notes
 from agent_xt_server.domain.console.overview import (
     Standing,
     list_of_threads,
@@ -25,10 +24,11 @@ from agent_xt_server.domain.console.repository import (
     about_places,
     about_repository,
 )
+from agent_xt_server.domain.memory.notes import Note, list_of_notes, notes_in
 from agent_xt_server.domain.memory.offers import news_of_points
 from agent_xt_server.domain.runs.notices import MAX_NOTICE
 from agent_xt_server.domain.texts import shortened
-from agent_xt_server.shared.records import Agent, Note, Notice, Project, Run
+from agent_xt_server.shared.records import Agent, Notice, Project, Run
 
 
 async def console_briefing(
@@ -58,7 +58,7 @@ async def console_briefing(
         overview=write_overview(
             project,
             await standings(data, project),
-            await data.notes.every(thread.id),
+            [] if agent.type.memory == "none" else await notes_in(data, thread.id),
         ),
         papers=project.papers,
         results=project.results,
@@ -71,13 +71,13 @@ def _reads_the_project(agent: Agent) -> bool:
 
 
 def write_overview(
-    project: Project, threads: Sequence[Standing], notes: list[Note]
+    project: Project, threads: Sequence[Standing], notes: Sequence[Note]
 ) -> str:
     """Write what the project has, how its threads stand and which notes there are.
 
     Of too many threads the last ones are left out. Every note is named.
     """
-    of_notes = f"Your notes, each with its first line:\n{list_of_notes(notes)}"
+    of_notes = f"Your notes, the one changed last first:\n{list_of_notes(notes)}"
     about = [about_repository(project), about_places(project)]
     before = "\n\n".join([*filter(None, about), "The threads of the project:\n"])
     room = MAX_OVERVIEW - len(of_notes) - len(before) - 2

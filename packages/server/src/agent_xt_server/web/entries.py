@@ -93,7 +93,7 @@ def add_entry_routes(
     async def change_entry(number: PointId, change: EntryChange) -> Point:
         """Change the words, the kind or the pin of an entry in use.
 
-        A field that is left out stays as it is.
+        A field that is left out stays as it is. Of a note only the text can change.
         """
         given = change.model_fields_set - {"why"}
         fields = {name: getattr(change, name) for name in given}
@@ -140,7 +140,7 @@ def add_entry_routes(
         responses={404: _UNKNOWN, 409: {"description": "Nothing can be taken back"}},
     )
     async def undo_decision(number: PointId, why: PointReason) -> Point:
-        """Take back the newest decision on a point of a project.
+        """Take back the newest decision on a point of a project or on a note.
 
         All points that it changed are as before. One that is offered again waits for a
         person.

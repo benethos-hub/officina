@@ -27,9 +27,8 @@ from agent_xt_common.messaging.console import (
     Mode,
     SummarizeConversation,
     SummarizeRun,
-    WriteNote,
 )
-from agent_xt_common.messaging.memory import AskMemory, MarkPoint, PointKind
+from agent_xt_common.messaging.memory import AskMemory, MarkPoint, PointKind, WriteNote
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import Briefing
 
@@ -111,13 +110,13 @@ async def _run(
 
 async def test_a_run_ends_with_an_answer_and_a_summary_in_one_request() -> None:
     server = Server()
-    note = ToolCallPart("write_note", {"name": "goals", "text": "Cars."}, "note")
+    note = ToolCallPart("write_note", {"text": "Cars."}, "note")
     ended, messages = await _run(server, _briefing(), [note, _end("Nine cars.")])
     assert ended == ANSWER
     assert sum(isinstance(one, ModelResponse) for one in messages) == 1
     # The note beside it is written, and before the summary.
     assert [one.request for one in server.asked] == [
-        WriteNote(name="goals", text="Cars."),
+        WriteNote(text="Cars."),
         SummarizeRun(text="Nine cars."),
     ]
     assert (server.asked[1].step, server.asked[1].call_id) == (2, "end")

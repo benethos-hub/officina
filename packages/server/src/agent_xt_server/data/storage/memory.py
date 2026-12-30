@@ -88,12 +88,24 @@ class PointTable:
     async def of_thread(
         self, thread_id: UUID, *, after: int = 0, most: int | None = None
     ) -> list[Point]:
-        """Return the points of a thread, those behind ``after``, at most so many."""
+        """Return the points of a thread, those behind ``after``, at most so many.
+
+        The notes in a console are not among them.
+        """
+        return await self._of(
+            points.c.thread_id == thread_id,
+            _OF_THREADS,
+            points.c.id > after,
+            most=most,
+        )
+
+    async def notes_in_use(self, thread_id: UUID) -> list[Point]:
+        """Return the notes that the coordinator keeps in a console, by age."""
         return await self._of(
             points.c.thread_id == thread_id,
             points.c.level == PointLevel.THREAD,
-            points.c.id > after,
-            most=most,
+            points.c.kind == PointKind.NOTE,
+            points.c.state == PointState.IN_USE,
         )
 
     async def of_project(self, project_id: UUID) -> list[Point]:
@@ -107,9 +119,11 @@ class PointTable:
         thread_id: UUID | None = None,
         project_id: UUID | None = None,
     ) -> list[Point]:
-        """Return the points in use of these agents and levels, the newest first."""
+        """Return the points in use of these agents and levels, the newest first.
+
+        The notes in a console are not among them.
+        """
         of_agents = points.c.level == PointLevel.AGENT
-        of_thread = points.c.level == PointLevel.THREAD
         of_project = points.c.level == PointLevel.PROJECT
         # Without an id a level leaves nothing.
         rows = await self._connection.execute(
@@ -118,7 +132,7 @@ class PointTable:
             .where(
                 or_(
                     and_(of_agents, points.c.agent_id.in_(agent_ids)),
-                    and_(of_thread, points.c.thread_id == thread_id),
+                    and_(_OF_THREADS, points.c.thread_id == thread_id),
                     and_(of_project, points.c.project_id == project_id),
                 )
             )
@@ -285,6 +299,9 @@ class PointTable:
         return [_change(row) for row in rows]
 
 
+# The points of the threads. A note belongs to the coordinator alone. Who wants one asks
+# for the notes.
+_OF_THREADS = and_(points.c.level == PointLevel.THREAD, points.c.kind != PointKind.NOTE)
 # Nobody else works in a repository that the system made.
 _MOVES_START = or_(projects.c.moves_start, projects.c.makes_repository)
 

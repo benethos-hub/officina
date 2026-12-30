@@ -504,18 +504,25 @@ export interface paths {
         };
         /**
          * List Notes
-         * @description List the notes that the coordinator keeps, in the order of their names.
+         * @description List the notes in use of the coordinator, the one changed last first.
+         *
+         *     They are points of the kind `note` at the level of the console. No other list of
+         *     points has them.
          */
         get: operations["list_notes_api_projects__project_id__notes_get"];
         put?: never;
-        post?: never;
+        /**
+         * Write Note
+         * @description Write a note. The next run of the coordinator finds it.
+         */
+        post: operations["write_note_api_projects__project_id__notes_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/notes/{name}": {
+    "/api/points/{number}/take-back": {
         parameters: {
             query?: never;
             header?: never;
@@ -523,14 +530,13 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
-         * Write Note
-         * @description Write a note, in place of one with the same name.
+         * Take Note Back
+         * @description Take back a note of a coordinator. It stays stored, and an undo brings it.
          */
-        put: operations["write_note_api_projects__project_id__notes__name__put"];
-        post?: never;
-        /** Remove Note */
-        delete: operations["remove_note_api_projects__project_id__notes__name__delete"];
+        post: operations["take_note_back_api_points__number__take_back_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -633,7 +639,7 @@ export interface paths {
          * Change Entry
          * @description Change the words, the kind or the pin of an entry in use.
          *
-         *     A field that is left out stays as it is.
+         *     A field that is left out stays as it is. Of a note only the text can change.
          */
         patch: operations["change_entry_api_points__number__patch"];
         trace?: never;
@@ -738,7 +744,7 @@ export interface paths {
         put?: never;
         /**
          * Undo Decision
-         * @description Take back the newest decision on a point of a project.
+         * @description Take back the newest decision on a point of a project or on a note.
          *
          *     All points that it changed are as before. One that is offered again waits for a
          *     person.
@@ -2028,6 +2034,14 @@ export interface components {
             text: string;
         };
         /**
+         * NewNote
+         * @description What a person writes for the later runs of a coordinator.
+         */
+        NewNote: {
+            /** Text */
+            text: string;
+        };
+        /**
          * NewProject
          * @description What a person gives to enter a project.
          */
@@ -2157,30 +2171,6 @@ export interface components {
             title: string;
             /** Short */
             short?: string | null;
-        };
-        /**
-         * Note
-         * @description A text that the coordinator of a project keeps for its later runs.
-         */
-        Note: {
-            /** Name */
-            name: string;
-            /** Text */
-            text: string;
-            written_by: components["schemas"]["Author"];
-            /**
-             * Written At
-             * Format: date-time
-             */
-            written_at: string;
-        };
-        /**
-         * NoteText
-         * @description What a person writes into a note.
-         */
-        NoteText: {
-            /** Text */
-            text: string;
         };
         /**
          * Notice
@@ -4964,7 +4954,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Note"][];
+                    "application/json": components["schemas"]["Point"][];
                 };
             };
             /** @description Unknown project */
@@ -4985,29 +4975,28 @@ export interface operations {
             };
         };
     };
-    write_note_api_projects__project_id__notes__name__put: {
+    write_note_api_projects__project_id__notes_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project_id: string;
-                name: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteText"];
+                "application/json": components["schemas"]["NewNote"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Note"];
+                    "application/json": components["schemas"]["Point"];
                 };
             };
             /** @description Unknown project */
@@ -5017,7 +5006,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description There is no room for it */
+            /** @description There is no room for it, or the words are refused */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5035,27 +5024,39 @@ export interface operations {
             };
         };
     };
-    remove_note_api_projects__project_id__notes__name__delete: {
+    take_note_back_api_points__number__take_back_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                project_id: string;
-                name: string;
+                number: number;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointReason"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            /** @description Unknown point */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Unknown project or note */
-            404: {
+            /** @description It is no note, or it is not in use */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

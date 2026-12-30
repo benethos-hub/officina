@@ -11,10 +11,10 @@ the answer of the first one and does nothing a second time.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, Final, Literal
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
 from agent_xt_common.messages import Message
 from agent_xt_common.messaging.tree import TreeCall
@@ -22,7 +22,11 @@ from agent_xt_common.texts import MAX_NAME, BoundedText, Name
 
 # In characters.
 MAX_POINT: Final = 600
-MAX_NOTE_POINT: Final = 4_000
+MAX_NOTE: Final = 8_000
+# What the coordinator of a project keeps in use for its later runs, and how many
+# characters all of it has.
+MAX_NOTES: Final = 30
+MAX_ALL_NOTES: Final = 60_000
 MAX_REASON: Final = 400
 # What a point rests on: so many pieces, each with the length of a name.
 MAX_EVIDENCE: Final = 5
@@ -37,8 +41,20 @@ class PointKind(StrEnum):
     QUESTION = "question"
     # Something is wrong or missing. It has an outcome.
     FINDING = "finding"
-    # What an agent writes for itself. It is not offered to the level above.
+    # What the coordinator of a project writes for its later runs. It lies at the level
+    # of the console and is offered to nobody.
     NOTE = "note"
+
+
+# What an agent marks for the others. A note has a request of its own.
+MarkedKind = Literal[
+    PointKind.DECISION,
+    PointKind.FACT,
+    PointKind.CONVENTION,
+    PointKind.WARNING,
+    PointKind.QUESTION,
+    PointKind.FINDING,
+]
 
 
 class FindingOutcome(StrEnum):
@@ -63,7 +79,7 @@ PointNumber = Annotated[int, Field(ge=1, le=2**63 - 1)]
 PointNumbers = Annotated[
     tuple[PointNumber, ...], Field(min_length=1, max_length=MAX_POINTS_AT_ONCE)
 ]
-PointText = Annotated[BoundedText, Field(min_length=1, max_length=MAX_NOTE_POINT)]
+PointText = Annotated[BoundedText, Field(min_length=1, max_length=MAX_NOTE)]
 Reason = Annotated[BoundedText, Field(max_length=MAX_REASON)]
 GivenReason = Annotated[Reason, Field(min_length=1)]
 AllEvidence = Annotated[tuple[Evidence, ...], Field(max_length=MAX_EVIDENCE)]
@@ -71,7 +87,7 @@ AllEvidence = Annotated[tuple[Evidence, ...], Field(max_length=MAX_EVIDENCE)]
 
 def most_characters(kind: PointKind) -> int:
     """Return how long the text of a point may be."""
-    return MAX_NOTE_POINT if kind == PointKind.NOTE else MAX_POINT
+    return MAX_NOTE if kind == PointKind.NOTE else MAX_POINT
 
 
 class MarkPoint(Message):
@@ -79,7 +95,7 @@ class MarkPoint(Message):
 
     kind: Literal["mark_point"] = "mark_point"
     point_kind: PointKind
-    text: PointText
+    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_POINT)]
     # Why it matters.
     reason: Reason
     evidence: AllEvidence
@@ -87,15 +103,16 @@ class MarkPoint(Message):
     # its level.
     corrects: PointNumber | None
 
-    @model_validator(mode="after")
-    def _has_no_more_than_its_kind_takes(self) -> Self:
-        if len(self.text) > most_characters(self.point_kind):
-            raise ValueError(f"the text has more than {MAX_POINT} characters")
-        return self
+
+class WriteNote(Message):
+    """The coordinator of a project writes a note for its later runs."""
+
+    kind: Literal["write_note"] = "write_note"
+    text: PointText
 
 
 class ChangePoint(Message):
-    """Words a point of the agent anew. What is missing stays as it is."""
+    """Words a point of the agent anew, or a note. What is missing stays as it is."""
 
     kind: Literal["change_point"] = "change_point"
     point: PointNumber
@@ -105,7 +122,7 @@ class ChangePoint(Message):
 
 
 class TakeBackPoint(Message):
-    """Takes a point of the agent back. It stays stored."""
+    """Takes a point of the agent back, or a note. It stays stored."""
 
     kind: Literal["take_back_point"] = "take_back_point"
     point: PointNumber
@@ -211,6 +228,7 @@ class AskAboutPoint(Message):
 
 MemoryRequest = Annotated[
     MarkPoint
+    | WriteNote
     | ChangePoint
     | TakeBackPoint
     | SearchMemory

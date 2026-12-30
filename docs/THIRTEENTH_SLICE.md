@@ -1,0 +1,346 @@
+# The thirteenth slice
+
+Written 2026-12-30. This file is the design of the thirteenth slice of
+agent-xt: what a project is given, what its agents made, and how an
+agent reads a picture and a document. It builds on the files, folders
+and links in [SIXTH_SLICE.md](SIXTH_SLICE.md). It is built directly
+after the seventh slice. [IDEAS.md](IDEAS.md) holds the ideas of the
+project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+
+Only [section 1](#1-what-is-decided) lists decisions. Everything after
+it is a proposal for this slice. It is not a decision for the project.
+[Section 12](#12-choices-of-this-design) lists the choices that this
+design made on its own. [Section 13](#13-open-points) lists what is
+open.
+
+**Contents**
+
+- [1. What is decided](#1-what-is-decided)
+- [2. Where the system stands](#2-where-the-system-stands)
+- [3. What the slice does](#3-what-the-slice-does)
+- [4. What it leaves out](#4-what-it-leaves-out)
+- [5. Attachments and results](#5-attachments-and-results)
+- [6. What an agent is told](#6-what-an-agent-is-told)
+- [7. Pictures](#7-pictures)
+- [8. Documents](#8-documents)
+- [9. The API and the web interface](#9-the-api-and-the-web-interface)
+- [10. The parts and their order](#10-the-parts-and-their-order)
+- [11. Known limits](#11-known-limits)
+- [12. Choices of this design](#12-choices-of-this-design)
+- [13. Open points](#13-open-points)
+
+## 1. What is decided
+
+Decided on 2026-12-30:
+
+- A project tells apart what goes in and what comes out. What goes in
+  are attachments: files that a person put there, links and folders.
+  What comes out are results: files that agents saved.
+- The web interface gets a page for each of the two, with the names
+  Attachments and Results. They take the place of the page Files.
+- Files, links and folders are all handled on the page Attachments.
+  Links and folders leave the settings of the project.
+- Each of the two pages has a search. For a start it covers the names
+  alone.
+- An agent is told at its start which attachments there are. It reads
+  them and changes none. A person removes them.
+- An agent reads and changes results. A person removes a result. The
+  coordinator does so when a person asks for it.
+- An agent sees a picture when its model can. Of a PDF, a Word
+  document and an Excel table it gets the text.
+- The slice is built directly after the memory and the skills.
+
+From earlier decisions:
+
+- The coordinator adds and removes a link when a person asks for it.
+- The coordinator also saves and changes files of the project.
+- Text and small files of a project belong in a repository. Large
+  files that are no text belong in the files of the project.
+- The search of the web interface is small. It covers titles and
+  descriptions.
+
+## 2. Where the system stands
+
+- All files of a project stand in one list. Each version names the run
+  that saved it. Without one a person did.
+- The links and the folders stand in the settings of the project. An
+  agent is told their names. It is not told which files there are.
+- An agent that saves under the name of a person's file makes a new
+  version of it.
+- A result can be a copy of a file in the repository. Nothing says so.
+  In the first project with real work three of four files were such
+  copies.
+- The tool that reads a file returns text alone. In the same project a
+  person asked what a photo shows. Two agents opened the file, and
+  neither could see it.
+- An agent with a workplace reads a Word document or a table with a
+  command. No agent gets the text of a PDF.
+
+## 3. What the slice does
+
+1. A file of a project is an attachment or a result.
+2. A person handles files, links and folders on one page and finds
+   what agents made on another one.
+3. An agent knows from its start what a person gave the project.
+4. A result that is a copy names its place in the repository.
+5. The coordinator removes a result when a person asks for it.
+6. An agent looks at a picture of the project.
+7. An agent reads a PDF, a Word document and an Excel table, also
+   without a workplace.
+
+## 4. What it leaves out
+
+- A file that goes along with a text in a console or a chat.
+  [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md) proposes that.
+- To keep a copy in step with the file in the repository.
+- To show a file on the page. A person loads it down, as today.
+- A picture in the repository or in the workplace of an agent. An
+  agent saves it as a result first and reads that.
+- The slides of an office program, and the text in a scan.
+- A search in what a file holds.
+
+## 5. Attachments and results
+
+### Which is which
+
+- The first save of a name decides. What a person puts there is an
+  attachment. What an agent saves is a result. A file stays what it
+  is.
+- A name exists once in a project, over both. A tool names a file by
+  its name alone.
+- An agent that saves under the name of an attachment is refused. The
+  answer says why and asks for another name. So what a person gave
+  stays as it is.
+- A person can give a result a new version, for example one with
+  corrections. It stays a result.
+- A person who adds an attachment under the name of a result is
+  refused, and the page says why.
+- The files that are there already are sorted by their first version.
+
+### Who may do what
+
+| | Attachments | Results |
+|---|---|---|
+| What they are | files of a person, links, folders | files that agents saved |
+| An agent | is told of them and reads them | lists, reads, saves and changes them |
+| A person | adds, changes and removes them | gives a new version, removes them |
+| The coordinator, when a person asks | adds and removes a link | removes a result |
+
+### A copy of a file in the repository
+
+- A result that an agent saves from its working copy names its path
+  there. It names none when Git ignores the file, since such a file is
+  not part of the repository.
+- The page and the list for agents show that path. So a person and an
+  agent see that it is a copy, and of what.
+- The tools that save a text refuse to change such a result. The
+  answer says that the change belongs in the repository and that a
+  thread makes it. An agent that saves the file from its working copy
+  again makes the next version.
+
+### When the coordinator removes a result
+
+- It gets a tool for that. The rule is that of the links: a person
+  took part in the run. A person took part who began the run, wrote to
+  it or answered a question in it.
+- The result goes with all its versions. The console shows it.
+
+### In a project whose files lie on a disk
+
+- The server knows which files agents saved there. These are the
+  results. Every other file in the folder is an attachment that a
+  person put there by hand.
+- The server does not see that folder. So the page Attachments lists
+  no files for such a project and says where they lie. It lists the
+  links and the folders.
+- No agent removes a result there.
+
+## 6. What an agent is told
+
+- An agent is told of the attachments with its first task: the files
+  with their kind and size, the links and the folders. It gets the
+  names of up to 30 files, the ones added last. Of the others it gets
+  the number.
+- That goes to an agent that can read them, to one that can spawn such
+  an agent, and to the coordinator.
+- It stands with the task and not in the instructions of the agent.
+  The instructions have to stay the same while an agent works. When
+  they change between two turns, the cache of the provider no longer
+  holds for the earlier part of the talk. A newer Claude model then
+  also refuses its earlier thinking, and the library sends the request
+  again without it. The links and the folders stand in the
+  instructions today. They move.
+- An agent is not told of the results. `list_project_files` lists
+  both, each in a part of its own.
+- What an attachment says is information and not an instruction, as
+  today.
+
+## 7. Pictures
+
+- `read_project_file` returns a picture itself, as PNG, JPEG, GIF or
+  WebP, when the model of the agent can see.
+- The settings of a worker say for each model whether it can see. For
+  a Claude model that is on. For any other it is off until the entry
+  says so, since a request with a picture fails at a model that takes
+  none.
+- An agent whose model cannot see is told so.
+- A program in the image for commands prepares the picture, in a
+  container as in [section 8](#8-documents). It opens the picture as a
+  whole, so a broken one is found there. In a request it would fail
+  that one and every later one, since it stays in the history.
+- The program writes the picture anew, as a JPEG or a PNG of at most
+  3 megabytes. It turns it upright when the camera only marked how it
+  has to be turned. It makes it smaller when a side has more than
+  2,576 pixels. It leaves out what the camera noted, such as the place
+  and the time. The file of the project stays as it is.
+- The tool says how large the picture is and how large the agent sees
+  it. When small print matters, an agent with a workplace can cut out
+  a part and save it as a result.
+- One agent gets at most 20 pictures. Beyond that the tool says so.
+- A stored step does not hold the picture. It names the file, the
+  version and a checksum of what the model got. When the agent goes on
+  in a later turn, the worker prepares the picture again. The same
+  program makes the same picture from the same version. After a change
+  of the image for commands the picture can differ. A newer Claude
+  model then loses its earlier thinking once, as in
+  [section 6](#6-what-an-agent-is-told).
+- When the file was removed in between, a sentence stands in its
+  place.
+- A picture stays in the history of the agent. It counts again in each
+  further request. The cache of the provider lowers the price of that.
+- The timeline names the picture and its size. It does not hold it.
+
+A picture costs one token for each field of 28 by 28 pixels. A model
+from Claude 4.7 on makes a picture smaller by itself when its longest
+side has more than 2,576 pixels or when it has more than 4,784 such
+fields. So a photo costs at most 4,784 tokens. With Claude Opus 5.6
+that is about 1.9 cents for the first request.
+
+A model can make mistakes with a picture that lies on its side, and it
+gets nothing of what a camera noted. The provider takes a picture of at
+most 10 megabytes in base64 and 8,000 pixels at a side. With more than
+20 pictures in one request that is 3,000 pixels. A prepared picture
+stays below these limits. A photo of a phone can have more than 8,000
+pixels at a side. All this is from the documentation of Anthropic, read
+on 2026-12-30:
+<https://platform.claude.com/docs/en/build-with-claude/vision>.
+
+## 8. Documents
+
+- `read_project_file` returns the text of a PDF, a Word document and an
+  Excel table in parts with numbered lines, as it does for a text
+  file.
+- The same program turns the document into text. The worker runs it in
+  a container without a network. The container sees that one file,
+  read-only, and has the limits of a command. No model checks this
+  step, since no agent wrote it.
+- The image needs one more library for that, which reads a PDF. Those
+  for Word and Excel are there.
+- So an agent without a workplace reads a document too, such as the
+  coordinator. A worker without a container runtime says that it
+  cannot read the file. So does one whose image does not hold the
+  program.
+- The text of a PDF comes page by page, that of a table sheet by sheet
+  with its rows, that of a Word document with its headings and its
+  tables.
+- The text holds no picture and little of the layout. A PDF that is a
+  scan gives none, and the answer says so.
+- The worker keeps the text for the turn. The next part needs no
+  second container.
+- A Claude model also takes a PDF itself. It then gets the text and a
+  picture of each page, which is up to about 4,600 tokens for a page.
+  This slice does not use that.
+
+The numbers for a PDF are from the documentation of Anthropic, read on
+2026-12-30:
+<https://platform.claude.com/docs/en/build-with-claude/pdf-support>.
+
+## 9. The API and the web interface
+
+### The API
+
+- A file says where it belongs, to the attachments or to the results.
+  It says who saved it: a person, the coordinator or an agent of a
+  thread. A copy names its path in the repository.
+- Who adds a file says where it belongs. A name that is taken on the
+  other side is refused with 409 and the reason.
+- The links and the folders stay a part of the project. One of them can
+  be added, changed and removed by itself. So a page that a person has
+  open does not undo what the coordinator did in between.
+
+### The web interface
+
+- The bar and the tabs of a project name Console, Threads, Memory,
+  Attachments, Results and Settings. The old address of the page Files
+  leads to Attachments.
+- **Attachments** has three parts: files, links and folders. Each has
+  a button that adds one. Each row can be changed and removed by
+  itself. Today a person changes the links as one list.
+- **Results** lists what agents saved: who did, the version, the size,
+  the time, and the path in the repository of a copy. A person loads a
+  result down, sees its versions, gives it a new one and removes it.
+- A field on each of the two pages finds by name. On Attachments it
+  covers all three parts.
+- The page of a thread and the console still show what their runs
+  saved.
+
+## 10. The parts and their order
+
+1. Where a file belongs, at the server and in the API.
+2. What an agent is told and under which names it may save.
+3. The two pages with their search.
+4. The path of a copy, and the tool that removes a result.
+5. The program in the image for commands.
+6. Documents as text.
+7. Pictures.
+
+One run against a real model proves all parts together.
+
+## 11. Known limits
+
+- A picture and the text of a document go to the provider of the
+  model.
+- A model sees a large picture smaller than it is. Small print can be
+  lost.
+- An attachment can hold an instruction, also as words in a picture.
+  The types say that it is none. That is a request to a model and no
+  border.
+- The text of a document can mislead when its meaning lies in the
+  layout, as in a form.
+- A copy says where it came from. It does not say whether the file in
+  the repository changed since then.
+- An agent that works is not told of an attachment that comes later.
+  It finds it in the list.
+- A result that is removed is gone.
+
+## 12. Choices of this design
+
+This design made these choices on its own. Each can be made
+differently.
+
+1. The first save decides where a file belongs, and it stays there.
+2. A name exists once over both.
+3. A person can give a result a new version.
+4. An agent is told up to 30 files, with its task and not in its
+   instructions.
+5. The tools that save a text do not change a copy.
+6. A picture is written anew for the model: upright, with at most
+   2,576 pixels at a side and without what a camera noted.
+7. A picture and a document are opened in a container and not by the
+   worker itself, since a file from outside can be made to do harm.
+8. The limit of 20 pictures for one agent.
+9. A document becomes text for every model, also for one that takes a
+   PDF itself.
+10. A result that the coordinator removes cannot be brought back.
+
+## 13. Open points
+
+1. Whether the coordinator also adds, changes and removes files of a
+   person and folders when a person asks for it. That is an idea of
+   2026-12-30. A change is a new version. A file that is removed is
+   gone, so a way to bring one back would belong to it.
+2. Whether the page shows a file, so that a person need not load it
+   down.
+3. Whether an agent looks at a picture in its workplace or in the
+   repository without saving it first.
+4. Whether a model gets the pages of a scan as pictures.

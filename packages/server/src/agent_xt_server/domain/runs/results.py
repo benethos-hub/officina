@@ -58,7 +58,7 @@ async def hand_out(data: Transaction, catalog: Catalog, project_id: UUID) -> Eff
     if await data.tasks.unended(project_id, "bring_in"):
         return effect
     closing = {one.run_id for one in await data.tasks.unended(project_id, "close_copy")}
-    for thread in await _asked_for(data, project_id):
+    for thread in await on_their_way(data, project_id):
         line = await data.runs.of_thread(thread.id)
         joins = _is_joining(thread)
         if joins and any(one.purpose and one.state not in ENDS for one in line):
@@ -85,8 +85,8 @@ async def hand_out(data: Transaction, catalog: Catalog, project_id: UUID) -> Eff
     return effect
 
 
-async def _asked_for(data: Transaction, project_id: UUID) -> list[Thread]:
-    """Return the threads whose result is to be brought in, the next one first."""
+async def on_their_way(data: Transaction, project_id: UUID) -> list[Thread]:
+    """Return the threads whose result is being brought in, the next one first."""
     asked = [
         (one.result.state != ResultState.JOINING, one.result.asked_at, one)
         for one in await data.threads.of_project(project_id)

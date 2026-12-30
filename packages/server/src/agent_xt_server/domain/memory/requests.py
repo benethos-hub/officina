@@ -19,6 +19,7 @@ from agent_xt_common.messaging.memory import (
     SetOutcome,
     TakeBackPoint,
     TakeInPoint,
+    WriteNote,
 )
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_server.data.storage.database import Database, Transaction
@@ -28,6 +29,12 @@ from agent_xt_server.domain.memory.from_below import (
     set_outcome,
     take_in,
     undecided,
+)
+from agent_xt_server.domain.memory.notes import (
+    change_note,
+    note_of,
+    take_back_note,
+    write_note,
 )
 from agent_xt_server.domain.memory.offers import OfferRequest, decide
 from agent_xt_server.domain.memory.own import PointLimits, change, mark, take_back
@@ -44,8 +51,16 @@ from agent_xt_server.domain.texts import done
 from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent
 
-# What changes the memory of a project, when the coordinator asks it.
-_DECISIONS = (TakeInPoint, LeavePoints, MarkOutOfDate, AskAboutPoint)
+# What changes the memory of a project or a note, when the coordinator asks it.
+_DECISIONS = (
+    TakeInPoint,
+    LeavePoints,
+    MarkOutOfDate,
+    AskAboutPoint,
+    WriteNote,
+    ChangePoint,
+    TakeBackPoint,
+)
 
 
 class Memory:
@@ -103,10 +118,8 @@ class Memory:
         match call.request:
             case MarkPoint() as asked:
                 return await mark(data, agent, asked, self._limits)
-            case ChangePoint() as asked:
-                return await change(data, agent, asked)
-            case TakeBackPoint() as asked:
-                return await take_back(data, agent, asked)
+            case WriteNote() | ChangePoint() | TakeBackPoint() as asked:
+                return await _keep(data, agent, asked)
             case TakeInPoint() as asked:
                 return await take_in(data, agent, asked)
             case LeavePoints() as asked:
@@ -117,6 +130,22 @@ class Memory:
                 return write_undecided(await undecided(data, agent))
             case _:
                 return await _read(data, agent, call)
+
+
+async def _keep(
+    data: Transaction, agent: Agent, asked: WriteNote | ChangePoint | TakeBackPoint
+) -> str:
+    """Do something with a point of an agent, or with a note of the coordinator."""
+    if isinstance(asked, WriteNote):
+        return await write_note(data, agent, asked)
+    note = await note_of(data, agent, asked.point)
+    if isinstance(asked, ChangePoint):
+        if note is not None:
+            return await change_note(data, agent, note, asked)
+        return await change(data, agent, asked)
+    if note is not None:
+        return await take_back_note(data, agent, note, asked)
+    return await take_back(data, agent, asked)
 
 
 async def _read(data: Transaction, agent: Agent, call: AskMemory) -> str:

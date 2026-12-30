@@ -13,8 +13,8 @@ from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
     Done,
-    ListNotes,
     ListThreads,
+    ReadThread,
 )
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.states import (
@@ -84,25 +84,6 @@ async def test_the_notices_of_a_run_keep_their_order(
     ]
 
 
-async def test_a_note_is_written_anew_and_removed(
-    database: Database, console: UUID
-) -> None:
-    async with database.transaction() as data:
-        await data.notes.write(console, "plan", "One.", Author.COORDINATOR)
-        await data.notes.write(console, "goals", "Two.", Author.COORDINATOR)
-        await data.notes.write(console, "plan", "Three.", Author.PERSON)
-    async with database.transaction() as data:
-        every = await data.notes.every(console)
-        assert [(one.name, one.text, one.written_by) for one in every] == [
-            ("goals", "Two.", Author.COORDINATOR),
-            ("plan", "Three.", Author.PERSON),
-        ]
-        assert await data.notes.one(console, "plan") == every[1]
-        assert await data.notes.remove(console, "plan")
-        assert not await data.notes.remove(console, "plan")
-        assert await data.notes.one(console, "plan") is None
-
-
 @pytest.mark.parametrize(
     "answer", [Done(text="Thread cars is open."), NotAllowed(reason="No such thread.")]
 )
@@ -119,6 +100,6 @@ async def test_an_answer_is_read_back_as_it_was(
         await data.answered.add(call, answer)
     async with database.transaction() as data:
         assert await data.answered.one(call) == (True, answer)
-        other = call.model_copy(update={"request": ListNotes()})
+        other = call.model_copy(update={"request": ReadThread(thread="cars")})
         assert await data.answered.one(other) == (False, answer)
         assert await data.answered.one(call.model_copy(update={"step": 3})) is None

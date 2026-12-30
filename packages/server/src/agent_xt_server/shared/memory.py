@@ -67,6 +67,14 @@ class Point(NewPoint):
     # The run of the console that was told of it last.
     told_in: UUID | None
 
+    @property
+    def is_note(self) -> bool:
+        """Say whether the coordinator of a project keeps it for its later runs.
+
+        Nobody but the coordinator and a person reads such a point.
+        """
+        return self.level == PointLevel.THREAD and self.kind == PointKind.NOTE
+
 
 @dataclass(frozen=True, kw_only=True)
 class Origin:

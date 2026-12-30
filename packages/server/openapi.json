@@ -1704,7 +1704,7 @@
     "/api/projects/{project_id}/notes": {
       "get": {
         "summary": "List Notes",
-        "description": "List the notes that the coordinator keeps, in the order of their names.",
+        "description": "List the notes in use of the coordinator, the one changed last first.\n\nThey are points of the kind `note` at the level of the console. No other list of\npoints has them.",
         "operationId": "list_notes_api_projects__project_id__notes_get",
         "parameters": [
           {
@@ -1726,7 +1726,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Note"
+                    "$ref": "#/components/schemas/Point"
                   },
                   "title": "Response List Notes Api Projects  Project Id  Notes Get"
                 }
@@ -1747,13 +1747,11 @@
             }
           }
         }
-      }
-    },
-    "/api/projects/{project_id}/notes/{name}": {
-      "put": {
+      },
+      "post": {
         "summary": "Write Note",
-        "description": "Write a note, in place of one with the same name.",
-        "operationId": "write_note_api_projects__project_id__notes__name__put",
+        "description": "Write a note. The next run of the coordinator finds it.",
+        "operationId": "write_note_api_projects__project_id__notes_post",
         "parameters": [
           {
             "name": "project_id",
@@ -1764,17 +1762,6 @@
               "format": "uuid",
               "title": "Project Id"
             }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 60,
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "title": "Name"
-            }
           }
         ],
         "requestBody": {
@@ -1782,18 +1769,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteText"
+                "$ref": "#/components/schemas/NewNote"
               }
             }
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Note"
+                  "$ref": "#/components/schemas/Point"
                 }
               }
             }
@@ -1802,7 +1789,7 @@
             "description": "Unknown project"
           },
           "409": {
-            "description": "There is no room for it"
+            "description": "There is no room for it, or the words are refused"
           },
           "422": {
             "description": "Validation Error",
@@ -1815,39 +1802,52 @@
             }
           }
         }
-      },
-      "delete": {
-        "summary": "Remove Note",
-        "operationId": "remove_note_api_projects__project_id__notes__name__delete",
+      }
+    },
+    "/api/points/{number}/take-back": {
+      "post": {
+        "summary": "Take Note Back",
+        "description": "Take back a note of a coordinator. It stays stored, and an undo brings it.",
+        "operationId": "take_note_back_api_points__number__take_back_post",
         "parameters": [
           {
-            "name": "project_id",
+            "name": "number",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Project Id"
-            }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 60,
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "title": "Name"
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Number"
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointReason"
+              }
+            }
+          }
+        },
         "responses": {
-          "204": {
-            "description": "Successful Response"
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Unknown project or note"
+            "description": "Unknown point"
+          },
+          "409": {
+            "description": "It is no note, or it is not in use"
           },
           "422": {
             "description": "Validation Error",
@@ -2269,7 +2269,7 @@
       },
       "patch": {
         "summary": "Change Entry",
-        "description": "Change the words, the kind or the pin of an entry in use.\n\nA field that is left out stays as it is.",
+        "description": "Change the words, the kind or the pin of an entry in use.\n\nA field that is left out stays as it is. Of a note only the text can change.",
         "operationId": "change_entry_api_points__number__patch",
         "parameters": [
           {
@@ -2553,7 +2553,7 @@
     "/api/points/{number}/undo": {
       "post": {
         "summary": "Undo Decision",
-        "description": "Take back the newest decision on a point of a project.\n\nAll points that it changed are as before. One that is offered again waits for a\nperson.",
+        "description": "Take back the newest decision on a point of a project or on a note.\n\nAll points that it changed are as before. One that is offered again waits for a\nperson.",
         "operationId": "undo_decision_api_points__number__undo_post",
         "parameters": [
           {
@@ -4330,7 +4330,7 @@
           },
           "text": {
             "type": "string",
-            "maxLength": 4000,
+            "maxLength": 8000,
             "minLength": 1,
             "title": "Text",
             "default": "-"
@@ -5262,7 +5262,7 @@
           },
           "text": {
             "type": "string",
-            "maxLength": 4000,
+            "maxLength": 8000,
             "minLength": 1,
             "title": "Text"
           },
@@ -5323,6 +5323,23 @@
         ],
         "title": "NewMessage",
         "description": "What a person writes to an agent while its run goes on."
+      },
+      "NewNote": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "NewNote",
+        "description": "What a person writes for the later runs of a coordinator."
       },
       "NewProject": {
         "properties": {
@@ -5626,52 +5643,6 @@
         ],
         "title": "NewThread",
         "description": "What a person gives to open a thread in a project."
-      },
-      "Note": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "written_by": {
-            "$ref": "#/components/schemas/Author"
-          },
-          "written_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Written At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "text",
-          "written_by",
-          "written_at"
-        ],
-        "title": "Note",
-        "description": "A text that the coordinator of a project keeps for its later runs."
-      },
-      "NoteText": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 8000,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "text"
-        ],
-        "title": "NoteText",
-        "description": "What a person writes into a note."
       },
       "Notice": {
         "properties": {
@@ -6351,7 +6322,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 4000,
+                "maxLength": 8000,
                 "minLength": 1
               },
               {

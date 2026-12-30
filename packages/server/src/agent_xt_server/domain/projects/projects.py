@@ -17,6 +17,7 @@ from agent_xt_server.domain.projects.console import new_console
 from agent_xt_server.domain.runs.first_agents import coordinator_of
 from agent_xt_server.domain.runs.line import begin_waiting, tell_others
 from agent_xt_server.domain.runs.live import Change, Live
+from agent_xt_server.domain.runs.results import on_their_way
 from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.shared.records import LinkFields, NewProject, Project
 
@@ -256,6 +257,7 @@ async def _open_in(data: Transaction, project_id: UUID) -> str | None:
         "Questions and commands for a person": len(
             await data.waiting.every(project_id)
         ),
+        "Results that are being brought in": len(await on_their_way(data, project_id)),
     }
     parts = [f"{what}: {number}." for what, number in counts.items() if number]
     return " ".join(["The project has open work.", *parts]) if parts else None

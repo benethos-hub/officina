@@ -407,7 +407,8 @@ def _about_choices(briefing: Briefing) -> list[str]:
 
 
 def _instructions(briefing: Briefing) -> str:
-    parts = [briefing.type.instructions]
+    system = () if briefing.system is None else (briefing.system,)
+    parts = [*system, briefing.type.instructions]
     # The task of a run that folds the conversation says what it does with the memory.
     folds = briefing.console is not None and briefing.console.folds
     if briefing.memory is not None and not folds:

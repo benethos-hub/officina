@@ -13,7 +13,6 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from agent_xt_common.api import Agent, Run, WaitingForPerson
 from agent_xt_common.lists import HeldLine
 from agent_xt_common.stored_events import Event
-from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
@@ -65,7 +64,6 @@ def create_app(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
-    notes: Notes,
     points: PointStories,
     point_questions: PointQuestions,
     memory: MemoryByPerson,
@@ -152,7 +150,7 @@ def create_app(
     add_file_routes(app, files)
     add_thread_routes(app, reader, threads, results)
     add_list_routes(app, lists)
-    add_note_routes(app, notes)
+    add_note_routes(app, points, memory)
     add_point_routes(app, points, threads, projects)
     add_entry_routes(app, points, point_questions, memory)
     add_clearing_routes(app, points, memory)
@@ -176,7 +174,6 @@ def describe() -> dict[str, Any]:
         cast(Runs, None),
         cast(Messages, None),
         cast(Verdicts, None),
-        cast(Notes, None),
         cast(PointStories, None),
         cast(PointQuestions, None),
         cast(MemoryByPerson, None),

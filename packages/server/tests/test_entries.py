@@ -8,7 +8,12 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.memory import LeavePoints, MarkOutOfDate, TakeInPoint
+from agent_xt_common.messaging.memory import (
+    LeavePoints,
+    MarkOutOfDate,
+    PointKind,
+    TakeInPoint,
+)
 from agent_xt_common.states import PointState
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.projects import Projects
@@ -119,6 +124,29 @@ async def test_what_does_not_fit_is_refused(
     body = {"kind": "fact", "text": "There.", "replaces": [entry["id"]]}
     assert "another project" in await person.refused("POST", elsewhere, **body)
     assert len((await person.memory())["points"]) == 1
+
+
+async def test_an_outcome_goes_with_the_kind_of_a_point(
+    person: Person, project: Any
+) -> None:
+    run = await project.begin(await project.thread())
+    kinds = [PointKind.FINDING, PointKind.FINDING, PointKind.FACT]
+    for place, one in enumerate(kinds):
+        await run.mark(point_kind=one, text=f"Gate {place}.")
+    await run.family.finish(run.root)
+    offers = sorted(one.id for one in await project.entries())
+
+    async def taken(number: int, **fields: Any) -> tuple[str, str | None]:
+        entry = await person.do(number, "decision", answer="take", **fields)
+        return entry["kind"], entry["outcome"]
+
+    first, second, third = offers
+    assert await taken(first, kind="fact") == ("fact", None)
+    # The kind stays, and so does the outcome.
+    assert await taken(second, kind="finding") == ("finding", "open")
+    assert await taken(third, kind="finding") == ("finding", "open")
+    undone = await person.do(first, "undo")
+    assert (undone["kind"], undone["outcome"]) == ("finding", "open")
 
 
 async def test_the_pinned_entries_share_a_limit(

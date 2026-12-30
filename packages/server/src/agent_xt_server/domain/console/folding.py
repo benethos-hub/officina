@@ -28,8 +28,9 @@ _BEGIN = (
     " into one summary of the conversation."
 )
 _NOTES = (
-    "First write into your notes what later runs must know for longer: the goals that"
-    " are open, what the person decided and what you agreed on."
+    "First write a note of what later runs must know for longer: the goals that are"
+    " open, what the person decided and what you agreed on. Change a note that you have"
+    " when it speaks of the same."
 )
 _NOTES_AND_POINTS = (
     "First keep what must be known for longer.\n\n"
@@ -39,7 +40,7 @@ _NOTES_AND_POINTS = (
     " missing with mark_point. It is only offered. You decide on it in a later run, or"
     " a person does.\n"
     "- What you plan, the goals that are open and what you agreed on with the person"
-    " belongs in your notes."
+    " belongs in your notes. Change a note that you have when it speaks of the same."
 )
 _END = (
     "Then end this run with end_fold and the new summary. It takes the place of the"
@@ -100,6 +101,8 @@ async def fold_when_long(
 
 def _task(tools: Collection[Tool]) -> str:
     """Say what the coordinator does. Its type can leave out the tools for points."""
+    if "write_note" not in tools:
+        return f"{_BEGIN}\n\n{_END}"
     keeps = _NOTES_AND_POINTS if set(tools) >= _FOR_POINTS else _NOTES
     return "\n\n".join([_BEGIN, keeps, _END])
 

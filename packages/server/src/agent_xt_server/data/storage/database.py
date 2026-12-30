@@ -13,7 +13,6 @@ from agent_xt_server.data.storage.archives import ArchiveTable
 from agent_xt_server.data.storage.calls import CallTable
 from agent_xt_server.data.storage.console import (
     AnsweredTable,
-    NoteTable,
     NoticeTable,
 )
 from agent_xt_server.data.storage.conversations import ConversationTable
@@ -51,7 +50,6 @@ class Transaction:
         self.person_messages = PersonMessageTable(connection)
         self.waiting = WaitingTable(connection)
         self.notices = NoticeTable(connection)
-        self.notes = NoteTable(connection)
         self.answered = AnsweredTable(connection)
         self.points = PointTable(connection)
         self.archives = ArchiveTable(connection)

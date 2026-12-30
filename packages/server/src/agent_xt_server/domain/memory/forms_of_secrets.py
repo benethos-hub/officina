@@ -9,6 +9,21 @@ from __future__ import annotations
 import re
 from typing import Final
 
+# What stands behind a name. It has a digit and a letter, which a word seldom has both
+# of. One that begins with a slash is a path, and one with a bracket is code.
+_VALUE: Final = (
+    r"(?=[^\s\"'`]*[0-9])(?=[^\s\"'`]*[A-Za-z])"
+    r"[^\s\"'`/$<({\[][^\s\"'`<>(){}\[\]]{7,}+(?![(\[{<])"
+)
+_PASSWORD: Final = (
+    r"token|secret|password|passwd|passphrase|passwort|kennwort|pwd|api[_-]?key"
+)
+# What says that a value follows. In Markdown it can stand between stars or in a table.
+_FOLLOWS: Final = r"[\"'`*]{0,3}\s*(?:[:=|]|\b(?:is|ist|lautet)\b)[\s\"'`*]*"
+# A sentence can say whose password it is. The number of these words is limited, so that
+# a long text costs little time.
+_WHOSE: Final = r"(?:\s{1,3}[^\s|]{0,40}[^\s|.,;:!?]){1,8}?"
+
 # What the providers hand out is known by its prefix.
 _FORMS: Final[tuple[tuple[str, str], ...]] = (
     ("a key of a model provider", r"\bsk-[A-Za-z0-9_-]{16,}"),
@@ -37,17 +52,22 @@ _FORMS: Final[tuple[tuple[str, str], ...]] = (
         "a header that signs in",
         r"\b(?i:bearer|basic|token|apikey) (?=[^\s]*[0-9])[A-Za-z0-9._+/=-]{16,}",
     ),
-    ("an address with a password", r"\b[a-z][a-z0-9+.-]*://[^\s/:@]*:[^\s/@]{4,}@"),
+    (
+        "an address with a password",
+        r"\b[a-z][a-z0-9+.-]{0,30}://[^\s/:@]*:[^\s/@]{4,}@",
+    ),
+    (
+        "an address with a token",
+        r"\b[a-z][a-z0-9+.-]{0,30}://"
+        r"(?=[^\s/:@]*[0-9])(?=[^\s/:@]*[A-Za-z])[^\s/:@]{16,}@",
+    ),
     ("a user with a password", r"\bcurl\b.*\s-u\s*[\"']?[^\s:]+:[^\s\"']{4,}"),
-    # The value has a digit and a letter, which a word seldom has both of. One that
-    # begins with a slash is a path, and one with a bracket is code.
+    ("a password or a key", rf"(?i:(?:{_PASSWORD}|_key|_pass){_FOLLOWS}){_VALUE}"),
     (
         "a password or a key",
-        r"(?i:token|secret|password|passwd|passphrase|pwd|api[_-]?key|_key|_pass)"
-        r"[\"'`]?\s*(?:[:=]|\bis\b)\s*[\"'`]?"
-        r"(?=[^\s\"'`]*[0-9])(?=[^\s\"'`]*[A-Za-z])"
-        r"[^\s\"'`/$<({\[][^\s\"'`<>(){}\[\]]{7,}+(?![(\[{<])",
+        rf"\b(?i:(?:{_PASSWORD})\b{_WHOSE}{_FOLLOWS}){_VALUE}",
     ),
+    ("a password or a key", rf"(?i:--[\w-]{{0,30}}(?:{_PASSWORD})\s+)[\"'`]?{_VALUE}"),
 )
 _COMPILED = tuple((name, re.compile(form)) for name, form in _FORMS)
 

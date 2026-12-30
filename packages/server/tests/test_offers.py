@@ -21,6 +21,7 @@ from agent_xt_common.messaging.memory import (
     SearchMemory,
     SetOutcome,
     TakeInPoint,
+    WriteNote,
 )
 from agent_xt_common.states import (
     PointAuthor,
@@ -269,7 +270,7 @@ async def test_what_the_coordinator_marks_goes_into_the_project(
     coordinator, _ = await project.coordinate()
     await coordinator.told(_take(old))
     await coordinator.mark(text="Three gates.", corrects=old)
-    await coordinator.mark(point_kind=PointKind.NOTE, text="Ask for the gates.")
+    await coordinator.told(WriteNote(text="Ask for the gates."))
     await coordinator.family.finish(coordinator.root)
     before, entry = await project.entries()
     assert (entry.text, entry.state) == ("Three gates.", PointState.IN_USE)
