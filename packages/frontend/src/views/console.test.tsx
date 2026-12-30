@@ -1082,6 +1082,39 @@ test("a turn shows which results the coordinator removed", async () => {
   expect(acts.queryByRole("link")).toBeNull();
 });
 
+test("a turn shows what the coordinator did with attachments and folders", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  const names = "The person has not named this folder. Ask with ask_above and name it.";
+  const added =
+    "The folder plans is added. The agents of the threads can read it now, when a folder" +
+    " of this name lies at their worker. One that works already does not know of it.";
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["save_attachment", { name: "rules.md", text: "# Rules" }, "rules.md was saved."],
+      ["remove_attachment", { name: "old.md" }, "The attachment old.md is removed. It had one version."],
+      ["add_folder", { name: "plans" }, added],
+      ["remove_folder", { name: "drafts" }, "The folder drafts is removed. It stays where it lies."],
+      ["add_folder", { name: "secret" }, names, true],
+    ),
+  );
+  await open();
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "attachment savedrules.mdWhat it wrote# Rules",
+    "attachment removedold.mdIt had one version.",
+    "folder addedplans",
+    "folder removeddraftsIt stays where it lies.",
+    `not done: folder addedsecret${names}`,
+  ]);
+  // What is there now leads to its part of the attachments.
+  const ways = acts.getAllByRole("link").map((one) => [one.textContent, one.getAttribute("href")]);
+  expect(ways).toEqual([
+    ["rules.md", "#/projects/parking/attachments"],
+    ["plans", "#/projects/parking/attachments/folders"],
+  ]);
+});
+
 test("a turn shows which file the coordinator could not save, and why", async () => {
   const files = [aFile("plan.md", { version: 2, run_id: "talk-1", by_coordinator: true })];
   give([aRunOf("talk", 1, { state: "finished", answer: "The plan is written.", files })]);

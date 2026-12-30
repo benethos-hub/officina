@@ -4,6 +4,7 @@ import type { Act } from "../live/acts";
 import { useTimeline } from "../live/events";
 import { usePoint } from "../live/points";
 import { attachmentsAddress, entryAddress, threadAddress } from "./address";
+import type { Attached } from "./address";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
@@ -74,6 +75,10 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   changed_link: ["idle", "link changed"],
   remove_link: ["idle", "link removed"],
   remove_result: ["idle", "result removed"],
+  save_attachment: ["idle", "attachment saved"],
+  remove_attachment: ["idle", "attachment removed"],
+  add_folder: ["idle", "folder added"],
+  remove_folder: ["idle", "folder removed"],
   save_text: ["idle", "file saved"],
   change_project_file: ["idle", "file changed"],
   ask_above: ["wait", "asked you"],
@@ -111,8 +116,10 @@ function One({ act, thread, project }: OneProps) {
           <Link href={threadAddress(thread.id)}>{thread.title}</Link>
         ) : act.note !== null ? (
           <ToNote projectId={project.id} number={act.note} text={act.text} />
-        ) : act.name !== null && isInLinks(act) ? (
-          <Link href={attachmentsAddress(project.id, "links")}>{showHidden(act.name)}</Link>
+        ) : act.name !== null && partWith(act) !== null ? (
+          <Link href={attachmentsAddress(project.id, partWith(act) ?? "files")}>
+            {showHidden(act.name)}
+          </Link>
         ) : (
           showHidden(act.name ?? nameIn(act) ?? "")
         )}
@@ -138,9 +145,17 @@ function One({ act, thread, project }: OneProps) {
   );
 }
 
-/** It put this link among those of the project, so the way there says something. */
-function isInLinks({ did, refused }: Act): boolean {
-  return (did === "add_link" || did === "changed_link") && refused === null;
+/** The part of the attachments that holds what an act put there. */
+const PUT_INTO: Partial<Record<Act["did"], Attached>> = {
+  add_link: "links",
+  changed_link: "links",
+  save_attachment: "files",
+  add_folder: "folders",
+};
+
+/** It put this among the attachments of the project, so the way there says something. */
+function partWith({ did, refused }: Act): Attached | null {
+  return refused === null ? (PUT_INTO[did] ?? null) : null;
 }
 
 interface NoteProps {

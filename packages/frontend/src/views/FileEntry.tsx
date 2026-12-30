@@ -182,9 +182,12 @@ function FileName({ projectId, file, onDisk }: Props) {
   );
 }
 
-/** Who saved a version of a result. An attachment is from a person alone. */
+/**
+ * Who saved a version. An attachment is from a person unless the coordinator saved it, so
+ * only that is said of one.
+ */
 function Who({ file }: { file: ProjectFile }) {
-  if (sideOf(file) === "attachments") return null;
+  if (sideOf(file) === "attachments" && file.by_coordinator !== true) return null;
   return (
     <>
       {" "}
