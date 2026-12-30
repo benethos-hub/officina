@@ -1,8 +1,10 @@
 # The seventh slice
 
 Written 2026-12-29. This file is the design of the seventh slice of
-agent-xt: the memory and the skills of a project. It is a proposal.
-Nothing of it is built. It follows the slices in
+agent-xt: the memory and the skills of a project. It is being built.
+The points of an agent and their way up to the thread stand. The
+memory of a project and the skills do not yet. The README of the
+server package describes what is built. The slice follows those in
 [FOURTH_SLICE.md](FOURTH_SLICE.md), [FIFTH_SLICE.md](FIFTH_SLICE.md)
 and [SIXTH_SLICE.md](SIXTH_SLICE.md).
 [PROJECT_LEVEL.md](PROJECT_LEVEL.md) draws the picture that they
@@ -426,6 +428,9 @@ the findings of the first round with their outcome.
 - The sentence that comes with a task, as section 1 says, counts the
   points of the agents above too. So a reviewer of a second round
   learns that findings of the first one are there.
+- The timeline of a run keeps what came from the memory with the
+  task of an agent, as the model got it. So a person can see later
+  what the agent knew when it began.
 - A tool searches the levels above an agent by words and returns
   what fits, with the level it came from. Another tool lists the
   points of one level by kind. Of the project they return the
