@@ -366,8 +366,8 @@ start. The README of the folder `config` says what a skill is.
 - `GET /api/skills` returns what the server read. Each skill comes with what its programs
   need and with the types that allow it. `refused` names each folder that holds no skill
   which can be used, with the reason. `newest_load` says how it went when an agent loaded
-  the skill last, and what the image for commands lacked. `missing` names each skill that a type or a project
-  names and that is not there. Projects in the archive are left out.
+  the skill last, and what the image for commands lacked. `missing` names each skill that
+  a type or a project names and that is not there. Projects in the archive are left out.
 - A refused skill is a line in the log and does not stop the server. The same holds for a
   name in a type for which there is no skill.
 - An agent gets the names and the descriptions of its skills with its task. They have at

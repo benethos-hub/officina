@@ -276,8 +276,8 @@ def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) 
 
 def _type(described: Description) -> AgentType:
     head = _TypeHead.model_validate(described.head)
-    # What an agent read could leave the system with its next question.
-    outside = any(tool in OUTSIDE_TOOLS for tool in head.tools) or head.remote
+    # What an agent read could leave the system with its next question or command.
+    outside = any(tool in OUTSIDE_TOOLS for tool in head.tools) or head.network
     memory = head.memory or ("own" if outside else "all")
     fields: dict[str, Any] = dict(head) | {"memory": memory}
     return AgentType(**fields, instructions=described.body)

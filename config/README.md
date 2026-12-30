@@ -223,8 +223,9 @@ rest offers its points to the project, and the coordinator decides on each one.
 | `none` | nothing. It keeps no memory, and its type can name none of these tools. |
 
 A type without the field reads every level. One that names `search_web`, `read_page` or
-`remote` then reads its own points alone, since what it read could leave with its next
-question. The example says otherwise for the engineer, the reader and the researcher.
+`network` then reads its own points alone, since what it read could leave with its next
+question or command. The example says otherwise for the engineer, the integrator, the
+integration-reviewer, the reader and the researcher.
 
 | Tool | What it does |
 |---|---|

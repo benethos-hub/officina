@@ -87,6 +87,8 @@ def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
         (["tools: [read_file, search_web]"], "own"),
         (["tools: [read_page]"], "own"),
         (["tools: [read_page]", "memory: parent"], "parent"),
+        (["network: true"], "own"),
+        (["network: true", "memory: all"], "all"),
         (["memory: none"], "none"),
     ],
 )
