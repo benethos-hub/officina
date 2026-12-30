@@ -9,6 +9,8 @@ from uuid import UUID
 
 from agent_xt_common.states import PointChange, PointLevel
 from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.memory.clearing import Archive, archive_of
+from agent_xt_server.domain.memory.errors import UnknownProjectError
 from agent_xt_server.domain.memory.listing import (
     ChosenPoints,
     WantedPoints,
@@ -73,20 +75,37 @@ class PointStories:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def of_run(self, run_id: UUID) -> list[Story]:
+    async def of_run(
+        self, run_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Story]:
         """Return the points of all agents of a run in the order in which they came.
 
-        Raises ``UnknownRunError``.
+        They are those behind ``after``, at most so many. Raises ``UnknownRunError``.
         """
         async with self._database.transaction() as data:
             if await data.runs.one(run_id) is None:
                 raise UnknownRunError(str(run_id))
-            return await stories_of(data, await data.points.of_run(run_id))
+            points = await data.points.of_run(run_id, after=after, most=most)
+            return await stories_of(data, points)
 
-    async def of_thread(self, thread_id: UUID) -> list[Story]:
-        """Return the points of a thread in the order in which they came."""
+    async def of_thread(
+        self, thread_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Story]:
+        """Return the points of a thread in the order in which they came.
+
+        They are those behind ``after``, at most so many.
+        """
         async with self._database.transaction() as data:
-            return await stories_of(data, await data.points.of_thread(thread_id))
+            points = await data.points.of_thread(thread_id, after=after, most=most)
+            return await stories_of(data, points)
+
+    async def archive(self, project_id: UUID) -> Archive:
+        """Say what the archives of a project hold. Raise ``UnknownProjectError``."""
+        async with self._database.transaction() as data:
+            project = await data.projects.one(project_id)
+            if project is None:
+                raise UnknownProjectError(str(project_id))
+            return await archive_of(data, project_id, project.archive_size)
 
     async def of_project(
         self, project_id: UUID, wanted: WantedPoints, *, after: int | None, most: int
@@ -120,7 +139,11 @@ class PointStories:
 async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
     numbers = [one.id for one in points]
     changes = await data.points.changes_of(*numbers)
-    made = await data.points.made_from(numbers)
+    of_point: dict[int, list[Change]] = {}
+    for change in changes:
+        of_point.setdefault(change.point_id, []).append(change)
+    # Of several the newest one counts.
+    made = {one.made_from: one.id for one in await data.points.made_from(numbers)}
     ids = {one.agent_id for one in points} | {one.found_by for one in points}
     ids |= {one.agent_id for one in changes}
     origins = await data.points.origins([one for one in ids if one is not None])
@@ -131,8 +154,7 @@ async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
     }
     stories = []
     for point in points:
-        mine = tuple(one for one in changes if one.point_id == point.id)
-        entries = [one.id for one in made if one.made_from == point.id]
+        mine = tuple(of_point.get(point.id, ()))
         owner = None if point.agent_id is None else owners[point.agent_id]
         stories.append(
             Story(
@@ -140,7 +162,7 @@ async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
                 changes=mine,
                 agents=origins,
                 above=_above(point, mine, owner),
-                taken_in_as=max(entries, default=None),
+                taken_in_as=made.get(point.id),
                 work_missing=_work_missing(point, origins),
                 characters=_characters(point, origins),
             )

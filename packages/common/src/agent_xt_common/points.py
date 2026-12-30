@@ -245,6 +245,47 @@ class PointReturn(PointReason):
     both_hold: bool = False
 
 
+class Clearing(BaseModel):
+    """What a clearing of the archives would remove."""
+
+    points: int
+    # In bytes, counted as the size of the archives.
+    size: int
+    # How many of the points that stay would lose what they were made from.
+    lose_original: int
+    # Names exactly these points. The clearing takes it back, so that nothing else goes.
+    seen: str
+
+
+class MemoryArchive(BaseModel):
+    """What the memory of a project keeps below its entries.
+
+    That is every point of an agent that ended, and the points of closed threads.
+    """
+
+    points: int
+    # In bytes: the words of the points with their reasons and what they rest on, and
+    # what is kept of every step with them, earlier wordings included.
+    size: int
+    # At how many bytes the archives count as full. That stops nothing.
+    limit: int
+    full: bool
+    # What nothing refers to, from closed threads.
+    unreferenced: Clearing
+    # That and the originals that only an entry out of use or the memory of a closed
+    # thread refers to.
+    with_originals: Clearing
+
+
+class ClearArchive(BaseModel):
+    """What a person has removed. It cannot be undone."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    what: Literal["unreferenced", "with_originals"]
+    seen: Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
+
+
 def _refuse_note(kind: PointKind | None) -> None:
     if kind == PointKind.NOTE:
         raise ValueError("an entry of a project is no note")

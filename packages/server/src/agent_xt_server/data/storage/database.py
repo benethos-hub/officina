@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.agents import AgentTable, StepTable, TaskTable
+from agent_xt_server.data.storage.archives import ArchiveTable
 from agent_xt_server.data.storage.calls import CallTable
 from agent_xt_server.data.storage.console import (
     AnsweredTable,
@@ -52,6 +53,7 @@ class Transaction:
         self.notes = NoteTable(connection)
         self.answered = AnsweredTable(connection)
         self.points = PointTable(connection)
+        self.archives = ArchiveTable(connection)
         self.conversations = ConversationTable(connection)
 
 

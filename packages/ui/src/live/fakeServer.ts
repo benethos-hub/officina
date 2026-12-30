@@ -186,6 +186,7 @@ export function aProjectInList(
     commands_waiting: 0,
     lines_waiting: 0,
     points_waiting: 0,
+    archive_full: false,
     threads_waiting: 0,
     runs_working: 0,
     threads_working: 0,

@@ -74,14 +74,26 @@ class PointTable:
         """Return the points of an agent in the order in which they came."""
         return await self._of(points.c.agent_id == agent_id)
 
-    async def of_run(self, run_id: UUID) -> list[Point]:
-        """Return the points of all agents of a run in the order in which they came."""
-        of_run = select(agents.c.id).where(agents.c.run_id == run_id)
-        return await self._of(points.c.agent_id.in_(of_run))
+    async def of_run(
+        self, run_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Point]:
+        """Return the points of all agents of a run in the order in which they came.
 
-    async def of_thread(self, thread_id: UUID) -> list[Point]:
+        They are those behind ``after``, at most so many.
+        """
+        of_run = select(agents.c.id).where(agents.c.run_id == run_id)
+        of_agents = points.c.agent_id.in_(of_run)
+        return await self._of(of_agents, points.c.id > after, most=most)
+
+    async def of_thread(
+        self, thread_id: UUID, *, after: int = 0, most: int | None = None
+    ) -> list[Point]:
+        """Return the points of a thread, those behind ``after``, at most so many."""
         return await self._of(
-            points.c.thread_id == thread_id, points.c.level == PointLevel.THREAD
+            points.c.thread_id == thread_id,
+            points.c.level == PointLevel.THREAD,
+            points.c.id > after,
+            most=most,
         )
 
     async def of_project(self, project_id: UUID) -> list[Point]:
@@ -209,9 +221,9 @@ class PointTable:
             for row in rows
         }
 
-    async def _of(self, *which: Any) -> list[Point]:
+    async def _of(self, *which: Any, most: int | None = None) -> list[Point]:
         rows = await self._connection.execute(
-            select(points).where(*which).order_by(points.c.id)
+            select(points).where(*which).order_by(points.c.id).limit(most)
         )
         return [_point(row) for row in rows]
 
