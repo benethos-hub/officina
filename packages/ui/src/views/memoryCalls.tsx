@@ -5,13 +5,14 @@ import type { ReactNode } from "react";
 import type { Event, Point } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import type { ToolReturned } from "../live/events";
+import { noteIn } from "../live/notes";
 import { usePoint } from "../live/points";
 import { FoundPoints, OnePoint } from "./FoundPoints";
 import { evidenceIn, kindIn, numberIn, numbersIn, read, textIn } from "./given";
 import type { Given } from "./given";
 import { showHidden } from "./hidden";
 import { KINDS } from "./kinds";
-import { LinkToEntry, LinkToPoint } from "./LinkToPoint";
+import { LinkToEntry, LinkToNote, LinkToPoint } from "./LinkToPoint";
 import "./memory.css";
 import type { Known } from "./ofPoints";
 import { RestsOn } from "./RestsOn";
@@ -37,9 +38,15 @@ export function sayMemoryCall(
   result: ToolReturned,
   known: Known,
 ): Said | null {
+  const { tool } = call.data;
   const given = read(call.data.arguments.text);
   if (given === null || !result.data.succeeded) return null;
-  switch (call.data.tool) {
+  const note = noteIn(result.data.result.text);
+  const did = TO_NOTES[tool];
+  if (note !== null && did !== undefined) {
+    return { title: `The agent ${did}`, body: <OfNote number={note} given={given} known={known} /> };
+  }
+  switch (tool) {
     case "mark_point":
       return marked(given, known);
     case "change_point":
@@ -63,7 +70,7 @@ export function sayMemoryCall(
       };
     case "list_points":
       return {
-        title: `The agent listed ${sayList(given)}`,
+        title: `The agent listed ${sayList(given, known)}`,
         body: <FoundPoints result={result} known={known} />,
       };
     case "read_child":
@@ -71,14 +78,47 @@ export function sayMemoryCall(
         title: `The agent listed the points of ${nameOf(textIn(given, "agent_id"), known)}`,
         body: <FoundPoints result={result} known={known} />,
       };
-    case "read_point":
-      return {
-        title: `The agent read ${sayPoint(numberIn(given, "point"), known)}`,
-        body: <Result event={result} />,
-      };
+    case "read_point": {
+      const what = note === null ? sayPoint(numberIn(given, "point"), known) : KINDS.note.one;
+      return { title: `The agent read ${what}`, body: <Result event={result} /> };
+    }
     default:
       return null;
   }
+}
+
+/** What a coordinator did with one of its notes, by the tool. */
+const TO_NOTES: Partial<Record<string, string>> = {
+  write_note: "wrote a note",
+  change_point: "changed a note",
+  take_back_point: "took a note back",
+};
+
+interface OfNoteProps {
+  number: number;
+  given: Given;
+  known: Known;
+}
+
+/** The words that a note got, or those that it had when it was taken back. */
+function OfNote({ number, given, known: { projectId } }: OfNoteProps) {
+  const text = textIn(given, "text");
+  return (
+    <>
+      {text === null ? <WordsOfNote number={number} /> : <Note text={text} />}
+      <Because given={given} />
+      {projectId !== null && (
+        <p className="because">
+          It is <LinkToNote projectId={projectId} number={number} />.
+        </p>
+      )}
+    </>
+  );
+}
+
+function WordsOfNote({ number }: { number: number }) {
+  const { data: note } = usePoint(number);
+  return note !== null && <Note text={note.text} />;
 }
 
 function marked(given: Given, known: Known): Said | null {
@@ -267,8 +307,10 @@ function outcomeSet(given: Given, known: Known): Said | null {
   };
 }
 
-function sayList(given: Given): string {
+function sayList(given: Given, { inConsole }: Known): string {
   const kind = kindIn(given);
+  // The memory of its thread holds the notes of the coordinator and nothing else.
+  if (inConsole && textIn(given, "level") === "thread") return "its notes";
   const what = kind === null ? "points" : KINDS[kind].many;
   switch (textIn(given, "level")) {
     case "own":

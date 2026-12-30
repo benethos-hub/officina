@@ -272,10 +272,10 @@ It hides them when a person picks a kind or another state.
 address of a note has the form of that of an entry. The console names the notes beside the
 talk, and each name leads to the page of that note.
 
-A turn of the console says which notes the coordinator wrote, changed or took back. The
-tools that change a point also change a note, and the answer of the server tells which of
-the two it was. In earlier runs a note had a name and tools of its own. The page still has
-words for those.
+A turn of the console and the timeline of a run say which notes the coordinator wrote,
+changed or took back. The tools that change a point also change a note, and the answer of
+the server tells which of the two it was. In earlier runs a note had a name and tools of its
+own. The page still has words for those.
 
 ## The points on which a person decides
 
