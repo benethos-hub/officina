@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { ask } from "../api/ask";
 import type { Change } from "../api/types";
 import { useChanges } from "./changes";
 
@@ -41,7 +42,7 @@ const kept = new Map<string, unknown>();
 
 /** Read a path of the API once. Null means that the server knows no such thing. */
 export async function read<Data>(path: string, signal: AbortSignal): Promise<Data | null> {
-  const answer = await fetch(path, { signal });
+  const answer = await ask(path, { signal });
   if (NOT_KNOWN.includes(answer.status)) return null;
   if (!answer.ok) throw new Error("The server did not give it.");
   return (await answer.json()) as Data;

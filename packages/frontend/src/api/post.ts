@@ -1,3 +1,5 @@
+import { ask } from "./ask";
+
 /** The server did not do what it was asked. The message says why. */
 export class RefusedError extends Error {}
 
@@ -7,7 +9,7 @@ export async function post(
   body?: unknown,
   method: "POST" | "PATCH" | "PUT" | "DELETE" = "POST",
 ): Promise<Response> {
-  const answer = await fetch(path, {
+  const answer = await ask(path, {
     method,
     ...(body !== undefined && {
       headers: { "Content-Type": "application/json" },
@@ -20,7 +22,7 @@ export async function post(
 
 /** Hand the server a file as plain bytes. Throws `RefusedError` when it refuses it. */
 export async function postBytes(path: string, body: Blob): Promise<Response> {
-  const answer = await fetch(path, {
+  const answer = await ask(path, {
     method: "POST",
     headers: { "Content-Type": "application/octet-stream" },
     body,

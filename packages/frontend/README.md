@@ -34,6 +34,8 @@ of the three, and `src/folders.test.ts` holds that. A block has a CSS file of it
 own beside it. `style.css` holds the colours, the sizes and the frame. Every part that
 scrolls has a `position`, and `src/scrolling.test.ts` holds that. Without it a hidden
 text far down in the part would make the whole page longer than the window.
+Every request to the server goes through `src/api/ask.ts`, and a test beside it holds that.
+It notices when the server asks for a sign-in.
 `main.tsx` starts the interface, and `App.tsx` picks the page.
 
 ## The pages
