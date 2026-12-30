@@ -130,6 +130,10 @@ This is the state before the slice was built.
 
 ## 5. The files of a project
 
+[THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) parts these files into what a
+person gave and what agents made. It also lets an agent look at a
+picture and read a document. It is not built yet.
+
 ### What a file is
 
 - A file of a project has a name, a size and a kind. The name is one

@@ -81,6 +81,11 @@ are in the folder `docs/ui-draft`. Each is one page with made-up
 data. The rework of the web interface followed the page
 `sidebar.html` and is built.
 
+[docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) designs the
+attachments and the results of a project, and how an agent reads a
+picture and a document. Its first section is settled. It is built
+directly after the seventh slice.
+
 ## Golden rules
 
 1. **English in the repo.** Code, comments, docstrings, documentation
@@ -419,6 +424,21 @@ Decided 2026-12-28, unless a section names another date.
   project when a person asks for it. For a start these are the links.
 - The coordinator of a project also saves and changes the files of the
   project. Before that it only read them.
+- A project tells apart what goes in and what comes out. What goes in
+  are attachments: files that a person put there, links and folders.
+  What comes out are results: files that agents saved.
+- The web interface gets a page for each of the two, Attachments and
+  Results. They take the place of the page Files. Files, links and
+  folders are all handled on the page Attachments. Links and folders
+  leave the settings of the project. Both pages have a search, for a
+  start in the names alone.
+- An agent is told at its start which attachments there are. It reads
+  them and changes none. A person removes them. An agent reads and
+  changes results. A person removes a result, and the coordinator does
+  so when a person asks for it.
+- An agent sees a picture of its project when its model can. Of a PDF,
+  a Word document and an Excel table it gets the text.
+- This is built directly after the memory and the skills.
 
 ## Not decided
 
@@ -440,8 +460,9 @@ third slice. It is not a decision for the project either.
 docs/FOURTH_SLICE.md beyond its first section is the design of the
 fourth slice. It is not a decision for the project either. The
 same holds for docs/FIFTH_SLICE.md and the fifth slice, for
-docs/SIXTH_SLICE.md and the sixth slice, and for
-docs/SEVENTH_SLICE.md and the seventh slice.
+docs/SIXTH_SLICE.md and the sixth slice, for
+docs/SEVENTH_SLICE.md and the seventh slice, and for
+docs/THIRTEENTH_SLICE.md and the thirteenth slice.
 docs/PROJECT_LEVEL.md, docs/EIGHTH_SLICE.md, docs/NINTH_SLICE.md,
 docs/TENTH_SLICE.md, docs/ELEVENTH_SLICE.md and docs/TWELFTH_SLICE.md
 are proposals as a whole.
