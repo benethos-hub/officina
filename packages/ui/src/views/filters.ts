@@ -22,7 +22,12 @@ const MESSAGES = new Set<Event["kind"]>([
   "agent_failed",
 ]);
 
-const TOOLS = new Set<Event["kind"]>(["tool_called", "tool_returned", "web_searched"]);
+const TOOLS = new Set<Event["kind"]>([
+  "tool_called",
+  "tool_returned",
+  "web_searched",
+  "skill_load_ended",
+]);
 
 /** Say whether an event is shown under a filter. */
 export function passes(event: Event, filter: Filter): boolean {

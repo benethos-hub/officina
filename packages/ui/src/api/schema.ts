@@ -1596,7 +1596,7 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
          * Evidence
          * @description One thing that a point rests on.
@@ -3091,6 +3091,7 @@ export interface components {
             size: number;
             /** Types */
             types: string[];
+            newest_load: components["schemas"]["SkillLoad"] | null;
         };
         /** SkillList */
         SkillList: {
@@ -3100,6 +3101,84 @@ export interface components {
             refused: components["schemas"]["RefusedSkill"][];
             /** Missing */
             missing: components["schemas"]["MissingSkill"][];
+        };
+        /**
+         * SkillLoad
+         * @description How it went when an agent loaded a skill.
+         */
+        SkillLoad: {
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Loaded */
+            loaded: boolean;
+            missing: components["schemas"]["agent_xt_common__skills__MissingNeeds"] | null;
+        };
+        /** SkillLoadEnded */
+        SkillLoadEnded: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "skill_load_ended";
+            data: components["schemas"]["SkillLoadEndedData"];
+        };
+        /**
+         * SkillLoadEndedData
+         * @description How it went when an agent loaded a skill.
+         */
+        SkillLoadEndedData: {
+            /** Call Id */
+            call_id: string;
+            /** Skill */
+            skill: string;
+            /** Loaded */
+            loaded: boolean;
+            missing: components["schemas"]["agent_xt_common__messaging__events__MissingNeeds"] | null;
         };
         /**
          * Text
@@ -3583,6 +3662,26 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+        };
+        /**
+         * MissingNeeds
+         * @description What a skill needs and the image for commands does not hold.
+         */
+        agent_xt_common__messaging__events__MissingNeeds: {
+            /** Programs */
+            programs: string[];
+            /** Python Packages */
+            python_packages: string[];
+        };
+        /**
+         * MissingNeeds
+         * @description What the image for commands did not hold when an agent loaded a skill.
+         */
+        agent_xt_common__skills__MissingNeeds: {
+            /** Programs */
+            programs: string[];
+            /** Python Packages */
+            python_packages: string[];
         };
     };
     responses: never;

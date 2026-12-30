@@ -13,6 +13,11 @@ from httpx import AsyncClient
 
 from agent_xt_common.descriptions.skills import MAX_FILES
 from agent_xt_common.messages import TurnOver
+from agent_xt_common.messaging.events import (
+    MissingNeeds,
+    SkillLoadEnded,
+    SkillLoadEndedData,
+)
 from agent_xt_common.messaging.files import FILE_PART
 from agent_xt_common.messaging.skills import (
     LoadSkill,
@@ -24,11 +29,12 @@ from agent_xt_common.messaging.skills import (
 )
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_server.data.storage.database import Database
-from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.catalog import Catalog, read_catalog
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.skills import Skill, Skills, in_a_list, read_skills
+from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.skills import SkillsOfAgents
 
 Work = Callable[[UUID], Awaitable[Any]]
@@ -63,6 +69,8 @@ def test_a_skill_is_read_with_all_its_files(tmp_path: Path) -> None:
     for name in (".git", "scripts/__pycache__"):
         (skill / name).mkdir()
         (skill / name / "x").write_text("x")
+    # In a second working copy this is a file.
+    (skill / "scripts" / ".git").write_text("gitdir: x")
     (one,) = read_skills(tmp_path).every
     assert (one.name, one.description) == ("letter", "Writes a letter.")
     assert one.instructions == "Be kind.\n\n---\n\nSign it."
@@ -281,8 +289,10 @@ async def test_a_person_sees_the_skills_and_what_is_wrong(api: AsyncClient) -> N
         "files": 2,
         "size": FILE_PART + 4,
         "types": ["dispatcher", "reader"],
+        "newest_load": None,
     }
     assert (table["name"], table["types"]) == ("table", ["dispatcher"])
+    assert table["newest_load"] is None
     assert found["refused"] == [
         {"folder": "broken", "reason": "It has no file SKILL.md."}
     ]
@@ -298,3 +308,38 @@ async def test_a_person_sees_the_skills_and_what_is_wrong(api: AsyncClient) -> N
     assert changed.json()["skills"] == []
     for wrong in (["Table"], ["table", "table"], "some", ["../table"]):
         assert (await api.patch(url, json={"skills": wrong})).status_code == 422
+
+
+async def test_a_person_sees_how_the_newest_load_went(
+    api: AsyncClient, working: Any, events: Events, make_event: Any
+) -> None:
+    run_id = await working()
+
+    async def load(seq: int, skill: str, **data: Any) -> dict[str, Any]:
+        frame = make_event(run_id, seq).model_dump(exclude={"kind", "data"})
+        told = SkillLoadEndedData(call_id="a", skill=skill, **data)
+        await events.take(SkillLoadEnded(**frame, data=told))
+        (letter, _) = (await api.get("/api/skills")).json()["skills"]
+        return letter["newest_load"]
+
+    lacks = MissingNeeds(programs=(), python_packages=("python-docx",))
+    newest = await load(1, "letter", loaded=False, missing=lacks)
+    assert (newest["run_id"], newest["loaded"]) == (str(run_id), False)
+    assert newest["missing"] == {"programs": [], "python_packages": ["python-docx"]}
+    # Another skill and one that is gone change nothing here.
+    for number, skill in enumerate(("table", "gone"), start=2):
+        assert await load(number, skill, loaded=True, missing=None) == newest
+    newest = await load(4, "letter", loaded=True, missing=None)
+    assert (newest["loaded"], newest["missing"]) == (True, None)
+
+
+def test_the_example_holds_a_skill_that_its_engineer_may_use() -> None:
+    catalog = read_catalog(Path(__file__).resolve().parents[3] / "config")
+    assert catalog.skills.refused == {}
+    (skill,) = catalog.skills.every
+    assert (skill.name, skill.python_packages) == ("word-document", ("python-docx",))
+    assert set(skill.files) == {"SKILL.md", "scripts/make_document.py"}
+    engineer = catalog.type("engineer")
+    assert engineer is not None
+    assert engineer.skills == "all"
+    assert all(catalog.skills.missing(one.skills) == [] for one in catalog.types)

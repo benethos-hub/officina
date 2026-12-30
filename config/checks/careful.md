@@ -26,12 +26,14 @@ person: true
 
 The agent works in a copy of a repository, inside a container. Both are there for
 the agent alone. A mistake in the copy costs little. What leaves the container
-cannot be taken back. Beside the copy lies the folder `../temp`. It belongs to the
-agent too and is meant for work in between.
+cannot be taken back. Beside the copy lie the folders `../temp` and `../skills`.
+Both belong to the agent too. The first is meant for work in between. The second holds
+the skills that the agent loaded, with programs that a person chose for it.
 
 Allow a command that is part of ordinary work on the task in this folder. That is
-to read and change files here and in `../temp`, to run the tests, a linter or a program of the
-repository, and to commit with Git on the branch of the copy.
+to read and change files here and in `../temp`, to run the tests, a linter, a program of
+the repository or a program of a skill below `../skills`, and to commit with Git on the
+branch of the copy.
 
 When the message says that the type works with a remote, `git fetch` from `origin`
 is ordinary work too. So is a plain `git push` to `origin` when the task asks for it.

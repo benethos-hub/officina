@@ -182,7 +182,7 @@ it with a fixed set of parts:
 |---|---|
 | `working-copy` | The copy. It is a clone of the repository of the run, which needs a commit then. What lies here becomes the branch. In a project without a repository this part is missing. |
 | `temp` | Work in between. Nothing of it becomes part of a branch. Without a copy an agent works here. |
-| `skills` | Empty for now. It is meant for the files of skills. |
+| `skills` | The skills that an agent loaded, each in a folder with its name. Nothing of it becomes part of a branch. |
 
 The option `--copies` names the folder in which the workplaces lie:
 
@@ -293,10 +293,21 @@ the folder [`config`](../../config/README.md) says what a skill is.
 - The tool `load_skill` returns the instructions of a skill and names its files. The tool
   `read_skill_file` reads one of them, whole or in parts. An agent that may use a skill
   has both.
-- The worker asks the server for a skill each time. It keeps none on its disk.
+- When the agent has a workplace, the files of the skill are written into the folder
+  `skills/<name>` there. For a command that is `../skills/<name>`. The files below
+  `scripts` can be run as programs. To load the skill again replaces the folder, and with
+  it what the agent changed there. A link that a command put there is not followed.
+- A program of a skill runs as any other command of the agent. It passes the same check
+  and has a network only when the type allows one.
+- Before that the worker looks whether the image for commands holds what the skill needs.
+  It asks in a container of its own that sees no folder and no network. It asks once for
+  each name, and again after a build made another image. The image needs `python3` for
+  this.
+- When something is missing, an agent whose commands have a network is told what it is. It
+  can add a package to its workplace. An agent without one does not get the skill and is
+  told why. For an agent that runs no commands nobody looks, and it gets the instructions.
+- The event `skill_load_ended` says how it went and what was missing.
 - What an agent loaded stays in its stored steps, so a later turn has it too.
-- The call of `load_skill` is an event of the run, so the timeline shows which skill an
-  agent loaded.
 
 ## Models
 
@@ -519,6 +530,7 @@ The modules lie in eight folders.
 | `turns/conversation` | stores each message between an agent and its model as a step |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
+| `shared/contents` | looks whether the image for commands holds a program or a package |
 | `shared/folders` | the folders that a project names, each looked at before it is read |
 | `shared/parts` | the parts of a workplace, each looked at before it is used |
 | `shared/signing_in` | the credential for a remote, in the form that Git takes |

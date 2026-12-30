@@ -2,14 +2,28 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Mapping
 from typing import Protocol
 from uuid import UUID
 
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai.exceptions import ToolFailed
 
-from agent_xt_agents.tools.surroundings import Skills
+from agent_xt_agents.shared.below import remove_whole, root_of, write
+from agent_xt_agents.shared.containers import ContainerError
+from agent_xt_agents.shared.contents import Contents
+from agent_xt_agents.shared.parts import SKILLS, PartGoneError, Parts
+from agent_xt_agents.tools.calls import given_id
+from agent_xt_agents.tools.skills import in_words
+from agent_xt_agents.tools.surroundings import LoadedSkill, Skills
+from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_common.descriptions.skills import SkillPath
+from agent_xt_common.messaging.events import (
+    MissingNeeds,
+    SkillLoadEnded,
+    SkillLoadEndedData,
+)
 from agent_xt_common.messaging.files import parts_of
 from agent_xt_common.messaging.skills import (
     LoadSkill,
@@ -20,6 +34,8 @@ from agent_xt_common.messaging.skills import (
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import Briefing
 
+# The files that can be run as programs. The format gives them this folder.
+_PROGRAMS = "scripts/"
 _PATH: TypeAdapter[str] = TypeAdapter(SkillPath)
 
 
@@ -34,33 +50,62 @@ class SkillServer(Protocol):
 
 
 def skills_for(
-    briefing: Briefing, server: SkillServer, agent_id: UUID
+    briefing: Briefing,
+    server: SkillServer,
+    agent_id: UUID,
+    reporter: Reporter,
+    contents: Contents | None,
 ) -> Skills | None:
     """Return the skills of an agent, or ``None`` when it may use none."""
     if not briefing.skills:
         return None
-    return SkillsAtServer(server, agent_id, briefing)
+    return SkillsAtServer(server, agent_id, briefing, reporter, contents)
 
 
 class SkillsAtServer:
-    """Loads skills from the server. Their files travel in parts."""
+    """Loads skills from the server. Their files travel in parts.
 
-    def __init__(self, server: SkillServer, agent_id: UUID, briefing: Briefing) -> None:
+    ``contents`` says what the image for the commands of the agent holds. An agent that
+    runs no commands has none.
+    """
+
+    def __init__(
+        self,
+        server: SkillServer,
+        agent_id: UUID,
+        briefing: Briefing,
+        reporter: Reporter,
+        contents: Contents | None = None,
+    ) -> None:
         self._server = server
         self._agent_id = agent_id
         self._turn = briefing.turn
         self._names = {one.name for one in briefing.skills}
+        self._network = briefing.type.network
+        self._reporter = reporter
+        self._contents = contents
         # An agent reads a long file in pieces, one call after another.
         self._last: tuple[tuple[str, str], bytes] | None = None
 
-    async def load(self, name: str) -> SkillLoaded:
+    async def load(self, call_id: str, name: str, parts: Parts | None) -> LoadedSkill:
         self._refuse_unknown(name)
         answer = await self._server.load_skill(
             LoadSkill(agent_id=self._agent_id, turn=self._turn, name=name)
         )
         if isinstance(answer, NotAllowed):
             raise ToolFailed(answer.reason)
-        return answer
+        missing = None
+        try:
+            missing = await self._missing(answer)
+            self._refuse_without(missing)
+            if parts is not None:
+                await self._put_into(parts, name, answer)
+        except (ToolFailed, ContainerError, PartGoneError) as error:
+            await self._report(call_id, name, missing, loaded=False)
+            raise ToolFailed(f"The skill {name} is not loaded. {error}") from None
+        await self._report(call_id, name, missing, loaded=True)
+        folder = None if parts is None else f"../{SKILLS}/{name}"
+        return LoadedSkill(answer, folder, missing)
 
     async def read(self, name: str, path: str) -> bytes:
         self._refuse_unknown(name)
@@ -68,14 +113,56 @@ class SkillsAtServer:
             _PATH.validate_python(path)
         except ValidationError:
             raise ToolFailed(f"The skill {name} has no file {path}.") from None
-        if self._last is not None and self._last[0] == (name, path):
-            return self._last[1]
+        if self._last is None or self._last[0] != (name, path):
+            self._last = ((name, path), await self._whole(name, path))
+        return self._last[1]
+
+    async def _whole(self, name: str, path: str) -> bytes:
         first = await self._part(name, path, 1)
         parts = [first.content]
         for number in range(2, parts_of(first.file.size) + 1):
             parts.append((await self._part(name, path, number)).content)
-        self._last = ((name, path), b"".join(parts))
-        return self._last[1]
+        return b"".join(parts)
+
+    async def _missing(self, skill: SkillLoaded) -> MissingNeeds | None:
+        """Look for what a skill needs. For an agent without commands nobody looks."""
+        if self._contents is None:
+            return None
+        lacks = self._contents.lacks
+        return MissingNeeds(
+            programs=await asyncio.to_thread(lacks, "program", skill.programs),
+            python_packages=await asyncio.to_thread(
+                lacks, "package", skill.python_packages
+            ),
+        )
+
+    def _refuse_without(self, missing: MissingNeeds | None) -> None:
+        """Raise ``ToolFailed`` when something is missing that cannot be added."""
+        if not self._network and (what := in_words(missing)):
+            raise ToolFailed(
+                f"The container for your commands lacks what it needs: {what}. Your"
+                " commands have no network, so you cannot add it. Go on without the"
+                " skill and say so in your answer."
+            )
+
+    async def _report(
+        self, call_id: str, name: str, missing: MissingNeeds | None, *, loaded: bool
+    ) -> None:
+        data = SkillLoadEndedData(
+            call_id=given_id(call_id), skill=name, loaded=loaded, missing=missing
+        )
+        await self._reporter.add(SkillLoadEnded, data)
+
+    async def _put_into(self, parts: Parts, name: str, skill: SkillLoaded) -> None:
+        """Put the files of a skill into a workplace, in place of an earlier load."""
+        files = {one.path: await self._whole(name, one.path) for one in skill.files}
+        try:
+            await asyncio.to_thread(_replace, parts, name, files)
+        except OSError:
+            raise ToolFailed(
+                f"Its files could not be written into the folder ../{SKILLS}/{name}."
+                " Look at what stands in the way there."
+            ) from None
 
     async def _part(self, name: str, path: str, number: int) -> SkillPartRead:
         answer = await self._server.read_skill(
@@ -95,3 +182,11 @@ class SkillsAtServer:
         # The server says the same. A name can also be none that it would take.
         if name not in self._names:
             raise ToolFailed(f"There is no skill {name} that you can use.")
+
+
+def _replace(parts: Parts, name: str, files: Mapping[str, bytes]) -> None:
+    # A command can have put a link in the place of each of these folders.
+    root = root_of(parts.skills)
+    remove_whole(root, root / name)
+    for path, content in files.items():
+        write(root, root / name / path, content, runs=path.startswith(_PROGRAMS))

@@ -38,6 +38,8 @@ _PASSED_ON = ("PATH", "HOME", "XDG_RUNTIME_DIR")
 
 # How long a call of the runtime may take that runs no command, in seconds.
 _CALL_WITHIN = 60.0
+# How long the image may take to say what it holds.
+_ASK_WITHIN = 30.0
 # How long a command may take that the worker itself runs.
 _OWN_WITHIN = 600.0
 # How much longer the runtime gets than the command.
@@ -104,6 +106,29 @@ class Containers:
         _user()
         if _docker("image", "inspect", "--format", "found", self._image).returncode:
             raise ContainerError(f"There is no image {self._image} on this machine.")
+
+    def image_id(self) -> str:
+        """Return which image the name means now. A build gives the name to another."""
+        done = _docker("image", "inspect", "--format", "{{.Id}}", self._image)
+        if done.returncode:
+            raise _failed(f"There is no image {self._image} on this machine", done)
+        return done.stdout.strip()
+
+    def ask(self, image_id: str, *arguments: str) -> str:
+        """Run a program of the worker in a container of its own.
+
+        That container sees no folder and no network, and it is gone afterwards.
+        """
+        done = _docker(
+            *("run", "--rm", "--init", "--pull", "never"),
+            *("--label", "agent-xt=commands", "--network", "none"),
+            *_inside(),
+            *("--entrypoint", "timeout", image_id),
+            *(*_limited(_ASK_WITHIN)[1:], *arguments),
+        )
+        if done.returncode:
+            raise _failed("The image for commands gave no answer", done)
+        return done.stdout
 
     async def command(self, box: Box, command: str, within: float) -> Ended:
         """Run a shell command for at most ``within`` seconds.
@@ -202,9 +227,7 @@ class Containers:
             *("run", "--detach", "--rm", "--init", "--pull", "never"),
             *("--name", box.full_name, "--label", "agent-xt=commands"),
             *("--network", box.full_name if box.network else "none"),
-            *_LIMITS,
-            *("--user", _user(), "--env", "HOME=/tmp"),
-            *[f"--env={name}=" for name in (*_PROXIES, *map(str.lower, _PROXIES))],
+            *_inside(),
             *("--mount", _mount(box.folder), "--workdir", _INSIDE),
             *("--entrypoint", "sleep", self._image, "infinity"),
         )
@@ -278,6 +301,15 @@ class _Call:
         parts = (head, note.encode(), tail)
         text = b"".join(parts).decode(errors="replace")
         return process.returncode, text, count > _MOST_READ
+
+
+def _inside() -> tuple[str, ...]:
+    """Return what holds for every container."""
+    return (
+        *_LIMITS,
+        *("--user", _user(), "--env", "HOME=/tmp"),
+        *[f"--env={name}=" for name in (*_PROXIES, *map(str.lower, _PROXIES))],
+    )
 
 
 def _limited(within: float) -> tuple[str, ...]:

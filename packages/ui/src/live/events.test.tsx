@@ -248,6 +248,23 @@ const each: [string, Event, string[]][] = [
     ],
   ],
   [
+    "skill_load_ended",
+    {
+      ...frame(1),
+      kind: "skill_load_ended",
+      data: {
+        call_id: "a",
+        skill: "word-document",
+        loaded: false,
+        missing: { programs: ["pandoc"], python_packages: ["python-docx"] },
+      },
+    },
+    [
+      "The skill word-document could not be loaded",
+      "Missing in the container for commands: pandoc, python-docx",
+    ],
+  ],
+  [
     "agent_reminded",
     {
       ...frame(1),

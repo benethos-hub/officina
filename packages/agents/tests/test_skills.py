@@ -2,16 +2,29 @@
 
 from __future__ import annotations
 
+import shutil
+from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, ClassVar
 from uuid import uuid4
 
 import pytest
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.shared.containers import ContainerError, Containers
+from agent_xt_agents.shared.contents import Contents
+from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools import skills as tools
 from agent_xt_agents.tools.surroundings import Surroundings
-from agent_xt_agents.turns.skills import SkillsAtServer, skills_for
+from agent_xt_agents.turns.reporting import Reporter
+from agent_xt_agents.turns.skills import skills_for
+from agent_xt_common.messaging.events import (
+    Event,
+    MissingNeeds,
+    SkillLoadEnded,
+    SkillLoadEndedData,
+)
 from agent_xt_common.messaging.files import FILE_PART
 from agent_xt_common.messaging.skills import (
     LoadSkill,
@@ -37,6 +50,7 @@ class Server:
         }
         self.asked: list[tuple[str, int]] = []
         self.refuses = False
+        self.needs: Any = {"programs": (), "python_packages": ()}
 
     async def load_skill(self, request: LoadSkill) -> SkillLoaded | NotAllowed:
         if self.refuses:
@@ -44,8 +58,7 @@ class Server:
         return SkillLoaded(
             instructions="Be kind.",
             compatibility="Needs paper.",
-            programs=(),
-            python_packages=(),
+            **self.needs,
             files=tuple(
                 SkillFile(path=path, size=len(content))
                 for path, content in self.files.items()
@@ -64,17 +77,49 @@ class Server:
         )
 
 
-class Context:
-    def __init__(self, skills: SkillsAtServer | None) -> None:
-        no_tree: Any = None
-        self.deps = Surroundings(Path(), no_tree, skills=skills)
+class Image:
+    """Stands in for the look into the image."""
+
+    def __init__(self, *lacks: str, away: bool = False) -> None:
+        self._lacks = lacks
+        self._away = away
+
+    def lacks(self, kind: str, names: tuple[str, ...]) -> tuple[str, ...]:
+        if self._away:
+            raise ContainerError("The image for commands gave no answer.")
+        return tuple(one for one in names if one in self._lacks)
 
 
-class Told:
-    """What a briefing says about skills."""
+class Agent:
+    """An agent that may use one skill, with what it reported."""
 
-    turn = 1
-    skills = (SkillInList(name="letter", description="Writes a letter."),)
+    def __init__(
+        self,
+        server: Server,
+        works_in: Path | Parts | None = None,
+        image: Any = None,
+        *,
+        network: bool = False,
+    ) -> None:
+        self.reported: list[SkillLoadEndedData] = []
+        briefing: Any = SimpleNamespace(
+            turn=1,
+            skills=(SkillInList(name="letter", description="Writes a letter."),),
+            type=SimpleNamespace(network=network),
+        )
+        reporter = Reporter(uuid4(), uuid4(), 1, 0, self._report)
+        none: Any = None
+        self.tool_call_id = "call-1"
+        self.deps = Surroundings(
+            works_in,
+            none,
+            commands=image,
+            skills=skills_for(briefing, server, uuid4(), reporter, image),
+        )
+
+    async def _report(self, event: Event) -> None:
+        assert isinstance(event, SkillLoadEnded)
+        self.reported.append(event.data)
 
 
 @pytest.fixture
@@ -84,8 +129,15 @@ def server() -> Server:
 
 @pytest.fixture
 def context(server: Server) -> Any:
-    told: Any = Told()
-    return Context(SkillsAtServer(server, uuid4(), told))
+    return Agent(server)
+
+
+@pytest.fixture
+def parts(tmp_path: Path) -> Parts:
+    (tmp_path / "workplace" / "working-copy").mkdir(parents=True)
+    parts = Parts(tmp_path / "workplace")
+    parts.make()
+    return parts
 
 
 async def test_a_skill_comes_with_its_instructions_and_names_its_files(
@@ -93,8 +145,8 @@ async def test_a_skill_comes_with_its_instructions_and_names_its_files(
 ) -> None:
     assert (await tools.load_skill(context, "letter")).split("\n\n") == [
         "These are the instructions of the skill letter.",
-        "Be kind.",
         "The skill says where it works: Needs paper.",
+        "Be kind.",
         "Its other files, which read_skill_file reads:\n"
         f"- assets/logo.png (4 bytes)\n- references/long.txt ({len(LONG)} bytes)",
     ]
@@ -129,13 +181,131 @@ async def test_an_agent_hears_what_it_cannot_load(context: Any, server: Server) 
     server.refuses = True
     with pytest.raises(ToolFailed, match="no such skill"):
         await tools.load_skill(context, "letter")
-    nothing: Any = Context(None)
+    nothing: Any = SimpleNamespace(deps=replace(context.deps, skills=None))
     with pytest.raises(ToolFailed, match="There is no skill"):
         await tools.load_skill(nothing, "letter")
 
 
+async def test_the_files_of_a_skill_lie_in_the_workplace(
+    server: Server, parts: Parts
+) -> None:
+    server.files["scripts/make.sh"] = b"#!/bin/sh"
+    agent: Any = Agent(server, parts, Image())
+    text = await tools.load_skill(agent, "letter")
+    assert "the files of the skill lie in the folder ../skills/letter." in text
+    skill = parts.skills / "letter"
+    found = {
+        one.relative_to(skill).as_posix(): one.read_bytes()
+        for one in skill.rglob("*")
+        if one.is_file()
+    }
+    assert found == server.files
+    # What an agent changed goes with the next load.
+    (skill / "SKILL.md").write_text("changed")
+    (skill / "new.txt").write_text("new")
+    await tools.load_skill(agent, "letter")
+    assert (skill / "SKILL.md").read_bytes() == server.files["SKILL.md"]
+    assert not (skill / "new.txt").exists()
+    nothing = MissingNeeds(programs=(), python_packages=())
+    done = SkillLoadEndedData(
+        call_id="call-1", skill="letter", loaded=True, missing=nothing
+    )
+    assert agent.reported == [done, done]
+    # Without the tool for commands the agent hears of no folder.
+    reader: Any = Agent(server, parts)
+    assert "../skills" not in await tools.load_skill(reader, "letter")
+    assert reader.reported[0].missing is None
+
+
+async def test_a_link_in_the_workplace_leads_no_file_out(
+    server: Server, parts: Parts, tmp_path: Path
+) -> None:
+    outside = tmp_path / "outside"
+    (outside / "letter").mkdir(parents=True)
+    (outside / "letter" / "SKILL.md").write_text("private words")
+    agent: Any = Agent(server, parts, Image())
+    try:
+        (parts.skills / "letter").symlink_to(outside / "letter", True)
+    except OSError:
+        pytest.skip("this machine makes no links")
+    await tools.load_skill(agent, "letter")
+    assert not (parts.skills / "letter").is_symlink()
+    # The whole part leads out.
+    shutil.rmtree(parts.skills)
+    (parts.folder / "skills").symlink_to(outside, True)
+    with pytest.raises(ToolFailed, match="is not loaded. The part skills"):
+        await tools.load_skill(agent, "letter")
+    assert (outside / "letter" / "SKILL.md").read_text() == "private words"
+    assert [one.name for one in outside.rglob("*")] == ["letter", "SKILL.md"]
+    assert [one.loaded for one in agent.reported] == [True, False]
+
+
+async def test_an_agent_hears_what_the_image_lacks(
+    server: Server, parts: Parts
+) -> None:
+    server.needs = {"programs": ("git", "pandoc"), "python_packages": ("docx-x",)}
+    image = Image("pandoc", "docx-x")
+    lacks = MissingNeeds(programs=("pandoc",), python_packages=("docx-x",))
+    what = "the program pandoc, the Python package docx-x"
+    with_network: Any = Agent(server, parts, image, network=True)
+    text = await tools.load_skill(with_network, "letter")
+    assert f"lacks what the skill needs: {what}." in text
+    assert "Be kind." in text
+    shutil.rmtree(parts.skills / "letter")
+    without: Any = Agent(server, parts, image)
+    with pytest.raises(ToolFailed, match=f"lacks what it needs: {what}."):
+        await tools.load_skill(without, "letter")
+    assert not (parts.skills / "letter").exists()
+    # An agent that runs no commands gets the instructions in any case.
+    reader: Any = Agent(server, parts)
+    assert "Be kind." in await tools.load_skill(reader, "letter")
+    broken: Any = Agent(server, parts, Image(away=True))
+    with pytest.raises(ToolFailed, match="is not loaded. The image"):
+        await tools.load_skill(broken, "letter")
+    agents = (with_network, without, reader, broken)
+    assert [(one.loaded, one.missing) for a in agents for one in a.reported] == [
+        (True, lacks),
+        (False, lacks),
+        (True, None),
+        (False, None),
+    ]
+
+
+async def test_the_image_is_asked_once_for_each_name(image_for_commands: str) -> None:
+    class Counted(Containers):
+        asked: ClassVar[list[tuple[str, ...]]] = []
+
+        def ask(self, image_id: str, *arguments: str) -> str:
+            self.asked.append(arguments[4:])
+            return super().ask(image_id, *arguments)
+
+    contents = Contents(Counted(image_for_commands))
+    # A name reaches the program as it is.
+    odd = "$(touch /tmp/x)"
+    assert contents.lacks("program", ["git", "pandoc", odd]) == ("pandoc", odd)
+    assert contents.lacks("package", ["python-docx", "git"]) == ("git",)
+    assert contents.lacks("package", ["Python_Docx"]) == ()
+    assert contents.lacks("program", ["pandoc", "git"]) == ("pandoc",)
+    assert contents.lacks("package", []) == ()
+    assert Counted.asked == [
+        ("program:git", "program:pandoc", f"program:{odd}"),
+        ("package:python-docx", "package:git"),
+        ("package:Python_Docx",),
+    ]
+    with pytest.raises(ContainerError, match="no image"):
+        Contents(Containers("no-such-image")).lacks("program", ["git"])
+
+
+def test_a_look_into_the_image_reaches_no_network(image_for_commands: str) -> None:
+    containers = Containers(image_for_commands)
+    look = "import os; print(sorted(os.listdir('/sys/class/net')), os.getcwd())"
+    said = containers.ask(containers.image_id(), "python3", "-I", "-c", look)
+    assert said == "['lo'] /\n"
+    with pytest.raises(ContainerError, match="gave no answer"):
+        containers.ask(containers.image_id(), "false")
+
+
 def test_an_agent_without_a_skill_asks_for_none(server: Server) -> None:
-    told: Any = Told()
-    assert skills_for(told, server, uuid4()) is not None
-    told.skills = ()
-    assert skills_for(told, server, uuid4()) is None
+    briefing: Any = SimpleNamespace(skills=())
+    none: Any = None
+    assert skills_for(briefing, server, uuid4(), none, None) is None

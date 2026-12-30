@@ -1,0 +1,51 @@
+"""Read from the events how the newest load of each skill went."""
+
+from __future__ import annotations
+
+from collections.abc import Collection
+from typing import Any
+
+from sqlalchemy import Row, select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from agent_xt_server.data.storage.tables import events
+from agent_xt_server.shared.records import SkillLoad
+
+_KIND = "skill_load_ended"
+
+
+class SkillLoadTable:
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def newest(self, skills: Collection[str]) -> dict[str, SkillLoad]:
+        """Return the newest load of each of these skills that was loaded."""
+        found = {}
+        # Each finds its row in an index, however often a skill was loaded.
+        for skill in skills:
+            query = (
+                select(events)
+                .where(
+                    events.c.kind == _KIND,
+                    events.c.data["skill"].astext == skill,
+                )
+                .order_by(events.c.position.desc())
+                .limit(1)
+            )
+            row = (await self._connection.execute(query)).one_or_none()
+            if row is not None:
+                found[skill] = _load_of(row)
+        return found
+
+
+def _load_of(row: Row[Any]) -> SkillLoad:
+    missing = row.data["missing"]
+    return SkillLoad(
+        time=row.time,
+        run_id=row.run_id,
+        agent_id=row.agent_id,
+        loaded=row.data["loaded"],
+        looked=missing is not None,
+        programs=tuple(missing["programs"]) if missing else (),
+        python_packages=tuple(missing["python_packages"]) if missing else (),
+    )

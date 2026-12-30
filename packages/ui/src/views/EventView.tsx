@@ -190,6 +190,18 @@ function describe({
           </>
         ),
       };
+    case "skill_load_ended": {
+      const { skill, loaded, missing } = event.data;
+      const names = [...(missing?.programs ?? []), ...(missing?.python_packages ?? [])];
+      return {
+        title: loaded
+          ? `The agent loaded the skill ${skill}`
+          : `The skill ${skill} could not be loaded`,
+        body: names.length > 0 && (
+          <p>{`Missing in the container for commands: ${names.join(", ")}`}</p>
+        ),
+      };
+    }
     case "copy_kept":
       return {
         title: "The working copy could not be closed",

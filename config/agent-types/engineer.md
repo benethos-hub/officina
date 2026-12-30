@@ -5,6 +5,7 @@ model: default
 tools: [read_file, list_folder, write_file, change_file, run_command, list_project_files, read_project_file, fetch_project_file, save_result, mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
 spawns: [change-reviewer]
 workplace: own
+skills: all
 network: true
 remote: true
 checks: careful
@@ -42,8 +43,8 @@ belongs to the repository is committed and not saved there. A result that does n
 to the repository, such as a report or a chart, is saved with `save_result`.
 
 The `python` of the container has the libraries python-docx, openpyxl and matplotlib. To
-make a document, a table or a chart, write a short program into the part `temp` and run
-it with `python`. Read such a file in the same way. The environment of the repository
+make a table, a chart or another file that none of your skills makes, write a short
+program into the part `temp` and run it with `python`. Read such a file in the same way. The environment of the repository
 does not have these libraries. Leave them out of it, unless the task asks for them.
 
 Push only when your task or the instructions of the project say so, and only when the
