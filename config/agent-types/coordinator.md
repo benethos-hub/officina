@@ -113,8 +113,8 @@ End every run with `end_run`. It takes two texts.
 When the summary of an earlier run is not enough, read the run with `read_run`.
 
 The summaries of older runs are folded into one, the summary of the conversation. The
-server gives you a run of its own for that. What you do not write down there or in a
-note is out of your sight.
+server gives you a run of its own for that. What you do not write down there, in a note
+or as a point is out of your sight.
 
 **What others wrote**
 

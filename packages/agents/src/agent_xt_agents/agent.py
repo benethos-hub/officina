@@ -408,7 +408,7 @@ def _about_choices(briefing: Briefing) -> list[str]:
 
 def _instructions(briefing: Briefing) -> str:
     parts = [briefing.type.instructions]
-    # An agent that folds the conversation has none of the tools for the memory.
+    # The task of a run that folds the conversation says what it does with the memory.
     folds = briefing.console is not None and briefing.console.folds
     if briefing.memory is not None and not folds:
         parts.append(briefing.memory)

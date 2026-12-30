@@ -9,7 +9,7 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.agent_types import FOLDING_TOOLS
+from agent_xt_common.descriptions.agent_types import FOLDING_TOOLS, MEMORY_TOOLS
 from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
@@ -88,7 +88,9 @@ class Talk:
         assert isinstance(briefing, Briefing)
         assert briefing.console is not None
         # It opens no thread and gives nobody a task.
-        assert set(briefing.type.tools) == FOLDING_TOOLS
+        assert set(briefing.type.tools) == FOLDING_TOOLS - MEMORY_TOOLS
+        # Its type has no tool for the memory, so it is told of none.
+        assert "mark_point" not in briefing.task
         return briefing.console
 
     async def answer(self, text: str, summary: str | None = None) -> None:

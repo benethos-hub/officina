@@ -114,9 +114,20 @@ MEMORY_TOOLS: Final[frozenset[Tool]] = frozenset(
         "ask_about_point",
     }
 )
-# What a coordinator has while it folds the summaries of its runs.
+# What a coordinator has while it folds the summaries of its runs. It marks points, but
+# it decides on none and asks nobody.
 FOLDING_TOOLS: Final[frozenset[Tool]] = frozenset(
-    {"list_notes", "read_note", "write_note", "remove_note", "read_run"}
+    {
+        "list_notes",
+        "read_note",
+        "write_note",
+        "remove_note",
+        "read_run",
+        "mark_point",
+        "search_memory",
+        "list_points",
+        "read_point",
+    }
 )
 # Where an agent works: on the source, which it only reads, in a workplace of its own
 # or in the one of its parent.

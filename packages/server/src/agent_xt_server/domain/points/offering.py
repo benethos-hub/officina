@@ -56,9 +56,10 @@ async def enter_own(
     """Enter what the coordinator marked itself, at the end of its run.
 
     It decides on the memory anyway, unless a person decides on every point. Without
-    ``in_use`` the points are only offered. The run failed or was stopped then, so
-    somebody looks at them first. The same holds for a point that corrects an entry
-    whose place another one took meanwhile. Nobody saw these two together.
+    ``in_use`` the points are only offered. The run failed, was stopped or folded the
+    conversation then, so somebody looks at them first. The same holds for a point that
+    corrects an entry whose place another one took meanwhile. Nobody saw these two
+    together.
     """
     new = [_Offer(point, point.corrects) for point in own]
     server = Decision(by=PointAuthor.SERVER, run_id=run.id)

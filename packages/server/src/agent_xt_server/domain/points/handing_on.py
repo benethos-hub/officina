@@ -48,7 +48,9 @@ async def hand_on(
     if thread.kind == ThreadKind.CONSOLE:
         project = await data.projects.one(thread.project_id)
         if project is not None:
-            await enter_own(data, project, run, points, in_use=finished)
+            # A run that folds reads summaries, and there is nobody whom it could ask.
+            in_use = finished and run.folds_to is None
+            await enter_own(data, project, run, points, in_use=in_use)
         return
     decision = Decision(by=PointAuthor.SERVER, run_id=run.id)
     for point in points:
