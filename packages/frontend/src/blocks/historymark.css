@@ -1,0 +1,82 @@
+/* A mark across a history: a line with words in its middle. It opens in place. */
+.historymark > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.historymark > summary::-webkit-details-marker {
+  display: none;
+}
+
+.historymark > summary::before,
+.historymark > summary::after {
+  flex: 1;
+  min-width: 36px;
+  border-top: 2px solid var(--accent);
+  content: "";
+  opacity: 0.45;
+}
+
+.said-at-mark {
+  color: var(--accent);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The arrow turns, as at every part that folds. */
+.said-at-mark::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 9px 2px 2px;
+  border: solid currentcolor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.historymark[open] .said-at-mark::before {
+  transform: rotate(135deg);
+}
+
+.said-at-mark b {
+  font-weight: 600;
+}
+
+.historymark > summary:hover b {
+  text-decoration: underline;
+}
+
+/* The sizes and the time move to a line of their own when there is little room. */
+.said-at-mark small {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* What is in the mark */
+.inmark {
+  margin-top: 8px;
+  border-color: var(--accent);
+}
+
+.inmark > * + * {
+  margin-top: 10px;
+}
+
+.inmark > .facts {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .said-at-mark::before {
+    transition: transform 0.12s;
+  }
+}
