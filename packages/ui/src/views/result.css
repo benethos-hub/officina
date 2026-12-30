@@ -1,0 +1,26 @@
+/* The two ways to close a thread, side by side where there is room */
+.ask .choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 18px;
+  margin: 10px 0;
+}
+
+.ask .choices .hint {
+  margin: 5px 0 0;
+}
+
+/* What became of the result of a thread, beside its runs */
+.resultline {
+  margin: 4px 0 0;
+}
+
+.resultwords {
+  margin: 6px 0 0;
+  color: var(--soft);
+}
+
+/* The threads whose work the start of the project lacks */
+.leftout .row small {
+  color: var(--faint);
+}

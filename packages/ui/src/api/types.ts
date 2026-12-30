@@ -16,7 +16,7 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  */
 export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
-type Later = "archived_at" | "files_at" | "folders" | "links";
+type Later = "archived_at" | "files_at" | "folders" | "links" | "moves_start";
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
 /** One version of a file of a project. */
@@ -49,10 +49,18 @@ export type Agent = Omit<Schemas["Agent"], Context> &
 type Context = "context_tokens" | "context_window";
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
-export type Thread = Schemas["Thread"];
+/** A server of an earlier version says nothing on the result of a thread. */
+export type Thread = Omit<Schemas["Thread"], "result"> &
+  Partial<Pick<Schemas["Thread"], "result">>;
+/** What became of the result of a closed thread. */
+export type ResultOfThread = Schemas["ResultOfThread"];
 /** One page of the threads of a project, with how many each filter would show. */
-export type ThreadPage = Schemas["ThreadPage"];
-export type ThreadInPage = Schemas["ThreadInPage"];
+export type ThreadPage = Omit<Schemas["ThreadPage"], "threads"> & {
+  threads: ThreadInPage[];
+};
+/** A thread in a page of the list, with how it stands. */
+export type ThreadInPage = Omit<Schemas["ThreadInPage"], "result"> &
+  Partial<Pick<Schemas["ThreadInPage"], "result">>;
 export type ThreadStanding = Schemas["ThreadStanding"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 

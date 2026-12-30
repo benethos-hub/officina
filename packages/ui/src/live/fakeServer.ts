@@ -170,6 +170,7 @@ export function aProjectInList(
     files_at: "server",
     folders: [],
     links: [],
+    moves_start: false,
     standing: "at_rest",
     questions_waiting: 0,
     commands_waiting: 0,

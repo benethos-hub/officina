@@ -9,18 +9,19 @@ import { History, NoField, Pinned, Talk } from "../blocks/History";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useProject } from "../live/projects";
-import { closeThread, useRunsOfThread, useThread } from "../live/threads";
+import { useRunsOfThread, useThread } from "../live/threads";
 import { useWaiting } from "../live/waiting";
 import { OVERVIEW, projectAddress, runAddress, threadsAddress } from "./address";
 import { Branch } from "./Branch";
 import { useProjectOfPage } from "./chosen";
+import { CloseThread } from "./CloseThread";
 import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
 import { RunChip } from "./RunChip";
-import { useSending } from "./sending";
 import { ThreadChip } from "./ThreadChip";
+import { ResultChip, ThreadResult } from "./ThreadResult";
 import { Turn } from "./Turn";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
@@ -40,6 +41,7 @@ function Known({ thread }: { thread: Thread }) {
   const waiting = (useWaiting() ?? []).filter((one) => one.thread_id === thread.id);
   const asking = new Set(waiting.map((one) => one.run_id));
   const [task, setTask] = useState("");
+  const [closing, setClosing] = useState(false);
   const steps = [
     { label: "Overview", address: OVERVIEW },
     { label: project?.name ?? "Project", address: projectAddress(thread.project_id) },
@@ -55,7 +57,19 @@ function Known({ thread }: { thread: Thread }) {
         within={thread.project_id}
       >
         <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} />
-        {thread.state === "open" && <CloseThread id={thread.id} />}
+        {thread.result != null && project !== null && project.repository !== null && (
+          <ResultChip result={thread.result} project={project} />
+        )}
+        {thread.state === "open" && (
+          <Button
+            aria-expanded={closing}
+            onClick={() => {
+              setClosing(!closing);
+            }}
+          >
+            Close the thread
+          </Button>
+        )}
       </PageHead>
       <Columns>
         <Talk>
@@ -85,6 +99,17 @@ function Known({ thread }: { thread: Thread }) {
               <Held thread={thread} runs={runs ?? []} />
             </Pinned>
           )}
+          {closing && thread.state === "open" && (
+            <Pinned label="Close the thread">
+              <CloseThread
+                threadId={thread.id}
+                project={project}
+                cancel={() => {
+                  setClosing(false);
+                }}
+              />
+            </Pinned>
+          )}
           <Field thread={thread} archived={project?.archived_at != null}>
             <NextTask thread={thread} task={task} setTask={setTask} />
           </Field>
@@ -96,6 +121,7 @@ function Known({ thread }: { thread: Thread }) {
           {project !== null && project.repository !== null && (
             <Work thread={thread} runs={runs ?? []} />
           )}
+          {project !== null && <ThreadResult thread={thread} project={project} />}
           {runs !== null && runs.length > 0 && (
             <section aria-label="Runs">
               <h2>Runs</h2>
@@ -135,18 +161,6 @@ function Field({ thread, archived, children }: FieldProps) {
   }
   if (archived) return <NoField>The project is archived. It takes no task.</NoField>;
   return children;
-}
-
-function CloseThread({ id }: { id: string }) {
-  const { sending, failed, send } = useSending();
-  return (
-    <>
-      <Button disabled={sending} onClick={() => void send(() => closeThread(id))}>
-        Close the thread
-      </Button>
-      {failed !== null && <p role="alert">{failed}</p>}
-    </>
-  );
 }
 
 /** Where the work of the thread stands in the repository. */

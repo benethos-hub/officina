@@ -38,8 +38,17 @@ export async function letLineGoOn(id: string) {
   await post(`${pathOf(id)}/go-on`);
 }
 
-export async function closeThread(id: string) {
-  await post(`${pathOf(id)}/close`);
+/**
+ * Close a thread. With the result taken, a worker brings it into the start of
+ * the project, where the project moves its start.
+ */
+export async function closeThread(id: string, takeResult: boolean) {
+  await post(`${pathOf(id)}/close`, { take_result: takeResult });
+}
+
+/** Ask again to bring the result of a closed thread into the start of the project. */
+export async function bringIn(id: string) {
+  await post(`${pathOf(id)}/bring-in`);
 }
 
 /** Take a run that waits out of its line. */
