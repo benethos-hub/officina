@@ -334,9 +334,11 @@ async def test_a_list_has_kinds_and_pages(marking: Any, store: Store) -> None:
     assert [line.split(",")[0] for line in rest[1:]] == [
         f"- {one}" for one in [*reversed(numbers[:5]), warning]
     ]
-    # Long ones make a shorter page.
+    # Long ones make a shorter page, and each one stays a line.
     for _ in range(20):
-        await store(PointLevel.THREAD, "a" * 600)
+        await store(PointLevel.THREAD, "a" * 700)
+    _, *long, _ = (await marking.told(_listing("thread"))).splitlines()
+    assert {line[-9:] for line in long} == {"aaa [...]"}
     assert len((await marking.told(_listing("thread"))).splitlines()) < 16
 
 

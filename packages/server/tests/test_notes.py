@@ -114,7 +114,7 @@ async def test_the_list_begins_with_the_note_that_was_changed_last(
     lines = [
         f"- {of_person}, note, of this console, changed last by a person: Ask Ann.",
         f"- {goals}, note, of this console: Goals: all cars.",
-        f"- {plan}, note, of this console: {'b' * 100}...",
+        f"- {plan}, note, of this console: {'b' * 94} [...]",
     ]
     # Nothing says that others wrote them.
     assert (await run.told(IN_THREAD)).splitlines() == lines
@@ -127,7 +127,7 @@ async def test_the_list_begins_with_the_note_that_was_changed_last(
     assert listed.splitlines() == [
         f"- {of_person}, changed last by a person: Ask Ann.",
         f"- {goals}: Goals: all cars.",
-        f"- {plan}: {'b' * 100}...",
+        f"- {plan}: {'b' * 94} [...]",
     ]
 
 
@@ -138,7 +138,7 @@ async def test_the_overview_has_room_for_every_note(
         await api.post(url, json={"text": "a" * 200})
         await project.thread(f"{number} " + "t" * 190)
     _, console = await project.brief()
-    assert console.overview.count("a...") == 30
+    assert console.overview.count("a [...]") == 30
     assert "more are left out." in console.overview
 
 

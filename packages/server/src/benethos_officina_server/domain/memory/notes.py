@@ -31,7 +31,7 @@ from benethos_officina_server.domain.memory.errors import PointRefusedError
 from benethos_officina_server.domain.memory.own import refuse_long_text, refuse_secrets
 from benethos_officina_server.domain.memory.reach import console_for_notes, console_of
 from benethos_officina_server.domain.points.decisions import Decision, set_fields
-from benethos_officina_server.domain.points.lines import in_one_line
+from benethos_officina_server.domain.points.lines import cut_line, in_one_line
 from benethos_officina_server.shared.memory import Change, NewPoint, Point
 from benethos_officina_server.shared.records import Agent
 
@@ -259,5 +259,4 @@ def _of_person(note: Note) -> str:
 
 def _first_line(note: Note) -> str:
     lines = (one for one in note.point.text.splitlines() if one.strip())
-    line = in_one_line(next(lines, ""))
-    return line if len(line) <= _FIRST_LINE else f"{line[:_FIRST_LINE]}..."
+    return cut_line(in_one_line(next(lines, "")), _FIRST_LINE)

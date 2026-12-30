@@ -53,3 +53,11 @@ def piece_of(evidence: Evidence) -> str:
 
 def in_one_line(text: str) -> str:
     return " ".join(text.split())
+
+
+def cut_line(line: str, size: int) -> str:
+    """Cut a line to a size, so that it stays one line."""
+    return line if len(line) <= size else line[: size - len(_CUT)] + _CUT
+
+
+_CUT = " [...]"
