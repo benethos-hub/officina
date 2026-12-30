@@ -118,6 +118,15 @@
   margin-top: 6px;
 }
 
+/* How much of the memory goes along and is kept */
+.limits {
+  margin-top: 4px;
+}
+
+.limits .ask {
+  margin-top: 10px;
+}
+
 /* Words with what they mean */
 .meanings {
   display: grid;

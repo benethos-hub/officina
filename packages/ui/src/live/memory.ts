@@ -190,6 +190,12 @@ export function usePinnedCharacters(projectId: string): number | null {
   return usePageAt(projectId, path).data?.pinned_characters ?? null;
 }
 
+/** How many entries of a project are in use, or null at first. The notes are left out. */
+export function useCountInUse(projectId: string): number | null {
+  const path = `${pathOfPoints(projectId)}?state=in_use&most=1`;
+  return usePageAt(projectId, path, { keep: true }).data?.by_state.in_use ?? null;
+}
+
 function pathOfPage(projectId: string, filter: PointFilter, after?: number): string {
   const { state, kind, text, pinned, thread } = filter;
   const asked = new URLSearchParams({ state });

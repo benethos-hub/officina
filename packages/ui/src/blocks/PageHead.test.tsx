@@ -2,14 +2,16 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
 import { PageHead } from "./PageHead";
-import type { Tab } from "./PageHead";
+import { Tabs } from "./Tabs";
+import type { Tab } from "./Tabs";
 import { useTabTitle } from "./tabTitle";
 
 afterEach(cleanup);
 
+const TAB: Tab = { label: "Threads", address: "#/projects/p/threads", icon: "threads" };
 const TABS: Tab[] = [
   { label: "Console", address: "#/projects/p", icon: "console" },
-  { label: "Threads", address: "#/projects/p/threads", icon: "threads", count: 4 },
+  { ...TAB, count: 4 },
 ];
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -34,17 +36,19 @@ test("the head names the way to its page and links each page above it", () => {
   expect(screen.getByText("The coordinator opened it.").className).toBe("lead");
 });
 
-test("the tab that is open is marked, and a count stands at its tab", () => {
+test("the pages that stand side by side are tabs, and a second row stands below them", () => {
+  const second = <Tabs label="Threads" tabs={[{ ...TAB, label: "Open" }]} />;
   render(
-    <PageHead title="parking" tabs={TABS} open="#/projects/p/threads">
+    <PageHead title="parking" tabs={TABS} open="#/projects/p/threads" under={second}>
       <button type="button">New thread</button>
     </PageHead>,
   );
-  const tabs = within(screen.getByRole("navigation", { name: "Pages of parking" }));
-  const [console, threads] = tabs.getAllByRole("link");
-  expect(console?.getAttribute("aria-current")).toBeNull();
-  expect(threads?.getAttribute("aria-current")).toBe("page");
-  expect(threads?.textContent).toBe("Threads 4");
+  const [first, below] = screen.getAllByRole("navigation");
+  expect(first?.getAttribute("aria-label")).toBe("Pages of parking");
+  const open = within(screen.getByRole("navigation", { name: "Pages of parking" }));
+  expect(open.getByRole("link", { current: "page" }).textContent).toBe("Threads 4");
+  expect(first?.nextSibling).toBe(below);
+  expect(below?.textContent).toBe("Open");
   expect(screen.getByRole("button", { name: "New thread" })).toBeTruthy();
   expect(screen.queryByRole("navigation", { name: "Path" })).toBeNull();
 });

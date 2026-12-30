@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import "./card.css";
-import { useLed } from "./led";
 
 interface Props {
   title: string;
@@ -9,21 +8,13 @@ interface Props {
   tools?: ReactNode;
   /** For something that is not there yet. */
   dashed?: boolean;
-  /** A link led to this card. It is in sight and takes the focus. */
-  led?: boolean;
   children: ReactNode;
 }
 
 /** A card under a title of its own, as one part of the settings. */
-export function Card({ title, tools, dashed = false, led = false, children }: Props) {
-  const card = useLed<HTMLElement>(led);
+export function Card({ title, tools, dashed = false, children }: Props) {
   return (
-    <section
-      ref={card}
-      className={dashed ? "card pad dashed" : "card pad"}
-      aria-label={title}
-      tabIndex={led ? -1 : undefined}
-    >
+    <section className={dashed ? "card pad dashed" : "card pad"} aria-label={title}>
       <div className="cardhead">
         <h2>{title}</h2>
         {tools}

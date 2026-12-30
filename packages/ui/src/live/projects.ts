@@ -93,11 +93,12 @@ function pathOfThreads(projectId: string, filter: Partial<ThreadFilter>, part: P
   return `${pathOf(projectId)}/threads/page${query === "" ? "" : `?${query}`}`;
 }
 
-function useThreadsAt(projectId: string, path: string): ThreadPage | null {
+function useThreadsAt(projectId: string, path: string, keep = false): ThreadPage | null {
   // The end of a run and a question change how a thread stands.
   return useLoaded<ThreadPage>(
     path,
     (change) => change.what !== "project" && change.project_id === projectId,
+    { keep },
   ).data;
 }
 
@@ -124,7 +125,7 @@ export function useThreadsOutside(projectId: string, most: number): ThreadPage |
 
 /** How many threads of a project are open, work and wait, or null before the load. */
 export function useThreadCounts(projectId: string): ThreadPage["by_state"] | null {
-  const page = useThreadsAt(projectId, pathOfThreads(projectId, {}, { most: 1 }));
+  const page = useThreadsAt(projectId, pathOfThreads(projectId, {}, { most: 1 }), true);
   return page?.by_state ?? null;
 }
 
