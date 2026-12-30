@@ -182,9 +182,9 @@ function activityOf(project: ProjectInList): ReactNode {
   );
 }
 
-/** How many results the start of the project lacks. */
+/** How many results the server did not bring in. A person can have done it by hand. */
 function sayOutside(count: number): string {
-  return `${String(count)} ${count === 1 ? "result" : "results"} not brought in`;
+  return `${String(count)} ${count === 1 ? "result" : "results"} not brought in by the server`;
 }
 
 /** The newest runs that belong to no project. Without one the part is left out. */

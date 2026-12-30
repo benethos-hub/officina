@@ -223,8 +223,9 @@ function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
 const MOST_OUTSIDE = 5;
 
 /**
- * The threads whose work the start of the project lacks. They stand here so
- * that a person does not take their work for lost or for brought in.
+ * The threads whose work the server did not bring into the start of the project.
+ * They stand here so that a person does not take their work for lost or for brought
+ * in. A person can have brought it in by hand, so nothing is said about new threads.
  */
 function LeftOut({ project }: { project: Project }) {
   const page = useThreadsOutside(project.id, MOST_OUTSIDE);
@@ -247,7 +248,8 @@ function LeftOut({ project }: { project: Project }) {
         </p>
       )}
       <p className="hint">
-        Their work is kept on their branches. New threads do not start with it.
+        The server did not bring their work into the start of the project. It is kept on
+        their branches.
       </p>
     </section>
   );

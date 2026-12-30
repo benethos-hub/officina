@@ -138,6 +138,7 @@
   padding-right: 16px;
   color: var(--faint);
   font-size: 12.5px;
+  text-wrap: pretty;
 }
 
 @media (width < 700px) {

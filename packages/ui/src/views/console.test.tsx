@@ -592,7 +592,9 @@ test("the threads whose work the start lacks stand beside the talk", async () =>
     ["#/threads/old", "thread oldnot known"],
   ];
   expect(rows()).toEqual(five);
-  expect(left.getByText(/^Their work is kept on their branches/)).toBeTruthy();
+  // One of them may have been brought in by hand. The words hold for it as well.
+  expect(left.getByText(/^The server did not bring their work into the start/)).toBeTruthy();
+  expect(left.queryByText(/New threads/)).toBeNull();
 
   // With more of them a link leads to the list that has them all.
   server.gives.set(

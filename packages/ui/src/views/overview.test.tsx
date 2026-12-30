@@ -88,9 +88,11 @@ test("a tile shows how its project stands, as the server says it", async () => {
   );
   const [parking, trains, planes, ships] = tiles.map((tile) => tile.textContent);
   expect(parking).toBe("parkingneeds youLots.2 wait for you, 1 works");
-  expect(trains).toBe("trainsworking2 work1 result not brought in");
-  // What the start of a project lacks is said of a project at rest as well.
-  expect(planes).toMatch(/^planesat restLast work .*3 results not brought in$/);
+  expect(trains).toBe("trainsworking2 work1 result not brought in by the server");
+  // What the server did not bring in is said of a project at rest as well.
+  expect(planes).toMatch(
+    /^planesat restLast work .*3 results not brought in by the server$/,
+  );
   expect(tiles[2]?.querySelector("time")?.dateTime).toBe("2026-01-04T03:04:05Z");
   expect(ships).toBe("shipsat restNo work yet");
   // The numbers are those of the server. Nothing is archived, so no filter for it.

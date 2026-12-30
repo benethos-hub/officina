@@ -101,10 +101,12 @@ The server enters runs of its own into a thread to bring its result in. The hist
 names them and folds their task, which is written for the agent. What they leave is not
 shown as work of the thread.
 
-The console lists the threads whose work the start of the project lacks, so that nobody
-takes that work for lost or for brought in. It shows five of them and a way to all. The
-list of threads has a pick for them and says the result in each row. A tile of the
-overview says how many there are.
+The console lists the threads whose work the server did not bring into the start of the
+project, so that nobody takes that work for lost or for brought in. It shows five of them
+and a way to all. The list of threads has a pick for them and says the result in each
+row. A tile of the overview says how many there are. A person can have brought such work
+in by hand, and the server does not see that. So these places say what the server did and
+nothing about new threads.
 
 The card of the repository says whether a result that is taken moves the start of new
 threads. For a repository that the system makes this is fixed and no switch.
