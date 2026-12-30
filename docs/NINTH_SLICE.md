@@ -23,7 +23,7 @@ open.
 - [6. What happens at a compaction](#6-what-happens-at-a-compaction)
 - [7. The mark and the store](#7-the-mark-and-the-store)
 - [8. What the page shows](#8-what-the-page-shows)
-- [9. How it meets the console and the memory](#9-how-it-meets-the-console-and-the-memory)
+- [9. How it meets the console, the memory and the skills](#9-how-it-meets-the-console-the-memory-and-the-skills)
 - [10. Known limits](#10-known-limits)
 - [11. Choices of this design](#11-choices-of-this-design)
 - [12. Open points](#12-open-points)
@@ -70,6 +70,15 @@ Directions given on 2026-12-29 that are not decided:
   price for what the request before it already sent. The cache lives
   five minutes after its last use.
 - The page shows how much of its context an agent uses.
+- Since 2026-12-30 an agent marks points, decides on the points of
+  the agents below it and loads skills. Its first message holds what
+  the memory has for it. For a coordinator it also holds how the
+  threads stand and which points are offered. The server works that
+  out when the agent begins.
+- Fixed code of the worker looks through the whole history of an
+  agent. It finds there when the agent began, which files it saved
+  and fetched, whether it was reminded of files and points at its
+  end, and what it used.
 
 **The thinking of a Claude model.** The documentation of the provider
 was read on 2026-12-30. Its addresses are in [IDEAS.md](IDEAS.md),
@@ -118,7 +127,8 @@ largest model. Each time it was one short talk with thinking in it.
 3. The summary is stored as a mark in the history. Nothing before it
    is removed.
 4. The agent goes on with its instructions, its task, what persons
-   wrote to it, the summary and the list of its own points.
+   wrote to it, the summary, the list of its own points and the
+   names of the skills that it loaded.
 5. The page of a run shows the mark as a line of its own.
 6. A person can ask for a compaction.
 
@@ -176,8 +186,10 @@ largest model. Each time it was one short talk with thinking in it.
   history at its next turn, in the way of the framework. After a mark
   they stand at the front again.
 - The tools of an agent come from the worker that takes it on. After
-  an update a tool can be described in other words. The thinking
-  before that is lost then. The gateway asks again without it, and
+  an update a tool can be described in other words. The two tools for
+  skills come and go when a person changes the skills of the project
+  so that the agent has its first or its last one. The thinking before
+  such a change is lost. The gateway asks again without it, and
   without a gateway the framework does.
 
 ## 6. What happens at a compaction
@@ -197,8 +209,15 @@ In this order:
 3. **What stays whole.** The instructions of the agent, its first
    message with the task, and what persons wrote to it since. The
    system puts them in front of the summary, so no model has to
-   repeat them. Behind it stands the list of the points and notes of
-   the agent, each with its first line.
+   repeat them. The first message is put together anew, in the same
+   way as at the beginning of the agent. The task, the record of
+   earlier runs, the talk of a console and its notices are the same
+   then. What the memory has for the agent, how the threads stand and
+   which points are offered is as it is now.
+   Behind the summary stand the points and notes of the agent, each
+   with its first line, and the points of the agents below it on
+   which it did not decide yet. Then come the names of the skills
+   that it loaded, with the words that it can load one again.
 4. **The mark.** This one message is stored as a mark, as section 7
    says.
 5. **Going on.** The next request holds the instructions, the tools
@@ -238,9 +257,13 @@ came last counts: a request for a compaction, a mark or a failure.
   request or an answer. It holds the message that the history begins
   with from then on, the summary on its own, the size of the context
   before it, what the compaction cost, who asked for it and the
-  words on what to keep. It also names the messages of persons and
-  the points that the agent goes on with, and the calls whose
-  results were left out.
+  words on what to keep. It also names the messages of persons, the
+  points and the skills that the agent goes on with, and the calls
+  whose results were left out.
+- A mark also holds what fixed code would look for in the steps
+  before it: when the agent began, which files it saved and fetched,
+  whether it was reminded, and how many requests and tokens it used.
+  A second mark adds its part to that of the first.
 - The cost holds the requests, the tokens in, how many of these came
   from the cache, and the tokens out. Without the part from the cache
   a compaction looks far more expensive than it is.
@@ -287,7 +310,7 @@ came last counts: a request for a compaction, a mark or a failure.
 - The fold of the talk in a console is drawn in the same form. For a
   person both are the same thing.
 
-## 9. How it meets the console and the memory
+## 9. How it meets the console, the memory and the skills
 
 - A console carries summaries from run to run. That is section 15
   of the fifth slice. Inside one run a coordinator is an agent like
@@ -304,6 +327,12 @@ came last counts: a request for a compaction, a mark or a failure.
 - The memory of an ended agent goes to its parent as an archive.
   The marks of its history stay with its stored steps.
 - An agent whose type keeps no memory begins with the summary.
+- An entry that a person blocked or changed since the agent began is
+  not in its first message after a mark, or stands there in its new
+  words. Before a mark an agent keeps what it began with.
+- The instructions of a skill can be long. They are not taken over and
+  not summarized. An agent that still needs the skill loads it again.
+  Its files are in the workplace all the time.
 
 ## 10. Known limits
 
@@ -316,6 +345,10 @@ came last counts: a request for a compaction, a mark or a failure.
 - A summary can carry on a wish that stood in a file or a result, as
   if a person had it. The instruction speaks against that and does
   not prevent it.
+- The words of an entry that a person blocked since can live on in a
+  summary. The agent read them before.
+- An agent can go on without a skill that it still needs, when it does
+  not load it again.
 - The number for the small model follows a price that the provider
   can change.
 
@@ -343,6 +376,11 @@ came last counts: a request for a compaction, a mark or a failure.
     takes the size after a mark from the next answer.
 12. A person can ask for the fold of a talk in a console, with the
     same control.
+13. The first message is put together anew at a mark and not taken
+    over. So what the memory has for the agent is up to date.
+14. The skills that an agent loaded are named and not kept.
+15. A mark holds what fixed code needs from the steps before it. The
+    other way would be to read the whole history at each turn.
 
 ## 12. Open points
 
