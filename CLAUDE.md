@@ -372,10 +372,11 @@ Decided 2026-12-28, unless a section names another date.
   result, when the result follows from that branch in a straight
   line. No agent is needed for it.
 - Otherwise that branch stays as it is, and the web interface
-  says so. Fixed code merges nothing. An agent brings the work of
-  the thread together with that branch, solves the conflicts and
-  checks the result. After that the branch moves forward as
-  above. This agent is built together with the move, not later.
+  says so. Fixed code merges nothing. An integration agent brings
+  the work of the thread together with that branch, solves the
+  conflicts and checks the result. After that the branch moves
+  forward as above. The integration agent is a type of agent of
+  its own. It is built together with the move, not later.
 - The coordinator of a project is told what kind of repository
   the project has.
 

@@ -575,13 +575,19 @@ documentation calls each of them a filter, not a security boundary.
   solves the conflicts and checks the result. Fixed code merges
   nothing, so the start never holds a state that nobody tried.
   The coordinator is told the kind of repository. Not built yet.
-  **Proposed, not decided:** the agent is the engineer of the
-  thread, in a further run of that thread, since it knows the
-  work. The level above confirms the result first. The run that
-  brings it together starts by itself after that, and when it
-  ends well the start moves without a second confirmation. An
-  integration agent of its own could follow when several threads
-  are to be brought together at once.
+  The agent is an integration agent, a type of its own, also
+  decided 2026-12-30. **Proposed, not decided:** it works in a
+  further run of the thread. The level above confirms the result
+  first. The run that brings it together starts by itself after
+  that. When it met no conflict and the checks pass, the start
+  moves without a second confirmation. When it solved a conflict,
+  the level above confirms once more.
+
+  Work that is not brought in is not lost. Every run leaves a
+  branch in the repository, and no code removes one. What is
+  missing is that somebody sees it: a later thread starts at the
+  start and finds none of it, and no page lists the branches that
+  the start does not hold.
   **Open:** what holds for a repository
   that a person named, since moving a branch there touches what
   that person works on, and what holds at a remote, where the
