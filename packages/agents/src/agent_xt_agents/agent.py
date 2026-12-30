@@ -289,9 +289,10 @@ def _about_what_others_reach(briefing: Briefing) -> str | None:
 def _choice(choice: TypeChoice, briefing: Briefing) -> str:
     """Describe a type to an agent that chooses one, with what it reaches."""
     line = f"- {choice.name}: {choice.description}"
+    tools = set(choice.tools)
+    line += " It runs commands." if "run_command" in tools else " It runs no command."
     if briefing.project_id is None:
         return line
-    tools = set(choice.tools)
     reads = [
         what
         for what, there, by in (
@@ -305,6 +306,8 @@ def _choice(choice: TypeChoice, briefing: Briefing) -> str:
         line += f" It reads the {_joined(reads)} of the project."
     if tools & SAVING_TOOLS:
         line += " It can save a file to the project."
+    if choice.memory == "all":
+        line += " It reads the memory of the project."
     return line
 
 
@@ -399,6 +402,12 @@ def _about_choices(briefing: Briefing) -> list[str]:
     if briefing.spawns:
         types = [_choice(one, briefing) for one in briefing.spawns]
         parts.append("\n".join(["You can spawn agents of these types:", *types]))
+        if briefing.project_id and any(one.memory != "all" for one in briefing.spawns):
+            parts.append(
+                "A type for which the list does not say that it reads the memory of the"
+                " project knows nothing of it. Write into its task what it needs from"
+                " there."
+            )
     if briefing.workflows:
         workflows = [
             f"- {one.name}, led by {one.lead}: {one.description}"
