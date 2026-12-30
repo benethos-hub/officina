@@ -1,0 +1,242 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import type { Chat } from "../api/ahead";
+import type { RunOfThread } from "../api/types";
+import { App } from "../App";
+import { FakeServer, aChatPage, aRunOf, aThread, join, settle, tell } from "../live/fakeServer";
+import { CHATS, NEW_CHAT, chatAddress, threadAddress } from "./address";
+
+let server: FakeServer;
+
+beforeEach(() => {
+  server = new FakeServer();
+  server.gives.set("/api/chats", aChatPage([]));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+const PATH = "/api/chats/c1";
+const TITLE = "Which libraries write a table file?";
+
+/** A text of the chat c1 with its answer. A chat has no project. */
+function aText(place: number, changes: Partial<RunOfThread> = {}): RunOfThread {
+  return aRunOf("c1", place, {
+    project_id: null,
+    project: null,
+    task: `text ${String(place)}`,
+    state: "finished",
+    answer: `answer ${String(place)}`,
+    ...changes,
+  });
+}
+
+function give(runs: RunOfThread[], changes: Partial<Chat> = {}) {
+  const chat: Chat = {
+    id: "c1",
+    title: TITLE,
+    opened_at: "2026-01-02T03:04:05Z",
+    runs,
+    ...changes,
+  };
+  server.gives.set(PATH, chat);
+}
+
+async function open(address = chatAddress("c1")) {
+  window.location.hash = address;
+  render(<App />);
+  await join();
+}
+
+function page() {
+  return within(screen.getByRole("main"));
+}
+
+function talk() {
+  return within(page().getByRole("log", { name: "The talk" }));
+}
+
+async function write(text: string) {
+  fireEvent.change(page().getByRole("textbox", { name: "Your message" }), {
+    target: { value: text },
+  });
+  fireEvent.click(page().getByRole("button", { name: "Send" }));
+  await settle();
+}
+
+test("a chat shows each text with its answer, the newest at the end", async () => {
+  give([aText(1), aText(2, { answer: "Two are **common**." })]);
+  await open();
+  expect(document.title).toBe(`${TITLE} - Officina`);
+  expect(page().getByRole("heading", { level: 1, name: TITLE })).toBeTruthy();
+  expect(page().getByRole("link", { name: "Chats" }).getAttribute("href")).toBe(CHATS);
+  const turns = talk().getAllByRole("article");
+  expect(turns.map((turn) => turn.getAttribute("aria-label"))).toEqual(["Run 1", "Run 2"]);
+  const second = within(turns[1] as HTMLElement);
+  expect(second.getByText("text 2").closest(".said")?.className).toBe("said mine");
+  expect(second.getByText(/^You,/)).toBeTruthy();
+  expect(second.getByText("common").tagName).toBe("STRONG");
+  expect(second.getByRole("link", { name: "Run 2" }).getAttribute("href")).toBe("#/runs/c1-2");
+});
+
+test("the next text goes to the chat and the field is empty again", async () => {
+  give([aText(1)]);
+  await open();
+  await write("And for a chart?");
+  expect(server.sent).toEqual([
+    { method: "POST", path: `${PATH}/runs`, body: { text: "And for a chart?" } },
+  ]);
+  const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Your message" });
+  expect(field.value).toBe("");
+});
+
+test("a text that the server refuses stays in the field", async () => {
+  give([aText(1)]);
+  server.answers.set(`${PATH}/runs`, { status: 409, body: { detail: "The chat was moved." } });
+  await open();
+  await write("And for a chart?");
+  expect(page().getByRole("alert").textContent).toBe("The chat was moved.");
+  const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Your message" });
+  expect(field.value).toBe("And for a chart?");
+});
+
+test("the page says that the next text waits while the agent answers", async () => {
+  give([aText(1), aText(2, { state: "running", answer: null })]);
+  server.gives.set("/api/runs/c1-2/agents", []);
+  server.gives.set("/api/runs/c1-2/events", []);
+  await open();
+  expect(page().getByText(/The agent still answers. A text that you send now is next./)).toBeTruthy();
+  // No text goes to the agent in the middle of its run.
+  expect(page().getAllByRole("textbox")).toHaveLength(1);
+  give([aText(1), aText(2)]);
+  await tell({ what: "run", run_id: "c1-2", thread_id: "c1" });
+  expect(page().queryByText(/The agent still answers/)).toBeNull();
+  expect(talk().getByText("answer 2")).toBeTruthy();
+});
+
+test("a run that failed says why, and a text in line can be taken out", async () => {
+  give([
+    aText(1, {
+      state: "failed",
+      answer: null,
+      failure: { error: "ModelError", message: "The model gave no answer." },
+    }),
+    aText(2, { state: "waiting", answer: null }),
+  ]);
+  await open();
+  expect(talk().getByText("The agent failed with ModelError")).toBeTruthy();
+  fireEvent.click(talk().getByRole("button", { name: "Take out run 2" }));
+  await settle();
+  expect(server.sent[0]?.path).toBe("/api/runs/c1-2/take-out");
+});
+
+test("a mark stands where the older part of the talk was summed up", async () => {
+  const fold = aText(4, {
+    task: "Sum it up.",
+    answer: null,
+    folds_to: 2,
+    conversation: "The person asked about libraries for tables.",
+  });
+  give([aText(1), aText(2), aText(3), fold, aText(5)]);
+  await open();
+  const entries = [...(talk().getByText("text 1").closest(".entries")?.children ?? [])];
+  const names = entries.map(
+    (entry) => entry.getAttribute("aria-label") ?? entry.querySelector("b")?.textContent,
+  );
+  expect(names).toEqual([
+    "Run 1",
+    "Run 2",
+    "The agent knows what stands above from a summary",
+    "Run 3",
+    "Run 5",
+  ]);
+  expect(talk().getByText("The person asked about libraries for tables.")).toBeTruthy();
+  expect(talk().queryByText("Sum it up.")).toBeNull();
+  expect(talk().getByRole("link", { name: "The run that wrote it" }).getAttribute("href")).toBe(
+    "#/runs/c1-4",
+  );
+});
+
+test("the page says so while the older part is summed up", async () => {
+  give([aText(1), aText(2, { state: "running", answer: null, folds_to: 1 })]);
+  await open();
+  expect(talk().getAllByRole("article")).toHaveLength(1);
+  expect(page().getByText(/The older part of the talk is summed up for the agent/)).toBeTruthy();
+});
+
+test("a long talk comes in parts, the older ones above", async () => {
+  give(Array.from({ length: 25 }, (_, index) => aText(index + 1)));
+  await open();
+  expect(talk().getAllByRole("article")).toHaveLength(20);
+  expect(talk().getAllByRole("article")[0]?.getAttribute("aria-label")).toBe("Run 6");
+  fireEvent.click(talk().getByRole("button", { name: "Show more" }));
+  await settle();
+  expect(talk().getAllByRole("article")).toHaveLength(25);
+});
+
+test("a new chat begins with its first text and opens under its id", async () => {
+  server.answers.set("/api/chats", { status: 201, body: { id: "c1" } });
+  give([aText(1, { task: "Which libraries?", state: "opened", answer: null })]);
+  await open(NEW_CHAT);
+  expect(page().getByRole("heading", { level: 1, name: "New chat" })).toBeTruthy();
+  expect(page().queryByRole("button", { name: "Rename" })).toBeNull();
+  expect(talk().getByText(/Nothing was said yet/)).toBeTruthy();
+  await write("Which libraries?");
+  expect(server.sent).toEqual([
+    { method: "POST", path: "/api/chats", body: { text: "Which libraries?" } },
+  ]);
+  expect(window.location.hash).toBe(chatAddress("c1"));
+  await settle();
+  expect(page().getByRole("heading", { level: 1, name: TITLE })).toBeTruthy();
+  const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Your message" });
+  expect(field.value).toBe("");
+});
+
+test("a person gives a chat another title", async () => {
+  give([aText(1)]);
+  await open();
+  fireEvent.click(page().getByRole("button", { name: "Rename" }));
+  const form = within(page().getByRole("form", { name: "Rename the chat" }));
+  const field = form.getByRole<HTMLInputElement>("textbox", { name: "Title of the chat" });
+  expect(field.value).toBe(TITLE);
+  expect(field.maxLength).toBe(80);
+  expect(form.getByRole<HTMLButtonElement>("button", { name: "Keep" }).disabled).toBe(true);
+  fireEvent.change(field, { target: { value: " Libraries for tables " } });
+  give([aText(1)], { title: "Libraries for tables" });
+  fireEvent.click(form.getByRole("button", { name: "Keep" }));
+  await settle();
+  expect(server.sent).toEqual([
+    { method: "PATCH", path: PATH, body: { title: "Libraries for tables" } },
+  ]);
+  expect(page().getByRole("heading", { level: 1, name: "Libraries for tables" })).toBeTruthy();
+  expect(page().queryByRole("form", { name: "Rename the chat" })).toBeNull();
+});
+
+test("a title that the server refuses stays in its form", async () => {
+  give([aText(1)]);
+  server.answers.set(PATH, { status: 422, body: { detail: "The title is too long." } });
+  await open();
+  fireEvent.click(page().getByRole("button", { name: "Rename" }));
+  const form = within(page().getByRole("form", { name: "Rename the chat" }));
+  fireEvent.change(form.getByRole("textbox"), { target: { value: "Another" } });
+  fireEvent.click(form.getByRole("button", { name: "Keep" }));
+  await settle();
+  expect(form.getByRole("alert").textContent).toBe("The title is too long.");
+  fireEvent.click(form.getByRole("button", { name: "Cancel" }));
+  expect(page().queryByRole("form", { name: "Rename the chat" })).toBeNull();
+});
+
+test("the address of a chat that went into a project leads to its thread", async () => {
+  server.gives.set("/api/threads/c1", aThread("c1"));
+  await open();
+  expect(window.location.hash).toBe(threadAddress("c1"));
+});
+
+test("the page says so when the server knows no such chat", async () => {
+  await open();
+  expect(page().getByRole("alert").textContent).toBe("The server knows no chat with this id.");
+});

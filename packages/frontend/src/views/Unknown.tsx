@@ -1,7 +1,7 @@
 import { Page, Sheet } from "../blocks/Page";
 
 /** Says that the server knows no such thing, in place of its page. */
-export function Unknown({ what }: { what: "project" | "thread" | "run" }) {
+export function Unknown({ what }: { what: "project" | "thread" | "run" | "chat" }) {
   return (
     <Page>
       <Sheet slim>

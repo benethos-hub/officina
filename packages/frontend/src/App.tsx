@@ -11,6 +11,7 @@ import { useProjectOfPage } from "./views/chosen";
 import { AllSettings } from "./views/AllSettings";
 import { AttachmentsView } from "./views/AttachmentsView";
 import { ChatList } from "./views/Chats";
+import { ChatView } from "./views/ChatView";
 import { ConsoleView } from "./views/ConsoleView";
 import { InstructionsView } from "./views/InstructionsView";
 import { MemoryView } from "./views/MemoryView";
@@ -150,6 +151,10 @@ function show(page: Page) {
       return <AllSettings />;
     case "chats":
       return <ChatList />;
+    case "new-chat":
+      return <ChatView key="new" chatId={null} />;
+    case "chat":
+      return <ChatView key={page.id} chatId={page.id} />;
     case "run":
       return <RunView runId={page.id} point={page.point} />;
     case "users":

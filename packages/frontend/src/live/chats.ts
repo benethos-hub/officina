@@ -1,6 +1,7 @@
 // The chats: talks of a person with one agent, without a project.
 
-import type { ChatAge, ChatInList, ChatPage } from "../api/ahead";
+import type { Chat, ChatAge, ChatInList, ChatPage } from "../api/ahead";
+import { post } from "../api/post";
 import type { Change } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
@@ -55,4 +56,40 @@ export function dayBegan(now = new Date()): string {
   const began = new Date(now);
   began.setHours(0, 0, 0, 0);
   return began.toISOString();
+}
+
+/** The most characters of a title. */
+export const MAX_TITLE = 80;
+/** The most characters of a text, as for a task. */
+export const MAX_TEXT = 16_000;
+
+function pathOf(id: string): string {
+  return `${PATH}/${encodeURIComponent(id)}`;
+}
+
+/**
+ * One chat with its runs. The server tells no change of a title, so a page that changed
+ * it gives a new `stand`. A chat that went into a project is no chat any more.
+ */
+export function useChat(id: string | null, stand: number): Loaded<Chat> {
+  return useLoaded<Chat>(
+    id === null ? null : pathOf(id),
+    (change: Change) => change.thread_id === id,
+    { stand },
+  );
+}
+
+/** Begin a chat with its first text, and give its id. */
+export async function beginChat(text: string): Promise<string> {
+  const answer = await post(PATH, { text });
+  return ((await answer.json()) as Pick<Chat, "id">).id;
+}
+
+/** Send the next text. It waits while the agent still answers. */
+export async function writeInChat(id: string, text: string) {
+  await post(`${pathOf(id)}/runs`, { text });
+}
+
+export async function renameChat(id: string, title: string) {
+  await post(pathOf(id), { title }, "PATCH");
 }
