@@ -1,14 +1,32 @@
+/*
+ * A part of a long list. The browser leaves it out while it is out of sight, and takes
+ * the height that stands here for it until it was in sight once. Each part names the
+ * colour that it stands on. Without it the browser smooths its text in another way.
+ */
+.part {
+  content-visibility: auto;
+}
+
 /* The timeline of a run */
 .timeline {
   padding: 0;
+}
+
+.timeline > .part {
+  margin: 0;
+  padding: 0;
+  border-radius: inherit;
+  background: var(--panel);
   list-style: none;
+  contain-intrinsic-height: auto 30000px;
 }
 
 .event {
   padding: 10px 16px;
 }
 
-.event + .event {
+.event + .event,
+.part + .part > .event {
   border-top: 1px solid var(--line);
 }
 
@@ -130,7 +148,9 @@
 .commands {
   margin: 8px 0 0;
   padding: 0;
+  background: var(--bg);
   list-style: none;
+  contain-intrinsic-height: auto 5000px;
 }
 
 .commands li + li {

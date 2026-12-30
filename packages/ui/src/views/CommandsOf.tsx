@@ -5,6 +5,7 @@ import type { CommandChecked } from "../live/events";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { showHidden } from "./hidden";
+import { inParts } from "./parts";
 
 const LOOK: Record<CommandChecked["data"]["verdict"], [Look, string]> = {
   allow: ["ok", "allowed"],
@@ -24,11 +25,13 @@ export function CommandsOf({ events }: { events: Event[] }) {
   return (
     <section aria-label="Commands">
       <h2>Commands</h2>
-      <ul className="commands">
-        {calls.map((call) => (
-          <Command key={call.position} call={call} check={checks.get(call.position)} />
-        ))}
-      </ul>
+      {inParts(calls).map(([part, some]) => (
+        <ul key={part} className="commands part">
+          {some.map((call) => (
+            <Command key={call.position} call={call} check={checks.get(call.position)} />
+          ))}
+        </ul>
+      ))}
     </section>
   );
 }

@@ -417,6 +417,13 @@ test("a new event draws no more than itself and what it changes", () => {
   written.mockRestore();
 });
 
+test("a long run is shown whole, in parts", () => {
+  show(requested(1), requested(499), requested(700));
+  const parts = [...document.querySelectorAll(".timeline > .part")];
+  expect(parts.map((part) => part.children.length)).toEqual([2, 1]);
+  expect(shown()).toHaveLength(3);
+});
+
 test("the check of a command is shown with its call", () => {
   const check: Event = {
     ...frame(3),

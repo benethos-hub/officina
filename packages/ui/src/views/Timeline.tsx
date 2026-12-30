@@ -11,6 +11,7 @@ import { hasEnded } from "./atWork";
 import { EventView } from "./EventView";
 import { FILTERS, passes } from "./filters";
 import type { Filter } from "./filters";
+import { inParts } from "./parts";
 import { Time } from "./Time";
 
 interface Props {
@@ -74,21 +75,25 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
       <History label="The timeline of the run">
         {!begun && run !== null && <Task run={run} />}
         {shown.length > 0 && (
-          <ol className="card timeline">
-            {shown.map((event) => (
-              <EventView
-                key={event.position}
-                event={event}
-                agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
-                result={results.get(event.position)}
-                check={checks.get(event.position)}
-                last={
-                  event.position === newest.get(event.agent_id) &&
-                  !ended.has(event.agent_id)
-                }
-              />
+          <div className="card timeline">
+            {inParts(shown).map(([part, entries]) => (
+              <ol key={part} className="part">
+                {entries.map((event) => (
+                  <EventView
+                    key={event.position}
+                    event={event}
+                    agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
+                    result={results.get(event.position)}
+                    check={checks.get(event.position)}
+                    last={
+                      event.position === newest.get(event.agent_id) &&
+                      !ended.has(event.agent_id)
+                    }
+                  />
+                ))}
+              </ol>
             ))}
-          </ol>
+          </div>
         )}
         {begun && shown.length === 0 && <None>No entry fits.</None>}
       </History>
