@@ -4,6 +4,7 @@ import type { Project } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Form, Input } from "../blocks/Form";
 import { removeCredential, setCredential } from "../live/projects";
+import { Removing } from "./Removing";
 import { useSending } from "./sending";
 
 /**
@@ -13,7 +14,7 @@ import { useSending } from "./sending";
  */
 export function Credential({ project }: { project: Project }) {
   const [entering, setEntering] = useState(false);
-  const { sending, failed, send } = useSending();
+  const [removing, setRemoving] = useState(false);
   if (entering) {
     return (
       <Fields
@@ -38,16 +39,26 @@ export function Credential({ project }: { project: Project }) {
         {project.has_credential && (
           <Button
             small
-            disabled={sending}
+            aria-expanded={removing}
             onClick={() => {
-              void send(() => removeCredential(project.id));
+              setRemoving(!removing);
             }}
           >
             Remove it
           </Button>
         )}
       </Buttons>
-      {failed !== null && <p role="alert">{failed}</p>}
+      {removing && project.has_credential && (
+        <Removing
+          small
+          question="Remove the credential? The agents reach the remote with it, and nobody can read it here to enter it again."
+          button="Remove the credential"
+          remove={() => removeCredential(project.id)}
+          keep={() => {
+            setRemoving(false);
+          }}
+        />
+      )}
     </>
   );
 }

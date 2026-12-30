@@ -234,6 +234,11 @@ test("the credential for the remote is set and never shown", async () => {
   expect(page().getByLabelText<HTMLInputElement>("Token or password").value).toBe("");
   await press("Cancel");
   await press("Remove it");
+  expect(page().getByText(/^Remove the credential\?/)).toBeTruthy();
+  await press("Keep it");
+  expect(server.sent).toHaveLength(2);
+  await press("Remove it");
+  await press("Remove the credential");
   expect(server.sent[2]).toEqual({ method: "DELETE", path, body: undefined });
 });
 

@@ -643,10 +643,34 @@ test("a person changes and removes a note of the coordinator", async () => {
   expect(page().getByText("Count bikes.")).toBeTruthy();
   expect(page().getByText(/By a person/)).toBeTruthy();
   await press("Remove");
+  expect(page().getByText("Remove the note goals? Nobody can take that back.")).toBeTruthy();
+  await press("Keep it");
+  expect(page().queryByText(/Nobody can take that back/)).toBeNull();
+  expect(server.sent).toHaveLength(1);
+  await press("Remove");
+  await press("Remove the note");
   expect(server.sent).toEqual([
     { method: "PUT", path: `${NOTES}/goals`, body: { text: "Count bikes." } },
     { method: "DELETE", path: `${NOTES}/goals`, body: undefined },
   ]);
+});
+
+test("a new note does not write over one of the same name", async () => {
+  server.gives.set(NOTES, [NOTE]);
+  await open();
+  await press("New note");
+  fill("Name of the note", "goals");
+  fill("Text of the note", "Count bikes.");
+  expect(page().getByText(/A note of this name exists/)).toBeTruthy();
+  const keep = page().getByRole("button", { name: "Keep" });
+  expect(keep).toHaveProperty("disabled", true);
+  fireEvent.submit(page().getByRole("form", { name: "A new note" }));
+  await settle();
+  expect(server.sent).toEqual([]);
+
+  fill("Name of the note", "goals-two");
+  expect(page().queryByText(/A note of this name exists/)).toBeNull();
+  expect(keep).toHaveProperty("disabled", false);
 });
 
 test("a person writes a new note, and a refusal keeps the text", async () => {

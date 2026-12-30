@@ -20,11 +20,6 @@
   font-size: 12.5px;
 }
 
-/* The question before a file is removed */
-.asking p {
-  margin: 0 0 8px;
-}
-
 /* A line that says where the files lie, above their list */
 .hint.onpage {
   margin: 0 0 10px;

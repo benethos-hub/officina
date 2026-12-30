@@ -5,6 +5,7 @@ import { Button, Buttons } from "../blocks/Button";
 import { Fold } from "../blocks/Fold";
 import { Area, Form, Input } from "../blocks/Form";
 import { MAX_NOTE, removeNote, useNotes, writeNote } from "../live/notes";
+import { Removing } from "./Removing";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 import "./turn.css";
@@ -23,6 +24,7 @@ export function Notes({ projectId }: { projectId: string }) {
       {adding ? (
         <Fields
           projectId={projectId}
+          taken={notes?.map((note) => note.name) ?? []}
           done={() => {
             setAdding(false);
           }}
@@ -44,7 +46,7 @@ export function Notes({ projectId }: { projectId: string }) {
 
 function One({ projectId, note }: { projectId: string; note: Note }) {
   const [changing, setChanging] = useState(false);
-  const { sending, failed, send } = useSending();
+  const [removing, setRemoving] = useState(false);
   if (changing) {
     return (
       <Fields
@@ -74,13 +76,25 @@ function One({ projectId, note }: { projectId: string; note: Note }) {
         </Button>
         <Button
           small
-          disabled={sending}
-          onClick={() => void send(() => removeNote(projectId, note.name))}
+          aria-expanded={removing}
+          onClick={() => {
+            setRemoving(!removing);
+          }}
         >
           Remove
         </Button>
       </Buttons>
-      {failed !== null && <p role="alert">{failed}</p>}
+      {removing && (
+        <Removing
+          small
+          question={`Remove the note ${note.name}? Nobody can take that back.`}
+          button="Remove the note"
+          remove={() => removeNote(projectId, note.name)}
+          keep={() => {
+            setRemoving(false);
+          }}
+        />
+      )}
     </Fold>
   );
 }
@@ -89,15 +103,20 @@ interface FieldsProps {
   projectId: string;
   /** The note to change. Without one a new note is written. */
   note?: Note;
+  /** The names that a new note cannot have. The server would write over the old one. */
+  taken?: string[];
   done: () => void;
 }
 
-function Fields({ projectId, note, done }: FieldsProps) {
+function Fields({ projectId, note, taken = [], done }: FieldsProps) {
   const [name, setName] = useState(note?.name ?? "");
   const [text, setText] = useState(note?.text ?? "");
   const { sending, failed, send } = useSending();
+  const exists = taken.includes(name);
 
   function keep() {
+    // The Enter key sends a form whose button is switched off.
+    if (exists) return;
     void send(async () => {
       await writeNote(projectId, name, text);
       done();
@@ -115,6 +134,7 @@ function Fields({ projectId, note, done }: FieldsProps) {
           maxLength={60}
           pattern="[a-z0-9]+(-[a-z0-9]+)*"
           title="Small letters and digits, with single hyphens between them."
+          hint={exists ? "A note of this name exists. Change it where it stands." : undefined}
         />
       ) : (
         <b>{note.name}</b>
@@ -131,7 +151,7 @@ function Fields({ projectId, note, done }: FieldsProps) {
           look="main"
           small
           type="submit"
-          disabled={sending || name === "" || text.trim() === ""}
+          disabled={sending || exists || name === "" || text.trim() === ""}
         >
           Keep
         </Button>

@@ -1,12 +1,12 @@
 import { useState } from "react";
 
 import type { ProjectFile } from "../api/types";
-import { Button, Buttons } from "../blocks/Button";
+import { Button } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
 import { contentAddress, removeFile, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
-import { useSending } from "./sending";
+import { Removing } from "./Removing";
 import { saySize } from "./size";
 import { Time } from "./Time";
 import "./files.css";
@@ -65,10 +65,14 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
       {open === "versions" ? (
         <Versions projectId={projectId} name={file.name} onDisk={onDisk} />
       ) : open === "removing" ? (
-        <Remove
-          projectId={projectId}
-          file={file}
-          onDisk={onDisk}
+        <Removing
+          question={
+            onDisk
+              ? `Take ${file.name} out of the list? The file stays on the disk.`
+              : `Remove ${file.name}${wordsOnVersions(file.version)}? Nobody can take that back.`
+          }
+          button={onDisk ? "Take it out" : "Remove the file"}
+          remove={() => removeFile(projectId, file.name)}
           keep={() => {
             setOpen(null);
           }}
@@ -138,37 +142,7 @@ function Versions({ projectId, name, onDisk }: VersionsProps) {
   );
 }
 
-interface RemoveProps extends Props {
-  keep: () => void;
-}
-
-/** The question before a file goes. It goes with all its versions. */
-function Remove({ projectId, file, onDisk, keep }: RemoveProps) {
-  const { sending, failed, send } = useSending();
-  return (
-    <div className="asking">
-      <p>
-        {onDisk
-          ? `Take ${file.name} out of the list? The file stays on the disk.`
-          : `Remove ${file.name}${wordsOnVersions(file.version)}? Nobody can take that back.`}
-      </p>
-      <Buttons>
-        <Button
-          look="risk"
-          disabled={sending}
-          onClick={() => {
-            void send(() => removeFile(projectId, file.name));
-          }}
-        >
-          {onDisk ? "Take it out" : "Remove the file"}
-        </Button>
-        <Button onClick={keep}>Keep it</Button>
-      </Buttons>
-      {failed !== null && <p role="alert">{failed}</p>}
-    </div>
-  );
-}
-
+/** A file goes with all its versions. */
 function wordsOnVersions(newest: number): string {
   return newest > 1 ? ` with all its ${String(newest)} versions` : "";
 }
