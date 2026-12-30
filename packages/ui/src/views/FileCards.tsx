@@ -155,7 +155,7 @@ function BeginningOf({ address, sign, isMarkdown }: BeginningProps) {
       {beginning === null ? null : beginning.text.trim() === "" ? (
         <p className="none">The file is empty.</p>
       ) : isMarkdown ? (
-        <Formatted text={beginning.text} />
+        <Formatted text={beginning.text} ofFile />
       ) : (
         <pre>{beginning.text}</pre>
       )}
