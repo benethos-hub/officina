@@ -377,6 +377,13 @@ Decided 2026-12-28, unless a section names another date.
   conflicts and checks the result. After that the branch moves
   forward as above. The integration agent is a type of agent of
   its own. It is built together with the move, not later.
+- A person who confirmed the result of a thread is not asked
+  again when that work is brought together with the branch, also
+  not after a solved conflict.
+- Work that came together without a conflict needs no further
+  confirmation. A solved conflict is checked by a second agent
+  that reads the code, before the branch moves. Neither a person
+  nor the coordinator confirms it.
 - The coordinator of a project is told what kind of repository
   the project has.
 
