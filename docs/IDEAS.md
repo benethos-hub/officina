@@ -584,6 +584,8 @@ documentation calls each of them a filter, not a security boundary.
   a second agent of the same run checks the merged state before
   the start moves. That agent reads code and runs commands, which
   the coordinator does not. It is not the agent that solved the
+  conflict. **Decided 2026-12-30:** a person who confirmed the
+  result is not asked again for this, also not after a solved
   conflict.
 
   Work that is not brought in is not lost. Every run leaves a
