@@ -839,6 +839,12 @@ documentation calls each of them a filter, not a security boundary.
   of its own. A caller proves who it is, for example with a bearer
   token or through OAuth. The first slice has neither roles nor a
   login.
+- **Decided 2026-12-29.** Chats take the place of runs without a
+  project. Writing rules for all projects are a default, and a
+  project comes before them. **Proposed.**
+  [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md) says how a chat works, how it
+  becomes a thread of a project, how a file is attached to a text and
+  what the settings for all projects hold.
 - **Direction given 2026-12-29.** The server gets users and a
   sign-in, later and in the usual way: an administration of users,
   a sign-in with a second factor by a code that changes with the
