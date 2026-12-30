@@ -99,6 +99,27 @@ Settled for this design on 2026-12-30, each for now:
 - Agents that work side by side do not read each other.
 - A search by meaning is not part of this slice. It is a later
   step.
+- The coordinator asks a person about a point in two cases. The
+  point speaks against an entry of the memory or against the
+  instructions of the project. Or it is a decision or a convention
+  that binds all later work and came from an agent, not from a
+  person. Everything else it decides itself.
+- The seven kinds of points stay for the start. After the first
+  runs against a real model the kinds that nobody used are
+  removed. The list is a setting.
+- A search covers the short versions of the levels above an agent.
+  It does not cover an archive. An agent gets into an archive by
+  following a reference, one entry for each call.
+- Nothing is removed from an archive by itself. A project has a
+  limit for the size of its archives, and the web interface shows
+  how full it is. When the limit is reached the web interface says
+  so, and a person starts the clearing. What no entry refers to
+  goes first, from threads that are closed.
+- A fixed text tells an agent to use the memory. Every type with
+  the tools of the memory gets it beside its own text. It says to
+  look at what is there before the work begins, to mark what would
+  cost the next run time, and that what is marked goes to the
+  level above.
 
 The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. One
 of them shaped this design and is no fixed rule: a point from below
@@ -463,18 +484,9 @@ differently.
 
 ## 12. Open points
 
-1. What makes a coordinator unsure about a point, so that it asks
-   a person.
-2. Whether the seven kinds of points are the right ones.
-3. What a skill may ask of the image for commands, and who adds
-   that to the image.
-4. How far an agent reads into an archive above it, and whether a
-   search covers the archives or the short versions alone.
-5. When an archive is cleared and which limit it has. One way is
-   by age after its thread was closed. Another is to remove first
-   what no entry refers to.
-6. What tells an agent to use the memory. The description of a
-   tool says how it is used, not when. One way is a fixed text
-   that every type with the tools of the memory gets beside its
-   own: what is worth a point, when to search before it begins,
-   and that what it marks goes to the level above.
+1. What a skill may ask for beyond the image for commands. A way
+   that is thought of: the skill names what it needs. An agent
+   whose type allows the network adds it in its workplace with an
+   ordinary command, which is checked as every command. An agent
+   without a network gets the skill only when the image holds what
+   it needs. A skill does not open the network of a type.
