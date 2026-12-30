@@ -9,6 +9,7 @@ import { OVERVIEW } from "./address";
 import { AnswerLanguage } from "./AnswerLanguage";
 import { NewProjectValues } from "./NewProjectValues";
 import { StandingOfServer } from "./StandingOfServer";
+import { WhatServerRead } from "./WhatServerRead";
 import { WorkersOfServer } from "./WorkersOfServer";
 import { WritingRules } from "./WritingRules";
 
@@ -59,6 +60,7 @@ export function AllSettings() {
             </Section>
           </>
         )}
+        <WhatServerRead />
       </Sheet>
     </Page>
   );

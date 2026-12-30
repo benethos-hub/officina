@@ -1,0 +1,213 @@
+import { useState } from "react";
+import type { ReactNode } from "react";
+
+import type { AgentTypeRead, CheckRead, WorkflowRead } from "../api/ahead";
+import type { SkillList } from "../api/types";
+import { Fact, Facts, Written } from "../blocks/Card";
+import { Picks } from "../blocks/Filters";
+import { Fold } from "../blocks/Fold";
+import { None, Section } from "../blocks/Page";
+import { Entry, Rows } from "../blocks/Rows";
+import { useConfigRead } from "../live/server";
+import { useSkills } from "../live/skills";
+
+type Kind = "types" | "workflows" | "checks" | "skills";
+
+/**
+ * The files that the server read when it started: the types of agents, the workflows, the
+ * checks for commands and the skills. They can be looked at here and are changed in their
+ * files. A server that hands none of them out leaves the part away.
+ */
+export function WhatServerRead() {
+  const config = useConfigRead();
+  const skills = useSkills();
+  const [kind, setKind] = useState<Kind>("types");
+  if (config === null) return null;
+  const kinds = [
+    { value: "types" as const, label: "Types of agents", count: config.agent_types.length },
+    { value: "workflows" as const, label: "Workflows", count: config.workflows.length },
+    { value: "checks" as const, label: "Checks for commands", count: config.checks.length },
+    ...(skills === null
+      ? []
+      : [{ value: "skills" as const, label: "Skills", count: skills.skills.length }]),
+  ];
+  return (
+    <Section
+      title="What the server read"
+      tools={<Picks label="What to show" choices={kinds} picked={kind} pick={setKind} />}
+    >
+      {kind === "types" && (
+        <Listed label="Types of agents" none="The server read no type of agents.">
+          {config.agent_types.map((one) => (
+            <OneType key={one.name} type={one} />
+          ))}
+        </Listed>
+      )}
+      {kind === "workflows" && (
+        <Listed label="Workflows" none="The server read no workflow.">
+          {config.workflows.map((one) => (
+            <OneWorkflow key={one.name} workflow={one} />
+          ))}
+        </Listed>
+      )}
+      {kind === "checks" && (
+        <Listed label="Checks for commands" none="The server read no check for commands.">
+          {config.checks.map((one) => (
+            <OneCheck key={one.name} check={one} />
+          ))}
+        </Listed>
+      )}
+      {kind === "skills" && skills !== null && <Skills list={skills} />}
+      <p className="hint">
+        The server read these files when it started. They are changed in their files and not
+        here.
+      </p>
+    </Section>
+  );
+}
+
+interface ListedProps {
+  label: string;
+  /** What stands there without a row. */
+  none: string;
+  children: ReactNode[];
+}
+
+function Listed({ label, none, children }: ListedProps) {
+  if (children.length === 0) return <None>{none}</None>;
+  return <Rows label={label}>{children}</Rows>;
+}
+
+interface OneProps {
+  name: string;
+  description: string;
+  /** What its file sets, as names and values. */
+  facts: ReactNode;
+  /** The text of the file below its head. */
+  instructions: string;
+}
+
+/** One file: its name and what it is for, and folded what it says. */
+function One({ name, description, facts, instructions }: OneProps) {
+  return (
+    <Entry title={<b>{name}</b>} about={description}>
+      <Fold summary={`What the file of ${name} says`}>
+        <Facts>{facts}</Facts>
+        {instructions !== "" && <Written>{instructions}</Written>}
+      </Fold>
+    </Entry>
+  );
+}
+
+function OneType({ type }: { type: AgentTypeRead }) {
+  const { tools = [], spawns = [], skills = [] } = type;
+  return (
+    <One
+      name={type.name}
+      description={type.description}
+      instructions={type.instructions}
+      facts={
+        <>
+          <Fact name="Model">
+            {type.model}
+            {type.effort != null && `, with the effort ${type.effort}`}
+          </Fact>
+          <Fact name="Tools">{listed(tools)}</Fact>
+          <Fact name="May spawn">{listed(spawns)}</Fact>
+          <Fact name="Workplace">
+            {type.workplace ?? "none"}
+            {type.keeps_work === true && ", and its work is kept"}
+          </Fact>
+          <Fact name="Commands">
+            {type.checks == null ? "not checked by a file" : `checked by ${type.checks}`}
+            {type.network === true ? ", with the network" : ", without the network"}
+            {type.remote === true && ", with the remote of the project"}
+          </Fact>
+          <Fact name="Memory">{type.memory ?? "as usual"}</Fact>
+          <Fact name="Skills">{listed(skills)}</Fact>
+          {type.talks_to_person !== undefined && (
+            <Fact name="Talks to a person">{type.talks_to_person ? "yes" : "no"}</Fact>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+function OneWorkflow({ workflow }: { workflow: WorkflowRead }) {
+  return (
+    <One
+      name={workflow.name}
+      description={workflow.description}
+      instructions={workflow.instructions}
+      facts={
+        <>
+          <Fact name="Led by">{workflow.lead ?? "no type"}</Fact>
+          <Fact name="Reviewed by">{workflow.reviewer ?? "no type"}</Fact>
+        </>
+      }
+    />
+  );
+}
+
+function OneCheck({ check }: { check: CheckRead }) {
+  const { allow = [], refuse = [] } = check;
+  return (
+    <One
+      name={check.name}
+      description={check.description}
+      instructions={check.instructions}
+      facts={
+        <>
+          <Fact name="Judge">{check.judge ?? "none"}</Fact>
+          <Fact name="A person">
+            {check.person === true ? "is asked when the judge is unsure" : "is not asked"}
+          </Fact>
+          <Fact name="Runs at once" wide>
+            <Rules rules={allow} />
+          </Fact>
+          <Fact name="Never runs" wide>
+            <Rules rules={refuse} />
+          </Fact>
+        </>
+      }
+    />
+  );
+}
+
+/** The rules of a check, one in a line. Each is a pattern for a command. */
+function Rules({ rules }: { rules: string[] }) {
+  if (rules.length === 0) return <>nothing</>;
+  return <code className="written">{rules.join("\n")}</code>;
+}
+
+/** The skills that the server read, and the folders that it refused with the reason. */
+function Skills({ list }: { list: SkillList }) {
+  if (list.skills.length === 0 && list.refused.length === 0) {
+    return <None>The server read no skill.</None>;
+  }
+  return (
+    <Rows label="Skills">
+      {list.skills.map((skill) => (
+        <Entry
+          key={skill.name}
+          title={<b>{skill.name}</b>}
+          about={skill.description}
+          when={skill.types.length === 0 ? "no type may load it" : `for ${listed(skill.types)}`}
+        />
+      ))}
+      {list.refused.map((one) => (
+        <Entry
+          key={one.folder}
+          title={<b>{one.folder}</b>}
+          about={`Not read. ${one.reason}`}
+          when="refused"
+        />
+      ))}
+    </Rows>
+  );
+}
+
+function listed(names: string[]): string {
+  return names.length === 0 ? "none" : names.join(", ");
+}

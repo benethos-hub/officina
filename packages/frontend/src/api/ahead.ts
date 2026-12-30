@@ -134,3 +134,49 @@ export interface StateOfServer {
   /** Null right after a start, while a worker may not have been heard yet. */
   missing: Missing[] | null;
 }
+
+/** A type of agents as the server read it from its file. */
+export interface AgentTypeRead {
+  name: string;
+  description: string;
+  model: string;
+  effort?: string | null;
+  tools?: string[];
+  spawns?: string[];
+  workplace?: string | null;
+  keeps_work?: boolean;
+  network?: boolean;
+  remote?: boolean;
+  checks?: string | null;
+  memory?: string | null;
+  skills?: string[];
+  talks_to_person?: boolean;
+  instructions: string;
+}
+
+export interface WorkflowRead {
+  name: string;
+  description: string;
+  lead?: string | null;
+  reviewer?: string | null;
+  instructions: string;
+}
+
+/** A check for commands: what runs at once, what never runs, and who judges the rest. */
+export interface CheckRead {
+  name: string;
+  description: string;
+  allow?: string[];
+  refuse?: string[];
+  judge?: string | null;
+  /** A person is asked when the judge is unsure. */
+  person?: boolean;
+  instructions: string;
+}
+
+/** The files of the folder with the configuration, as the server read them at its start. */
+export interface ConfigRead {
+  agent_types: AgentTypeRead[];
+  workflows: WorkflowRead[];
+  checks: CheckRead[];
+}

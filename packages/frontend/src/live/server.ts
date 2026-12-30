@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import type { StateOfServer } from "../api/ahead";
+import type { ConfigRead, StateOfServer } from "../api/ahead";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
@@ -28,4 +28,12 @@ export function useStateOfServer(): Loaded<StateOfServer> {
 
 function nothing(): boolean {
   return false;
+}
+
+/**
+ * The types, the workflows and the checks that the server read when it started, or null
+ * before the load and at a server that does not hand them out.
+ */
+export function useConfigRead(): ConfigRead | null {
+  return useLoaded<ConfigRead>("/api/config", nothing).data;
 }
