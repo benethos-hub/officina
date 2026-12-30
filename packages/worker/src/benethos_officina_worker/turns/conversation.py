@@ -18,6 +18,8 @@ from pydantic_ai.messages import (
 )
 
 from benethos_officina_common.messaging.turns import MAX_STEP, PersonMessage, Step
+from benethos_officina_worker.turns.known import Known, was_reminded
+from benethos_officina_worker.turns.marks import Mark
 from benethos_officina_worker.turns.pictures import without_pictures
 
 _log = logging.getLogger(__name__)
@@ -34,15 +36,23 @@ class StepTooLargeError(Exception):
 class Conversation:
     """Begins with the stored steps. A message that is added is stored first.
 
-    ``waiting`` is what persons wrote to the agent and no stored step holds.
+    The steps begin with the newest mark when there is one. A message of a compaction is
+    no part of the history. ``waiting`` is what persons wrote to the agent and no stored
+    step holds.
     """
 
     def __init__(
         self, stored: list[Step], store: StoreStep, waiting: Messages = ()
     ) -> None:
         self.messages: list[ModelMessage] = []
+        # The number of the step of each message, and of the last step of all.
+        self._numbers: list[int] = []
+        self._last_step = 0
+        # What was known at the mark, and the answers of compactions since then.
+        self._at_mark = Known()
+        self._beside: list[ModelResponse] = []
         for step in stored:
-            self.messages += ModelMessagesTypeAdapter.validate_json(step.message)
+            self._take(step)
         self._store = store
         self._waiting = waiting
 
@@ -59,9 +69,26 @@ class Conversation:
             )
         # The run of the library can join two messages to one. The steps are
         # counted here and not there.
-        step = Step(number=len(self.messages) + 1, message=data)
+        step = Step(number=self._last_step + 1, message=data)
         self._waiting = await self._store(step, takes)
+        self._last_step = step.number
         self.messages.append(message)
+        self._numbers.append(step.number)
+
+    def _take(self, step: Step) -> None:
+        """Take a stored step into the history."""
+        self._last_step = step.number
+        if step.sort == "mark":
+            mark = Mark.model_validate_json(step.message)
+            self.messages, self._numbers = [mark.message], [step.number]
+            self._at_mark, self._beside = mark.known, []
+            return
+        messages = ModelMessagesTypeAdapter.validate_json(step.message)
+        if step.sort == "compaction":
+            self._beside += [one for one in messages if isinstance(one, ModelResponse)]
+            return
+        self.messages += messages
+        self._numbers += [step.number] * len(messages)
 
     async def add_request(self, request: ModelRequest, takes: Messages = ()) -> None:
         """Store what a request holds beside the stored ones before it.
@@ -101,12 +128,28 @@ class Conversation:
 
     @property
     def responses(self) -> list[ModelResponse]:
+        """The answers since the newest mark."""
         return [one for one in self.messages if isinstance(one, ModelResponse)]
 
     @property
     def last_response(self) -> int:
         """The number of the step with the last answer of the model, or 0."""
-        return len(self.messages) - len(self._requests_at_the_end())
+        before = len(self.messages) - len(self._requests_at_the_end())
+        return self._numbers[before - 1] if before else 0
+
+    @property
+    def known(self) -> Known:
+        """What code finds in the whole history, also before the newest mark."""
+        return self._at_mark.after(self.messages, self._beside)
+
+    @property
+    def requests(self) -> int:
+        """How many requests to the model were answered, those of compactions too."""
+        return self._at_mark.requests + len(self.responses) + len(self._beside)
+
+    @property
+    def was_reminded(self) -> bool:
+        return self._at_mark.reminded or was_reminded(self.messages)
 
     @property
     def open_calls(self) -> list[ToolCallPart]:

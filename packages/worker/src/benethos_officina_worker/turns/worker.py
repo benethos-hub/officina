@@ -335,14 +335,18 @@ class Worker:
         await work_turn(build, briefing, conversation, workplace, reporter, told)
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
+        """Return the steps from the newest mark on, or all when there is none."""
         steps: list[Step] = []
-        while len(steps) < briefing.last_step:
+        # The mark is the first of them.
+        after = max(briefing.newest_mark - 1, 0)
+        while after < briefing.last_step:
             page = await self._connection.read_steps(
-                ReadSteps(agent_id=task.agent_id, after=len(steps))
+                ReadSteps(agent_id=task.agent_id, after=after)
             )
             if not page.steps:
                 raise ServerConnectionError("The server gave fewer steps than it has.")
             steps += page.steps
+            after = page.steps[-1].number
         return steps
 
 

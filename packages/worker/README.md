@@ -664,7 +664,9 @@ The modules lie in nine folders.
 | `web/search` | makes the request for a search and reads its results |
 | `web/pages` | fetches a page, with a guard for the network around the worker |
 | `web/text` | turns a page into plain text |
-| `turns/conversation` | stores each message between an agent and its model as a step |
+| `turns/conversation` | stores each message between an agent and its model as a step, and begins with the newest mark of a compacted history |
+| `turns/marks` | the form of such a mark |
+| `turns/known` | what code reads out of a history, which a mark holds for the steps before it |
 | `turns/reporting` | turns the steps into events |
 | `shared/containers` | runs commands in containers. The only module that calls Docker. |
 | `shared/contents` | looks whether the image for commands holds a program or a package |

@@ -60,8 +60,8 @@ from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOv
 from benethos_officina_worker.tools.calls import given_id, in_words
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
-from benethos_officina_worker.tools.versions import versions_in
 from benethos_officina_worker.turns.conversation import Conversation
+from benethos_officina_worker.turns.known import reminder_in
 from benethos_officina_worker.turns.pictures import with_pictures
 from benethos_officina_worker.turns.reporting import (
     Reporter,
@@ -73,12 +73,7 @@ from benethos_officina_worker.turns.reporting import (
     waits,
     written,
 )
-from benethos_officina_worker.turns.results import (
-    can_be_reminded,
-    reminder,
-    reminder_in,
-    was_reminded,
-)
+from benethos_officina_worker.turns.results import can_be_reminded, reminder
 from benethos_officina_worker.turns.workplace import PlaceOfAgent
 
 BuildAgent = Callable[[Briefing], RunnableAgent]
@@ -132,12 +127,12 @@ async def work_turn(
     for left in await workplace.store_from_below():
         await reporter.add(BranchLeft, left)
     await workplace.leave()
-    responses = conversation.responses
+    known = conversation.known
     finished = AgentFinishedData(
         result=cut_text(output.answer if isinstance(output, Ended) else output),
-        requests=len(responses),
-        input_tokens=sum(one.usage.input_tokens for one in responses),
-        output_tokens=sum(one.usage.output_tokens for one in responses),
+        requests=known.requests,
+        input_tokens=known.input_tokens,
+        output_tokens=known.output_tokens,
         outcome=output.outcome if isinstance(output, Ended) else None,
     )
     await reporter.add(AgentFinished, finished)
@@ -199,7 +194,7 @@ async def _take_up(
 
     The model sees the pictures again. A step holds none of them.
     """
-    around.versions.update(versions_in(conversation.messages))
+    around.versions.update(conversation.known.versions)
     around.pictures.sees = isinstance(agent.model, Model) and sees(agent.model)
     conversation.messages = await with_pictures(conversation.messages, around)
 
@@ -236,7 +231,7 @@ async def _run(
                 # request of its own when a person wrote something.
                 await _store_last_request(run.all_messages(), conversation)
                 node.request = await _next_request(node.request, conversation, reporter)
-                number = len(conversation.responses) + 1
+                number = conversation.requests + 1
                 await reporter.add(ModelRequested, ModelRequestedData(request=number))
                 node = await run.next(node)
                 if Agent.is_call_tools_node(node):
@@ -277,7 +272,8 @@ async def _to_say(
     """
     if conversation.prompts:
         return conversation.prompts
-    if not can_be_reminded(briefing, conversation.messages):
+    known = conversation.known
+    if not can_be_reminded(briefing, known):
         return []
     points = ""
     folds = briefing.console is not None and briefing.console.folds
@@ -290,7 +286,7 @@ async def _to_say(
         reminder,
         briefing,
         surroundings.works_in,
-        conversation.messages,
+        known,
         points,
         branches,
     )
@@ -314,7 +310,7 @@ async def _next_request(
     request: ModelRequest, conversation: Conversation, reporter: Reporter
 ) -> ModelRequest:
     """Store the next request with what persons wrote, and return it."""
-    text = None if was_reminded(conversation.messages) else reminder_in(request)
+    text = None if conversation.was_reminded else reminder_in(request)
     request, taken = await conversation.add_next_request(request)
     if text is not None:
         await reporter.add(AgentReminded, AgentRemindedData(text=cut_text(text)))
