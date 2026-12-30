@@ -39,6 +39,8 @@ MEET = (
     "touch ../temp/{0}.here; for i in $(seq 200); do"
     " test -e ../temp/{1}.here && exit 0; sleep 0.1; done; exit 1"
 )
+# How many ways lead out of a container. The table begins with one line of names.
+WAYS_OUT = "tail -n +2 /proc/net/route | wc -l"
 
 
 def _run_command(command: str) -> Call:
@@ -56,6 +58,7 @@ def _part(angle: str, other: str) -> list[list[Call]]:
             _run_command(MEET.format(angle, other)),
             _run_command("cat ../skills/review/references/angles.md"),
             _run_command("git stash"),
+            _run_command(WAYS_OUT),
         ],
         [("write_in_temp", {"path": f"{angle}-1.md", "text": f"Found by {angle}."})],
     ]
@@ -76,6 +79,7 @@ PLAYS: dict[str, list[list[Call]]] = {
         [
             _run_command("git rev-parse --short HEAD"),
             _run_command("python -m unittest"),
+            _run_command(WAYS_OUT),
         ],
         [_spawn("part-reviewer", TASK.format(one)) for one in ("security", "bugs")],
         [
@@ -166,17 +170,20 @@ async def test_a_review_leaves_a_list_and_changes_nothing(
     ]
     # Both worked in one container at the same time, and each had the skill there.
     for one in ("security", "bugs"):
-        loaded, met, angles, refused, _ = team.said[one]
+        loaded, met, angles, refused, ways_out, _ = team.said[one]
         assert "exit code 0" in met
         assert "# The angles of a review" in angles
         assert "A rule refuses it" in refused
+        assert ways_out.endswith("\n0")
         assert "../skills/review" in loaded
     # The one that leads waited for both and went on once, with all that they left.
     kinds = [one["kind"] for one in await line.events(0)]
     assert [kinds.count(one) for one in ("agent_waits", "agent_went_on")] == [2, 2]
-    commit, tests, first, second, folder, *files = team.said["lead"][1:8]
+    commit, tests, ways_out, first, second, folder, *files = team.said["lead"][1:9]
     assert _git(source, "rev-parse", "--short", "HEAD") in commit
     assert "FAILED" in tests
+    # It alone can add what the tests need.
+    assert int(ways_out.splitlines()[-1]) > 0
     assert "Done, says security." in first
     assert "Done, says bugs." in second
     assert "security-1.md" in folder

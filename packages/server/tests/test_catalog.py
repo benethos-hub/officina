@@ -309,6 +309,19 @@ def test_the_repository_names_who_brings_a_result_in_and_who_checks_it() -> None
         assert (kind.network, kind.remote) == (True, False)
 
 
+def test_which_types_of_the_repository_reach_the_network() -> None:
+    """A command with a network can send out what lies in the workplace."""
+    types = read_catalog(SHIPPED).types
+    assert len(types) == len(list((SHIPPED / "agent-types").glob("*.md")))
+    assert {one.name for one in types if one.network} == {
+        "engineer",
+        "integration-reviewer",
+        "integrator",
+        "repository-reviewer",
+    }
+    assert {one.name for one in types if one.remote} == {"engineer"}
+
+
 def test_a_larger_model_is_spawned_for_the_review_of_a_repository_alone() -> None:
     """It costs more, so whoever wants an adviser enters it."""
     names = [file.stem for file in (SHIPPED / "agent-types").glob("*.md")]

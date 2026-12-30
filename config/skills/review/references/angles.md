@@ -5,7 +5,8 @@ You look at a repository from one angle. Another agent leads the review and chec
 ## For every angle
 
 - Change nothing in the copy, neither a file nor the history. Several agents work in it at the same time. Your scripts go into the part `temp`, under names that begin with the word that your task gives you.
-- The agent that leads ran the checks of the project already. Run a single test when you need it, and not all of them. All of you share one container and its memory.
+- The agent that leads installed what the checks of the project need, as far as it could, and ran them. Run a single test when you need it, with the command that your task names, and not all of them. All of you share one container and its memory.
+- Your commands have no network. Add no package, since the attempt takes half a minute and fails. What cannot run for that reason is no finding. Say it in your answer.
 - Search with `grep` before you read whole files. Look first where your task tells you to. Look at several places in the same answer.
 - Read the documents that your task names before the code, so that you know what is meant. Where a document and the code differ, that is a finding too.
 - Leave out what your task lists as mended or as decided. What was mended counts only when it came back.

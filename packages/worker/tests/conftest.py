@@ -608,7 +608,9 @@ class Line:
     async def events(self, place: int = -1) -> list[dict[str, Any]]:
         """Return the events of a run, counted as in a list."""
         run = (await self.runs())[place]
-        return list((await self._api.get(f"/api/runs/{run['id']}/events")).json())
+        # Without a number the server gives the first hundred.
+        path, most = f"/api/runs/{run['id']}/events", {"limit": 1000}
+        return list((await self._api.get(path, params=most)).json())
 
 
 async def entered(api: httpx.AsyncClient, path: str, **body: Any) -> str:

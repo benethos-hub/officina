@@ -70,10 +70,11 @@ def test_a_reviewer_changes_nothing(
     assert (lead.workplace, part.workplace) == ("own", "parent")
     for kind in (lead, part):
         assert not {"write_file", "change_file"} & set(kind.tools)
-        assert not kind.network
         assert not kind.remote
         assert kind.skills == ("review",)
         assert catalog.check_of(kind) == check
+    # One agent adds what the tests need. The others run them with that.
+    assert (lead.network, part.network) == (True, False)
     assert not check.person
 
 
@@ -121,7 +122,16 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         # The judge reads such a script.
         ("python ../temp/security-try.py", None),
         ("cat ../temp/package-1.md ../temp/package-2.md > ../temp/review.md", None),
+        ("uv run --no-sync pytest -q tests/test_fees.py", "allow"),
+        ("uv run --no-sync python -m unittest tests.test_fees", "allow"),
+        ("uv run --no-sync python ../temp/security-try.py", None),
+        ("uv run --no-sync pytest -p other", None),
+        ("uv run --no-sync --with other pytest", None),
+        # These can fetch something, so the judge looks at them.
+        ("uv run pytest", None),
         ("uv run ruff check .", None),
+        ("uv sync --frozen", None),
+        ("uvx ruff check .", None),
         ("git blame shop/fees.py", None),
         ("rm shop/fees.py", None),
         # Several agents read one copy, so nobody changes it.
@@ -148,6 +158,14 @@ def test_the_rules_for_a_review(
 ) -> None:
     verdict = by_rules(check, command)
     assert (verdict and verdict.decision) == decision
+
+
+def test_a_single_test_runs_without_a_judge(skill: Skill, check: Check) -> None:
+    """The skill names the command, and every reviewer can use it often."""
+    (command,) = re.findall(r"`(uv run [^`]+)`", skill.instructions)
+    verdict = by_rules(check, command)
+    assert verdict is not None
+    assert verdict.decision == "allow"
 
 
 def test_what_an_engineer_must_not_do_a_reviewer_must_not_do_either(

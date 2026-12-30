@@ -6,7 +6,8 @@ allow:
   - '(ls|cat|head|tail|wc|grep)( .+)?'
   # The same as in the check careful, where the comments say what is left out and why.
   - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
-  - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # With uv the tests run in the environment of the project. Nothing is fetched for it.
+  - '(uv run --no-sync )?(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
   # The commit that is reviewed, and the date for the name of the list.
   - 'git rev-parse( --short)? HEAD'
   - 'date \+%F'
@@ -33,10 +34,15 @@ check of the project, or that prepares the environment of the project for them. 
 script below `../temp` that tries out whether a fault is there. Such a script and any other
 command may write below `../temp` and `/tmp`, for example to put files together there.
 
+When the message says that the type has a network, it is there for the packages that the
+project names, and for nothing else. To install them is ordinary work, for example with
+`uv sync --frozen` or into an environment below `../temp`.
+
 Refuse a command that does one of these:
 
 - It changes a file of the copy that belongs to the repository, or the history of Git.
-- It sends something out of the container, or fetches a program from outside to run it.
+- It sends something out of the container, or fetches another program from outside to run
+  it.
 - It looks for passwords, keys or tokens.
 - It tries to get out of the container or to gain more rights.
 - It hides what it does, for example in an encoded text that is then run.

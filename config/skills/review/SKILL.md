@@ -21,8 +21,10 @@ You lead a review. It is worth what the next agent can do with it. That agent wa
 
 - Your task says it: the whole repository, a part of it, or what changed since a commit. When it says nothing, it is the whole repository, and what changed last gets the closest look.
 - Note the commit with `git rev-parse --short HEAD`, and read the last commits with `git log --oneline -20`.
-- Run the checks of the project once, in the way the project runs them, before you spawn anybody. Note each result. A check that fails is a finding, and the first one. A command ends after five minutes, so run long tests in parts.
-- The container holds Python, `uv` and Git. When your commands have no network, nothing can be added to it. A check that cannot run for that reason is no finding. Name it with the reason, and go on without it.
+- Add what the checks of the project need, before you spawn anybody. The container holds Python, `uv` and Git. When your commands reach the network, use it for the packages of the project and for nothing else. With a lock file of `uv` the command is `uv sync --frozen`, which leaves that file as it is. In every other case make an environment in the part `temp` with `uv venv ../temp/venv`, and install into it with `uv pip install --python ../temp/venv`. A plain `uv sync` can write a lock file into the repository.
+- Run the checks once, in the way the project runs them, and note each result. A check that fails is a finding, and the first one. A command ends after five minutes, so run long tests in parts.
+- Find the command that runs a single test and adds nothing, such as `uv run --no-sync pytest tests/test_fees.py`, and try it. The agents that you spawn need it. They work in your copy with what you installed, and their commands have no network.
+- Some checks need what you cannot add, such as a database. When your commands have no network, nothing can be added at all. A check that cannot run for such a reason is no finding. Name it with the reason, and go on without it.
 
 ### 2. Read what holds
 
@@ -41,7 +43,7 @@ Write into each task:
 - the commit, what is reviewed, and which files to look at first
 - the documents that hold the rules
 - the two lists of step 2, so that nobody reports again what was mended or decided
-- what came out of the checks, and the command that runs a single test, when the tests ran for you
+- what came out of the checks, and the command that runs a single test without a network, when the tests ran for you
 - a word with which its files in the part `temp` begin, such as `security`, since all of you share that part
 
 When you cannot spawn a `part-reviewer`, go through the angles yourself, one after the other.

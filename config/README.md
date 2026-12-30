@@ -259,7 +259,7 @@ one.
 A type without the field reads every level. One that names `search_web`, `read_page` or
 `network` then reads its own points alone, since what it read could leave with its next
 question or command. The example says otherwise for the engineer, the integrator, the
-integration-reviewer, the reader and the researcher.
+integration-reviewer, the repository-reviewer, the reader and the researcher.
 
 | Tool | What it does |
 |---|---|
@@ -516,6 +516,10 @@ code and saves a list as a file of the project. Nothing of the repository is cha
 list has packages, and the coordinator can hand out each one as a task for a thread. The
 check `review` stands before the commands. It refuses what changes the copy, and nobody is
 asked during a review.
+
+The commands of the repository-reviewer reach the network, so that it can add the packages
+that the checks of the project need. It does so before it spawns the part-reviewers. Their
+commands have no network and use what is installed in the workplace.
 
 The model of the repository-reviewer has the logical name `sonnet`, and that of the
 part-reviewers is `default`. Enter what stands behind `sonnet` in the settings of every
