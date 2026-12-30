@@ -17,7 +17,13 @@ from pydantic_ai.messages import BinaryImage
 from benethos_officina_common.messaging.console import Papers
 from benethos_officina_common.messaging.files import MAX_FILE
 from benethos_officina_common.texts import MAX_TEXT
-from benethos_officina_worker.reading.program.kinds import is_picture
+from benethos_officina_worker.reading.program.answers import Picture
+from benethos_officina_worker.reading.program.kinds import (
+    can_be_document,
+    is_pdf,
+    is_picture,
+)
+from benethos_officina_worker.reading.reader import BY_COMMAND_THERE
 from benethos_officina_worker.shared.below import (
     Entry,
     NotPlainError,
@@ -29,13 +35,15 @@ from benethos_officina_worker.shared.below import (
 )
 from benethos_officina_worker.shared.folders import FolderError
 from benethos_officina_worker.shared.parts import PartGoneError, Place
-from benethos_officina_worker.tools.opening import opened_picture, shown
+from benethos_officina_worker.tools.opening import about_document, opened, shown
 from benethos_officina_worker.tools.parts import numbered_part
 from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.surroundings import Context, Surroundings
 
 # The most names in the list of one folder.
 MAX_ENTRIES = 500
+# A PDF begins with this many bytes that say what it is.
+_LENGTH_OF_PDF_MARK = 5
 # The room for the lines in one answer. The rest is for the notes at its end.
 _ROOM = MAX_TEXT - 200
 
@@ -68,11 +76,11 @@ async def read_file(
     most_lines: int | None = None,
     place: str | None = None,
 ) -> str | list[str | BinaryImage]:
-    """Read a text file, whole or in parts, or look at a picture.
+    """Read a file, whole or in parts, or look at a picture.
 
-    Each line of a text begins with its number and a tab. One answer holds a limited
-    number of characters. When the file goes on, the end of the answer says at which
-    line.
+    Of a PDF, a Word document and an Excel table you get the text. Each line of a text
+    begins with its number and a tab. One answer holds a limited number of characters.
+    When the file goes on, the end of the answer says at which line.
 
     Args:
         path: The path of the file, relative to the working directory or to the place.
@@ -89,26 +97,36 @@ async def read_file(
             read_text, directory, path, first_line, most_lines, papers=around.papers
         )
     except NoTextError:
-        return await _picture(around, path, place)
+        return await _no_text(around, path, place, first_line, most_lines)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
 
-async def _picture(
-    around: Surroundings, path: str, place: str | None
-) -> list[str | BinaryImage]:
-    """Show a file that is no text, or raise ``ToolFailed`` when it is no picture."""
+async def _no_text(
+    around: Surroundings,
+    path: str,
+    place: str | None,
+    first_line: int,
+    most_lines: int | None,
+) -> str | list[str | BinaryImage]:
+    """Show a picture or return the text of a document, or raise ``ToolFailed``."""
     content = await content_at(around, path, place)
-    if not is_picture(content):
+    if not is_picture(content) and not can_be_document(content):
         raise ToolFailed(str(NoTextError(path)))
     if len(content) > MAX_FILE:
         most = MAX_FILE // 1_000_000
         raise ToolFailed(
-            f"{path} has more than {most} megabytes. No larger picture is shown."
+            f"{path} has more than {most} megabytes. No larger picture or document is"
+            " opened."
         )
-    picture, data = await opened_picture(around, path, content)
-    origin = Origin(path, None, checksum_of(content), checksum_of(data), place)
-    return shown(around, picture, data, origin)
+    answer, data = await opened(around, path, content, BY_COMMAND_THERE)
+    if isinstance(answer, Picture):
+        origin = Origin(path, None, checksum_of(content), checksum_of(data), place)
+        return shown(around, answer, data, origin)
+    piece = await asyncio.to_thread(
+        piece_of_text, data.decode(), path, first_line, most_lines
+    )
+    return f"[{about_document(answer, BY_COMMAND_THERE)}]\n{piece}"
 
 
 async def content_at(around: Surroundings, path: str, place: str | None) -> bytes:
@@ -170,13 +188,17 @@ def read_text(
 ) -> str:
     """Return lines of a file below a directory, in at most ``MAX_TEXT`` characters.
 
-    With ``papers`` nothing else is read than these files and folders.
+    With ``papers`` nothing else is read than these files and folders. A PDF counts as
+    no text, also when it consists of plain characters alone.
     """
     try:
         with (
             _to_read(directory, path, papers) as opened,
             TextIOWrapper(opened, encoding="utf-8") as text,
         ):
+            if is_pdf(text.buffer.read(_LENGTH_OF_PDF_MARK)):
+                raise NoTextError(path)
+            text.seek(0)
             return numbered_text(_lines(text), path, first_line, most_lines)
     except UnicodeDecodeError:
         raise NoTextError(path) from None

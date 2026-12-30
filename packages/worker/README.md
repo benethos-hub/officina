@@ -345,8 +345,9 @@ The tool `read_project_file` returns the text of a PDF, a Word document and an E
 in parts, as it does for a text file. It shows a picture to an agent whose model can see.
 The package holds a program that makes both ready.
 
-The tool `read_file` shows a picture too. The picture can lie in the workplace, in the
-repository or in a folder of the project. A document there is not read.
+The tool `read_file` does the same with a file in the workplace, in the repository or in
+a folder of the project. The container, the limits and the program are the same. A file
+that begins neither as a picture nor as a document takes no container.
 
 - A file can be made to do harm to the program that opens it. So the worker opens none
   itself. The program runs in a container of its own, from the image for commands. That

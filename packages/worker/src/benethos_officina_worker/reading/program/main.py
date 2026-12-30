@@ -17,18 +17,20 @@ from benethos_officina_worker.reading.program.answers import (
     Refused,
     RefusedError,
 )
-from benethos_officina_worker.reading.program.kinds import is_picture
+from benethos_officina_worker.reading.program.kinds import (
+    ARCHIVE,
+    OLDER,
+    is_pdf,
+    is_picture,
+)
 
 # How large the parts of a document may be together when they are unpacked.
 MOST_UNPACKED: Final = 200_000_000
 
-_ARCHIVE: Final = b"PK\x03\x04"
 # In this file a document names the kinds of its parts.
 _PARTS: Final = "[Content_Types].xml"
 _WORD: Final = re.compile(rb"\b(wordprocessingml|ms-word)\.[\w.]+\.main\+xml\b")
 _EXCEL: Final = re.compile(rb"\b(spreadsheetml|ms-excel)\.[\w.]+\.main\+xml\b")
-# An older document of Office, and the shell around a newer one with a password.
-_OLDER: Final = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 _WITH_PASSWORD: Final = "EncryptedPackage".encode("utf-16-le")
 
 
@@ -70,14 +72,13 @@ def _prepared(content: bytes) -> tuple[Answer, bytes]:
 
 
 def _document(content: bytes) -> tuple[Document, str]:
-    if content.startswith(_ARCHIVE):
+    if content.startswith(ARCHIVE):
         return _unpacked(content)
-    # Something else can stand before the beginning of a PDF.
-    if b"%PDF-" in content[:1024]:
+    if is_pdf(content):
         from benethos_officina_worker.reading.program import pdf
 
         return pdf.read(content)
-    with_password = content.startswith(_OLDER) and _WITH_PASSWORD in content
+    with_password = content.startswith(OLDER) and _WITH_PASSWORD in content
     raise RefusedError("password" if with_password else "unknown")
 
 
