@@ -1,0 +1,66 @@
+/* A coloured sheet with a few letters. White letters can be read on each of the colours. */
+.lettersign {
+  flex: none;
+  width: 40px;
+  height: 48px;
+}
+
+.lettersign .ground {
+  fill: var(--sign);
+}
+
+.lettersign .corner {
+  fill: rgb(255 255 255 / 38%);
+}
+
+.lettersign text {
+  fill: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-anchor: middle;
+}
+
+.lettersign text.tight {
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+
+.lettersign .lines {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lettersign.blue {
+  --sign: #2b62b8;
+}
+
+.lettersign.green {
+  --sign: #1f7a48;
+}
+
+.lettersign.orange {
+  --sign: #b9521d;
+}
+
+.lettersign.red {
+  --sign: #b83a34;
+}
+
+.lettersign.violet {
+  --sign: #7550b0;
+}
+
+.lettersign.petrol {
+  --sign: #0e7490;
+}
+
+.lettersign.brown {
+  --sign: #86621c;
+}
+
+.lettersign.grey {
+  --sign: #5f6a7a;
+}
