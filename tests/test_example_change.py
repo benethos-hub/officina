@@ -107,7 +107,10 @@ def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) 
     # It decides on what the engineer marked, as the engineer does with its reviewer.
     assert {"read_child", "take_in_point", "leave_points"} <= set(architect.tools)
     # A restriction of the design is no use when the reviewer does not know it.
-    assert "its restrictions belong to the task" in _text(catalog, "change-in-parts")
+    for way in ("change-in-a-repository", "change-in-parts"):
+        assert "its restrictions belong to the task" in _text(catalog, way)
+    # A person can look at the design first. The next task of the thread has it built.
+    assert "asks for a design before anything is built" in text
 
 
 def test_the_longest_way_fits_into_the_levels_of_a_tree(catalog: Catalog) -> None:

@@ -14,5 +14,6 @@ Work in five stages.
    can say why one does not.
 4. **Commit.** Commit the change.
 5. **Review.** Spawn one change-reviewer. Give it the whole task and the name of
-   your commit. When it finds a mistake, correct it, run the tests again and commit
+   your commit. When there is a design, its restrictions belong to the task. When the
+   reviewer finds a mistake, correct it, run the tests again and commit
    once more. Do not have the change reviewed a second time.

@@ -4,13 +4,13 @@ Written 2026-12-29, changed 2026-12-30. This file is the design of the
 tenth slice of Officina: the roles of a change in a repository. An
 architect says what is built. An engineer cuts the work into packages
 when that helps. Agents below it build the packages side by side, and
-one agent brings their work together. It is a proposal, and it is being
-built. [Section 11](#11-the-parts-and-their-order) says how far that
-is. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
-[CLAUDE.md](../CLAUDE.md) what is decided.
+one agent brings their work together. The slice is built.
+[Section 11](#11-the-parts-and-their-order) says what the trials against
+a real model showed. [IDEAS.md](IDEAS.md) holds the ideas of the
+project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
-it is a proposal for this slice. It is not a decision for the project.
+it is the design for this slice. It is not a decision for the project.
 [Section 12](#12-choices-of-this-design) lists the choices that this
 design made on its own. [Section 13](#13-open-points) lists what is
 open.
@@ -156,7 +156,7 @@ dispatcher       dispatcher               dispatcher
 |---|---|---|
 | `change-in-a-repository` | engineer | one change that belongs together, as today |
 | `change-in-parts` | engineer | a change with large parts that can be built apart from each other |
-| `change-with-a-design` | architect | a change where it is not clear which parts there are or what they offer each other |
+| `change-with-a-design` | architect | a large change with several new areas that have to fit together, or one for which a person wants a design first |
 
 - The dispatcher picks one from the task. When it is unsure, it takes
   the small one. When the task names a workflow, it takes that one.
@@ -177,7 +177,8 @@ It works in this order:
    offer each other, what stays as it is, the restrictions, and how
    each restriction can be checked.
 4. **Hand on.** It spawns one engineer and gives it the whole task and
-   the design.
+   the design. When the task asks for a design before anything is
+   built, it ends here. The next task of the thread has it built.
 5. **Compare.** The branch of the engineer lies in its copy. It
    brings it in, looks at the change and goes through the
    restrictions. When one is not met, it spawns an engineer once
@@ -188,7 +189,8 @@ It works in this order:
 - The design becomes a file in the repository when the instructions of
   the project name a folder for designs. The architect then writes and
   commits it before the engineer begins. Every agent below finds it in
-  its own copy. Otherwise the design is part of the task.
+  its own copy. Otherwise the design is part of the task. When the
+  architect ends with the design, it is a file in any case.
 - The architect changes no other file. Its text says so. Nothing holds
   it.
 - What the design decided for later work the architect marks as
@@ -289,9 +291,8 @@ Each part is of use without the ones behind it.
 Parts 2 and 4 are files in the folder `config`. The server needs no new
 rule for them.
 
-Parts 1, 2 and 4 are built. Tests with a stand-in for the model go the
-whole way in parts and the one over four levels. The trial with a design
-is open.
+All parts are built, and both trials were made. Tests with a stand-in for
+the model go the whole way in parts and the one over four levels.
 
 **Part 3, tried on 2026-12-30.** One run of each way with Claude Haiku
 5.5. The task was three new functions for a small service: season
@@ -315,6 +316,39 @@ results passed all 23 points of a hidden check.
   builder. All three builders asked, and each had its package 14 seconds
   later.
 - One run of each does not say how much the numbers vary.
+
+**Part 5, tried on 2026-12-30.** One run of each way with Claude Haiku
+5.5. A service for one car park had to serve several. That reached the
+stored data, the requests, a report and four documents. A hidden check
+had 32 points. Twelve of them follow from the documents of the
+repository or from an old file, and the task does not mention them.
+
+| | One engineer | With a design | A design, then the yes of a person and one engineer |
+|---|---|---|---|
+| Time | 404 seconds | 438 seconds | 85 and 329 seconds |
+| Cost | 0.10 dollars | 0.09 dollars | 0.09 dollars |
+| Tokens that the models read, most of them from the cache | 4.1 million | 2.2 million | 2.9 million |
+| Tokens that they wrote | 66,000 | 67,000 | 75,000 |
+| Points of the hidden check | 31 of 32 | 31 of 32 | 31 of 32 |
+
+- The same point was missing in all three. So the design made nothing
+  better here. It cost nothing either. With it the engineer needed 26
+  and 36 requests to its model, and 57 without.
+- This task could show little. The engineer alone read every document by
+  itself, so only one point was left to win.
+- The way does what it says. The design was committed first, and the
+  engineer read it before anything else. It held six of the eight
+  restrictions that were looked for. At the end the architect said for
+  each restriction of the design how it was checked.
+- The third column began as the run with a design. Its task said that a
+  design comes first. The architect ended after it and waited for a yes,
+  which its workflow did not provide for. The next task of the thread
+  agreed to the design. The dispatcher gave it to one engineer and named
+  the file.
+- What follows from which result was written down before the runs. By
+  that the line of the dispatcher for the architect became narrower. One
+  new kind of thing in a program is a task for one engineer.
+- Here too there was one run of each.
 
 ## 12. Choices of this design
 
@@ -367,6 +401,12 @@ These came while it was built:
 17. An agent without a known branch is waited for, also when it changed
     nothing. The server cannot tell that from work that is still to
     come. It costs the moment that a worker needs to close a copy.
+18. The architect ends with the design when the task asks for one before
+    anything is built, or says that a person has to agree to it. In
+    every other case it goes on without asking.
+19. The architect gets the large changes with several new areas, and
+    those for which a design is wanted. That it gets no smaller ones
+    follows from the trial.
 
 ## 13. Open points
 
@@ -380,8 +420,10 @@ These came while it was built:
    in the copy of the engineer alone.
 3. Which model the architect gets. The decision names the cheapest one
    for all but the coordinator.
-4. Whether a person approves a design before the engineer begins. The
-   proposal is no. The architect asks when it is unsure.
+4. Whether a person approves every design before the engineer begins.
+   The proposal is no. Who wants to see one first says so in the task.
+   The trial shows that this works and costs no more. The architect asks
+   when it is unsure.
 5. Whether the coordinator hands a goal to an architect directly, so
    that the dispatcher falls away there.
 6. Whether a project can ask for a straight history, and what then
