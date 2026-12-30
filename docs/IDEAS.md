@@ -581,7 +581,10 @@ documentation calls each of them a filter, not a security boundary.
   first. The run that brings it together starts by itself after
   that. When it met no conflict and the checks pass, the start
   moves without a second confirmation. When it solved a conflict,
-  the level above confirms once more.
+  a second agent of the same run checks the merged state before
+  the start moves. That agent reads code and runs commands, which
+  the coordinator does not. It is not the agent that solved the
+  conflict.
 
   Work that is not brought in is not lost. Every run leaves a
   branch in the repository, and no code removes one. What is
