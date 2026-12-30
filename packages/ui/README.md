@@ -86,15 +86,25 @@ server.
 Closing a thread asks whether its result is taken or given up. Neither choice is the
 one that the Enter key picks. Where a project moves nothing, the question says so.
 
-A closed thread says what became of its result, at its head and beside its runs:
-whether the start of the project holds the work, whether a worker still brings it in,
-or why it stayed on its branch. `views/result.ts` holds the words for each state. After
-a folder in use and after a failure a button asks again. A thread without a word of the
-server on its result says nothing.
+A thread says what became of its result, at its head and beside its runs: whether the
+start of the project holds the work, whether a worker or an agent still brings it in,
+or why it stayed on its branch. `views/result.ts` holds the words for each state and for
+each reason of the server. What an agent said stands below them as a quotation. A thread
+whose result stayed out is open again and says so. One that was closed before the server
+kept results says that nothing is known.
 
-The console lists the closed threads whose work the start of the project lacks, so that
-nobody takes that work for lost or for brought in. The list of threads says the result
-in the row of a closed thread.
+A button brings in what the start lacks, for the first time or once more. It stands only
+where the server takes the request. No page asks a person to confirm what agents brought
+together.
+
+The server enters runs of its own into a thread to bring its result in. The history
+names them and folds their task, which is written for the agent. What they leave is not
+shown as work of the thread.
+
+The console lists the threads whose work the start of the project lacks, so that nobody
+takes that work for lost or for brought in. It shows five of them and a way to all. The
+list of threads has a pick for them and says the result in each row. A tile of the
+overview says how many there are.
 
 The card of the repository says whether a result that is taken moves the start of new
 threads. For a repository that the system makes this is fixed and no switch.
