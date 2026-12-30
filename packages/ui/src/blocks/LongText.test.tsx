@@ -14,13 +14,21 @@ test("a short text stands whole and has nothing to open", () => {
 });
 
 test("a long text shows its first lines and opens as a whole", () => {
-  const { container } = render(<LongText text={`\n${lines(11)}\n`} whole="The whole task" />);
+  const { container } = render(<LongText text={lines(11)} whole="The whole task" />);
   // The style sheet cuts it after five of them.
   expect(container.querySelector(".first")?.textContent).toBe(lines(6));
   const part = screen.getByRole<HTMLDetailsElement>("group");
   expect(part.open).toBe(false);
   expect(part.querySelector("summary")?.textContent).toBe("The whole task");
   expect(part.querySelector(".folded")?.textContent).toBe(lines(11));
+});
+
+test("a command stands in the font for code, short or long", () => {
+  const { container, rerender } = render(<LongText text="ls" whole="The command" code />);
+  expect(container.innerHTML).toBe("<pre>ls</pre>");
+  rerender(<LongText text={lines(11)} whole="The command" code />);
+  expect(container.querySelector("pre.first")?.textContent).toBe(lines(6));
+  expect(container.querySelector(".folded > pre")?.textContent).toBe(lines(11));
 });
 
 test("a single line can be long too", () => {

@@ -296,7 +296,7 @@ test("long arguments and long results of a tool are folded", () => {
   send(
     called(1, "read_file", '{"path":"a.txt"}'),
     returned(2, 1, "1 place was changed."),
-    called(3, "read_file", JSON.stringify({ text: "a".repeat(500) })),
+    called(3, "fetch_project_file", JSON.stringify({ name: "a".repeat(500) })),
     returned(4, 3, long),
     called(5, "read_file", '{"path":"b.txt"}'),
     returned(6, 5, long, false),

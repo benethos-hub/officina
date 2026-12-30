@@ -343,7 +343,12 @@ says there how far the coordinator is with it, when it can deal with it too. In 
 field the Enter key sends, and Shift with Enter makes a new line.
 
 The page of a run folds the arguments and the result of a tool that are longer
-than 6 lines or 400 characters. A call that failed is shown open.
+than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
+tools that agents use most stand there one by one: a command as a command, a path as a
+path, the new text of a change below the old one. Of a long command and a long task the
+first lines are shown. `views/Called.tsx` names these tools. An argument that it does not
+know stands below the others as name and value. The arguments of all other tools are shown
+as the JSON that they are, and so is what was cut off.
 
 The answers on the pages of a console and of a thread are shown as Markdown, with the
 library `react-markdown` and its extension `remark-gfm` for tables. HTML in an answer

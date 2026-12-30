@@ -5,20 +5,26 @@ interface Props {
   text: string;
   /** The line that opens the whole of a long text, as "The whole task". */
   whole: string;
+  /** The text is code, as a command. */
+  code?: boolean;
 }
 
 /**
  * A text that someone wrote and that can be long. Of a long one the first lines stand
  * there. A line below them opens the whole text in their place.
  */
-export function LongText({ text, whole }: Props) {
+export function LongText({ text, whole, code = false }: Props) {
+  const shown = code ? <pre>{text}</pre> : text;
   const lines = text.trim().split("\n");
-  if (lines.length <= SHORT.lines && text.length <= SHORT.characters) return <>{text}</>;
+  if (lines.length <= SHORT.lines && text.length <= SHORT.characters) return <>{shown}</>;
+  const Part = code ? "pre" : "p";
   return (
     <div className="longtext">
-      {/* One line more than are shown. So the last one says that something follows. */}
-      <p className="first">{lines.slice(0, FIRST + 1).join("\n")}</p>
-      <Fold summary={whole}>{text.trim()}</Fold>
+      <Part className="first">
+        {/* One line more than are shown. So the last one says that something follows. */}
+        <span>{lines.slice(0, FIRST + 1).join("\n")}</span>
+      </Part>
+      <Fold summary={whole}>{shown}</Fold>
     </div>
   );
 }

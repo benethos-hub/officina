@@ -6,6 +6,7 @@ import { Fold } from "../blocks/Fold";
 import type { CommandChecked, SkillLoadEnded, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer, sayTokens } from "./answers";
+import { Called } from "./Called";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
 import { sayMemoryCall } from "./memoryCalls";
@@ -152,9 +153,7 @@ function describe({
         title: `Tool ${event.data.tool}`,
         body: (
           <>
-            {event.data.arguments.text !== "{}" && (
-              <Block text={event.data.arguments} hidden fold="What it was called with" />
-            )}
+            <Called call={event} />
             {check !== undefined && <Check event={check} />}
             {result !== undefined && <Result event={result} />}
             {result === undefined && last && (

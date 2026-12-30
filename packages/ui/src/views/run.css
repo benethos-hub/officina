@@ -61,8 +61,14 @@
   margin: 8px 0 12px;
 }
 
-.event > .fold {
+.event > .fold,
+.called > .fold {
   margin-top: 5px;
+}
+
+/* An end of line at the end of a text shows as an empty line. */
+.called pre:not(.first)::after {
+  content: "\200b";
 }
 
 .event.agent_failed {

@@ -5,8 +5,15 @@
 }
 
 .longtext > .first {
+  margin-bottom: 4px;
+}
+
+.longtext > p.first {
+  margin-top: 0;
+}
+
+.longtext > .first > span {
   display: -webkit-box;
-  margin: 0 0 4px;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;

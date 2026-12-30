@@ -331,7 +331,7 @@ const each: [string, Event, string[]][] = [
   [
     "tool_called",
     called(1, "a"),
-    ["Tool read_file", '{"path":"a.txt"}', "Waiting for the result."],
+    ["Tool read_file", "a.txt", "Waiting for the result."],
   ],
   [
     "tool_returned",
@@ -404,7 +404,7 @@ test.each<[Outcome, string]>([
 
 test("the arguments of a call show the characters that nobody sees", () => {
   show(called(1, "a", '{"command":"ls \u202e# x"}'));
-  expect(shown()[0]).toContain('{"command":"ls \\u{202e}# x"}');
+  expect(shown()[0]).toContain("ls \\u{202e}# x");
 });
 
 test("the state of the agent is shown and follows its changes", () => {
