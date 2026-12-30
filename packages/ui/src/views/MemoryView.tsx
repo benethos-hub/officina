@@ -19,11 +19,12 @@ import { useProject } from "../live/projects";
 import { useThread } from "../live/threads";
 import { usePointsWaiting } from "../live/waiting";
 import { AboutMemory } from "./AboutMemory";
-import { memoryAddress, memorySettings, threadAddress } from "./address";
+import { memoryAddress, threadAddress } from "./address";
 import { EntriesInUse } from "./EntriesInUse";
 import { EntryForm } from "./EntryForm";
 import { IN_MEMORY, KINDS } from "./kinds";
 import { LastAct } from "./LastAct";
+import { LimitsOfMemory } from "./LimitsOfMemory";
 import "./memory.css";
 import { NotesInMemory } from "./NotesInMemory";
 import { OneEntry } from "./OneEntry";
@@ -135,8 +136,12 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
   const waiting = usePointsWaiting(project.id).filter(
     (one) => from === undefined || one.thread_id === from,
   );
+  const [stand, setStand] = useState(0);
+  const archive = useArchive(project.archive_size === undefined ? null : project.id, stand);
   // Nobody makes room in the archive of an archived project.
-  const isFull = useArchive(canChangeMemory(project) ? project.id : null)?.full === true;
+  const isFull = canChangeMemory(project) && archive?.full === true;
+  /** How often a person came from the line that says so. Each time the question opens. */
+  const [clearings, setClearings] = useState(0);
   const { state, kind, text } = filter;
   const hasPins = state === "in_use" && first !== null && first.pinned_characters > 0;
   const pins = usePinned(project.id, filter, hasPins);
@@ -210,7 +215,15 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
             {isFull && (
               <p className="hint onpage">
                 The archive of the memory is full. It still takes new points.{" "}
-                <Link href={memorySettings(project.id)}>Make room in the settings</Link>
+                <Button
+                  small
+                  onClick={() => {
+                    setFilter({ ...atFirst });
+                    setClearings(clearings + 1);
+                  }}
+                >
+                  Make room
+                </Button>
               </p>
             )}
             {asks && (
@@ -232,7 +245,18 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
               </Card>
             )}
             {state === "in_use" && from === undefined && (
-              <AboutMemory project={project} empty={isEmpty} />
+              <>
+                <AboutMemory project={project} empty={isEmpty} />
+                <LimitsOfMemory
+                  key={clearings}
+                  project={project}
+                  archive={archive}
+                  again={() => {
+                    setStand((before) => before + 1);
+                  }}
+                  clearing={clearings > 0}
+                />
+              </>
             )}
           </Section>
         )}

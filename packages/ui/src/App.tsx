@@ -117,7 +117,7 @@ function show(page: Page) {
     case "settings":
       return (
         <OfProject id={page.id}>
-          <SettingsView projectId={page.id} card={page.card} />
+          <SettingsView projectId={page.id} />
         </OfProject>
       );
     case "thread":

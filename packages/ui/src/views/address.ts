@@ -5,9 +5,7 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files" | "instructions" | "skills"; id: string }
-  // `card` is the one that a link leads to.
-  | { name: "settings"; id: string; card?: SettingsCard }
+  | { name: "console" | "files" | "instructions" | "skills" | "settings"; id: string }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
   // thread, of which it shows everything that came into the memory. `notes` begins with
   // the notes of the coordinator.
@@ -19,9 +17,6 @@ export type Page =
 
 /** The pages with what the agents of a project are given, in the order of their tabs. */
 export const OF_CONTEXT = ["memory", "files", "instructions", "skills"] as const;
-
-/** The cards of the settings to which something leads. */
-export type SettingsCard = "memory";
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -64,8 +59,10 @@ export function pageOf(hash: string): Page {
   if (within !== undefined) {
     if (folder !== "projects") return { name: "unknown" };
     if (part === "memory") return partOfMemory(id, within);
-    const isCard = part === "settings" && within === "memory";
-    return isCard ? { name: "settings", id, card: within } : { name: "unknown" };
+    // The memory had a card in the settings once.
+    return part === "settings" && within === "memory"
+      ? { name: "memory", id }
+      : { name: "unknown" };
   }
   const single = SINGLE.get(folder);
   if ((single === "thread" || single === "run") && Number(part) > 0) {
@@ -150,11 +147,6 @@ export function skillsAddress(projectId: string): string {
 
 export function settingsAddress(projectId: string): string {
   return `#/projects/${projectId}/settings`;
-}
-
-/** The settings of a project with the card of its memory in sight. */
-export function memorySettings(projectId: string): string {
-  return `${settingsAddress(projectId)}/memory`;
 }
 
 export function threadAddress(id: string): string {

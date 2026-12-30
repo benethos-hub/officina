@@ -23,7 +23,6 @@ import {
   entriesFrom,
   entryAddress,
   isSamePage,
-  memorySettings,
   notesAddress,
   pageOf,
   pointAddress,
@@ -74,7 +73,8 @@ test("each address leads to one page", () => {
   expect(pageOf("#/projects/a/instructions")).toEqual({ name: "instructions", id: "a" });
   expect(pageOf("#/projects/a/skills")).toEqual({ name: "skills", id: "a" });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
-  expect(pageOf(memorySettings("a"))).toEqual({ name: "settings", id: "a", card: "memory" });
+  // The memory had a card in the settings once.
+  expect(pageOf("#/projects/a/settings/memory")).toEqual({ name: "memory", id: "a" });
   expect(pageOf("#/overview")).toEqual({ name: "overview" });
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
   const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];

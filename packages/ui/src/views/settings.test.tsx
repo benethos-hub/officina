@@ -64,7 +64,6 @@ test("the settings are a tab of the project, with a card for each matter", async
   expect(titles).toEqual([
     "Project",
     "Coordinator and threads",
-    "Memory",
     "Repository",
     "Folders",
     "Links",
@@ -136,40 +135,11 @@ test("a person says who decides on the memory", async () => {
   expect(server.sent[0]?.body).toMatchObject({ memory: "manual", results: "auto" });
 });
 
-test("a person sets how much of the memory goes along with a task", async () => {
-  giveProject({ pinned_size: 4_000, thread_points_size: 2_000 });
-  await open();
-  const facts = page().getByRole("region", { name: "Memory" });
-  const [pinned, ofThread] = [4_000, 2_000].map((one) => one.toLocaleString());
-  expect(facts.textContent).toContain(
-    `up to ${String(pinned)} characters of pinned entries, and up to ${String(ofThread)} of the`,
-  );
-  await press("Change", card("Memory"));
-  fill("Characters of the pinned entries", "500");
-  fill("Characters of the points of a thread", "0");
-  const detail = "The pinned entries have 612 characters.";
-  server.answers.set(PATH, { status: 409, body: { detail } });
-  await press("Keep the settings");
-  expect(page().getByRole("alert").textContent).toBe(detail);
-  server.answers.delete(PATH);
-  await press("Keep the settings");
-  expect(server.sent.at(-1)?.body).toEqual({
-    pinned_size: 500,
-    thread_points_size: 0,
-    archive_size: 10_000_000,
-  });
-  expect(page().queryByLabelText("Characters of the pinned entries")).toBeNull();
-});
-
-test("a server without a memory has no settings for it", async () => {
+test("a server without a memory has nobody chosen who decides on it", async () => {
   const older = aProject("parking");
   delete older.memory;
-  delete older.pinned_size;
-  delete older.thread_points_size;
-  delete older.archive_size;
   server.gives.set(PATH, older);
   await open();
-  expect(page().queryByRole("region", { name: "Memory" })).toBeNull();
   await press("Change", card("Coordinator and threads"));
   expect(page().queryByLabelText("Who takes a point into the memory")).toBeNull();
 });

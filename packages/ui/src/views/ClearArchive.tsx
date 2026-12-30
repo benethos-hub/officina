@@ -1,12 +1,9 @@
-import { useState } from "react";
-
 import type { Clearing, MemoryArchive } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons, HintedButton, HintedButtons } from "../blocks/Button";
 import { clearArchive } from "../live/memory";
 import type { Cleared } from "../live/memory";
 import { useActing } from "./acting";
-import { LastAct } from "./LastAct";
 import { saySize } from "./size";
 
 interface Props {
@@ -14,37 +11,14 @@ interface Props {
   archive: MemoryArchive;
   /** Load the numbers anew. */
   again: () => void;
+  close: () => void;
 }
 
-/** The way to make room in the archive of a memory. A first press only shows what would go. */
-export function ClearArchive({ projectId, archive, again }: Props) {
-  const [opened, setOpened] = useState(false);
-  const close = () => {
-    setOpened(false);
-  };
-  return (
-    <>
-      <LastAct />
-      {opened ? (
-        <WhatWouldGo projectId={projectId} archive={archive} again={again} close={close} />
-      ) : (
-        <Buttons>
-          <Button
-            small
-            onClick={() => {
-              setOpened(true);
-            }}
-          >
-            Make room
-          </Button>
-        </Buttons>
-      )}
-    </>
-  );
-}
-
-/** How far a person can go, each with its numbers. Its button names exactly these points. */
-function WhatWouldGo({ projectId, archive, again, close }: Props & { close: () => void }) {
+/**
+ * The question what is removed from the archive of a memory. It says how far a person can
+ * go, each with its numbers. A button names exactly these points.
+ */
+export function ClearArchive({ projectId, archive, again, close }: Props) {
   const { unreferenced: loose, with_originals: all } = archive;
   const { busy, failed, act } = useActing(archive);
 
