@@ -66,6 +66,11 @@ An agent reads and saves the files of its project with tools. The README of the 
   nothing from the folder `.git`. A file that holds the credential for the remote as it
   is, is refused. One that hides it, such as a packed file, is not recognized.
 - A worker that does not reach the files of a project says so to the agent.
+- `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
+  UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name
+  says that it is a text and when it holds no control character. The answer names the
+  encoding. A text in a third one is not recognized, so some of its letters come out
+  wrong. `change_project_file` refuses all of them, since it would save them in UTF-8.
 - An agent that would leave a file behind is reminded once before it ends. An event of
   the run holds what it was told. When a worker is lost between the stored step and its
   report, this event is missing, as that of a message of a person is.

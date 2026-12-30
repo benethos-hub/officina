@@ -13,11 +13,12 @@ from agent_xt_agents.reading.reader import BY_COMMAND, SENTENCES
 from agent_xt_agents.shared.containers import ContainerError
 from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, Place
 from agent_xt_agents.tools.changes import content_of, put, refuse_without_workplace
+from agent_xt_agents.tools.encodings import UTF_8, decoded
 from agent_xt_agents.tools.files import (
     FileMissingError,
     FileRefusedError,
     directory_of,
-    piece_of,
+    piece_of_text,
 )
 from agent_xt_agents.tools.passages import encoded, replace_passage
 from agent_xt_agents.tools.surroundings import (
@@ -85,14 +86,9 @@ async def read_project_file(
     """
     _refuse_version(version)
     content = (await _files_of(context).read(name, version)).content
-    # A PDF can consist of plain characters alone.
-    if not content.startswith(b"%PDF-"):
-        piece = await asyncio.to_thread(piece_of, content, name, first_line, most_lines)
-        if piece is not None:
-            return piece
-    about, text = await _document(context, name, content)
-    piece = await asyncio.to_thread(piece_of, text, name, first_line, most_lines)
-    return f"{about}\n{piece}"
+    about, text = await _text_of(context, name, content)
+    piece = await asyncio.to_thread(piece_of_text, text, name, first_line, most_lines)
+    return f"[{about}]\n{piece}" if about else piece
 
 
 async def save_text(context: Context, name: str, text: str) -> str:
@@ -197,8 +193,20 @@ async def fetch_project_file(
     )
 
 
-async def _document(context: Context, name: str, content: bytes) -> tuple[str, bytes]:
-    """Return what an agent is told about a document, and its text."""
+async def _text_of(context: Context, name: str, content: bytes) -> tuple[str, str]:
+    """Return what an agent is told about a file, if anything, and its text."""
+    # A PDF can consist of plain characters alone.
+    if not content.startswith(b"%PDF-"):
+        found = await asyncio.to_thread(decoded, content, name)
+        if found is not None:
+            text, encoding = found
+            if encoding == UTF_8:
+                return "", text
+            return f"This file is not in UTF-8. It was read as {encoding}.", text
+    return await _document(context, name, content)
+
+
+async def _document(context: Context, name: str, content: bytes) -> tuple[str, str]:
     if context.deps.reader is None:
         raise ToolFailed(
             f"{name} is no text in UTF-8, and this worker cannot open other files."
@@ -214,7 +222,7 @@ async def _document(context: Context, name: str, content: bytes) -> tuple[str, b
     about = f"This is the text of a {_WHAT_IT_IS[answer.kind]}, without its layout."
     if answer.cut:
         about += f" The document is longer than this text. {BY_COMMAND}"
-    return f"[{about}]", text
+    return about, text.decode()
 
 
 def _files_of(context: Context) -> ProjectFiles:
