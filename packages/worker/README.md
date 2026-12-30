@@ -617,11 +617,12 @@ The modules lie in nine folders.
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/threads` | the tools for the threads of a project, which the coordinator has |
 | `tools/links` | the tools with which the coordinator changes the links of its project |
-| `tools/results` | the tool with which the coordinator removes a result of its project |
+| `tools/folders` | the tools with which the coordinator changes the folders of its project |
+| `tools/removing` | the tools with which the coordinator removes a file of its project |
 | `tools/notes` | the tool with which the coordinator writes a note |
 | `tools/memory` | the tools for the memory: keep a point, search, list and read |
 | `tools/texts` | refuses a text of a model that cannot be sent |
-| `tools/calls` | sends what the tools of `tree`, `threads`, `links`, `results`, `notes` and `memory` ask of the server |
+| `tools/calls` | sends what the tools of `tree`, `threads`, `links`, `folders`, `removing`, `notes` and `memory` ask of the server |
 | `tools/striking` | strikes the credential for the remote from what the tools give back |
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |

@@ -82,7 +82,7 @@ async def save_whole(
     around = context.deps
     for _ in range(_TRIES):
         newest = await files_of(around).newest(new.name)
-        if newest is not None:
+        if newest is not None and not _is_for_a_result(new, newest):
             if await _is_the_same(new, newest, around):
                 around.versions[new.name] = newest.version
                 return (
@@ -90,7 +90,7 @@ async def save_whole(
                     " files of the project. So there is no new version."
                 )
             if not _may_follow(new, newest, around):
-                said = _why_not_saved(newest, around.versions.get(new.name))
+                said = _why_not_saved(new, newest, around.versions.get(new.name))
                 if in_the_way:
                     said += " A fetch replaces your file in temp, so rename it first."
                 raise ToolFailed(said)
@@ -103,6 +103,14 @@ async def save_whole(
         around.versions[new.name] = version
         return _saved(new.name, version)
     raise ToolFailed(_busy(new.name))
+
+
+def _is_for_a_result(new: NewVersion, newest: FileInList) -> bool:
+    """Say whether an attachment would get the name of a result.
+
+    The server refuses it and says why, so nothing else matters.
+    """
+    return new.as_attachment and newest.side == FileSide.RESULTS
 
 
 async def _is_the_same(
@@ -134,14 +142,14 @@ def _may_follow(new: NewVersion, newest: FileInList, around: Surroundings) -> bo
     return around.versions.get(new.name) == newest.version
 
 
-def _why_not_saved(newest: FileInList, known: int | None) -> str:
+def _why_not_saved(new: NewVersion, newest: FileInList, known: int | None) -> str:
     said = f"{newest.name} is not saved, so that nothing gets lost."
-    if newest.side == FileSide.ATTACHMENTS:
+    if newest.side == FileSide.ATTACHMENTS and not new.as_attachment:
         # On a disk another agent can have saved it at this moment. The server hears of
         # that a little later, so it would not refuse yours.
         return (
-            f"{said} It is an attachment of the project, and no agent changes one. Save"
-            " yours under another name."
+            f"{said} It is an attachment of the project, and only the coordinator"
+            " changes one. Save yours under another name."
         )
     if known is None:
         return (

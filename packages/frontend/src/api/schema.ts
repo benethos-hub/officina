@@ -1846,7 +1846,7 @@ export interface components {
         FilePlace: "server" | "disk";
         /**
          * FileSide
-         * @description Where a file of a project belongs. Its first version decides for all of them.
+         * @description Where a file of a project belongs, with all its versions.
          * @enum {string}
          */
         FileSide: "attachments" | "results";

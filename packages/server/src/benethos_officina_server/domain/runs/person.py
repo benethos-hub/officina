@@ -16,8 +16,13 @@ from benethos_officina_common.states import Author
 from benethos_officina_server.data.storage.database import Transaction
 from benethos_officina_server.shared.records import Run
 
-# What the coordinator is told that wants to change something by itself.
+# What the coordinator is told that wants to change something by itself, and that wants
+# to change more than the person named.
 NOBODY_ASKED: Final = "No person asked for this in this run. Suggest it in your answer."
+NOT_NAMED: Final = (
+    "The person has not named this {what}. Ask with ask_above and name it. One question"
+    " can name several {what}s."
+)
 
 
 @dataclass(frozen=True)
@@ -35,8 +40,8 @@ class Person:
         wanted = _plain(address)
         return any(wanted in _addresses_in(text) for text in self.texts)
 
-    def saw_file(self, name: str) -> bool:
-        """Say whether the name of a file stands in one of the texts as a whole word.
+    def named(self, name: str) -> bool:
+        """Say whether the name of a file or a folder stands in a text as a whole word.
 
         Capital letters make no difference. A path that ends with the name is no such
         word, since it can lead to another file.

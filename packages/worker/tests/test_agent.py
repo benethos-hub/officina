@@ -414,6 +414,9 @@ CONSOLE_CALLS: list[tuple[Tool, dict[str, Any]]] = [
     ("read_run", {"run": 3, "part": 2}),
     ("add_link", {"name": "docs", "address": "https://docs.example/"}),
     ("remove_link", {"name": "docs"}),
+    ("add_folder", {"name": "plans"}),
+    ("remove_folder", {"name": "plans"}),
+    ("remove_attachment", {"name": "hours.md"}),
     ("remove_result", {"name": "report.md"}),
 ]
 
@@ -694,6 +697,8 @@ async def test_a_coordinator_hears_what_is_not_done(tmp_path: Path) -> None:
             "The address is not valid.",
         ),
         (("remove_link", {"name": "two words"}), "The name is not valid."),
+        (("add_folder", {"name": "../plans"}), "The name is not valid."),
+        (("remove_attachment", {"name": "hours"}), "The name is not valid."),
         (("remove_result", {"name": "../report.md"}), "The name is not valid."),
         (
             ("write_note", {"text": "a" * 8_001}),

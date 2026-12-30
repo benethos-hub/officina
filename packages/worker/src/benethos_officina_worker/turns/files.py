@@ -150,6 +150,7 @@ class FilesAtServer:
                     number=number,
                     content=part,
                     made_from=new.made_from,
+                    as_attachment=new.as_attachment,
                 )
             )
             if isinstance(answer, NotAllowed):
@@ -207,6 +208,11 @@ class FilesAtDisk:
         return FileContent(name, version, content)
 
     async def save(self, new: NewVersion) -> int:
+        if new.as_attachment:
+            raise ToolFailed(
+                "The files of this project lie on a disk. Only a person puts an"
+                " attachment there, by hand. Suggest it in your answer."
+            )
         async with self._opened() as files:
             return await save_on_disk(
                 files,

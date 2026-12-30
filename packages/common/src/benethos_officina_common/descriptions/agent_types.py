@@ -32,6 +32,10 @@ Tool = Literal[
     "read_run",
     "add_link",
     "remove_link",
+    "add_folder",
+    "remove_folder",
+    "save_attachment",
+    "remove_attachment",
     "remove_result",
     "list_project_files",
     "read_project_file",
@@ -68,7 +72,7 @@ CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
 # Those that save a file of the project, and all that work with these files. Only a run
 # of a project has them.
 SAVING_TOOLS: Final[frozenset[Tool]] = frozenset(
-    {"save_text", "change_project_file", "save_result"}
+    {"save_text", "change_project_file", "save_result", "save_attachment"}
 )
 PROJECT_FILE_TOOLS: Final[frozenset[Tool]] = SAVING_TOOLS | {
     "list_project_files",
@@ -78,8 +82,9 @@ PROJECT_FILE_TOOLS: Final[frozenset[Tool]] = SAVING_TOOLS | {
 # Those that work on files. An agent without a workplace has none of them in a project
 # without a repository.
 FILE_TOOLS: Final[frozenset[Tool]] = CHANGING_TOOLS | {"read_file", "list_folder"}
-# Those for the threads of a project, and for the notes and the earlier runs of its
-# coordinator. The server refuses them to every agent that does not work in the console.
+# Those for the threads of a project, for the earlier runs of its coordinator and for
+# what it changes in the project. The server refuses them to every agent that does not
+# work in the console.
 CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
     {
         "list_threads",
@@ -93,6 +98,10 @@ CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
         "read_run",
         "add_link",
         "remove_link",
+        "add_folder",
+        "remove_folder",
+        "save_attachment",
+        "remove_attachment",
         "remove_result",
     }
 )
