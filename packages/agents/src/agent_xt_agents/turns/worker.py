@@ -18,6 +18,8 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.repositories import Start
 from agent_xt_agents.files.disk import Disk
+from agent_xt_agents.reading.reader import Reader
+from agent_xt_agents.shared.contents import Contents
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.shared.folders import Folders
 from agent_xt_agents.shared.marks import Marks
@@ -91,8 +93,11 @@ class Worker:
         self._model_for = model_for
         self._copies = copies
         self._searcher = searcher
-        # What was found out about the image counts for all agents.
-        self._contents = copies.contents()
+        # What was found out about the image and about a file counts for all agents.
+        self._contents = self._reader = None
+        if copies.containers is not None:
+            self._contents = Contents(copies.containers)
+            self._reader = Reader(copies.containers)
         self._disk = disk
         self._folders = folders
         self._task_wait = task_wait
@@ -310,6 +315,7 @@ class Worker:
                 reporter,
                 None if commands is None else self._contents,
             ),
+            self._reader,
             has_files=not briefing.lacks_repository,
         )
 

@@ -312,7 +312,7 @@ with them when its type names these tools:
 | Tool | What it does |
 |---|---|
 | `list_project_files` | lists the newest version of each file, with its size, its kind and who saved it |
-| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long |
+| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
 | `change_project_file` | replaces one passage of a text file and saves it as a new version |
