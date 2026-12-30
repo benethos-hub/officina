@@ -116,9 +116,13 @@ class Report:
     def _inside(self) -> _Part:
         part = _Part("Inside the limits", self._nothing("Nothing newer is known."))
         for one, fit, to, limits in self._moves(lambda fit: fit.fits):
-            place = limits[0].where if limits else one.project.file
-            text = f"- {self._moving(fit, to)} ({place}){_remarks(limits)}"
-            (part.lines if limits else part.others).append(text)
+            place, remarks = one.project.file, _remarks(limits)
+            if limits:
+                place = limits[0].where
+            text = f"{self._moving(fit, to)} ({place}){remarks}"
+            # A remark can say that the version stays. That is a decision too.
+            line = self._numbered(text) if remarks else f"- {text}"
+            (part.lines if limits else part.others).append(line)
         count = _count(len(part.others), "package that only others need")
         part.summary = f"{count} can move too"
         return part

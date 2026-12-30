@@ -62,10 +62,10 @@ estimate. The tool that writes the lock file has the last word.
 
 ## Inside the limits
 
-- packaging: 23.0 -> 26.0, major, released {day(1)}, younger than three days \
+1. packaging: 23.0 -> 26.0, major, released {day(1)}, younger than three days \
 (pyproject.toml, line 12). The project remarks: "Stays at 23 until the parser is \
 replaced"
-- attrs: 22.1.0 -> 22.2.0, minor, released {day(400)} (pyproject.toml, line 7). The \
+2. attrs: 22.1.0 -> 22.2.0, minor, released {day(400)} (pyproject.toml, line 7). The \
 project remarks: "the report still needs the old names"
 - holder: 1.0 -> 1.1, minor, released {day(400)} (pyproject.toml, line 9)
 - idna: 3.4 -> 3.15, minor, released {day(30)} (pyproject.toml, line 6)
@@ -74,10 +74,10 @@ project remarks: "the report still needs the old names"
 
 ## Past a limit
 
-1. attrs: 22.1.0 -> 26.1.0, major, released {day(60)}. Up to 22.2.0 fits: the \
+3. attrs: 22.1.0 -> 26.1.0, major, released {day(60)}. Up to 22.2.0 fits: the \
 project allows `>=22,<23`, pyproject.toml, line 7. The project remarks: "the report \
 still needs the old names". https://pypi.org/project/attrs/26.1.0/
-2. held: 1.0 -> 2.0, major, released {day(400)}. It does not fit: holder 1.1 needs \
+4. held: 1.0 -> 2.0, major, released {day(400)}. It does not fit: holder 1.1 needs \
 `<2`. https://pypi.org/project/held/2.0/
 
 ## Known vulnerabilities

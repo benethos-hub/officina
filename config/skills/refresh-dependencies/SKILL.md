@@ -63,8 +63,8 @@ It takes up to four minutes, and mostly a few seconds. It prints five parts:
 4. **Only listed:** images, actions, hooks for commits, languages and Node packages.
 5. **Not asked, or without an answer:** each with the reason, such as a package from a private source. Nobody knows whether there is something newer. Say so.
 
-- What needs a decision has a number. Keep these numbers in your answer.
-- A remark of the project stands beside its version. The program does not weigh it. When it says that the version is held back, leave it alone, also when the new one fits.
+- What can need a decision has a number, through all parts. Keep these numbers in your answer and in every file that you save. Join no two of them, since a person answers by the number. When you take one over, its number falls away and goes to nothing else.
+- A remark of the project stands beside its version, and such a version has a number too. The program does not weigh the remark. When it says that the version is held back, leave it alone, also when the new one fits.
 - The whole list lies in `../temp/versions.md` afterwards. Read it when the short one says that more is there.
 - The program changes nothing in the repository. It sends the names and versions of public packages, and nothing else. What the repository itself is called or builds goes to nobody.
 - When it says that no source answered, there is nothing to measure with. Stop and say so.
@@ -105,7 +105,7 @@ The program compares that commit with the files as they lie there now, and print
 
 - **What moved,** as the table shows it. When it has more than 20 rows, save it and name the most important ones: `save_result` takes the path `moved.md`, the place `temp` and a name such as `dependencies-2026-12-30.md`.
 - **What needs a decision,** each with its number: the version of today and the newest one, what holds it, the page that the program names, and your advice in one sentence. One answer of a person can then settle all of them. You cannot read the release notes here. Say so, and do not guess what stands in them.
-- **What is held back,** each with its source.
+- **What is held back,** each with its number and its source.
 - **What is only listed,** since it cannot be tested here.
 - **Known vulnerabilities that stay.**
 - **What was not asked.**
