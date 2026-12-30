@@ -31,7 +31,9 @@ that file `npm run types` writes it anew.
 
 `views` uses `blocks`, `live` and `api`, and `live` uses `api`. `blocks` uses none
 of the three, and `src/folders.test.ts` holds that. A block has a CSS file of its
-own beside it. `style.css` holds the colours, the sizes and the frame.
+own beside it. `style.css` holds the colours, the sizes and the frame. Every part that
+scrolls has a `position`, and `src/scrolling.test.ts` holds that. Without it a hidden
+text far down in the part would make the whole page longer than the window.
 `main.tsx` starts the interface, and `App.tsx` picks the page.
 
 ## The pages

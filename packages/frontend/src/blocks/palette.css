@@ -15,6 +15,7 @@
 }
 
 .hits {
+  position: relative;
   max-height: 52vh;
   margin-top: 4px;
   overflow: auto;

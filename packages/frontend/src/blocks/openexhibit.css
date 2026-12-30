@@ -1,5 +1,6 @@
 /* One thing that was made, in a window above the page */
 .openexhibit {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: min(860px, 100vw - 24px);

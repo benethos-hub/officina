@@ -69,6 +69,7 @@
 }
 
 .nav {
+  position: relative;
   flex: 1;
   padding: 4px 10px 12px;
   overflow: auto;
