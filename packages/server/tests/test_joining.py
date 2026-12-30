@@ -73,6 +73,31 @@ async def _runs(yard: Any, thread: UUID) -> list[Any]:
     return found
 
 
+async def test_a_project_is_not_archived_while_a_result_is_on_its_way(
+    yard: Any, bringing: Bringing
+) -> None:
+    thread = await yard.thread("Count")
+    await yard.run(thread, ONE)
+    await yard.close(thread)
+    task = await bringing.task()
+    url = f"/api/projects/{yard.project_id}/archive"
+    refused = await yard.api.post(url)
+    assert refused.status_code == 409, "a worker still brings the result in"
+    said = "The project has open work. Results that are being brought in: 1."
+    assert refused.json()["detail"] == said
+
+    # An agent brings it together with the start. Its run counts too.
+    await bringing.answer(task, "beside")
+    refused = await yard.api.post(url)
+    assert refused.json()["detail"] == (
+        "The project has open work. Runs at work: 1. Results that are being brought"
+        " in: 1."
+    )
+    await yard.end(await yard.begin_last(thread), JOINED, DONE, "Both are in.")
+    await bringing.answer(await bringing.task(), "brought_in")
+    assert (await yard.api.post(url)).status_code == 200
+
+
 async def test_an_agent_brings_a_result_together_with_the_start(
     yard: Any, bringing: Bringing, database: Database
 ) -> None:

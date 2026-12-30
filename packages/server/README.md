@@ -90,7 +90,8 @@ The name of the package is a placeholder.
 - Nothing is removed, and all of it can still be read. The project takes no thread, no
   task and no message, and the same holds for its console.
 - It is refused while a run works or waits in a line, or while something waits for a
-  person. The answer counts what is open.
+  person. A result that a worker or an agent still brings into the start of new threads
+  counts as open work too. The answer counts what is open.
 - `GET /api/projects` leaves archived projects out. With `archived=true` they are among
   the others.
 - The name is free for another project. `POST /api/projects/{id}/take-back` takes the
