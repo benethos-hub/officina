@@ -8,6 +8,7 @@ import { ChangesProvider } from "./live/changes";
 import { OVERVIEW, pageOf } from "./views/address";
 import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
+import { AllSettings } from "./views/AllSettings";
 import { AttachmentsView } from "./views/AttachmentsView";
 import { ConsoleView } from "./views/ConsoleView";
 import { InstructionsView } from "./views/InstructionsView";
@@ -144,6 +145,8 @@ function show(page: Page) {
       return <ThreadView id={page.id} point={page.point} />;
     case "runs":
       return <RunList />;
+    case "all-settings":
+      return <AllSettings />;
     case "run":
       return <RunView runId={page.id} point={page.point} />;
     case "users":

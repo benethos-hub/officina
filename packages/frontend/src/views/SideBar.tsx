@@ -165,7 +165,7 @@ export function SideBar({ page }: { page: Page }) {
       <BarState look={connected ? "ok" : "bad"}>
         {connected ? "Connected to the server" : "Not connected to the server"}
       </BarState>
-      <AccountMenu />
+      <AccountMenu onSettings={page.name === "all-settings"} />
     </Bar>
   );
 }

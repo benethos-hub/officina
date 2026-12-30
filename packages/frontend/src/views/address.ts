@@ -7,6 +7,8 @@ export type Page =
   // The users of the server and the record of their sign-ins.
   | { name: "users" | "sign-ins" }
   | { name: "user"; id: string }
+  // What holds for all projects.
+  | { name: "all-settings" }
   // The pages of a project are known by the id of the project.
   | {
       name: "console" | "instructions" | "skills" | "results" | "settings";
@@ -41,6 +43,7 @@ const LISTS = new Map<string, Page>([
   ["runs", { name: "runs" }],
   ["users", { name: "users" }],
   ["sign-ins", { name: "sign-ins" }],
+  ["settings", { name: "all-settings" }],
 ]);
 // A project opens with its console. The console had an address of its own once.
 const SINGLE = new Map<string, Single>([
@@ -126,6 +129,8 @@ export const SIGN_INS = "#/sign-ins";
 export function userAddress(id: string): string {
   return `${USERS}/${id}`;
 }
+/** The settings for all projects. Those of one project have an address below it. */
+export const ALL_SETTINGS = "#/settings";
 
 /** The first page of a project, which is its console. */
 export function projectAddress(id: string): string {
