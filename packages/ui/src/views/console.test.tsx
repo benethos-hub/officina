@@ -201,7 +201,13 @@ test("the talk shows who said something and what the coordinator answered", asyn
   const [cars, fees] = within(told).getAllByRole("listitem");
   expect(cars?.textContent).toContain("finishedCount cars");
   expect(cars?.textContent).toContain("There are nine cars.");
-  expect(cars?.querySelector("a")?.getAttribute("href")).toBe("#/threads/cars");
+  const links = [...(cars?.querySelectorAll("a") ?? [])];
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["Count cars", "#/threads/cars"],
+    ["its run", "#/runs/cars-1"],
+  ]);
+  // Each of them has the look of a link.
+  expect(links.every((link) => link.className === "link")).toBe(true);
   expect(fees?.textContent).toContain("stoppedFees");
   expect(fees?.querySelector("details")).toBeNull();
 });

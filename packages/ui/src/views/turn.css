@@ -19,7 +19,8 @@
   gap: 8px;
 }
 
-.runhead small {
+.runhead small,
+.marks small {
   color: var(--faint);
   font-size: 12.5px;
 }
