@@ -155,6 +155,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         subjects.brought_in,
         subjects.add_step,
         subjects.read_steps,
+        subjects.begin_anew,
         subjects.find_page,
         subjects.spawn_agent,
         subjects.send_message,

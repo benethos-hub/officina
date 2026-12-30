@@ -47,6 +47,16 @@ class PersonMessageTable:
         )
         return list(rows.scalars())
 
+    async def held_by(self, agent_id: UUID) -> list[PersonMessage]:
+        """Return the messages that a step of an agent holds, in their order."""
+        table = person_messages
+        rows = await self._connection.execute(
+            select(table.c.id, table.c.text, table.c.time)
+            .where(table.c.agent_id == agent_id, table.c.outcome == "taken")
+            .order_by(table.c.position)
+        )
+        return [PersonMessage.model_validate(dict(row._mapping)) for row in rows]
+
     async def waiting_in(self, run_id: UUID) -> dict[UUID, tuple[PersonMessage, ...]]:
         """Return what waits in a run, by the agent that it is for."""
         table = person_messages

@@ -199,6 +199,8 @@ its summary. Each case ran once.
   it. A second wish takes the place of the first. When the agent
   ends before, its end says that the wish was not met, as it does for
   a message that nobody read.
+- A lost worker does not lose the wish. The next one begins with it
+  again.
 - A wish is also met when there is little to compact. It is refused
   for an agent that did nothing since its beginning or its last
   mark.
@@ -236,14 +238,17 @@ In this order:
    is written as what that source says, and not as something a
    person asked for.
 3. **What stays whole.** The instructions of the agent, its first
-   message with the task, and what persons wrote to it since. The
+   message with the task, what persons wrote to it since, and each
+   question that it asked the level above with its answer. The
    system puts them in front of the summary, so no model has to
-   repeat them. The first message is put together anew, in the same
-   way as at the beginning of the agent. The task, the record of
-   earlier runs, the talk of a console and its notices are the same
-   then. What the memory has for the agent, which attachments its
-   project has, how the threads stand and which points are offered is
-   as it is now.
+   repeat them. Of the messages and of the answers the newest stay, up
+   to 100 of each and 50,000 characters. The agent is told how many
+   older ones there are, so that its summary holds them.
+   The first message is put together anew, in the same way as at the
+   beginning of the agent. The task, the record of earlier runs, the
+   talk of a console and its notices are the same then. What the
+   memory has for the agent, which attachments its project has, how
+   the threads stand and which points are offered is as it is now.
    Behind the summary stand the points and notes of the agent, each
    with its first line. Only the coordinator has the tool for notes
    until then. This slice gives it to the types whose history is
@@ -314,6 +319,10 @@ came last counts: a request for a compaction, a mark or a failure.
   and an event is never changed.
 - The steps before a mark stay stored. They are no longer sent to a
   model.
+- The server says what an agent begins with now: the day, the memory,
+  the state of its console, the messages of persons and the answers
+  from above. The task and the texts of its type stand in the briefing
+  of the turn.
 - A worker that begins a turn reads the history from the newest
   mark on. So a turn after many marks is as cheap to begin as one
   after the first.

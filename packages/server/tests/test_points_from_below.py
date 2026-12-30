@@ -9,6 +9,7 @@ import pytest
 from httpx import AsyncClient
 
 from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging.beginnings import BeginAnew, NewBeginning
 from benethos_officina_common.messaging.memory import (
     FindingOutcome,
     LeavePoints,
@@ -24,6 +25,7 @@ from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.states import PointAuthor, PointChange, PointState
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.shared.memory import Change, Point
 
 FINDING = PointKind.FINDING
@@ -307,3 +309,21 @@ async def test_a_settled_finding_goes_no_further(
     assert numbers == [dropped, left_open]
     answers = [await api.get(f"/api/points/{one}") for one in (settled, dropped)]
     assert [one.json()["above"] for one in answers] == [None, "undecided"]
+
+
+async def test_an_agent_that_compacts_its_history_is_told_of_its_points(
+    marking: Any, child: UUID, turns: Turns
+) -> None:
+    from_below = await marking.mark(child, text="Two gates.")
+    await marking.family.wait("all-1")
+    await marking.family.finish(child)
+    await marking.family.begin(marking.root)
+    older = await marking.mark(text="Up.\nIn both.")
+    newer = await marking.mark(text="Down.")
+    turn = marking.family.turn_of(marking.root)
+    new = await turns.begin_anew(BeginAnew(agent_id=marking.root, turn=turn))
+    assert isinstance(new, NewBeginning)
+    assert new.numbers == (newer, older)
+    lines = [f"- {newer}, fact: Down.", f"- {older}, fact: Up."]
+    assert str(new.own_points).splitlines() == lines
+    assert str(from_below) in str(new.undecided)

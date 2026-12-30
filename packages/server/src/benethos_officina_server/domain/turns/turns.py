@@ -10,6 +10,7 @@ from urllib.parse import urldefrag
 from uuid import uuid4
 
 from benethos_officina_common.messages import Refused, TurnOver
+from benethos_officina_common.messaging.beginnings import BeginAnew, NewBeginning
 from benethos_officina_common.messaging.events import AgentFailed, AgentFailedData
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.tree import CallResult, CallResults
@@ -52,6 +53,7 @@ from benethos_officina_server.domain.runs.states import (
 from benethos_officina_server.domain.skills import in_a_list
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.texts import shortened
+from benethos_officina_server.domain.turns.beginning import new_beginning
 from benethos_officina_server.domain.turns.day import day_in_words
 from benethos_officina_server.domain.turns.events import store_event
 from benethos_officina_server.domain.turns.skills import skills_for
@@ -225,12 +227,16 @@ class Turns:
                 return TurnOver()
             known = await data.steps.one(agent.id, step.number)
             if known == (request.turn, step):
-                return StepStored(messages=await _waiting(data, agent))
+                return await _stored(data, agent)
             if step.number != await data.steps.last_number(agent.id) + 1:
                 return Refused(reason="The step does not follow the last stored one.")
             await data.steps.add(agent.id, agent.turn, step)
             await data.person_messages.end(agent.id, request.takes, "taken")
-            return StepStored(messages=await _waiting(data, agent))
+            after = _with_wish(agent, request)
+            if after != agent:
+                agent = after
+                await data.agents.change(agent)
+            return await _stored(data, agent)
 
     async def read_steps(self, request: ReadSteps) -> StepsPage:
         """Return the steps after a number, as many as one message holds."""
@@ -239,6 +245,18 @@ class Turns:
                 request.agent_id, request.after, limit=_PAGE, max_bytes=MAX_STEP
             )
         return StepsPage(steps=tuple(steps))
+
+    async def begin_anew(self, request: BeginAnew) -> NewBeginning | TurnOver:
+        """Say what an agent begins with now that compacts its history."""
+        async with self._database.transaction() as data:
+            run_id = await data.agents.run_of(request.agent_id)
+            run = None if run_id is None else await data.runs.lock(run_id)
+            agent = await data.agents.lock(request.agent_id)
+            if run is None or agent is None:
+                return TurnOver()
+            if request.turn != agent.turn or not agent.turn_open:
+                return TurnOver()
+            return await new_beginning(data, run, agent, self._summaries)
 
     async def find_page(self, request: FindPage) -> PageLookedUp | TurnOver:
         """Say whether a search of any agent of the run returned a page."""
@@ -286,6 +304,7 @@ class Turns:
                 "largest_file": source and source.largest_file,
                 "files_folder": project and files_folder_of(project),
                 "last_step": last_step,
+                "newest_mark": await data.steps.newest_mark(agent.id),
                 "last_seq": await data.events.last_number(agent.run_id, agent.id),
                 "confirm_within": self._confirm_within,
                 "max_requests": self._max_requests,
@@ -298,8 +317,30 @@ class Turns:
                 "console": console,
                 "ends": run.purpose.value if is_first and run.purpose else None,
                 "messages": await _waiting(data, agent),
+                "wish": agent.wish,
             }
         )
+
+
+def _with_wish(agent: Agent, request: AddStep) -> Agent:
+    """Return an agent whose compaction began or ended with a step.
+
+    A wish that came meanwhile has not begun and stays.
+    """
+    if request.step.sort == "mark" and agent.wish_begun:
+        return replace(agent, wish=None, wish_begun=False)
+    if agent.wish is not None and request.meets == agent.wish.id:
+        return replace(agent, wish_begun=True)
+    return agent
+
+
+async def _stored(data: Transaction, agent: Agent) -> StepStored:
+    """Confirm a step, and bring what waits for the agent."""
+    return StepStored(
+        messages=await _waiting(data, agent),
+        # The worker that began to meet it knows it.
+        wish=None if agent.wish_begun else agent.wish,
+    )
 
 
 async def _waiting(data: Transaction, agent: Agent) -> tuple[PersonMessage, ...]:
