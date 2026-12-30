@@ -305,6 +305,12 @@ is data and no instruction.
   out of use or the memory of a closed thread refers to. Such an
   entry then says that its original was removed. The original of an
   entry in use is never removed, and nothing of an open thread is.
+  The same holds for the original of an offered entry, and for a
+  closed thread in which something still goes on. That is a run that
+  did not end, or a result that waits for its way into the project.
+- A point of a closed thread that no entry was made from stays in
+  both steps. The first agent of a run put it there, so it is no
+  leftover of a child.
 - A clearing first says what would go. It then removes no more than
   it said. It cannot be undone.
 - An archive that is full stops nothing. New points are kept. The
@@ -644,6 +650,22 @@ The format names three stages, and this design follows them.
 - An archive grows with every agent below. Nothing clears it by
   itself. A person does that when the limit of the project is
   reached.
+- The console of a project is never closed. So a clearing removes
+  nothing of its runs, and that part of the archive only grows.
+- A large memory costs time at the server. This was measured on
+  2026-12-30 on a machine for development, with 5,000 entries of a
+  project, 5,000 points of a thread and 5,000 of an agent, each of
+  about 400 bytes. The numbers are the median of five.
+
+  | What | Milliseconds |
+  |---|---|
+  | the begin of a turn of an agent | 236 |
+  | the search of an agent | 194 |
+  | a page of 20 entries of the project | 172 |
+  | a page of 100 points of the thread | 12 |
+  | the size of the archives and what a clearing removes | 67 |
+
+  How this grows beyond that was not measured.
 - The check for the form of a secret works by patterns. It misses a
   secret that has another form.
 - A refused text stays out of the memory and not out of the history.
