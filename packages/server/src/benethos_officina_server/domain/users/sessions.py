@@ -9,21 +9,15 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.users.brakes import Brakes, TooManyTriesError
+from benethos_officina_server.domain.users.brakes import Brakes
+from benethos_officina_server.domain.users.names import name_key
 from benethos_officina_server.domain.users.passwords import Passwords
-from benethos_officina_server.domain.users.users import name_key
+from benethos_officina_server.domain.users.proofs import (
+    Given,
+    ProofRefusedError,
+    Proofs,
+)
 from benethos_officina_server.shared.users import Session, User
-
-# The layers above take these from here.
-__all__ = [
-    "NewSession",
-    "PasswordRefusedError",
-    "SessionLimits",
-    "Sessions",
-    "SignInRefusedError",
-    "SignedIn",
-    "TooManyTriesError",
-]
 
 _MOST_OF_A_USER = 10
 _SECRET_SIZE = 32
@@ -50,9 +44,10 @@ class SessionLimits:
 
 @dataclass(frozen=True)
 class SignedIn:
-    """A user with the session that a request came with."""
+    """A user, and the session that a request came with."""
 
-    session_id: UUID
+    # Missing for a program that came with a token.
+    session_id: UUID | None
     user: User
     # The user came with a one-time password and has to choose one of their own.
     password_due: bool
@@ -74,11 +69,13 @@ class Sessions:
         database: Database,
         passwords: Passwords,
         brakes: Brakes,
+        proofs: Proofs,
         limits: SessionLimits,
     ) -> None:
         self._database = database
         self._passwords = passwords
         self._brakes = brakes
+        self._proofs = proofs
         self._limits = limits
 
     async def users_exist(self) -> bool:
@@ -166,29 +163,21 @@ class Sessions:
                 await data.sessions.end(session.id)
 
     async def change_password(
-        self,
-        signed_in: SignedIn,
-        old: str | None,
-        new: str,
-        address: str,
-        browser: str,
+        self, signed_in: SignedIn, given: Given, new: str, browser: str
     ) -> NewSession:
         """Take a new password of a user. Every session ends and a new one begins.
 
-        ``old`` is not needed after a one-time password. Raise ``SignInRefusedError``
-        when it is wrong, ``PasswordRefusedError`` or ``TooManyTriesError``.
+        Nothing has to be given after a one-time password. Raise ``ProofRefusedError``,
+        ``PasswordRefusedError`` or ``TooManyTriesError``.
         """
         key = name_key(signed_in.user.name)
         if name_key(new) == key:
             raise PasswordRefusedError("The password is the name of the user.")
-        with self._brakes.trying(address, key) as this_try:
+        if signed_in.password_due:
             async with self._database.transaction() as data:
                 stored = await data.users.password_of(key)
-            if not signed_in.password_due and (
-                old is None or not await self._passwords.matches(old, stored)
-            ):
-                raise SignInRefusedError
-            this_try.right = True
+        else:
+            stored = await self._proofs.check(signed_in.user, given)
         if await self._passwords.matches(new, stored):
             raise PasswordRefusedError("The new password is the one until now.")
         hashed = await self._passwords.hash(new)
@@ -197,10 +186,10 @@ class Sessions:
             # Hashing took a while. Somebody else can have given the user a password,
             # and the session can have ended.
             if user is None or await data.users.password_of(key) != stored:
-                raise SignInRefusedError
+                raise ProofRefusedError
             going_on = {one.id for one in await data.sessions.of_user(user.id)}
             if signed_in.session_id not in going_on:
-                raise SignInRefusedError
+                raise ProofRefusedError
             now = datetime.now(UTC)
             await data.users.give_password(user.id, hashed, None)
             await data.sessions.end_of_user(user.id)

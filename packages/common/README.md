@@ -32,7 +32,7 @@ digital projects. The [README of the repository](../../README.md) describes it.
 | `system` | what that API says about the server itself, its workers and the files that it read |
 | `results` | what the HTTP API says about the confirmed result of a thread |
 | `states` | the states of a run, a thread and an agent, and who began a run or a thread |
-| `users` | what the HTTP API takes and sends for the sign-in |
+| `users` | what the HTTP API takes and sends for the sign-in and the tokens |
 | `texts` | texts and names of a bounded length |
 
 `messaging` holds what travels over NATS, and `descriptions` what a description

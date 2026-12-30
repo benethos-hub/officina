@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -51,6 +52,41 @@ class PasswordChange(BaseModel):
 
     proof: Proof | None = None
     new_password: ChosenPassword
+
+
+class Token(BaseModel):
+    """What lets a program in for a user. Its value is not part of it."""
+
+    id: UUID
+    name: str
+    ends: datetime
+    # Missing until a program came with it.
+    last_used: datetime | None
+
+
+class TokenList(BaseModel):
+    """The tokens of the own user, the newest first, also those that ended."""
+
+    tokens: list[Token]
+
+
+class NewToken(BaseModel):
+    """A token that is to be made for the own user."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    name: Annotated[str, Field(min_length=1, max_length=200)]
+    # After how many days it ends.
+    days: Annotated[int, Field(ge=1, le=365)]
+    proof: Proof
+
+
+class MadeToken(BaseModel):
+    """A token that was made just now."""
+
+    token: Token
+    # A program sends it. No other answer holds it.
+    value: str
 
 
 class SignedInUser(BaseModel):

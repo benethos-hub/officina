@@ -33,17 +33,21 @@ class Connection:
         self,
         address: str = "http://127.0.0.1:8400",
         *,
+        token: str | None = None,
         timeout: float = 10.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         url = httpx.URL(address)
+        # With a session the server changes something only for a request that names it
+        # as its origin.
+        headers = {"Origin": f"{url.scheme}://{url.netloc.decode()}"}
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
         self._http = httpx.AsyncClient(
             base_url=url,
             timeout=timeout,
             transport=transport,
-            # With a session the server changes something only for a request that names
-            # it as its origin.
-            headers={"Origin": f"{url.scheme}://{url.netloc.decode()}"},
+            headers=headers,
         )
 
     async def __aenter__(self) -> Self:

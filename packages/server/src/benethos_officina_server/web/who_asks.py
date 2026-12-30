@@ -7,6 +7,7 @@ does not exist too, so the answer does not tell which ones there are.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 
@@ -14,13 +15,20 @@ from starlette.requests import HTTPConnection
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from benethos_officina_server.domain.users.sessions import Sessions, SignedIn
+from benethos_officina_server.domain.users.brakes import TooManyTriesError
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SignedIn
+from benethos_officina_server.domain.users.tokens import TokenRefusedError
 from benethos_officina_server.web.origin import is_own_page, names_own_page
 
 # The paths of the sign-in itself.
 OPEN = frozenset((method, "/api/session") for method in ("GET", "POST", "DELETE"))
 # What works before a one-time password was changed.
 _WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}
+# What a program with a token does not reach, with everything below it. It learns whose
+# token it has all the same.
+_NOT_WITH_A_TOKEN = ("/api/me", "/api/users", "/api/sign-ins")
+_WITH_A_TOKEN = frozenset({("GET", "/api/me")})
 _READS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # A page sends it with a request that no person caused. It is no use of the session.
@@ -34,7 +42,7 @@ SESSION_ENDED = 4401
 class SignIn:
     """How the server knows its users."""
 
-    sessions: Sessions
+    entrance: Entrance
     # The name of the cookie. A browser does not keep the cookies of two ports apart,
     # so the name has to.
     cookie: str
@@ -54,22 +62,40 @@ class WhoAsks:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             connection = HTTPConnection(scope)
-            signed_in = await self._who(
-                connection, used=FOLLOWS not in connection.headers
-            )
-            connection.state.signed_in = signed_in
-            refusal = self._refusal(connection, signed_in)
+            refusal: JSONResponse | None = None
+            try:
+                signed_in = await self._who(connection)
+            except TokenRefusedError:
+                refusal = _refused(401, "The token does not hold.")
+            except TooManyTriesError as error:
+                after = {"Retry-After": str(error.seconds)}
+                refusal = _refused(429, str(error), after)
+            else:
+                connection.state.signed_in = signed_in
+                refusal = self._refusal(connection, signed_in)
             await (refusal or self._app)(scope, receive, send)
         elif scope["type"] == "websocket" and self._sign_in.required:
             await self._follow(scope, receive, send)
         else:
             await self._app(scope, receive, send)
 
-    async def _who(self, connection: HTTPConnection, *, used: bool) -> SignedIn | None:
+    async def _who(self, connection: HTTPConnection) -> SignedIn | None:
+        """Return who asks. With a token the cookie does not matter."""
+        value = _token_in(connection)
+        if value is None:
+            used = FOLLOWS not in connection.headers
+            return await self._with_session(connection, used=used)
+        tokens = self._sign_in.entrance.tokens
+        user = await tokens.user_behind(value, address_of(connection))
+        return SignedIn(None, user, password_due=False)
+
+    async def _with_session(
+        self, connection: HTTPConnection, *, used: bool
+    ) -> SignedIn | None:
         secret = connection.cookies.get(self._sign_in.cookie)
         if not secret:
             return None
-        return await self._sign_in.sessions.find(secret, used=used)
+        return await self._sign_in.entrance.sessions.find(secret, used=used)
 
     def _refusal(
         self, connection: HTTPConnection, signed_in: SignedIn | None
@@ -79,6 +105,10 @@ class WhoAsks:
         if signed_in is None:
             if required and (method, path) not in OPEN:
                 return _refused(401, "Nobody is signed in.")
+            return None
+        if signed_in.session_id is None:
+            if _is_closed_to_tokens(method, path):
+                return _refused(403, "A token does not reach this.")
             return None
         # The browser adds the cookie by itself. So the request has to say that a page
         # of this server sent it.
@@ -96,7 +126,15 @@ class WhoAsks:
             await receive()
             await send({"type": "websocket.close"})
             return
-        signed_in = await self._who(connection, used=False)
+        value = _token_in(connection)
+        try:
+            signed_in = (
+                await self._with_session(connection, used=False)
+                if value is None
+                else await self._who(connection)
+            )
+        except (TokenRefusedError, TooManyTriesError):
+            signed_in = None
         if signed_in is None or signed_in.password_due:
             await receive()
             await send({"type": "websocket.accept"})
@@ -120,9 +158,33 @@ class WhoAsks:
             await send({"type": "websocket.close", "code": SESSION_ENDED})
 
     async def _until_it_ends(self, connection: HTTPConnection) -> None:
-        while await self._who(connection, used=False) is not None:
+        value, entrance = _token_in(connection), self._sign_in.entrance
+        while (
+            await self._with_session(connection, used=False)
+            if value is None
+            else await entrance.tokens.user_of(value)
+        ) is not None:
             await asyncio.sleep(self._sign_in.looks_every)
 
 
-def _refused(status: int, reason: str) -> JSONResponse:
-    return JSONResponse({"detail": reason}, status)
+def address_of(connection: HTTPConnection) -> str:
+    """Return the address that a request came from."""
+    return "unknown" if connection.client is None else connection.client.host
+
+
+def _token_in(connection: HTTPConnection) -> str | None:
+    """Return the token of a request. One in the address is none, since logs keep it."""
+    scheme, _, value = connection.headers.get("authorization", "").partition(" ")
+    return value.strip() if scheme.lower() == "bearer" else None
+
+
+def _is_closed_to_tokens(method: str, path: str) -> bool:
+    if (method, path) in _WITH_A_TOKEN:
+        return False
+    return any(path == one or path.startswith(f"{one}/") for one in _NOT_WITH_A_TOKEN)
+
+
+def _refused(
+    status: int, reason: str, headers: Mapping[str, str] | None = None
+) -> JSONResponse:
+    return JSONResponse({"detail": reason}, status, headers)

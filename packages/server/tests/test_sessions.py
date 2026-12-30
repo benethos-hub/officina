@@ -18,12 +18,8 @@ from starlette.routing import Route
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
-from benethos_officina_server.data.storage.database import Database
-from benethos_officina_server.domain.users.passwords import Passwords
-from benethos_officina_server.domain.users.sessions import (
-    Sessions,
-    SignInRefusedError,
-)
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
 from benethos_officina_server.domain.users.users import Users
 from benethos_officina_server.web.who_asks import OPEN, SignIn
 
@@ -33,14 +29,14 @@ COOKIE = "officina_session"
 
 
 @pytest.fixture
-def sign_in(sessions: Sessions) -> SignIn:
+def sign_in(entrance: Entrance) -> SignIn:
     """Every path asks for a user, and a live connection looks often."""
-    return SignIn(sessions, COOKIE, required=True, looks_every=0.05)
+    return SignIn(entrance, COOKIE, required=True, looks_every=0.05)
 
 
 @pytest.fixture
-def users(database: Database) -> Users:
-    return Users(database, Passwords())
+def users(entrance: Entrance) -> Users:
+    return entrance.users
 
 
 @pytest.fixture
@@ -293,17 +289,20 @@ async def test_a_password_from_the_command_ends_the_sessions(
 
 
 async def test_a_session_that_ended_meanwhile_changes_no_password(
-    ada: AsyncClient, sessions: Sessions, users: Users
+    ada: AsyncClient, entrance: Entrance, users: Users
 ) -> None:
+    sessions = entrance.sessions
     signed_in = await sessions.find(ada.cookies[COOKIE], used=False)
     assert signed_in is not None
-    changing = sessions.change_password(signed_in, NEW, "a later password", "one", "")
+    changing = sessions.change_password(
+        signed_in, Given("one", NEW), "a later password", ""
+    )
     given = await users.give_one_time_password("Ada")
-    with pytest.raises(SignInRefusedError):
+    with pytest.raises(ProofRefusedError):
         await changing
     due = replace(signed_in, password_due=True)
-    with pytest.raises(SignInRefusedError):
-        await sessions.change_password(due, None, "a later password", "one", "")
+    with pytest.raises(ProofRefusedError):
+        await sessions.change_password(due, Given("one"), "a later password", "")
     assert (await _sign_in(ada, given.password)).status_code == 200
 
 

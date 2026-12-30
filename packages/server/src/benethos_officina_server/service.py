@@ -49,9 +49,8 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
-from benethos_officina_server.domain.users.brakes import Brakes
-from benethos_officina_server.domain.users.passwords import Passwords
-from benethos_officina_server.domain.users.sessions import SessionLimits, Sessions
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.intake.events import Intake
 from benethos_officina_server.intake.requests import answer_requests
@@ -226,7 +225,7 @@ def _sign_in(settings: Settings, database: Database) -> SignIn:
         whole=timedelta(hours=settings.session_hours),
     )
     return SignIn(
-        Sessions(database, Passwords(), Brakes(), limits),
+        Entrance(database, limits),
         cookie=f"officina_session_{settings.port}",
         required=settings.sign_in_required,
     )

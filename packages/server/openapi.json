@@ -476,14 +476,122 @@
               }
             }
           },
+          "401": {
+            "description": "Nobody is signed in"
+          },
           "429": {
             "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "403": {
+            "description": "The proof does not hold"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tokens": {
+      "get": {
+        "summary": "List Tokens",
+        "description": "List the tokens of the own user, the newest first, also those that ended.",
+        "operationId": "list_tokens_api_me_tokens_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      },
+      "post": {
+        "summary": "Make Token",
+        "description": "Make a token for a program. No later answer holds its value.",
+        "operationId": "make_token_api_me_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeToken"
+                }
+              }
+            }
           },
           "401": {
             "description": "Nobody is signed in"
           },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
           "403": {
             "description": "The proof does not hold"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tokens/{token_id}": {
+      "delete": {
+        "summary": "Remove Token",
+        "description": "End a token at once.",
+        "operationId": "remove_token_api_me_tokens__token_id__delete",
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Token Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "404": {
+            "description": "Unknown token"
           },
           "422": {
             "description": "Validation Error",
@@ -6366,6 +6474,24 @@
         "title": "LastRun",
         "description": "The run at the end of the line of a thread."
       },
+      "MadeToken": {
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/Token"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "value"
+        ],
+        "title": "MadeToken",
+        "description": "A token that was made just now."
+      },
       "MemoryArchive": {
         "properties": {
           "points": {
@@ -7393,6 +7519,34 @@
         ],
         "title": "NewThread",
         "description": "What a person gives to open a thread in a project."
+      },
+      "NewToken": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Days"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "days",
+          "proof"
+        ],
+        "title": "NewToken",
+        "description": "A token that is to be made for the own user."
       },
       "Notice": {
         "properties": {
@@ -11239,6 +11393,62 @@
         ],
         "title": "ThreadsByState",
         "description": "How many threads each filter for the state would show."
+      },
+      "Token": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "ends",
+          "last_used"
+        ],
+        "title": "Token",
+        "description": "What lets a program in for a user. Its value is not part of it."
+      },
+      "TokenList": {
+        "properties": {
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/Token"
+            },
+            "type": "array",
+            "title": "Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tokens"
+        ],
+        "title": "TokenList",
+        "description": "The tokens of the own user, the newest first, also those that ended."
       },
       "ToolCalled": {
         "properties": {

@@ -33,3 +33,15 @@ class Session:
     browser: str
     begun_at: datetime
     used_at: datetime
+
+
+@dataclass(frozen=True)
+class Token:
+    """Lets a program in for a user. Its value is never read with it."""
+
+    id: UUID
+    user_id: UUID
+    name: str
+    made_at: datetime
+    ends_at: datetime
+    used_at: datetime | None

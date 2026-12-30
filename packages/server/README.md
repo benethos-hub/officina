@@ -45,7 +45,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
-| `domain/users` | make a user, give one a one-time password, hash a password and compare one, begin and end a session, and slow down who guesses | none |
+| `domain/users` | make a user, give one a one-time password, hash a password and compare one, begin and end a session, make a token for a program, and slow down who guesses | none |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
@@ -561,14 +561,17 @@ away as soon as that is so for all.
 | `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
 | `POST /api/session` | takes a name and a password and sets a cookie |
 | `DELETE /api/session` | signs out |
+| `GET /api/me/tokens` | lists the tokens of the own user, also those that ended |
+| `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
+| `DELETE /api/me/tokens/{id}` | ends a token at once |
 | `PUT /api/me/password` | takes a new password of 15 to 256 characters. `proof` holds the one until now. |
 
 - After a one-time password the state is `password_due`. Nothing else opens before a new
-  password was chosen, and `proof` is left out for it. Whoever loses the session before
-  that needs another one-time password.
+  password was chosen, and `proof` is left out for it. The one-time password is used up by
+  then. Whoever closes the browser before choosing needs another one.
 - One place in front of all paths looks who asks. Without a session every path but those
   of `/api/session` answers 401, and nothing else gives that status. What a user may not
-  do gets 403.
+  do gets 403. The server serves no page. The files of one would have to be open.
 - A wrong name, a wrong password, a user who is switched off and a one-time password that
   is over get the same answer after the same work.
 - Ten wrong tries from one address within 15 minutes close the sign-in for that address,
@@ -586,6 +589,16 @@ away as soon as that is so for all.
   `Origin`.
 - A live connection closes with the code 4401 without a session, and within a minute after
   its session ended.
+- A token lets a program in for its user. The program sends it in the header
+  `Authorization: Bearer`, over a live connection too, and names no origin.
+- The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
+  it shows it once. The database holds its SHA-256. That is enough for a value that nobody
+  can guess, and so it is for a session.
+- A token does not reach the users, the record of the sign-ins, or what lies below
+  `/api/me`. Only `GET /api/me` is open to it.
+- A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
+  gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
+  the wrong passwords. So a program with an old token locks out nobody on its machine.
 - The name of the cookie holds the port of the server, since a browser does not keep the
   cookies of two ports apart.
 

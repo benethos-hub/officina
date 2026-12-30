@@ -92,21 +92,42 @@ class Brake:
             tries.wrong = []
 
     def _forget(self, now: float) -> None:
-        """Make room for one more. One that is closed or at work stays."""
+        """Make room for one more, or raise ``TooManyTriesError``.
+
+        The least recent key goes that does not wait. When all of them wait, that one
+        goes whose wait ends first. One with a try at work stays.
+        """
         if len(self._kept) < _MOST_KEPT:
             return
-        for key, tries in self._kept.items():
-            if not tries.at_work and tries.closed_until <= now:
-                del self._kept[key]
-                return
+        idle = [key for key, tries in self._kept.items() if not tries.at_work]
+        if not idle:
+            raise TooManyTriesError(1)
+        # The first of several that are equal is the least recent one.
+        del self._kept[
+            min(idle, key=lambda one: max(self._kept[one].closed_until, now))
+        ]
 
 
 class Brakes:
-    """The brake for addresses and the one for names."""
+    """The brake for addresses, the one for names, and one of its own for tokens.
+
+    Every person and every program of one machine can have the same address. With one
+    brake for both, a program with an old token would close the sign-in for the persons.
+    """
 
     def __init__(self, clock: Clock = time.monotonic) -> None:
         self._addresses = Brake(_ADDRESS_WAITS, clock)
         self._names = Brake(_NAME_WAITS, clock)
+        self._tokens = Brake(_ADDRESS_WAITS, clock)
+
+    def wrong_token(self, address: str) -> None:
+        """Count a token that does not hold, or raise ``TooManyTriesError``.
+
+        While an address is closed nothing more is counted. Wrong passwords do not count
+        here, and wrong tokens do not count for the sign-in.
+        """
+        self._tokens.begin(address)
+        self._tokens.end(address, wrong=True)
 
     @contextmanager
     def trying(self, address: str, name_key: str) -> Iterator[Try]:

@@ -1,0 +1,60 @@
+"""What the requests about users share: who asks, and how a refusal is answered."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Annotated, Any
+
+from fastapi import Depends, HTTPException, Request
+
+from benethos_officina_common.users import Proof
+from benethos_officina_server.domain.users.brakes import TooManyTriesError
+from benethos_officina_server.domain.users.names import NameRefusedError
+from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
+from benethos_officina_server.domain.users.sessions import SignedIn
+from benethos_officina_server.web.who_asks import address_of
+
+NOBODY: dict[int | str, dict[str, Any]] = {401: {"description": "Nobody is signed in"}}
+TOO_MANY: dict[int | str, dict[str, Any]] = {
+    429: {"description": "Too many wrong tries. `Retry-After` holds the seconds."}
+}
+WITH_A_PROOF: dict[int | str, dict[str, Any]] = (
+    NOBODY | TOO_MANY | {403: {"description": "The proof does not hold"}}
+)
+
+
+def _anybody(request: Request) -> SignedIn | None:
+    found: SignedIn | None = request.state.signed_in
+    return found
+
+
+def _somebody(found: Annotated[SignedIn | None, Depends(_anybody)]) -> SignedIn:
+    if found is None:
+        raise HTTPException(401, "Nobody is signed in.")
+    return found
+
+
+# Who asks, or ``None``. Then who asks, or a refusal.
+Anybody = Annotated[SignedIn | None, Depends(_anybody)]
+Somebody = Annotated[SignedIn, Depends(_somebody)]
+
+
+def given_with(request: Request, proof: Proof | None) -> Given:
+    """Return what a request brings to show who it is."""
+    password = None if proof is None else proof.password.get_secret_value()
+    return Given(address_of(request), password)
+
+
+@contextmanager
+def refuse_what_does_not_hold() -> Iterator[None]:
+    """Answer a proof or a name that is refused."""
+    try:
+        yield
+    except ProofRefusedError:
+        raise HTTPException(403, "The proof does not hold.") from None
+    except NameRefusedError as error:
+        raise HTTPException(422, str(error)) from None
+    except TooManyTriesError as error:
+        after = {"Retry-After": str(error.seconds)}
+        raise HTTPException(429, str(error), after) from None

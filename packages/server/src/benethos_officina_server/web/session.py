@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-from typing import Annotated, Any
-
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 
 from benethos_officina_common.users import (
@@ -19,27 +15,22 @@ from benethos_officina_server.domain.users.sessions import (
     PasswordRefusedError,
     SignedIn,
     SignInRefusedError,
-    TooManyTriesError,
+)
+from benethos_officina_server.web.asking import (
+    TOO_MANY,
+    WITH_A_PROOF,
+    Anybody,
+    Somebody,
+    given_with,
+    refuse_what_does_not_hold,
 )
 from benethos_officina_server.web.origin import refuse_other_sites
-from benethos_officina_server.web.who_asks import SignIn
-
-_TOO_MANY: dict[int | str, dict[str, Any]] = {
-    429: {"description": "Too many wrong tries. `Retry-After` holds the seconds."}
-}
-
-
-def _signed_in(request: Request) -> SignedIn | None:
-    found: SignedIn | None = request.state.signed_in
-    return found
-
-
-Asks = Annotated[SignedIn | None, Depends(_signed_in)]
+from benethos_officina_server.web.who_asks import SignIn, address_of
 
 
 def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
     """Add the requests of the sign-in."""
-    sessions = sign_in.sessions
+    sessions = sign_in.entrance.sessions
 
     def hand_over(response: Response, new: NewSession) -> None:
         response.set_cookie(
@@ -47,7 +38,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         )
 
     @app.get("/api/session")
-    async def read_session(asks: Asks) -> Session:
+    async def read_session(asks: Anybody) -> Session:
         """Say who is signed in. It answers when nobody is, too."""
         exist = asks is not None or await sessions.users_exist()
         return _sent(asks, users_exist=exist, required=sign_in.required)
@@ -55,7 +46,7 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
     @app.post(
         "/api/session",
         dependencies=[Depends(refuse_other_sites)],
-        responses=_TOO_MANY
+        responses=TOO_MANY
         | {403: {"description": "The name and the password do not hold together"}},
     )
     async def begin_session(
@@ -66,13 +57,14 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         A name that nobody has, a wrong password, a user who is switched off and a
         one-time password that does not hold any more get the same answer.
         """
-        with _refuse("The name or the password is wrong."):
-            new = await sessions.begin(
-                given.name,
-                given.password.get_secret_value(),
-                _address(request),
-                _browser(request),
-            )
+        password = given.password.get_secret_value()
+        try:
+            with refuse_what_does_not_hold():
+                new = await sessions.begin(
+                    given.name, password, address_of(request), _browser(request)
+                )
+        except SignInRefusedError:
+            raise HTTPException(403, "The name or the password is wrong.") from None
         await _end(request)
         hand_over(response, new)
         return _sent(new.signed_in, users_exist=True, required=sign_in.required)
@@ -93,52 +85,25 @@ def add_session_routes(app: FastAPI, sign_in: SignIn) -> None:
         if secret:
             await sessions.end(secret)
 
-    @app.put(
-        "/api/me/password",
-        responses=_TOO_MANY
-        | {
-            401: {"description": "Nobody is signed in"},
-            403: {"description": "The proof does not hold"},
-        },
-    )
+    @app.put("/api/me/password", responses=WITH_A_PROOF)
     async def change_password(
-        change: PasswordChange, request: Request, response: Response, asks: Asks
+        change: PasswordChange, request: Request, response: Response, asks: Somebody
     ) -> Session:
         """Take a new password. All other sessions of the user end.
 
         `proof` is left out after a sign-in with a one-time password.
         """
-        if asks is None:
-            raise HTTPException(401, "Nobody is signed in.")
-        old = None if change.proof is None else change.proof.password.get_secret_value()
-        with _refuse("The password until now is wrong."):
-            new = await sessions.change_password(
-                asks,
-                old,
-                change.new_password.get_secret_value(),
-                _address(request),
-                _browser(request),
-            )
+        given = given_with(request, change.proof)
+        new_password = change.new_password.get_secret_value()
+        try:
+            with refuse_what_does_not_hold():
+                new = await sessions.change_password(
+                    asks, given, new_password, _browser(request)
+                )
+        except PasswordRefusedError as error:
+            raise HTTPException(422, str(error)) from None
         hand_over(response, new)
         return _sent(new.signed_in, users_exist=True, required=sign_in.required)
-
-
-@contextmanager
-def _refuse(wrong: str) -> Iterator[None]:
-    """Answer what went wrong with a password. ``wrong`` is said of a wrong one."""
-    try:
-        yield
-    except SignInRefusedError:
-        raise HTTPException(403, wrong) from None
-    except PasswordRefusedError as error:
-        raise HTTPException(422, str(error)) from None
-    except TooManyTriesError as error:
-        after = {"Retry-After": str(error.seconds)}
-        raise HTTPException(429, str(error), after) from None
-
-
-def _address(request: Request) -> str:
-    return "unknown" if request.client is None else request.client.host
 
 
 def _browser(request: Request) -> str:

@@ -16,6 +16,7 @@ from benethos_officina_server.data.sealing import KeyFileError
 from benethos_officina_server.data.storage.address import StorageError
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
+from benethos_officina_server.domain.users.names import NameRefusedError
 from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.users import UserRefusedError, Users
 from benethos_officina_server.service import serve
@@ -58,6 +59,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         DescriptionError,
         KeyFileError,
         MessagingError,
+        NameRefusedError,
         StorageError,
         UserRefusedError,
     ) as error:

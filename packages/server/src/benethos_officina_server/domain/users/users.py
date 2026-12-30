@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import (
     Passwords,
     one_time_password,
 )
 
-MAX_NAME = 60
 _ONE_TIME_HOLDS = timedelta(days=7)
 
 
@@ -41,9 +40,9 @@ class Users:
     async def create_administrator(self, name: str) -> OneTimePassword:
         """Make a user with the mark of an administrator.
 
-        Raise ``UserRefusedError`` when the name is taken or is not one.
+        Raise ``UserRefusedError`` when the name is taken, or ``NameRefusedError``.
         """
-        made = _one_time(_checked(name))
+        made = _one_time(checked_name(name, "a user"))
         hashed = await self._passwords.hash(made.password)
         async with self._database.transaction() as data:
             added = await data.users.add(
@@ -81,28 +80,3 @@ class Users:
 def _one_time(name: str) -> OneTimePassword:
     holds_until = datetime.now(UTC) + _ONE_TIME_HOLDS
     return OneTimePassword(name, one_time_password(), holds_until)
-
-
-def name_key(name: str) -> str:
-    """Return the form of a name that is compared.
-
-    Upper and lower case make no second name, and neither does another way to store the
-    same letter or a space around it.
-    """
-    folded = unicodedata.normalize("NFKC", name.strip()).casefold()
-    return unicodedata.normalize("NFKC", folded)
-
-
-def _checked(name: str) -> str:
-    """Return a name as it is stored, or raise ``UserRefusedError``."""
-    name = unicodedata.normalize("NFC", name.strip())
-    if not name:
-        raise UserRefusedError("A user needs a name.")
-    if len(name) > MAX_NAME:
-        raise UserRefusedError(f"The name of a user has at most {MAX_NAME} characters.")
-    # That covers a line break and every character that nobody sees.
-    if not name.isprintable():
-        raise UserRefusedError(
-            "The name of a user holds a character that is not shown."
-        )
-    return name

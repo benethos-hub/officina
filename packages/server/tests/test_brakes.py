@@ -116,3 +116,25 @@ def test_made_up_names_fill_no_memory_and_free_nobody(
         _try(brakes, f"other address {number}", f"name {number}")
     assert len(brakes._names._kept) == 20
     assert _seconds(brakes, "one", "ada") == MINUTE
+
+
+def test_what_is_kept_has_a_hard_end(
+    brakes: Brakes, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(module, "_MOST_KEPT", 3)
+    for name in ("ada", "bob", "cid"):
+        for number in range(10):
+            _try(brakes, f"address {name} {number}", name)
+        clock.now += 1
+    # Every name waits. The one whose wait ends first makes room.
+    _try(brakes, "one", "dan", right=True)
+    assert set(brakes._names._kept) == {"bob", "cid", "dan"}
+    under_way = [brakes.trying(f"address {number}", "x") for number in range(3)]
+    for trying in under_way:
+        trying.__enter__()
+    # Every address is at work, so there is no room for a fourth.
+    assert _seconds(brakes, "another address", "y") == 1
+    assert len(brakes._addresses._kept) == 3
+    for trying in under_way:
+        trying.__exit__(None, None, None)
+    _try(brakes, "another address", "y", right=True)

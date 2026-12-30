@@ -68,6 +68,7 @@ def test_an_empty_database_gets_the_tables(
         "steps",
         "tasks",
         "threads",
+        "tokens",
         "users",
     }
     with engine.connect() as connection:

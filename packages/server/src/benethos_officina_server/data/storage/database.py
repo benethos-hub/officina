@@ -34,6 +34,7 @@ from benethos_officina_server.data.storage.sessions import SessionTable
 from benethos_officina_server.data.storage.skill_loads import SkillLoadTable
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
 from benethos_officina_server.data.storage.threads import ThreadTable
+from benethos_officina_server.data.storage.tokens import TokenTable
 from benethos_officina_server.data.storage.user_tables import users
 from benethos_officina_server.data.storage.users import UserTable
 from benethos_officina_server.data.storage.waiting import WaitingTable
@@ -66,6 +67,7 @@ class Transaction:
         self.skill_loads = SkillLoadTable(connection)
         self.users = UserTable(connection)
         self.sessions = SessionTable(connection)
+        self.tokens = TokenTable(connection)
 
 
 class Database:

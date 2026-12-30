@@ -52,3 +52,18 @@ sessions = Table(
     Column("used_at", DateTime(timezone=True), nullable=False),
     Index("sessions_user_id", "user_id"),
 )
+
+# What lets a program in for a user.
+tokens = Table(
+    "tokens",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("user_id", Uuid, ForeignKey("users.id", name="tokens_user"), nullable=False),
+    Column("name", Text, nullable=False),
+    # The program holds the value itself.
+    Column("value_hash", LargeBinary, nullable=False, unique=True),
+    Column("made_at", DateTime(timezone=True), nullable=False),
+    Column("ends_at", DateTime(timezone=True), nullable=False),
+    Column("used_at", DateTime(timezone=True)),
+    Index("tokens_user_id", "user_id"),
+)

@@ -30,7 +30,8 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
-from benethos_officina_server.domain.users.sessions import Sessions
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.web.actions import add_action_routes
 from benethos_officina_server.web.answers import (
     agent_sent,
@@ -54,6 +55,7 @@ from benethos_officina_server.web.session import add_session_routes
 from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
 from benethos_officina_server.web.threads import add_thread_routes
+from benethos_officina_server.web.tokens import add_token_routes
 from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
@@ -157,6 +159,7 @@ def create_app(
         return [held_line_sent(one) for one in await reader.held_lines(project)]
 
     add_session_routes(app, sign_in)
+    add_token_routes(app, sign_in.entrance.tokens)
     add_project_routes(app, projects)
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
@@ -197,5 +200,5 @@ def describe() -> dict[str, Any]:
         cast(SkillLists, None),
         cast(System, None),
         Live(reader),
-        SignIn(cast(Sessions, None), "", required=True),
+        SignIn(Entrance(cast(Any, None), SessionLimits()), "", required=True),
     ).openapi()

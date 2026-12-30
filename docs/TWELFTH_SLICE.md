@@ -192,8 +192,10 @@ Whoever has a user could otherwise guess the password of another one
 without an end.
 
 - Ten wrong tries from one address within 15 minutes close the sign-in
-  for that address, for 15 minutes. A wrong token counts like a wrong
-  password.
+  for that address, for 15 minutes.
+- Ten wrong tokens from one address within 15 minutes close that
+  address for further wrong ones, for 15 minutes. A right one passes.
+  They are counted apart from the wrong passwords.
 - Ten wrong tries for one name within 15 minutes, from any address,
   make that name wait for a minute.
 - After five wrong codes of an app the server takes none for that user
@@ -351,7 +353,9 @@ The server speaks no TLS of its own. A proxy in front of it does.
 - A setting names the public address, such as
   `https://agents.example.org`. The names that the server answers
   under, the origin of its page, the kind of the cookie and the
-  address of the passkeys follow from it.
+  address of the passkeys follow from it. With an address that has
+  HTTPS the browser sends the cookie over HTTPS alone. Until this
+  setting exists the cookie does not ask for that.
 - A second setting names the proxy. Only from there the server
   believes which address a request came from. Without it every visitor
   counts as the proxy, and the brakes of section 7 hit all at once.
@@ -419,6 +423,13 @@ parts 6 to 8 can come later than the ones before them.
 - Whoever tries wrong passwords for a name makes its user wait too, for
   a minute at a time.
 - The counts of the brakes are kept in memory. A restart clears them.
+- The brake for an address takes the one of the connection until the
+  settings of section 13 exist. Behind a proxy ten wrong tries of one
+  person close the sign-in for everybody.
+- Both brakes, for passwords and for tokens, go by the address. All
+  browsers of one machine share one, and so do all behind one router.
+  Ten wrong passwords there close the sign-in for each of them. A
+  right token is never held up.
 - Two names that look alike and use letters of two scripts are two
   names. An administrator makes every user.
 - A browser sends the cookie to every port of the machine. So another

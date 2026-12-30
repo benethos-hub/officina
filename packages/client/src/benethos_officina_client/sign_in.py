@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from benethos_officina_client.connection import Connection, body_of
-from benethos_officina_common.users import PasswordChange, Session, SignInWithPassword
+from benethos_officina_common.users import (
+    MadeToken,
+    NewToken,
+    PasswordChange,
+    Session,
+    SignInWithPassword,
+    TokenList,
+)
 
 
 class SignInRequests(Connection):
@@ -31,3 +40,17 @@ class SignInRequests(Connection):
         body = body_of(PasswordChange, new_password=new, **proof)
         answer = await self._ask("PUT", "/api/me/password", body)
         return Session.model_validate_json(answer)
+
+    async def tokens(self) -> TokenList:
+        """Return the tokens of the own user, also those that ended."""
+        return TokenList.model_validate_json(await self._ask("GET", "/api/me/tokens"))
+
+    async def make_token(self, name: str, days: int, password: str) -> MadeToken:
+        """Make a token for a program. No later answer holds its value."""
+        body = body_of(NewToken, name=name, days=days, proof={"password": password})
+        answer = await self._ask("POST", "/api/me/tokens", body)
+        return MadeToken.model_validate_json(answer)
+
+    async def remove_token(self, token_id: UUID) -> None:
+        """End a token at once."""
+        await self._ask("DELETE", f"/api/me/tokens/{token_id}")

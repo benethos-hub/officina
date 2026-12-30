@@ -11,6 +11,7 @@ import pytest
 
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.users import passwords as module
+from benethos_officina_server.domain.users.names import NameRefusedError
 from benethos_officina_server.domain.users.passwords import (
     Passwords,
     one_time_password,
@@ -89,7 +90,7 @@ async def test_two_that_come_at_once_do_not_both_get_a_name(
 async def test_a_name_that_is_none_is_refused(
     users: Users, tables: str, name: str, reason: str
 ) -> None:
-    with pytest.raises(UserRefusedError, match=reason):
+    with pytest.raises(NameRefusedError, match=reason):
         await users.create_administrator(name)
     assert _stored(tables) == []
 

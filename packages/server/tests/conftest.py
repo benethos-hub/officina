@@ -113,9 +113,8 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
-from benethos_officina_server.domain.users.brakes import Brakes
-from benethos_officina_server.domain.users.passwords import Passwords
-from benethos_officina_server.domain.users.sessions import SessionLimits, Sessions
+from benethos_officina_server.domain.users.entrance import Entrance
+from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.shared.memory import Change, NewPoint, Point
 from benethos_officina_server.shared.records import LinkFields
@@ -143,7 +142,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
         connection.execute(
             "TRUNCATE projects, credentials, files, file_parts, threads, runs, agents,"
             " steps, tasks, calls, person_messages, notices,"
-            " answered_requests, events, points, point_changes, users, sessions"
+            " answered_requests, events, points, point_changes, users, sessions, tokens"
         )
     database = Database(tables)
     yield database
@@ -690,16 +689,16 @@ def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> Sys
 
 
 @pytest.fixture
-def sessions(database: Database) -> Sessions:
-    """The sessions, with the counts of the wrong tries of this test alone."""
+def entrance(database: Database) -> Entrance:
+    """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    return Sessions(database, Passwords(), Brakes(), limits)
+    return Entrance(database, limits)
 
 
 @pytest.fixture
-def sign_in(sessions: Sessions) -> SignIn:
+def sign_in(entrance: Entrance) -> SignIn:
     """How the server of a test knows its users. It asks for none."""
-    return SignIn(sessions, "officina_session", required=False)
+    return SignIn(entrance, "officina_session", required=False)
 
 
 @pytest.fixture
