@@ -6,6 +6,7 @@ from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
+    RemoveResult,
     SummarizeConversation,
     SummarizeRun,
 )
@@ -15,6 +16,7 @@ from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes, summarize
 from agent_xt_server.domain.console.earlier import read_run
+from agent_xt_server.domain.console.files import remove_result
 from agent_xt_server.domain.console.links import LinkRequest, do_with_links
 from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
 from agent_xt_server.domain.console.person import person_in
@@ -88,8 +90,10 @@ class Console:
             return await do_with_threads(data, self._catalog, project, call.request)
         if isinstance(call.request, _SUMMARIES):
             return await summarize(data, run, call.request, self._summaries)
-        if isinstance(call.request, LinkRequest):
+        if isinstance(call.request, LinkRequest | RemoveResult):
             person = await person_in(data, run, call.agent_id)
+            if isinstance(call.request, RemoveResult):
+                return await remove_result(data, project, person, call.request.name)
             return await do_with_links(data, project, person, call.request)
         return await read_run(data, run, call.request)
 

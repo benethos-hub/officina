@@ -115,12 +115,16 @@ These tools are for the coordinator. The server answers each of them at once.
 | `read_run` | returns an earlier run of the console whole, by its number |
 | `add_link` | adds a link to the project, or gives one a new address |
 | `remove_link` | removes a link of the project |
+| `remove_result` | removes a file that an agent saved, with all its versions |
 
-The last two work only in a run in which a person took part: one began it, wrote to the
+The last three work only in a run in which a person took part: one began it, wrote to the
 coordinator or answered a question of it. A new address has to stand in what that person
-wrote, or in a question or the newest answer that the person got. The coordinator cannot
-let a link lead into the network of the workers. A link that gets a new address loses the
-mark for that.
+wrote, or in a question or the newest answer that the person got. The same holds for the
+name of a file that is to go, since nobody can bring it back.
+
+The coordinator cannot let a link lead into the network of the workers. A link that gets a
+new address loses the mark for that. The coordinator removes no file that a person gave
+the project, and none on a disk.
 
 A project with a repository can name papers, which are files and folders there. The
 coordinator reads them with `read_file` and `list_folder`, when its type names these
@@ -325,7 +329,7 @@ with them when its type names these tools:
 - The server refuses an agent whose type names no tool for what it asks. An agent of a run
   without a project has none of these tools.
 - A name is one word with an ending. A file that is saved again gets a new version, and
-  the earlier ones stay. An agent removes no file.
+  the earlier ones stay. No agent but the coordinator removes a file.
 - A file can be a copy of one in the repository, and the list says so. `save_text` and
   `change_project_file` do not change a copy, since the change would not reach the
   repository. `save_result` makes the next version of it.

@@ -8,7 +8,7 @@ from agent_xt_common.messaging.console import AddLink, RemoveLink
 from agent_xt_common.messaging.links import MAX_LINKS
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
-from agent_xt_server.domain.console.person import Person
+from agent_xt_server.domain.console.person import NOBODY_ASKED, Person
 from agent_xt_server.domain.memory.forms_of_secrets import secret_in
 from agent_xt_server.shared.records import LinkFields, Project
 
@@ -24,9 +24,7 @@ async def do_with_links(
 ) -> Outcome:
     """Add a link or remove one, or raise ``NotDoneError``."""
     if not person.took_part:
-        raise NotDoneError(
-            "No person asked for this in this run. Suggest it in your answer."
-        )
+        raise NotDoneError(NOBODY_ASKED)
     # A person can change the project at the same time.
     locked = await data.projects.lock(project.id) or project
     links = {one["name"]: one for one in locked.links}

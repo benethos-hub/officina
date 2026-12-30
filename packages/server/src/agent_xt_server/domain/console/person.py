@@ -1,18 +1,23 @@
 """What a person had to do with a run of a console.
 
 The coordinator may change some things only when a person asks for it. The server reads
-from what is stored whether one took part, and which addresses stood before that person.
+from what is stored whether one took part, and which addresses and names of files stood
+before that person.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Final
 from uuid import UUID
 
 from agent_xt_common.states import Author
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.shared.records import Run
+
+# What the coordinator is told that wants to change something by itself.
+NOBODY_ASKED: Final = "No person asked for this in this run. Suggest it in your answer."
 
 
 @dataclass(frozen=True)
@@ -29,6 +34,17 @@ class Person:
         """Say whether an address stands in one of the texts, and not a part of one."""
         wanted = _plain(address)
         return any(wanted in _addresses_in(text) for text in self.texts)
+
+    def saw_file(self, name: str) -> bool:
+        """Say whether the name of a file stands in one of the texts as a whole word.
+
+        Capital letters make no difference. A path that ends with the name is no such
+        word, since it can lead to another file.
+        """
+        word = re.compile(
+            rf"(?<![\w./\\-]){re.escape(name)}(?![\w-]|\.[\w-])", re.IGNORECASE
+        )
+        return any(word.search(text) for text in self.texts)
 
 
 async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:

@@ -35,7 +35,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links of the project when a person asked for it. What the coordinator gets at the begin of a run | `memory`, `projects`, `runs`, `tree` |
+| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links of the project and remove a result when a person asked for it. What the coordinator gets at the begin of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
@@ -356,8 +356,11 @@ an agent saves is a result. The server keeps both in PostgreSQL.
   first version is there as long as the file. A name that was removed is free for both.
 - `POST /api/projects/{id}/files/{name}` saves the body of the request. `GET` on the
   same path lists the versions, and `/content` behind it hands one out. `DELETE` removes
-  the file with all versions. Only a person can do that. `GET /api/projects/{id}/files`
-  lists the newest version of each file, of both sides together.
+  the file with all versions. `GET /api/projects/{id}/files` lists the newest version of
+  each file, of both sides together.
+- A person removes a file. The coordinator of the project can remove a result, when a
+  person took part in its run and the name of the file stood before that person. It cannot
+  do so when the files lie on a disk.
 - With `belongs_to=results` the `POST` gives a result a new version. Without it the file is
   an attachment. The answer is 409 when the name belongs to the other side, and 404 when a
   person means a result that is not there.

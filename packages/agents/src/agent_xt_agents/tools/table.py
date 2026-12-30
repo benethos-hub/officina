@@ -37,6 +37,7 @@ from agent_xt_agents.tools.project_files import (
     save_result,
     save_text,
 )
+from agent_xt_agents.tools.results import remove_result
 from agent_xt_agents.tools.runs import read_run
 from agent_xt_agents.tools.skills import load_skill, read_skill_file
 from agent_xt_agents.tools.threads import (
@@ -77,6 +78,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "read_run": read_run,
     "add_link": add_link,
     "remove_link": remove_link,
+    "remove_result": remove_result,
     "list_project_files": list_project_files,
     "read_project_file": read_project_file,
     "save_text": save_text,
