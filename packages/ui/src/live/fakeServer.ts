@@ -238,6 +238,7 @@ export function aPoint(
     type: "reader",
     run_id: "first",
     place: 1,
+    thread_id: "fees",
     thread: "thread fees",
   };
   return {
@@ -259,6 +260,13 @@ export function aPoint(
     replaced_by: null,
     above: null,
     taken_in_as: null,
+    pinned: false,
+    work_missing: null,
+    for_person: false,
+    question: null,
+    against: null,
+    against_instructions: false,
+    original_removed: false,
     created_at: "2026-01-02T03:04:05Z",
     steps: [
       {

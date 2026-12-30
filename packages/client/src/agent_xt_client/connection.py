@@ -1,0 +1,107 @@
+"""The connection to the server that all requests share."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from types import TracebackType
+from typing import Self
+
+import httpx
+from pydantic import BaseModel, ValidationError
+
+
+class ServerError(Exception):
+    """The server could not be asked or did not do what it was asked."""
+
+
+class ServerAwayError(ServerError):
+    """The server cannot be reached or does not answer in time."""
+
+
+class RefusedError(ServerError):
+    """The server refused a request. ``status`` is the code of HTTP."""
+
+    def __init__(self, status: int, reason: str) -> None:
+        super().__init__(reason)
+        self.status = status
+
+
+class Connection:
+    """Asks the server and gives back the bytes of its answer."""
+
+    def __init__(
+        self,
+        address: str = "http://127.0.0.1:8400",
+        *,
+        timeout: float = 10.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._http = httpx.AsyncClient(
+            base_url=address, timeout=timeout, transport=transport
+        )
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(
+        self,
+        kind: type[BaseException] | None,
+        error: BaseException | None,
+        trace: TracebackType | None,
+    ) -> None:
+        await self._http.aclose()
+
+    async def _ask(
+        self, method: str, path: str, body: bytes | None = None, /, **query: str | int
+    ) -> bytes:
+        return await self._send(method, path, body, "application/json", query)
+
+    async def _send(
+        self,
+        method: str,
+        path: str,
+        body: bytes | None,
+        kind: str,
+        query: Mapping[str, str | int],
+    ) -> bytes:
+        try:
+            answer = await self._http.request(
+                method,
+                path,
+                params=query,
+                content=body,
+                headers=None if body is None else {"Content-Type": kind},
+            )
+        except httpx.TransportError as error:
+            raise ServerAwayError(
+                f"The server cannot be reached: {type(error).__name__}."
+            ) from None
+        if not answer.is_success:
+            raise RefusedError(answer.status_code, _reason(answer))
+        return answer.content
+
+
+def sent(form: BaseModel) -> bytes:
+    """Write a form. A field that it was not given is left out."""
+    return form.model_dump_json(exclude_unset=True).encode()
+
+
+def body_of(form: type[BaseModel], **fields: str | int | None) -> bytes:
+    """Build the body of a request. What the API refuses is not sent."""
+    try:
+        return sent(form.model_validate(fields))
+    except ValidationError as error:
+        first = error.errors(include_input=False, include_url=False)[0]
+        reason = f"The field {first['loc'][0]} is not valid: {first['msg']}."
+        raise RefusedError(422, reason) from None
+
+
+def _reason(answer: httpx.Response) -> str:
+    """Return the sentence of the server, when it gave one."""
+    try:
+        detail = answer.json()["detail"]
+    except (ValueError, KeyError, TypeError):
+        detail = None
+    if isinstance(detail, str):
+        return detail
+    return f"The server answered with the status {answer.status_code}."

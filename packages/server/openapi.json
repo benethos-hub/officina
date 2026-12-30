@@ -1958,6 +1958,156 @@
         }
       }
     },
+    "/api/projects/{project_id}/points": {
+      "get": {
+        "summary": "Page Points Of Project",
+        "description": "List the points of a project, the newest first.\n\nThey are what threads offered, with those in use and those that are out of date,\nleft out or blocked. `after` is the number of the last point that the reader\nhas. The points before it follow.",
+        "operationId": "page_points_of_project_api_projects__project_id__points_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Most"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PointState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PointKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "pinned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pinned"
+            }
+          },
+          {
+            "name": "thread_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Text"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/points/{number}": {
       "get": {
         "summary": "Read Point",
@@ -2638,6 +2788,18 @@
             ],
             "title": "Place"
           },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
           "thread": {
             "anyOf": [
               {
@@ -2656,6 +2818,7 @@
           "type",
           "run_id",
           "place",
+          "thread_id",
           "thread"
         ],
         "title": "AgentOfPoint",
@@ -4832,6 +4995,59 @@
             ],
             "title": "Taken In As"
           },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "work_missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_in",
+                  "given_up"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Missing"
+          },
+          "for_person": {
+            "type": "boolean",
+            "title": "For Person"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "against": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against"
+          },
+          "against_instructions": {
+            "type": "boolean",
+            "title": "Against Instructions"
+          },
+          "original_removed": {
+            "type": "boolean",
+            "title": "Original Removed"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4865,6 +5081,13 @@
           "replaced_by",
           "above",
           "taken_in_as",
+          "pinned",
+          "work_missing",
+          "for_person",
+          "question",
+          "against",
+          "against_instructions",
+          "original_removed",
           "created_at",
           "steps"
         ],
@@ -4930,6 +5153,36 @@
         ],
         "title": "PointLevel",
         "description": "Whose memory a point belongs to."
+      },
+      "PointPage": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "older": {
+            "type": "boolean",
+            "title": "Older"
+          },
+          "by_state": {
+            "$ref": "#/components/schemas/PointsByState"
+          },
+          "by_kind": {
+            "$ref": "#/components/schemas/PointsByKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points",
+          "older",
+          "by_state",
+          "by_kind"
+        ],
+        "title": "PointPage",
+        "description": "Some of the points of a project, the newest first."
       },
       "PointState": {
         "type": "string",
@@ -5163,6 +5416,59 @@
             ],
             "title": "Taken In As"
           },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "work_missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_in",
+                  "given_up"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Missing"
+          },
+          "for_person": {
+            "type": "boolean",
+            "title": "For Person"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "against": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against"
+          },
+          "against_instructions": {
+            "type": "boolean",
+            "title": "Against Instructions"
+          },
+          "original_removed": {
+            "type": "boolean",
+            "title": "Original Removed"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -5203,12 +5509,90 @@
           "replaced_by",
           "above",
           "taken_in_as",
+          "pinned",
+          "work_missing",
+          "for_person",
+          "question",
+          "against",
+          "against_instructions",
+          "original_removed",
           "created_at",
           "steps",
           "originals"
         ],
         "title": "PointWithOriginals",
         "description": "One point and what it was made from, down to the first one."
+      },
+      "PointsByKind": {
+        "properties": {
+          "decision": {
+            "type": "integer",
+            "title": "Decision"
+          },
+          "fact": {
+            "type": "integer",
+            "title": "Fact"
+          },
+          "convention": {
+            "type": "integer",
+            "title": "Convention"
+          },
+          "warning": {
+            "type": "integer",
+            "title": "Warning"
+          },
+          "question": {
+            "type": "integer",
+            "title": "Question"
+          },
+          "finding": {
+            "type": "integer",
+            "title": "Finding"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "fact",
+          "convention",
+          "warning",
+          "question",
+          "finding"
+        ],
+        "title": "PointsByKind"
+      },
+      "PointsByState": {
+        "properties": {
+          "in_use": {
+            "type": "integer",
+            "title": "In Use"
+          },
+          "offered": {
+            "type": "integer",
+            "title": "Offered"
+          },
+          "out_of_date": {
+            "type": "integer",
+            "title": "Out Of Date"
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out"
+          },
+          "blocked": {
+            "type": "integer",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "in_use",
+          "offered",
+          "out_of_date",
+          "left_out",
+          "blocked"
+        ],
+        "title": "PointsByState"
       },
       "Project": {
         "properties": {

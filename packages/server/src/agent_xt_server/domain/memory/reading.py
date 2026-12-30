@@ -38,8 +38,8 @@ async def search(data: Transaction, agent: Agent, asked: SearchMemory) -> str:
     above = await data.points.in_use(
         reach.agents_above, reach.thread_id, reach.project_id
     )
-    words = _words(asked.words)
-    hits = [(number, one) for one in above if (number := _hits(one, words)) > 0]
+    words = words_in(asked.words)
+    hits = [(number, one) for one in above if (number := hits_in(one, words)) > 0]
     # A point has to hold at least half of the words. Those with the most come first.
     fitting = sorted(
         (hit for hit in hits if hit[0] * 2 >= len(words)), key=lambda hit: -hit[0]
@@ -144,13 +144,13 @@ def _page(
     return "\n".join([INFORMATION, *lines] if of_others else lines)
 
 
-def _words(text: str) -> list[str]:
+def words_in(text: str) -> list[str]:
     """Return the words of a search, each once. A mark around one does not count."""
     words = (one.strip(".,;:!?\"'`()[]{}") for one in text.casefold().split())
     return list(dict.fromkeys(one for one in words if one))
 
 
-def _hits(point: Point, words: Sequence[str]) -> int:
+def hits_in(point: Point, words: Sequence[str]) -> int:
     parts = [point.text, point.reason, *(one.text for one in point.evidence)]
     whole = "\n".join(parts).casefold()
     return sum(word in whole for word in words)

@@ -134,7 +134,7 @@ async def set_state_of_run(
     await data.runs.set_state(run.id, state)
     if state not in ENDS:
         return Effect(run_changed=True)
-    await hand_on(data, run, agent.id)
+    await hand_on(data, run, agent.id, finished=state == RunState.FINISHED)
     # A run that never began was given nothing to read.
     task_added = agent.turn > 0 and await _remove_files(data, agent)
     others = await after_end(data, run, state)

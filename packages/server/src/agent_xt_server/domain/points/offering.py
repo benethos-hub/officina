@@ -44,11 +44,18 @@ async def offer(data: Transaction, project: Project, thread: Thread, run: Run) -
 
 
 async def enter_own(
-    data: Transaction, project: Project, run: Run, own: Sequence[Point]
+    data: Transaction,
+    project: Project,
+    run: Run,
+    own: Sequence[Point],
+    *,
+    in_use: bool,
 ) -> None:
     """Enter what the coordinator marked itself, at the end of its run.
 
-    It decides on the memory anyway, unless a person decides on every point.
+    It decides on the memory anyway, unless a person decides on every point. Without
+    ``in_use`` the points are only offered. The run failed or was stopped then, so
+    somebody looks at them first.
     """
     new = [_Offer(point, point.corrects) for point in own]
     server = Decision(by=PointAuthor.SERVER, run_id=run.id)
@@ -59,7 +66,7 @@ async def enter_own(
                 await data.points.note(step)
         if await _block_the_same(data, project, one, server):
             continue
-        if project.memory != Mode.MANUAL:
+        if in_use and project.memory != Mode.MANUAL:
             coordinator = Decision(
                 by=PointAuthor.COORDINATOR, agent_id=one.found_by, run_id=run.id
             )

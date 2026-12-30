@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
 from agent_xt_common.states import (
@@ -20,6 +20,10 @@ from agent_xt_common.states import (
 # leaves it or did not decide. A run hands the points of its first agent on to its
 # thread.
 DoneAbove = Literal["taken_in", "left", "undecided", "handed_on"]
+# Why the work that an entry of a project speaks of is missing in what new threads start
+# from: the result of its thread is not brought in yet, or the thread was given up.
+WorkMissing = Literal["not_in", "given_up"]
+PointsInPage = Annotated[int, Field(ge=1, le=100)]
 
 
 class AgentOfPoint(BaseModel):
@@ -30,6 +34,7 @@ class AgentOfPoint(BaseModel):
     run_id: UUID
     # The place of the run in its thread. A run can belong to no thread.
     place: int | None
+    thread_id: UUID | None
     thread: str | None
 
 
@@ -79,9 +84,49 @@ class Point(BaseModel):
     above: DoneAbove | None
     # The point that was made from it last, one level above.
     taken_in_as: int | None
+    # The following are for a point of a project. A pinned entry comes with every task.
+    pinned: bool
+    work_missing: WorkMissing | None
+    # Whether a person decides on it. The coordinator can say why it asks, and what the
+    # point speaks against: an entry, or the instructions of the project.
+    for_person: bool
+    question: str | None
+    against: int | None
+    against_instructions: bool
+    # Whether what it was made from is gone, since the archives were cleared.
+    original_removed: bool
     created_at: datetime
     # The first one says how it came to its level.
     steps: list[PointStep]
+
+
+class PointsByState(BaseModel):
+    in_use: int
+    # Nobody decided on these yet.
+    offered: int
+    out_of_date: int
+    left_out: int
+    blocked: int
+
+
+class PointsByKind(BaseModel):
+    decision: int
+    fact: int
+    convention: int
+    warning: int
+    question: int
+    finding: int
+
+
+class PointPage(BaseModel):
+    """Some of the points of a project, the newest first."""
+
+    points: list[Point]
+    # Whether older ones follow. The number of the last one here asks for them.
+    older: bool
+    # Each group counts under the other filters that were given, and not its own.
+    by_state: PointsByState
+    by_kind: PointsByKind
 
 
 class PointWithOriginals(Point):

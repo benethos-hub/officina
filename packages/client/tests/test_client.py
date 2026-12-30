@@ -25,6 +25,7 @@ from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_common.states import (
     AgentState,
+    PointState,
     ProjectFilter,
     ResultState,
     RunState,
@@ -216,6 +217,10 @@ async def _use_lists(client: Client, thread: Thread) -> None:
     """Read the lists while a thread has two runs."""
     assert await client.points_of_thread(thread.id) == []
     project_id = thread.project_id
+    memory = await client.points_of_project(
+        project_id, pinned=False, state=PointState.IN_USE, thread_id=thread.id, after=7
+    )
+    assert (memory.points, memory.by_state.in_use) == ([], 0)
     found = await client.list_of_projects(ProjectFilter.WORKING, "LOTS")
     assert [(one.id, one.runs_working) for one in found.projects] == [(project_id, 1)]
     assert (await client.list_of_projects(text="cars")).projects == []

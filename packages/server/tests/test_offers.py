@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from httpx import AsyncClient
 
 from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS, AgentType
 from agent_xt_common.messaging.console import AskConsole, CloseThread, Done
@@ -30,6 +31,7 @@ from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.points.decisions import Decision, block
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.shared.memory import Change, NewPoint, Point
 
 OFFERED = ListPoints(level="offered", point_kind=None, after=None)
@@ -146,7 +148,7 @@ async def test_the_coordinator_gets_what_a_thread_offers_and_decides(
     first, second, third = await project.leave(thread_id, "One.", "Two.", "Three.")
     coordinator, told = await project.coordinate()
     heading, *lines = told.splitlines()
-    assert heading == "Threads offer these points to the memory of the project:"
+    assert heading == "These points are offered to the memory of the project:"
     assert [line.partition(",")[0] for line in lines] == [
         f"- {one}" for one in (first, second, third)
     ]
@@ -364,6 +366,46 @@ async def test_what_the_coordinator_marks_goes_into_the_project(
     ]
 
 
+@pytest.mark.parametrize("stopped", [True, False])
+async def test_what_a_coordinator_marked_that_did_not_finish_is_only_offered(
+    project: Memories, runs: Runs, stopped: bool
+) -> None:
+    coordinator, _ = await project.coordinate()
+    await coordinator.mark(text="Three gates.")
+    if stopped:
+        await runs.stop(coordinator.family.run_id)
+    else:
+        await coordinator.family.fail(coordinator.root)
+    (offer,) = await project.entries()
+    assert (offer.state, offer.for_person) == (PointState.OFFERED, False)
+    _, told = await project.coordinate()
+    assert "Three gates." in told
+
+
+async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one(
+    project: Memories,
+) -> None:
+    thread_id = await project.thread()
+    (first,) = await project.leave(thread_id, "Two gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(first))
+    run = await project.begin(await project.thread("Gates"))
+    await run.mark(text="Four gates.", corrects=first)
+    await coordinator.mark(text="Three gates.", corrects=first)
+    await coordinator.family.finish(coordinator.root)
+    (_, newer) = await project.entries()
+    await run.family.finish(run.root)
+    coordinator, told = await project.coordinate()
+    assert "takes the place" not in told
+    assert (
+        f"It corrects entry {first}, which is out of date. Entry {newer.id} took its"
+        " place." in told
+    )
+    offer = (await project.entries())[-1]
+    said = await coordinator.told(_take(offer.id, replaces=newer.id))
+    assert said.endswith(f"Point {newer.id} is out of date.")
+
+
 async def test_an_entry_says_that_its_work_is_not_there(
     project: Memories, console_requests: Console, projects: Projects, threads: Threads
 ) -> None:
@@ -385,6 +427,56 @@ async def test_an_entry_says_that_its_work_is_not_there(
     assert isinstance(answer, Done)
     assert f"\n- {offer}, fact: The gate opens with a card." in answer.text
     assert "Its thread was given up" in await reader.told(ReadPoint(point=offer))
+
+
+async def test_a_person_reads_the_points_of_a_project(
+    project: Memories, api: AsyncClient
+) -> None:
+    fees = await project.thread()
+    one, two, three = await project.leave(fees, "Red gate.", "Blue gate.", "A car.")
+    (four,) = await project.leave(await project.thread("Gates"), "Four gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(one))
+    await coordinator.told(_leave(two))
+
+    async def read(**query: Any) -> dict[str, Any]:
+        address = f"/api/projects/{project.project_id}/points"
+        answer = await api.get(address, params=query)
+        assert answer.status_code == 200, answer.text
+        page: dict[str, Any] = answer.json()
+        return page
+
+    def numbers(page: dict[str, Any]) -> list[int]:
+        return [point["id"] for point in page["points"]]
+
+    whole = await read()
+    assert numbers(whole) == [four, three, two, one]
+    assert whole["by_state"] == {
+        "in_use": 1,
+        "offered": 2,
+        "out_of_date": 0,
+        "left_out": 1,
+        "blocked": 0,
+    }
+    entry = whole["points"][-1]
+    assert (entry["level"], entry["work_missing"]) == ("project", None)
+    assert entry["found_by"]["thread_id"] == str(fees)
+    assert [step["what"] for step in entry["steps"]] == ["offered", "put_to_use"]
+    first = await read(most=3)
+    assert (numbers(first), first["older"]) == ([four, three, two], True)
+    rest = await read(most=3, after=two)
+    assert (numbers(rest), rest["older"]) == ([one], False)
+    # The states are counted under the other filters, and the kinds too.
+    offered = await read(state="offered", text=" GATE depend ")
+    assert numbers(offered) == [four]
+    offered = await read(state="offered", text="gate")
+    assert (numbers(offered), offered["by_kind"]["fact"]) == ([four], 1)
+    assert offered["by_state"]["left_out"] == 1
+    assert numbers(await read(thread_id=str(fees), text="gate")) == [two, one]
+    assert numbers(await read(kind="decision")) == []
+    assert numbers(await read(pinned=True)) == []
+    unknown = await api.get(f"/api/projects/{uuid4()}/points")
+    assert unknown.status_code == 404
 
 
 async def test_another_project_offers_nothing_here(

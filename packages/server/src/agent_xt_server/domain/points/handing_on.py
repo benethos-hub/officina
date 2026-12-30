@@ -33,10 +33,13 @@ def goes_up(point: Point) -> bool:
     return point.state == PointState.IN_USE
 
 
-async def hand_on(data: Transaction, run: Run, root_id: UUID) -> None:
+async def hand_on(
+    data: Transaction, run: Run, root_id: UUID, *, finished: bool
+) -> None:
     """Put the points that the first agent of a run holds one level higher.
 
-    That happens at every end of a run. The run, its thread and its project are locked.
+    That happens at every end of a run. ``finished`` says that it neither failed nor was
+    stopped. The run, its thread and its project are locked.
     """
     thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
     if thread is None:
@@ -45,7 +48,7 @@ async def hand_on(data: Transaction, run: Run, root_id: UUID) -> None:
     if thread.kind == ThreadKind.CONSOLE:
         project = await data.projects.one(thread.project_id)
         if project is not None:
-            await enter_own(data, project, run, points)
+            await enter_own(data, project, run, points, in_use=finished)
         return
     decision = Decision(by=PointAuthor.SERVER, run_id=run.id)
     for point in points:

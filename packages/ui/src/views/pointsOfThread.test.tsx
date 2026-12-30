@@ -46,6 +46,7 @@ function left(id: number, run: number, changes: Partial<Point> = {}): Point {
     type: "engineer",
     run_id: `run-${String(run)}`,
     place: run,
+    thread_id: "cars",
     thread: "Cars",
   };
   return aPoint(id, {

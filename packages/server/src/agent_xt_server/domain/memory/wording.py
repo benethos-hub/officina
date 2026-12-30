@@ -104,17 +104,35 @@ def _more(left_out: int) -> list[str]:
     return [f"{left_out} more are left out here. read_child lists them."]
 
 
-def write_offered(points: Sequence[Point], origins: Mapping[UUID, Origin]) -> list[str]:
-    """Write each point that a thread offers, with where it comes from."""
+def write_offered(
+    points: Sequence[Point],
+    origins: Mapping[UUID, Origin],
+    corrected: Mapping[int, Sequence[Point]],
+) -> list[str]:
+    """Write each point that is offered, with where it comes from.
+
+    ``corrected`` holds the entry that a point corrects and those that took its place
+    one after the other, by the number of the point.
+    """
     lines = []
     for one in points:
         line = (
             f"{_in_a_line_with_reason(one)} {_came_from(one, origin_in(origins, one))}"
         )
-        if one.corrects is not None:
-            line += f" When you take it in, it takes the place of entry {one.corrects}."
-        lines.append(line)
+        lines.append(line + _about_its_place(corrected.get(one.id, ())))
     return lines
+
+
+def _about_its_place(corrected: Sequence[Point]) -> str:
+    if not corrected:
+        return ""
+    first, last = corrected[0], corrected[-1]
+    if first.state == PointState.IN_USE:
+        return f" When you take it in, it takes the place of entry {first.id}."
+    text = f" It corrects entry {first.id}, which is out of date."
+    if last.state == PointState.IN_USE:
+        text += f" Entry {last.id} took its place."
+    return text
 
 
 def write_verdicts(points: Sequence[Point]) -> list[str]:
