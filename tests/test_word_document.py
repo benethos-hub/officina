@@ -159,7 +159,13 @@ def test_a_text_becomes_a_document_with_an_outline(program: Program) -> None:
     assert found["tables"] == [[["Day", "Euro"], ["1", "3"], ["2 | 3", "4"]]]
     assert found["heads"] == [[True, False, False]]
     with zipfile.ZipFile(program.folder / "a.docx") as opened:
-        assert b'w:lang w:val="de-DE"' in opened.read("word/styles.xml")
+        styles = opened.read("word/styles.xml")
+        assert b'w:lang w:val="de-DE"' in styles
+        # A strict reader wants the shade in front of the spacing.
+        block = styles.partition(b'w:styleId="CodeBlock"')[2].partition(b"</w:style>")[
+            0
+        ]
+        assert 0 < block.index(b"<w:shd") < block.index(b"<w:spacing")
         foots = [one for one in opened.namelist() if one.startswith("word/footer")]
         assert any(b'w:instr="PAGE"' in opened.read(one) for one in foots)
         assert b'w:br w:type="page"' in opened.read("word/document.xml")
@@ -220,6 +226,28 @@ def test_what_is_not_understood_is_named(program: Program) -> None:
     ]
     texts = [text for _, text in program.read()["blocks"]]
     assert "A<br>b[^1] and **open." in texts
+
+
+def test_what_a_reader_would_see_by_mistake_is_named(program: Program) -> None:
+    text = (
+        "A <!-- **not** done --> b.\n\n<!-- Two\n\nparts -->\n\nIt is ~~old~~ new.\n\n"
+        "See [the rules][one] and [two][], not a[0][1] or `x[0] [1][2]`.\n\n"
+        '[one]: https://rules.example/a\n[two]: <https://two.example> "Two"\n\n'
+        "[Note]: this is a sentence.\n"
+    )
+    done = program.make(text)
+    assert done.returncode == 0, done.stderr
+    left = [one for one in done.stdout.splitlines() if one.startswith("Left as text")]
+    assert [one.removeprefix("Left as text, ") for one in left] == [
+        "line 1: a comment, which the reader sees",
+        "line 3: a comment, which the reader sees",
+        "line 7: ~~old~~",
+        "line 9: the link [the rules][one], which does not hold its address",
+        "line 9: the link [two][], which does not hold its address",
+        "line 11: the address [one]: https://rules.example/a, which no link uses",
+        'line 11: the address [two]: <https://two.example> "Two", which no link uses',
+    ]
+    assert ["Normal", "A <!-- **not** done --> b."] in program.read()["blocks"]
 
 
 @pytest.mark.parametrize(

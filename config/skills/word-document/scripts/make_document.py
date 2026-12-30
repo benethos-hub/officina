@@ -46,6 +46,8 @@ QUOTE = re.compile(r"^ {0,3}> ?(.*)$")
 ITEM = re.compile(r"^( *)(?:[-*+]|(\d{1,9})[.)]) +(\S.*)$")
 PICTURE = re.compile(r'^ *!\[([^\]]*)\]\((<[^>]+>|[^\s)]+)(?:\s+"[^"]*")?\) *$')
 BELOW_HEAD = re.compile(r"^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$")
+# Where a link by name leads: "[name]: address" in a line of its own.
+NAMED_ADDRESS = re.compile(r"^ {0,3}\[[^\[\]^]+\]: *\S+(?: +[\"'(].*)?$", re.MULTILINE)
 CELL_END = re.compile(r"(?<!\\)\|")
 # What a file cannot hold: the characters without a sign of their own.
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
@@ -58,7 +60,9 @@ INLINE = re.compile(
     | \[(?P<words>(?:[^\[\]\\]|\\.)+)\]
       \((?P<address><[^>]*>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)
     | <(?P<plain_address>(?:https?://|mailto:)[^\s<>]+)>
-    | (?P<unknown></?[A-Za-z][^<>]*>|\[\^[^\]\s]+\])
+    | (?P<comment><!--(?:.*?-->)?)
+    | (?P<by_name>(?<!\w)\[[^\[\]]+\]\[[^\[\]]*\])
+    | (?P<unknown></?[A-Za-z][^<>]*>|\[\^[^\]\s]+\]|~~(?=\S).+?(?<=\S)~~)
     | \*\*\*(?=\S)(?P<both>.+?)(?<=\S)\*\*\*
     | (?:\*\*(?=\S)(?P<bold>.+?)(?<=\S)\*\*(?!\*)
         | (?<!\w)__(?=\S)(?P<bold_too>.+?)(?<=\S)__(?!\w))
@@ -386,6 +390,8 @@ class Maker:
 
     def _write(self, paragraph: Paragraph, text: str, **form: bool) -> None:
         """Add a text with its bold, italic and fixed parts, its links and breaks."""
+        for found in NAMED_ADDRESS.finditer(text):
+            self._left(f"the address {found[0].strip()}, which no link uses")
         for number, line in enumerate(re.split(r"(?: {2,}|\\)\n", text)):
             if number:
                 paragraph.add_run().add_break()
@@ -417,8 +423,7 @@ class Maker:
         elif italic := part.get("italic") or part.get("italic_too"):
             self._add(paragraph, italic, form | {"italic": True})
         else:
-            what = "a picture inside of a text" if "image" in part else found[0]
-            self._left(what)
+            self._left(_in_words(part, found[0]))
             self._run(paragraph, found[0], form)
 
     def _plain(self, paragraph: Paragraph, text: str, form: dict[str, bool]) -> None:
@@ -463,6 +468,17 @@ class Maker:
     def _left(self, what: str) -> None:
         if (self._here, what) not in self.outline.left:
             self.outline.left.append((self._here, what))
+
+
+def _in_words(part: dict[str, str], text: str) -> str:
+    """Name a part of a text that goes into the document as it is."""
+    if "image" in part:
+        return "a picture inside of a text"
+    if "comment" in part:
+        return "a comment, which the reader sees"
+    if "by_name" in part:
+        return f"the link {text}, which does not hold its address"
+    return text
 
 
 def _cells(line: str) -> list[str]:
@@ -523,9 +539,10 @@ def _set_styles(document: WordDocument) -> None:
     block = styles.add_style("Code Block", WD_STYLE_TYPE.PARAGRAPH)
     block.base_style = styles["Normal"]
     block.font.size = Pt(9)
-    block.paragraph_format.line_spacing = 1.0
     shade = f'<w:shd {nsdecls("w")} w:val="clear" w:color="auto" w:fill="F3F4F6"/>'
     block.element.get_or_add_pPr().append(parse_xml(shade))
+    # The form of the file wants the spacing behind the shade.
+    block.paragraph_format.line_spacing = 1.0
     styles.add_style("Code Text", WD_STYLE_TYPE.CHARACTER).font.size = Pt(10)
     for name in ("Normal", "Title", *(f"Heading {level}" for level in range(1, 5))):
         _set_font(styles[name].element, FONT)
