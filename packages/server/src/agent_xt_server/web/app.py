@@ -17,6 +17,7 @@ from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.results import Results
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Reader, UnknownRunError
@@ -44,6 +45,7 @@ def create_app(
     credentials: Credentials,
     files: Files,
     threads: Threads,
+    results: Results,
     lists: Lists,
     runs: Runs,
     messages: Messages,
@@ -120,7 +122,7 @@ def create_app(
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
-    add_thread_routes(app, reader, threads)
+    add_thread_routes(app, reader, threads, results)
     add_list_routes(app, lists)
     add_note_routes(app, notes)
     add_action_routes(app, reader, runs, messages, verdicts)
@@ -137,6 +139,7 @@ def describe() -> dict[str, Any]:
         cast(Credentials, None),
         cast(Files, None),
         cast(Threads, None),
+        cast(Results, None),
         cast(Lists, None),
         cast(Runs, None),
         cast(Messages, None),

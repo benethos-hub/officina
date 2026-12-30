@@ -327,9 +327,33 @@ export interface paths {
          * Close Thread
          * @description Close a thread. The runs that wait in it still have their turn.
          *
-         *     The console of a project stays open.
+         *     Its result can be taken when no run of it works or waits. The console of a
+         *     project stays open.
          */
         post: operations["close_thread_api_threads__thread_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/bring-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring In
+         * @description Bring the result of a closed thread into the branch that threads start from.
+         *
+         *     It can be asked again when the branch stayed before. A result that waits or is
+         *     brought in stays as it is.
+         */
+        post: operations["bring_in_api_threads__thread_id__bring_in_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1483,6 +1507,11 @@ export interface components {
              * @default false
              */
             lasting_branches: boolean;
+            /**
+             * Moves Start
+             * @default false
+             */
+            moves_start: boolean;
             /** Coordinator */
             coordinator?: string | null;
             /** Coordinator Model */
@@ -1651,6 +1680,8 @@ export interface components {
             has_credential: boolean;
             /** Lasting Branches */
             lasting_branches: boolean;
+            /** Moves Start */
+            moves_start: boolean;
             /** Coordinator */
             coordinator: string | null;
             /** Coordinator Model */
@@ -1700,6 +1731,11 @@ export interface components {
              * @default false
              */
             lasting_branches: boolean;
+            /**
+             * Moves Start
+             * @default false
+             */
+            moves_start: boolean;
             /** Coordinator */
             coordinator?: string | null;
             /** Coordinator Model */
@@ -1819,6 +1855,8 @@ export interface components {
             has_credential: boolean;
             /** Lasting Branches */
             lasting_branches: boolean;
+            /** Moves Start */
+            moves_start: boolean;
             /** Coordinator */
             coordinator: string | null;
             /** Coordinator Model */
@@ -1905,6 +1943,25 @@ export interface components {
             /** Archived */
             archived: number;
         };
+        /**
+         * ResultOfThread
+         * @description What became of the result of a closed thread.
+         */
+        ResultOfThread: {
+            state: components["schemas"]["ResultState"];
+            /** Commit */
+            commit: string | null;
+            /** Start Branch */
+            start_branch: string | null;
+        };
+        /**
+         * ResultState
+         * @description What became of the result of a closed thread.
+         *
+         *     The threads of a project start at a branch. A confirmed result is brought into it.
+         * @enum {string}
+         */
+        ResultState: "not_asked" | "waiting" | "brought_in" | "beside" | "in_use" | "nothing" | "failed";
         /** Run */
         Run: {
             /**
@@ -2043,6 +2100,7 @@ export interface components {
             held_for: components["schemas"]["HeldFor"] | null;
             /** Branch */
             branch: string | null;
+            result: components["schemas"]["ResultOfThread"] | null;
             /**
              * Opened At
              * Format: date-time
@@ -2061,6 +2119,17 @@ export interface components {
              * @enum {string}
              */
             outcome: "moved" | "beside" | "in_use";
+        };
+        /**
+         * ThreadEnd
+         * @description What a person gives to close a thread.
+         */
+        ThreadEnd: {
+            /**
+             * Take Result
+             * @default false
+             */
+            take_result: boolean;
         };
         /**
          * ThreadFilter
@@ -2125,6 +2194,7 @@ export interface components {
             held_for: components["schemas"]["HeldFor"] | null;
             /** Branch */
             branch: string | null;
+            result: components["schemas"]["ResultOfThread"] | null;
             /**
              * Opened At
              * Format: date-time
@@ -3389,6 +3459,55 @@ export interface operations {
             };
             cookie?: never;
         };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ThreadEnd"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Unknown thread */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The thread is the console, or its result not final */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bring_in_api_threads__thread_id__bring_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
         requestBody?: never;
         responses: {
             /** @description Successful Response */
@@ -3407,7 +3526,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The thread is the console */
+            /** @description The result cannot be brought in */
             409: {
                 headers: {
                     [name: string]: unknown;

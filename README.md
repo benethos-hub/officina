@@ -269,6 +269,10 @@ leads to it.
 - The coordinator changes no file and runs no command. It reads the files and folders of
   the repository that the settings name as papers, and nothing else there.
 - The branches of several threads are not brought together. A person does that.
+- When a thread is closed with its result confirmed, the branch that new threads start
+  from can move forward to it. In a repository that the system made it always does. It
+  stays when it holds work that the thread does not have. The README of the server says
+  more.
 
 The [README of the folder config](config/README.md) names the tools of the coordinator.
 

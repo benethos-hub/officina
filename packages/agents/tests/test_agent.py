@@ -348,7 +348,7 @@ CONSOLE_CALLS: list[tuple[Tool, dict[str, Any]]] = [
     ("message_thread", {"thread": "count-cars", "text": "Bicycles too."}),
     ("answer_thread", {"thread": "count-cars", "answer": "All of them."}),
     ("release_thread", {"thread": "count-cars"}),
-    ("close_thread", {"thread": "count-cars"}),
+    ("close_thread", {"thread": "count-cars", "take_result": True}),
     ("list_notes", {}),
     ("read_note", {"name": "goals"}),
     ("write_note", {"name": "goals", "text": "Know the cars."}),

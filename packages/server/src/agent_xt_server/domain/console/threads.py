@@ -38,6 +38,11 @@ from agent_xt_server.domain.projects.opening import (
     open_thread,
     release_line,
 )
+from agent_xt_server.domain.projects.results import (
+    ThreadAtWorkError,
+    end_thread,
+    moves_start,
+)
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.domain.tree.messages import (
     MessageRefusedError,
@@ -115,7 +120,7 @@ async def _with_one(
         case ReleaseThread():
             return await _release(data, standing.thread)
         case CloseThread():
-            return await _close(data, standing)
+            return await _close(data, project, standing, request)
 
 
 async def _add(
@@ -172,15 +177,34 @@ async def _release(data: Transaction, thread: Thread) -> Outcome:
     return Outcome("The line goes on.", runs=begun, thread=thread)
 
 
-async def _close(data: Transaction, standing: Standing) -> Outcome:
+async def _close(
+    data: Transaction, project: Project, standing: Standing, request: CloseThread
+) -> Outcome:
     thread = standing.thread
     if thread.state == ThreadState.CLOSED:
         return Outcome("The thread is closed already.")
-    await data.threads.close(thread.id)
+    try:
+        await end_thread(data, project, thread, take_result=request.take_result)
+    except ThreadAtWorkError:
+        raise NotDoneError(
+            "A run of the thread works or waits, so its result is not final."
+        ) from None
     text = "The thread is closed."
+    if request.take_result:
+        text += _TAKEN if moves_start(project) else _NOT_MOVED
     if standing.runs:
         text += " What is at work in it or waits in its line still has its turn."
     return Outcome(text, thread=thread)
+
+
+_TAKEN = (
+    " A worker brings its result into the branch that new threads start from. The list"
+    " of threads says what became of it."
+)
+_NOT_MOVED = (
+    " The project does not move the branch that new threads start from. So a new thread"
+    " does not find the result there."
+)
 
 
 def _with(run_id: UUID, begun: tuple[UUID, ...]) -> tuple[UUID, ...]:

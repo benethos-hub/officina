@@ -44,6 +44,7 @@ from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.results import Results
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
 from agent_xt_server.domain.tasks import Tasks
@@ -72,6 +73,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
     subject_prefix: str,
     turns: Turns,
     closing: Closing,
+    results: Results,
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
@@ -85,6 +87,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         subject_prefix,
         turns,
         closing,
+        results,
         tree,
         messages,
         verdicts,
@@ -136,6 +139,7 @@ async def test_a_worker_begins_a_turn_and_stores_a_step(
         subjects.begin_turn,
         subjects.give_turn_back,
         subjects.copy_closed,
+        subjects.brought_in,
         subjects.add_step,
         subjects.read_steps,
         subjects.find_page,
@@ -153,6 +157,7 @@ async def test_a_broken_request_is_refused_without_its_content(
     subject_prefix: str,
     turns: Turns,
     closing: Closing,
+    results: Results,
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
@@ -165,6 +170,7 @@ async def test_a_broken_request_is_refused_without_its_content(
         subject_prefix,
         turns,
         closing,
+        results,
         tree,
         messages,
         verdicts,
@@ -186,6 +192,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
     tasks: Tasks,
     catalog: Catalog,
     closing: Closing,
+    results: Results,
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
@@ -213,6 +220,7 @@ async def test_a_failure_gives_no_answer_so_the_worker_asks_again(
         subject_prefix,
         turns,
         closing,
+        results,
         tree,
         messages,
         verdicts,
@@ -236,6 +244,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
     subject_prefix: str,
     turns: Turns,
     closing: Closing,
+    results: Results,
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
@@ -250,6 +259,7 @@ async def test_a_worker_cannot_send_the_reply_elsewhere(
         subject_prefix,
         turns,
         closing,
+        results,
         tree,
         messages,
         verdicts,

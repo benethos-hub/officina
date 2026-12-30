@@ -58,6 +58,7 @@ class ProjectFields(TypedDict, total=False):
     start_branch: str | None
     remote: str | None
     lasting_branches: bool
+    moves_start: bool
     coordinator: str | None
     coordinator_model: str | None
     notices: bool

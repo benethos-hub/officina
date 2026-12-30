@@ -109,5 +109,7 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "files_at": FilePlace(row.files_at),
         "folders": tuple(row.folders),
         "links": tuple(row.links),
+        # Nobody else works in a repository that the system made.
+        "moves_start": row.moves_start or row.makes_repository,
     }
     return Project(**fields)

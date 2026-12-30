@@ -6,7 +6,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from agent_xt_common.states import Author, RunState, ThreadKind, ThreadState
+from agent_xt_common.states import (
+    Author,
+    ResultState,
+    RunState,
+    ThreadKind,
+    ThreadState,
+)
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.projects.record import write_record
 from agent_xt_server.domain.runs.line import ENDS
@@ -79,6 +85,8 @@ def in_words(standing: Standing) -> str:
     parts = [f"Opened by {_BY[thread.opened_by]}."]
     if thread.state == ThreadState.CLOSED:
         parts.append("Closed.")
+        if thread.result is not None:
+            parts.append(_RESULTS[thread.result.state])
     parts += _line_of(standing)
     for one in standing.waiting:
         if one.command is not None:
@@ -107,6 +115,18 @@ def _line_of(standing: Standing) -> list[str]:
     return parts
 
 
+_RESULTS = {
+    ResultState.NOT_ASKED: "Its result was not brought into the start of new threads.",
+    ResultState.WAITING: "A worker is to bring its result into the start of new"
+    " threads.",
+    ResultState.BROUGHT_IN: "New threads start with its result.",
+    ResultState.BESIDE: "Its result was not brought in. The start of new threads holds"
+    " other work that the result does not have.",
+    ResultState.IN_USE: "Its result was not brought in. The branch that new threads"
+    " start from is in use in the repository.",
+    ResultState.NOTHING: "It left nothing to bring in.",
+    ResultState.FAILED: "Its result was not brought in, since no worker could do it.",
+}
 _BY = {
     Author.PERSON: "a person",
     Author.COORDINATOR: "you",

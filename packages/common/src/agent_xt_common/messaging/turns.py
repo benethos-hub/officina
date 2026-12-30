@@ -133,6 +133,25 @@ class CloseCopy(Message):
     workplace: Workplace
 
 
+class BringIn(Message):
+    """The server asks a worker to bring a confirmed result into the start of threads.
+
+    The task is no turn and asks no model.
+    """
+
+    kind: Literal["bring_in"] = "bring_in"
+    id: UUID
+    run_id: UUID
+    source: Source
+    # The branch that threads start from. Without one it is what is checked out.
+    start_branch: BranchName | None
+    # What the thread left.
+    commit: Commit
+    # Whether the files that are checked out go along. Otherwise a branch that is
+    # checked out stays.
+    with_files: bool
+
+
 class RemoveReadingCopy(Message):
     """The server asks a worker to remove the files that a run was given to read.
 
@@ -288,6 +307,16 @@ class CopyClosed(Message):
     kept: CopyKeptData | None
 
 
+class BroughtIn(Message):
+    """A worker says what became of a confirmed result."""
+
+    # The id of the task that asked for it.
+    task: UUID
+    state: Literal["brought_in", "beside", "in_use", "failed"]
+    # The branch that threads start from. Missing when it was not found.
+    branch: AnyBranch | None
+
+
 class Noted(Message):
     outcome: Literal["noted"] = "noted"
 
@@ -337,7 +366,9 @@ class PageLookedUp(Message):
     found: bool
 
 
-AnyTask = Annotated[Task | CloseCopy | RemoveReadingCopy, Field(discriminator="kind")]
+AnyTask = Annotated[
+    Task | CloseCopy | BringIn | RemoveReadingCopy, Field(discriminator="kind")
+]
 # What reads a message of the queue.
 ANY_TASK: TypeAdapter[AnyTask] = TypeAdapter(AnyTask)
 
@@ -346,6 +377,7 @@ BeginTurnAnswer = Annotated[Briefing | NothingToDo | Refused, _BY_OUTCOME]
 GiveTurnBackAnswer = Annotated[TurnOver | Refused, _BY_OUTCOME]
 StartFoundAnswer = Annotated[StartKept | TurnOver | Refused, _BY_OUTCOME]
 CopyClosedAnswer = Annotated[Noted | Refused, _BY_OUTCOME]
+BroughtInAnswer = Annotated[Noted | Refused, _BY_OUTCOME]
 AddStepAnswer = Annotated[StepStored | TurnOver | Refused, _BY_OUTCOME]
 ReadStepsAnswer = Annotated[StepsPage | Refused, _BY_OUTCOME]
 FindPageAnswer = Annotated[PageLookedUp | TurnOver | Refused, _BY_OUTCOME]
@@ -355,6 +387,7 @@ BEGIN_TURN_ANSWER: TypeAdapter[BeginTurnAnswer] = TypeAdapter(BeginTurnAnswer)
 GIVE_TURN_BACK_ANSWER: TypeAdapter[GiveTurnBackAnswer] = TypeAdapter(GiveTurnBackAnswer)
 START_FOUND_ANSWER: TypeAdapter[StartFoundAnswer] = TypeAdapter(StartFoundAnswer)
 COPY_CLOSED_ANSWER: TypeAdapter[CopyClosedAnswer] = TypeAdapter(CopyClosedAnswer)
+BROUGHT_IN_ANSWER: TypeAdapter[BroughtInAnswer] = TypeAdapter(BroughtInAnswer)
 ADD_STEP_ANSWER: TypeAdapter[AddStepAnswer] = TypeAdapter(AddStepAnswer)
 READ_STEPS_ANSWER: TypeAdapter[ReadStepsAnswer] = TypeAdapter(ReadStepsAnswer)
 FIND_PAGE_ANSWER: TypeAdapter[FindPageAnswer] = TypeAdapter(FindPageAnswer)

@@ -22,7 +22,7 @@ from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.shared.folders import Folders
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.tools.calls import Tree
-from agent_xt_agents.turns.closing import close_copy
+from agent_xt_agents.turns.closing import bring_result_in, close_copy
 from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.files import files_for
@@ -36,6 +36,7 @@ from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    BringIn,
     CloseCopy,
     FindPage,
     GiveTurnBack,
@@ -111,6 +112,9 @@ class Worker:
             # This is short, and half of it is of no use.
             await self._close(taken, taken.task)
             return
+        if isinstance(taken.task, BringIn):
+            await self._bring_in(taken, taken.task)
+            return
         if isinstance(taken.task, RemoveReadingCopy):
             await self._remove_files(taken, taken.task.run_id)
             return
@@ -185,6 +189,20 @@ class Worker:
         except Exception as error:
             name = type(error).__name__
             _log.error("The copy of agent %s is not closed yet: %s", owner, name)
+
+    async def _bring_in(self, taken: TakenTask, task: BringIn) -> None:
+        try:
+            async with _in_progress(taken, _SHORT_INTERVAL):
+                brought = await bring_result_in(self._copies, task, taken.attempt)
+                await self._connection.brought_in(brought)
+            await taken.confirm()
+            _log.info("The result of run %s: %s.", task.run_id, brought.state)
+        except (CopyError, ServerConnectionError) as error:
+            # The task comes again, here or at another worker.
+            _log.warning("The result of run %s waits. %s", task.run_id, error)
+        except Exception as error:
+            name = type(error).__name__
+            _log.error("The result of run %s waits: %s", task.run_id, name)
 
     async def _remove_files(self, taken: TakenTask, run_id: UUID) -> None:
         """Remove what a run was given to read. It holds no work of an agent."""

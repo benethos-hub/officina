@@ -15,10 +15,10 @@ from agent_xt_common.messaging.turns import (
     AnyTask,
     CloseCopy,
     RemoveReadingCopy,
-    Source,
     Task,
 )
-from agent_xt_server.data.storage.database import Database
+from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.bringing_in import bring_in_for
 from agent_xt_server.domain.copies import source_for
 from agent_xt_server.shared.records import StoredTask
 
@@ -52,9 +52,10 @@ class Tasks:
         while True:
             async with self._database.transaction() as data:
                 stored = await data.tasks.unpublished(_PAGE)
-                sources = {one.id: await source_for(data, one) for one in stored}
+                ready = {one.id: await _for_worker(data, one) for one in stored}
             for one in stored:
-                await self._queue.publish(_for_worker(one, sources[one.id]))
+                if (task := ready[one.id]) is not None:
+                    await self._queue.publish(task)
                 async with self._database.transaction() as data:
                     await data.tasks.mark_published(one.id)
             if len(stored) < _PAGE:
@@ -77,8 +78,10 @@ class Tasks:
                     await self._new.wait()
 
 
-def _for_worker(stored: StoredTask, source: Source | None) -> AnyTask:
-    workplace = stored.workplace
+async def _for_worker(data: Transaction, stored: StoredTask) -> AnyTask | None:
+    source, workplace = await source_for(data, stored), stored.workplace
+    if stored.kind == "bring_in":
+        return await bring_in_for(data, stored, source)
     if stored.kind == "remove_reading_copy":
         return RemoveReadingCopy(id=stored.id, run_id=stored.run_id)
     if stored.kind == "close_copy" and workplace is not None:

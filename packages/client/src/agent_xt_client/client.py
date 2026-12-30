@@ -29,6 +29,7 @@ from agent_xt_common.api import (
     Run,
     RunOfThread,
     Thread,
+    ThreadEnd,
     Verdict,
     WaitingCommand,
     WaitingForPerson,
@@ -261,9 +262,21 @@ class Client:
         answer = await self._ask("GET", f"/api/threads/{thread_id}")
         return Thread.model_validate_json(answer)
 
-    async def close_thread(self, thread_id: UUID) -> Thread:
-        """Close a thread. The runs that wait in it still have their turn."""
-        answer = await self._ask("POST", f"/api/threads/{thread_id}/close")
+    async def close_thread(
+        self, thread_id: UUID, *, take_result: bool = False
+    ) -> Thread:
+        """Close a thread. The runs that wait in it still have their turn.
+
+        With ``take_result`` its result is confirmed and brought into the branch that
+        threads start from, when the project does that. No run may work or wait then.
+        """
+        body = _body(ThreadEnd, take_result=take_result)
+        answer = await self._ask("POST", f"/api/threads/{thread_id}/close", body)
+        return Thread.model_validate_json(answer)
+
+    async def bring_in(self, thread_id: UUID) -> Thread:
+        """Bring the result of a closed thread in, also when that failed before."""
+        answer = await self._ask("POST", f"/api/threads/{thread_id}/bring-in")
         return Thread.model_validate_json(answer)
 
     async def let_line_go_on(self, thread_id: UUID) -> Thread:

@@ -9,12 +9,21 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from agent_xt_common.api import NewRunOfThread, NewThread, Run, RunOfThread, Thread
+from agent_xt_common.api import (
+    NewRunOfThread,
+    NewThread,
+    Run,
+    RunOfThread,
+    Thread,
+    ThreadEnd,
+)
 from agent_xt_server.domain.projects.projects import UnknownProjectError
+from agent_xt_server.domain.projects.results import Results, StartStaysError
 from agent_xt_server.domain.projects.threads import (
     ConsoleError,
     ProjectArchivedError,
     ShortTakenError,
+    ThreadAtWorkError,
     ThreadClosedError,
     Threads,
     UnknownThreadError,
@@ -29,7 +38,9 @@ _CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown thread"}}
 
 
-def add_thread_routes(app: FastAPI, reader: Reader, threads: Threads) -> None:
+def add_thread_routes(
+    app: FastAPI, reader: Reader, threads: Threads, results: Results
+) -> None:
     """Add the requests that read and change threads."""
 
     @app.get("/api/projects/{project_id}/threads", responses=UNKNOWN_PROJECT)
@@ -56,15 +67,32 @@ def add_thread_routes(app: FastAPI, reader: Reader, threads: Threads) -> None:
     @app.post(
         "/api/threads/{thread_id}/close",
         dependencies=_CHANGES,
-        responses=_UNKNOWN | {409: {"description": "The thread is the console"}},
+        responses=_UNKNOWN
+        | {409: {"description": "The thread is the console, or its result not final"}},
     )
-    async def close_thread(thread_id: UUID) -> Thread:
+    async def close_thread(thread_id: UUID, end: ThreadEnd | None = None) -> Thread:
         """Close a thread. The runs that wait in it still have their turn.
 
-        The console of a project stays open.
+        Its result can be taken when no run of it works or waits. The console of a
+        project stays open.
+        """
+        take_result = end is not None and end.take_result
+        with _refuse():
+            return thread_sent(await threads.close(thread_id, take_result=take_result))
+
+    @app.post(
+        "/api/threads/{thread_id}/bring-in",
+        dependencies=_CHANGES,
+        responses=_UNKNOWN | {409: {"description": "The result cannot be brought in"}},
+    )
+    async def bring_in(thread_id: UUID) -> Thread:
+        """Bring the result of a closed thread into the branch that threads start from.
+
+        It can be asked again when the branch stayed before. A result that waits or is
+        brought in stays as it is.
         """
         with _refuse():
-            return thread_sent(await threads.close(thread_id))
+            return thread_sent(await results.ask_again(thread_id))
 
     @app.post(
         "/api/threads/{thread_id}/go-on", dependencies=_CHANGES, responses=_UNKNOWN
@@ -119,5 +147,13 @@ def _refuse() -> Iterator[None]:
         raise HTTPException(409, "The project is archived. It takes no task.") from None
     except ThreadClosedError:
         raise HTTPException(409, "The thread is closed.") from None
+    except ThreadAtWorkError:
+        raise HTTPException(
+            409, "The thread is open, or a run of it works or waits."
+        ) from None
+    except StartStaysError:
+        raise HTTPException(
+            409, "The project does not move the branch that its threads start from."
+        ) from None
     except ConsoleError as error:
         raise HTTPException(409, str(error)) from None

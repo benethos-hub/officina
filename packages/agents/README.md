@@ -229,6 +229,9 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   a name that does not fit. Only an agent without a copy can name one. Two agents can
   begin with the same work. Each then has a copy and a branch of its own.
 - An agent that changed nothing leaves no branch.
+- When the result of a thread is confirmed, the server asks a worker to move the branch
+  that threads start from. The worker moves it forward only and merges nothing. It does
+  not touch a file that a person changed. No agent and no container takes part.
 - Work that cannot be stored stays in its workplace, whose name then ends with
   `.closing`. The log of the worker says so.
 - An agent can fail or be stopped while no worker has it. The server then hands
@@ -463,6 +466,7 @@ The modules lie in eight folders.
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |
 | `copies/copies` | makes the workplaces, stores the work in their copies and removes them |
 | `copies/branches` | clones a repository and brings work back as a branch |
+| `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
 | `copies/large_files` | keeps files above a limit out of the commits of a copy |
 | `copies/remotes` | fetches from the remote of a project into its folder |

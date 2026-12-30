@@ -14,7 +14,7 @@ from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.turns import Step, Workplace
 from agent_xt_common.states import AgentState
-from agent_xt_server.data.storage.tables import agents, steps, tasks
+from agent_xt_server.data.storage.tables import agents, runs, steps, tasks, threads
 from agent_xt_server.shared.records import Agent, NewAgent, StoredTask, TaskKind
 
 
@@ -196,6 +196,16 @@ class TaskTable:
             _TASKS.where(agents.c.run_id == run_id, tasks.c.kind == "close_copy")
         )
         return {row.agent_id: row.ended for row in rows}
+
+    async def unended(self, project_id: UUID, kind: TaskKind) -> list[StoredTask]:
+        """Return the tasks of one kind in a project that have not ended."""
+        rows = await self._connection.execute(
+            _TASKS.join(runs, runs.c.id == agents.c.run_id)
+            .join(threads, threads.c.id == runs.c.thread_id)
+            .where(threads.c.project_id == project_id)
+            .where(tasks.c.kind == kind, tasks.c.ended.is_(False))
+        )
+        return [_task(row) for row in rows]
 
     async def unpublished(self, limit: int) -> list[StoredTask]:
         """Return tasks that were never published, the oldest first."""

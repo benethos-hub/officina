@@ -1,4 +1,4 @@
-"""Close the workplace of an agent that ended without a worker."""
+"""Do what is left when an agent or a thread is at its end. No model is asked."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import logging
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_common.messaging.events import CopyKeptData
-from agent_xt_common.messaging.turns import CloseCopy, CopyClosed
+from agent_xt_common.messaging.turns import BringIn, BroughtIn, CloseCopy, CopyClosed
 from agent_xt_common.texts import cut_name
 
 # After so many attempts the work stays in its folder.
@@ -41,3 +41,18 @@ async def close_copy(copies: Copies, task: CloseCopy, attempt: int) -> CopyClose
         branch=branch,
         kept=None if kept is None else CopyKeptData(folder=cut_name(kept.name)),
     )
+
+
+async def bring_result_in(copies: Copies, task: BringIn, attempt: int) -> BroughtIn:
+    """Bring a confirmed result into the branch that threads start from.
+
+    Raise ``CopyError`` when the task is to come again.
+    """
+    try:
+        brought = await asyncio.to_thread(copies.bring_in, task)
+    except CopyError as error:
+        if attempt < _ATTEMPTS:
+            raise
+        _log.error("A result of run %s was not brought in. %s", task.run_id, error)
+        return BroughtIn(task=task.id, state="failed", branch=None)
+    return BroughtIn(task=task.id, state=brought.state, branch=brought.branch)

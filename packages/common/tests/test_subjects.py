@@ -36,6 +36,7 @@ def test_the_subjects_begin_with_the_given_prefix() -> None:
         (subjects.begin_turn, "server.turns.begin"),
         (subjects.give_turn_back, "server.turns.give_back"),
         (subjects.copy_closed, "server.copies.closed"),
+        (subjects.brought_in, "server.results.brought_in"),
         (subjects.add_step, "server.steps.add"),
         (subjects.read_steps, "server.steps.read"),
         (subjects.find_page, "server.pages.find"),

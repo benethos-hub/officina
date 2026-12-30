@@ -56,6 +56,7 @@ from agent_xt_common.messaging.tree import (
 from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     BEGIN_TURN_ANSWER,
+    BROUGHT_IN_ANSWER,
     COPY_CLOSED_ANSWER,
     FIND_PAGE_ANSWER,
     GIVE_TURN_BACK_ANSWER,
@@ -64,6 +65,7 @@ from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    BroughtIn,
     CopyClosed,
     FindPage,
     GiveTurnBack,
@@ -107,6 +109,11 @@ class Requests:
         """Say what became of a copy that the server asked to close."""
         subject = subjects.copy_closed(self._prefix)
         _accepted(await self._ask(subject, request, COPY_CLOSED_ANSWER))
+
+    async def brought_in(self, request: BroughtIn) -> None:
+        """Say what became of a confirmed result."""
+        subject = subjects.brought_in(self._prefix)
+        _accepted(await self._ask(subject, request, BROUGHT_IN_ANSWER))
 
     async def add_step(self, request: AddStep) -> tuple[PersonMessage, ...]:
         """Store a step, or raise ``TurnOverError``.

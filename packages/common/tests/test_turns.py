@@ -68,6 +68,7 @@ from agent_xt_common.messaging.turns import (
     ADD_STEP_ANSWER,
     ANY_TASK,
     BEGIN_TURN_ANSWER,
+    BROUGHT_IN_ANSWER,
     COPY_CLOSED_ANSWER,
     MAX_INSTRUCTIONS,
     MAX_RECORD,
@@ -77,6 +78,8 @@ from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
     Briefing,
+    BringIn,
+    BroughtIn,
     CloseCopy,
     CopyClosed,
     FindPage,
@@ -112,6 +115,14 @@ SOURCE = Source(
 )
 MESSAGE = PersonMessage(id=uuid4(), text="Look at b.txt.", time=datetime.now(UTC))
 TASK = Task(id=uuid4(), run_id=uuid4(), agent_id=uuid4(), source=SOURCE, workplace=COPY)
+BRING_IN = BringIn(
+    id=uuid4(),
+    run_id=uuid4(),
+    source=SOURCE,
+    start_branch=None,
+    commit=COMMIT,
+    with_files=True,
+)
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
 READER = AgentType(
@@ -193,7 +204,7 @@ ASKED: tuple[ConsoleRequest, ...] = (
     MessageThread(thread="count-cars", text="Bicycles too."),
     AnswerThread(thread="count-cars", answer="All of them."),
     ReleaseThread(thread="count-cars"),
-    CloseThread(thread="count-cars"),
+    CloseThread(thread="count-cars", take_result=True),
     ListNotes(),
     ReadNote(name="goals"),
     WriteNote(name="goals", text="Know how many cars there are."),
@@ -237,6 +248,8 @@ REFUSED = Refused(reason="Not at the moment.")
             ),
             kept=None,
         ),
+        BroughtIn(task=uuid4(), state="brought_in", branch="main"),
+        BroughtIn(task=uuid4(), state="failed", branch=None),
         AddStep(agent_id=uuid4(), turn=1, step=STEP, takes=()),
         ReadSteps(agent_id=uuid4(), after=0),
         FindPage(agent_id=uuid4(), turn=1, address="https://pages.example/one"),
@@ -276,6 +289,8 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
             ANY_TASK,
             CloseCopy(id=uuid4(), run_id=uuid4(), source=None, workplace=COPY),
         ),
+        (ANY_TASK, BRING_IN),
+        (BROUGHT_IN_ANSWER, Noted()),
         (ANY_TASK, RemoveReadingCopy(id=uuid4(), run_id=uuid4())),
         (TREE_ANSWER, Accepted()),
         (TREE_ANSWER, NotAllowed(reason="Too many.")),

@@ -39,6 +39,8 @@ projects = Table(
     Column("remote", Text),
     # Whether each of its threads gets a branch with a lasting name.
     Column("lasting_branches", Boolean, nullable=False),
+    # Whether a confirmed result moves the branch that threads start from.
+    Column("moves_start", Boolean, nullable=False),
     # The type of the agent in its console and its model. Without them the server
     # and the type say it.
     Column("coordinator", Text),
@@ -110,6 +112,12 @@ threads = Table(
     Column("notice_runs", BigInteger, nullable=False),
     # Its branch with a lasting name, once a run has left work there.
     Column("branch", Text),
+    # What became of its result, the commit that was to be brought in, the branch
+    # that it was to go into, and when somebody asked for it.
+    Column("result_state", Text),
+    Column("result_commit", Text),
+    Column("result_branch", Text),
+    Column("result_asked_at", DateTime(timezone=True)),
     Column(
         "opened_at",
         DateTime(timezone=True),
@@ -229,11 +237,11 @@ tasks = Table(
     Column(
         "agent_id", Uuid, ForeignKey("agents.id", name="tasks_agent"), nullable=False
     ),
-    # Whether it asks for a turn of the agent, to close its working copy or to
-    # remove what its run was given to read.
+    # Whether it asks for a turn of the agent, to close its working copy, to bring in
+    # the result of its thread or to remove what its run was given to read.
     Column("kind", Text, nullable=False),
-    # A task ends when a turn that it began has ended, or its copy is closed.
-    # Nobody waits for the end of the third kind.
+    # A task ends when a turn that it began has ended, its copy is closed or its
+    # result has an outcome. Nobody waits for the end of the last kind.
     Column("ended", Boolean, nullable=False),
     Column(
         "created_at",

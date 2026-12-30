@@ -148,9 +148,13 @@ def _steps_after(notices: str) -> list[list[ToolCallPart]]:
     """Return what the coordinator does about results that can come together."""
     steps = []
     if REPORT in notices:
-        steps.append([ToolCallPart("close_thread", {"thread": "report"})])
+        steps.append(
+            [ToolCallPart("close_thread", {"thread": "report", "take_result": True})]
+        )
     if RIGHT in notices:
-        steps.append([ToolCallPart("close_thread", {"thread": "rates"})])
+        steps.append(
+            [ToolCallPart("close_thread", {"thread": "rates", "take_result": False})]
+        )
     if WRONG in notices:
         question = {"question": QUESTION, "tried": "I read the thread."}
         task = {"thread": "rates", "task": f"Correct it. {RIGHT}"}

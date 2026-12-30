@@ -73,6 +73,11 @@ def copy_closed(prefix: str = DEFAULT_PREFIX) -> str:
     return f"{_token(prefix)}.server.copies.closed"
 
 
+def brought_in(prefix: str = DEFAULT_PREFIX) -> str:
+    """Return the subject of the request that says what became of a result."""
+    return f"{_token(prefix)}.server.results.brought_in"
+
+
 def start_found(prefix: str = DEFAULT_PREFIX) -> str:
     """Return the subject of the request that says where a run starts."""
     return f"{_token(prefix)}.server.runs.start_found"

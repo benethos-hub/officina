@@ -94,7 +94,7 @@ class Console:
 
     async def _tell(self, outcome: Outcome) -> None:
         """Pass on what changed, once it is stored."""
-        if outcome.runs or outcome.written_to is not None:
+        if outcome.runs or outcome.written_to is not None or outcome.thread is not None:
             self._tasks.wake()
         for run_id in outcome.runs:
             await self._live.tell(run_id, run_changed=True)

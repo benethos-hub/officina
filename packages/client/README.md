@@ -13,7 +13,8 @@ The class `Client` has one method for each request of the API:
 | `enter_project` | enters a project |
 | `projects`, `project` | read every project or one of them |
 | `change_project` | changes the description, the instructions or the settings of a project |
-| `open_thread`, `close_thread` | open a thread in a project and close it |
+| `open_thread`, `close_thread` | open a thread in a project and close it, with its result confirmed or not |
+| `bring_in` | asks again to bring the result of a closed thread into the branch that threads start from |
 | `threads`, `thread` | read every thread of a project or one thread |
 | `enter_run` | enters a run at the end of the line of a thread, and lets a held line go on when it is told to |
 | `runs_of_thread` | reads the runs of a thread in their order, with their answers and why one failed |

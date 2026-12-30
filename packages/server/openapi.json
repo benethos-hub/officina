@@ -1164,8 +1164,72 @@
     "/api/threads/{thread_id}/close": {
       "post": {
         "summary": "Close Thread",
-        "description": "Close a thread. The runs that wait in it still have their turn.\n\nThe console of a project stays open.",
+        "description": "Close a thread. The runs that wait in it still have their turn.\n\nIts result can be taken when no run of it works or waits. The console of a\nproject stays open.",
         "operationId": "close_thread_api_threads__thread_id__close_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ThreadEnd"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "End"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown thread"
+          },
+          "409": {
+            "description": "The thread is the console, or its result not final"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/threads/{thread_id}/bring-in": {
+      "post": {
+        "summary": "Bring In",
+        "description": "Bring the result of a closed thread into the branch that threads start from.\n\nIt can be asked again when the branch stayed before. A result that waits or is\nbrought in stays as it is.",
+        "operationId": "bring_in_api_threads__thread_id__bring_in_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -1193,7 +1257,7 @@
             "description": "Unknown thread"
           },
           "409": {
-            "description": "The thread is the console"
+            "description": "The result cannot be brought in"
           },
           "422": {
             "description": "Validation Error",
@@ -3877,6 +3941,11 @@
             "title": "Lasting Branches",
             "default": false
           },
+          "moves_start": {
+            "type": "boolean",
+            "title": "Moves Start",
+            "default": false
+          },
           "coordinator": {
             "anyOf": [
               {
@@ -4248,6 +4317,10 @@
             "type": "boolean",
             "title": "Lasting Branches"
           },
+          "moves_start": {
+            "type": "boolean",
+            "title": "Moves Start"
+          },
           "coordinator": {
             "anyOf": [
               {
@@ -4338,6 +4411,7 @@
           "remote",
           "has_credential",
           "lasting_branches",
+          "moves_start",
           "coordinator",
           "coordinator_model",
           "notices",
@@ -4397,6 +4471,11 @@
           "lasting_branches": {
             "type": "boolean",
             "title": "Lasting Branches",
+            "default": false
+          },
+          "moves_start": {
+            "type": "boolean",
+            "title": "Moves Start",
             "default": false
           },
           "coordinator": {
@@ -4685,6 +4764,10 @@
             "type": "boolean",
             "title": "Lasting Branches"
           },
+          "moves_start": {
+            "type": "boolean",
+            "title": "Moves Start"
+          },
           "coordinator": {
             "anyOf": [
               {
@@ -4810,6 +4893,7 @@
           "remote",
           "has_credential",
           "lasting_branches",
+          "moves_start",
           "coordinator",
           "coordinator_model",
           "notices",
@@ -4937,6 +5021,57 @@
         ],
         "title": "ProjectsByState",
         "description": "How many projects each filter would show."
+      },
+      "ResultOfThread": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ResultState"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "start_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Branch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "commit",
+          "start_branch"
+        ],
+        "title": "ResultOfThread",
+        "description": "What became of the result of a closed thread."
+      },
+      "ResultState": {
+        "type": "string",
+        "enum": [
+          "not_asked",
+          "waiting",
+          "brought_in",
+          "beside",
+          "in_use",
+          "nothing",
+          "failed"
+        ],
+        "title": "ResultState",
+        "description": "What became of the result of a closed thread.\n\nThe threads of a project start at a branch. A confirmed result is brought into it."
       },
       "Run": {
         "properties": {
@@ -5451,6 +5586,16 @@
             ],
             "title": "Branch"
           },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultOfThread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "opened_at": {
             "type": "string",
             "format": "date-time",
@@ -5469,6 +5614,7 @@
           "held_by",
           "held_for",
           "branch",
+          "result",
           "opened_at"
         ],
         "title": "Thread",
@@ -5499,6 +5645,19 @@
         ],
         "title": "ThreadBranchData",
         "description": "What became of the branch of a thread when an agent left its work."
+      },
+      "ThreadEnd": {
+        "properties": {
+          "take_result": {
+            "type": "boolean",
+            "title": "Take Result",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ThreadEnd",
+        "description": "What a person gives to close a thread."
       },
       "ThreadFilter": {
         "type": "string",
@@ -5634,6 +5793,16 @@
             ],
             "title": "Branch"
           },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultOfThread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "opened_at": {
             "type": "string",
             "format": "date-time",
@@ -5696,6 +5865,7 @@
           "held_by",
           "held_for",
           "branch",
+          "result",
           "opened_at",
           "standing",
           "runs",

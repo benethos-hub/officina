@@ -19,6 +19,7 @@ from agent_xt_agents.copies.branches import (
     stored_commit,
     unpack,
 )
+from agent_xt_agents.copies.bringing_in import Brought, bring_in
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Repository
@@ -31,7 +32,7 @@ from agent_xt_agents.shared.containers import Box, ContainerError, Containers, E
 from agent_xt_agents.shared.parts import WORKING_COPY, PartGoneError, Parts
 from agent_xt_agents.shared.signing_in import SignIn
 from agent_xt_common.messaging.events import BranchStoredData, ThreadBranchData
-from agent_xt_common.messaging.turns import Remote, Source, Workplace
+from agent_xt_common.messaging.turns import BringIn, Remote, Source, Workplace
 
 
 class _Note(BaseModel):
@@ -127,6 +128,19 @@ class Copies:
     @property
     def _largest_file(self) -> int | None:
         return None if self._source is None else self._source.largest_file
+
+    def bring_in(self, task: BringIn) -> Brought:
+        """Bring a confirmed result into the branch that threads start from.
+
+        Raise ``CopyError`` when the branch stays and nobody can say why.
+        """
+        folder = self._repositories.of(task.source)
+        try:
+            return bring_in(
+                folder, task.commit, task.start_branch, with_files=task.with_files
+            )
+        except GitError:
+            raise CopyError("Git could not move the branch.") from None
 
     def remove_for_reading(self, run_id: UUID) -> None:
         """Remove the files that a run was given to read.

@@ -21,6 +21,11 @@ from agent_xt_server.domain.projects.opening import (
     release_line,
 )
 from agent_xt_server.domain.projects.projects import UnknownProjectError
+from agent_xt_server.domain.projects.results import (
+    ThreadAtWorkError,
+    end_thread,
+    tell_settled,
+)
 from agent_xt_server.domain.runs.line import Effect, pass_on, tell_others
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
@@ -38,6 +43,7 @@ __all__ = [
     "RunOfThread",
     "ShortTakenError",
     "Thread",
+    "ThreadAtWorkError",
     "ProjectArchivedError",
     "ThreadClosedError",
     "Threads",
@@ -144,18 +150,28 @@ class Threads:
         self._tell(thread)
         return thread
 
-    async def close(self, thread_id: UUID) -> Thread:
+    async def close(self, thread_id: UUID, *, take_result: bool = False) -> Thread:
         """Close a thread. The runs that wait in it still have their turn.
 
-        Raise ``ConsoleError`` for the console. A project always has one.
+        With ``take_result`` its result is confirmed. A thread that is closed already
+        stays as it is. Raise ``ThreadAtWorkError`` when a run could still change the
+        result, and ``ConsoleError`` for the console. A project always has one.
         """
         async with self._database.transaction() as data:
             thread = await _locked(data, thread_id)
             if thread.kind == ThreadKind.CONSOLE:
                 raise ConsoleError("The console of a project stays open.")
-            await data.threads.close(thread_id)
+            project = await data.projects.one(thread.project_id)
+            if project is None:
+                raise UnknownProjectError(str(thread.project_id))
+            handed_out = await end_thread(
+                data, project, thread, take_result=take_result
+            )
             thread = known(await data.threads.one(thread_id), thread_id)
+        if handed_out.task_added:
+            self._tasks.wake()
         self._tell(thread)
+        tell_settled(self._live, thread.project_id, handed_out)
         return thread
 
     def _tell(self, thread: Thread) -> None:

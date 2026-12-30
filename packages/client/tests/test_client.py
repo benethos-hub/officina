@@ -23,7 +23,13 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
-from agent_xt_common.states import AgentState, ProjectFilter, RunState, ThreadState
+from agent_xt_common.states import (
+    AgentState,
+    ProjectFilter,
+    ResultState,
+    RunState,
+    ThreadState,
+)
 from agent_xt_common.stored_events import AgentStarted
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.storage.database import Database
@@ -35,6 +41,7 @@ from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.results import Results
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
@@ -99,6 +106,7 @@ class Server:
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Files(database, live),
                 Threads(database, live, self._tasks, catalog),
+                Results(database, live, self._tasks),
                 Lists(database),
                 runs,
                 self._messages,
@@ -261,7 +269,13 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert (await client.let_line_go_on(thread.id)).held_by is None
     last = await client.enter_run(thread.id, "Count.", let_line_go_on=True)
     assert last.state == RunState.OPENED
-    assert (await client.close_thread(thread.id)).state == ThreadState.CLOSED
+    closed = await client.close_thread(thread.id)
+    assert closed.state == ThreadState.CLOSED
+    # The project does not move the branch that its threads start from.
+    assert closed.result is not None
+    assert closed.result.state == ResultState.NOT_ASKED
+    with pytest.raises(RefusedError, match="does not move the branch"):
+        await client.bring_in(thread.id)
     with pytest.raises(RefusedError, match="Runs at work: 1"):
         await client.archive_project(project.id)
     await client.stop_run(last.id)

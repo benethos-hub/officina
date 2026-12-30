@@ -50,6 +50,7 @@ from agent_xt_common.messaging.turns import (
     AnyTask,
     BeginTurn,
     Briefing,
+    BringIn,
     CloseCopy,
     NothingToDo,
     RemoveReadingCopy,
@@ -68,6 +69,7 @@ from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.results import Results
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import Agent, AgentState, StoredRuns
@@ -136,17 +138,26 @@ def to_remove() -> list[RemoveReadingCopy]:
 
 
 @pytest.fixture
+def to_bring_in() -> list[BringIn]:
+    """The tasks to bring in the result of a thread that reached the queue."""
+    return []
+
+
+@pytest.fixture
 def tasks(
     database: Database,
     published: list[Task],
     to_close: list[CloseCopy],
     to_remove: list[RemoveReadingCopy],
+    to_bring_in: list[BringIn],
 ) -> Tasks:
     class Queue:
         async def publish(self, task: AnyTask) -> None:
             match task:
                 case CloseCopy():
                     to_close.append(task)
+                case BringIn():
+                    to_bring_in.append(task)
                 case RemoveReadingCopy():
                     to_remove.append(task)
                 case _:
@@ -314,6 +325,11 @@ def console_requests(
 @pytest.fixture
 def closing(database: Database, live: Live, tasks: Tasks) -> Closing:
     return Closing(database, live, tasks)
+
+
+@pytest.fixture
+def results(database: Database, live: Live, tasks: Tasks) -> Results:
+    return Results(database, live, tasks)
 
 
 @pytest.fixture
@@ -602,6 +618,7 @@ async def api(
     credentials: Credentials,
     files: Files,
     threads: Threads,
+    results: Results,
     lists: Lists,
     runs: Runs,
     messages: Messages,
@@ -615,6 +632,7 @@ async def api(
         credentials,
         files,
         threads,
+        results,
         lists,
         runs,
         messages,

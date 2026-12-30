@@ -142,6 +142,7 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     remote: null,
     has_credential: false,
     lasting_branches: false,
+    moves_start: false,
     coordinator: null,
     coordinator_model: null,
     notices: true,
@@ -232,6 +233,7 @@ export function aThread(id: string, changes: Partial<Thread> = {}): Thread {
     held_by: null,
     held_for: null,
     branch: null,
+    result: null,
     opened_at: "2026-01-02T03:04:05Z",
     ...changes,
   };

@@ -247,12 +247,26 @@ async def test_a_person_alone_answers_when_the_project_says_so(
 
 async def test_a_closed_thread_takes_no_task(coordinator: Coordinator) -> None:
     await coordinator.told(OPEN)
-    close = CloseThread(thread="count-cars")
+    close = CloseThread(thread="count-cars", take_result=False)
     assert "still has its turn" in await coordinator.told(close)
     assert (await coordinator.thread()).state == ThreadState.CLOSED
     assert "closed already" in await coordinator.told(close)
     refused = await coordinator.refused(AddTask(thread="count-cars", task="Again."))
     assert "Open a new one." in refused
+
+
+async def test_a_result_is_taken_when_nothing_of_the_thread_works(
+    coordinator: Coordinator, projects: Projects, threads: Threads, work: Work
+) -> None:
+    await coordinator.told(OPEN)
+    take = CloseThread(thread="count-cars", take_result=True)
+    assert "not final" in await coordinator.refused(take)
+    thread = await coordinator.thread()
+    family = await work((await threads.runs(thread.id))[0].id)
+    await family.finish(family.root)
+    assert "does not move the branch" in await coordinator.told(take)
+    listed = await coordinator.told(ListThreads())
+    assert "Its result was not brought into the start" in listed
 
 
 async def test_a_coordinator_reaches_its_project_alone(
@@ -265,7 +279,7 @@ async def test_a_coordinator_reaches_its_project_alone(
         for request in (
             AddTask(thread=short, task="a"),
             ReadThread(thread=short),
-            CloseThread(thread=short),
+            CloseThread(thread=short, take_result=True),
         ):
             assert "has no thread" in await coordinator.refused(request)
     assert await coordinator.told(ListThreads()) == "The project has no thread yet."

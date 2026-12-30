@@ -6,12 +6,18 @@ from dataclasses import asdict
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, insert, select, update
+from sqlalchemy import Row, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_common.states import Author, HeldFor, ThreadKind, ThreadState
+from agent_xt_common.states import (
+    Author,
+    HeldFor,
+    ResultState,
+    ThreadKind,
+    ThreadState,
+)
 from agent_xt_server.data.storage.tables import projects, threads
-from agent_xt_server.shared.records import NewThread, Thread
+from agent_xt_server.shared.records import NewThread, StoredResult, Thread
 
 
 class ThreadTable:
@@ -71,6 +77,28 @@ class ThreadTable:
     async def set_branch(self, thread_id: UUID, branch: str) -> None:
         await self._change(thread_id, branch=branch)
 
+    async def ask_result(self, thread_id: UUID, state: ResultState) -> None:
+        """Begin anew with the result of a thread."""
+        await self._change(
+            thread_id,
+            result_state=state,
+            result_commit=None,
+            result_branch=None,
+            result_asked_at=func.clock_timestamp(),
+        )
+
+    async def set_result_commit(self, thread_id: UUID, commit: str) -> None:
+        await self._change(thread_id, result_commit=commit)
+
+    async def end_result(
+        self,
+        thread_id: UUID,
+        state: ResultState,
+        branch: str | None = None,
+    ) -> None:
+        """Store what became of a result."""
+        await self._change(thread_id, result_state=state, result_branch=branch)
+
     async def _change(self, thread_id: UUID, **fields: object) -> None:
         await self._connection.execute(
             update(threads).where(threads.c.id == thread_id).values(fields)
@@ -88,10 +116,26 @@ class ThreadTable:
 def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
     """Make a thread of a row that holds its columns, and maybe others."""
     fields: dict[str, Any] = {
-        **{name: row._mapping[name] for name in threads.c.keys()},
+        **{
+            name: row._mapping[name]
+            for name in threads.c.keys()
+            if not name.startswith("result_")
+        },
+        "result": _result_of(row),
         "kind": ThreadKind(row.kind),
         "opened_by": Author(row.opened_by),
         "state": ThreadState(row.state),
         "held_for": None if row.held_for is None else HeldFor(row.held_for),
     }
     return Thread(**fields)
+
+
+def _result_of(row: Row[*tuple[Any, ...]]) -> StoredResult | None:
+    if row.result_state is None:
+        return None
+    return StoredResult(
+        state=ResultState(row.result_state),
+        commit=row.result_commit,
+        start_branch=row.result_branch,
+        asked_at=row.result_asked_at,
+    )

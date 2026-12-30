@@ -23,6 +23,7 @@ from agent_xt_common.states import (
     FilePlace,
     HeldFor,
     NoticeReason,
+    ResultState,
     RunState,
     ThreadKind,
     ThreadState,
@@ -74,6 +75,9 @@ class Project(BaseModel):
     has_credential: bool
     # Whether each of its threads gets a branch with a lasting name.
     lasting_branches: bool
+    # Whether a confirmed result moves the branch that its threads start from. In a
+    # repository that a person named it moves only while it is checked out nowhere.
+    moves_start: bool
     # The type of the agent in its console. Without one the server takes its own
     # choice.
     coordinator: str | None
@@ -114,6 +118,7 @@ class NewProject(BaseModel):
     start_branch: BranchName | None = None
     remote: RemoteAddress | None = None
     lasting_branches: bool = False
+    moves_start: bool = False
     coordinator: GivenId | None = None
     coordinator_model: GivenId | None = None
     notices: bool = True
@@ -146,6 +151,7 @@ class ProjectChange(BaseModel):
     start_branch: BranchName | None = None
     remote: RemoteAddress | None = None
     lasting_branches: bool = False
+    moves_start: bool = False
     coordinator: GivenId | None = None
     coordinator_model: GivenId | None = None
     notices: bool = True
@@ -195,6 +201,16 @@ class NewCredential(BaseModel):
     secret: CredentialSecret
 
 
+class ResultOfThread(BaseModel):
+    """What became of the result of a closed thread."""
+
+    state: ResultState
+    # The commit that was brought in or was to be.
+    commit: str | None
+    # The branch that threads start from, once a worker looked it up.
+    start_branch: str | None
+
+
 class Thread(BaseModel):
     """Runs towards one aim, one after another."""
 
@@ -212,7 +228,18 @@ class Thread(BaseModel):
     held_for: HeldFor | None
     # Its branch with a lasting name, once a run has left work there.
     branch: str | None
+    # Missing while the thread is open, or when it was closed before this was kept.
+    result: ResultOfThread | None
     opened_at: datetime
+
+
+class ThreadEnd(BaseModel):
+    """What a person gives to close a thread."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Whether its result is confirmed and is brought in, when the project does that.
+    take_result: bool = False
 
 
 class NewThread(BaseModel):

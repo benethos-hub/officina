@@ -89,16 +89,19 @@ async def release_thread(context: Context, thread: str) -> str:
     return await _ask(context, "release_thread", thread=thread)
 
 
-async def close_thread(context: Context, thread: str) -> str:
-    """Close a thread whose work is done. It takes no further task.
+async def close_thread(context: Context, thread: str, take_result: bool) -> str:
+    """Close a thread. It takes no further task.
 
     Args:
         thread: The short name of the thread.
+        take_result: Whether its result is confirmed. The server then brings it into
+            the branch that new threads start from, when the project does that. Say
+            false for a thread that is given up.
     """
-    return await _ask(context, "close_thread", thread=thread)
+    return await _ask(context, "close_thread", thread=thread, take_result=take_result)
 
 
-async def _ask(context: Context, kind: str, **fields: str) -> str:
+async def _ask(context: Context, kind: str, **fields: str | bool) -> str:
     return await context.deps.tree.ask_console(
         str(context.tool_call_id), kind, **fields
     )

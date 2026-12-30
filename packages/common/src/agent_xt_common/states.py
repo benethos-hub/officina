@@ -71,6 +71,28 @@ class ThreadStanding(StrEnum):
     FINISHED = "finished"
 
 
+class ResultState(StrEnum):
+    """What became of the result of a closed thread.
+
+    The threads of a project start at a branch. A confirmed result is brought into it.
+    """
+
+    # Nobody confirmed the result, or the project does not move that branch.
+    NOT_ASKED = "not_asked"
+    # A worker is to do it.
+    WAITING = "waiting"
+    # The branch went forward to it.
+    BROUGHT_IN = "brought_in"
+    # The branch holds something that the result does not, so it cannot go forward.
+    BESIDE = "beside"
+    # The branch is checked out where a person works, or files there are changed.
+    IN_USE = "in_use"
+    # The thread left no commit.
+    NOTHING = "nothing"
+    # No worker could do it.
+    FAILED = "failed"
+
+
 class ThreadKind(StrEnum):
     WORK = "work"
     # The thread in which the coordinator of a project works. A project has one.

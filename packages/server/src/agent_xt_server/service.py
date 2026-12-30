@@ -26,6 +26,7 @@ from agent_xt_server.domain.projects.credentials import (
 from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
+from agent_xt_server.domain.projects.results import Results
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Live
 from agent_xt_server.domain.runs.reading import StoredRuns
@@ -118,6 +119,7 @@ async def _serve(
             summaries=summaries,
         )
         closing = Closing(database, live, tasks)
+        results = Results(database, live, tasks)
         limits = Limits(agents=settings.agents_per_run, depth=settings.tree_depth)
         tree = Tree(database, live, tasks, catalog, limits)
         messages = Messages(database, live, tasks)
@@ -132,6 +134,7 @@ async def _serve(
             credentials,
             files,
             Threads(database, live, tasks, catalog),
+            results,
             Lists(database),
             runs,
             messages,
@@ -171,6 +174,7 @@ async def _serve(
                 prefix,
                 turns,
                 closing,
+                results,
                 tree,
                 messages,
                 verdicts,

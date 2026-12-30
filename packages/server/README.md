@@ -108,6 +108,37 @@ The name of the package is a placeholder.
 
 `GET /api/projects` lists the projects without all this, as before.
 
+## The result of a thread
+
+A thread is closed with `POST /api/threads/{id}/close`. The body `{"take_result": true}`
+says that its result is confirmed. A worker then moves the branch that the threads of the
+project start from forward to it. No agent is asked, and nothing is merged.
+
+- The branch moves only when it holds nothing that the result does not. Otherwise it stays.
+- It moves in every repository that the system made. The files that are checked out there
+  go along.
+- For a repository that a person named, the project says so with `moves_start`. The branch
+  then moves only while it is checked out nowhere, since a person can work there.
+- With a remote the threads start at the branch there. Nothing is pushed to it, so nothing
+  moves.
+- A result is not taken while a run of the thread works or waits. The answer is 409 then.
+- The results of a project are brought in one after the other.
+
+The field `result` of a thread says what became of it. It is missing while the thread is
+open, and for a thread that was closed before the server kept this.
+
+| State | Meaning |
+|---|---|
+| `not_asked` | nobody confirmed the result, or the project moves nothing |
+| `waiting` | a worker is to bring it in |
+| `brought_in` | new threads start with it |
+| `beside` | the branch holds other work that the result does not have |
+| `in_use` | the branch is checked out where a person works, or files there are changed |
+| `nothing` | the thread left no commit |
+| `failed` | no worker could do it |
+
+`POST /api/threads/{id}/bring-in` asks again for a closed thread.
+
 ## Threads in pages
 
 `GET /api/projects/{id}/threads/page` lists the threads of a project without its console,

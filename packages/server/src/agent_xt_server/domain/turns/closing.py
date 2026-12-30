@@ -11,6 +11,11 @@ from agent_xt_common.messaging.events import (
 from agent_xt_common.messaging.turns import CopyClosed, Noted
 from agent_xt_common.states import AgentState
 from agent_xt_server.data.storage.database import Database
+from agent_xt_server.domain.projects.results import (
+    HandedOut,
+    hand_out,
+    tell_settled,
+)
 from agent_xt_server.domain.runs.closing import close_copies
 from agent_xt_server.domain.runs.ending import add_event
 from agent_xt_server.domain.runs.live import Live
@@ -59,7 +64,13 @@ class Closing:
                 await add_event(data, agent, CopyKept, request.kept)
             await data.tasks.end_one(task.id)
             task_added = await close_copies(data, run_id)
-        if task_added:
+            # The result of its thread can have waited for this copy.
+            handed_out = HandedOut()
+            if run.project_id is not None:
+                handed_out = await hand_out(data, run.project_id)
+        if task_added or handed_out.task_added:
             self._tasks.wake()
+        if run.project_id is not None:
+            tell_settled(self._live, run.project_id, handed_out)
         await self._live.tell(run_id, run_changed=run_changed)
         return Noted()

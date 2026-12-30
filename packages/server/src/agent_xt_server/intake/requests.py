@@ -23,6 +23,7 @@ from agent_xt_common.messaging.tree import AskVerdict, SendMessage, SpawnAgent
 from agent_xt_common.messaging.turns import (
     AddStep,
     BeginTurn,
+    BroughtIn,
     CopyClosed,
     FindPage,
     GiveTurnBack,
@@ -32,6 +33,7 @@ from agent_xt_common.messaging.turns import (
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.results import Results
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.tree import Tree
 from agent_xt_server.domain.tree.verdicts import Verdicts
@@ -49,6 +51,7 @@ async def answer_requests(
     prefix: str,
     turns: Turns,
     closing: Closing,
+    results: Results,
     tree: Tree,
     messages: Messages,
     verdicts: Verdicts,
@@ -62,6 +65,9 @@ async def answer_requests(
         client, subjects.give_turn_back(prefix), GiveTurnBack, turns.give_back
     )
     await _answer_each(client, subjects.copy_closed(prefix), CopyClosed, closing.closed)
+    await _answer_each(
+        client, subjects.brought_in(prefix), BroughtIn, results.brought_in
+    )
     await _answer_each(
         client, subjects.start_found(prefix), StartFound, turns.start_found
     )

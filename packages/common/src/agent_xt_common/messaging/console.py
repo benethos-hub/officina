@@ -139,6 +139,8 @@ class ReleaseThread(_OfThread):
 
 class CloseThread(_OfThread):
     kind: Literal["close_thread"] = "close_thread"
+    # Whether the result is confirmed and later threads build on it.
+    take_result: bool
 
 
 class ListNotes(Message):
