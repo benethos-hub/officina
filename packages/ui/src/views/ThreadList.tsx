@@ -11,6 +11,7 @@ import { openThread, useProject, useThreadPage } from "../live/projects";
 import type { ThreadFilter } from "../live/projects";
 import { threadAddress } from "./address";
 import { ProjectHead } from "./ProjectHead";
+import { wordsOf } from "./result";
 import { useSending } from "./sending";
 import { StandingChip } from "./ThreadChip";
 import { Time } from "./Time";
@@ -116,7 +117,7 @@ function Threads({ project, opening, cancel }: ThreadsProps) {
               <PageOf
                 key={JSON.stringify(filter)}
                 page={first}
-                projectId={project.id}
+                project={project}
                 filter={filter}
               />
             </Rows>
@@ -140,12 +141,12 @@ function wordsWithout(page: ThreadPage, filter: ThreadFilter): string {
 
 interface PageProps {
   page: ThreadPage;
-  projectId: string;
+  project: Project;
   filter: ThreadFilter;
 }
 
 /** The rows of one page, and below them the way to the page of older threads. */
-function PageOf({ page, projectId, filter }: PageProps) {
+function PageOf({ page, project, filter }: PageProps) {
   const [further, setFurther] = useState(false);
   const last = page.threads.at(-1);
   return (
@@ -155,7 +156,7 @@ function PageOf({ page, projectId, filter }: PageProps) {
           key={thread.id}
           href={threadAddress(thread.id)}
           title={thread.title}
-          about={aboutOf(thread)}
+          about={aboutOf(thread, project)}
           state={<StandingChip standing={thread.standing} />}
           when={<Time value={thread.last_run?.opened_at ?? thread.opened_at} />}
         />
@@ -170,17 +171,17 @@ function PageOf({ page, projectId, filter }: PageProps) {
         </More>
       )}
       {page.older && last !== undefined && further && (
-        <Older key={last.id} after={last.id} projectId={projectId} filter={filter} />
+        <Older key={last.id} after={last.id} project={project} filter={filter} />
       )}
     </>
   );
 }
 
 /** The page behind a thread. It loads when a person asks for it. */
-function Older({ after, projectId, filter }: Omit<PageProps, "page"> & { after: string }) {
-  const page = useThreadPage(projectId, filter, after);
+function Older({ after, project, filter }: Omit<PageProps, "page"> & { after: string }) {
+  const page = useThreadPage(project.id, filter, after);
   if (page === null) return null;
-  return <PageOf page={page} projectId={projectId} filter={filter} />;
+  return <PageOf page={page} project={project} filter={filter} />;
 }
 
 const WHO: Record<ThreadInPage["opened_by"], string> = {
@@ -189,12 +190,18 @@ const WHO: Record<ThreadInPage["opened_by"], string> = {
   server: "the server",
 };
 
-function aboutOf(thread: ThreadInPage): string {
-  const who = `Opened by ${WHO[thread.opened_by]}.`;
+function aboutOf(thread: ThreadInPage, project: Project): string {
+  const who = `Opened by ${WHO[thread.opened_by]}.${resultOf(thread, project)}`;
   if (thread.runs === 0) return `No run yet. ${who}`;
   const count = thread.runs === 1 ? "1 run" : `${String(thread.runs)} runs`;
   const inLine = thread.in_line === 0 ? "" : `, ${String(thread.in_line)} in line`;
   return `${count}${inLine}. ${who}`;
+}
+
+/** What became of the result of a closed thread, where the server says it. */
+function resultOf(thread: ThreadInPage, project: Project): string {
+  if (thread.result == null || project.repository === null) return "";
+  return ` Result: ${wordsOf(thread.result, project).short}.`;
 }
 
 /** The form to open a thread. The page of the thread opens. */

@@ -491,6 +491,56 @@ test("the threads that are open stand beside the talk", async () => {
   expect(all.parentElement?.textContent).toBe("All threads, 1 is closed");
 });
 
+test("the closed threads whose work the start lacks stand beside the talk", async () => {
+  server.gives.set(
+    "/api/projects/parking",
+    aProject("parking", { repository: "Parking", moves_start: true }),
+  );
+  const closed = (id: string, state: NonNullable<Thread["result"]>["state"] | null) =>
+    aThread(id, {
+      state: "closed",
+      result: state === null ? null : { state, commit: null, start_branch: "main" },
+    });
+  give(
+    [],
+    {},
+    CARS,
+    closed("by", "beside"),
+    closed("used", "in_use"),
+    closed("lost", "failed"),
+    closed("no", "not_asked"),
+    closed("in", "brought_in"),
+    closed("none", "nothing"),
+    closed("soon", "waiting"),
+    closed("old", null),
+  );
+  await open();
+  const left = within(page().getByRole("region", { name: "Results not brought in" }));
+  expect(
+    left.getAllByRole("link").map((row) => [row.getAttribute("href"), row.textContent]),
+  ).toEqual([
+    ["#/threads/by", "thread bybeside the start"],
+    ["#/threads/used", "thread usedstart in use"],
+    ["#/threads/lost", "thread lostnot brought in"],
+    ["#/threads/no", "thread nonot taken"],
+  ]);
+  expect(left.getByText(/Their work is kept on their branches/)).toBeTruthy();
+});
+
+test("a result that nobody took is no gap in a project that moves nothing", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking", { repository: "Parking" }));
+  give(
+    [],
+    {},
+    aThread("no", {
+      state: "closed",
+      result: { state: "not_asked", commit: null, start_branch: null },
+    }),
+  );
+  await open();
+  expect(page().queryByRole("region", { name: "Results not brought in" })).toBeNull();
+});
+
 const NOTE = {
   name: "goals",
   text: "Count cars.",

@@ -15,8 +15,10 @@ import { ConsoleTurn } from "./ConsoleTurn";
 import { Held } from "./Held";
 import { Notes } from "./Notes";
 import { ProjectHead } from "./ProjectHead";
+import { isLeftOut } from "./result";
 import { useSending } from "./sending";
 import { ThreadChip } from "./ThreadChip";
+import { ResultChip } from "./ThreadResult";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 import { whoHas } from "./whoHas";
@@ -112,6 +114,7 @@ function Known({ project, console, threads }: KnownProps) {
       </Talk>
       <Beside label="Beside the console">
         <ThreadsAside project={project} threads={threads} asking={asking} />
+        <LeftOut project={project} threads={threads} />
         <Notes projectId={project.id} />
       </Beside>
     </Columns>
@@ -201,6 +204,36 @@ function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
       <p className="hint">
         <Link href={threadsAddress(project.id)}>All threads</Link>
         {closed > 0 && `, ${String(closed)} ${closed === 1 ? "is" : "are"} closed`}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * The closed threads whose work the start of the project lacks. They stand
+ * here so that a person does not take their work for lost or for brought in.
+ */
+function LeftOut({ project, threads }: { project: Project; threads: Thread[] }) {
+  const left = threads.filter(
+    (one) => one.state === "closed" && isLeftOut(one.result, project),
+  );
+  if (left.length === 0) return null;
+  return (
+    <section aria-label="Results not brought in">
+      <h2>Results not brought in</h2>
+      {left.map((thread) => (
+        <BesideRow
+          key={thread.id}
+          href={threadAddress(thread.id)}
+          title={thread.title}
+          state={
+            thread.result != null && <ResultChip result={thread.result} project={project} />
+          }
+        />
+      ))}
+      <p className="hint">
+        These threads are closed. Their work is kept on their branches. New threads do not
+        start with it.
       </p>
     </section>
   );
