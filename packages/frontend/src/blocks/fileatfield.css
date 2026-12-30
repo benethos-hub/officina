@@ -1,0 +1,101 @@
+/* The files at a field: small cards side by side */
+.filesatfield {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fileatfield {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 8px 5px 5px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.fileatfield > img,
+.fileatfield > .ending {
+  flex: none;
+  width: 44px;
+  height: 38px;
+  border-radius: 6px;
+  background: var(--code);
+}
+
+.fileatfield > img {
+  object-fit: cover;
+}
+
+.fileatfield > .ending {
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fileatfield > .what {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.fileatfield small {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.fileatfield > .btn {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-color: transparent;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.fileatfield.refused {
+  border-color: var(--bad);
+}
+
+.fileatfield.refused small {
+  color: var(--bad);
+}
+
+/* A file that is on its way to the server */
+.fileatfield > .moving {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fileatfield > .moving {
+    animation: file-moving 1.2s linear infinite;
+  }
+}
+
+@keyframes file-moving {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
