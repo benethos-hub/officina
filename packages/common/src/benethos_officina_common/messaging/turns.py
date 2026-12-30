@@ -22,6 +22,7 @@ from benethos_officina_common.descriptions.agent_types import (
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
 from benethos_officina_common.messages import Message, Refused, TurnOver
+from benethos_officina_common.messaging.chats import Talk
 from benethos_officina_common.messaging.console import ConsoleBriefing
 from benethos_officina_common.messaging.events import (
     BranchLeftData,
@@ -259,7 +260,7 @@ class Briefing(Message):
     point_kinds: tuple[MarkedKind, ...] = ()
     task: Annotated[BoundedText, Field(min_length=1)]
     # The day on which the agent begins, with its zone. Missing once the first step is
-    # stored.
+    # stored. In a chat it comes with every turn.
     today: Annotated[BoundedText, Field(min_length=1)] | None = None
     # What comes with it from the levels of the memory above the agent. Missing once the
     # first step is stored.
@@ -305,6 +306,9 @@ class Briefing(Message):
     results: CallResults | None
     # What an agent of the console of a project gets.
     console: ConsoleBriefing | None
+    # What an agent gets that answers in a chat. It comes with every turn, and no step
+    # holds it.
+    talk: Talk | None = None
     # What the agent has to say at its end, when the server acts on it.
     ends: Ends | None = None
     # What waits to be put before the next request to the model.

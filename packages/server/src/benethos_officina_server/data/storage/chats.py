@@ -1,0 +1,146 @@
+"""Read and write the chats. A chat is a thread that belongs to no project."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Final
+from uuid import UUID
+
+from sqlalchemy import (
+    ColumnElement,
+    Subquery,
+    and_,
+    func,
+    insert,
+    or_,
+    select,
+    true,
+    update,
+)
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from benethos_officina_common.states import (
+    Author,
+    ChatAge,
+    ThreadKind,
+    ThreadState,
+)
+from benethos_officina_server.data.storage.tables import runs, threads
+from benethos_officina_server.shared.chats import Chat, ListedChat, WantedChats
+
+_CHATS = select(threads.c.id, threads.c.title, threads.c.opened_at).where(
+    threads.c.kind == ThreadKind.CHAT
+)
+
+# Today is the last one of them.
+_WEEK: Final = timedelta(days=6)
+
+
+class ChatTable:
+    """The chats, inside one transaction."""
+
+    def __init__(self, connection: AsyncConnection) -> None:
+        self._connection = connection
+
+    async def add(self, chat_id: UUID, title: str) -> None:
+        await self._connection.execute(
+            insert(threads).values(
+                id=chat_id,
+                title=title,
+                # It gets one of its own when it goes into a project.
+                short="chat",
+                kind=ThreadKind.CHAT,
+                opened_by=Author.PERSON,
+                state=ThreadState.OPEN,
+                notice_runs=0,
+            )
+        )
+
+    async def one(self, chat_id: UUID) -> Chat | None:
+        rows = await self._connection.execute(_CHATS.where(threads.c.id == chat_id))
+        row = rows.one_or_none()
+        return None if row is None else Chat(**row._mapping)
+
+    async def lock(self, chat_id: UUID) -> Chat | None:
+        """Return a chat and hold back other writers of its line until the end."""
+        rows = await self._connection.execute(
+            _CHATS.where(threads.c.id == chat_id).with_for_update()
+        )
+        row = rows.one_or_none()
+        return None if row is None else Chat(**row._mapping)
+
+    async def rename(self, chat_id: UUID, title: str) -> None:
+        await self._connection.execute(
+            update(threads).where(threads.c.id == chat_id).values(title=title)
+        )
+
+    async def page(
+        self, wanted: WantedChats, after: UUID | None, most: int
+    ) -> list[ListedChat]:
+        """Return at most so many chats, the one with the newest text first.
+
+        With ``after`` they begin behind that chat, whether or not it is wanted.
+        """
+        every = _with_newest_text(wanted.title)
+        query = (
+            select(every)
+            .where(_of_age(every, wanted, wanted.age))
+            .order_by(every.c.last_text_at.desc(), every.c.id)
+            .limit(most)
+        )
+        if after is not None:
+            time = select(_newest_text(after)).scalar_subquery()
+            query = query.where(
+                or_(
+                    every.c.last_text_at < time,
+                    and_(every.c.last_text_at == time, every.c.id > after),
+                )
+            )
+        rows = await self._connection.execute(query)
+        return [ListedChat(**row._mapping) for row in rows]
+
+    async def counts(self, wanted: WantedChats) -> dict[str, int]:
+        """Count what each filter would show under the title that is given."""
+        every = _with_newest_text(wanted.title)
+        ages = [None, *ChatAge]
+        row = (
+            await self._connection.execute(
+                select(
+                    *(func.count().filter(_of_age(every, wanted, one)) for one in ages)
+                ).select_from(every)
+            )
+        ).one()
+        return {one or "every": count for one, count in zip(ages, row, strict=True)}
+
+
+def _newest_text(chat_id: UUID | ColumnElement[UUID]) -> ColumnElement[object]:
+    """Return when a person wrote into a chat last. A fold is no text of a person."""
+    return (
+        select(func.max(runs.c.opened_at))
+        .where(runs.c.thread_id == chat_id, runs.c.entered_by == Author.PERSON)
+        .scalar_subquery()
+    )
+
+
+def _with_newest_text(title: str) -> Subquery:
+    query = select(
+        threads.c.id, threads.c.title, _newest_text(threads.c.id).label("last_text_at")
+    ).where(threads.c.kind == ThreadKind.CHAT)
+    if title:
+        query = query.where(threads.c.title.icontains(title, autoescape=True))
+    return query.subquery()
+
+
+def _of_age(
+    every: Subquery, wanted: WantedChats, age: ChatAge | None
+) -> ColumnElement[bool]:
+    week = wanted.day_began - _WEEK
+    match age:
+        case None:
+            return true()
+        case ChatAge.TODAY:
+            return every.c.last_text_at >= wanted.day_began
+        case ChatAge.WEEK:
+            return every.c.last_text_at >= week
+        case ChatAge.OLDER:
+            return every.c.last_text_at < week

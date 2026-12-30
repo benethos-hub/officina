@@ -1,0 +1,157 @@
+"""Begin a chat, write into it and read it."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, time
+from uuid import UUID, uuid4
+
+from benethos_officina_common.api import MAX_CHAT_TITLE
+from benethos_officina_common.states import ChatAge, RunState
+from benethos_officina_common.texts import cut_name
+from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.runs.first_agents import (
+    add_run,
+    chat_partner,
+    first_agent,
+)
+from benethos_officina_server.domain.runs.line import (
+    Effect,
+    begin_in_chat,
+    pass_on,
+)
+from benethos_officina_server.domain.runs.live import Change, Live
+from benethos_officina_server.domain.tasks import Tasks
+from benethos_officina_server.shared.chats import (
+    Chat,
+    ChatPage,
+    ListedChat,
+    WantedChats,
+)
+from benethos_officina_server.shared.records import NewRun, RunOfThread
+
+# The layers above take this from here and not from the data.
+__all__ = ["Chat", "ChatPage", "Chats", "ListedChat", "UnknownChatError"]
+
+
+class UnknownChatError(Exception):
+    """There is no chat with this id."""
+
+
+class Chats:
+    """What a person does with the chats."""
+
+    def __init__(
+        self, database: Database, live: Live, tasks: Tasks, catalog: Catalog
+    ) -> None:
+        self._database = database
+        self._live = live
+        self._tasks = tasks
+        self._catalog = catalog
+
+    async def begin(self, text: str) -> Chat:
+        """Begin a chat with its first text, which gives it its title."""
+        chat_id = uuid4()
+        async with self._database.transaction() as data:
+            await data.chats.add(chat_id, _title_of(text))
+            chat = _known(await data.chats.lock(chat_id), chat_id)
+            run_id, begun = await self._enter(data, chat, text)
+        self._tell(chat_id)
+        await self._pass_on(run_id, begun)
+        return chat
+
+    async def write(self, chat_id: UUID, text: str) -> UUID:
+        """Enter the next text of a person as a run and return its id.
+
+        It waits while another one is at work. Raise ``UnknownChatError``.
+        """
+        async with self._database.transaction() as data:
+            chat = _known(await data.chats.lock(chat_id), chat_id)
+            run_id, begun = await self._enter(data, chat, text)
+        await self._pass_on(run_id, begun)
+        return run_id
+
+    async def one(self, chat_id: UUID) -> Chat:
+        """Return a chat or raise ``UnknownChatError``."""
+        async with self._database.transaction() as data:
+            return _known(await data.chats.one(chat_id), chat_id)
+
+    async def page(
+        self,
+        *,
+        age: ChatAge | None = None,
+        title: str = "",
+        day_began: datetime | None = None,
+        after: UUID | None = None,
+        most: int = 20,
+    ) -> ChatPage:
+        """Return at most so many chats, the one with the newest text first.
+
+        Without ``day_began`` the day of the server counts. ``after`` is the last chat
+        that the reader has. Raise ``UnknownChatError`` when there is no such chat.
+        """
+        wanted = WantedChats(
+            day_began=day_began or _midnight(), age=age, title=title.strip()
+        )
+        async with self._database.transaction() as data:
+            if after is not None:
+                _known(await data.chats.one(after), after)
+            # One more than asked for says whether others follow.
+            found = await data.chats.page(wanted, after, most + 1)
+            counts = await data.chats.counts(wanted)
+        return ChatPage(chats=found[:most], older=len(found) > most, by_age=counts)
+
+    async def runs(self, chat_id: UUID) -> list[RunOfThread]:
+        """Return the runs of a chat with their answers, in the order of its line."""
+        async with self._database.transaction() as data:
+            _known(await data.chats.one(chat_id), chat_id)
+            return await data.runs.read_in_thread(chat_id)
+
+    async def rename(self, chat_id: UUID, title: str) -> Chat:
+        """Give a chat another title. Raise ``UnknownChatError``."""
+        async with self._database.transaction() as data:
+            _known(await data.chats.lock(chat_id), chat_id)
+            await data.chats.rename(chat_id, title)
+            chat = _known(await data.chats.one(chat_id), chat_id)
+        self._tell(chat_id)
+        return chat
+
+    async def _enter(
+        self, data: Transaction, chat: Chat, text: str
+    ) -> tuple[UUID, tuple[UUID, ...]]:
+        """Enter a run at the end of the line. Return it and those that begin now."""
+        new = NewRun(
+            id=uuid4(),
+            task=text,
+            state=RunState.WAITING,
+            thread_id=chat.id,
+            place=len(await data.runs.of_thread(chat.id)) + 1,
+        )
+        root = first_agent(self._catalog, new.id, text, chat_partner(self._catalog))
+        await add_run(data, new, root)
+        return new.id, await begin_in_chat(data, chat.id)
+
+    async def _pass_on(self, run_id: UUID, begun: tuple[UUID, ...]) -> None:
+        effect = Effect(run_changed=True, others=begun)
+        await pass_on(effect, run_id, self._tasks, self._live)
+
+    def _tell(self, chat_id: UUID) -> None:
+        self._live.put(Change("thread", thread_id=chat_id))
+
+
+def _known(chat: Chat | None, chat_id: UUID) -> Chat:
+    if chat is None:
+        raise UnknownChatError(str(chat_id))
+    return chat
+
+
+def _title_of(text: str) -> str:
+    """Return the first line of a text that says something, cut to the size."""
+    first = next((line for line in text.splitlines() if line.strip()), text)
+    return cut_name(" ".join(first.split()), MAX_CHAT_TITLE)
+
+
+def _midnight() -> datetime:
+    """Return when the day of the server began, in its own zone."""
+    today = datetime.now(UTC).astimezone().date()
+    return datetime.combine(today, time()).astimezone()

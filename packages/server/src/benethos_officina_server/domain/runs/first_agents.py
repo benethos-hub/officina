@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+from typing import Final
 from uuid import UUID, uuid4
 
 from benethos_officina_common.descriptions.agent_types import (
     CHANGING_TOOLS,
     FILE_TOOLS,
     AgentType,
+    Tool,
 )
 from benethos_officina_common.states import AgentState, RunState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.catalog import COORDINATOR_TYPE, Catalog
+from benethos_officina_server.domain.catalog import (
+    CHAT_TYPE,
+    COORDINATOR_TYPE,
+    Catalog,
+)
 from benethos_officina_server.domain.copies import fitted, has_repository, workplace_for
 from benethos_officina_server.shared.records import NewAgent, NewRun, Project
 
@@ -55,6 +61,32 @@ def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
             "workplace": "none",
             "network": False,
             "checks": None,
+        }
+    )
+
+
+# What the agent of a chat can use of the tools that its type names. It changes nothing.
+_FOR_A_CHAT: Final[frozenset[Tool]] = frozenset({"search_web", "read_page"})
+
+
+def chat_partner(catalog: Catalog) -> AgentType:
+    """Return the type of the agent that answers in a chat.
+
+    It works alone and has neither a workplace nor a memory, whatever its type says.
+    Raise ``UnknownTypeError`` when there is no such type.
+    """
+    kind = catalog.type(CHAT_TYPE)
+    if kind is None:
+        raise UnknownTypeError(CHAT_TYPE)
+    return kind.model_copy(
+        update={
+            "tools": tuple(tool for tool in kind.tools if tool in _FOR_A_CHAT),
+            "spawns": (),
+            "workplace": "none",
+            "network": False,
+            "remote": False,
+            "checks": None,
+            "memory": "none",
         }
     )
 

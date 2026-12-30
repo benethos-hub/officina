@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from benethos_officina_common.messages import TurnOver
 from benethos_officina_common.messaging.console import (
     AskConsole,
@@ -84,12 +86,26 @@ class Console:
         self, data: Transaction, agent: Agent, call: AskConsole
     ) -> tuple[ConsoleAnswer, Outcome]:
         run = await data.runs.one(agent.run_id)
+        if run is not None and isinstance(call.request, SummarizeConversation):
+            if await _is_of_chat(data, run):
+                return await self._fold_chat(data, run, call.request)
         project = await _project_of(data, agent, run, call)
         if run is None or project is None:
             reason = "Only the coordinator in the console of a project can do this."
             return NotAllowed(reason=reason), Outcome("")
         try:
             outcome = await self._do(data, project, run, call)
+        except NotDoneError as error:
+            return NotAllowed(reason=str(error)), Outcome("")
+        return done(outcome.text), outcome
+
+    async def _fold_chat(
+        self, data: Transaction, run: Run, request: SummarizeConversation
+    ) -> tuple[ConsoleAnswer, Outcome]:
+        """Store what stands for the older texts of a chat from now on."""
+        sizes = replace(self._summaries, conversation=self._summaries.chat)
+        try:
+            outcome = await summarize(data, run, request, sizes)
         except NotDoneError as error:
             return NotAllowed(reason=str(error)), Outcome("")
         return done(outcome.text), outcome
@@ -127,6 +143,12 @@ class Console:
             self._live.put(change)
         if outcome.project_id is not None:
             self._live.put(Change("project", project_id=outcome.project_id))
+
+
+async def _is_of_chat(data: Transaction, run: Run) -> bool:
+    if run.thread_id is None:
+        return False
+    return await data.chats.one(run.thread_id) is not None
 
 
 async def _project_of(

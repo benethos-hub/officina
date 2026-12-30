@@ -2230,6 +2230,299 @@
         }
       }
     },
+    "/api/chats": {
+      "get": {
+        "summary": "Page Chats",
+        "description": "List chats, the one with the newest text of a person first.\n\n`title` is a part of the title. `day_began` is when the day of the reader\nbegan. `week` holds the last seven days, today included. `after` is the id of\nthe last chat that the reader has.",
+        "operationId": "page_chats_api_chats_get",
+        "parameters": [
+          {
+            "name": "age",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ChatAge"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Title"
+            }
+          },
+          {
+            "name": "day_began",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day Began"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Most"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown chat"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Begin Chat",
+        "description": "Begin a chat with its first text. Its first line becomes the title.",
+        "operationId": "begin_chat_api_chats_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextForChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}": {
+      "get": {
+        "summary": "Read Chat",
+        "operationId": "read_chat_api_chats__chat_id__get",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown chat"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename Chat",
+        "description": "Give a chat another title.",
+        "operationId": "rename_chat_api_chats__chat_id__patch",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown chat"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}/runs": {
+      "post": {
+        "summary": "Write Into Chat",
+        "description": "Enter the next text of a person. It waits while the agent answers.",
+        "operationId": "write_into_chat_api_chats__chat_id__runs_post",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextForChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown chat"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/overview/projects": {
       "get": {
         "summary": "List Standing Projects",
@@ -2291,7 +2584,7 @@
     "/api/search": {
       "get": {
         "summary": "Search",
-        "description": "Search projects by name and description, and threads by title.\n\n`most` is how many hits a group holds at most. An empty text finds nothing.",
+        "description": "Search projects by name and description, threads and chats by title.\n\n`most` is how many hits a group holds at most. An empty text finds nothing.",
         "operationId": "search_api_search_get",
         "parameters": [
           {
@@ -5364,6 +5657,189 @@
         "title": "BranchStoredData",
         "description": "Where the work of an agent in its working copy went."
       },
+      "Chat": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunOfThread"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "opened_at",
+          "runs"
+        ],
+        "title": "Chat",
+        "description": "A talk of a person with one agent, without a project."
+      },
+      "ChatAge": {
+        "type": "string",
+        "enum": [
+          "today",
+          "week",
+          "older"
+        ],
+        "title": "ChatAge",
+        "description": "The filters for a list of chats, by the time of the newest text of a person."
+      },
+      "ChatChange": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ChatChange",
+        "description": "Another title for a chat."
+      },
+      "ChatHit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "ChatHit",
+        "description": "A chat that the search found."
+      },
+      "ChatHits": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/ChatHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits",
+          "more"
+        ],
+        "title": "ChatHits"
+      },
+      "ChatInList": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "last_text_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Text At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "last_text_at"
+        ],
+        "title": "ChatInList",
+        "description": "A chat with what a list says about it."
+      },
+      "ChatPage": {
+        "properties": {
+          "chats": {
+            "items": {
+              "$ref": "#/components/schemas/ChatInList"
+            },
+            "type": "array",
+            "title": "Chats"
+          },
+          "older": {
+            "type": "boolean",
+            "title": "Older"
+          },
+          "by_age": {
+            "$ref": "#/components/schemas/ChatsByAge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chats",
+          "older",
+          "by_age"
+        ],
+        "title": "ChatPage",
+        "description": "Some of the chats, the one with the newest text first."
+      },
+      "ChatsByAge": {
+        "properties": {
+          "every": {
+            "type": "integer",
+            "title": "Every"
+          },
+          "today": {
+            "type": "integer",
+            "title": "Today"
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "older": {
+            "type": "integer",
+            "title": "Older"
+          }
+        },
+        "type": "object",
+        "required": [
+          "every",
+          "today",
+          "week",
+          "older"
+        ],
+        "title": "ChatsByAge",
+        "description": "How many chats each filter would show under the title that was given."
+      },
       "Check": {
         "properties": {
           "name": {
@@ -6292,12 +6768,16 @@
           },
           "threads": {
             "$ref": "#/components/schemas/ThreadHits"
+          },
+          "chats": {
+            "$ref": "#/components/schemas/ChatHits"
           }
         },
         "type": "object",
         "required": [
           "projects",
-          "threads"
+          "threads",
+          "chats"
         ],
         "title": "Found",
         "description": "What the search found, one group for each kind of thing."
@@ -10914,6 +11394,23 @@
         "title": "Text",
         "description": "A text and the mark that says whether its end was cut off."
       },
+      "TextForChat": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TextForChat",
+        "description": "What a person writes into a chat, also to begin one."
+      },
       "Thread": {
         "properties": {
           "id": {
@@ -11274,7 +11771,8 @@
         "type": "string",
         "enum": [
           "work",
-          "console"
+          "console",
+          "chat"
         ],
         "title": "ThreadKind"
       },

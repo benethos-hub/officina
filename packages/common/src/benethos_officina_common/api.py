@@ -7,7 +7,7 @@ types from the description that the server makes of them.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
@@ -40,6 +40,9 @@ def _not_blank(text: str) -> str:
         raise ValueError("the text is empty")
     return text
 
+
+# In characters.
+MAX_CHAT_TITLE: Final = 80
 
 GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
 
@@ -175,6 +178,34 @@ class NewRun(BaseModel):
     task: GivenText
     # The type of the first agent. Without it the server takes its own choice.
     type: GivenId | None = None
+
+
+class TextForChat(BaseModel):
+    """What a person writes into a chat, also to begin one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: GivenText
+
+
+class ChatChange(BaseModel):
+    """Another title for a chat."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Annotated[
+        Name, Field(min_length=1, max_length=MAX_CHAT_TITLE), AfterValidator(_not_blank)
+    ]
+
+
+class Chat(BaseModel):
+    """A talk of a person with one agent, without a project."""
+
+    id: UUID
+    title: str
+    opened_at: datetime
+    # Each text of a person is the task of a run. The oldest comes first.
+    runs: list[RunOfThread]
 
 
 class NewRunOfThread(NewRun):

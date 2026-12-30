@@ -42,6 +42,8 @@ __all__ = ["Catalog", "DescriptionError", "read_catalog"]
 ROOT_TYPE = "dispatcher"
 # The type of the agent in the console of a project that names none.
 COORDINATOR_TYPE = "coordinator"
+# The one that answers in a chat.
+CHAT_TYPE = "chat-partner"
 
 
 class _TypeHead(BaseModel):
@@ -212,7 +214,7 @@ def read_catalog(folder: Path) -> Catalog:
         _refuse_unknown_type(file, workflow.lead, types)
         if workflow.reviewer is not None:
             _refuse_unknown_type(file, workflow.reviewer, types)
-    for name in (ROOT_TYPE, COORDINATOR_TYPE):
+    for name in (ROOT_TYPE, COORDINATOR_TYPE, CHAT_TYPE):
         if name not in types:
             raise DescriptionError(f"There is no agent type {name}.")
     return Catalog(

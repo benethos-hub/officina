@@ -37,6 +37,7 @@ from benethos_officina_common.points import (
 from benethos_officina_common.projects import NewProject, ProjectChange
 from benethos_officina_common.states import (
     AgentState,
+    ChatAge,
     FileOrder,
     PointState,
     ProjectFilter,
@@ -49,6 +50,7 @@ from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.chats import Chats
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -97,7 +99,7 @@ class Server:
                 checks="careful",
                 instructions="Read.",
             )
-            for name in ("dispatcher", "reader")
+            for name in ("dispatcher", "reader", "chat-partner")
         ]
         check = Check(
             name="careful",
@@ -133,6 +135,7 @@ class Server:
                 Files(database, live),
                 FoldersAndLinks(database, live),
                 Threads(database, live, self._tasks, catalog),
+                Chats(database, live, self._tasks, catalog),
                 Results(database, live, self._tasks, catalog),
                 Lists(database),
                 runs,
@@ -339,6 +342,23 @@ async def _use_lists(client: Client, thread: Thread) -> None:
     assert page.threads == []
 
 
+async def _use_the_chats(client: Client) -> dict[str, str]:
+    """Do everything that belongs to a chat. Return its id and what it is."""
+    chat = await client.begin_chat("Count sheep")
+    assert (await client.write_into_chat(chat.id, "And goats?")).place == 2
+    assert (await client.rename_chat(chat.id, "Animals")).title == "Animals"
+    runs = (await client.chat(chat.id)).runs
+    assert [one.task for one in runs] == ["Count sheep", "And goats?"]
+    page = await client.chats(
+        age=ChatAge.TODAY, title="anim", day_began=chat.opened_at, most=1
+    )
+    assert ([one.id for one in page.chats], page.older) == ([chat.id], False)
+    assert (await client.chats(after=chat.id)).chats == []
+    hits = await client.search("animals")
+    assert [one.id for one in hits.chats.hits] == [chat.id]
+    return {str(chat.id): "{chat_id}"}
+
+
 async def _use_a_project(client: Client) -> dict[str, str]:
     """Do everything that belongs to a project. Return the ids and their names."""
     project = await client.enter_project(
@@ -502,7 +522,10 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     await _look_at_the_server(client)
     await _sign_in(client, server, ids)
 
-    ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
+    ids |= await _use_the_chats(client) | {
+        str(run.id): "{run_id}",
+        str(agent_id): "{agent_id}",
+    }
     for number in (1, 2, 7):
         ids[f"points/{number}"] = "points/{number}"
     asked = set()

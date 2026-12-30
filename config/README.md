@@ -214,6 +214,18 @@ person writes to it or lets it go on. A project can switch the notices off.
 An agent that does not work in the console gets a refusal from the server when it uses
 one of them. A coordinator reaches the threads of its own project alone.
 
+### The agent of a chat
+
+A person can talk with one agent in a chat, without a project. The type `chat-partner`
+answers there. The server does not start without it.
+
+- The agent gets what was said before as real messages, and the newest text of the person as
+  its task. The day stands in its instructions.
+- It does not learn what its tools returned for an earlier answer. It can use them again.
+- Of the tools that its type names it gets `search_web` and `read_page` alone. It spawns
+  nobody, has no workplace and reads no memory. The skills that its type names it can use.
+- It has no `ask_above`. A question to the person stands in its answer.
+
 ### An adviser with a larger model
 
 The type `adviser` gives its opinion on a hard question with a larger model. It has no

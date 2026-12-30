@@ -23,7 +23,7 @@ from benethos_officina_server.shared.results import StoredResult
 
 
 class ThreadTable:
-    """The threads, inside one transaction."""
+    """The threads of the projects, inside one transaction. A chat is none of them."""
 
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
@@ -45,13 +45,20 @@ class ThreadTable:
         return [thread_of(row) for row in rows]
 
     async def one(self, thread_id: UUID) -> Thread | None:
-        return await self._one(thread_id, lock=False)
+        rows = await self._connection.execute(
+            select(threads)
+            .where(threads.c.id == thread_id)
+            .where(threads.c.project_id.is_not(None))
+        )
+        row = rows.one_or_none()
+        return None if row is None else thread_of(row)
 
     async def lock(self, thread_id: UUID) -> Thread | None:
         """Return a thread and hold back other writers of its line until the end.
 
         Its project is held too, and always before the thread. Two transactions
         that each need several threads of a project never wait for each other then.
+        The line of a chat is held in the same way. It has no project.
         """
         project_id = select(threads.c.project_id).where(threads.c.id == thread_id)
         await self._connection.execute(
@@ -59,7 +66,10 @@ class ThreadTable:
             .where(projects.c.id == project_id.scalar_subquery())
             .with_for_update()
         )
-        return await self._one(thread_id, lock=True)
+        await self._connection.execute(
+            select(threads.c.id).where(threads.c.id == thread_id).with_for_update()
+        )
+        return await self.one(thread_id)
 
     async def close(self, thread_id: UUID) -> None:
         await self._change(thread_id, state=ThreadState.CLOSED)
@@ -126,14 +136,6 @@ class ThreadTable:
         await self._connection.execute(
             update(threads).where(threads.c.id == thread_id).values(fields)
         )
-
-    async def _one(self, thread_id: UUID, *, lock: bool) -> Thread | None:
-        query = select(threads).where(threads.c.id == thread_id)
-        rows = await self._connection.execute(
-            query.with_for_update() if lock else query
-        )
-        row = rows.one_or_none()
-        return None if row is None else thread_of(row)
 
 
 def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:

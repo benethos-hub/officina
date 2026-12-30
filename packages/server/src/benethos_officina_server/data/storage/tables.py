@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -101,16 +102,12 @@ threads = Table(
     "threads",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column(
-        "project_id",
-        Uuid,
-        ForeignKey("projects.id", name="threads_project"),
-        nullable=False,
-    ),
+    # Missing for a chat, and for nothing else.
+    Column("project_id", Uuid, ForeignKey("projects.id", name="threads_project")),
     Column("title", Text, nullable=False),
     # It is part of the name of its branch.
     Column("short", Text, nullable=False),
-    # Work, or the console of the project.
+    # Work, the console of the project, or a chat.
     Column("kind", Text, nullable=False),
     Column("opened_by", Text, nullable=False),
     Column("state", Text, nullable=False),
@@ -140,6 +137,9 @@ threads = Table(
         server_default=func.now(),
     ),
     UniqueConstraint("project_id", "short", name="threads_short_of_project"),
+    CheckConstraint(
+        "(project_id IS NULL) = (kind = 'chat')", name="threads_project_or_chat"
+    ),
     Index(
         "threads_console_of_project",
         "project_id",
