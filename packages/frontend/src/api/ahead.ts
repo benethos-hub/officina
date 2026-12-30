@@ -64,3 +64,11 @@ export interface Chat {
   opened_at: string;
   runs: ChatRun[];
 }
+
+/**
+ * Where a chat goes on: a project that is there, or a new one with its name and the
+ * choice whether the system makes a repository for it.
+ */
+export type MoveOfChat =
+  | { project_id: string }
+  | { new_project: { name: string; makes_repository: boolean } };

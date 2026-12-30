@@ -1,6 +1,6 @@
 // The chats: talks of a person with one agent, without a project.
 
-import type { Chat, ChatAge, ChatInList, ChatPage } from "../api/ahead";
+import type { Chat, ChatAge, ChatInList, ChatPage, MoveOfChat } from "../api/ahead";
 import { post } from "../api/post";
 import type { Change } from "../api/types";
 import { useLoaded } from "./loaded";
@@ -97,4 +97,12 @@ export async function writeInChat(id: string, text: string, files: string[]) {
 
 export async function renameChat(id: string, title: string) {
   await post(pathOf(id), { title }, "PATCH");
+}
+
+/**
+ * Take a chat into a project. It becomes a thread there with the id that it has, and
+ * there is no way back. The server refuses it while a run of the chat works or waits.
+ */
+export async function moveChat(id: string, to: MoveOfChat) {
+  await post(`${pathOf(id)}/move`, to);
 }

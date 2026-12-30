@@ -12,6 +12,7 @@ import { useThread } from "../live/threads";
 import { CHATS, OVERVIEW, chatAddress, threadAddress } from "./address";
 import { ChatTurn, Folded } from "./ChatTurn";
 import { useFilesOfText } from "./heldFiles";
+import { MoveChat } from "./MoveChat";
 import { RenameChat } from "./RenameChat";
 import { useSending } from "./sending";
 import { Unknown } from "./Unknown";
@@ -20,7 +21,7 @@ import { Unknown } from "./Unknown";
 export function ChatView({ chatId }: { chatId: string | null }) {
   const [stand, setStand] = useState(0);
   const { data: chat, unknown } = useChat(chatId, stand);
-  const [renaming, setRenaming] = useState(false);
+  const [asked, setAsked] = useState<"rename" | "move" | null>(null);
   const [text, setText] = useState("");
   if (chatId !== null && unknown) return <Gone id={chatId} />;
   if (chatId !== null && chat === null) return null;
@@ -36,14 +37,24 @@ export function ChatView({ chatId }: { chatId: string | null }) {
         title={title}
       >
         {chat !== null && (
-          <Button
-            aria-expanded={renaming}
-            onClick={() => {
-              setRenaming(!renaming);
-            }}
-          >
-            Rename
-          </Button>
+          <>
+            <Button
+              aria-expanded={asked === "rename"}
+              onClick={() => {
+                setAsked(asked === "rename" ? null : "rename");
+              }}
+            >
+              Rename
+            </Button>
+            <Button
+              aria-expanded={asked === "move"}
+              onClick={() => {
+                setAsked(asked === "move" ? null : "move");
+              }}
+            >
+              Continue in a project
+            </Button>
+          </>
         )}
       </PageHead>
       <Talk>
@@ -54,13 +65,23 @@ export function ChatView({ chatId }: { chatId: string | null }) {
             <Turns runs={chat.runs} offer={setText} />
           )}
         </History>
-        {chat !== null && renaming && (
+        {chat !== null && asked === "rename" && (
           <Pinned label="Rename the chat">
             <RenameChat
               chat={chat}
               done={(changed) => {
-                setRenaming(false);
+                setAsked(null);
                 if (changed) setStand(stand + 1);
+              }}
+            />
+          </Pinned>
+        )}
+        {chat !== null && asked === "move" && (
+          <Pinned label="Continue in a project">
+            <MoveChat
+              chat={chat}
+              cancel={() => {
+                setAsked(null);
               }}
             />
           </Pinned>
