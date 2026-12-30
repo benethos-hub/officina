@@ -11,6 +11,7 @@ import {
   undoDecision,
 } from "../live/memory";
 import { useActing } from "./acting";
+import { giveToInstructions } from "./forInstructions";
 import "./memory.css";
 import { sayPoint } from "./sayPoint";
 
@@ -95,6 +96,14 @@ function WhileInUse({ entry, project, pinned, change }: Props) {
           }}
         >
           Block
+        </Button>
+        <Button
+          small
+          onClick={() => {
+            giveToInstructions(project.id, entry.text);
+          }}
+        >
+          Add to the instructions
         </Button>
       </Buttons>
       {!fits && (

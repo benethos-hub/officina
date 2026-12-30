@@ -304,6 +304,24 @@ test("a new entry is not pinned when the pinned ones take all the room", async (
   expect(page().getByRole("form").textContent).toContain("Pinned entries together take 4");
 });
 
+test("the words of an entry go into the instructions", async () => {
+  await open([anEntry(7)], { instructions: "Speak German." });
+  await unfold("point 7");
+  await press("Add to the instructions");
+  expect(window.location.hash).toBe("#/projects/parking/settings");
+  const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Instructions" });
+  expect(field.value).toBe("Speak German.\n\npoint 7");
+  // It is offered once. Nothing was sent so far.
+  await press("Cancel");
+  expect(server.sent).toHaveLength(0);
+  window.location.hash = "#/projects/parking/memory";
+  await settle();
+  window.location.hash = "#/projects/parking/settings";
+  await settle();
+  expect(page().getByText("Speak German.")).toBeTruthy();
+  expect(page().queryByRole("textbox")).toBeNull();
+});
+
 test.each([
   ["in the archive", { archived_at: "2026-01-02T03:04:05Z" }],
   ["on a server of an earlier version", { pinned_size: undefined }],

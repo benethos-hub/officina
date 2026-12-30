@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Project } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
@@ -10,6 +10,7 @@ import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { FilesCard } from "./FilesCard";
 import { FoldersCard } from "./FoldersCard";
+import { forgetGiven, givenToInstructions } from "./forInstructions";
 import { LinksCard } from "./LinksCard";
 import { MemoryCard } from "./MemoryCard";
 import { ProjectHead } from "./ProjectHead";
@@ -102,8 +103,14 @@ function About({ project }: { project: Project }) {
 
 /** What every agent of the project is told, with a way to change it. */
 function Instructions({ project }: { project: Project }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  // A person can bring the words of an entry of the memory along.
+  const [draft, setDraft] = useState<string | null>(() => {
+    const words = givenToInstructions(project.id);
+    if (words === null) return null;
+    return project.instructions === "" ? words : `${project.instructions}\n\n${words}`;
+  });
   const { sending, failed, send } = useSending();
+  useEffect(() => forgetGiven, []);
 
   function keep() {
     void send(async () => {
