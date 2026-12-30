@@ -54,7 +54,10 @@ export async function blockPoint(number: number) {
   await post(`${pathOf(number)}/block`, {});
 }
 
-/** Put an entry that is out of date back to use. The one in its place loses that. */
+/**
+ * Put a point to use that is out of date or was left out. The entries that it speaks
+ * against lose their place, unless both hold.
+ */
 export async function putBack(number: number, bothHold: boolean) {
   await post(`${pathOf(number)}/use-again`, { both_hold: bothHold });
 }

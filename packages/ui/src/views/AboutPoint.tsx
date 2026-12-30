@@ -10,6 +10,8 @@ import { TextOfPoint } from "./TextOfPoint";
 interface Props {
   point: Point;
   known: Known;
+  /** Entries that the page shows below this. They are not named here as well. */
+  below?: Point[];
   /** What only this page says of it. */
   children?: ReactNode;
   /** How it came to be what it is, on a page with room for it. */
@@ -17,7 +19,10 @@ interface Props {
 }
 
 /** What there is to know about a point beside its words. */
-export function AboutPoint({ point, known, children, story }: Props) {
+export function AboutPoint({ point, known, below = [], children, story }: Props) {
+  const isBelow = (number: number) => below.some((one) => one.id === number);
+  const { replaced_by: newer } = point;
+  const olderOnes = olderThan(point).filter(([, number]) => !isBelow(number));
   return (
     <Facts>
       {point.reason !== "" && <Fact name="Why">{showHidden(point.reason)}</Fact>}
@@ -27,14 +32,14 @@ export function AboutPoint({ point, known, children, story }: Props) {
         </Fact>
       )}
       {children}
-      {olderThan(point).map(([name, number]) => (
+      {olderOnes.map(([name, number]) => (
         <Fact key={number} name={name}>
           <TextOfPoint number={number} known={known} />
         </Fact>
       ))}
-      {point.replaced_by !== null && (
+      {newer !== null && !isBelow(newer) && (
         <Fact name={sayNewer(point, known)}>
-          <TextOfPoint number={point.replaced_by} known={known} />
+          <TextOfPoint number={newer} known={known} />
         </Fact>
       )}
       {/* An agent names a point by its number, as in an answer. */}

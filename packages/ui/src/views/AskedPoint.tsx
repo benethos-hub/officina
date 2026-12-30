@@ -100,8 +100,8 @@ export function AskedPoint({ question, point, way, short }: Props) {
               replaced.length === 0 ? "" : `, and ${takesPlaceOf(replaced.length, "takes")}`
             }
             busy={busy}
-            keep={(decision) => {
-              decide(decision, "Written.");
+            keep={(words) => {
+              decide({ answer: "take", ...words }, "Written.");
             }}
             cancel={() => {
               setWriting(false);
@@ -184,7 +184,7 @@ function Against(props: PartProps & { replaced: Point[] }) {
             <HintedButton
               hint={
                 both
-                  ? "All of them are in the memory then."
+                  ? `${isOne ? "Both" : "All of them"} are in the memory then.`
                   : `${short ? place : `${place} ${gone}`}${pin}`
               }
               disabled={busy}

@@ -44,7 +44,7 @@ const ALL_STATES = Object.keys(STATES) as State[];
 /** What a list of points is that no agent looks up. */
 const MEANS: Record<Exclude<State, "in_use">, string> = {
   offered:
-    "The agents of a thread marked these. Nobody has decided on them yet. The coordinator does so in its next run, unless it asks you.",
+    "The agents of a thread marked these. Nobody has decided on them yet. The coordinator does so in its next run, unless you do it before.",
   left_out:
     "These did not seem to help later work. Their own thread keeps them. The agents of other threads do not read them.",
   out_of_date: "These do not hold any more. No agent reads them.",

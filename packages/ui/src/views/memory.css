@@ -186,11 +186,17 @@
   font-weight: 600;
 }
 
-.ask .pointincard .because {
+.todo .pointincard p {
+  margin: 0;
+}
+
+.ask .pointincard .because,
+.todo .pointincard .because {
   margin-top: 2px;
 }
 
-.ask .pointincard .hint {
+.ask .pointincard .hint,
+.todo .pointincard .hint {
   margin-top: 4px;
 }
 
@@ -223,7 +229,7 @@
 }
 
 /* An entry that a point speaks of, below the point */
-.ask .also {
+.also {
   margin-top: 8px;
   padding-left: 12px;
   border-left: 2px solid var(--line);
@@ -236,7 +242,8 @@
   border-top: 1px solid var(--line);
 }
 
-.ask form h4 {
+.ask form h4,
+.todo form h4 {
   margin: 0 0 8px;
   font-size: 13px;
 }
@@ -281,7 +288,15 @@
   margin: 12px 0 0 104px;
 }
 
-.todo > p {
+.todo > p,
+.todo .also > .hint {
+  margin: 0;
+}
+
+/* Where there is room, the buttons stand side by side and a form is as wide as the row. */
+.todo > .hintedbuttons,
+.todo > form {
+  justify-self: stretch;
   margin: 0;
 }
 

@@ -154,7 +154,7 @@ test("what was done is said on its own page and only once", async () => {
 test("the old entry can hold beside the new one", async () => {
   await open(asked(TENTHS));
   fireEvent.click(page().getByRole("checkbox", { name: "The old one holds too" }));
-  expect(choice("New").textContent).toContain("All of them are in the memory then.");
+  expect(choice("New").textContent).toContain("Both are in the memory then.");
   await press("Take the new one");
   expect(sent()).toEqual([
     ["POST /api/points/7/decision", { answer: "take", both_hold: true }],

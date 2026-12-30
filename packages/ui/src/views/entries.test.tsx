@@ -206,48 +206,99 @@ test("a person blocks an entry and takes the block off", async () => {
   expect(page().queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
-test("an entry that is out of date is used again", async () => {
-  const state = "out_of_date";
-  const steps = [step("replaced", "coordinator", 12)];
-  give([
-    anEntry(7, { state, steps, replaced_by: 9 }),
-    anEntry(6, { state, steps: [step("out_of_date", "coordinator", 12)] }),
-  ]);
-  await open([anEntry(9)]);
+/** An entry with the ones that lose their place when a person puts it to use. */
+function against(entry: Point, ...entries: Point[]) {
+  give([entry]);
+  const whole = { ...entry, originals: [], entries };
+  server.gives.set(`/api/points/${String(entry.id)}`, whole);
+}
+
+const OUT_OF_DATE: Partial<Point> = {
+  state: "out_of_date",
+  steps: [step("replaced", "coordinator", 12)],
+};
+
+test("an entry that is out of date takes its place back", async () => {
+  const newer = anEntry(9, { text: "The fee is rounded down.", pinned: true });
+  against(anEntry(7, { ...OUT_OF_DATE, replaced_by: 9 }), newer);
+  await open([newer]);
   await press("Out of date 0");
-  await unfold("point 7");
-  expect(button("Use it again").getAttribute("aria-describedby")).toBeTruthy();
-  expect(page().getByText(/^It takes its place back\. The one that has it now/)).toBeTruthy();
+  const row = await unfold("point 7");
+  // A person knows what goes before they decide.
+  const goes = row.getByText("This one has its place now:").parentElement;
+  expect(goes?.textContent).toContain("FactThe fee is rounded down.");
+  // It is not named a second time above.
+  expect(row.queryByText("In its place")).toBeNull();
+  const hint = "That one is out of date then. It gets the pin when it fits.";
+  expect(row.getByText(hint)).toBeTruthy();
   await press("Use it again");
   expect(sent()).toEqual([["POST /api/points/7/use-again", { both_hold: false }]]);
   expect(said()).toBe("In use again. Fact: point 7");
+  // It is loaded once more and still there. Now both hold.
   await tell({ what: "memory", project_id: "parking" });
-  fireEvent.click(page().getByLabelText("The one that took its place holds too"));
-  expect(page().getByText(/can look both up then\.$/)).toBeTruthy();
+  fireEvent.click(row.getByRole("checkbox", { name: "That one holds too" }));
+  expect(row.getByText("Both are in the memory then.")).toBeTruthy();
   await press("Use it again");
   expect(sent()).toEqual([["POST /api/points/7/use-again", { both_hold: true }]]);
-  // Nothing has the place of the other one.
-  const other = await unfold("point 6");
-  expect(other.queryByRole("checkbox")).toBeNull();
-  expect(other.getByText(/can look it up then\.$/)).toBeTruthy();
 });
 
-test("a person decides again on what was left out", async () => {
-  const state = "left_out";
-  give([
-    anEntry(7, { state, steps: [step("left_out", "coordinator", 12)] }),
-    // An entry that a person wrote is left out when that is taken back.
-    anEntry(6, { state, steps: [step("written", "person", 12), step("undone", "person", 13)] }),
-  ]);
+test("a person takes in a single point that was left out", async () => {
+  const entry = anEntry(7, { state: "left_out", steps: [step("left_out", "coordinator", 12)] });
+  const blocked = anEntry(3, { text: "Every page is in German.", state: "blocked" });
+  against(entry, blocked);
   await open([anEntry(9)]);
   await press("Left out 0");
   const row = await unfold("point 7");
-  expect(row.getByText(/with every other point that the same decision left out\.$/)).toBeTruthy();
-  await press("Decide on it again");
-  expect(sent()).toEqual([["POST /api/points/7/undo", {}]]);
-  expect(said()).toBe("Offered again. It waits for your decision. Fact: point 7");
-  const other = await unfold("point 6");
-  expect(other.queryAllByRole("button")).toHaveLength(0);
+  const goes = row.getByText("It speaks against this. No entry loses its place.");
+  expect(goes.parentElement?.textContent).toMatch(/Every page is in German\..*blocked$/);
+  expect(row.queryByRole("checkbox")).toBeNull();
+  await press("Take it in");
+  expect(sent()).toEqual([["POST /api/points/7/use-again", { both_hold: false }]]);
+  expect(said()).toBe("Taken in. Fact: point 7");
+});
+
+test("a person decides before the coordinator does", async () => {
+  const entry = anEntry(7, { state: "offered", steps: [step("offered", "server", 10)] });
+  const [first, second] = [anEntry(3), anEntry(4)];
+  against(entry, first, second);
+  await open([first]);
+  await press("Offered 0");
+  const row = await unfold("point 7");
+  expect(row.getByText("It would take the place of:")).toBeTruthy();
+  expect(row.getByText("Those are out of date then.")).toBeTruthy();
+  expect(row.getByText("Its own thread alone keeps it.")).toBeTruthy();
+  fireEvent.click(row.getByRole("checkbox", { name: "Those hold too" }));
+  expect(row.getByText("All of them are in the memory then.")).toBeTruthy();
+  fireEvent.click(row.getByRole("checkbox", { name: "Those hold too" }));
+  await press("Take it in");
+  const path = "POST /api/points/7/decision";
+  expect(sent()).toEqual([[path, { answer: "take", both_hold: false }]]);
+  await tell({ what: "memory", project_id: "parking" });
+  await press("Leave it out");
+  expect(sent()).toEqual([[path, { answer: "leave" }]]);
+  expect(said()).toBe("Left out. Fact: point 7");
+  await tell({ what: "memory", project_id: "parking" });
+  await press("I write the entry myself");
+  expect(row.getByText(/as you write it, and takes the place of those\.$/)).toBeTruthy();
+  fill("What the agents should know", "Round at the end.");
+  await press("Write the entry");
+  const words = { kind: "fact", text: "Round at the end.", reason: "" };
+  expect(sent()).toEqual([[path, { answer: "take", ...words, both_hold: false }]]);
+  expect(said()).toBe("Written. Fact: Round at the end.");
+});
+
+test("nothing is put to use before the page knows what goes", async () => {
+  const entry = anEntry(7, { ...OUT_OF_DATE, replaced_by: 9 });
+  against(entry);
+  server.gives.delete("/api/points/7");
+  await open([anEntry(9)]);
+  await press("Out of date 0");
+  await unfold("point 7");
+  expect(button("Use it again").disabled).toBe(true);
+  against(entry);
+  await tell({ what: "memory", project_id: "parking" });
+  expect(button("Use it again").disabled).toBe(false);
+  expect(page().getByText(/No entry loses its place\.$/)).toBeTruthy();
 });
 
 test("the newest decision on an entry can be taken back in its story", async () => {
@@ -326,7 +377,9 @@ test.each([
   ["in the archive", { archived_at: "2026-01-02T03:04:05Z" }],
   ["on a server of an earlier version", { pinned_size: undefined }],
 ])("nobody changes the memory of a project %s", async (_, changes) => {
-  await open([anEntry(7)], changes);
+  const entry = anEntry(7);
+  delete entry.took_place_of;
+  await open([entry], changes);
   const row = await unfold("point 7");
   expect(row.getByText("Number")).toBeTruthy();
   expect(row.queryAllByRole("button")).toHaveLength(0);

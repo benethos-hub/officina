@@ -68,10 +68,12 @@ function About({ entry }: { entry: Point }) {
 
 /** What there is to know about an entry. What it was made from is loaded first. */
 function Opened({ entry, project, pinned }: Props) {
-  const originals = usePoint(entry.id, project.id)?.originals;
+  const whole = usePoint(entry.id, project.id);
   const [changing, setChanging] = useState(false);
-  const known = knownOf([entry, ...(originals ?? [])], []);
+  const originals = whole?.originals ?? [];
+  const known = knownOf([entry, ...originals], []);
   const canChange = canChangeMemory(project);
+  const against = whole?.entries ?? null;
   if (changing) {
     return (
       <EntryForm
@@ -91,8 +93,9 @@ function Opened({ entry, project, pinned }: Props) {
       <AboutPoint
         point={entry}
         known={known}
+        below={canChange && against !== null ? against : []}
         story={
-          originals !== undefined && (
+          whole !== null && (
             <StoryOf point={entry} known={known} undo={canUndo && <UndoStep entry={entry} />} />
           )
         }
@@ -101,7 +104,7 @@ function Opened({ entry, project, pinned }: Props) {
           <FoundBy
             name="Marked by"
             who={entry.found_by}
-            original={originals?.at(-1)?.id ?? null}
+            original={originals.at(-1)?.id ?? null}
             withThread
           />
         )}
@@ -109,6 +112,7 @@ function Opened({ entry, project, pinned }: Props) {
       {canChange && (
         <WhatToDo
           entry={entry}
+          against={against}
           project={project}
           pinned={pinned}
           change={() => {

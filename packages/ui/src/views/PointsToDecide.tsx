@@ -7,13 +7,13 @@ import { Picks } from "../blocks/Filters";
 import type { Step } from "../blocks/PageHead";
 import { decideOnPoint } from "../live/memory";
 import { useActing } from "./acting";
-import { Gone } from "./Gone";
 import { showHidden } from "./hidden";
 import "./memory.css";
 import { oneByOne } from "./oneByOne";
 import { PointInCard } from "./PointInCard";
 import { shortOf } from "./short";
 import { Time } from "./Time";
+import { WhatGoes } from "./WhatGoes";
 
 type Verdict = "take" | "leave" | "both";
 
@@ -83,7 +83,10 @@ export function PointsToDecide({ question, way }: { question: PointQuestion; way
       <ul className="verdicts">
         {points.map((one) => (
           <li key={one.id}>
-            <OnePoint point={one} />
+            <div>
+              <PointInCard point={one} short />
+              <WhatGoes entries={one.entries} />
+            </div>
             <Picks<Verdict>
               label={`Verdict on: ${showHidden(shortOf(one.text))}`}
               choices={[...(one.entries.some(isInUse) ? AGAINST : ALONE)]}
@@ -141,31 +144,6 @@ function lostBefore(point: OpenPoint, decided: { point: OpenPoint; verdict: Verd
   );
   const against = point.entries.filter(isInUse);
   return against.length > 0 && against.every((one) => lost.has(one.id));
-}
-
-/** The point, and below it the entries whose place it takes, or what it speaks of. */
-function OnePoint({ point }: { point: OpenPoint }) {
-  const { entries } = point;
-  return (
-    <div>
-      <PointInCard point={point} short />
-      {entries.length > 0 && (
-        <div className="also">
-          <p className="hint">
-            {entries.some(isInUse)
-              ? "It takes the place of:"
-              : "It speaks against this. No entry loses its place."}
-          </p>
-          {entries.map((one) => (
-            <div key={one.id}>
-              <PointInCard point={one} short />
-              <Gone state={one.state} />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 }
 
 /** Say what was decided, as in "2 taken in, 1 left out." */

@@ -82,6 +82,11 @@ export function newestOf(finding: Point, known: Known): Point {
   return entry === undefined ? finding : newestOf(entry, known);
 }
 
+/** What the coordinator marks itself is handed on. What a thread marks is offered. */
+export function isOfConsole({ steps }: Point): boolean {
+  return steps[0]?.what === "handed_on";
+}
+
 export interface StepOfStory {
   step: PointStep;
   /** The point that it was done to. */

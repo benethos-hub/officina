@@ -1,5 +1,6 @@
 import type { Point } from "../api/types";
 import { showHidden } from "./hidden";
+import { isOfConsole } from "./ofPoints";
 import { Time } from "./Time";
 
 /** A point can speak of work that nobody finds in the project. */
@@ -10,13 +11,11 @@ const WORK_MISSING: Record<NonNullable<Point["work_missing"]>, string> = {
 
 /** Where a point of a project comes from and when, in one line without a link. */
 export function Origin({ point }: { point: Point }) {
-  const { found_by: who, steps, created_at: at, work_missing: missing } = point;
-  // What the coordinator marks itself is handed on. What a thread marks is offered.
-  const inConsole = steps[0]?.what === "handed_on";
+  const { found_by: who, created_at: at, work_missing: missing } = point;
   const from =
     who === null
       ? "Written by a person"
-      : inConsole
+      : isOfConsole(point)
         ? "From the console"
         : `From the thread ${showHidden(who.thread ?? "")}`;
   return (

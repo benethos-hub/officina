@@ -182,12 +182,16 @@ The entries in use stand in two parts. Those that are pinned go along with every
 share a limit of characters. The agents look up the others. `views/EntriesInUse.tsx` asks
 for the pinned ones by themselves. So they stand first, however old they are.
 
-A person writes an entry, changes it, pins it or blocks it, and uses one again that is out
-of date. `views/WhatToDo.tsx` holds the buttons for that. Each of these decisions holds at
-once. The page says in a line what was done, with a button that takes it back. The newest
-decision on an entry can also be taken back later, in its story. The words of an entry can
-go into the instructions of the project. The form there opens with them, and a person keeps
-the text or changes it.
+A person writes an entry, changes it, pins it or blocks it. `views/WhatToDo.tsx` holds the
+buttons for that. Each of these decisions holds at once. The page says in a line what was
+done, with a button that takes it back. The newest decision on an entry can also be taken
+back later, in its story. The words of an entry can go into the instructions of the
+project. The form there opens with them, and a person keeps the text or changes it.
+
+A person also uses an entry again that is out of date, takes in a point that was left out,
+and decides on an offered one before the coordinator does. The row says before that which
+entries lose their place, or that none does. The server works that out, and the page does
+not follow the numbers of the entries by itself.
 
 In an archived project nobody changes the memory, so its entries have no buttons. The same
 holds at a server of an earlier version.

@@ -1,19 +1,22 @@
 import { useState } from "react";
 
-import type { OpenPoint, PointDecision } from "../api/types";
+import type { Point } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Area, Form, Input, Select } from "../blocks/Form";
 import { MAX_POINT, MAX_REASON } from "../live/memory";
 import { IN_MEMORY, KINDS } from "./kinds";
 import "./memory.css";
 
+/** The words of a person, and why they decide so. */
+type Words = Pick<Point, "kind" | "text" | "reason">;
+
 interface Props {
   /** The point that a person decides on. */
-  point: OpenPoint;
+  point: Pick<Point, "kind" | "text">;
   /** What follows for the entries that the point speaks against. */
   follows: string;
   busy: boolean;
-  keep: (decision: PointDecision) => void;
+  keep: (words: Words) => void;
   cancel: () => void;
 }
 
@@ -22,14 +25,14 @@ interface Props {
  * entry from then on. No model words it anew.
  */
 export function OwnWords({ point, follows, busy, keep, cancel }: Props) {
-  const [kind, setKind] = useState<OpenPoint["kind"]>(point.kind);
+  const [kind, setKind] = useState(point.kind);
   const [text, setText] = useState(point.text);
   const [reason, setReason] = useState("");
   return (
     <Form
       label="The entry in your words"
       send={() => {
-        keep({ answer: "take", kind, text: text.trim(), reason: reason.trim() });
+        keep({ kind, text: text.trim(), reason: reason.trim() });
       }}
     >
       <h4>The entry in your words</h4>
