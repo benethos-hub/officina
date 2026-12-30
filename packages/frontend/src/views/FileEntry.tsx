@@ -4,7 +4,7 @@ import type { ProjectFile } from "../api/types";
 import { Button, DownloadButton } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
-import { contentAddress, removeFile, sideOf, useVersions } from "../live/files";
+import { addressesOf, contentAddress, removeFile, sideOf, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
 import { sayWhatStays } from "./copies";
 import { previewOf, sayKind } from "./fileKind";
@@ -113,8 +113,8 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
       {entry}
       {shown !== null && (
         <Preview
-          projectId={projectId}
           file={shown}
+          at={addressesOf(projectId, shown)}
           everyVersion={file.version > 1}
           close={() => {
             setShown(null);
