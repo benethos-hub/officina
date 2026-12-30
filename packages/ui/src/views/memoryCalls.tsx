@@ -157,8 +157,10 @@ function takenIn(given: Given, known: Known): Said {
   };
 }
 
-function left(given: Given, known: Known): Said {
+function left(given: Given, known: Known): Said | null {
   const numbers = numbersIn(given, "points");
+  // The server says itself that such a call left nothing.
+  if (numbers.length === 0) return null;
   const points = numbers.map((number) => pointOf(number, known));
   const [only] = numbers;
   const what =

@@ -51,9 +51,11 @@ export function App() {
           Go to the page
         </WayPast>
         <SideBar page={page} />
-        {/* The key begins each page anew, at its top. From one point of a run to
-            another its page stays. */}
-        <main key={page.name === "run" ? page.id : address}>{show(page)}</main>
+        {/* The key begins each page anew, at its top. From one point of a run or a
+            thread to another the page stays. */}
+        <main key={page.name === "run" || page.name === "thread" ? page.id : address}>
+          {show(page)}
+        </main>
       </div>
     </ChangesProvider>
   );
@@ -93,7 +95,7 @@ function show(page: Page) {
         </OfProject>
       );
     case "thread":
-      return <ThreadView id={page.id} />;
+      return <ThreadView id={page.id} point={page.point} />;
     case "runs":
       return <RunList />;
     case "run":

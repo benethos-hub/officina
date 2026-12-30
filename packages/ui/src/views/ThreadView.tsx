@@ -8,6 +8,7 @@ import { Fact, Facts } from "../blocks/Card";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
+import { usePointsOfThread } from "../live/points";
 import { useProject } from "../live/projects";
 import { useRunsOfThread, useThread } from "../live/threads";
 import { useAsked } from "../live/waiting";
@@ -19,6 +20,7 @@ import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
+import { PointsOfThread } from "./PointsOfThread";
 import { isAtWork, leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { ThreadChip } from "./ThreadChip";
@@ -27,18 +29,25 @@ import { Turn } from "./Turn";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 
+interface Props {
+  id: string;
+  /** The number of a point that a link led to. It stands open. */
+  point?: number | undefined;
+}
+
 /** One thread: its runs in their order and a field for the next task. */
-export function ThreadView({ id }: { id: string }) {
+export function ThreadView({ id, point }: Props) {
   const { data: thread, unknown } = useThread(id);
   useProjectOfPage(thread?.project_id ?? null);
   if (thread?.kind === "console") return <ConsoleView projectId={thread.project_id} />;
   if (unknown) return <Unknown what="thread" />;
-  return thread === null ? null : <Known thread={thread} />;
+  return thread === null ? null : <Known thread={thread} point={point} />;
 }
 
-function Known({ thread }: { thread: Thread }) {
+function Known({ thread, point }: { thread: Thread; point: number | undefined }) {
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id, thread.project_id);
+  const points = usePointsOfThread(thread.id);
   // Its own line, when that is held, stands on the page in any case.
   const waiting = useAsked().filter((one) => one.thread_id === thread.id);
   const asking = new Set(waiting.map((one) => one.run_id));
@@ -129,6 +138,9 @@ function Known({ thread }: { thread: Thread }) {
           )}
           {project !== null && runs !== null && (
             <ThreadResult thread={thread} project={project} runs={runs} />
+          )}
+          {points !== null && (
+            <PointsOfThread points={points} open={thread.state === "open"} led={point} />
           )}
           {runs !== null && runs.length > 0 && (
             <section aria-label="Runs">

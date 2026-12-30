@@ -214,5 +214,6 @@ test("a call that did nothing or cannot be read is left to the usual words", () 
   expect(say("mark_point", given, "That is the limit.", { succeeded: false })).toBeNull();
   expect(say("mark_point", given, "", { cut: true })).toBeNull();
   expect(say("mark_point", { ...given, kind: "newer" })).toBeNull();
+  expect(say("leave_points", { points: [], reason: "" }, "You named no point.")).toBeNull();
   expect(say("read_file", { path: "report.py" })).toBeNull();
 });
