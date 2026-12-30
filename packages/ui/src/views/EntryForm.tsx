@@ -6,7 +6,7 @@ import { Area, Check, Form, Input, Select } from "../blocks/Form";
 import { Link } from "../blocks/Link";
 import { MAX_POINT, MAX_REASON, changeEntry, writeEntry } from "../live/memory";
 import { useActing } from "./acting";
-import { settingsAddress } from "./address";
+import { instructionsAddress } from "./address";
 import { IN_MEMORY, KINDS } from "./kinds";
 import "./memory.css";
 import { sayPoint } from "./sayPoint";
@@ -104,7 +104,7 @@ export function EntryForm({ project, entry, pinned: used, close }: Props) {
       {isNew && (
         <p className="hint">
           An entry informs the agents. What they have to do stands in the{" "}
-          <Link href={settingsAddress(project.id)}>instructions of the project</Link>.
+          <Link href={instructionsAddress(project.id)}>instructions of the project</Link>.
         </p>
       )}
     </Form>

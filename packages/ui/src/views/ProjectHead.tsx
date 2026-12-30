@@ -11,8 +11,10 @@ import { useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { countInMemory, useWaiting } from "../live/waiting";
 import {
+  OF_CONTEXT,
   OVERVIEW,
   filesAddress,
+  instructionsAddress,
   memoryAddress,
   projectAddress,
   settingsAddress,
@@ -22,8 +24,6 @@ import { sayStanding, standingOf } from "./standing";
 import type { Standing } from "./standing";
 
 const PAGES = ["console", "threads", "context", "settings"] as const;
-/** The pages with what the agents are given. They stand in a row of their own. */
-const OF_CONTEXT = ["memory", "files"] as const;
 type PageOfContext = (typeof OF_CONTEXT)[number];
 type Open = Exclude<(typeof PAGES)[number], "context"> | PageOfContext;
 
@@ -34,6 +34,7 @@ const NAMES = {
   settings: "Settings",
   memory: "Memory",
   files: "Files",
+  instructions: "Instructions",
 } satisfies Record<Open | "context", string>;
 
 const ADDRESSES = {
@@ -44,6 +45,7 @@ const ADDRESSES = {
   settings: settingsAddress,
   memory: memoryAddress,
   files: filesAddress,
+  instructions: instructionsAddress,
 } satisfies Record<Open | "context", (projectId: string) => string>;
 
 function isOfContext(open: Open): open is PageOfContext {
@@ -108,7 +110,7 @@ interface ContextTabsProps {
 
 /** The pages with what the agents are given, each with how much of it there is. */
 function ContextTabs({ project: { id, name }, open, mark }: ContextTabsProps) {
-  const counts: Record<PageOfContext, number | null> = {
+  const counts: Partial<Record<PageOfContext, number | null>> = {
     memory: useCountInUse(id),
     files: useCountOfFiles(id),
   };

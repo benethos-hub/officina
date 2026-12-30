@@ -388,7 +388,7 @@ test("the words of an entry go into the instructions", async () => {
   await open([anEntry(7)], { instructions: "Speak German." });
   await unfold("point 7");
   await press("Add to the instructions");
-  expect(window.location.hash).toBe("#/projects/parking/settings");
+  expect(window.location.hash).toBe("#/projects/parking/instructions");
   const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Instructions" });
   expect(field.value).toBe("Speak German.\n\npoint 7");
   // A long text would hide what is new, so its end is in sight.
@@ -403,7 +403,7 @@ test("the words of an entry go into the instructions", async () => {
   await press("Cancel");
   window.location.hash = "#/projects/parking/memory";
   await settle();
-  window.location.hash = "#/projects/parking/settings";
+  window.location.hash = "#/projects/parking/instructions";
   await settle();
   expect(page().getByText("Speak German.")).toBeTruthy();
   expect(page().queryByRole("textbox")).toBeNull();

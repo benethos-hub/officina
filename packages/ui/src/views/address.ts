@@ -5,7 +5,7 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files"; id: string }
+  | { name: "console" | "files" | "instructions"; id: string }
   // `card` is the one that a link leads to.
   | { name: "settings"; id: string; card?: SettingsCard }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
@@ -16,6 +16,9 @@ export type Page =
   | { name: "thread" | "run"; id: string; point?: number }
   // `outside` begins with the threads whose results were not brought in.
   | { name: "threads"; id: string; outside?: boolean };
+
+/** The pages with what the agents of a project are given, in the order of their tabs. */
+export const OF_CONTEXT = ["memory", "files", "instructions"] as const;
 
 /** The cards of the settings to which something leads. */
 export type SettingsCard = "memory";
@@ -44,6 +47,7 @@ const OF_PROJECT = new Map<string, Single>([
   ["context", "memory"],
   ["memory", "memory"],
   ["files", "files"],
+  ["instructions", "instructions"],
   ["settings", "settings"],
 ]);
 
@@ -133,6 +137,10 @@ export function entriesFrom(projectId: string, threadId: string): string {
 
 export function filesAddress(projectId: string): string {
   return `#/projects/${projectId}/files`;
+}
+
+export function instructionsAddress(projectId: string): string {
+  return `#/projects/${projectId}/instructions`;
 }
 
 export function settingsAddress(projectId: string): string {

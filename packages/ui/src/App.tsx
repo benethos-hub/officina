@@ -10,6 +10,7 @@ import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
 import { ConsoleView } from "./views/ConsoleView";
 import { FilesView } from "./views/FilesView";
+import { InstructionsView } from "./views/InstructionsView";
 import { MemoryView } from "./views/MemoryView";
 import { Overview } from "./views/Overview";
 import { RunList } from "./views/RunList";
@@ -98,6 +99,12 @@ function show(page: Page) {
       return (
         <OfProject id={page.id}>
           <FilesView projectId={page.id} />
+        </OfProject>
+      );
+    case "instructions":
+      return (
+        <OfProject id={page.id}>
+          <InstructionsView projectId={page.id} />
         </OfProject>
       );
     case "settings":

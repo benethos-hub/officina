@@ -18,6 +18,7 @@ import { useRunsAtWork } from "../live/runs";
 import { countInMemory, useWaiting } from "../live/waiting";
 import { AccountMenu } from "./AccountMenu";
 import {
+  OF_CONTEXT,
   OVERVIEW,
   RUNS,
   WAITING,
@@ -128,7 +129,7 @@ export function SideBar({ page }: { page: Page }) {
               />
               <ContextEntry
                 projectId={chosen.id}
-                current={inProject("memory", "files")}
+                current={inProject(...OF_CONTEXT)}
                 waiting={countInMemory(waiting, chosen.id)}
               />
               <BarEntry

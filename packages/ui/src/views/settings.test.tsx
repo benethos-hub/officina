@@ -63,7 +63,6 @@ test("the settings are a tab of the project, with a card for each matter", async
     .map((title) => title.textContent);
   expect(titles).toEqual([
     "Project",
-    "Instructions",
     "Coordinator and threads",
     "Memory",
     "Skills",
@@ -86,31 +85,6 @@ test("the description of a project is changed", async () => {
     { method: "PATCH", path: PATH, body: { description: "Fees of a car park." } },
   ]);
   expect(page().queryByLabelText("Description")).toBeNull();
-});
-
-test("the instructions of a project are changed", async () => {
-  giveProject({ instructions: "Write English.\nTest first." });
-  await open();
-  expect(page().getByText(/Write English/).className).toBe("written");
-  await press("Edit");
-  fill("Instructions", "Write German.");
-  await press("Keep");
-  expect(server.sent).toEqual([
-    { method: "PATCH", path: PATH, body: { instructions: "Write German." } },
-  ]);
-  giveProject({ instructions: "Write German." });
-  await tell({ what: "project", project_id: "parking" });
-  expect(page().getByText("Write German.")).toBeTruthy();
-});
-
-test("a draft of the instructions can be dropped", async () => {
-  giveProject();
-  await open();
-  await press("Edit");
-  fill("Instructions", "Write German.");
-  await press("Cancel");
-  expect(page().getByText("None yet.")).toBeTruthy();
-  expect(server.sent).toEqual([]);
 });
 
 test("how the project works with its coordinator is shown and changed", async () => {
