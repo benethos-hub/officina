@@ -10,8 +10,9 @@ from dataclasses import dataclass
 from benethos_officina_common.messaging.turns import MAX_RECORD
 from benethos_officina_common.states import Author, RunState, ThreadKind
 from benethos_officina_server.data.storage.database import Transaction
+from benethos_officina_server.domain.copies import left_in_thread
 from benethos_officina_server.domain.texts import shortened, without_middle
-from benethos_officina_server.shared.records import EarlierRun, Run
+from benethos_officina_server.shared.records import EarlierRun, Project, Run, Thread
 
 _MAX_BRANCHES = 10
 _MAX_FILES = 10
@@ -39,13 +40,15 @@ RECORD_OF_A_RUN = (
 )
 
 
-async def record_for(data: Transaction, run: Run) -> str | None:
+async def record_for(
+    data: Transaction, project: Project | None, run: Run
+) -> str | None:
     """Return the record of the runs before one, or ``None`` when there is none.
 
     A run that never began left nothing and is not part of it. A run of a console
     gets no record. Its coordinator wrote a summary of each run instead.
     """
-    if run.thread_id is None or run.place is None:
+    if project is None or run.thread_id is None or run.place is None:
         return None
     thread = await data.threads.one(run.thread_id)
     if thread is None or thread.kind == ThreadKind.CONSOLE:
@@ -53,24 +56,52 @@ async def record_for(data: Transaction, run: Run) -> str | None:
     earlier = await data.runs.earlier(run.thread_id, run.place)
     if not earlier:
         return None
-    return write_record(thread.title, earlier, thread.branch, sizes=RECORD_OF_A_RUN)
+    work = await _where_work_lies(data, project, run, thread)
+    return write_record(thread.title, earlier, work, sizes=RECORD_OF_A_RUN)
+
+
+async def _where_work_lies(
+    data: Transaction, project: Project, run: Run, thread: Thread
+) -> str | None:
+    """Say in which branch the runs before one left their work, if they left any.
+
+    The answer of an earlier run can name its branch too. An agent that knows no more
+    takes that one for the branch of its own work.
+    """
+    lasting = project.lasting_branches
+    if not lasting and run.purpose is not None:
+        # A run that brings a result in or checks one can begin with something else.
+        return None
+    branch = thread.branch if lasting else await left_in_thread(data, project, run)
+    if branch is None:
+        return None
+    lies = f"The work of its runs lies in the branch {branch}"
+    if lasting:
+        # The instructions of its agents say how a run goes on.
+        return f"{lies}."
+    return (
+        f"{lies}, which stays as it is. This run begins with that work, in a new branch"
+        " that the system makes. Nobody has to create one or switch to one. An agent"
+        " finds the work in its copy, so a task for another agent names no branch to"
+        " work on."
+    )
 
 
 def write_record(
     title: str,
     earlier: list[EarlierRun],
-    branch: str | None = None,
+    work: str | None = None,
     *,
     sizes: tuple[_Sizes, ...] = (_ALIKE,),
 ) -> str:
     """Write the record. The oldest runs are left out when it is too long.
 
     ``earlier`` holds at least one run, in their order. The newest one fits.
-    ``branch`` holds the work of the runs before, when it has a lasting name.
+    ``work`` says where the work of the runs lies, when they left any.
     """
     about = f"The thread has the title: {title}"
-    if branch is not None:
-        about += f"\nThe work of its runs lies in the branch {branch}."
+    if work is not None:
+        about += f"\n{work}"
     newest = _Newest.of(earlier)
     for size in sizes:
         parts = {one.place: _part(one, size, newest) for one in earlier}

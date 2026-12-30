@@ -121,6 +121,8 @@ async def test_an_agent_brings_a_result_together_with_the_start(
     assert briefing.workflow is not None
     assert briefing.workflow.name == "bring-together"
     assert "Its answer: done" in str(briefing.record)
+    # It begins with a commit that its task names.
+    assert "This run begins with" not in str(briefing.record)
     async with database.transaction() as data:
         source = await source_of(data, family.run_id)
     assert source is not None
