@@ -392,7 +392,8 @@ async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
 
     monkeypatch.setenv("OFFICINA_WORKER_COMMAND_IMAGE", image_for_commands)
     folders = ("--workdir", str(site.repository), "--copies", str(site.copies))
-    command = "echo began >> began.txt; sleep 2"
+    # It takes long the first time, so that the process does not run it twice.
+    command = "echo began >> began.txt; [ $(wc -l < began.txt) -gt 1 ] || sleep 120"
     crew = Crew(_plays(ONE, TWO), ONE, TWO)
     await site.start()
     async with site.worker(crew):
