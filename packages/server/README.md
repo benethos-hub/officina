@@ -154,6 +154,9 @@ same two commits, without touching a file, and compares.
   after a "yes", and only to the commit that was checked. The same happens when the project
   has tests and they could not run.
 
+Each run says in the field `purpose` what it is for: `joining` for the first one, `check`
+for the second. Every other run has no word there.
+
 The thread stays closed meanwhile, and the other results of the project wait. Neither a
 person nor the coordinator is asked. The comparison needs Git 2.38 or newer at the worker.
 

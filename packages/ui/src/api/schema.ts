@@ -2020,6 +2020,7 @@ export interface components {
             task: string;
             state: components["schemas"]["RunState"];
             entered_by: components["schemas"]["Author"];
+            purpose: components["schemas"]["RunPurpose"] | null;
             /** Thread Id */
             thread_id: string | null;
             /** Place */
@@ -2062,6 +2063,7 @@ export interface components {
             task: string;
             state: components["schemas"]["RunState"];
             entered_by: components["schemas"]["Author"];
+            purpose: components["schemas"]["RunPurpose"] | null;
             /** Thread Id */
             thread_id: string | null;
             /** Place */
@@ -2105,6 +2107,12 @@ export interface components {
             /** Files */
             files: components["schemas"]["ProjectFile"][];
         };
+        /**
+         * RunPurpose
+         * @description What a run is for that the server enters to bring a result in.
+         * @enum {string}
+         */
+        RunPurpose: "joining" | "check";
         /**
          * RunState
          * @enum {string}

@@ -24,6 +24,7 @@ from agent_xt_common.states import (
     FilePlace,
     HeldFor,
     NoticeReason,
+    RunPurpose,
     RunState,
     ThreadKind,
     ThreadState,
@@ -255,6 +256,8 @@ class Run(BaseModel):
     task: str
     state: RunState
     entered_by: Author
+    # Only for a run that the server entered to bring the result of its thread in.
+    purpose: RunPurpose | None
     # The thread that it belongs to and its place there, counted from 1.
     thread_id: UUID | None
     place: int | None

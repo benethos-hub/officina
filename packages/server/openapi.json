@@ -5216,6 +5216,16 @@
           "entered_by": {
             "$ref": "#/components/schemas/Author"
           },
+          "purpose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunPurpose"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "thread_id": {
             "anyOf": [
               {
@@ -5351,6 +5361,7 @@
           "task",
           "state",
           "entered_by",
+          "purpose",
           "thread_id",
           "place",
           "thread",
@@ -5382,6 +5393,16 @@
           },
           "entered_by": {
             "$ref": "#/components/schemas/Author"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunPurpose"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "thread_id": {
             "anyOf": [
@@ -5593,6 +5614,7 @@
           "task",
           "state",
           "entered_by",
+          "purpose",
           "thread_id",
           "place",
           "thread",
@@ -5616,6 +5638,15 @@
         ],
         "title": "RunOfThread",
         "description": "A run with what a person reads of it in its thread."
+      },
+      "RunPurpose": {
+        "type": "string",
+        "enum": [
+          "joining",
+          "check"
+        ],
+        "title": "RunPurpose",
+        "description": "What a run is for that the server enters to bring a result in."
       },
       "RunState": {
         "type": "string",
