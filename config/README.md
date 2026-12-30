@@ -524,6 +524,16 @@ branches. A package-integrator merges them there and runs the tests, and a chang
 looks at the whole. An engineer that finds no such parts does the work alone. The commands
 of a builder and of a package-integrator have no network.
 
+When it is not clear which parts a larger change has or what they offer each other, the
+dispatcher picks the workflow `change-with-a-design` and spawns an architect. It writes the
+parts, what they offer each other and the restrictions, each with a way to check it. It
+hands this design to one engineer, which builds it in one of the two ways above. Then the
+architect merges the work into its own copy and compares it with the design. When the
+instructions of a project name a folder for designs, the design becomes a file there.
+Otherwise it is a part of the task of the engineer. This way takes four levels of the tree,
+which is what the server allows without another setting. The commands of the architect have
+no network.
+
 To bring the dependencies of a repository up to date the dispatcher picks the workflow
 `refresh-dependencies`. The engineer works as the skill of that name says, and no reviewer
 looks at it.

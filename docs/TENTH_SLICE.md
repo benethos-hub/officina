@@ -194,7 +194,8 @@ It works in this order:
   points, before it spawns the engineer. So the agents below find
   them while they work, and the thread keeps them.
 - It has Git and the remote, as the engineer does. Its commands so
-  have the network.
+  have the network. For now it has neither the remote nor the network,
+  as [section 12](#12-choices-of-this-design) says.
 
 ## 8. Work packages
 
@@ -277,8 +278,9 @@ Each part is of use without the ones behind it.
 Parts 2 and 4 are files in the folder `config`. The server needs no new
 rule for them.
 
-Parts 1 and 2 are built. For part 1 the page of a run names a branch
-that was not merged in one plain line so far.
+Parts 1, 2 and 4 are built. Tests with a stand-in for the model go the
+whole way in parts and the one over four levels. The two trials with a
+model are open.
 
 ## 12. Choices of this design
 
@@ -305,10 +307,11 @@ differently.
 
 These came while it was built:
 
-9. The commands of the builder and of the package-integrator have no
-   network for now. [Section 13](#13-open-points) asks whether they
-   get one. The package-integrator works in the copy of the engineer
-   and uses the packages that the engineer added there.
+9. The commands of the architect, the builder and the
+   package-integrator have no network for now, and the architect has no
+   remote. [Section 13](#13-open-points) asks whether they get one. The
+   package-integrator works in the copy of the engineer and uses the
+   packages that the engineer added there.
 10. The work of an agent is stored first, and the branches from below
     after it. So a branch that cannot be stored holds back nothing
     else.
@@ -320,6 +323,11 @@ These came while it was built:
 13. Every agent that gets a task can read the files of the project that
     the task names. That holds for the reviewer, the builder and the
     package-integrator.
+14. The architect names the way in which the engineer builds: in parts,
+    or as one change when the parts hang together.
+15. What the comparison with the design finds is built once more by a
+    second engineer. After that the architect answers with what is
+    still open.
 
 ## 13. Open points
 

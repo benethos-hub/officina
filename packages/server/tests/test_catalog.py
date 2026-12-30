@@ -291,6 +291,7 @@ def test_the_files_of_the_repository_can_be_read() -> None:
     assert {(lead.name, lead.spawns) for lead in leads if lead} == {
         ("researcher", ("reader", "reviewer", "web-researcher")),
         ("engineer", ("change-reviewer", "builder", "package-integrator")),
+        ("architect", ("engineer", "researcher", "web-researcher")),
         ("repository-reviewer", ("part-reviewer",)),
         ("writer", ("reviewer", "web-researcher")),
         ("product-owner", ()),
@@ -382,6 +383,7 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
     assert reach == {
         "coordinator": "all",
         "dispatcher": "all",
+        "architect": "all",
         "engineer": "all",
         "builder": "all",
         "package-integrator": "all",

@@ -8,6 +8,7 @@ import pytest
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
+from benethos_officina_server.shared.settings import Settings
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 FILES = {"read_file", "list_folder", "write_file", "change_file", "write_in_temp"}
@@ -38,9 +39,11 @@ def test_the_dispatcher_knows_each_way_for_a_change(catalog: Catalog) -> None:
         "prepare-a-release",
         "refresh-dependencies",
     ]
-    assert "engineer" in catalog.root.spawns
+    designed = [one.name for one in catalog.workflows_led_by(["architect"])]
+    assert designed == ["change-with-a-design"]
+    assert {"engineer", "architect"} <= set(catalog.root.spawns)
     text = " ".join(catalog.root.instructions.split())
-    for name in ("change-in-a-repository", "change-in-parts"):
+    for name in ("change-in-a-repository", "change-in-parts", "change-with-a-design"):
         assert f"`{name}`" in text
     # In doubt it takes the small one.
     assert "When you are unsure, name `change-in-a-repository`." in text
@@ -86,3 +89,35 @@ def test_whoever_gets_a_task_can_read_the_files_that_it_names(catalog: Catalog) 
     for kind in catalog.types:
         if kind.name in reads:
             assert set(kind.spawns) - {"web-researcher"} <= reads, kind.name
+
+
+def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) -> None:
+    architect = _type(catalog, "architect")
+    engineer = _type(catalog, "engineer")
+    assert architect.spawns == ("engineer", "researcher", "web-researcher")
+    text = _text(catalog, "change-with-a-design")
+    for name in (*architect.spawns, "change-in-a-repository", "change-in-parts"):
+        assert f"`{name}`" in text
+    # Its work and that of the engineer meet in its own copy.
+    assert (architect.workplace, architect.keeps_work) == ("own", True)
+    assert not architect.remote
+    assert (architect.checks, architect.skills) == (engineer.checks, engineer.skills)
+    assert architect.model == "default"
+    # It decides on what the engineer marked, as the engineer does with its reviewer.
+    assert {"read_child", "take_in_point", "leave_points"} <= set(architect.tools)
+    # A restriction of the design is no use when the reviewer does not know it.
+    assert "its restrictions belong to the task" in _text(catalog, "change-in-parts")
+
+
+def test_the_longest_way_fits_into_the_levels_of_a_tree(catalog: Catalog) -> None:
+    def ways(name: str, above: tuple[str, ...] = ()) -> list[tuple[str, ...]]:
+        assert name not in above, f"{name} comes back below itself"
+        way = (*above, name)
+        found = [
+            one for below in _type(catalog, name).spawns for one in ways(below, way)
+        ]
+        return found or [way]
+
+    longest = max(ways(catalog.root.name), key=len)
+    assert len(longest) <= Settings.model_fields["tree_depth"].default, longest
+    assert ("dispatcher", "architect", "engineer", "builder") in ways("dispatcher")

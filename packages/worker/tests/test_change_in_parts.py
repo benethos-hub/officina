@@ -109,8 +109,8 @@ def _add(text: str, behind: str) -> Call:
     return "change_file", passage
 
 
-def _spawn(kind: str, task: str) -> Call:
-    return "spawn_agent", {"type": kind, "task": task}
+def _spawn(kind: str, task: str, workflow: str | None = None) -> Call:
+    return "spawn_agent", {"type": kind, "task": task, "workflow": workflow}
 
 
 def _bring_together(*branches: str) -> list[Call]:
@@ -214,8 +214,8 @@ class Site:
         """Run a worker. It has one agent at a time."""
         return self._run_worker(crew, self.repository, self.copies, self._containers)
 
-    async def start(self) -> None:
-        body = {"task": TASK, "type": "engineer"}
+    async def start(self, kind: str = "engineer", task: str = TASK) -> None:
+        body = {"task": task, "type": kind}
         self._run = (await self.api.post("/api/runs", json=body)).json()["id"]
 
     async def finished(self) -> None:
@@ -422,3 +422,51 @@ async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
     assert "def receipt(" in content
     assert "def is_free(" in content
     assert await site.events("branch_left") == []
+
+
+async def test_a_design_reaches_the_builder_and_the_work_comes_back_up(
+    site: Site,
+) -> None:
+    whole, plan, build = "Say which stays are free.", "Design it.", "Build the design."
+    path, design = "docs/designs/free-stays.md", "A stay is free when its fee is 0."
+
+    def take_over(said: list[str]) -> list[Call]:
+        (branch,) = BRANCH.findall(said[-1])
+        return [_run(f"git merge --quiet --no-edit {branch}")]
+
+    crew = Crew(
+        {
+            whole: [[_spawn("architect", plan, "change-with-a-design")]],
+            plan: [
+                [("write_file", {"path": path, "text": f"{design}\n"})],
+                [_commit("Design the free stays")],
+                [_spawn("engineer", build, "change-in-parts")],
+                take_over,
+            ],
+            build: [[_run(f"cat {path}")], [_spawn("builder", TWO)], take_over],
+            TWO: [
+                [_run(f"cat {path}")],
+                [_add(IS_FREE, LAST_LINE)],
+                [_commit("Add is_free")],
+            ],
+        }
+    )
+    await site.start("dispatcher", whole)
+    async with site.worker(crew):
+        await site.finished()
+    agents = await site.agents()
+    # Four levels, each one below the one before.
+    kinds = ["dispatcher", "architect", "engineer", "builder"]
+    assert [(one["type"], one["state"]) for one in agents] == [
+        (kind, "finished") for kind in kinds
+    ]
+    above = [None, *(one["id"] for one in agents[:-1])]
+    assert [one["parent_id"] for one in agents] == above
+    assert design in crew.said[build][1]
+    assert design in crew.said[TWO][1]
+    # The work of all of them lies in the one branch of the architect.
+    assert site.branches() == {agents[1]["branch"]}
+    assert site.git("show", f"{agents[1]['branch']}:{path}") == design
+    content = site.git("show", f"{agents[1]['branch']}:parking.py")
+    assert "def is_free(" in content
+    assert await site.events("agent_reminded", "branch_left") == []

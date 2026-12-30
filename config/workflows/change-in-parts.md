@@ -31,7 +31,8 @@ Work in seven stages.
    is for and how they fit together. When packages are left for a next round, go on
    with stage 4.
 6. **Review.** Spawn one `change-reviewer` for the whole change. Give it the whole task,
-   the commit that you noted and your last one.
+   the commit that you noted and your last one. When there is a design, its restrictions
+   belong to the task.
 7. **Correct.** Correct what the review found, run the tests again and commit. For a larger
    correction you can hand out one more package. Do not have the change reviewed a second
    time.
