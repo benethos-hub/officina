@@ -20,9 +20,9 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 
-from benethos_officina_worker.reading.program.answers import Picture
+from benethos_officina_worker.tools.files import content_at
+from benethos_officina_worker.tools.opening import opened_picture
 from benethos_officina_worker.tools.pictures import Origin, checksum_of, origin_of
-from benethos_officina_worker.tools.project_files import opened
 from benethos_officina_worker.tools.saving import files_of
 from benethos_officina_worker.tools.surroundings import Surroundings
 
@@ -59,18 +59,22 @@ async def _again(
     try:
         if not around.pictures.sees:
             raise ToolFailed("Your model takes no pictures now.")
-        file = await files_of(around).read(origin.file, origin.version)
-        if checksum_of(file.content) != origin.file_checksum:
+        content = await _content_of(origin, around)
+        if checksum_of(content) != origin.file_checksum:
             raise ToolFailed(f"Another file has the name {origin.file} now.")
-        answer, data = await opened(around, file)
-        if not isinstance(answer, Picture):
-            raise ToolFailed(f"{origin.file} is not read as a picture now.")
+        made, data = await opened_picture(around, origin.file, content)
     except ToolFailed as error:
         return f"[A picture stood here. {error.message}]"
     if checksum_of(data) != origin.checksum:
         # Another image for commands can write it in another way.
         _log.warning("A picture is not the same as in an earlier turn.")
-    return replace(picture, data=data, media_type=answer.kind)
+    return replace(picture, data=data, media_type=made.kind)
+
+
+async def _content_of(origin: Origin, around: Surroundings) -> bytes:
+    if origin.version is None:
+        return await content_at(around, origin.file, origin.place)
+    return (await files_of(around).read(origin.file, origin.version)).content
 
 
 def _pictures_in(messages: list[ModelMessage]) -> Iterator[tuple[BinaryImage, Origin]]:

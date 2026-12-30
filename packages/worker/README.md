@@ -345,6 +345,9 @@ The tool `read_project_file` returns the text of a PDF, a Word document and an E
 in parts, as it does for a text file. It shows a picture to an agent whose model can see.
 The package holds a program that makes both ready.
 
+The tool `read_file` shows a picture too. The picture can lie in the workplace, in the
+repository or in a folder of the project. A document there is not read.
+
 - A file can be made to do harm to the program that opens it. So the worker opens none
   itself. The program runs in a container of its own, from the image for commands. That
   container sees no folder and no network. It gets the bytes of one file, and it is gone
@@ -379,13 +382,13 @@ The package holds a program that makes both ready.
   about 4,750 tokens to a request to Claude Haiku on 2026-12-30. A later request of the
   same run read it from the cache of the provider, also in the turn after an answer. The
   next run begins without the picture and pays for it anew when it opens it.
-- No event and no stored step holds a picture. The step names the file, its version, a
-  checksum of the file and one of what the model got. When the agent goes on in a later
-  turn, the worker makes the picture ready again.
+- No event and no stored step holds a picture. The step names the file, a checksum of
+  the file and one of what the model got. Of a file of the project it names the version
+  too. When the agent goes on in a later turn, the worker makes the picture ready again.
 - When that is not possible any more, a sentence stands in the place of the picture and
   says why. The file can be gone, another one can have its name, or the model takes no
-  pictures now. A picture that comes out in another way than before is shown, and a
-  warning stands in the log.
+  pictures now. A chart that a command drew anew is such another file. A picture that
+  comes out in another way than before is shown, and a warning stands in the log.
 - A picture is opened as a whole, so one that is broken is found. It is written anew.
   Nothing of what a camera noted goes along, such as the place. The same file gives the
   same picture each time.
@@ -598,6 +601,7 @@ The modules lie in nine folders.
 | `shared/below` | opens the files of a workplace without following a link |
 | `tools/table` | which tools an agent gets |
 | `tools/files` | the tools for the files and folders of the working directory |
+| `tools/opening` | has a file opened that is no text, and shows an agent a picture |
 | `tools/changes` | the tools that write and change files in a working copy |
 | `tools/project_files` | the tools for the files of a project |
 | `tools/attachments` | writes what an agent hears of the files, links and folders that persons gave its project |
@@ -635,7 +639,7 @@ The modules lie in nine folders.
 | `copies/git` | runs Git, on the machine of the worker or in a container |
 | `files/disk` | keeps the files of a project in a folder of the machine |
 | `reading/reader` | hands a file to the program below and reads its answer |
-| `reading/program` | the program that opens a picture or a document. It runs in a container and imports nothing of the worker. The worker imports the forms of its answers alone. |
+| `reading/program` | the program that opens a picture or a document. It runs in a container and imports nothing of the worker. The worker imports the forms of its answers and what tells a picture by its first bytes. |
 | `connection/opening` | opens the connection and closes it |
 | `connection/tasks` | takes tasks from the queue of the server |
 | `connection/requests` | asks the server and reports the events |

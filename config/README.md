@@ -352,6 +352,8 @@ with them when its type names these tools:
 - An agent that works already is not told of a new file, link or folder. It can open one
   at once when somebody names it, and one that a person removed is gone at once.
 - `fetch_project_file` and `save_result` need a workplace. The others work without one.
+- `read_file` shows a picture as well, such as a chart in the workplace that the agent
+  just made. So the agent looks at it before it saves it.
 - The server refuses to read or save a file for an agent whose type names no tool for it.
   Which files there are it tells every agent of the project. An agent of a run
   without a project has none of these tools.

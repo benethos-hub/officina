@@ -21,10 +21,9 @@ from benethos_officina_common.texts import (
     cut_name,
     is_file_name,
 )
-from benethos_officina_worker.reading.program.answers import Document, Picture, Refused
-from benethos_officina_worker.reading.reader import BY_COMMAND, SENTENCES
+from benethos_officina_worker.reading.program.answers import Document, Picture
+from benethos_officina_worker.reading.reader import BY_COMMAND
 from benethos_officina_worker.shared.below import root_of
-from benethos_officina_worker.shared.containers import ContainerError
 from benethos_officina_worker.shared.parts import TEMP, WORKING_COPY, Place
 from benethos_officina_worker.tools.changes import (
     content_of,
@@ -39,8 +38,9 @@ from benethos_officina_worker.tools.files import (
     inside,
     piece_of_text,
 )
+from benethos_officina_worker.tools.opening import opened, shown
 from benethos_officina_worker.tools.passages import encoded, replace_passage
-from benethos_officina_worker.tools.pictures import picture_of
+from benethos_officina_worker.tools.pictures import Origin, checksum_of
 from benethos_officina_worker.tools.saving import (
     files_of,
     note,
@@ -138,9 +138,9 @@ async def read_project_file(
     """
     _refuse_version(version)
     file = await files_of(context.deps).read(name, version)
-    shown = await _shown(context.deps, file, first_line, most_lines)
+    content = await _content(context.deps, file, first_line, most_lines)
     await note(context.deps, file, version)
-    return shown
+    return content
 
 
 async def save_text(context: Context, name: str, text: str) -> str:
@@ -248,19 +248,17 @@ async def fetch_project_file(
     )
 
 
-async def _shown(
+async def _content(
     around: Surroundings, file: FileContent, first_line: int, most_lines: int | None
 ) -> str | list[str | BinaryImage]:
     """Return a file as the agent gets it, or raise ``ToolFailed``."""
     found = await _plain_text(file)
     if found is None:
-        answer, data = await opened(around, file)
+        answer, data = await opened(around, file.name, file.content)
         if isinstance(answer, Picture):
-            around.pictures.take(file.name)
-            picture = picture_of(
-                file.name, file.version, file.content, answer.kind, data
-            )
-            return [_about_picture(file, answer), picture]
+            made_from, made = checksum_of(file.content), checksum_of(data)
+            origin = Origin(file.name, file.version, made_from, made)
+            return shown(around, answer, data, origin)
         found = _about_document(answer), data.decode()
     about, text = found
     piece = await asyncio.to_thread(
@@ -286,45 +284,11 @@ async def _plain_text(file: FileContent) -> tuple[str, str] | None:
     return f"This file is not in UTF-8. It was read as {encoding}.", text
 
 
-async def opened(
-    around: Surroundings, file: FileContent
-) -> tuple[Picture | Document, bytes]:
-    """Have a file opened that is no text, or raise ``ToolFailed`` with the reason."""
-    if around.reader is None:
-        raise ToolFailed(
-            f"{file.name} is no text in UTF-8, and this worker cannot open other files."
-        )
-    try:
-        answer, data = await around.reader.prepared(file.content)
-    except ContainerError as error:
-        raise ToolFailed(f"{file.name} could not be opened. {error}") from None
-    if isinstance(answer, Refused):
-        raise ToolFailed(f"{file.name} {SENTENCES[answer.reason]}")
-    return answer, data
-
-
 def _about_document(document: Document) -> str:
     about = f"This is the text of {_WHAT_IT_IS[document.kind]}, without its layout."
     if document.cut:
         about += f" The document is longer than this text. {BY_COMMAND}"
     return about
-
-
-def _about_picture(file: FileContent, picture: Picture) -> str:
-    """Say how large a picture is, and with what size a model gets it."""
-    width, height = picture.original
-    about = f"{file.name}, version {file.version}, is a picture of {width} x {height}"
-    about += " pixels."
-    if picture.turned:
-        about += " It was turned upright, as the camera had noted."
-    if picture.shown != picture.original:
-        width, height = picture.shown
-        about += (
-            f" You get it with {width} x {height} pixels. When small print matters, an"
-            " agent with a workplace can cut out a part and save it as a file of the"
-            " project."
-        )
-    return f"[{about}]"
 
 
 async def _in_repository(

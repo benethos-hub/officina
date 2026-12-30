@@ -381,7 +381,8 @@ async def test_another_worker_goes_on_with_a_package_when_one_is_lost(
     async def lost() -> dict[str, Any] | None:
         """Return the builder in whose copy the command has left its mark."""
         for one in await site.agents():
-            name = f"officina-{one['id'].replace('-', '')}"
+            # The commands of these agents have a network, so theirs is this container.
+            name = f"officina-{one['id'].replace('-', '')}-network"
             mark = "/workplace/working-copy/began.txt"
             asked = ["docker", "exec", name, "test", "-s", mark]
             # In a thread, so that the other worker can say meanwhile that it works.
