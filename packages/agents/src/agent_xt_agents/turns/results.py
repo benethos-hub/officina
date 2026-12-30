@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator
 from datetime import datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any, Final
 
 from pydantic_ai.messages import (
@@ -16,6 +16,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 
+from agent_xt_agents.shared.below import files_below
 from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, PartGoneError, Parts
 from agent_xt_common.messaging.turns import Briefing
 
@@ -121,17 +122,8 @@ def _files_below(works_in: Parts, place: str) -> Iterator[tuple[str, os.stat_res
         root = works_in.temp if place == TEMP else works_in.working_copy
     except PartGoneError:
         return
-    for folder, folders, names in os.walk(root):
-        folders[:] = [one for one in folders if not _is_left_out(one)]
-        for name in names:
-            path = Path(folder) / name
-            if _is_left_out(name) or path.is_symlink():
-                continue
-            try:
-                state = path.stat()
-            except OSError:
-                continue
-            yield str(PurePosixPath(path.relative_to(root).as_posix())), state
+    for path, state in files_below(root, _is_left_out):
+        yield path.as_posix(), state
 
 
 def _is_left_out(name: str) -> bool:

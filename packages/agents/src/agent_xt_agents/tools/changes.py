@@ -7,8 +7,15 @@ from pathlib import Path
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.shared.below import open_to_read, root_of, write
 from agent_xt_agents.shared.parts import TEMP, Place
-from agent_xt_agents.tools.files import FileRefusedError, directory_of, inside
+from agent_xt_agents.tools.files import (
+    FileRefusedError,
+    directory_of,
+    inside,
+    refusal,
+    refusal_of_any,
+)
 from agent_xt_agents.tools.surroundings import Context
 
 
@@ -80,26 +87,19 @@ def refuse_without_workplace(context: Context) -> None:
 
 def write_text(directory: Path, path: str, text: str) -> str:
     """Write a file below a directory and say what was done."""
-    file = file_to_change(directory, path)
-    known = file.exists()
-    _write(file, path, text)
+    known = _write(directory, path, text)
     return f"{path} was {'replaced' if known else 'made'}."
 
 
 def change_text(directory: Path, path: str, passage: str, new: str) -> str:
     """Replace the one place where a passage stands and say so."""
-    file = file_to_change(directory, path)
-    if not file.exists():
-        raise FileRefusedError(f"There is no file {path}.")
     if not passage:
         raise FileRefusedError("The passage is empty.")
     try:
         # Every end of a line stays as it is.
-        text = file.read_bytes().decode()
+        text = content_of(directory, path).decode()
     except UnicodeDecodeError:
         raise FileRefusedError(f"{path} is no text file.") from None
-    except OSError:
-        raise FileRefusedError(f"{path} cannot be read.") from None
     if "\r\n" in text:
         # The tool that reads a file does not show this end of a line.
         passage, new = _with_crlf(passage), _with_crlf(new)
@@ -112,7 +112,7 @@ def change_text(directory: Path, path: str, passage: str, new: str) -> str:
             f"The passage stands in {path} more than once. Give more of the text"
             " around it."
         )
-    _write(file, path, text[:first] + new + text[first + len(passage) :])
+    _write(directory, path, text[:first] + new + text[first + len(passage) :])
     return f"{path} was changed."
 
 
@@ -120,32 +120,43 @@ def _with_crlf(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\n", "\r\n")
 
 
-def file_to_change(directory: Path, path: str) -> Path:
+def content_of(directory: Path, path: str, most: int = -1) -> bytes:
+    """Return the bytes of a file that an agent may change, at most so many."""
+    file = _file_to_change(directory, path)
+    try:
+        with open_to_read(root_of(directory), file) as opened:
+            return opened.read(most)
+    except OSError as error:
+        raise refusal(error, path) from None
+
+
+def put(directory: Path, path: str, content: bytes) -> bool:
+    """Write a file below a directory and say whether it was there."""
+    file = _file_to_change(directory, path)
+    try:
+        return write(root_of(directory), file, content)
+    except OSError as error:
+        raise refusal_of_any(error, path, "written") from None
+
+
+def _file_to_change(directory: Path, path: str) -> Path:
     """Resolve a path and refuse it when nothing may be written there."""
     if not directory.is_dir():
         raise FileRefusedError("Your workplace is closed.")
     file = inside(directory, path)
     # Git runs what some files there name.
-    for part in file.relative_to(directory.resolve()).parts:
+    for part in file.relative_to(root_of(directory)).parts:
         # Windows takes some other spellings for the same name.
         if part.split(":")[0].rstrip(". ").casefold() == ".git":
             raise FileRefusedError("The folder .git belongs to Git. Leave it alone.")
-    if file.is_dir():
-        raise FileRefusedError(f"{path} is a folder. Name a file.")
-    if file.exists() and not file.is_file():
-        raise FileRefusedError(f"{path} is no text file.")
     return file
 
 
-def _write(file: Path, path: str, text: str) -> None:
+def _write(directory: Path, path: str, text: str) -> bool:
     try:
         data = text.encode()
     except UnicodeEncodeError:
         raise FileRefusedError("The text holds a character that is not valid.") from (
             None
         )
-    try:
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_bytes(data)
-    except OSError:
-        raise FileRefusedError(f"{path} cannot be written.") from None
+    return put(directory, path, data)

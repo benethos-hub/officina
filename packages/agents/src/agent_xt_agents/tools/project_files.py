@@ -10,8 +10,13 @@ from typing import Final
 from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, Place
-from agent_xt_agents.tools.changes import file_to_change, refuse_without_workplace
-from agent_xt_agents.tools.files import FileRefusedError, directory_of, numbered_text
+from agent_xt_agents.tools.changes import content_of, put, refuse_without_workplace
+from agent_xt_agents.tools.files import (
+    FileMissingError,
+    FileRefusedError,
+    directory_of,
+    numbered_text,
+)
 from agent_xt_agents.tools.surroundings import Context, FileInList, ProjectFiles
 from agent_xt_agents.tools.texts import refuse_unfit
 from agent_xt_common.messaging.files import MAX_FILE, kind_of
@@ -144,7 +149,7 @@ async def fetch_project_file(
     file = await _files_of(context).read(name, version)
     try:
         directory = directory_of(context, TEMP)
-        await asyncio.to_thread(_put, directory, name, file.content)
+        await asyncio.to_thread(put, directory, name, file.content)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
     return (
@@ -193,29 +198,17 @@ def _refuse_version(version: int | None) -> None:
 
 
 def _content_of(directory: Path, path: str) -> bytes:
-    file = file_to_change(directory, path)
-    if not file.exists():
-        begins = Path(path).parts[0]
-        hint = " Name the part with place and give the path in it."
-        of_part = begins in (WORKING_COPY, TEMP)
-        raise FileRefusedError(f"There is no file {path}.{hint if of_part else ''}")
     try:
-        with file.open("rb") as opened:
-            # It can grow after its size was asked for.
-            content = opened.read(MAX_FILE + 1)
-    except OSError:
-        raise FileRefusedError(f"{path} cannot be read.") from None
+        content = content_of(directory, path, MAX_FILE + 1)
+    except FileMissingError as error:
+        if Path(path).parts[0] not in (WORKING_COPY, TEMP):
+            raise
+        raise FileRefusedError(
+            f"{error} Name the part with place and give the path in it."
+        ) from None
     if len(content) > MAX_FILE:
         raise FileRefusedError(
             f"{path} has more than {MAX_FILE // 1_000_000} megabytes. A file of the"
             " project cannot be larger."
         )
     return content
-
-
-def _put(directory: Path, name: str, content: bytes) -> None:
-    file = file_to_change(directory, name)
-    try:
-        file.write_bytes(content)
-    except OSError:
-        raise FileRefusedError(f"{name} cannot be written.") from None

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_xt_agents.shared import below
 from agent_xt_agents.tools.files import (
     MAX_ENTRIES,
     FileRefusedError,
@@ -113,7 +114,7 @@ def test_a_line_over_the_limit_is_cut_and_says_so(directory: Path) -> None:
         ("folder", "is a folder"),
         ("", "is a folder"),
         ("missing.txt", "no file"),
-        ("a\x00b", "not valid|no file"),
+        ("a\x00b", "not valid"),
     ],
 )
 def test_a_path_is_refused_with_a_reason(
@@ -176,10 +177,10 @@ def test_a_folder_is_listed_in_order(directory: Path) -> None:
 def test_a_file_whose_size_cannot_be_read_is_listed_without_it(
     directory: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def refuse(self: Path, **_: object) -> None:
+    def refuse(*_: object) -> None:
         raise PermissionError
 
-    monkeypatch.setattr(Path, "stat", refuse)
+    monkeypatch.setattr(below, "_state", refuse)
     assert names_in(directory, "folder") == "notes.txt"
 
 
@@ -190,6 +191,12 @@ def test_a_link_to_a_file_outside_is_listed_without_a_size(directory: Path) -> N
     except OSError:
         pytest.skip("this system lets the user create no links")
     assert names_in(directory, "folder").splitlines()[0] == "link.txt"
+
+
+def test_a_link_to_a_folder_says_what_it_leads_to_only_inside(directory: Path) -> None:
+    _link_folder(directory / "folder" / "out", directory.parent)
+    _link_folder(directory / "folder" / "up", directory)
+    assert names_in(directory, "folder").splitlines()[1:] == ["out", "up/"]
 
 
 def test_a_long_list_is_cut_and_says_so(directory: Path) -> None:
