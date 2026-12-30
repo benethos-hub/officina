@@ -258,6 +258,45 @@ test("a result is removed after a question, with all its versions", async () => 
   expect(names()).toEqual(["fees.csv"]);
 });
 
+test("a copy names its file in the repository, and what a person does stays here", async () => {
+  const docs = { copy_of: "docs/ABOUT.md", kind: "text/markdown" };
+  await open([aResult("ABOUT.md", { version: 2, ...docs }), aResult("fees.csv")]);
+  const hint = () => page().getByText(/^Agents save here what they made\./).textContent;
+  expect(hint()).toMatch(
+    /corrections\. One file is a copy from the repository\. What you do with it changes nothing there\.$/,
+  );
+  const about = entry("ABOUT.md");
+  expect(about.getByText(/^A copy of/).textContent).toBe(
+    "A copy of docs/ABOUT.md in the repository",
+  );
+  expect(entry("fees.csv").queryByText(/copy/)).toBeNull();
+
+  const stays = "The file docs/ABOUT.md in the repository stays as it is.";
+  await press("New version of ABOUT.md");
+  expect(about.getByText(/^It becomes version 3 of ABOUT\.md\./).textContent).toMatch(
+    new RegExp(` ${stays}$`),
+  );
+  await press("Remove ABOUT.md");
+  expect(
+    about.getByText(
+      `Remove ABOUT.md with all its 2 versions? Nobody can take that back. ${stays}`,
+    ),
+  ).toBeTruthy();
+
+  // A version of a person is no copy. Those before it still are.
+  const mine = aFile("ABOUT.md", { version: 3, kind: docs.kind, ...OF_PERSON });
+  const versions = [mine, aResult("ABOUT.md", { version: 2, ...docs })];
+  server.gives.set(FILES, [mine, aResult("plan.svg", { copy_of: "a.svg" }), aResult("b.md", docs)]);
+  server.gives.set(`${FILES}/ABOUT.md`, versions);
+  await tell({ what: "project", project_id: "parking" });
+  expect(hint()).toMatch(/Some files are copies from the repository\. What you do with them/);
+  expect(entry("ABOUT.md").queryByText(/^A copy of/)).toBeNull();
+  await press("All versions of ABOUT.md");
+  const listed = within(page().getByRole("list", { name: "Versions of ABOUT.md" }));
+  const copies = listed.getAllByRole("listitem").map((one) => /copy of \S+/.exec(one.textContent));
+  expect(copies.map((found) => found?.[0])).toEqual([undefined, "copy of docs/ABOUT.md"]);
+});
+
 test("a project without a result says who makes one", async () => {
   await open([aFile("fees.csv")]);
   expect(page().getByText(/^Agents save here what they made\./)).toBeTruthy();
@@ -296,7 +335,11 @@ test("results on a disk are listed, and the server hands none out", async () => 
 
 test("a server that does not tell the sides apart leaves who saved the newest", async () => {
   const older = [aFile("fees.csv"), aResult("report.docx")];
-  for (const one of older) delete one.belongs_to;
+  for (const one of older) {
+    delete one.belongs_to;
+    delete one.copy_of;
+  }
   await open(older);
   expect(names()).toEqual(["report.docx"]);
+  expect(page().queryByText(/copy|copies/)).toBeNull();
 });

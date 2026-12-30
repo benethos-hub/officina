@@ -6,7 +6,9 @@ import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
 import { contentAddress, removeFile, sideOf, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
+import { sayWhatStays } from "./copies";
 import { sayKind } from "./fileKind";
+import { showHidden } from "./hidden";
 import { NewVersion } from "./NewVersion";
 import { Preview } from "./Preview";
 import { PreviewButton } from "./PreviewButton";
@@ -43,6 +45,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
         <>
           {beginOf(file)} <Time value={file.saved_at} />
           <Who file={file} />
+          <Copied file={file} />
         </>
       }
       when={saySize(file.size)}
@@ -102,7 +105,8 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
           question={
             onDisk
               ? `Take ${file.name} out of the list? The file stays on the disk.`
-              : `Remove ${file.name}${wordsOnVersions(file.version)}? Nobody can take that back.`
+              : `Remove ${file.name}${wordsOnVersions(file.version)}? Nobody can take that back.` +
+                sayWhatStays(file)
           }
           button={onDisk ? "Take it out" : "Remove the file"}
           remove={() => removeFile(projectId, file.name)}
@@ -125,6 +129,17 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
         />
       )}
     </>
+  );
+}
+
+/** Says in a line of its own that a version is a copy, and of what. */
+function Copied({ file }: { file: ProjectFile }) {
+  const path = file.copy_of ?? null;
+  if (path === null) return null;
+  return (
+    <span className="copied">
+      A copy of <code className="branch">{showHidden(path)}</code> in the repository
+    </span>
   );
 }
 
@@ -212,6 +227,7 @@ function Versions({ projectId, name, onDisk, show }: VersionsProps) {
           <small>
             {saySize(one.size)}, saved <Time value={one.saved_at} />
             <Who file={one} />
+            <Copied file={one} />
           </small>
           {!onDisk && (
             <PreviewButton

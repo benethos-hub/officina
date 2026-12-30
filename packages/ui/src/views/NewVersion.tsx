@@ -4,6 +4,7 @@ import type { ProjectFile } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { FilePick, Form } from "../blocks/Form";
 import { MAX_FILE, saveFile, sideOf } from "../live/files";
+import { sayWhatStays } from "./copies";
 import { endingOf } from "./fileName";
 import { useSending } from "./sending";
 import { saySize, whyTooLarge } from "./size";
@@ -37,7 +38,10 @@ export function NewVersion({ projectId, file, close }: Props) {
       <FilePick
         label="File"
         pick={setPicked}
-        hint={`It becomes version ${next} of ${file.name}. A file has at most ${saySize(MAX_FILE)}.`}
+        hint={
+          `It becomes version ${next} of ${file.name}. A file has at most ${saySize(MAX_FILE)}.` +
+          sayWhatStays(file)
+        }
       />
       {picked !== null && endingOf(picked.name) !== endingOf(file.name) && (
         <p className="hint">
