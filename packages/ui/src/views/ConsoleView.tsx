@@ -27,7 +27,7 @@ import { ThreadChip } from "./ThreadChip";
 import { ResultChip } from "./ThreadResult";
 import { Unknown } from "./Unknown";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
-import { whoHas } from "./whoHas";
+import { whoHas, whoLets } from "./whoHas";
 
 /** How many runs of the console the page shows at first. */
 const NEWEST = 20;
@@ -70,7 +70,10 @@ function Known({ project, console, threads }: KnownProps) {
   const others = waiting.filter((one) => isAsked(one) || one.thread_id !== console.id);
 
   function noteOn(one: Waiting): string | undefined {
-    return isAsked(one) ? whoHas(one, project, console, runs ?? []) : undefined;
+    const told = runs ?? [];
+    if (isAsked(one)) return whoHas(one, project, console, told);
+    const thread = threads.find((other) => other.id === one.thread_id);
+    return whoLets(one, project, console, told, thread);
   }
 
   return (

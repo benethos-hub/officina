@@ -32,7 +32,7 @@ import {
   tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
-import { whoHas } from "./whoHas";
+import { whoHas, whoLets } from "./whoHas";
 
 const CONSOLE = {
   title: "Console",
@@ -501,16 +501,54 @@ test.each<
   expect(word).toContain(said);
 });
 
+const OF_FAILURE = [aNotice({ reason: "failed", run_id: "cars-1", text: "" })];
 const HELD = aHeldLine("cars", { thread: "Count cars", held_by: "cars-1" });
 
+test.each<
+  [string | undefined, Partial<Project>, Partial<Thread>, Partial<RunOfThread> | null]
+>([
+  ["was not told of it", {}, {}, null],
+  ["was not told of it", {}, {}, { notices: [aNotice({ run_id: "cars-1" })] }],
+  ["reads of it next. You can let", {}, {}, { state: "waiting", notices: OF_FAILURE }],
+  [
+    "Its console is held",
+    {},
+    { held_by: "a" },
+    { state: "waiting", notices: OF_FAILURE },
+  ],
+  ["is at it. You can let", {}, {}, { state: "opened", notices: OF_FAILURE }],
+  ["left the line held", {}, {}, { state: "finished", notices: OF_FAILURE }],
+  // The coordinator hears of nothing in this project.
+  [undefined, { notices: false }, {}, null],
+])("the page says who else lets a line go on: %s", (said, project, console, run) => {
+  const word = whoLets(
+    HELD,
+    aProject("parking", project),
+    aThread("talk", { ...CONSOLE, ...console }),
+    run === null ? [] : [aRunOf("talk", 1, run)],
+    CARS,
+  );
+  if (said === undefined) expect(word).toBeUndefined();
+  else expect(word).toContain(said);
+});
+
+test("a thread of a person goes on with a person alone", () => {
+  const told = [aRunOf("talk", 1, { state: "waiting", notices: OF_FAILURE })];
+  const of = (thread: Thread | undefined) =>
+    whoLets(HELD, aProject("parking"), aThread("talk", CONSOLE), told, thread);
+  expect(of(aThread("cars", { opened_by: "person" }))).toBeUndefined();
+  expect(of(undefined)).toBeUndefined();
+});
+
 test("a thread that is held stands above the field of the console", async () => {
-  give([], {}, CARS);
+  give([aRunOf("talk", 1, { state: "finished", notices: OF_FAILURE })], {}, CARS);
   server.gives.set("/api/runs?project=parking", [aRunOf("cars", 2, { state: "waiting" })]);
   server.gives.set("/api/waiting/lines?project=parking", [HELD]);
   await open();
   const waiting = within(page().getByRole("region", { name: "Waiting for you" }));
   const entry = waiting.getByRole("article", { name: /^The held line of Count cars/ });
   expect(entry.textContent).toContain("so 1 task waits until the line goes on.");
+  expect(entry.textContent).toContain("It waits for you.");
   // Beside the talk the thread stands with those that need a person.
   const beside = within(page().getByRole("region", { name: "Threads at work" }));
   const group = within(beside.getByRole("group", { name: "Waiting for you" }));
