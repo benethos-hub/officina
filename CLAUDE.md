@@ -408,6 +408,10 @@ Decided 2026-12-28, unless a section names another date.
   conflict allow the network for their commands, as the engineer
   does. They need the packages of a project to run its tests.
   This is the same state for trials with the same risk.
+- The notes of the coordinator become entries of the memory. They
+  stay private: the coordinator and a person read them. The notes
+  that exist are moved there, and nobody has to release them.
+- The other agents keep no notes for now.
 
 ## Not decided
 

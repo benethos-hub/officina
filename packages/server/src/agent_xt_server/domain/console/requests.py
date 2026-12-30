@@ -6,7 +6,6 @@ from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleAnswer,
-    Done,
     ReadRun,
     SummarizeConversation,
     SummarizeRun,
@@ -22,6 +21,7 @@ from agent_xt_server.domain.console.outcome import NotDoneError, Outcome
 from agent_xt_server.domain.console.threads import ThreadRequest, do_with_threads
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
+from agent_xt_server.domain.texts import done
 from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent, Project, Run
 
@@ -78,7 +78,7 @@ class Console:
             outcome = await self._do(data, project, run, call)
         except NotDoneError as error:
             return NotAllowed(reason=str(error)), Outcome("")
-        return Done(text=outcome.text), outcome
+        return done(outcome.text), outcome
 
     async def _do(
         self, data: Transaction, project: Project, run: Run, call: AskConsole

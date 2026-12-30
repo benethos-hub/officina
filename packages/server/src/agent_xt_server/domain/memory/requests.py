@@ -40,6 +40,7 @@ from agent_xt_server.domain.memory.reading import (
 )
 from agent_xt_server.domain.memory.wording import write_undecided
 from agent_xt_server.domain.runs.live import Change, Live
+from agent_xt_server.domain.texts import done
 from agent_xt_server.domain.tree.waiting import agent_at_work
 from agent_xt_server.shared.records import Agent
 
@@ -89,7 +90,7 @@ class Memory:
         if agent.type.memory == "none" or not may:
             return NotAllowed(reason="Your type does not do this with the memory.")
         try:
-            return Done(text=await self._do(data, agent, call))
+            return done(await self._do(data, agent, call))
         except PointRefusedError as error:
             return NotAllowed(reason=str(error))
 

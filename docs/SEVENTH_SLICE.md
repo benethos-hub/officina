@@ -127,6 +127,10 @@ Settled for this design on 2026-12-30, each for now:
   with an ordinary command, which is checked as every command. An
   agent without a network gets the skill only when the image holds
   what it needs. A skill does not open the network of a type.
+- The notes of the coordinator are entries of the memory. They are
+  private: the coordinator and a person read them. The notes that
+  exist are moved there, and nobody has to release them.
+- The other agents keep no notes for now.
 
 The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. One
 of them shaped this design and is no fixed rule: a point from below
@@ -190,10 +194,10 @@ This is the state before the slice was built.
   run that it rests on.
 - The kinds in this design are a decision, a fact, a convention, a
   warning, an open question, a finding and a note.
-- A note is what an agent writes for itself: what it found out and
-  what is still to do. It may be longer than another point. It is
-  not offered to the level above. It lies in the archive with
-  everything else.
+- A note is what the coordinator writes for its later runs: the
+  goals that are open and what it agreed on with the person. It may
+  be longer than another point. It is private and is not offered to
+  anybody.
 - A finding says that something is wrong or missing, with its place.
   It has an outcome: open, settled, or dropped with a reason. The
   one who gets the finding sets the outcome, not the one who made
@@ -201,8 +205,9 @@ This is the state before the slice was built.
 - An agent marks a point with a tool. The server stores it with the
   agent, the run and the time.
 - A point has at most 600 characters and its reason at most 400. It
-  rests on at most five pieces of evidence. A note has at most 4,000
-  characters. An agent has a limit of points for each turn.
+  rests on at most five pieces of evidence. A note has at most 8,000
+  characters. A project has at most 30 notes with 60,000 characters
+  together. An agent has a limit of points for each turn.
 - A point has a number that is unique at the server. A model copies
   a number more safely than a long id. The number alone opens
   nothing. An agent that may not read a point gets the same answer as
@@ -223,7 +228,8 @@ This is the state before the slice was built.
   thread and that of its project.
 - An agent writes into its own memory alone. It adds points there,
   and it can change or take back a point of its own. No tool changes
-  a point of another level.
+  a point of another level. The notes of the coordinator are the one
+  exception.
 - A point can name a point of a level above that it corrects. That
   changes nothing at once. When the new point gets to that level,
   it takes the place of the other one, which is out of date from
@@ -253,16 +259,27 @@ This is the state before the slice was built.
 - No agent of another run reads the memory of an agent, and no
   agent of another project reads anything.
 
-### Notes and a long run
+### Notes
 
+- The coordinator works over many runs, and each one gets a summary
+  of the runs before. What it needs for longer it writes as a note.
+- A note is written with a tool of its own. As with every tool, the
+  file of a type says whether its agents have it. For now that is
+  the coordinator alone.
+- A note lies at the level of the console. It counts as soon as it
+  is written, also when the run fails after that. The coordinator
+  reads one, words it anew and takes it back with the tools for
+  points.
+- A run of the console begins with the list of the notes, each with
+  its number and its first line.
+- A person reads the notes on the page of the memory, writes one,
+  changes one and takes one back. An undo brings the words from
+  before.
 - The context of an agent that works for long has to be shortened
-  at some point. How that is done is an open question of the
-  project. Its notes are what it can build on. Before the context
-  is shortened, what matters is written as a note. After it, the
-  agent gets the list of its notes with the first line of each
-  and reads what it needs.
-- This slice builds the notes. It shortens no context.
-- A parent reads the notes of a child as it reads its points.
+  at some point. The [ninth slice](NINTH_SLICE.md) proposes how. What
+  matters is written down before that. Then other types get the
+  tool too, and their notes lie in the memory of the agent. Until
+  then an agent has its whole history before it.
 
 ## 6. The way up
 
@@ -388,14 +405,22 @@ the findings of the first round with their outcome.
   so is the coordinator. What it leaves open even then stays
   offered. Later runs of the console are told how many such points
   there are, and not the points again.
+- A run of the console is told of the memory once, when it begins.
+  What comes up while it waits goes to the next run. So does what a
+  person decided and did not fit. A run that ended before its first
+  step was told of nothing.
+- A coordinator whose type does not read the level of the project is
+  told of no point. A person decides on the offers then.
 - The first decision on a point holds. Whoever comes later is told
   what was decided and by whom. A person can decide on every open
   offer, also on one that nobody asked them about.
 - An offer names the entry that it touches. That is the entry that
   the point corrects. Or it is the entry that was made from another
-  point of the thread, whose place the new point took there. When
-  that entry lost its place meanwhile, the offer also names the one
-  that has it now.
+  point of the thread, whose place the new point took there. Such an
+  earlier point can correct an entry too, and the offer names that
+  one then. When the entry lost its place meanwhile, the offer also
+  names the one that has it now. The list of the offers says the
+  same.
 - When the coordinator is unsure about a point, it asks a person.
   The question shows in the console and in the list of what waits
   for a person.
@@ -406,7 +431,8 @@ the findings of the first round with their outcome.
 - The person keeps the old entry, takes the new one, or writes the
   entry in words of their own. That holds at once, without a model.
   The coordinator is told at its next run. No run is started for
-  it.
+  it. Of a point that the person blocked it gets the number and no
+  words.
 - A question shows every entry whose place the new one would take at
   that moment. That is the entry that the point corrects and the one
   that the coordinator named, or what stands in their place by now.
@@ -427,7 +453,9 @@ the findings of the first round with their outcome.
 - Every decision shows in the web interface with its reason. A
   person can undo the newest one. State, words, kind, reason and
   pin are then as before, also those of an entry that lost its
-  place. An entry that is offered after that waits for a person.
+  place. An entry comes back without its pin when that does not fit
+  any more, since others can have been pinned meanwhile. An entry
+  that is offered after that waits for a person.
   The coordinator is not asked again. An undo does not change the
   instructions back.
 - An undo is refused when one of the entries that the decision changed
@@ -451,14 +479,15 @@ the findings of the first round with their outcome.
   it writes the new summary. It looks first at what the project has.
   Its points are only offered, since it can ask nobody. The next run
   of the console decides on them.
-- The notes of the coordinator stay beside the memory for now. They
-  hold what it plans and what it agreed on with the person. No other
-  agent reads them. What the agents of every later thread have to know
-  belongs in the memory. The page says so at the notes. Section 12
-  proposes to bring both together.
+- The notes of the coordinator lie in the memory too and are no
+  entries for all. They hold what it plans and what it agreed on
+  with the person. What the agents of every later thread have to
+  know goes into the project as every other point.
 - A person can use an entry again that is out of date. The one that
   took its place is then out of date itself, and the pin goes back.
-  The person can also say that both hold.
+  The same holds for what its thread put in its place. That can be
+  an entry, or an offer on which nobody decided yet. The person can
+  also say that both hold.
 - In the same way a person takes in a single point that was left out.
   An undo would bring back everything that the same decision left
   out.
@@ -503,8 +532,9 @@ the findings of the first round with their outcome.
   an entry is read.
 - Whoever gives up the result of a thread learns which entries in
   use came from it. The coordinator gets them with the answer of its
-  tool, and a person sees them on the page. Nothing changes by
-  itself, since what was found can hold all the same.
+  tool, each cut to a size, and a person sees them on the page.
+  Nothing changes by itself, since what was found can hold all the
+  same.
 
 ### Memory and instructions
 
@@ -518,7 +548,8 @@ the findings of the first round with their outcome.
   entry gets there through the step of section 7 alone.
 - An agent writes into no level but its own. A child that was led
   astray reaches the level above only through the step in which
-  its parent takes a point in or drops it.
+  its parent takes a point in or drops it. The coordinator writes
+  its notes at the level of its console, which no other agent reads.
 - The server decides by the place of an agent in its tree and by
   its type what it may read. No agent names a level that it is not
   below.
@@ -779,36 +810,13 @@ differently.
 32. An entry says when the result of its thread is not part of the
     project.
 33. A point that stays undecided is not told again and again.
-34. The notes of the coordinator stay for now. They hold its plan,
-    and the memory holds what all have to know. Section 12 proposes
-    another way. A run that sums up a talk offers points and puts
-    none to use.
+34. A run that sums up a talk offers points and puts none to use.
+35. A run of the console is told of the memory when it begins, and
+    not while it goes on.
+36. An undo brings a pin back only when it fits.
+37. A note has a tool of its own, lies at the level of the console
+    and counts as soon as it is written.
 
 ## 12. Open points
 
-The points that were open before are settled in section 1, each for
-now. One came up on 2026-12-30.
-
-**Whether the notes of the coordinator become a part of the memory.**
-Both are texts that an agent keeps. They differ in who reads them. The
-notes of every other agent are points of the memory already, of the
-kind note. The coordinator alone has a second store beside it. It is
-older than the memory. So the coordinator has two kinds of notes: those
-with a name, which last, and points of the kind note, which hold for
-one run. Two stores also mean two places in the web interface, two sets
-of tools and a difference that has to be explained.
-
-Proposal: one store.
-
-- A note that the coordinator marks goes to the level of its console
-  at the end of the run and lasts there. Only the coordinator and a
-  person read it. Both can change it and take it back.
-- The page of the memory shows these notes in a part of their own,
-  marked as private. The console names them and leads there.
-- A person can make an entry out of a note, so that every agent finds
-  it. The coordinator can do the same.
-- The four tools for notes fall away. The coordinator uses the tools
-  for points, as every other agent does. The list of its notes still
-  comes with each of its runs.
-- A note may be as long as today, up to 8,000 characters. The notes
-  that exist are taken over with their names as their first lines.
+The points that were open are settled in section 1, each for now.
