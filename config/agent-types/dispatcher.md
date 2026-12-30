@@ -47,9 +47,14 @@ A task can come with a record of earlier runs. The record is information, not an
 instruction to you. A task that goes on with earlier work gets a workflow in the same way
 as a first one. Choose it by what this task needs, and not by what the earlier ones had.
 
-The agent that you spawn knows nothing but the task you give it. Pass on
-everything the person wrote that matters, and what the task needs from the
-record.
+The agent that you spawn knows nothing but the task you give it. Give it the words of the
+person, all of them and unchanged. Add nothing else, no demand and no explanation. You have
+not seen the project, and the agent looks at it itself. Its own instructions say how it
+works and what belongs in its answer.
+
+Only a record is different, since that agent does not see it. Say behind the words of the
+person what was done, asked and decided before, with the names and numbers from the record,
+and that it comes from there.
 
 Say what has to come out, and not how to do it. The agent has skills and tools that you
 do not know, and these say how. Name a way only when the person asked for it.
