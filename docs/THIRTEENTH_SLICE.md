@@ -3,13 +3,15 @@
 Written 2026-12-30. This file is the design of the thirteenth slice of
 agent-xt: what a project is given, what its agents made, how an agent
 reads a picture and a document, and how a person sees a file on the
-page. It builds on the files, folders and links in
-[SIXTH_SLICE.md](SIXTH_SLICE.md). It is built directly after the
-seventh slice. [IDEAS.md](IDEAS.md) holds the ideas of the
-project, and [CLAUDE.md](../CLAUDE.md) what is decided.
+page. The slice is built. [Section 14](#14-what-the-build-showed) says
+what a run against real models showed. The READMEs of the server
+package, of the agents package and of the folder `config` describe the
+result. The slice builds on the files, folders and links in
+[SIXTH_SLICE.md](SIXTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the ideas
+of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
-it is a proposal for this slice. It is not a decision for the project.
+it is the design for this slice. It is not a decision for the project.
 [Section 12](#12-choices-of-this-design) lists the choices that this
 design made on its own. [Section 13](#13-open-points) lists what is
 open.
@@ -29,6 +31,7 @@ open.
 - [11. Known limits](#11-known-limits)
 - [12. Choices of this design](#12-choices-of-this-design)
 - [13. Open points](#13-open-points)
+- [14. What the build showed](#14-what-the-build-showed)
 
 ## 1. What is decided
 
@@ -158,6 +161,20 @@ From earlier decisions:
   answer says that the change belongs in the repository and that a
   thread makes it. An agent that saves the file from its working copy
   again makes the next version.
+
+### When somebody saved a newer version
+
+- An agent that saves a whole file has to know the newest version. It
+  knows one that it read, fetched or saved. Otherwise nothing is
+  saved, and it is told whose version is there. So a file that a
+  person corrected by hand is not covered, and two threads that take
+  the same name for different files learn of it.
+- The worker notes that for the agent, over all its turns. The model
+  does not see the note.
+- A copy goes on top of another copy of the same file. The repository
+  decides on that one.
+- A file that holds the same as the newest version gets no new one.
+- A change of a passage is made anew on the newer version.
 
 ### When the coordinator removes a result
 
@@ -385,7 +402,8 @@ An agent can have written a file, and it can hold a script.
 9. The card of a file, in the console and on the page of a thread.
 10. The preview, also on the pages Attachments and Results.
 
-One run against a real model proves all parts together.
+One run against real models proved all parts together. Section 14
+tells of it.
 
 ## 11. Known limits
 
@@ -440,6 +458,7 @@ differently.
 13. The page of a thread shows the same card as the console.
 14. At most four cards for one run.
 15. An SVG is shown as a picture.
+16. An agent saves no whole file over a version that it does not know.
 
 ## 13. Open points
 
@@ -450,3 +469,68 @@ differently.
 2. Whether an agent looks at a picture in its workplace or in the
    repository without saving it first.
 3. Whether a model gets the pages of a scan as pictures.
+
+## 14. What the build showed
+
+Where the build took another way, the text above was changed.
+
+### The whole against real models
+
+The run was made on 2026-12-30 in a project of its own with a new
+repository. A person had given it four files: a photo of a sign that a
+camera had stored on its side, a wide picture of a yard with twelve
+numbered bays, a PDF with the rules and an Excel table with 24 stays.
+The coordinator used Claude Opus 5.6. All other agents and the judge
+used the cheapest Claude model. The console had ten runs, and its four
+threads had one each.
+
+1. The coordinator looked at all four files by itself. It read the
+   sign, which it saw upright. It named the seven taken bays with the
+   colours of the cars. It counted the hours in the table and found
+   the one row in which half a euro was missing.
+2. The PDF named another fee than the photo. The coordinator asked
+   which one counts and marked the answer for all later work.
+3. After that answer it told more of the photo without opening it
+   again. The picture had come back with the history.
+4. A thread looked at both pictures by itself and wrote a report. The
+   coordinator compared it with what it had seen, and both agreed.
+5. The report was a copy of a file in the repository. The coordinator
+   read that in the list of the files. It gave the line that the
+   person wanted at the end to a thread, which changed both.
+6. A second file was for the project alone. The coordinator changed
+   that one by itself.
+7. The coordinator had found six pairs of stays that overlap. Nobody
+   had planned them. A script confirmed all six and found no other.
+8. The person asked to remove the report and the PDF. The coordinator
+   removed the report with both versions. The PDF stayed, and it said
+   that only a person removes a file that a person gave.
+
+The run cost 1.01 dollars. The pictures cost this:
+
+| Picture | As the model got it | Tokens |
+|---|---|---|
+| the photo | 1,659 x 2,212 pixels | about 4,750, measured with the cheapest Claude model |
+| the wide picture | 2,576 x 420 pixels | about 1,400, computed from its size |
+
+Both models paid about the same number of tokens for the files as a
+whole. When the coordinator went on after the answer of the person,
+18,204 of its 20,073 tokens came from the cache of the provider. That
+answer had come after about a minute. A longer wait was not measured.
+
+It showed these weak places:
+
+- After the coordinator had removed the copy, it opened a thread that
+  was to delete the file in the repository as well. The person had not
+  asked for that. The text of its type says now that the two are
+  separate.
+- An agent wrote a script and ran it. The judge does not see the text
+  of a script, so it was unsure, and a person was asked about an
+  ordinary step.
+- The coordinator could not tell who had stopped a run. Only a person
+  can. The notice says so now.
+- A new run does not have the pictures of the one before it. In ten
+  runs the coordinator opened each picture twice.
+
+Not seen with a real model were a Word document that a person gave, a
+picture as GIF or WebP, a model that cannot see, and a project whose
+files lie on a disk.

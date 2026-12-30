@@ -132,7 +132,7 @@ This is the state before the slice was built.
 
 [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) parts these files into what a
 person gave and what agents made. It also lets an agent look at a
-picture and read a document. It is not built yet.
+picture and read a document. It is built.
 
 ### What a file is
 

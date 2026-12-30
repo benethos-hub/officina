@@ -429,10 +429,10 @@ slice builds both parts without the harness.
   the container. They add 224 MB to an image of 658 MB. An agent
   could then also take a picture of the window. Whether it sees
   that picture is the question of the eleventh slice. Not ordered.
-- **Idea, 2026-12-30.** The image for commands gets a library that
-  reads the text out of a PDF, for example pypdf. An agent can
-  fetch a PDF from the files of a project today and gets no text
-  out of it. It comes with the thirteenth slice.
+- **Built** with the thirteenth slice. The image for commands has a
+  library that reads the text out of a PDF. An agent gets that text
+  with the tool that reads a file of the project, also without a
+  workplace.
 - **Idea, 2026-12-29.** An agent gets a place for work beside the
   repository: preparations, notes and files in between. Everything
   an agent leaves in its copy becomes part of its branch. **Built**
@@ -908,8 +908,7 @@ documentation calls each of them a filter, not a security boundary.
   folders, and results, which are files that agents saved. An agent
   sees a picture when its model can, and gets the text of a PDF, a
   Word document and an Excel table.
-  [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) says how. It is built
-  directly after the seventh slice.
+  **Built.** [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) says how.
 - **Idea, 2026-12-30.** A project names MCP servers for its agents. They
   get a place in the web interface beside its memory, its attachments,
   its instructions and its skills. That agents can use MCP servers is
@@ -920,12 +919,11 @@ documentation calls each of them a filter, not a security boundary.
   **Proposed** for that: a removed file can be brought back for some
   time. Not ordered.
 - **Decided 2026-12-30.** The console shows a file that a thread saved
-  as a card, with a preview and a download.
+  as a card, with a preview and a download. **Built.**
   [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) has it in sections 1 and
   9. **Open** is how the page shows the look of a Word document, an
   Excel table and of slides. That takes a program that draws their
-  pages. The page could show their text before, once a worker can read
-  it.
+  pages. The page could show their text before. A worker can read it.
 - **Decided 2026-12-30.** An agent changes a Word document that exists
   in place. The skill for Word documents gets a program for that. It
   replaces text, adds and removes paragraphs and chapters, and changes

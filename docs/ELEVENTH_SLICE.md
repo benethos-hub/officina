@@ -276,8 +276,7 @@ kind and the size of each.
 
 How an agent sees a picture and how it gets the text of a document is
 designed in [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md), sections 7 and
-8. The same holds for a file of a chat. That slice is built before
-this one.
+8. The same holds for a file of a chat. That slice is built.
 
 ### What the page does
 

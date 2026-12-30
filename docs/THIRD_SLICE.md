@@ -307,6 +307,12 @@ holds:
 - When an agent with a copy of its own ends, what is left uncommitted
   is committed. In a copy with a container this happens inside the
   container, with hooks and the watching of files switched off.
+- An agent or a program can begin a repository in a folder of the
+  copy. Git would store no file of that folder. The worker takes them
+  in at the end, and a hook refuses a commit of the agent that would
+  lack them. A second working tree of the copy stays out, since it
+  holds the files of the project once more. This was added on
+  2026-12-30.
 - The branch leaves the container as one packed file on the output of
   a command. The worker takes it into the source from that file and
   has Git check every object. Nothing of the copy runs on the

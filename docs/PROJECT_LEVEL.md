@@ -168,7 +168,9 @@ Proposed border:
   work. It is removed at the end.
 - The place for files holds results and papers that are to last and
   belong to no repository. Where it lies is a setting, with a disk
-  and the server as the first places. This is decided.
+  and the server as the first places. This is decided. The
+  thirteenth slice parts the files into attachments, which a person
+  gave, and results, which agents saved.
 
 Proposed border:
 

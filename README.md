@@ -29,7 +29,14 @@ above it takes that in or leaves it, and the coordinator decides what stays
 for the whole project. A person sees each entry with where it came from, and
 can change or block it. A project also has skills. A skill is a folder with
 instructions for one kind of task, and an agent loads it when it needs it.
-One comes with the system. It makes a Word document from a text.
+One comes with the system. It makes a Word document from a text and changes
+one that exists.
+
+A person can give a project files, links and folders for its agents. An
+agent reads texts, PDF files, Word documents and Excel tables among them, and
+it looks at a picture when its model can. Files that agents make are the
+results of the project. The console shows such a file as a card, with a
+preview and a download.
 
 The project is at an early stage. What agents are and how they work
 together is set in description files, not in code. The aim is a system that
@@ -40,9 +47,10 @@ runs whole IT projects, not only changes to code.
 [docs/THIRD_SLICE.md](docs/THIRD_SLICE.md),
 [docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md),
 [docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md),
-[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) and
-[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) are the designs of the parts
-built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
+[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md),
+[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) and
+[docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) are the designs of the
+parts built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
 which of them are decided.
 
 ## How it works

@@ -65,6 +65,14 @@ person in two cases. Its own notes lie in the memory too and stay
 private. An agent loads a skill when it needs one. One run of it
 against a real model was made on 2026-12-30.
 
+The thirteenth slice is designed in
+[docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) and built. What
+a person gives a project and what its agents make stand on two
+pages. An agent is told at its start what a person gave. It looks at a
+picture and reads a document. The console shows a file that a thread saved as a
+card with a preview. One run of it against a real model was made on
+2026-12-30. An agent changes a Word document that exists in place.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
@@ -84,12 +92,6 @@ sign-in and the profile of a person. All six are proposals. Drafts
 of the web interface are in the folder `docs/ui-draft`. Each is one
 page with made-up data. The rework of the web interface followed the
 page `sidebar.html` and is built.
-
-[docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) designs the
-attachments and the results of a project, how an agent reads a
-picture and a document, and how the web interface shows a file. Its
-first section is settled. It is built directly after the seventh
-slice.
 
 ## Golden rules
 
