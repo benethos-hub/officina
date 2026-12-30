@@ -187,8 +187,7 @@ worker, since that is the program that runs the agents.
   roles of a change, and [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md)
   those beside it: a writer of documents, a product owner and a keeper
   of the memory. The coordinator of a project does the work of a
-  project manager there. The tenth slice is built, the fourteenth is
-  being built.
+  project manager there. Both slices are built.
 
 ## 4. Workflows
 

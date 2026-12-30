@@ -6,8 +6,9 @@ documents, tables, charts and plans. A product owner writes down what
 is needed and compares the result with it. A keeper reads through the
 memory of a project and offers what should change there. A release
 becomes a way that the engineer goes, and advice from other models gets
-a form. It is a proposal, and it is being built.
-[Section 14](#14-the-parts-and-their-order) says how far that is. The
+a form. It began as a proposal and is built.
+[Section 14](#14-the-parts-and-their-order) says what its runs
+showed. The
 roles of the change itself are in [TENTH_SLICE.md](TENTH_SLICE.md).
 [IDEAS.md](IDEAS.md) holds the ideas of the project, and
 [CLAUDE.md](../CLAUDE.md) what is decided.
