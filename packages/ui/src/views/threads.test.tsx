@@ -546,6 +546,7 @@ test("a result that stayed out says why, and the open thread asks again", async 
     },
   });
   const head = within(page().getByRole("banner"));
+  expect(head.getByText("open again")).toBeTruthy();
   expect(head.getByText("not brought in")).toBeTruthy();
   expect(theResult().getByText(/After that a test failed\./)).toBeTruthy();
   // The words of the agent stand apart from those of the page, with the way to its run.
@@ -635,6 +636,8 @@ test("a thread of before the results were kept says so and can be taken in", asy
   giveMoving();
   await open([FIRST], { state: "closed", result: null });
   expect(theResult().getByText("not known")).toBeTruthy();
+  // At the head the two words alone would be a riddle.
+  expect(within(page().getByRole("banner")).queryByText("not known")).toBeNull();
   expect(theResult().getByRole("button", { name: "Take the result" })).toBeTruthy();
 });
 

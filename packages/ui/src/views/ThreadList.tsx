@@ -177,7 +177,7 @@ function PageOf({ page, project, filter }: PageProps) {
           href={threadAddress(thread.id)}
           title={thread.title}
           about={aboutOf(thread, project)}
-          state={<StandingChip standing={thread.standing} />}
+          state={<StandingChip thread={thread} standing={thread.standing} />}
           when={<Time value={thread.last_run?.opened_at ?? thread.opened_at} />}
         />
       ))}

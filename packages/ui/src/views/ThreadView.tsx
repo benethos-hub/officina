@@ -59,7 +59,8 @@ function Known({ thread }: { thread: Thread }) {
         within={thread.project_id}
       >
         <ThreadChip thread={thread} runs={runs ?? []} asks={asking.size > 0} />
-        {project !== null && runs !== null && (
+        {/* What is not known is said beside the runs, where it has room. */}
+        {project !== null && runs !== null && thread.result != null && (
           <ResultChip thread={thread} project={project} left={leftWork(runs)} />
         )}
         {thread.state === "open" && (

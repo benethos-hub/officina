@@ -160,7 +160,12 @@ function footOf(project: ProjectInList): ReactNode {
   return (
     <>
       {activityOf(project)}
-      {project.threads_outside > 0 && `, ${sayOutside(project.threads_outside)}`}
+      {project.threads_outside > 0 && (
+        <>
+          <br />
+          {sayOutside(project.threads_outside)}
+        </>
+      )}
     </>
   );
 }

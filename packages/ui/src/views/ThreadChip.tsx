@@ -13,9 +13,23 @@ const WORDS: Record<ThreadStanding, [Look, string]> = {
   finished: ["ok", "up to date"],
 };
 
-/** How a thread stands, as the server says it. */
-export function StandingChip({ standing }: { standing: ThreadStanding }) {
-  const [look, words] = WORDS[standing];
+const OPEN_AGAIN: [Look, string] = ["idle", "open again"];
+/** The standings that say how the last run of a thread ended. */
+const ENDED = new Set<ThreadStanding>(["failed", "stopped", "finished"]);
+
+interface StandingProps {
+  thread: Pick<Thread, "state" | "result">;
+  standing: ThreadStanding;
+}
+
+/**
+ * How a thread stands, as the server says it. A thread whose result stayed out is
+ * open again. Its last run was one of the server, so how that ended says nothing of
+ * the thread.
+ */
+export function StandingChip({ thread, standing }: StandingProps) {
+  const isOpenAgain = thread.state === "open" && thread.result?.state === "beside";
+  const [look, words] = isOpenAgain && ENDED.has(standing) ? OPEN_AGAIN : WORDS[standing];
   return <Chip look={look}>{words}</Chip>;
 }
 
@@ -32,7 +46,7 @@ interface Props {
  * first. It is the rule by which the server names the standing of a thread.
  */
 export function ThreadChip(props: Props) {
-  return <StandingChip standing={standingOf(props)} />;
+  return <StandingChip thread={props.thread} standing={standingOf(props)} />;
 }
 
 function standingOf({ thread, runs, asks }: Props): ThreadStanding {

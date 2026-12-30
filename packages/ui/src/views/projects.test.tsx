@@ -303,6 +303,7 @@ test("a closed thread says in its row what became of its result", async () => {
     runs: 1,
     work_branch: "agent-xt/first/agent",
   } as const;
+  const again = { ...closed, state: "open", result: result("beside") } as const;
   server.gives.set(
     `${THREADS}?state=open`,
     aThreadPage([
@@ -311,21 +312,23 @@ test("a closed thread says in its row what became of its result", async () => {
       aThreadInPage("no", { ...closed, result: result("not_asked") }),
       aThreadInPage("old", { ...closed, result: null }),
       aThreadInPage("none", { ...closed, work_branch: null, result: null }),
-      aThreadInPage("again", { ...closed, state: "open", result: result("beside") }),
+      aThreadInPage("again", { ...again, standing: "finished" }),
+      aThreadInPage("works", { ...again, standing: "working" }),
       aThreadInPage("open", { ...closed, state: "open", standing: "finished" }),
     ]),
   );
   await open("#/projects/parking/threads");
-  expect(rows().map(([, about]) => about)).toEqual([
-    "2 runs. Opened by a person. Result: brought in.",
-    "1 run. Opened by a person. Result: not brought in.",
-    "1 run. Opened by a person. Result: not taken.",
+  expect(rows().map(([, about, state]) => [about, state])).toEqual([
+    ["2 runs. Opened by a person. Result: brought in.", "closed"],
+    ["1 run. Opened by a person. Result: not brought in.", "closed"],
+    ["1 run. Opened by a person. Result: not taken.", "closed"],
     // It was closed before the server kept results.
-    "1 run. Opened by a person. Result: not known.",
-    "1 run. Opened by a person.",
-    // It is open again, since its result stayed out.
-    "1 run. Opened by a person. Result: not brought in.",
-    "1 run. Opened by a person.",
+    ["1 run. Opened by a person. Result: not known.", "closed"],
+    ["1 run. Opened by a person.", "closed"],
+    // Its result stayed out. A run that works comes first.
+    ["1 run. Opened by a person. Result: not brought in.", "open again"],
+    ["1 run. Opened by a person. Result: not brought in.", "running"],
+    ["1 run. Opened by a person.", "up to date"],
   ]);
 });
 
