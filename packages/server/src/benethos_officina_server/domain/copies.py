@@ -56,7 +56,7 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
     branch = None
     # Once a worker has looked up the commit, no branch counts any more.
     if run.start_commit is None:
-        branch = await _left_in_thread(data, project, run)
+        branch = await left_in_thread(data, project, run)
         if branch is None and remote is None:
             branch = project.start_branch
     return Source(
@@ -112,7 +112,7 @@ async def _branch_of_thread(
     return f"officina/{project.name}_{project.id}/{thread.short}_{thread.id}"
 
 
-async def _left_in_thread(data: Transaction, project: Project, run: Run) -> str | None:
+async def left_in_thread(data: Transaction, project: Project, run: Run) -> str | None:
     """Return the branch in which the thread of a run left its work, if any.
 
     That is the branch of the thread. Without one it is the branch that the last

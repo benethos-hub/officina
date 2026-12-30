@@ -285,6 +285,39 @@ async def test_the_files_of_a_run_are_removed_once_it_has_ended(
     assert await removed() == []
 
 
+async def test_a_later_run_learns_where_the_work_lies_that_it_begins_with(
+    thread: UUID,
+    threads: Threads,
+    work: Work,
+    left: Callable[..., Awaitable[None]],
+    database: Database,
+) -> None:
+    async def record_of(family: Any) -> str:
+        briefing = await family.begin(family.root)
+        assert isinstance(briefing, Briefing)
+        return briefing.record or ""
+
+    first, second, third = [await threads.enter(thread, one) for one in "abc"]
+    family = await work(first)
+    await family.finish(family.root)
+    family = await work(second)
+    # The first run left no work.
+    assert "branch" not in await record_of(family)
+    await left(family, "two", TWO)
+    await family.finish(family.root)
+    async with database.transaction() as data:
+        # A name from the time when the project had lasting ones does not count.
+        await data.threads.set_branch(thread, "work/count-cars")
+    begins = (
+        "The thread has the title: Count cars\nThe work of its runs lies in the branch"
+        " two, which stays as it is. This run begins with that work, in a new branch"
+        " that the system makes. Nobody has to create one or switch to one. An agent"
+        " finds the work in its copy, so a task for another agent names no branch to"
+        " work on.\n\nRun 1, finished."
+    )
+    assert (await record_of(await work(third))).startswith(begins)
+
+
 async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
     projects: Projects,
     threads: Threads,

@@ -277,7 +277,7 @@ class Turns:
                 "from_memory": await from_memory(data, agent) if begins else None,
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
-                "record": await record_for(data, run) if is_first else None,
+                "record": await record_for(data, project, run) if is_first else None,
                 "thread_branch": source.thread_branch if source and counts else None,
                 "lacks_repository": project is not None and project.repository is None,
                 "largest_file": source and source.largest_file,

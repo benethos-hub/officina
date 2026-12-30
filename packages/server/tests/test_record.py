@@ -155,7 +155,8 @@ def test_a_record_of_the_longest_texts_fits_and_keeps_the_ends(
 
 
 def _with_newest(earlier: list[EarlierRun]) -> str:
-    return write_record("t" * 200, earlier, "b" * 200, sizes=RECORD_OF_A_RUN)
+    # A name of a branch has at most 200 characters, and the text around it fewer.
+    return write_record("t" * 200, earlier, "w" * 500, sizes=RECORD_OF_A_RUN)
 
 
 def _earlier(count: int, size: int) -> list[EarlierRun]:
