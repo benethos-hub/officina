@@ -3,7 +3,7 @@ import type { User } from "../api/session";
 import { Icon } from "../blocks/Icon";
 import { Menu, MenuItem, MenuLine } from "../blocks/Menu";
 import { page, useUser } from "../live/session";
-import { ALL_SETTINGS, USERS } from "./address";
+import { ALL_SETTINGS, PROFILE, USERS } from "./address";
 import { useColours } from "./colours";
 import type { Colours } from "./colours";
 import { useSending } from "./sending";
@@ -38,9 +38,15 @@ export function AccountMenu({ onSettings }: { onSettings: boolean }) {
   );
   return (
     <Menu label="Account" button={button} upwards>
-      <MenuItem icon="person" later="not available yet">
-        Your profile
-      </MenuItem>
+      {user === null ? (
+        <MenuItem icon="person" later="not available yet">
+          Your profile
+        </MenuItem>
+      ) : (
+        <MenuItem icon="person" href={PROFILE}>
+          Your profile
+        </MenuItem>
+      )}
       <MenuItem icon="settings" href={ALL_SETTINGS} current={onSettings}>
         Settings for all projects
       </MenuItem>

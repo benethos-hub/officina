@@ -16,6 +16,7 @@ import { ConsoleView } from "./views/ConsoleView";
 import { InstructionsView } from "./views/InstructionsView";
 import { MemoryView } from "./views/MemoryView";
 import { Overview } from "./views/Overview";
+import { ProfileView } from "./views/ProfileView";
 import { ResultsView } from "./views/ResultsView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
@@ -163,6 +164,8 @@ function show(page: Page) {
       return <UserView id={page.id} />;
     case "sign-ins":
       return <SignInsView />;
+    case "profile":
+      return <ProfileView />;
     default:
       return <NoPage />;
   }
