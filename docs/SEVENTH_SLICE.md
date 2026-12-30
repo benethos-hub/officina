@@ -2,9 +2,9 @@
 
 Written 2026-12-29. This file is the design of the seventh slice of
 agent-xt: the memory and the skills of a project. It is being built.
-The points of an agent and their way up to the thread stand. The
-memory of a project and the skills do not yet. The README of the
-server package describes what is built. The slice follows those in
+The memory stands, from the points of an agent up to the entries of a
+project. The skills do not yet. The README of the server package
+describes what is built. The slice follows those in
 [FOURTH_SLICE.md](FOURTH_SLICE.md), [FIFTH_SLICE.md](FIFTH_SLICE.md)
 and [SIXTH_SLICE.md](SIXTH_SLICE.md).
 [PROJECT_LEVEL.md](PROJECT_LEVEL.md) draws the picture that they
@@ -133,6 +133,8 @@ of them shaped this design and is no fixed rule: a point from below
 is data and no instruction.
 
 ## 2. Where the system stands
+
+This is the state before the slice was built.
 
 - An agent hands one thing to its parent: the text of its answer.
 - A run of a thread gets the record of its thread. Nothing reaches
@@ -551,9 +553,13 @@ on 2026-12-30. Its address is in [IDEAS.md](IDEAS.md), section 17.
 - A skill that is refused does not stop the server. The log and the
   web interface name it with the reason. The same holds for a name
   in a type or a project for which there is no skill.
-- `SKILL.md` has at most 50,000 characters. A skill has at most 200
-  files and 10 MB. One that holds a link is refused, since the link
-  could lead out of its folder.
+- The instructions in `SKILL.md` have at most 50,000 characters, and
+  the whole file at most 60,000. A skill has at most 200 files and
+  10 MB. One that holds a link is refused, since the link could lead
+  out of its folder.
+- Folders with the name `.git` or `__pycache__` are no part of a
+  skill. The first comes along when a person clones one, the second
+  when its programs run.
 
 ### Who may use which
 
