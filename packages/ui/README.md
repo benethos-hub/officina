@@ -333,7 +333,8 @@ page of its own. The server lists both together and says at each file where it b
 A page lists the newest version of each file, with its size, its kind and its time. A result
 also says who saved it: a person, the coordinator in a run of the console, or the thread of
 an agent. The versions of a file are loaded when a person asks for them. The name of a
-file and of each version is a download, and a button opens the preview.
+file and of each version is a download, and a button opens the preview. A file that no page
+can show has a button for its download instead.
 
 A person adds an attachment with a form. The name of a file is one word with an ending, and
 `views/fileName.ts` holds that rule as the server has it. For a name with spaces or marks
