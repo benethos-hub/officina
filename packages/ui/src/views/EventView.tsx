@@ -126,7 +126,10 @@ function describe({
           <>
             {isResult && <p>This is the result of the agent. It stands below.</p>}
             {!isResult && event.data.text.text !== "" && (
-              <Block text={event.data.text} />
+              <>
+                <Formatted text={showHidden(event.data.text.text)} />
+                {event.data.text.cut && <Cut />}
+              </>
             )}
             {event.data.tools.length > 0 && (
               <p>

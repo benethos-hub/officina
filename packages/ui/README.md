@@ -349,8 +349,9 @@ The answers on the pages of a console and of a thread are shown as Markdown, wit
 library `react-markdown` and its extension `remark-gfm` for tables. HTML in an answer
 is shown as text. A picture is not loaded, since the browser would then ask an address
 that a model chose. Its address is shown in its place. Only an address that begins with
-`http` or `https` becomes a link. It opens in a new tab. All other texts of agents are
-shown as they are.
+`http` or `https` becomes a link. It opens in a new tab. The timeline of a run shows the
+result of an agent like that, and what a model says between its calls. There a character
+that nobody sees is written out. All other texts of agents are shown as they are.
 
 The colours follow the system until a person picks light or dark in the menu at the
 foot of the bar. The browser keeps that choice.
