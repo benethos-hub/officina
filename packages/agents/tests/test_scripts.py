@@ -52,6 +52,7 @@ SIGN_IN = SignIn(ADDRESS, Credential(user="one", secret=SecretStr(SECRET)))
 OUTSIDE = "Only files below /workplace can be read."
 OF_GIT = "What lies in a folder .git is not shown."
 MISSING = "There is no file {}. The command begins in /workplace/working-copy."
+CUT = "[The file goes on. You have not seen the rest and do not know what it does.]"
 
 CHECK = Check(
     name="careful",
@@ -175,7 +176,7 @@ async def test_a_long_file_is_cut_and_says_so(parts: Parts) -> None:
         read = await Scripts(parts).read_script("../temp/long.py")
         begin, _, note = read.rpartition("\n")
         assert begin == text[:15_800]
-        assert note == "[The file is longer. The rest is not shown.]"
+        assert note == CUT
         assert len(read) <= MAX_TEXT
 
 
@@ -402,7 +403,7 @@ async def test_the_judge_never_sees_the_credential_of_the_remote(
     assert verdict.decision == "allow"
     short, long = judge.read
     assert short == "echo [credential] | send"
-    assert long.startswith("a" * 15_792 + "[credent\n[The file is longer.")
+    assert long == "a" * 15_792 + f"[credent\n{CUT}"
     (checked,) = turn.events
     assert isinstance(checked, CommandChecked)
     assert checked.data.reason.text == "I looked."

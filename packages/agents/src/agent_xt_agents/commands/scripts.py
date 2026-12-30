@@ -22,6 +22,8 @@ from agent_xt_common.texts import MAX_TEXT
 MOST_FILES = 3
 # The room for the text in one answer. The rest is for the note at its end.
 _ROOM = MAX_TEXT - 200
+# The judge reads this last. A harmless beginning says nothing about the rest.
+_CUT = "[The file goes on. You have not seen the rest and do not know what it does.]"
 # UTF-8 has at most four bytes for a character.
 _MOST_BYTES = 4 * MAX_TEXT
 
@@ -81,7 +83,7 @@ class Scripts:
             # This comes before the cut. A short piece of a credential is not found.
             text = self._strike(text)
         if not whole or len(text) > _ROOM:
-            return f"{text[:_ROOM]}\n[The file is longer. The rest is not shown.]"
+            return f"{text[:_ROOM]}\n{_CUT}"
         return text or "The file is empty."
 
     @property
