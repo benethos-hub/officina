@@ -49,7 +49,7 @@ of its own, with a place for work in between, also in a project
 without a repository. A project names folders and links that its
 agents read. An agent can search the web with a provisional tool. The
 image for commands has libraries for documents, tables and charts.
-No run of the whole against a real model was made yet.
+Two runs of the whole against a real model were made on 2026-12-30.
 
 A confirmed result of a thread comes into the branch that new threads
 start from. Where other work came first, an agent brings both

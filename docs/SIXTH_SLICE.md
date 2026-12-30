@@ -622,6 +622,36 @@ and a section before it differ, this section says what is built.
   and an agent without a repository works in an empty folder. They do
   so with the files at the server and on a disk.
 - With a real model agents searched the web, and they worked in a
-  workplace with a repository and without one. No agent with a real
-  model has saved or read a file of a project yet, and none read a
-  folder or a link.
+  workplace with a repository and without one.
+- The whole was run twice against real models.
+
+### The whole against real models
+
+Both runs were made on 2026-12-30, in a project without a repository.
+The project had a file with 30 days of a car park, a folder with rules
+for reports and a link to a page. The goal was a table and a chart by
+these rules, and two sentences on the page behind the link. The
+coordinator used Claude Opus 5.6. All other agents and the judge used
+the cheapest Claude model.
+
+1. The first run found a gap. An agent that hands work on was not told
+   which folders and links its project names, nor that the project can
+   have files. The agents of both threads asked a person about them
+   and spawned nobody. The run was stopped after ten minutes and cost
+   0.16 dollars. Such an agent is now told the names, and what each
+   type of agent can read.
+2. The second run had all three files after 53 seconds. Two threads
+   worked side by side. Seven agents made 23 requests to their models,
+   with 128,150 tokens in and 11,086 out. The judge took 5,079 in and
+   996 out besides. The run cost 0.16 dollars.
+
+The sums of the table were compared with its source, and the chart was
+looked at, both without an agent. Both were right.
+
+The coordinator asked for the month first, as the goal wanted it. At
+the end it asked a person to look at the chart, since no agent can see
+a picture. [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md) proposes a way for
+that.
+
+Two things were not tried with a real model: files that lie on a disk,
+and a later run that goes on with a file of an earlier one.
