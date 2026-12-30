@@ -225,6 +225,44 @@ async def test_a_person_can_be_faster_than_a_file_in_parts(
     assert await person.sees() == {"report.pdf": ("attachments", 1)}
 
 
+async def test_a_name_is_new_for_one_agent_alone(
+    person: Person, agent: Agent, coordinator: Agent
+) -> None:
+    assert await agent.save("offer.md", made_from=0) == FileSaved(version=1)
+    assert await coordinator.save("offer.md", made_from=0) == Outdated()
+    assert len(await person.versions("offer.md")) == 1
+    await person.remove("offer.md")
+    assert await coordinator.save("offer.md", made_from=0) == FileSaved(version=1)
+    # Somebody can take the name while the parts travel.
+    first, last = agent.parts("plan.md", b"a" * FILE_PART * 2, made_from=0)
+    assert await agent.files.save_part(first) == PartKept()
+    assert await coordinator.save("plan.md", made_from=0) == FileSaved(version=1)
+    assert await agent.files.save_part(last) == Outdated()
+
+
+async def test_a_file_is_found_by_its_name_when_the_list_leaves_it_out(
+    person: Person,
+    agent: Agent,
+    coordinator: Agent,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("agent_xt_server.domain.projects.files._LISTED", 2)
+    await person.save("fees.csv")
+    for name in ("old.md", "old.md", "new.md"):
+        await agent.save(name)
+    assert set(await agent.told()) == {"fees.csv", "new.md"}
+    for asks in (agent, coordinator):
+        for name, version in (("old.md", 2), ("fees.csv", 1)):
+            found = await asks.files.list_files(
+                ListFiles(agent_id=asks.id, turn=1, name=name)
+            )
+            assert isinstance(found, FilesListed)
+            assert [(one.name, one.version) for one in found.files] == [(name, version)]
+            assert found == FilesListed(files=found.files)
+        gone = ListFiles(agent_id=asks.id, turn=1, name="gone.md")
+        assert await asks.files.list_files(gone) == FilesListed(files=())
+
+
 async def test_a_name_that_was_removed_is_free_for_the_other_side(
     person: Person, agent: Agent
 ) -> None:

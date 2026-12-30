@@ -109,6 +109,16 @@ class FilesAtServer:
             listed = replace(listed, folders=())
         return listed
 
+    async def newest(self, name: str) -> FileInList | None:
+        if not is_file_name(name):
+            return None
+        answer = await self.server.list_files(
+            ListFiles(agent_id=self.agent_id, turn=self.turn, name=name)
+        )
+        if isinstance(answer, NotAllowed):
+            raise ToolFailed(answer.reason)
+        return next(iter(in_list(answer).files), None)
+
     async def read(self, name: str, version: int | None) -> FileContent:
         if not is_file_name(name):
             raise ToolFailed(f"The project has no file {name}.")
@@ -180,6 +190,16 @@ class FilesAtDisk:
         async with self._opened() as files:
             found = await asyncio.to_thread(files.newest)
         return on_disk(found, await self._listed.listed())
+
+    async def newest(self, name: str) -> FileInList | None:
+        async with self._opened() as files:
+            every = await asyncio.to_thread(files.newest)
+        found = [one for one in every if one.name == name]
+        if not found:
+            return None
+        saved = await self._listed.newest(name)
+        known = Listed(() if saved is None else (saved,))
+        return on_disk(found, known).files[0]
 
     async def read(self, name: str, version: int | None) -> FileContent:
         async with self._opened() as files:

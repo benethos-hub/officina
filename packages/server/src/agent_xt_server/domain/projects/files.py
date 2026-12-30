@@ -262,12 +262,16 @@ class Files:
         """Tell a worker what the project of an agent has beside its repository.
 
         Every agent can hear of it, since one that opens nothing can spawn one that
-        does. A coordinator reads neither links nor folders.
+        does. A coordinator reads neither links nor folders. A file that is asked for by
+        its name is found however many there are.
         """
         async with self._database.transaction() as data:
             project = await _project_of(data, request, None)
             if not isinstance(project, Project):
                 return project
+            if request.name is not None:
+                file = await data.files.version(project.id, request.name, None)
+                return FilesListed(files=() if file is None else (_told(file),))
             run_id = await data.agents.run_of(request.agent_id)
             run = None if run_id is None else await data.runs.one(run_id)
             leads = run is not None and await is_in_console(data, run)
@@ -349,10 +353,8 @@ async def _why_not(
         return NotAllowed(reason=_OF_A_PERSON)
     if (refusal := await _why_no_text(data, newest, request)) is not None:
         return refusal
-    made_from = request.made_from
-    if made_from is None or (newest is not None and newest.version == made_from):
-        return None
-    return Outdated()
+    version = 0 if newest is None else newest.version
+    return None if request.made_from in (None, version) else Outdated()
 
 
 async def _why_no_text(

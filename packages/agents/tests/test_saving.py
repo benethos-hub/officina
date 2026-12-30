@@ -22,6 +22,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo
 
 from agent_xt_agents.files.disk import Disk
+from agent_xt_agents.turns.files import FilesAtDisk, FilesAtServer
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
@@ -76,6 +77,23 @@ WAITING: tuple[tuple[Call, ...], ...] = (
         ("write_file", {**OFFER, "text": "another offer"}),
         ("save_result", OFFER),
         ("save_result", {**OFFER, "name": "other-offer.md"}),
+    ),
+)
+
+# Two agents write an offer at the same moment.
+AT_ONCE: tuple[tuple[Call, ...], ...] = tuple(
+    (("write_file", {**OFFER, "text": text}), ("save_result", OFFER))
+    for text in ("the first offer", "another one")
+)
+# The second agent saves under a name that the list does not show it.
+MANY_FILES: tuple[tuple[Call, ...], ...] = (
+    (
+        ("save_text", {"name": "offer.md", "text": "one"}),
+        ("save_text", {"name": "last.md", "text": "one"}),
+    ),
+    (
+        ("list_project_files", {}),
+        ("save_text", {"name": "offer.md", "text": "two"}),
     ),
 )
 
@@ -260,3 +278,106 @@ async def test_what_others_saved_is_not_lost(
     assert "version 3 of it, from the thread Count, and you have not seen" in not_seen
     assert not_seen.endswith("A fetch replaces your file in temp, so rename it first.")
     assert of_other.startswith("other-offer.md was saved")
+
+
+@pytest.mark.parametrize("place", ["server", "disk"])
+async def test_a_new_name_goes_to_one_of_two_agents(
+    place: str,
+    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for folder in ("first", "second", "files"):
+        (tmp_path / folder).mkdir()
+    files_at: Any = FilesAtServer if place == "server" else FilesAtDisk
+    look = files_at.newest
+    looked = asyncio.Barrier(2)
+    looks = 0
+
+    async def newest(self: Any, name: str) -> Any:
+        """Let both agents see that the name is free before one of them saves."""
+        nonlocal looks
+        looks += 1
+        is_first = looks <= 2
+        found = await look(self, name)
+        if is_first:
+            assert found is None
+            async with asyncio.timeout(30):
+                await looked.wait()
+        return found
+
+    monkeypatch.setattr(files_at, "newest", newest)
+    line = await open_line(
+        name="fees", repository=trial_repository.name, files_at=place
+    )
+    (project,) = (await api.get("/api/projects")).json()
+    url = f"/api/projects/{project['id']}"
+    thread = (await api.post(f"{url}/threads", json={"title": "Other"})).json()["id"]
+    other = type(line)(api, "fees", thread)
+    await line.enter("0", "engineer")
+    await other.enter("1", "engineer")
+    agent = Agent(AT_ONCE)
+
+    def worker(copies: str) -> AbstractAsyncContextManager[asyncio.Event]:
+        return run_worker(
+            agent,
+            trial_repository.parent,
+            tmp_path / copies,
+            repositories=trial_repository.parent,
+            disk=Disk(tmp_path / "files"),
+        )
+
+    async with worker("first"), worker("second"):
+        for one in (line, other):
+            assert await one.ended() == ["finished"]
+    (file,) = (await api.get(f"{url}/files")).json()
+    assert (file["name"], file["version"]) == ("offer.md", 1)
+    (refused,) = [one for one in agent.returned if "not saved" in one]
+    if "It is an attachment" in refused:
+        # On a disk the server can hear of the first save after the second agent looked.
+        assert place == "disk"
+    else:
+        assert f"version 1 of it, from the thread {file['thread']}, and you" in refused
+
+
+@pytest.mark.parametrize("place", ["server", "disk"])
+async def test_a_file_that_the_list_leaves_out_is_not_lost(
+    place: str,
+    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("agent_xt_server.domain.projects.files._LISTED", 1)
+    for folder in ("copies", "files"):
+        (tmp_path / folder).mkdir()
+    line = await open_line(
+        name="fees", repository=trial_repository.name, files_at=place
+    )
+    agent = Agent(MANY_FILES)
+    for number in range(len(MANY_FILES)):
+        await line.enter(str(number), "engineer")
+    async with run_worker(
+        agent,
+        trial_repository.parent,
+        tmp_path / "copies",
+        repositories=trial_repository.parent,
+        disk=Disk(tmp_path / "files"),
+    ):
+        assert await line.ended() == ["finished"] * 2
+    *_, listed, refused = agent.returned
+    if place == "server":
+        assert "offer.md" not in listed
+        assert "[1 more are not shown.]" in listed
+    assert "version 1 of it, from the thread Count, and you have not seen" in refused
+    (project,) = (await api.get("/api/projects")).json()
+    files = (await api.get(f"/api/projects/{project['id']}/files")).json()
+    assert {one["name"]: one["version"] for one in files} == {
+        "last.md": 1,
+        "offer.md": 1,
+    }

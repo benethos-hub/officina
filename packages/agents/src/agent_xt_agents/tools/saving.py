@@ -40,16 +40,10 @@ def origin_of(file: FileInList) -> str:
     return "a person" if file.thread is None else f"the thread {file.thread}"
 
 
-async def newest_of(around: Surroundings, name: str) -> FileInList | None:
-    """Return what the list says of a file, if the project has it."""
-    listed = await files_of(around).listed()
-    return next((one for one in listed.files if one.name == name), None)
-
-
 async def note(around: Surroundings, file: FileContent, asked_for: int | None) -> None:
     """Note that the agent knows a version of a file, unless there is a newer one."""
     if asked_for is not None:
-        newest = await newest_of(around, file.name)
+        newest = await files_of(around).newest(file.name)
         if newest is None or newest.version != file.version:
             return
     around.versions[file.name] = file.version
@@ -87,7 +81,7 @@ async def save_whole(
     """
     around = context.deps
     for _ in range(_TRIES):
-        newest = await newest_of(around, new.name)
+        newest = await files_of(around).newest(new.name)
         if newest is not None:
             if await _is_the_same(new, newest, around):
                 around.versions[new.name] = newest.version
@@ -100,7 +94,7 @@ async def save_whole(
                 if in_the_way:
                     said += " A fetch replaces your file in temp, so rename it first."
                 raise ToolFailed(said)
-        before = None if newest is None else newest.version
+        before = 0 if newest is None else newest.version
         try:
             version = await _save(context, replace(new, made_from=before))
         except OutdatedError:
@@ -132,8 +126,8 @@ def _may_follow(new: NewVersion, newest: FileInList, around: Surroundings) -> bo
     The repository decides on such a file.
     """
     is_copy = newest.copy_of is not None
-    if newest.side == FileSide.ATTACHMENTS or (is_copy and not new.from_workplace):
-        # The server refuses both and says why.
+    if is_copy and not new.from_workplace:
+        # The server refuses it and says why.
         return True
     if is_copy and newest.copy_of == new.copy_of:
         return True
@@ -142,6 +136,13 @@ def _may_follow(new: NewVersion, newest: FileInList, around: Surroundings) -> bo
 
 def _why_not_saved(newest: FileInList, known: int | None) -> str:
     said = f"{newest.name} is not saved, so that nothing gets lost."
+    if newest.side == FileSide.ATTACHMENTS:
+        # On a disk another agent can have saved it at this moment. The server hears of
+        # that a little later, so it would not refuse yours.
+        return (
+            f"{said} It is an attachment of the project, and no agent changes one. Save"
+            " yours under another name."
+        )
     if known is None:
         return (
             f"{said} The project has version {newest.version} of it, from"

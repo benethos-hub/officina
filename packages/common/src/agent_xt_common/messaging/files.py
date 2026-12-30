@@ -131,8 +131,9 @@ class SavePart(_FileOfAgent):
     file_id: UUID
     number: Number
     content: bytes
-    # The version that this one was made from. It has to be the newest one still.
-    made_from: Number | None = None
+    # The version that this one was made from. It has to be the newest one still. With 0
+    # the project has no file of this name yet.
+    made_from: Count | None = None
 
     @model_validator(mode="after")
     def _has_its_length(self) -> Self:
@@ -178,6 +179,8 @@ class ListFiles(Message):
     turn: Number
     # Without them the answer has the links and the folders alone.
     with_files: bool = True
+    # With one the answer has this file alone, or none, and neither links nor folders.
+    name: FileName | None = None
 
 
 class FilesListed(Message):

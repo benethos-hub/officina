@@ -383,6 +383,11 @@ an agent saves is a result. The server keeps both in PostgreSQL.
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
   removes it after an hour.
+- A worker can say from which version it made a new one. The file is saved only when that
+  is the newest version still. With 0 the worker says that the name is new. Then the file
+  is saved only when the project has none of that name.
+- A worker is told of at most 500 files. It can ask for one file by its name, and that one
+  is found however many there are.
 - The kind of a file follows from the ending of its name. Nobody looks inside.
 - Each run of a thread says what it saved. When the console hears that a thread has ended,
   the notice says what the thread saved since the end before. A run that another one follows

@@ -110,7 +110,8 @@ class NewVersion:
 
     name: str
     content: bytes
-    # The version that it was made from, when that has to be the newest one still.
+    # The version that it was made from, when that has to be the newest one still. With
+    # 0 the project has no file of this name yet.
     made_from: int | None = None
     # Whether it lay in the workplace. Otherwise the agent gave the text itself.
     from_workplace: bool = False
@@ -129,6 +130,13 @@ class ProjectFiles(Protocol):
         """Return the files, and the links and folders that the agent can open."""
         ...
 
+    async def newest(self, name: str) -> FileInList | None:
+        """Return the newest version of a file, if the project has it.
+
+        It is found also when there are more files than the list names.
+        """
+        ...
+
     async def read(self, name: str, version: int | None) -> FileContent:
         """Return a version of a file, or the newest."""
         ...
@@ -137,7 +145,7 @@ class ProjectFiles(Protocol):
         """Save the next version of a file and return its number.
 
         Raise ``OutdatedError`` when the version that it was made from is not the
-        newest any more.
+        newest any more, or when a name that was new is taken.
         """
         ...
 

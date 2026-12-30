@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import docx
@@ -103,6 +103,10 @@ class Kept:
         )
         return Listed(tuple(found))
 
+    async def newest(self, name: str) -> FileInList | None:
+        listed = await self.listed()
+        return next((one for one in listed.files if one.name == name), None)
+
     async def read(self, name: str, version: int | None) -> FileContent:
         if name not in self.files:
             raise ToolFailed(f"The project has no file {name}.")
@@ -116,7 +120,7 @@ class Kept:
             del self.files[new.name]
             self.goes = False
         if self.others:
-            self.files[new.name].append(self.others.pop(0))
+            self.files.setdefault(new.name, []).append(self.others.pop(0))
         if new.made_from not in (None, len(self.files.get(new.name, []))):
             raise OutdatedError(new.name)
         self.files.setdefault(new.name, []).append(new.content)
@@ -568,6 +572,11 @@ async def test_a_file_is_not_saved_over_one_that_the_agent_has_not_seen(
     await _read(context, "plan.md", 1)
     assert (await save(context, "plan.md", "one")).endswith("as version 3.")
     assert (await save(context, "other.md", "new")).endswith("as version 1.")
+    # Somebody takes a new name at the last moment.
+    kept.others = [b"by hand"]
+    said = _not_seen(1, "the thread Offer").replace("plan.md", "third.md")
+    assert await _refused(save(context, "third.md", "new")) == said
+    assert kept.files["third.md"] == [b"by hand"]
 
 
 async def test_a_file_in_the_way_of_a_fetch_is_named(
@@ -641,20 +650,38 @@ async def test_a_copy_follows_one_of_the_same_file(
 
 
 @pytest.mark.parametrize("belongs_to", FileSide)
-async def test_the_server_says_what_no_agent_changes(
+async def test_an_agent_hears_what_no_agent_changes(
     belongs_to: FileSide, context: Any, kept: Kept
 ) -> None:
     kept.files["plan.md"] = [b"one"]
-    # A text cannot follow a copy, and nothing follows what a person gave.
+    # A text cannot follow a copy, and nothing follows an attachment.
     kept.side = belongs_to
     kept.copies["plan.md"] = "plan.md" if belongs_to == FileSide.RESULTS else None
     kept.refuses = "The server says why."
-    for look in (None, _read):
-        if look is not None:
-            await look(context, "plan.md")
-        assert await _refused(tools.save_text(context, "plan.md", "new")) == (
-            "The server says why."
+    said = await _refused(tools.save_text(context, "plan.md", "new"))
+    if belongs_to == FileSide.ATTACHMENTS:
+        # The agent has not seen it, so the server is not asked.
+        assert said == (
+            "plan.md is not saved, so that nothing gets lost. It is an attachment of"
+            " the project, and no agent changes one. Save yours under another name."
         )
+        await _read(context, "plan.md")
+        said = await _refused(tools.save_text(context, "plan.md", "new"))
+    assert said == "The server says why."
+
+
+async def test_a_file_that_is_not_reported_yet_is_not_lost(tmp_path: Path) -> None:
+    # Another agent saved it on the disk a moment ago. The server does not know it yet
+    # when this agent looks, and would take the next version when it does.
+    server = Mock(wraps=Server())
+    server.list_files = AsyncMock(return_value=FilesListed(files=()))
+    listed = FilesAtServer(server, uuid4(), 1, ())
+    files = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), listed)
+    await files.save(NewVersion("offer.md", b"one"))
+    around: Any = Mock(deps=Surroundings(None, Mock(), files=files))
+    said = await _refused(tools.save_text(around, "offer.md", "two"))
+    assert "It is an attachment of the project" in said
+    assert (await files.read("offer.md", None)).content == b"one"
 
 
 async def test_a_file_can_go_while_an_agent_works(context: Any, kept: Kept) -> None:
@@ -807,6 +834,9 @@ class Server:
     async def list_files(self, request: ListFiles) -> FilesListed | NotAllowed:
         if self._refuses is not None:
             return NotAllowed(reason=self._refuses)
+        if request.name is not None:
+            is_there = request.name == "a.bin"
+            return FilesListed(files=(self._file(),) if is_there else ())
         return FilesListed(files=(self._file(),), results_left_out=2)
 
     async def read_part(self, request: ReadPart) -> PartRead | NotAllowed:
@@ -857,7 +887,9 @@ async def test_a_newer_version_is_told_at_both_places(tmp_path: Path) -> None:
     with pytest.raises(OutdatedError):
         await at_server.save(NewVersion("a.md", b"a", made_from=1))
     # On a disk a person can put a file there, which nobody reports.
-    assert await at_disk.save(NewVersion("a.md", b"one")) == 1
+    assert await at_disk.save(NewVersion("a.md", b"one", made_from=0)) == 1
+    with pytest.raises(OutdatedError):
+        await at_disk.save(NewVersion("a.md", b"other", made_from=0))
     assert await at_disk.save(NewVersion("a.md", b"two", made_from=1)) == 2
     for made_from in (1, 3):
         with pytest.raises(OutdatedError):
@@ -897,6 +929,8 @@ async def test_an_agent_hears_what_the_server_refuses(tmp_path: Path) -> None:
             await files.save(NewVersion("a.bin", b"a"))
         with pytest.raises(ToolFailed, match="too much"):
             await files.listed()
+        with pytest.raises(ToolFailed, match="too much"):
+            await at_server.newest("a.bin")
     with pytest.raises(ToolFailed, match="too much"):
         await at_server.read("a.bin", None)
     with pytest.raises(ToolFailed, match="has no file"):
@@ -928,4 +962,7 @@ async def test_the_disk_says_what_it_has_and_the_server_from_whom(
         ("paper.txt", None, "attachments"),
     ]
     assert listed.results_left_out == 0
+    for one in listed.files:
+        assert await files.newest(one.name) == one
+    assert await files.newest("gone.txt") is None
     assert (await files.read("paper.txt", None)).content == b"words"
