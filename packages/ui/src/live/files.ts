@@ -1,18 +1,31 @@
 // The files of a project.
 
 import { post, postBytes } from "../api/post";
-import type { Change, FilePage, FileSide, Project, ProjectFile } from "../api/types";
+import type {
+  Change,
+  FileGroup,
+  FileOrder,
+  FilePage,
+  FileSide,
+  Project,
+  ProjectFile,
+} from "../api/types";
 import { useLoaded } from "./loaded";
-import type { Options } from "./loaded";
+import type { Loaded, Options } from "./loaded";
+import { readSomeFiles } from "./pages";
 
 /** The most bytes of one file, by the contract of the server. */
 export const MAX_FILE = 20_000_000;
 /** The most bytes of all versions of all files of a project together. */
 export const MAX_ALL = 1_000_000_000;
 
-function pathOf(projectId: string, name?: string): string {
-  const files = `/api/projects/${encodeURIComponent(projectId)}/files`;
-  return name === undefined ? files : `${files}/${encodeURIComponent(name)}`;
+function pathOf(projectId: string, name: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/files/${encodeURIComponent(name)}`;
+}
+
+/** The path of the files of one side. They come in pages. */
+function pathOfSide(projectId: string, side: FileSide): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/${side}`;
 }
 
 /**
@@ -23,14 +36,49 @@ export function sideOf(file: ProjectFile): FileSide {
   return file.belongs_to ?? (file.run_id === null ? "attachments" : "results");
 }
 
-/** The newest version of each file of both sides, by name, or null before the first load. */
-export function useFiles(projectId: string): ProjectFile[] | null {
-  return useFilesAt(projectId, pathOf(projectId));
+/** Which files a list shows and in which order. */
+export interface FileFilter {
+  /** Words that all stand in the name, or in the title of the thread that saved it. */
+  text: string;
+  /** Null for every kind. */
+  group: FileGroup | null;
+  order: FileOrder;
 }
 
-/** The path of the files of one side. They come in pages. */
-function pathOfSide(projectId: string, side: FileSide): string {
-  return `/api/projects/${encodeURIComponent(projectId)}/${side}`;
+/**
+ * The files of one side under a filter, each with its newest version, and at least `most`
+ * when there are as many. The server filters, and it counts what each kind would show.
+ */
+export function useFilePage(
+  projectId: string,
+  side: FileSide,
+  { text, group, order }: FileFilter,
+  most: number,
+): Loaded<FilePage> {
+  const asked = new URLSearchParams();
+  if (text !== "") asked.set("text", text);
+  if (group !== null) asked.set("group", group);
+  if (order !== "newest") asked.set("order", order);
+  asked.set("most", String(most));
+  const path = `${pathOfSide(projectId, side)}?${asked.toString()}`;
+  return useLoaded<FilePage>(path, ofProject(projectId), { read: readSomeFiles });
+}
+
+/** How many files fit the words of a list and are of a kind. Null stands for every kind. */
+export function countOf({ by_group: counts }: FilePage, group: FileGroup | null): number {
+  if (group !== null) return counts[group];
+  return Object.values(counts).reduce((sum, count) => sum + count, 0);
+}
+
+/**
+ * How many files a person gave that fit these words, or null before the first load. Without
+ * words nothing is asked.
+ */
+export function useCountOfFitting(projectId: string, words: string | null): number | null {
+  const asked = new URLSearchParams({ text: words ?? "", most: "1" });
+  const path = `${pathOfSide(projectId, "attachments")}?${asked.toString()}`;
+  const { data } = useLoaded<FilePage>(words === null ? null : path, ofProject(projectId));
+  return data === null ? null : countOf(data, null);
 }
 
 /**
@@ -59,7 +107,7 @@ export function useCountOfAttachments(project: Project): number | null {
 
 /** Every version of one file, the newest first, or null before the first load. */
 export function useVersions(projectId: string, name: string): ProjectFile[] | null {
-  return useFilesAt(projectId, pathOf(projectId, name));
+  return useLoaded<ProjectFile[]>(pathOf(projectId, name), ofProject(projectId)).data;
 }
 
 /**
@@ -72,10 +120,6 @@ export function useFileNamed(projectId: string, name: string | null): ProjectFil
   const newest = unknown ? undefined : data?.[0];
   // What was loaded for another name stays until the answer is there.
   return newest?.name === name ? newest : undefined;
-}
-
-function useFilesAt(projectId: string, path: string): ProjectFile[] | null {
-  return useLoaded<ProjectFile[]>(path, ofProject(projectId)).data;
 }
 
 /** A change of the files arrives as a change of their project. */

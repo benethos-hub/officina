@@ -4,7 +4,7 @@ import { Button } from "../blocks/Button";
 import { holds } from "../blocks/Filters";
 import { Page } from "../blocks/Page";
 import { Tabs } from "../blocks/Tabs";
-import { sideOf, useCountOfFiles, useFiles } from "../live/files";
+import { useCountOfFiles } from "../live/files";
 import { useProject } from "../live/projects";
 import { ATTACHED, attachmentsAddress } from "./address";
 import type { Attached } from "./address";
@@ -29,8 +29,7 @@ interface Props {
  */
 export function AttachmentsView({ projectId, part }: Props) {
   const { data: project, unknown } = useProject(projectId);
-  const files = useFiles(projectId);
-  const count = useCountOfFiles(projectId, "attachments", { keep: true });
+  const files = useCountOfFiles(projectId, "attachments", { keep: true });
   const [words, setWords] = useState("");
   // The form for a new one while it is open, with the page that it belongs to.
   const [form, setForm] = useState<{ on: Attached } | null>(null);
@@ -40,10 +39,9 @@ export function AttachmentsView({ projectId, part }: Props) {
   // A server of an earlier version knows no links and no folders.
   const { id, name, links = [], folders = [] } = project;
   const onDisk = project.files_at === "disk";
-  const given = files?.filter((file) => sideOf(file) === "attachments") ?? null;
   const counts = {
     // Nobody knows how many files a person put on a disk.
-    files: onDisk ? undefined : (count ?? undefined),
+    files: onDisk ? undefined : (files ?? undefined),
     links: links.length,
     folders: folders.length,
   };
@@ -54,7 +52,6 @@ export function AttachmentsView({ projectId, part }: Props) {
     folders: folders.length < MAX_FOLDERS,
   };
   const fitting = {
-    files: onDisk ? undefined : given?.filter((file) => holds(file.name, words)),
     links: links.filter((link) => holds(`${link.name} ${link.address}`, words)),
     folders: folders.filter((folder) => holds(folder, words)),
   };
@@ -63,11 +60,8 @@ export function AttachmentsView({ projectId, part }: Props) {
     projectId: id,
     words,
     search: setWords,
-    fitting: {
-      files: fitting.files?.length,
-      links: fitting.links.length,
-      folders: fitting.folders.length,
-    },
+    fitting: { links: fitting.links.length, folders: fitting.folders.length },
+    onDisk,
     adding,
     close: () => {
       // The answer to a form can come when another one is open. That one stays.
@@ -108,11 +102,7 @@ export function AttachmentsView({ projectId, part }: Props) {
         )}
       </ProjectHead>
       {part === "files" &&
-        (onDisk ? (
-          <FilesOnDisk projectId={id} />
-        ) : (
-          <AttachedFiles shared={shared} given={given} fitting={fitting.files} />
-        ))}
+        (onDisk ? <FilesOnDisk projectId={id} /> : <AttachedFiles shared={shared} />)}
       {part === "links" && (
         <AttachedLinks shared={shared} all={links} fitting={fitting.links} />
       )}

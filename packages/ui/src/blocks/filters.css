@@ -35,6 +35,11 @@
   margin-left: auto;
 }
 
+/* Several of them stand together. */
+.field.small.pickfrom + .pickfrom {
+  margin-left: 0;
+}
+
 .picks > small {
   color: var(--faint);
   font-size: 12.5px;

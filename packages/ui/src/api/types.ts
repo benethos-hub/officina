@@ -35,6 +35,7 @@ export type FileSide = Schemas["FileSide"];
 export type FilePage = Omit<Schemas["FilePage"], "files"> & { files: ProjectFile[] };
 /** What a file is for a person who looks for it. */
 export type FileGroup = Schemas["FileGroup"];
+export type FileOrder = Schemas["FileOrder"];
 /** Where the files of a project lie. */
 export type FilePlace = Schemas["FilePlace"];
 /** The projects with how each one stands, and how many each filter would show. */

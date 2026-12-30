@@ -1,6 +1,13 @@
 // Long lists. The server gives them in pages, and a page of the interface shows them as one.
 
-import type { Point, PointPage, ThreadInPage, ThreadPage } from "../api/types";
+import type {
+  FilePage,
+  Point,
+  PointPage,
+  ProjectFile,
+  ThreadInPage,
+  ThreadPage,
+} from "../api/types";
 import { read } from "./loaded";
 
 /** The most rows that the server gives at once. */
@@ -59,6 +66,15 @@ const THREADS: Paged<ThreadPage, ThreadInPage> = {
   joined: (first, threads, older) => ({ ...first, threads, older }),
 };
 
+/** Files can stand in the order of their names, so the server counts and names none. */
+const FILES: Paged<FilePage, ProjectFile> = {
+  rows: ({ files }) => files,
+  id: ({ name }) => name,
+  more: ({ more }) => more,
+  behind: (files) => ["skip", String(files.length)],
+  joined: (first, files, more) => ({ ...first, files, more }),
+};
+
 /**
  * Read the points of a project under a filter to their end, the newest first. The path
  * holds the filter.
@@ -72,6 +88,9 @@ export const readSomePoints = readerOf(POINTS);
 
 /** Read as many threads of a project as `most` in the path says, the newest first. */
 export const readSomeThreads = readerOf(THREADS);
+
+/** Read as many files of a project as `most` in the path says, in the order it names. */
+export const readSomeFiles = readerOf(FILES);
 
 /**
  * Make what reads a list up to the number that a path names. When it reads the same path

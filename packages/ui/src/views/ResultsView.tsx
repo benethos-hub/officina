@@ -1,32 +1,46 @@
 import { useState } from "react";
 
-import type { ProjectFile } from "../api/types";
-import { SearchField, holds } from "../blocks/Filters";
+import type { Project } from "../api/types";
+import { SearchField } from "../blocks/Filters";
+import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
-import { sideOf, useFiles } from "../live/files";
+import { countOf, useFilePage } from "../live/files";
 import { useProject } from "../live/projects";
 import { sayCopies } from "./copies";
 import { FileEntry } from "./FileEntry";
+import { ALL_FILES, FileFilters } from "./FileFilters";
 import { ProjectHead } from "./ProjectHead";
 import { Unknown } from "./Unknown";
 
 /** What came out of a project: the files that its agents saved, with every version. */
 export function ResultsView({ projectId }: { projectId: string }) {
   const { data: project, unknown } = useProject(projectId);
-  const results = useFiles(projectId)?.filter((file) => sideOf(file) === "results") ?? null;
-  const [words, setWords] = useState("");
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
-  // On a disk the server keeps the list alone. It takes no file and hands none out.
-  const onDisk = project.files_at === "disk";
-  const shown = results?.filter(({ name }) => holds(name, words)) ?? [];
   return (
     <Page>
       <ProjectHead project={project} open="results" />
-      {results !== null && results.length > 0 && (
+      <Results project={project} />
+    </Page>
+  );
+}
+
+function Results({ project }: { project: Project }) {
+  const [words, setWords] = useState("");
+  const [picked, setPicked] = useState(ALL_FILES);
+  const filter = { ...picked, text: words.trim() };
+  const soFar = useSoFar({ filter: JSON.stringify(filter) });
+  const { data: page, unknown } = useFilePage(project.id, "results", filter, soFar.most);
+  const files = page?.files ?? [];
+  // On a disk the server keeps the list alone. It takes no file and hands none out.
+  const onDisk = project.files_at === "disk";
+  return (
+    <>
+      {page !== null && page.total > 0 && (
         <Tools slim>
           <SearchField label="Find a result" words={words} change={setWords} />
+          <FileFilters picked={picked} pick={setPicked} page={page} />
         </Tools>
       )}
       <Sheet slim>
@@ -35,29 +49,34 @@ export function ResultsView({ projectId }: { projectId: string }) {
             {onDisk
               ? "Agents save here what they made. The files lie on a disk of the workers, in the folder of the project below their folder for files. You open them there."
               : "Agents save here what they made. You can give a file a new version, for example one with corrections."}
-            {sayCopies(results ?? [])}
+            {sayCopies(files)}
           </p>
-          {shown.length > 0 ? (
-            <Rows label="Results">
-              {shown.map((file) => (
-                <FileEntry
-                  key={file.name}
-                  projectId={projectId}
-                  file={file}
-                  onDisk={onDisk}
-                />
-              ))}
-            </Rows>
+          {page !== null && files.length > 0 ? (
+            <LongList soFar={soFar} shown={files.length} of={countOf(page, picked.group)}>
+              <Rows label="Results">
+                {files.map((file) => (
+                  <FileEntry
+                    key={file.name}
+                    projectId={project.id}
+                    file={file}
+                    onDisk={onDisk}
+                  />
+                ))}
+              </Rows>
+            </LongList>
           ) : (
-            <None>{sayNone(results)}</None>
+            <None>{sayNone(page?.total, unknown)}</None>
           )}
         </Section>
       </Sheet>
-    </Page>
+    </>
   );
 }
 
-function sayNone(results: ProjectFile[] | null): string {
-  if (results === null) return "The results are loading.";
-  return results.length === 0 ? "No result yet." : "No result fits.";
+/** What stands in the place of the rows. There can be results that do not fit. */
+function sayNone(total: number | undefined, unknown: boolean): string {
+  if (total !== undefined) return total === 0 ? "No result yet." : "No result fits.";
+  return unknown
+    ? "The server is older than this page. The results stand here once it is as new."
+    : "The results are loading.";
 }

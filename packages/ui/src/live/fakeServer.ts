@@ -72,7 +72,6 @@ export class FakeServer {
   /** Give a project these files: each on its side, and each under a path of its own. */
   giveFiles(project: string, files: ProjectFile[]) {
     const path = `/api/projects/${project}`;
-    this.gives.set(`${path}/files`, files);
     for (const side of ["attachments", "results"] as const) {
       const ofSide = files.filter((one) => one.belongs_to === side);
       this.gives.set(`${path}/${side}`, aFilePage(ofSide));

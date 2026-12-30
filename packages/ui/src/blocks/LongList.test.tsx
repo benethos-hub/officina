@@ -1,9 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { LongList, useSoFar } from "./LongList";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 interface ListProps {
   /** Null as long as the page has none of them. */
@@ -144,4 +147,53 @@ test("in a talk the older ones come in above, and so the line stands there", () 
     </LongList>,
   );
   expect(container.firstElementChild?.textContent).toBe("20 of 24Show more");
+});
+
+test("what a person reads in a talk stays where it is when older turns come in", () => {
+  /** A talk of 45 turns, the newest at its end. */
+  function Talk() {
+    const soFar = useSoFar({ all: 45 });
+    const turns = Array.from({ length: 45 }, (_, at) => at + 1).slice(-soFar.most);
+    return (
+      <main style={{ overflowY: "auto" }}>
+        <div role="log" style={{ overflowY: "auto" }}>
+          <LongList soFar={soFar} shown={turns.length} of={45} upwards>
+            {turns.map((turn) => (
+              <article key={turn}>
+                <a href={`#/${String(turn)}`}>turn {turn}</a>
+              </article>
+            ))}
+          </LongList>
+        </div>
+      </main>
+    );
+  }
+  render(<Talk />);
+  // The talk has its full height here, as in a narrow window. So the page scrolls.
+  const page = screen.getByRole("main");
+  vi.spyOn(page, "scrollHeight", "get").mockReturnValue(4_500);
+  const topOf = (turn: number) =>
+    screen.getByText(`turn ${String(turn)}`).parentElement?.getBoundingClientRect().top;
+  // A turn is 100 high, and the line above them 40.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: Element,
+  ) {
+    let top = -page.scrollTop;
+    for (let one = this.previousElementSibling; one; one = one.previousElementSibling) {
+      top += one.matches("article") ? 100 : 40;
+    }
+    return { top } as DOMRect;
+  });
+  expect(topOf(26)).toBe(40);
+  press();
+  expect(line()).toBe("40 of 45Show more");
+  expect(topOf(26)).toBe(40);
+  // A person reads on upwards.
+  expect(document.activeElement?.textContent).toBe("turn 25");
+  page.scrollTop = 0;
+  press();
+  // The line is gone with the last part.
+  expect(more()).toBeNull();
+  expect(topOf(6)).toBe(40);
+  expect(document.activeElement?.textContent).toBe("turn 5");
 });
