@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import { Page as PageOf, Sheet } from "./blocks/Page";
+import { WayPast } from "./blocks/Unseen";
+import { noteWayOn } from "./blocks/wayOn";
 import { ChangesProvider } from "./live/changes";
 import { OVERVIEW, pageOf } from "./views/address";
 import type { Page } from "./views/address";
@@ -19,9 +21,17 @@ import { Working } from "./views/Working";
 import { SideBar } from "./views/SideBar";
 
 function onAddressChange(changed: () => void) {
-  window.addEventListener("hashchange", changed);
+  let before = window.location.hash;
+  function onChange() {
+    // The event of an address that was there before the page can come late.
+    if (window.location.hash === before) return;
+    before = window.location.hash;
+    noteWayOn();
+    changed();
+  }
+  window.addEventListener("hashchange", onChange);
   return () => {
-    window.removeEventListener("hashchange", changed);
+    window.removeEventListener("hashchange", onChange);
   };
 }
 
@@ -33,6 +43,13 @@ export function App() {
   return (
     <ChangesProvider>
       <div className="frame">
+        <WayPast
+          go={() => {
+            document.querySelector<HTMLElement>("main h1")?.focus();
+          }}
+        >
+          Go to the page
+        </WayPast>
         <SideBar page={page} />
         {/* The key begins each page anew, at its top. */}
         <main key={address}>{show(page)}</main>

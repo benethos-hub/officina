@@ -12,7 +12,7 @@ import {
   tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
-import { isSamePage, pageOf } from "./address";
+import { NEW_PROJECT, isSamePage, pageOf } from "./address";
 
 let server: FakeServer;
 
@@ -242,15 +242,61 @@ test("the bar marks the page that is open, also after a reload", async () => {
 test("a lost connection is shown and the lists stay", async () => {
   server.gives.set("/api/runs?alone=true", [aRun("a", { state: "finished" })]);
   await open("#/runs");
-  expect(screen.getByRole("status").textContent).toBe("Connected to the server");
+  expect(screen.getByTitle("Connected to the server").getAttribute("role")).toBe("status");
   const link = page().getByRole("link");
   expect(link.getAttribute("href")).toBe("#/runs/a");
   expect(link.textContent).toContain("task afinished");
   act(() => {
     FakeSocket.to("/api/live/changes").end(1006);
   });
-  expect(screen.getByRole("status").textContent).toBe("Not connected to the server");
+  expect(screen.getByTitle("Not connected to the server").getAttribute("role")).toBe(
+    "status",
+  );
   expect(page().getByRole("link")).toBe(link);
+});
+
+test("the title of a page takes the focus when a person comes from another one", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  server.gives.set("/api/projects/parking/files", []);
+  const title = () => page().getByRole("heading", { level: 1 });
+  await open("#/waiting");
+  // The browser begins with the first page of all.
+  expect(document.activeElement).toBe(document.body);
+  bar().getByRole("link", { name: "Working now" }).focus();
+  await go("#/working");
+  expect(document.activeElement).toBe(title());
+
+  // The pages of a project have one title. What is read aloud tells them apart.
+  await go("#/projects/parking/files");
+  expect(document.activeElement).toBe(title());
+  expect(title().textContent).toBe("parking");
+  expect(title().getAttribute("aria-label")).toBe("Files of parking");
+
+  // A form that is open from the start has its first field.
+  await go(NEW_PROJECT);
+  expect(document.activeElement).toBe(page().getByLabelText("Name"));
+});
+
+test("a page that loads for long leaves the focus where a person went", async () => {
+  await open("#/waiting");
+  // The page finds no project at first.
+  await go("#/projects/parking/files");
+  fireEvent.click(screen.getByTitle("Search"));
+  const search = screen.getByRole("searchbox", { name: "Search" });
+  expect(document.activeElement).toBe(search);
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  server.gives.set("/api/projects/parking/files", []);
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().getByRole("heading", { level: 1 }).textContent).toBe("parking");
+  expect(document.activeElement).toBe(search);
+});
+
+test("the first stop of the Tab key leads past the bar", async () => {
+  await open("#/waiting");
+  const [first] = document.querySelectorAll<HTMLElement>("a, button");
+  expect(first?.textContent).toBe("Go to the page");
+  if (first !== undefined) fireEvent.click(first);
+  expect(document.activeElement).toBe(page().getByRole("heading", { level: 1 }));
 });
 
 test("an address without a page is said", async () => {

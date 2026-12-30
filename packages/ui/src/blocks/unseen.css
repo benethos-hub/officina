@@ -1,0 +1,20 @@
+/* What a page holds and does not show. It takes no room. */
+.unseen:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A button of that kind shows while it has the focus, above the bar. */
+.unseen:focus {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 8px;
+}
