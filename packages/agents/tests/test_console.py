@@ -248,3 +248,48 @@ async def test_a_restless_console_is_held_until_a_person_writes(
     assert [one["entered_by"] for one in console[-3:]] == ["server", "person", "server"]
     assert [one["answer"] for one in console[-2:]] == ["I leave it."] * 2
     assert len(await yard.runs("rates")) == 11
+
+
+class Writer:
+    """A coordinator that writes a file itself and changes it in its next run."""
+
+    async def __call__(
+        self, messages: list[ModelMessage], info: AgentInfo
+    ) -> ModelResponse:
+        plan = {"name": "plan.md"}
+        if _asked(messages).endswith("Write a plan."):
+            text = {"text": "1. Rates\n2. Report\n"}
+            return _next(messages, [[ToolCallPart("save_text", plan | text)]], "Done.")
+        # The first call names a passage that is not there.
+        changes = [
+            [
+                ToolCallPart(
+                    "change_project_file", plan | {"passage": one, "new": "Fees"}
+                )
+            ]
+            for one in ("Rate card", "Rates")
+        ]
+        return _next(messages, changes, "Changed.")
+
+
+async def test_the_coordinator_writes_a_file_and_changes_it(
+    yard: Yard, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    async with run_worker(Writer(), tmp_path):
+        for text in ("Write a plan.", "Call them fees."):
+            await yard.say(text)
+            await _until(yard.at_rest)
+    url = f"/api/projects/{yard.id}/files/plan.md"
+    versions = (await yard.api.get(url)).json()
+    runs = await yard.runs("console")
+    assert [one["answer"] for one in runs] == ["Done.", "Changed."]
+    assert [(one["version"], one["run_id"]) for one in versions] == [
+        (2, runs[1]["id"]),
+        (1, runs[0]["id"]),
+    ]
+    assert all(one["by_coordinator"] for one in versions)
+    # Each run of the console says what it saved.
+    assert [[one["version"] for one in run["files"]] for run in runs] == [[1], [2]]
+    assert (await yard.api.get(f"{url}/content")).text == "1. Fees\n2. Report\n"
+    first = await yard.api.get(f"{url}/content", params={"version": 1})
+    assert first.text == "1. Rates\n2. Report\n"

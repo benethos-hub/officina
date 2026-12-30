@@ -28,6 +28,7 @@ from agent_xt_agents.tools.memory import (
 )
 from agent_xt_agents.tools.notes import write_note
 from agent_xt_agents.tools.project_files import (
+    change_project_file,
     fetch_project_file,
     list_project_files,
     read_project_file,
@@ -76,6 +77,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "list_project_files": list_project_files,
     "read_project_file": read_project_file,
     "save_text": save_text,
+    "change_project_file": change_project_file,
     "save_result": save_result,
     "fetch_project_file": fetch_project_file,
     "write_in_temp": write_in_temp,

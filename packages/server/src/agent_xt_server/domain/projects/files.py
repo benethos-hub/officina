@@ -18,6 +18,7 @@ from agent_xt_common.messaging.files import (
     FileSaved,
     FilesListed,
     ListFiles,
+    Outdated,
     PartKept,
     PartRead,
     ProjectFile,
@@ -42,7 +43,8 @@ _MOST_OF_PROJECT: Final = 1_000_000_000
 _LISTED: Final = 500
 # A worker that is lost leaves a file without its last parts.
 _WAITS_FOR_PARTS: Final = timedelta(hours=1)
-_READING_TOOLS: Final = PROJECT_FILE_TOOLS - SAVING_TOOLS
+# A tool that changes a file reads it first.
+_READING_TOOLS: Final = PROJECT_FILE_TOOLS - {"save_text", "save_result"}
 _ON_DISK: Final = (
     "The files of this project lie on a disk of the workers. The server keeps their"
     " list alone."
@@ -138,7 +140,7 @@ class Files:
 
     async def save_part(
         self, request: SavePart
-    ) -> PartKept | FileSaved | NotAllowed | TurnOver:
+    ) -> PartKept | FileSaved | Outdated | NotAllowed | TurnOver:
         """Keep a part of a file that an agent saves. With the last one it is saved.
 
         A part that is stored already is confirmed again.
@@ -154,6 +156,9 @@ class Files:
                 request.file_id, project.id, request.name, request.size, run_id
             )
             file = await data.files.one(new.id)
+            is_saved = file is not None and file.version is not None
+            if not is_saved and not await _is_newest(data, new, request.made_from):
+                return Outdated()
             if file is None and request.number == 1:
                 try:
                     await _begin(data, new)
@@ -255,6 +260,14 @@ async def _begin(data: Transaction, new: NewFile) -> None:
     await data.files.begin(new)
 
 
+async def _is_newest(data: Transaction, new: NewFile, version: int | None) -> bool:
+    """Say whether a new file is made from the newest version, or from none."""
+    if version is None:
+        return True
+    newest = await data.files.version(new.project_id, new.name, None)
+    return newest is not None and newest.version == version
+
+
 def _refuse_disk(project: Project) -> None:
     if project.files_at == FilePlace.DISK:
         raise FileRefusedError(_ON_DISK)
@@ -291,4 +304,5 @@ def _told(file: StoredFile) -> ProjectFile:
         size=file.size,
         saved_at=file.saved_at,
         thread=file.thread,
+        by_coordinator=file.by_coordinator,
     )

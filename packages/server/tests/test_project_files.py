@@ -19,6 +19,7 @@ from agent_xt_common.messaging.files import (
     FileSaved,
     FilesListed,
     ListFiles,
+    Outdated,
     PartKept,
     PartRead,
     ReadPart,
@@ -40,9 +41,14 @@ LARGE = b"a" * FILE_PART + b"b" * FILE_PART + b"end"
 
 
 @pytest.fixture
-def catalog(catalog: Catalog) -> Catalog:
-    """The same types. The first agent of a run saves and reads files."""
-    tools: tuple[Tool, ...] = ("save_text", "read_project_file")
+def catalog(catalog: Catalog, request: pytest.FixtureRequest) -> Catalog:
+    """The same types. The first agent of a run saves and reads files.
+
+    A test can name other tools for it.
+    """
+    tools: tuple[Tool, ...] = getattr(
+        request, "param", ("save_text", "read_project_file")
+    )
     helper = catalog.type("helper")
     assert helper is not None
     return Catalog([catalog.root.model_copy(update={"tools": tools}), helper])
@@ -299,6 +305,52 @@ async def test_an_agent_whose_type_names_no_tool_for_it_is_refused(
     assert await files.save_part(_parts(child, "b.txt", b"b")[0]) == refused
     assert await files.list_files(ListFiles(agent_id=child, turn=1)) == refused
     assert await files.read_part(_read(child, "a.txt")) == refused
+
+
+async def test_a_file_that_is_made_from_an_older_version_is_not_saved(
+    files: Files, project: Project, agent_id: UUID
+) -> None:
+    async def save(content: bytes, made_from: int) -> list[Any]:
+        parts = _parts(agent_id, "a.txt", content)
+        made = [one.model_copy(update={"made_from": made_from}) for one in parts]
+        return [await files.save_part(one) for one in made + made[-1:]]
+
+    # It was removed meanwhile, or was never there.
+    assert await save(b"a", 1) == [Outdated(), Outdated()]
+    await files.save(project.id, "a.txt", b"one")
+    # An answer that was lost comes again, although the version is the older one then.
+    assert await save(b"two", 1) == [FileSaved(version=2)] * 2
+    assert await save(b"three", 1) == [Outdated(), Outdated()]
+    # Somebody can save it while the parts travel.
+    first, second, last = (
+        one.model_copy(update={"made_from": 2})
+        for one in _parts(agent_id, "a.txt", LARGE)
+    )
+    assert await files.save_part(first) == PartKept()
+    assert await files.save_part(second) == PartKept()
+    await files.save(project.id, "a.txt", b"three")
+    assert await files.save_part(last) == Outdated()
+    assert len(await files.versions(project.id, "a.txt")) == 3
+
+
+@pytest.mark.parametrize(
+    ("catalog", "saves", "reads"),
+    [
+        (("save_text",), True, False),
+        (("change_project_file",), True, True),
+        (("read_project_file",), False, True),
+    ],
+    indirect=["catalog"],
+)
+async def test_an_agent_does_what_its_tools_allow(
+    saves: bool, reads: bool, files: Files, agent_id: UUID
+) -> None:
+    refused = NotAllowed(reason="The type of this agent names no tool for that.")
+    saved = await files.save_part(_parts(agent_id, "b.txt", b"b")[0])
+    assert (saved == FileSaved(version=1)) == saves
+    assert (saved == refused) != saves
+    listed = await files.list_files(ListFiles(agent_id=agent_id, turn=1))
+    assert (listed == refused) != reads
 
 
 @pytest.mark.parametrize(

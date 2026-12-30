@@ -7415,6 +7415,10 @@
               }
             ],
             "title": "Thread"
+          },
+          "by_coordinator": {
+            "type": "boolean",
+            "title": "By Coordinator"
           }
         },
         "type": "object",
@@ -7426,7 +7430,8 @@
           "saved_at",
           "run_id",
           "thread_id",
-          "thread"
+          "thread",
+          "by_coordinator"
         ],
         "title": "ProjectFile",
         "description": "One version of a file of a project."

@@ -12,11 +12,18 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from agent_xt_common.states import ThreadKind
 from agent_xt_server.data.storage.tables import file_parts, files, runs, threads
 from agent_xt_server.shared.records import NewFile, StoredFile
 
 _FILES = (
-    select(files, runs.c.thread_id, threads.c.title.label("thread"))
+    select(
+        files,
+        runs.c.thread_id,
+        threads.c.title.label("thread"),
+        # A file of a person has no thread.
+        threads.c.kind.is_not_distinct_from(ThreadKind.CONSOLE).label("by_coordinator"),
+    )
     .outerjoin(runs, runs.c.id == files.c.run_id)
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
 )

@@ -62,6 +62,8 @@ class FileInList:
     saved_at: datetime
     # The title of the thread whose run saved it. Without one a person did.
     thread: str | None
+    # The thread is the console of the project then.
+    by_coordinator: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,10 @@ class FileContent:
     name: str
     version: int
     content: bytes
+
+
+class OutdatedError(Exception):
+    """Somebody saved a newer version of a file meanwhile."""
 
 
 class ProjectFiles(Protocol):
@@ -84,8 +90,14 @@ class ProjectFiles(Protocol):
         """Return a version of a file, or the newest."""
         ...
 
-    async def save(self, name: str, content: bytes) -> int:
-        """Save the next version of a file and return its number."""
+    async def save(
+        self, name: str, content: bytes, made_from: int | None = None
+    ) -> int:
+        """Save the next version of a file and return its number.
+
+        Raise ``OutdatedError`` when the version that it was made from is not the
+        newest any more.
+        """
         ...
 
 

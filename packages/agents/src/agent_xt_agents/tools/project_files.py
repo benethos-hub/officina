@@ -16,13 +16,22 @@ from agent_xt_agents.tools.files import (
     directory_of,
     piece_of,
 )
-from agent_xt_agents.tools.surroundings import Context, FileInList, ProjectFiles
+from agent_xt_agents.tools.passages import encoded, replace_passage
+from agent_xt_agents.tools.surroundings import (
+    Context,
+    FileInList,
+    OutdatedError,
+    ProjectFiles,
+)
 from agent_xt_agents.tools.texts import refuse_unfit
-from agent_xt_common.messaging.files import MAX_FILE, kind_of
+from agent_xt_common.messaging.files import MAX_FILE, can_be_text, kind_of
 from agent_xt_common.texts import MAX_FILE_NAME, MAX_TEXT, is_file_name
 
 # The room for the names in one answer. The rest is for the note at its end.
 _ROOM: Final = MAX_TEXT - 200
+_MOST: Final = f"{MAX_FILE // 1_000_000} megabytes"
+# How often a change is made anew when somebody saved the file meanwhile.
+_TRIES: Final = 3
 _NO_FILES: Final = (
     "This worker does not reach the files of the project. Go on without them and say so"
     " in your answer."
@@ -94,12 +103,45 @@ async def save_text(context: Context, name: str, text: str) -> str:
         text: The whole text of the file.
     """
     _refuse_name(name)
+    _refuse_no_text(name)
     refuse_unfit("text", text, MAX_FILE)
     try:
-        content = text.encode()
-    except UnicodeEncodeError:
-        raise ToolFailed("The text holds a character that is not valid.") from None
+        content = encoded(text)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
     return await _save(context, name, content)
+
+
+async def change_project_file(
+    context: Context, name: str, passage: str, new: str
+) -> str:
+    """Replace one passage in the newest version of a text file of the project.
+
+    The result is saved as a new version, and the earlier ones stay. The passage has to
+    stand in the file exactly once. Give it as it stands there, without the numbers of
+    the lines. When it stands there more than once, give more of the text around it.
+
+    Args:
+        name: The name of the file, as the list of the files shows it.
+        passage: The text to replace.
+        new: The text that takes its place. An empty one removes the passage.
+    """
+    _refuse_no_text(name)
+    for _ in range(_TRIES):
+        file = await _files_of(context).read(name, None)
+        try:
+            text = replace_passage(file.content, name, passage, new)
+            content = encoded(text)
+        except FileRefusedError as error:
+            raise ToolFailed(str(error)) from None
+        if len(content) > MAX_FILE:
+            raise ToolFailed(f"{name} would be larger than {_MOST}. It is not changed.")
+        try:
+            return await _save(context, name, content, made_from=file.version)
+        except OutdatedError:
+            # Somebody saved the file meanwhile. That change must not get lost.
+            continue
+    raise ToolFailed(f"Others change {name} at this moment. Read it and try it again.")
 
 
 async def save_result(
@@ -158,19 +200,23 @@ def _files_of(context: Context) -> ProjectFiles:
     return context.deps.files
 
 
-async def _save(context: Context, name: str, content: bytes) -> str:
+async def _save(
+    context: Context, name: str, content: bytes, made_from: int | None = None
+) -> str:
     strike = context.deps.strike
     # One character for each byte, so that a file of any kind can be looked at.
     if strike is not None and strike(seen := content.decode("latin-1")) != seen:
         raise ToolFailed(
             "The file holds the credential for the remote. It is not saved."
         )
-    version = await _files_of(context).save(name, content)
+    version = await _files_of(context).save(name, content, made_from)
     return f"{name} was saved to the files of the project as version {version}."
 
 
 def _line(file: FileInList) -> str:
     origin = "a person" if file.thread is None else f"the thread {file.thread}"
+    if file.by_coordinator:
+        origin = "the coordinator"
     return (
         f"{file.name} (version {file.version}, {file.size} bytes, {kind_of(file.name)},"
         f" saved {file.saved_at:%Y-%m-%d} by {origin})"
@@ -183,6 +229,14 @@ def _refuse_name(name: str) -> None:
             f"{name!r} cannot be the name of a file. Take one word with an ending and"
             f" at most {MAX_FILE_NAME} characters, such as parking-fees.md. Letters,"
             " digits, hyphens and underscores are possible."
+        )
+
+
+def _refuse_no_text(name: str) -> None:
+    if not can_be_text(name):
+        raise ToolFailed(
+            "A text cannot become a file of this kind. Take an ending such as .md or"
+            " .csv, or leave it to an agent with a workplace."
         )
 
 
@@ -202,7 +256,6 @@ def _content_of(directory: Path, path: str) -> bytes:
         ) from None
     if len(content) > MAX_FILE:
         raise FileRefusedError(
-            f"{path} has more than {MAX_FILE // 1_000_000} megabytes. A file of the"
-            " project cannot be larger."
+            f"{path} has more than {_MOST}. A file of the project cannot be larger."
         )
     return content

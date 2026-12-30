@@ -32,6 +32,10 @@ class DiskError(Exception):
     """A file cannot be saved on the disk or read from it. The text says why."""
 
 
+class NewerOnDiskError(DiskError):
+    """Somebody saved a newer version than the one that a file was made from."""
+
+
 @dataclass(frozen=True)
 class FileOnDisk:
     """One version of a file."""
@@ -99,11 +103,12 @@ class FilesOnDisk:
                 raise DiskError(f"The file {name} has more than {most} megabytes.")
             return file.version, self._path(name, file.version).read_bytes()
 
-    def save(self, name: str, content: bytes) -> int:
+    def save(self, name: str, content: bytes, made_from: int | None = None) -> int:
         """Save the next version of a file and return its number.
 
         Two workers that save at once get two numbers. Nobody sees half a file. Raise
-        ``DiskError``.
+        ``DiskError``. A file that was made from a version is saved only right behind
+        that one, or it raises ``NewerOnDiskError``.
         """
         with _said():
             self._remove_what_was_left()
@@ -112,6 +117,8 @@ class FilesOnDisk:
             try:
                 unfinished.write_bytes(content)
                 while True:
+                    if made_from is not None and version != made_from + 1:
+                        raise NewerOnDiskError(f"There is a newer version of {name}.")
                     try:
                         # Unlike a move it never takes the place of another file.
                         os.link(unfinished, self._path(name, version))

@@ -17,13 +17,19 @@ from agent_xt_agents.files.disk import Disk
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools import project_files as tools
-from agent_xt_agents.tools.surroundings import FileContent, FileInList, Surroundings
+from agent_xt_agents.tools.surroundings import (
+    FileContent,
+    FileInList,
+    OutdatedError,
+    Surroundings,
+)
 from agent_xt_agents.turns.files import FilesAtDisk, FilesAtServer
 from agent_xt_common.messaging.files import (
     FILE_PART,
     FileSaved,
     FilesListed,
     ListFiles,
+    Outdated,
     PartKept,
     PartRead,
     ProjectFile,
@@ -43,6 +49,8 @@ class Kept:
 
     def __init__(self) -> None:
         self.files: dict[str, list[bytes]] = {}
+        # What others save while the agent works, each before a save of the agent.
+        self.others: list[bytes] = []
 
     async def newest(self) -> tuple[list[FileInList], int]:
         found = [
@@ -57,7 +65,13 @@ class Kept:
         found = version or len(self.files[name])
         return FileContent(name, found, self.files[name][found - 1])
 
-    async def save(self, name: str, content: bytes) -> int:
+    async def save(
+        self, name: str, content: bytes, made_from: int | None = None
+    ) -> int:
+        if self.others:
+            self.files[name].append(self.others.pop(0))
+        if made_from not in (None, len(self.files.get(name, []))):
+            raise OutdatedError(name)
         self.files.setdefault(name, []).append(content)
         return len(self.files[name])
 
@@ -86,6 +100,10 @@ def parts(tmp_path: Path) -> Parts:
 def context(kept: Kept, parts: Parts) -> Any:
     no_tree: Any = None
     return Context(Surroundings(parts, no_tree, files=kept))
+
+
+async def _change(context: Any, name: str, passage: str, new: str = "new") -> str:
+    return await tools.change_project_file(context, name, passage, new)
 
 
 async def test_a_text_is_saved_listed_and_read(context: Any, kept: Kept) -> None:
@@ -139,13 +157,21 @@ async def test_a_file_goes_from_the_workplace_to_the_project_and_back(
         (lambda c: tools.save_text(c, "../a.md", "a"), "one word with an ending"),
         (lambda c: tools.save_text(c, "a.md", " "), "The text is empty."),
         (lambda c: tools.save_text(c, "a.md", "\ud800"), "not valid"),
+        (lambda c: tools.save_text(c, "a.PDF", "a"), "cannot become a file of this"),
+        (lambda c: _change(c, "a.docx", "b"), "cannot become a file of this kind"),
+        (lambda c: _change(c, "a.md", "b"), "has no file a.md"),
+        (lambda c: _change(c, "b.md", ""), "The passage is empty."),
+        (lambda c: _change(c, "b.md", "c"), "does not stand in b.md"),
+        (lambda c: _change(c, "b.md", "b", "a" * 101), "would be larger than"),
+        (lambda c: _change(c, "b.md", "b", "\ud800"), "not valid"),
+        (lambda c: _change(c, "b.md", "b", "a hidden"), "the credential for the"),
         (lambda c: tools.save_result(c, "gone.md"), "There is no file gone.md."),
         (lambda c: tools.save_result(c, "temp/a.md"), "a.md. Name the part with place"),
         (lambda c: tools.save_result(c, "../a.md"), "outside the working directory"),
         (lambda c: tools.save_result(c, "Makefile"), "one word with an ending"),
         (lambda c: tools.save_result(c, "."), "one word with an ending"),
         (lambda c: tools.save_result(c, ".git/config", "a.txt"), "belongs to Git"),
-        (lambda c: tools.save_result(c, "large.bin"), "more than 0 megabytes"),
+        (lambda c: tools.save_result(c, "large.bin"), "large.bin has more than"),
         (lambda c: tools.save_result(c, "key.txt"), "the credential for the remote"),
         (lambda c: tools.read_project_file(c, "a.md"), "has no file a.md"),
         (lambda c: tools.read_project_file(c, "b.md", 0), "counted from 1"),
@@ -171,6 +197,53 @@ async def test_what_does_not_fit_is_refused(
     with pytest.raises(ToolFailed, match=said):
         await call(Context(around))
     assert kept.files == {"b.md": [b"b"]}
+
+
+async def test_a_passage_of_a_file_is_replaced(context: Any, kept: Kept) -> None:
+    kept.files["plan.md"] = [b"old", b"one\r\ntwo\r\nthree\r\n"]
+    said = await _change(context, "plan.md", "one\ntwo\n", "1\n")
+    assert said == "plan.md was saved to the files of the project as version 3."
+    # The ends of the lines and the earlier versions stay.
+    assert kept.files["plan.md"][1:] == [
+        b"one\r\ntwo\r\nthree\r\n",
+        b"1\r\nthree\r\n",
+    ]
+    await _change(context, "plan.md", "three", "")
+    assert kept.files["plan.md"][-1] == b"1\r\n\r\n"
+
+
+@pytest.mark.parametrize(
+    ("content", "said"),
+    [
+        (b"aaa", "stands in x.txt more than once"),
+        (b"\xff\xfe", "x.txt is no text file"),
+    ],
+)
+async def test_a_passage_has_to_stand_in_a_text_once(
+    content: bytes, said: str, context: Any, kept: Kept
+) -> None:
+    kept.files["x.txt"] = [content]
+    with pytest.raises(ToolFailed, match=said):
+        await _change(context, "x.txt", "aa", "b")
+    assert kept.files["x.txt"] == [content]
+
+
+async def test_a_change_keeps_what_others_saved_meanwhile(
+    context: Any, kept: Kept
+) -> None:
+    kept.files["plan.md"] = [b"one two"]
+    kept.others = [b"one two three", b"zero one two three"]
+    said = await _change(context, "plan.md", "two", "2")
+    assert said.endswith("as version 4.")
+    assert kept.files["plan.md"][-1] == b"zero one 2 three"
+    # The passage can be gone in the newer version.
+    kept.others = [b"nothing"]
+    with pytest.raises(ToolFailed, match="does not stand in"):
+        await _change(context, "plan.md", "one", "1")
+    kept.others = [b"nothing"] * 3
+    with pytest.raises(ToolFailed, match="Others change plan.md at this moment"):
+        await _change(context, "plan.md", "nothing", "1")
+    assert kept.files["plan.md"][-1] == b"nothing"
 
 
 async def test_an_agent_without_a_workplace_or_without_files_is_told_so(
@@ -214,9 +287,13 @@ class Server:
         self._refuses = refuses
         self.version = 1
 
-    async def save_part(self, request: SavePart) -> PartKept | FileSaved | NotAllowed:
+    async def save_part(
+        self, request: SavePart
+    ) -> PartKept | FileSaved | Outdated | NotAllowed:
         if self._refuses is not None:
             return NotAllowed(reason=self._refuses)
+        if request.made_from not in (None, self.version):
+            return Outdated()
         self.parts.append(request.content)
         whole = sum(map(len, self.parts)) == request.size
         return FileSaved(version=self.version) if whole else PartKept()
@@ -240,7 +317,12 @@ class Server:
     def _file(self) -> ProjectFile:
         size = sum(map(len, self.parts))
         return ProjectFile(
-            name="a.bin", version=self.version, size=size, saved_at=WHEN, thread="Count"
+            name="a.bin",
+            version=self.version,
+            size=size,
+            saved_at=WHEN,
+            thread="Count",
+            by_coordinator=True,
         )
 
 
@@ -258,9 +340,31 @@ async def test_a_file_travels_to_the_server_and_back_in_parts() -> None:
     server.version = 2
     assert (await files.read("a.bin", None)).version == 2
     assert await files.newest() == (
-        [FileInList("a.bin", 2, len(LARGE), WHEN, "Count")],
+        [FileInList("a.bin", 2, len(LARGE), WHEN, "Count", by_coordinator=True)],
         2,
     )
+
+
+async def test_a_newer_version_is_told_at_both_places(tmp_path: Path) -> None:
+    server = Server()
+    at_server = FilesAtServer(server, uuid4(), 1)
+    at_disk = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), at_server)
+    await at_server.save("a.md", b"a", made_from=1)
+    server.version = 2
+    with pytest.raises(OutdatedError):
+        await at_server.save("a.md", b"a", made_from=1)
+    # On a disk a person can put a file there, which nobody reports.
+    assert await at_disk.save("a.md", b"one") == 1
+    assert await at_disk.save("a.md", b"two", made_from=1) == 2
+    for made_from in (1, 3):
+        with pytest.raises(OutdatedError):
+            await at_disk.save("a.md", b"three", made_from=made_from)
+    (tmp_path / "parking" / "a (3).md").write_text("three")
+    with pytest.raises(OutdatedError):
+        await at_disk.save("a.md", b"four", made_from=2)
+    assert (await at_disk.read("a.md", None)).content == b"three"
+    names = {one.name for one in (tmp_path / "parking").iterdir()}
+    assert names == {"a.md", "a (2).md", "a (3).md"}
 
 
 async def test_an_agent_hears_what_the_server_refuses(tmp_path: Path) -> None:
@@ -297,9 +401,9 @@ async def test_the_disk_says_what_it_has_and_the_server_from_whom(
     assert await files.save("a.bin", b"a") == 1
     (tmp_path / "parking" / "paper.txt").write_text("words")
     found, left_out = await files.newest()
-    assert [(one.name, one.thread) for one in found] == [
-        ("a.bin", "Count"),
-        ("paper.txt", None),
+    assert [(one.name, one.thread, one.by_coordinator) for one in found] == [
+        ("a.bin", "Count", True),
+        ("paper.txt", None, False),
     ]
     assert left_out == 0
     assert (await files.read("paper.txt", None)).content == b"words"

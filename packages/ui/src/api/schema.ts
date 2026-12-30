@@ -2759,6 +2759,8 @@ export interface components {
             thread_id: string | null;
             /** Thread */
             thread: string | null;
+            /** By Coordinator */
+            by_coordinator: boolean;
         };
         /**
          * ProjectFilter

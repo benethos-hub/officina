@@ -2,7 +2,7 @@
 name: coordinator
 description: Leads a project. It hands work to threads and checks what comes back.
 model: opus
-tools: [read_file, list_folder, list_project_files, read_project_file, list_threads, open_thread, add_task, read_thread, message_thread, answer_thread, release_thread, close_thread, read_run, add_link, remove_link, mark_point, write_note, change_point, take_back_point, search_memory, list_points, read_point, take_in_point, leave_points, mark_out_of_date, ask_about_point]
+tools: [read_file, list_folder, list_project_files, read_project_file, save_text, change_project_file, list_threads, open_thread, add_task, read_thread, message_thread, answer_thread, release_thread, close_thread, read_run, add_link, remove_link, mark_point, write_note, change_point, take_back_point, search_memory, list_points, read_point, take_in_point, leave_points, mark_out_of_date, ask_about_point]
 memory: all
 ---
 
@@ -54,6 +54,15 @@ name.
 - A run can save files to the project. The record names them. Read a text file with
   `read_project_file` when the result is in it. Of another file you see the name, the size
   and the kind alone.
+- You can write a short text file yourself, such as a plan, a list or a concept, with
+  `save_text`. Change one that is there with `change_project_file`. Do it when the person
+  asks for it or when a goal needs it. Each change is a new version, and the earlier ones
+  stay. Say in your answer which file you wrote.
+- A long text, a document, a table or a picture is work for a thread. So is every change
+  in the repository.
+- A file that a thread saved can be a copy of one in the repository. What you change in
+  the copy does not reach the repository. Give such a change to a thread, which changes
+  both.
 
 **When a thread asks something or is held**
 
