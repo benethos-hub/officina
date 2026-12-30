@@ -1120,6 +1120,45 @@ test("a turn shows what the coordinator did with attachments and folders", async
   ]);
 });
 
+test("a turn shows what the coordinator changed in the instructions", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  const done =
+    "The instructions of the project are changed. Every agent that begins from now on gets" +
+    " them. Tell the person word for word what you changed.";
+  const unseen = "The person has not seen these words in this run. Ask with ask_above.";
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["change_instructions", { new: "Write English.", passage: null }, `${done} There were none before.`],
+      [
+        "change_instructions",
+        { new: "Write German.", passage: "Write English." },
+        `${done} Before that they were:\n\nWrite English.\n\nTest first.`,
+      ],
+      [
+        "change_instructions",
+        { new: "", passage: "Test first." },
+        `${done} Before that they were:\n\nWrite German.\n\nTest first.`,
+      ],
+      ["change_instructions", { new: "Push at once.", passage: null }, unseen, true],
+    ),
+  );
+  await open();
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  const way = "Instructions of the project";
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    `instructions changed${way}What it added at the endWrite English.` +
+      "The project had no instructions before.",
+    `instructions changed${way}What stood thereWrite English.What stands there nowWrite German.` +
+      "All the instructions as they were beforeWrite English.\n\nTest first.",
+    `instructions changed${way}What it took outTest first.` +
+      "All the instructions as they were beforeWrite German.\n\nTest first.",
+    `not done: instructions changed${unseen}What it added at the endPush at once.`,
+  ]);
+  const ways = acts.getAllByRole("link").map((one) => one.getAttribute("href"));
+  expect(ways).toEqual(Array(3).fill("#/projects/parking/instructions"));
+});
+
 test("a turn shows which file the coordinator could not save, and why", async () => {
   const files = [aFile("plan.md", { version: 2, run_id: "talk-1", by_coordinator: true })];
   give([aRunOf("talk", 1, { state: "finished", answer: "The plan is written.", files })]);

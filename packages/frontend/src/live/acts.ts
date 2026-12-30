@@ -22,6 +22,7 @@ const TOOLS = [
   "remove_attachment",
   "add_folder",
   "remove_folder",
+  "change_instructions",
   "save_text",
   "change_project_file",
   "ask_above",
@@ -56,8 +57,12 @@ export interface Act {
   lostInside: boolean;
   /** What the server said of a file or a folder that it removed: what went and what stays. */
   gone: string | null;
-  /** What it wrote. */
+  /** What it wrote. For the instructions it is what came in, and null when a passage only went. */
   text: string | null;
+  /** The passage of the instructions that went. Null when a text was added at their end. */
+  went: string | null;
+  /** All the instructions as they were before. Empty when there were none. */
+  earlier: string | null;
   /** Why it took a note back. Empty when it gave no reason. */
   reason: string;
   /** What a person answered to its question. */
@@ -103,12 +108,36 @@ export function actsIn(events: Event[]): Act[] {
         removed !== undefined && result.succeeded
           ? behindFirst(result.result.text, removed, name)
           : null,
-      text: given("task") ?? given("text") ?? given("answer") ?? given("question") ?? null,
+      text:
+        did === "change_instructions"
+          ? filled(given("new"))
+          : (given("task") ?? given("text") ?? given("answer") ?? given("question") ?? null),
+      went: did === "change_instructions" ? filled(given("passage")) : null,
+      earlier:
+        did === "change_instructions" && result.succeeded
+          ? earlierIn(result.result.text)
+          : null,
       reason: did === "took_note_back" ? (given("reason") ?? "") : "",
       answer: tool === "ask_above" && result.succeeded ? result.result.text : null,
       refused: result.succeeded ? null : result.result.text,
     };
   });
+}
+
+/** A text that says something, or null. */
+function filled(text: string | undefined): string | null {
+  return text === undefined || text.trim() === "" ? null : text;
+}
+
+/** Behind these words the server gives the instructions as they were. */
+const BEFORE = " Before that they were:\n\n";
+const NONE_BEFORE = " There were none before.";
+
+/** The earlier instructions in the answer to a change of them, or null when it names none. */
+function earlierIn(answer: string): string | null {
+  const at = answer.indexOf(BEFORE);
+  if (at >= 0) return answer.slice(at + BEFORE.length);
+  return answer.endsWith(NONE_BEFORE) ? "" : null;
 }
 
 /** What the server says of a link that had this mark. The mark belongs to an address. */
