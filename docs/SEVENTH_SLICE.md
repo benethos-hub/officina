@@ -344,8 +344,15 @@ the findings of the first round with their outcome.
   where it came from. The server writes that text and counts it. A
   pin or a change that would pass the limit is refused, and so is a
   limit below what is pinned.
+- The title of its thread is part of where an entry came from. A
+  person can change that title later, and the text can grow past the
+  limit with it. What goes with a task keeps to the limit all the
+  same. A pinned entry that does not fit is only counted in the
+  sentence that names the tools.
 - An entry that is no longer in use loses its pin. One that takes
   the place of a pinned entry gets the pin, when it fits.
+- An entry that lost its place names the one that has it. The new one
+  names those whose place it took.
 - What is blocked or out of date in the project is so in its thread
   as well. The point of the thread that the entry was made from gets
   the same state in the same step. Otherwise the later runs of that
@@ -415,8 +422,13 @@ the findings of the first round with their outcome.
   place. An entry that is offered after that waits for a person.
   The coordinator is not asked again. An undo does not change the
   instructions back.
+- An undo is refused when one of the entries that the decision changed
+  was changed once more since. The answer names that entry, and the
+  person takes the later change back first. An undo cannot be undone.
+  The person decides again instead.
 - A person can also write an entry by hand, change one and block
-  one.
+  one. An entry that was written by hand is left out when that is
+  undone. Nothing is deleted.
 - The coordinator can mark a point itself. That is meant for what a
   person said in the console and what every later thread has to know.
   Such a point does not stay in the console. It goes into the project
@@ -433,7 +445,8 @@ the findings of the first round with their outcome.
 - A point that says word for word the same as a blocked entry is
   blocked as well. The server compares them. Spaces, line breaks and
   capital letters make no difference. So the coordinator does not
-  read what a person blocked.
+  read what a person blocked. A person can undo that for a single
+  point.
 
 ### How an agent reads it
 
