@@ -75,7 +75,7 @@ def test_a_builder_works_alone_and_an_integrator_in_the_copy_above(
         assert {*FILES, "run_command"} <= set(kind.tools) < set(engineer.tools)
         # What lasts comes into the project through the engineer alone.
         assert not {"save_result", "save_text", "change_project_file"} & set(kind.tools)
-        assert not kind.remote
+        assert (kind.network, kind.remote) == (True, False)
         assert (kind.checks, kind.skills) == (engineer.checks, engineer.skills)
         assert kind.model == "default"
 
@@ -101,7 +101,7 @@ def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) 
         assert f"`{name}`" in text
     # Its work and that of the engineer meet in its own copy.
     assert (architect.workplace, architect.keeps_work) == ("own", True)
-    assert not architect.remote
+    assert (architect.network, architect.remote) == (True, True)
     assert (architect.checks, architect.skills) == (engineer.checks, engineer.skills)
     assert architect.model == "default"
     # It decides on what the engineer marked, as the engineer does with its reviewer.

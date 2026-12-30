@@ -318,12 +318,15 @@ def test_which_types_of_the_repository_reach_the_network() -> None:
     types = read_catalog(SHIPPED).types
     assert len(types) == len(list((SHIPPED / "agent-types").glob("*.md")))
     assert {one.name for one in types if one.network} == {
+        "architect",
+        "builder",
         "engineer",
         "integration-reviewer",
         "integrator",
+        "package-integrator",
         "repository-reviewer",
     }
-    assert {one.name for one in types if one.remote} == {"engineer"}
+    assert {one.name for one in types if one.remote} == {"architect", "engineer"}
 
 
 def test_a_larger_model_is_spawned_for_the_review_of_a_repository_alone() -> None:

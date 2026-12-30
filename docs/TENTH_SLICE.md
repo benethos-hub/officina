@@ -55,6 +55,10 @@ Decided 2026-12-29 and 2026-12-30:
 - Runs against a real provider use the cheapest Claude model. The
   coordinator of a project is the exception.
 - A solved conflict is checked by a second agent that reads the code.
+- For now the types of the architect, of the builder and of the agent
+  that brings the packages together allow the network for their
+  commands, as the engineer does. The architect works with the remote of
+  a project as well. The risk is the same.
 
 Directions given that are not decided:
 
@@ -196,9 +200,9 @@ It works in this order:
 - What the design decided for later work the architect marks as
   points, before it spawns the engineer. So the agents below find
   them while they work, and the thread keeps them.
-- It has Git and the remote, as the engineer does. Its commands so
-  have the network. For now it has neither the remote nor the network,
-  as [section 12](#12-choices-of-this-design) says.
+- It has Git, the remote and the network, as the engineer does. When the
+  work is to be pushed, the architect does it at its end. It tells the
+  engineer not to push, so that nothing leaves before the comparison.
 
 ## 8. Work packages
 
@@ -375,11 +379,8 @@ differently.
 
 These came while it was built:
 
-9. The commands of the architect, the builder and the
-   package-integrator have no network for now, and the architect has no
-   remote. [Section 13](#13-open-points) asks whether they get one. The
-   package-integrator works in the copy of the engineer and uses the
-   packages that the engineer added there.
+9. A builder installs the packages that the repository names. It asks
+   for a new one, since that changes files that all builders share.
 10. The work of an agent is stored first, and the branches from below
     after it. So a branch that cannot be stored holds back nothing
     else.
@@ -413,18 +414,13 @@ These came while it was built:
 1. Whether the engineer merges by itself when Git sees no conflict.
    That saves one agent in most cases. The decision on the integration
    agent speaks against it.
-2. Whether the builder and the architect get the network for their
-   commands, as the engineer has it. The proposal is yes. It is the
-   same state for trials with the same risk. Without it a builder
-   cannot add the packages of a project. Tests that need one then run
-   in the copy of the engineer alone.
-3. Which model the architect gets. The decision names the cheapest one
+2. Which model the architect gets. The decision names the cheapest one
    for all but the coordinator.
-4. Whether a person approves every design before the engineer begins.
+3. Whether a person approves every design before the engineer begins.
    The proposal is no. Who wants to see one first says so in the task.
    The trial shows that this works and costs no more. The architect asks
    when it is unsure.
-5. Whether the coordinator hands a goal to an architect directly, so
+4. Whether the coordinator hands a goal to an architect directly, so
    that the dispatcher falls away there.
-6. Whether a project can ask for a straight history, and what then
+5. Whether a project can ask for a straight history, and what then
    becomes of a start that is held as a commit.

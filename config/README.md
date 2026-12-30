@@ -538,7 +538,8 @@ copy of its own that begins with this commit. Their work comes back into the cop
 engineer as branches. A package-integrator merges them there and runs the tests, and a
 change-reviewer looks at the whole. An engineer that finds no such parts does the work
 alone. This way costs more than one engineer alone, and for small parts it saves no time.
-The commands of a builder and of a package-integrator have no network.
+The commands of a builder and of a package-integrator reach the network, so that the tests
+get the packages of the project.
 
 When a large change brings several new areas that have to fit together, the dispatcher
 picks the workflow `change-with-a-design` and spawns an architect. It writes the parts,
@@ -547,8 +548,8 @@ this design to one engineer, which builds it in one of the two ways above. Then 
 architect merges the work into its own copy and compares it with the design. When the
 instructions of a project name a folder for designs, the design becomes a file there.
 Otherwise it is a part of the task of the engineer. This way takes four levels of the tree,
-which is what the server allows without another setting. The commands of the architect have
-no network.
+which is what the server allows without another setting. The commands of the architect reach
+the network, and it works with the remote of the project, as the engineer does.
 
 A task can also ask for a design before anything is built. The architect then commits it as
 a file and ends. The next task of the thread says what to change in it, or has it built.
