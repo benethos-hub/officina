@@ -910,10 +910,13 @@ documentation calls each of them a filter, not a security boundary.
   **Measured** in the image for commands with a text of 442 lines: the
   program made the document in 0.3 seconds, and a change in place took
   0.2 seconds. What costs time and money are the requests to the model.
-  **Open:** the other formats of an office program. The image has a
-  library for Excel tables and none for slides. No skill covers either.
-  **Proposed:** one skill for each format, since an agent loads the text
-  of a skill as a whole.
+- **Idea, 2026-12-30.** A skill for Excel tables, as there is one for
+  Word documents. It comes later and is not ordered. The image has the
+  library for it, so an agent makes and changes a table today with a
+  program of its own. What such a skill does is open.
+  **Proposed:** each format has a skill of its own, since an agent loads
+  the text of a skill as a whole. Slides would come after that. The
+  image has no library for them yet.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The
