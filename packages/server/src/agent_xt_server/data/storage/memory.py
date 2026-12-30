@@ -131,8 +131,33 @@ class PointTable:
             ),
         )
 
-    async def tell(self, numbers: Collection[int], run_id: UUID) -> None:
-        """Keep that a run of the console was told of points."""
+    async def for_person(self, project_id: UUID | None) -> list[Point]:
+        """Return the offers that a person decides on, by age.
+
+        They are those of a project, or those of every one outside the archive.
+        """
+        live = select(projects.c.id).where(projects.c.archived_at.is_(None))
+        which = [
+            points.c.level == PointLevel.PROJECT,
+            points.c.state == PointState.OFFERED,
+            points.c.for_person.is_(True),
+            points.c.project_id.in_(live),
+        ]
+        if project_id is not None:
+            which.append(points.c.project_id == project_id)
+        return await self._of(*which)
+
+    async def give(self, numbers: Collection[int], *, to_person: bool) -> None:
+        """Say who decides on offers: a person, or the coordinator of the project."""
+        await self._connection.execute(
+            update(points).where(points.c.id.in_(numbers)).values(for_person=to_person)
+        )
+
+    async def tell(self, numbers: Collection[int], run_id: UUID | None) -> None:
+        """Keep that a run of the console was told of points.
+
+        Without a run the next one is told of them again.
+        """
         await self._connection.execute(
             update(points).where(points.c.id.in_(numbers)).values(told_in=run_id)
         )

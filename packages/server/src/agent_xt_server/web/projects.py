@@ -9,7 +9,12 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from agent_xt_common.api import NewProject, Project, ProjectChange, ProjectReturn
+from agent_xt_common.projects import (
+    NewProject,
+    Project,
+    ProjectChange,
+    ProjectReturn,
+)
 from agent_xt_server.domain.projects.projects import (
     FilesStayError,
     NameTakenError,

@@ -14,6 +14,8 @@ from agent_xt_common.api import Agent, Run, WaitingForPerson
 from agent_xt_common.lists import HeldLine
 from agent_xt_common.stored_events import Event
 from agent_xt_server.domain.console.notes import Notes
+from agent_xt_server.domain.memory.by_person import MemoryByPerson
+from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
@@ -39,7 +41,7 @@ from agent_xt_server.web.files import add_file_routes
 from agent_xt_server.web.lists import add_list_routes
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.notes import add_note_routes
-from agent_xt_server.web.points import add_point_routes
+from agent_xt_server.web.points import add_person_routes, add_point_routes
 from agent_xt_server.web.projects import add_archive_routes, add_project_routes
 from agent_xt_server.web.threads import add_thread_routes
 
@@ -61,6 +63,8 @@ def create_app(
     verdicts: Verdicts,
     notes: Notes,
     points: PointStories,
+    point_questions: PointQuestions,
+    memory: MemoryByPerson,
     live: Live,
     *,
     host: str = "127.0.0.1",
@@ -145,6 +149,7 @@ def create_app(
     add_list_routes(app, lists)
     add_note_routes(app, notes)
     add_point_routes(app, points, threads, projects)
+    add_person_routes(app, points, point_questions, memory)
     add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app
@@ -166,5 +171,7 @@ def describe() -> dict[str, Any]:
         cast(Verdicts, None),
         cast(Notes, None),
         cast(PointStories, None),
+        cast(PointQuestions, None),
+        cast(MemoryByPerson, None),
         Live(reader),
     ).openapi()

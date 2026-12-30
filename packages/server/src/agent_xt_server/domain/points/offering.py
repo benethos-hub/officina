@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from uuid import UUID
 
 from agent_xt_common.messaging.console import Mode
 from agent_xt_common.messaging.memory import FindingOutcome
@@ -75,6 +76,26 @@ async def enter_own(
             await put_to_use(data, coordinator, one, replaces=replaces)
 
 
+async def hand_over(data: Transaction, project_id: UUID, *, to_person: bool) -> None:
+    """Give the open offers of a project to a person, or to its coordinator.
+
+    A person keeps what the coordinator asked about, and what came back when a decision
+    was undone. The project is locked.
+    """
+    offers = [
+        one
+        for one in await data.points.of_project(project_id)
+        if one.state == PointState.OFFERED
+        and one.question is None
+        and one.for_person != to_person
+    ]
+    numbers = {one.id for one in offers}
+    if not to_person:
+        steps = await data.points.changes_of(*numbers)
+        numbers -= {one.point_id for one in steps if one.what == PointChange.UNDONE}
+    await data.points.give(numbers, to_person=to_person)
+
+
 async def touched_entry(data: Transaction, offered: Point) -> Point | None:
     """Return the entry in use whose place an offered point takes, and lock it."""
     if offered.corrects is None:
@@ -84,6 +105,46 @@ async def touched_entry(data: Transaction, offered: Point) -> Point | None:
         return None
     same = entry.project_id == offered.project_id
     return entry if same and entry.state == PointState.IN_USE else None
+
+
+async def standing_for(
+    data: Transaction, entry_id: int, project_id: UUID
+) -> list[Point]:
+    """Return an entry of a project and those that took its place one after the other.
+
+    The last one stands for it now. Nothing comes back when there is no such entry.
+    """
+    entries: list[Point] = []
+    number: int | None = entry_id
+    # A person can use an older entry again, so the way can lead back.
+    while number is not None and all(one.id != number for one in entries):
+        entry = await data.points.one(number)
+        if entry is None or entry.level != PointLevel.PROJECT:
+            break
+        if entry.project_id != project_id:
+            break
+        entries.append(entry)
+        number = entry.replaced_by
+    return entries
+
+
+async def entries_to_replace(data: Transaction, offered: Point) -> list[Point]:
+    """Return the entries whose place a point would take now, by a person's word.
+
+    It goes from the entry that the point corrects, and from the one that the
+    coordinator named, to the one in use that stands for each. When none is in use any
+    more, the named ones come back as they are.
+    """
+    if offered.project_id is None:
+        return []
+    named = {one for one in (offered.corrects, offered.against) if one is not None}
+    lines = [await standing_for(data, one, offered.project_id) for one in sorted(named)]
+    in_use = {
+        line[-1].id: line[-1]
+        for line in lines
+        if line and line[-1].state == PointState.IN_USE
+    }
+    return list(in_use.values()) or [line[0] for line in lines if line]
 
 
 @dataclass(frozen=True)

@@ -6,8 +6,8 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from agent_xt_common.api import NewCredential, Project
 from agent_xt_common.messaging.credentials import Credential
+from agent_xt_common.projects import NewCredential, Project
 from agent_xt_server.domain.projects.credentials import (
     CredentialRefusedError,
     Credentials,

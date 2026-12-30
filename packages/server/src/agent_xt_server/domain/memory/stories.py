@@ -76,12 +76,12 @@ class PointStories:
         async with self._database.transaction() as data:
             if await data.runs.one(run_id) is None:
                 raise UnknownRunError(str(run_id))
-            return await _stories(data, await data.points.of_run(run_id))
+            return await stories_of(data, await data.points.of_run(run_id))
 
     async def of_thread(self, thread_id: UUID) -> list[Story]:
         """Return the points of a thread in the order in which they came."""
         async with self._database.transaction() as data:
-            return await _stories(data, await data.points.of_thread(thread_id))
+            return await stories_of(data, await data.points.of_thread(thread_id))
 
     async def of_project(
         self, project_id: UUID, wanted: WantedPoints, *, after: int | None, most: int
@@ -89,7 +89,7 @@ class PointStories:
         """Return points of a project, the newest first and those before ``after``."""
         async with self._database.transaction() as data:
             chosen = await choose(data, project_id, wanted, after=after, most=most)
-            stories = await _stories(data, chosen.points)
+            stories = await stories_of(data, chosen.points)
         return StoryPage(stories=tuple(stories), chosen=chosen)
 
     async def one(self, number: int) -> list[Story]:
@@ -106,10 +106,10 @@ class PointStories:
             while point is not None and point.made_from is not None:
                 point = await data.points.one(point.made_from)
                 chain += [] if point is None else [point]
-            return await _stories(data, chain)
+            return await stories_of(data, chain)
 
 
-async def _stories(data: Transaction, points: Sequence[Point]) -> list[Story]:
+async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
     numbers = [one.id for one in points]
     changes = await data.points.changes_of(*numbers)
     made = await data.points.made_from(numbers)

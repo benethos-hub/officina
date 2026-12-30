@@ -129,16 +129,25 @@ def _about_its_place(corrected: Sequence[Point]) -> str:
     first, last = corrected[0], corrected[-1]
     if first.state == PointState.IN_USE:
         return f" When you take it in, it takes the place of entry {first.id}."
-    text = f" It corrects entry {first.id}, which is out of date."
+    text = f" It corrects entry {first.id}, which is not in use any more."
     if last.state == PointState.IN_USE:
         text += f" Entry {last.id} took its place."
     return text
 
 
-def write_verdicts(points: Sequence[Point]) -> list[str]:
-    """Write what a person decided on points that the coordinator asked about."""
+def write_verdicts(points: Sequence[Point], reasons: Mapping[int, str]) -> list[str]:
+    """Write what a person decided on points that the coordinator asked about.
+
+    ``reasons`` holds why, by the number of the point.
+    """
     said = {**_STATES, PointState.IN_USE: "It is in the memory now."}
-    return [f"{_in_a_line_with_reason(one)} {said[one.state]}" for one in points]
+    lines = []
+    for one in points:
+        line = f"{_in_a_line_with_reason(one)} {said[one.state]}"
+        if reason := reasons.get(one.id):
+            line += f" The reason: {_in_a_line(reason)}"
+        lines.append(line)
+    return lines
 
 
 def write_entries(points: Sequence[Point]) -> str:

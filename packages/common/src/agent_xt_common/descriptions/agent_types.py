@@ -49,6 +49,7 @@ Tool = Literal[
     "leave_points",
     "set_outcome",
     "mark_out_of_date",
+    "ask_about_point",
 ]
 # Those that need a workplace: they change something there, take a file out of it or
 # bring one in.
@@ -109,6 +110,7 @@ MEMORY_TOOLS: Final[frozenset[Tool]] = frozenset(
         "leave_points",
         "set_outcome",
         "mark_out_of_date",
+        "ask_about_point",
     }
 )
 # What a coordinator has while it folds the summaries of its runs.

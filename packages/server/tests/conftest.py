@@ -73,6 +73,7 @@ from agent_xt_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
+from agent_xt_common.states import PointState
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.messaging.connection import connect
 from agent_xt_server.data.messaging.stream import create_stream, stream_name
@@ -82,7 +83,9 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.memory.own import PointLimits
+from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.requests import Memory
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
@@ -101,6 +104,7 @@ from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.turns import Turns
+from agent_xt_server.shared.memory import Change, Point
 from agent_xt_server.web.app import create_app
 
 MakeEvent = Callable[..., Event]
@@ -676,6 +680,8 @@ async def api(
         verdicts,
         notes,
         PointStories(database),
+        PointQuestions(database),
+        MemoryByPerson(database, live),
         live,
     )
     transport = ASGITransport(app=app)
@@ -900,3 +906,97 @@ async def marking(
     project_id = (await threads.one(console)).project_id
     thread = await threads.open(project_id, "Fees", None)
     return Marking(memory, await work(await threads.enter(thread.id, "a task")))
+
+
+@pytest.fixture
+def console_types(memory_types: list[AgentType]) -> Catalog:
+    """The coordinator has the tools of a console too."""
+    types = [
+        one.model_copy(update={"tools": (*one.tools, *CONSOLE_TOOLS)})
+        if one.name == "coordinator"
+        else one
+        for one in memory_types
+    ]
+    return Catalog(types)
+
+
+class Memories:
+    """A project whose threads leave points and whose console decides on them."""
+
+    def __init__(
+        self,
+        database: Database,
+        threads: Threads,
+        work: Any,
+        marking_of: Callable[[Any], Any],
+        console: UUID,
+        project_id: UUID,
+    ) -> None:
+        self.database = database
+        self._threads = threads
+        self.work = work
+        self.marking_of = marking_of
+        self._console = console
+        self.project_id = project_id
+
+    async def thread(self, title: str = "Fees") -> UUID:
+        return UUID(str((await self._threads.open(self.project_id, title, None)).id))
+
+    async def begin(self, thread_id: UUID, *, go_on: bool = False) -> Any:
+        run_id = await self._threads.enter(thread_id, "a", go_on=go_on)
+        return self.marking_of(await self.work(run_id))
+
+    async def leave(
+        self, thread_id: UUID, *texts: str, go_on: bool = False
+    ) -> list[int]:
+        """Let a run mark points and end. Return the numbers of the offers."""
+        before = {one.id for one in await self.entries()}
+        run = await self.begin(thread_id, go_on=go_on)
+        for text in texts:
+            await run.mark(text=text)
+        await run.family.finish(run.root)
+        return [one.id for one in await self.entries() if one.id not in before]
+
+    async def coordinate(self) -> tuple[Any, str]:
+        """Begin the run of the console that is next. Return it and what it is told.
+
+        Its first turn is lost, and the second one is told the same.
+        """
+        line = await self._threads.runs(self._console)
+        waits = [one.id for one in line if one.state == "opened"]
+        run_id = waits[0] if waits else await self._threads.enter(self._console, "b")
+        family = await self.work(run_id)
+        briefing = await family.begin(family.root)
+        assert isinstance(briefing, Briefing)
+        assert briefing.console is not None
+        return self.marking_of(family), briefing.console.points or ""
+
+    async def entries(self) -> list[Point]:
+        async with self.database.transaction() as data:
+            return await data.points.of_project(self.project_id)
+
+    async def entry(self, number: int) -> tuple[Point, list[Change]]:
+        async with self.database.transaction() as data:
+            point = await data.points.one(number)
+            assert point is not None
+            return point, await data.points.changes_of(number)
+
+    async def of_thread(self, thread_id: UUID) -> list[Point]:
+        async with self.database.transaction() as data:
+            return await data.points.of_thread(thread_id)
+
+    async def states(self, thread_id: UUID) -> set[PointState]:
+        return {one.state for one in await self.of_thread(thread_id)}
+
+
+@pytest.fixture
+async def project(
+    database: Database,
+    projects: Projects,
+    threads: Threads,
+    work: Any,
+    marking_of: Callable[[Any], Any],
+    console: UUID,
+) -> Memories:
+    project_id = (await threads.one(console)).project_id
+    return Memories(database, threads, work, marking_of, console, project_id)

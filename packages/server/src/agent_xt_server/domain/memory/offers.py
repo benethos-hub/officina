@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from itertools import takewhile
 from uuid import UUID
 
 from agent_xt_common.messaging.console import Mode
 from agent_xt_common.messaging.memory import (
+    AskAboutPoint,
     LeavePoints,
     ListUndecided,
     MarkOutOfDate,
@@ -13,6 +15,7 @@ from agent_xt_common.messaging.memory import (
 )
 from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.memory.decided import last_reasons, what_was_decided
 from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.own import refuse_long_text, refuse_secrets
 from agent_xt_server.domain.memory.reading import is_open_offer
@@ -27,11 +30,11 @@ from agent_xt_server.domain.points.decisions import (
     put_to_use,
     set_fields,
 )
-from agent_xt_server.domain.points.offering import touched_entry
+from agent_xt_server.domain.points.offering import standing_for, touched_entry
 from agent_xt_server.shared.memory import Point
 from agent_xt_server.shared.records import Agent, Project, Run
 
-OfferRequest = TakeInPoint | LeavePoints | MarkOutOfDate | ListUndecided
+OfferRequest = TakeInPoint | LeavePoints | MarkOutOfDate | AskAboutPoint | ListUndecided
 
 # The most characters of the offered points that come with a run, and of what a person
 # decided.
@@ -59,6 +62,8 @@ async def decide(
             return await _leave_out(data, project, agent, asked)
         case MarkOutOfDate():
             return await _mark_out_of_date(data, project, agent, asked)
+        case AskAboutPoint():
+            return await _ask(data, project, agent, asked)
 
 
 async def _take_in(
@@ -109,6 +114,25 @@ async def _mark_out_of_date(
     return f"Point {entry.id} is out of date. No agent reads it any more."
 
 
+async def _ask(
+    data: Transaction, project: Project, agent: Agent, asked: AskAboutPoint
+) -> str:
+    """Leave the decision to a person. Neither the agent nor its line waits for it."""
+    refuse_secrets([asked.text])
+    offer = await _offered(data, project, asked.point)
+    if asked.against is not None:
+        await entry_in_use(data, project, asked.against)
+    new = {
+        "for_person": True,
+        "question": asked.text,
+        "against": asked.against,
+        "against_instructions": asked.against_instructions,
+    }
+    decision = _by(agent, asked.text)
+    await set_fields(data, decision, offer, PointChange.ASKED, **new)
+    return f"A person decides on point {offer.id}. Go on. A later run is told of it."
+
+
 async def entry_in_use(data: Transaction, project: Project, number: int) -> Point:
     """Return an entry of a project that is in use, and lock it."""
     entry = await _of_project(data, project, number)
@@ -126,7 +150,7 @@ async def _offered(data: Transaction, project: Project, number: int) -> Point:
     if offer is None or offer.state == PointState.BLOCKED:
         raise PointRefusedError(f"No thread offers a point {number}.")
     if offer.state != PointState.OFFERED:
-        raise PointRefusedError(await _what_was_decided(data, offer))
+        raise PointRefusedError(await what_was_decided(data, offer, to_person=False))
     if offer.for_person:
         raise PointRefusedError(f"A person decides on point {number}.")
     return offer
@@ -137,32 +161,6 @@ async def _of_project(data: Transaction, project: Project, number: int) -> Point
     if point is None or point.level != PointLevel.PROJECT:
         return None
     return point if point.project_id == project.id else None
-
-
-async def _what_was_decided(data: Transaction, point: Point) -> str:
-    """The first decision on a point holds. Say what it was and whose."""
-    steps = await data.points.changes_of(point.id)
-    decided = [one for one in steps if one.what in _DECISIONS]
-    text = f"It was decided on point {point.id} already."
-    if not decided:
-        return text
-    last = decided[-1]
-    text += f" It {_DECISIONS[last.what]}, by {_BY[last.by]}."
-    return f"{text} The reason was: {last.reason}" if last.reason else text
-
-
-_DECISIONS = {
-    PointChange.PUT_TO_USE: "was taken in",
-    PointChange.LEFT_OUT: "was left out",
-    PointChange.REPLACED: "is out of date",
-    PointChange.OUT_OF_DATE: "is out of date",
-}
-_BY = {
-    PointAuthor.AGENT: "an agent",
-    PointAuthor.COORDINATOR: "you",
-    PointAuthor.PERSON: "a person",
-    PointAuthor.SERVER: "the server",
-}
 
 
 def _by(agent: Agent, reason: str) -> Decision:
@@ -196,7 +194,8 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
         lines = write_offered(offers, origins, corrected)
         parts.append(_as_many(_OFFERS, lines, _OFFERED))
     if decided:
-        parts.append(_as_many(_VERDICTS, write_verdicts(decided), _DECIDED))
+        lines = write_verdicts(decided, await last_reasons(data, decided))
+        parts.append(_as_many(_VERDICTS, lines, _DECIDED))
     if earlier:
         parts.append(
             f"Points from before that nobody decided on yet: {earlier}. list_points"
@@ -207,21 +206,11 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
 
 async def _corrected(data: Transaction, offer: Point) -> list[Point]:
     """Return the entry that an offer corrects, and those that took its place since."""
-    entries: list[Point] = []
-    number = offer.corrects
-    # What takes a place is newer, or a person used an older entry again.
-    while number is not None and all(one.id != number for one in entries):
-        entry = await data.points.one(number)
-        if entry is None or entry.project_id != offer.project_id:
-            break
-        if entry.level != PointLevel.PROJECT:
-            break
-        # What a person blocked is not told.
-        if entry.state == PointState.BLOCKED:
-            break
-        entries.append(entry)
-        number = entry.replaced_by
-    return entries
+    if offer.corrects is None or offer.project_id is None:
+        return []
+    entries = await standing_for(data, offer.corrects, offer.project_id)
+    # What a person blocked is not told.
+    return list(takewhile(lambda one: one.state != PointState.BLOCKED, entries))
 
 
 _OFFERS = "These points are offered to the memory of the project:"

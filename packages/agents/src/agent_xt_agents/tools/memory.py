@@ -240,6 +240,36 @@ async def mark_out_of_date(context: Context, point: int, reason: str) -> str:
     )
 
 
+async def ask_about_point(
+    context: Context,
+    point: int,
+    question: str,
+    against: int | None = None,
+    against_instructions: bool = False,
+) -> str:
+    """Leave the decision on an offered point to a person, and go on.
+
+    Nothing waits for the answer. A later run of yours is told of it.
+
+    Args:
+        point: The number of the point.
+        question: Why you are unsure, in words that a person understands without having
+            read the point before.
+        against: The number of the entry that the point speaks against.
+        against_instructions: Whether it speaks against the instructions of the project.
+    """
+    refuse_unfit("question", question, MAX_REASON)
+    _refuse_credential(context, [question])
+    return await context.deps.tree.ask_memory(
+        str(context.tool_call_id),
+        "ask_about_point",
+        point=point,
+        text=question,
+        against=against,
+        against_instructions=against_instructions,
+    )
+
+
 async def set_outcome(
     context: Context, point: int, outcome: FindingOutcome, reason: str
 ) -> str:

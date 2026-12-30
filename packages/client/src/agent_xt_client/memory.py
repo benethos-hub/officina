@@ -6,16 +6,23 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
-from agent_xt_client.connection import Connection
+from agent_xt_client.connection import Connection, sent
 from agent_xt_common.messaging.memory import PointKind
-from agent_xt_common.points import Point, PointPage, PointWithOriginals
+from agent_xt_common.points import (
+    Point,
+    PointDecision,
+    PointPage,
+    PointQuestion,
+    PointWithOriginals,
+)
 from agent_xt_common.states import PointState
 
 _POINTS = TypeAdapter(list[Point])
+_QUESTIONS = TypeAdapter(list[PointQuestion])
 
 
 class MemoryRequests(Connection):
-    """Reads the points of the memory."""
+    """Reads the points of the memory and decides on them."""
 
     async def points(self, run_id: UUID) -> list[Point]:
         """Return the points that the agents of a run kept, the oldest first."""
@@ -66,3 +73,20 @@ class MemoryRequests(Connection):
         return PointPage.model_validate_json(
             await self._ask("GET", path, None, **query)
         )
+
+    async def point_questions(
+        self, project_id: UUID | None = None
+    ) -> list[PointQuestion]:
+        """Return the points that a person decides on, the oldest question first.
+
+        They come from all projects or from one.
+        """
+        query = {} if project_id is None else {"project": str(project_id)}
+        return _QUESTIONS.validate_json(
+            await self._ask("GET", "/api/waiting/points", None, **query)
+        )
+
+    async def decide_on_point(self, number: int, decision: PointDecision) -> Point:
+        """Take an offered point into the memory of its project, or leave it out."""
+        path = f"/api/points/{number}/decision"
+        return Point.model_validate_json(await self._ask("POST", path, sent(decision)))

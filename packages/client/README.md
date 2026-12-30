@@ -29,6 +29,8 @@ The class `Client` has one method for each request of the API:
 | `points_of_thread` | reads the points of the memory of a thread |
 | `points_of_project` | reads the points of the memory of a project page by page, chosen by state, kind, thread and words |
 | `point` | reads one point and what it was made from, down to the first one |
+| `point_questions` | reads the points for the memory of a project that a person decides on, from all projects or from one |
+| `decide_on_point` | takes such a point into the memory, or leaves it out |
 | `held_lines` | reads the threads whose line is held while runs wait in it, from all projects or from one |
 | `stop_run` | stops a run |
 | `answer_agent` | answers the question of the first agent of a run |
@@ -66,13 +68,13 @@ await client.save_file(project.id, "fees.csv", Path("fees.csv").read_bytes())
 content = await client.load_file(project.id, "fees.csv")
 ```
 
-`NewProject` comes from the module `agent_xt_common.api`.
+`NewProject` comes from the module `agent_xt_common.projects`.
 
 A method that fails raises `RefusedError`, with the reason that the server gave,
 or `ServerAwayError`. Both are a `ServerError`.
 
-The answers are the models of the modules `api`, `lists` and `points` of the package
-`agent_xt_common`. The client does
+The answers are the models of the modules `api`, `lists`, `points` and `projects` of the
+package `agent_xt_common`. The client does
 not follow a run live. For that the server has a WebSocket, which the web
 interface uses.
 

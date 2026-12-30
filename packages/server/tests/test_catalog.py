@@ -327,6 +327,7 @@ def test_the_coordinator_of_the_repository_changes_no_files() -> None:
         "take_in_point",
         "leave_points",
         "mark_out_of_date",
+        "ask_about_point",
         "read_file",
         "list_folder",
         "list_project_files",

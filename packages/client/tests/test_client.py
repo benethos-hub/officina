@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from agent_xt_client import Client, RefusedError, ServerAwayError
-from agent_xt_common.api import NewProject, ProjectChange, Thread
+from agent_xt_common.api import Thread
 from agent_xt_common.descriptions.agent_types import AgentType
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.messaging.events import AgentStarted as Reported
@@ -23,6 +23,8 @@ from agent_xt_common.messaging.events import (
 )
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
+from agent_xt_common.points import PointDecision
+from agent_xt_common.projects import NewProject, ProjectChange
 from agent_xt_common.states import (
     AgentState,
     PointState,
@@ -38,6 +40,8 @@ from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
+from agent_xt_server.domain.memory.by_person import MemoryByPerson
+from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
@@ -115,6 +119,8 @@ class Server:
                 self._verdicts,
                 Notes(database, live),
                 PointStories(database),
+                PointQuestions(database),
+                MemoryByPerson(database, live),
                 live,
             )
         )
@@ -337,6 +343,9 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert await client.points(run.id) == []
     with pytest.raises(RefusedError, match="no point with this number"):
         await client.point(7)
+    assert await client.point_questions() == []
+    with pytest.raises(RefusedError, match="no point with this number"):
+        await client.decide_on_point(7, PointDecision(answer="leave"))
 
     await client.answer_agent(agent_id, "The first.")
     (agent,) = await client.agents(run.id)

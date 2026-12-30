@@ -238,6 +238,7 @@ question. The example says otherwise for the engineer, the reader and the resear
 | `take_in_point` | takes a point of such an agent into the own memory, also in shorter words |
 | `leave_points` | leaves points of such agents where they are, with a reason |
 | `mark_out_of_date` | says that an entry of the project does not hold any more. The coordinator alone can do this. |
+| `ask_about_point` | leaves the decision on an offered point to a person. The coordinator alone can do this. |
 | `set_outcome` | says what became of a finding of such an agent: open, settled or dropped |
 
 The file `memory.md` tells the agents how to use it. Each part goes to the types that it

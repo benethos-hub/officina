@@ -118,8 +118,8 @@ can change the one that is shown.
 | Right | reader | member | administrator |
 |---|---|---|---|
 | read projects, threads, runs and files | yes | yes | yes |
-| enter tasks, write to agents, answer, allow commands, confirm results, change files and notes | | yes | yes |
-| make, change and archive projects, and set the credential of a remote | | yes | yes |
+| enter tasks, write to agents, answer, allow commands, confirm results, change files and notes, decide on the memory | | yes | yes |
+| make, change and archive projects, set the credential of a remote, and clear the archives of the memory | | yes | yes |
 | the settings for all projects | | | yes |
 | users, and the record of sign-ins | | | yes |
 
@@ -282,7 +282,7 @@ again.
 
 - Each act of a person is stored with the user: a task, a message, an
   answer, a verdict on a command, a confirmed result, a file, a note,
-  a change of a project and a credential.
+  a decision on the memory, a change of a project and a credential.
 - The page shows the name in place of "a person". For the own acts it
   says "You". What was stored before has no user and reads as today.
 - The name of a user does not go to a model. An agent reads that a

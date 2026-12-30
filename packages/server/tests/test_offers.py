@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS, AgentType
 from agent_xt_common.messaging.console import AskConsole, CloseThread, Done
 from agent_xt_common.messaging.memory import (
     FindingOutcome,
@@ -23,113 +22,22 @@ from agent_xt_common.messaging.memory import (
     SetOutcome,
     TakeInPoint,
 )
-from agent_xt_common.messaging.turns import Briefing
 from agent_xt_common.states import PointAuthor, PointLevel, PointState
-from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.points.decisions import Decision, block
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.runs import Runs
-from agent_xt_server.shared.memory import Change, NewPoint, Point
+from agent_xt_server.shared.memory import NewPoint
 
 OFFERED = ListPoints(level="offered", point_kind=None, after=None)
 OF_PROJECT = ListPoints(level="project", point_kind=None, after=None)
 
 
 @pytest.fixture
-def catalog(memory_types: list[AgentType]) -> Catalog:
-    """The coordinator has the tools of a console too."""
-    types = [
-        one.model_copy(update={"tools": (*one.tools, *CONSOLE_TOOLS)})
-        if one.name == "coordinator"
-        else one
-        for one in memory_types
-    ]
-    return Catalog(types)
-
-
-class Memories:
-    """A project whose threads leave points and whose console decides on them."""
-
-    def __init__(
-        self,
-        database: Database,
-        threads: Threads,
-        work: Any,
-        marking_of: Callable[[Any], Any],
-        console: UUID,
-        project_id: UUID,
-    ) -> None:
-        self.database = database
-        self._threads = threads
-        self.work = work
-        self.marking_of = marking_of
-        self._console = console
-        self.project_id = project_id
-
-    async def thread(self, title: str = "Fees") -> UUID:
-        return UUID(str((await self._threads.open(self.project_id, title, None)).id))
-
-    async def begin(self, thread_id: UUID, *, go_on: bool = False) -> Any:
-        run_id = await self._threads.enter(thread_id, "a", go_on=go_on)
-        return self.marking_of(await self.work(run_id))
-
-    async def leave(
-        self, thread_id: UUID, *texts: str, go_on: bool = False
-    ) -> list[int]:
-        """Let a run mark points and end. Return the numbers of the offers."""
-        before = {one.id for one in await self.entries()}
-        run = await self.begin(thread_id, go_on=go_on)
-        for text in texts:
-            await run.mark(text=text)
-        await run.family.finish(run.root)
-        return [one.id for one in await self.entries() if one.id not in before]
-
-    async def coordinate(self) -> tuple[Any, str]:
-        """Begin the run of the console that is next. Return it and what it is told.
-
-        Its first turn is lost, and the second one is told the same.
-        """
-        line = await self._threads.runs(self._console)
-        waits = [one.id for one in line if one.state == "opened"]
-        run_id = waits[0] if waits else await self._threads.enter(self._console, "b")
-        family = await self.work(run_id)
-        briefing = await family.begin(family.root)
-        assert isinstance(briefing, Briefing)
-        assert briefing.console is not None
-        return self.marking_of(family), briefing.console.points or ""
-
-    async def entries(self) -> list[Point]:
-        async with self.database.transaction() as data:
-            return await data.points.of_project(self.project_id)
-
-    async def entry(self, number: int) -> tuple[Point, list[Change]]:
-        async with self.database.transaction() as data:
-            point = await data.points.one(number)
-            assert point is not None
-            return point, await data.points.changes_of(number)
-
-    async def of_thread(self, thread_id: UUID) -> list[Point]:
-        async with self.database.transaction() as data:
-            return await data.points.of_thread(thread_id)
-
-    async def states(self, thread_id: UUID) -> set[PointState]:
-        return {one.state for one in await self.of_thread(thread_id)}
-
-
-@pytest.fixture
-async def project(
-    database: Database,
-    projects: Projects,
-    threads: Threads,
-    work: Any,
-    marking_of: Callable[[Any], Any],
-    console: UUID,
-) -> Memories:
-    project_id = (await threads.one(console)).project_id
-    return Memories(database, threads, work, marking_of, console, project_id)
+def catalog(console_types: Catalog) -> Catalog:
+    return console_types
 
 
 def _take(point: int, **fields: Any) -> TakeInPoint:
@@ -142,7 +50,7 @@ def _leave(*points: int) -> LeavePoints:
 
 
 async def test_the_coordinator_gets_what_a_thread_offers_and_decides(
-    project: Memories,
+    project: Any,
 ) -> None:
     thread_id = await project.thread()
     first, second, third = await project.leave(thread_id, "One.", "Two.", "Three.")
@@ -199,7 +107,7 @@ async def test_the_coordinator_gets_what_a_thread_offers_and_decides(
 
 
 async def test_a_later_run_is_told_how_many_are_open_and_not_the_points_again(
-    project: Memories,
+    project: Any,
 ) -> None:
     thread_id = await project.thread()
     await project.leave(thread_id, "One.", "Two.")
@@ -215,7 +123,7 @@ async def test_a_later_run_is_told_how_many_are_open_and_not_the_points_again(
 
 
 async def test_many_offers_are_cut_and_counted(
-    project: Memories, marking_of: Callable[[Any], Any]
+    project: Any, marking_of: Callable[[Any], Any]
 ) -> None:
     thread_id = await project.thread()
     async with project.database.transaction() as data:
@@ -235,7 +143,7 @@ async def test_many_offers_are_cut_and_counted(
 
 
 async def test_nothing_is_offered_before_the_thread_rests(
-    project: Memories, threads: Threads
+    project: Any, threads: Threads
 ) -> None:
     thread_id = await project.thread()
     run = await project.begin(thread_id)
@@ -254,7 +162,7 @@ async def test_nothing_is_offered_before_the_thread_rests(
     assert await project.leave(thread_id, go_on=True) == []
 
 
-async def test_a_dropped_finding_stays_in_its_thread(project: Memories) -> None:
+async def test_a_dropped_finding_stays_in_its_thread(project: Any) -> None:
     thread_id = await project.thread()
     run = await project.begin(thread_id)
     child = await run.spawn("all")
@@ -270,7 +178,7 @@ async def test_a_dropped_finding_stays_in_its_thread(project: Memories) -> None:
 
 
 async def test_a_correction_in_the_thread_reaches_the_offer_and_the_entry(
-    project: Memories,
+    project: Any,
 ) -> None:
     thread_id = await project.thread()
     taken, still_open = await project.leave(thread_id, "Two gates.", "Red gates.")
@@ -299,7 +207,7 @@ async def test_a_correction_in_the_thread_reaches_the_offer_and_the_entry(
 
 
 async def test_an_entry_that_loses_its_place_takes_the_point_of_its_thread_along(
-    project: Memories,
+    project: Any,
 ) -> None:
     thread_id = await project.thread()
     first, second = await project.leave(thread_id, "Two gates.", "Red gates.")
@@ -323,7 +231,7 @@ async def test_an_entry_that_loses_its_place_takes_the_point_of_its_thread_along
 
 
 async def test_what_a_person_blocked_is_not_offered_in_the_same_words(
-    project: Memories,
+    project: Any,
 ) -> None:
     thread_id = await project.thread()
     (offer,) = await project.leave(thread_id, "Use the key of Ann.")
@@ -348,7 +256,7 @@ async def test_what_a_person_blocked_is_not_offered_in_the_same_words(
 
 
 async def test_what_the_coordinator_marks_goes_into_the_project(
-    project: Memories,
+    project: Any,
 ) -> None:
     (old,) = await project.leave(await project.thread(), "Two gates.")
     coordinator, _ = await project.coordinate()
@@ -368,7 +276,7 @@ async def test_what_the_coordinator_marks_goes_into_the_project(
 
 @pytest.mark.parametrize("stopped", [True, False])
 async def test_what_a_coordinator_marked_that_did_not_finish_is_only_offered(
-    project: Memories, runs: Runs, stopped: bool
+    project: Any, runs: Runs, stopped: bool
 ) -> None:
     coordinator, _ = await project.coordinate()
     await coordinator.mark(text="Three gates.")
@@ -383,7 +291,7 @@ async def test_what_a_coordinator_marked_that_did_not_finish_is_only_offered(
 
 
 async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one(
-    project: Memories,
+    project: Any,
 ) -> None:
     thread_id = await project.thread()
     (first,) = await project.leave(thread_id, "Two gates.")
@@ -398,8 +306,8 @@ async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one
     coordinator, told = await project.coordinate()
     assert "takes the place" not in told
     assert (
-        f"It corrects entry {first}, which is out of date. Entry {newer.id} took its"
-        " place." in told
+        f"It corrects entry {first}, which is not in use any more. Entry {newer.id}"
+        " took its place." in told
     )
     offer = (await project.entries())[-1]
     said = await coordinator.told(_take(offer.id, replaces=newer.id))
@@ -407,7 +315,7 @@ async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one
 
 
 async def test_an_entry_says_that_its_work_is_not_there(
-    project: Memories, console_requests: Console, projects: Projects, threads: Threads
+    project: Any, console_requests: Console, projects: Projects, threads: Threads
 ) -> None:
     await projects.change(project.project_id, moves_start=True)
     thread_id = await project.thread()
@@ -430,7 +338,7 @@ async def test_an_entry_says_that_its_work_is_not_there(
 
 
 async def test_a_person_reads_the_points_of_a_project(
-    project: Memories, api: AsyncClient
+    project: Any, api: AsyncClient
 ) -> None:
     fees = await project.thread()
     one, two, three = await project.leave(fees, "Red gate.", "Blue gate.", "A car.")
@@ -480,7 +388,7 @@ async def test_a_person_reads_the_points_of_a_project(
 
 
 async def test_another_project_offers_nothing_here(
-    project: Memories, projects: Projects, threads: Threads
+    project: Any, projects: Projects, threads: Threads
 ) -> None:
     (offer,) = await project.leave(await project.thread(), "One.")
     other = await projects.enter(f"other-{uuid4()}")

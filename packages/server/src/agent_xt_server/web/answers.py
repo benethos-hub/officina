@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 from typing import Literal
 
 from agent_xt_common import api, lists
+from agent_xt_common import projects as project_forms
 from agent_xt_common.messaging.files import kind_of
 from agent_xt_common.messaging.signs import RequestSign
 from agent_xt_common.stored_events import Event
@@ -14,12 +15,12 @@ from agent_xt_server.domain.runs import reading
 from agent_xt_server.shared.records import StoredCall
 
 
-def project_sent(project: projects.Project) -> api.Project:
-    return api.Project(**asdict(project))
+def project_sent(project: projects.Project) -> project_forms.Project:
+    return project_forms.Project(**asdict(project))
 
 
-def file_sent(file: files.StoredFile) -> api.ProjectFile:
-    return api.ProjectFile(
+def file_sent(file: files.StoredFile) -> project_forms.ProjectFile:
+    return project_forms.ProjectFile(
         name=file.name,
         version=file.version or 1,
         size=file.size,

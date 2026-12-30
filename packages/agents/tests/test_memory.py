@@ -19,6 +19,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.memory import (
+    ask_about_point,
     change_point,
     leave_points,
     list_points,
@@ -84,6 +85,7 @@ async def _call(server: Any, name: str, given: dict[str, Any]) -> tuple[str, str
             leave_points,
             set_outcome,
             mark_out_of_date,
+            ask_about_point,
         ],
     )
     await agent.run("Go.", deps=around)
@@ -165,6 +167,17 @@ MARKED = {"kind": "fact", "text": "The fee is rounded up.", "reason": "Tests nee
             "mark_out_of_date",
             {"point": 7, "reason": "Two gates now."},
             {"kind": "mark_out_of_date", "point": 7, "reason": "Two gates now."},
+        ),
+        (
+            "ask_about_point",
+            {"point": 7, "question": "Which one holds?", "against": 3},
+            {
+                "kind": "ask_about_point",
+                "point": 7,
+                "text": "Which one holds?",
+                "against": 3,
+                "against_instructions": False,
+            },
         ),
         (
             "set_outcome",

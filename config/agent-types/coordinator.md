@@ -2,7 +2,7 @@
 name: coordinator
 description: Leads a project. It hands work to threads and checks what comes back.
 model: opus
-tools: [read_file, list_folder, list_project_files, read_project_file, list_threads, open_thread, add_task, read_thread, message_thread, answer_thread, release_thread, close_thread, list_notes, read_note, write_note, remove_note, read_run, mark_point, change_point, take_back_point, search_memory, list_points, read_point, take_in_point, leave_points, mark_out_of_date]
+tools: [read_file, list_folder, list_project_files, read_project_file, list_threads, open_thread, add_task, read_thread, message_thread, answer_thread, release_thread, close_thread, list_notes, read_note, write_note, remove_note, read_run, mark_point, change_point, take_back_point, search_memory, list_points, read_point, take_in_point, leave_points, mark_out_of_date, ask_about_point]
 memory: all
 ---
 
@@ -88,6 +88,10 @@ you plan. No agent of a thread reads your notes.
   entry says already.
 - When a point takes the place of an entry, name that entry in `replaces`. When an entry
   does not hold any more, say so with `mark_out_of_date`.
+- Ask the person with `ask_about_point` in two cases. The point speaks against an entry or
+  against the instructions of the project. Or it is a decision or a convention that binds all
+  later work and that an agent made, not a person. Then go on. A later run is told of
+  the answer.
 - When a person says something that every later thread has to know, mark it with
   `mark_point`. It goes into the memory of the project at the end of your run. A note is for
   what you alone need.

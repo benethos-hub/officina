@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
+from agent_xt_common.messaging.memory import (
+    Evidence,
+    FindingOutcome,
+    PointKind,
+    PointText,
+    Reason,
+)
 from agent_xt_common.states import (
     PointAuthor,
     PointChange,
@@ -127,6 +133,56 @@ class PointPage(BaseModel):
     # Each group counts under the other filters that were given, and not its own.
     by_state: PointsByState
     by_kind: PointsByKind
+
+
+class OpenPoint(Point):
+    """A point that a person decides on."""
+
+    # The entries in use whose place it takes, unless both hold. When none is in use any
+    # more, these are the ones that it speaks of, and it replaces nothing.
+    entries: list[Point]
+
+
+class PointQuestion(BaseModel):
+    """What a person decides on together. No run waits for it.
+
+    That is one point that the coordinator asked about. Or it is all points of a thread,
+    in a project where a person decides on every one.
+    """
+
+    project_id: UUID
+    project: str
+    # Missing for what the coordinator marked itself.
+    thread_id: UUID | None
+    thread: str | None
+    # Why the coordinator asks.
+    question: str | None
+    # The instructions of the project, when the point speaks against them.
+    instructions: str | None
+    points: list[OpenPoint]
+    since: datetime
+
+
+class PointDecision(BaseModel):
+    """What a person decides on a point that was offered to a project."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    answer: Literal["take", "leave"]
+    reason: Reason = ""
+    # Words and a kind for the entry, in place of those of the point.
+    text: PointText | None = None
+    kind: PointKind | None = None
+    # Without it the entries in use that the question shows are out of date then.
+    both_hold: bool = False
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        if self.kind == PointKind.NOTE:
+            raise ValueError("an entry of a project is no note")
+        if self.answer == "leave" and (self.text or self.kind or self.both_hold):
+            raise ValueError("a point that is left out takes a reason alone")
+        return self
 
 
 class PointWithOriginals(Point):

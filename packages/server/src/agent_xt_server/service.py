@@ -18,7 +18,9 @@ from agent_xt_server.domain.catalog import Catalog, read_catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.memory.own import PointLimits
+from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.requests import Memory
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import (
@@ -145,6 +147,8 @@ async def _serve(
             verdicts,
             Notes(database, live),
             PointStories(database),
+            PointQuestions(database),
+            MemoryByPerson(database, live),
             live,
             host=settings.host,
         )
