@@ -18,6 +18,7 @@ from agent_xt_common.projects import (
 from agent_xt_server.domain.projects.projects import (
     FilesStayError,
     NameTakenError,
+    PinnedAlreadyError,
     ProjectAtWorkError,
     ProjectFields,
     Projects,
@@ -65,7 +66,7 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         "/api/projects/{project_id}",
         dependencies=[Depends(refuse_other_sites)],
         responses=UNKNOWN_PROJECT
-        | {409: {"description": "The project has files already"}},
+        | {409: {"description": "It has files already, or more entries are pinned"}},
     )
     async def change_project(project_id: UUID, change: ProjectChange) -> Project:
         """Change a project. A field that is left out stays as it is."""
@@ -75,6 +76,8 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
                 return project_sent(await projects.change(project_id, **fields))
         except UnknownProjectError:
             raise unknown_project() from None
+        except PinnedAlreadyError as error:
+            raise HTTPException(409, str(error)) from None
         except FilesStayError:
             raise HTTPException(
                 409,

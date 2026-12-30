@@ -8,9 +8,17 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from uuid import UUID
 
-from agent_xt_common.messaging.memory import Evidence, FindingOutcome
 from agent_xt_common.states import PointLevel, PointState
 from agent_xt_server.domain.memory.reach import Reach
+from agent_xt_server.domain.points.lines import (
+    came_from,
+    in_one_line,
+    kind_of,
+    of_entry,
+    origin_in,
+    piece_of,
+    with_reason,
+)
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.shared.memory import Origin, Point
 
@@ -30,19 +38,19 @@ _STATES = {
 def whole_point(point: Point, reach: Reach, origin: Origin | None) -> str:
     """Write everything that an agent reads of a point."""
     parts = [
-        f"Point {point.id}, {_kind(point)}, {place_of(point, reach)}."
-        f" {_came_from(point, origin)}"
+        f"Point {point.id}, {kind_of(point)}, {place_of(point, reach)}."
+        f" {came_from(point, origin)}"
     ]
     if point.state != PointState.IN_USE:
         parts.append(_STATES[point.state])
     parts += _about_its_work(point, origin)
     parts.append(_quoted(point.text))
     if point.reason:
-        parts.append(f"Why it matters: {_in_a_line(point.reason)}")
+        parts.append(f"Why it matters: {in_one_line(point.reason)}")
     if point.evidence:
-        parts.append(f"It rests on: {', '.join(map(_piece, point.evidence))}.")
+        parts.append(f"It rests on: {', '.join(map(piece_of, point.evidence))}.")
     if point.outcome_reason:
-        parts.append(f"On its outcome: {_in_a_line(point.outcome_reason)}")
+        parts.append(f"On its outcome: {in_one_line(point.outcome_reason)}")
     if point.corrects is not None:
         parts.append(f"It corrects point {point.corrects}.")
     if point.replaced_by is not None:
@@ -58,9 +66,9 @@ def in_a_list(
     point: Point, reach: Reach, origin: Origin | None = None, text: str | None = None
 ) -> str:
     """Write a point as one line, with a part of its text when that is given."""
-    said = _in_a_line(point.text if text is None else text)
+    said = in_one_line(point.text if text is None else text)
     line = (
-        f"- {point.id}, {_kind(point)}, {place_of(point, reach)}:"
+        f"- {point.id}, {kind_of(point)}, {place_of(point, reach)}:"
         f" {shortened(said, _IN_A_LIST)}"
     )
     return " ".join([line, *_about_its_work(point, origin)])
@@ -84,7 +92,7 @@ def write_handed_up(points: Sequence[Point], size: int) -> str | None:
     """Write the points that a child hands up, as many as fit into a size."""
     if not points:
         return None
-    lines = [_in_a_line_with_reason(one) for one in points]
+    lines = [with_reason(one) for one in points]
     for shown in range(len(lines), -1, -1):
         text = "\n".join([_HANDED_UP, *lines[:shown], *_more(len(lines) - shown)])
         if len(text) <= size:
@@ -116,9 +124,7 @@ def write_offered(
     """
     lines = []
     for one in points:
-        line = (
-            f"{_in_a_line_with_reason(one)} {_came_from(one, origin_in(origins, one))}"
-        )
+        line = of_entry(one, origin_in(origins, one))
         lines.append(line + _about_its_place(corrected.get(one.id, ())))
     return lines
 
@@ -143,22 +149,23 @@ def write_verdicts(points: Sequence[Point], reasons: Mapping[int, str]) -> list[
     said = {**_STATES, PointState.IN_USE: "It is in the memory now."}
     lines = []
     for one in points:
-        line = f"{_in_a_line_with_reason(one)} {said[one.state]}"
+        line = f"{with_reason(one)} {said[one.state]}"
         if reason := reasons.get(one.id):
-            line += f" The reason: {_in_a_line(reason)}"
+            line += f" The reason: {in_one_line(reason)}"
         lines.append(line)
     return lines
 
 
 def write_entries(points: Sequence[Point]) -> str:
     """List entries for the one who may have to mark them as out of date."""
-    return "\n".join(_in_a_line_with_reason(one) for one in points)
+    return "\n".join(with_reason(one) for one in points)
 
 
 def write_undecided(points: Sequence[Point]) -> str:
     """List points for the reminder of an agent that is about to end."""
     lines = [
-        f"- {one.id}, {_kind(one)}: {shortened(_in_a_line(one.text), _IN_A_REMINDER)}"
+        f"- {one.id}, {kind_of(one)}:"
+        f" {shortened(in_one_line(one.text), _IN_A_REMINDER)}"
         for one in points[:_MOST_REMINDED]
     ]
     if len(points) > _MOST_REMINDED:
@@ -169,19 +176,6 @@ def write_undecided(points: Sequence[Point]) -> str:
 # How many points a reminder names, and how much of each.
 _MOST_REMINDED = 20
 _IN_A_REMINDER = 200
-
-
-def _in_a_line_with_reason(point: Point) -> str:
-    line = f"- {point.id}, {_kind(point)}: {_in_a_line(point.text)}"
-    if point.reason:
-        line += f" Why it matters: {_in_a_line(point.reason)}"
-    if point.evidence:
-        line += f" It rests on: {', '.join(map(_piece, point.evidence))}."
-    return line
-
-
-def origin_in(origins: Mapping[UUID, Origin], point: Point) -> Origin | None:
-    return None if point.found_by is None else origins.get(point.found_by)
 
 
 def place_of(point: Point, reach: Reach) -> str:
@@ -200,34 +194,6 @@ _LEVELS = {
     PointLevel.THREAD: "of this thread",
     PointLevel.PROJECT: "of the project",
 }
-
-
-def _kind(point: Point) -> str:
-    if point.outcome is None:
-        return point.kind.value
-    outcome: FindingOutcome = point.outcome
-    return f"{point.kind.value} ({outcome.value})"
-
-
-def _came_from(point: Point, origin: Origin | None) -> str:
-    day = point.created_at.date().isoformat()
-    if point.found_by is None:
-        return f"A person wrote it on {day}."
-    if origin is None:
-        return f"It is from {day}."
-    where = ""
-    if origin.thread is not None:
-        where = f' in run {origin.place} of the thread "{_in_a_line(origin.thread)}"'
-    return f"An agent of the type {origin.agent} found it{where}. It is from {day}."
-
-
-def _piece(evidence: Evidence) -> str:
-    said = _in_a_line(evidence.text)
-    return f'"{said}"' if evidence.sort == "words" else f"{evidence.sort} {said}"
-
-
-def _in_a_line(text: str) -> str:
-    return " ".join(text.split())
 
 
 def _quoted(text: str) -> str:

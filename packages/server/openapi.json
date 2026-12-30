@@ -545,7 +545,7 @@
             "description": "Unknown project"
           },
           "409": {
-            "description": "The project has files already"
+            "description": "It has files already, or more entries are pinned"
           },
           "422": {
             "description": "Validation Error",
@@ -2106,6 +2106,61 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Write Entry",
+        "description": "Write an entry into the memory of a project. It is in use at once.",
+        "operationId": "write_entry_api_projects__project_id__points_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewEntry"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project or point"
+          },
+          "409": {
+            "description": "The words are refused, or too much is pinned"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/points/{number}": {
@@ -2139,6 +2194,62 @@
           },
           "404": {
             "description": "Unknown point"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change Entry",
+        "description": "Change the words, the kind or the pin of an entry in use.\n\nA field that is left out stays as it is.",
+        "operationId": "change_entry_api_points__number__patch",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown point"
+          },
+          "409": {
+            "description": "It is not in use, or what is to change is refused"
           },
           "422": {
             "description": "Validation Error",
@@ -2249,6 +2360,180 @@
           },
           "409": {
             "description": "It was decided already, or the words are refused"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/points/{number}/block": {
+      "post": {
+        "summary": "Block Point",
+        "description": "Keep a point of a project from every agent, and that of its thread too.\n\nA point in the same words is blocked when it is offered.",
+        "operationId": "block_point_api_points__number__block_post",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown point"
+          },
+          "409": {
+            "description": "It is blocked already"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/points/{number}/use-again": {
+      "post": {
+        "summary": "Use Entry Again",
+        "description": "Put an entry back to use that is out of date.\n\nThe one that has its place now is out of date then, unless both hold.",
+        "operationId": "use_entry_again_api_points__number__use_again_post",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointReturn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown point"
+          },
+          "409": {
+            "description": "It is not out of date"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/points/{number}/undo": {
+      "post": {
+        "summary": "Undo Decision",
+        "description": "Take back the newest decision on a point of a project.\n\nAll points that it changed are as before. One that is offered again waits for a\nperson.",
+        "operationId": "undo_decision_api_points__number__undo_post",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown point"
+          },
+          "409": {
+            "description": "Nothing can be taken back"
           },
           "422": {
             "description": "Validation Error",
@@ -3793,6 +4078,51 @@
         "title": "CopyKeptData",
         "description": "Where the workplace of an agent stays that could not be closed."
       },
+      "EntryChange": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PointKind",
+            "default": "fact"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "default": "-"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Evidence",
+            "default": []
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned",
+            "default": false
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Why",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EntryChange",
+        "description": "What a person changes in an entry in use. A field that is left out stays."
+      },
       "Event": {
         "oneOf": [
           {
@@ -4557,6 +4887,58 @@
         "title": "NewCredential",
         "description": "What a person gives so that workers can sign in at the remote of a project."
       },
+      "NewEntry": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PointKind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Reason",
+            "default": ""
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Evidence",
+            "default": []
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned",
+            "default": false
+          },
+          "replaces": {
+            "items": {
+              "type": "integer",
+              "maximum": 9.223372036854776e+18,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Replaces",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "NewEntry",
+        "description": "What a person writes into the memory of a project."
+      },
       "NewMessage": {
         "properties": {
           "text": {
@@ -4708,6 +5090,27 @@
           "memory": {
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
+          },
+          "pinned_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Pinned Size",
+            "default": 4000
+          },
+          "thread_points_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Thread Points Size",
+            "default": 2000
+          },
+          "archive_size": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1000000.0,
+            "title": "Archive Size",
+            "default": 10000000
           },
           "files_at": {
             "$ref": "#/components/schemas/FilePlace",
@@ -5093,6 +5496,17 @@
             "type": "boolean",
             "title": "Pinned"
           },
+          "characters": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
+          },
           "work_missing": {
             "anyOf": [
               {
@@ -5183,6 +5597,7 @@
           "above",
           "taken_in_as",
           "pinned",
+          "characters",
           "work_missing",
           "for_person",
           "question",
@@ -5369,6 +5784,17 @@
             "type": "boolean",
             "title": "Pinned"
           },
+          "characters": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
+          },
           "work_missing": {
             "anyOf": [
               {
@@ -5452,6 +5878,7 @@
           "above",
           "taken_in_as",
           "pinned",
+          "characters",
           "work_missing",
           "for_person",
           "question",
@@ -5595,6 +6022,10 @@
           },
           "by_kind": {
             "$ref": "#/components/schemas/PointsByKind"
+          },
+          "pinned_characters": {
+            "type": "integer",
+            "title": "Pinned Characters"
           }
         },
         "type": "object",
@@ -5602,7 +6033,8 @@
           "points",
           "older",
           "by_state",
-          "by_kind"
+          "by_kind",
+          "pinned_characters"
         ],
         "title": "PointPage",
         "description": "Some of the points of a project, the newest first."
@@ -5689,6 +6121,39 @@
         ],
         "title": "PointQuestion",
         "description": "What a person decides on together. No run waits for it.\n\nThat is one point that the coordinator asked about. Or it is all points of a thread,\nin a project where a person decides on every one."
+      },
+      "PointReason": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PointReason",
+        "description": "Why a person does something with a point. It can be empty."
+      },
+      "PointReturn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Reason",
+            "default": ""
+          },
+          "both_hold": {
+            "type": "boolean",
+            "title": "Both Hold",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PointReturn",
+        "description": "How an entry comes back to use that is out of date."
       },
       "PointState": {
         "type": "string",
@@ -5926,6 +6391,17 @@
             "type": "boolean",
             "title": "Pinned"
           },
+          "characters": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
+          },
           "work_missing": {
             "anyOf": [
               {
@@ -6016,6 +6492,7 @@
           "above",
           "taken_in_as",
           "pinned",
+          "characters",
           "work_missing",
           "for_person",
           "question",
@@ -6214,6 +6691,18 @@
           "memory": {
             "$ref": "#/components/schemas/Mode"
           },
+          "pinned_size": {
+            "type": "integer",
+            "title": "Pinned Size"
+          },
+          "thread_points_size": {
+            "type": "integer",
+            "title": "Thread Points Size"
+          },
+          "archive_size": {
+            "type": "integer",
+            "title": "Archive Size"
+          },
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
@@ -6270,6 +6759,9 @@
           "results",
           "questions",
           "memory",
+          "pinned_size",
+          "thread_points_size",
+          "archive_size",
           "files_at",
           "folders",
           "links",
@@ -6389,6 +6881,27 @@
           "memory": {
             "$ref": "#/components/schemas/Mode",
             "default": "auto"
+          },
+          "pinned_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Pinned Size",
+            "default": 4000
+          },
+          "thread_points_size": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 0.0,
+            "title": "Thread Points Size",
+            "default": 2000
+          },
+          "archive_size": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1000000.0,
+            "title": "Archive Size",
+            "default": 10000000
           },
           "files_at": {
             "$ref": "#/components/schemas/FilePlace",
@@ -6669,6 +7182,18 @@
           "memory": {
             "$ref": "#/components/schemas/Mode"
           },
+          "pinned_size": {
+            "type": "integer",
+            "title": "Pinned Size"
+          },
+          "thread_points_size": {
+            "type": "integer",
+            "title": "Thread Points Size"
+          },
+          "archive_size": {
+            "type": "integer",
+            "title": "Archive Size"
+          },
           "files_at": {
             "$ref": "#/components/schemas/FilePlace"
           },
@@ -6772,6 +7297,9 @@
           "results",
           "questions",
           "memory",
+          "pinned_size",
+          "thread_points_size",
+          "archive_size",
           "files_at",
           "folders",
           "links",

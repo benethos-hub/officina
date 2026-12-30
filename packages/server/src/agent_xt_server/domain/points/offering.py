@@ -56,7 +56,8 @@ async def enter_own(
 
     It decides on the memory anyway, unless a person decides on every point. Without
     ``in_use`` the points are only offered. The run failed or was stopped then, so
-    somebody looks at them first.
+    somebody looks at them first. The same holds for a point that corrects an entry
+    whose place another one took meanwhile. Nobody saw these two together.
     """
     new = [_Offer(point, point.corrects) for point in own]
     server = Decision(by=PointAuthor.SERVER, run_id=run.id)
@@ -67,13 +68,25 @@ async def enter_own(
                 await data.points.note(step)
         if await _block_the_same(data, project, one, server):
             continue
-        if in_use and project.memory != Mode.MANUAL:
+        if (
+            in_use
+            and project.memory != Mode.MANUAL
+            and not await _meets_another(data, project, one)
+        ):
             coordinator = Decision(
                 by=PointAuthor.COORDINATOR, agent_id=one.found_by, run_id=run.id
             )
             replaced = await touched_entry(data, one)
             replaces = [] if replaced is None else [replaced]
             await put_to_use(data, coordinator, one, replaces=replaces)
+
+
+async def _meets_another(data: Transaction, project: Project, own: Point) -> bool:
+    """Say whether another entry in use took the place of the one that it corrects."""
+    if own.corrects is None:
+        return False
+    line = await standing_for(data, own.corrects, project.id)
+    return len(line) > 1 and line[-1].state == PointState.IN_USE
 
 
 async def hand_over(data: Transaction, project_id: UUID, *, to_person: bool) -> None:
@@ -215,9 +228,8 @@ async def _block_the_same(
     for one in await data.points.of_project(project.id):
         if one.state == PointState.BLOCKED and _words(one.text) == words:
             why = f"Point {one.id} says the same and is blocked."
-            decision = Decision(
-                by=server.by, run_id=server.run_id, reason=why, id=server.id
-            )
+            # It can be taken back without the others that were offered with it.
+            decision = Decision(by=server.by, run_id=server.run_id, reason=why)
             await block(data, decision, offered)
             return True
     return False

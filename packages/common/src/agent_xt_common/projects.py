@@ -30,6 +30,12 @@ from agent_xt_common.texts import (
 ThreadsAtWork = Annotated[int, Field(ge=1, le=20)]
 
 
+# In characters. Every agent pays for them with each of its requests.
+PartOfTask = Annotated[int, Field(ge=0, le=20_000)]
+# In bytes.
+ArchiveSize = Annotated[int, Field(ge=1_000_000, le=1_000_000_000)]
+
+
 class Project(BaseModel):
     """Threads that belong together, and what holds for all of them."""
 
@@ -71,6 +77,13 @@ class Project(BaseModel):
     questions: Mode
     # Who decides what enters its memory: a person every time, or its coordinator.
     memory: Mode
+    # How many characters its pinned entries may have together. They come with each
+    # task.
+    pinned_size: int
+    # How many characters come with a task from the memory of its thread.
+    thread_points_size: int
+    # At how many bytes its archives count as full.
+    archive_size: int
     # Where its files lie.
     files_at: FilePlace
     # The folders at the workers that its agents read.
@@ -105,6 +118,9 @@ class NewProject(BaseModel):
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
     memory: Mode = Mode.AUTO
+    pinned_size: PartOfTask = 4_000
+    thread_points_size: PartOfTask = 2_000
+    archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
     links: ProjectLinks = ()
@@ -139,6 +155,9 @@ class ProjectChange(BaseModel):
     results: Mode = Mode.AUTO
     questions: Mode = Mode.AUTO
     memory: Mode = Mode.AUTO
+    pinned_size: PartOfTask = 4_000
+    thread_points_size: PartOfTask = 2_000
+    archive_size: ArchiveSize = 10_000_000
     files_at: FilePlace = FilePlace.SERVER
     folders: FolderNames = ()
     links: ProjectLinks = ()

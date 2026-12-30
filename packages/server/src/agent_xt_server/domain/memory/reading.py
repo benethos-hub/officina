@@ -18,9 +18,9 @@ from agent_xt_server.domain.memory.reach import Reach, reach_of, readable
 from agent_xt_server.domain.memory.wording import (
     INFORMATION,
     in_a_list,
-    origin_in,
     whole_point,
 )
+from agent_xt_server.domain.points.lines import origin_in
 from agent_xt_server.shared.memory import Origin, Point
 from agent_xt_server.shared.records import Agent
 

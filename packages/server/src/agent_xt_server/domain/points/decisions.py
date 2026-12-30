@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
+from agent_xt_server.domain.points.pins import characters_over
 from agent_xt_server.shared.memory import NewChange, Point
 
 
@@ -53,22 +54,26 @@ async def set_fields(
 async def put_to_use(
     data: Transaction,
     decision: Decision,
-    offer: Point,
+    entry: Point,
     *,
     text: str | None = None,
     kind: PointKind | None = None,
     replaces: Collection[Point] = (),
 ) -> None:
-    """Make an entry in use of what was offered to a project.
+    """Put an entry of a project to use, one that was offered or one from before.
 
-    The entries that it replaces lose their place to it.
+    The entries that it replaces lose their place to it. When one of them was pinned,
+    this one is pinned, as long as it fits.
     """
+    for old in replaces:
+        await lose_place(data, decision, old, replaced_by=entry.id)
     new: dict[str, Any] = {"state": PointState.IN_USE, "for_person": False}
+    new |= {"replaced_by": None}
     new |= {} if text is None else {"text": text}
     new |= {} if kind is None else {"kind": kind}
-    await set_fields(data, decision, offer, PointChange.PUT_TO_USE, **new)
-    for old in replaces:
-        await lose_place(data, decision, old, replaced_by=offer.id)
+    if any(one.pinned for one in replaces):
+        new["pinned"] = await characters_over(data, entry, **new) is None
+    await set_fields(data, decision, entry, PointChange.PUT_TO_USE, **new)
 
 
 async def lose_place(

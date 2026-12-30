@@ -37,11 +37,12 @@ from agent_xt_server.web.answers import (
     waiting_sent,
 )
 from agent_xt_server.web.credentials import add_credential_routes
+from agent_xt_server.web.entries import add_entry_routes
 from agent_xt_server.web.files import add_file_routes
 from agent_xt_server.web.lists import add_list_routes
 from agent_xt_server.web.live import After, add_live_routes
 from agent_xt_server.web.notes import add_note_routes
-from agent_xt_server.web.points import add_person_routes, add_point_routes
+from agent_xt_server.web.points import add_point_routes
 from agent_xt_server.web.projects import add_archive_routes, add_project_routes
 from agent_xt_server.web.threads import add_thread_routes
 
@@ -149,7 +150,7 @@ def create_app(
     add_list_routes(app, lists)
     add_note_routes(app, notes)
     add_point_routes(app, points, threads, projects)
-    add_person_routes(app, points, point_questions, memory)
+    add_entry_routes(app, points, point_questions, memory)
     add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app

@@ -6,13 +6,17 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
-from agent_xt_client.connection import Connection, sent
+from agent_xt_client.connection import Connection, body_of, sent
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.points import (
+    EntryChange,
+    NewEntry,
     Point,
     PointDecision,
     PointPage,
     PointQuestion,
+    PointReason,
+    PointReturn,
     PointWithOriginals,
 )
 from agent_xt_common.states import PointState
@@ -90,3 +94,36 @@ class MemoryRequests(Connection):
         """Take an offered point into the memory of its project, or leave it out."""
         path = f"/api/points/{number}/decision"
         return Point.model_validate_json(await self._ask("POST", path, sent(decision)))
+
+    async def write_entry(self, project_id: UUID, new: NewEntry) -> Point:
+        """Write an entry into the memory of a project. It is in use at once."""
+        path = f"/api/projects/{project_id}/points"
+        return Point.model_validate_json(await self._ask("POST", path, sent(new)))
+
+    async def change_entry(self, number: int, change: EntryChange) -> Point:
+        """Change the words, the kind or the pin of an entry in use."""
+        answer = await self._ask("PATCH", f"/api/points/{number}", sent(change))
+        return Point.model_validate_json(answer)
+
+    async def block_point(self, number: int, reason: str = "") -> Point:
+        """Keep a point of a project from every agent."""
+        body = body_of(PointReason, reason=reason)
+        answer = await self._ask("POST", f"/api/points/{number}/block", body)
+        return Point.model_validate_json(answer)
+
+    async def use_entry_again(
+        self, number: int, reason: str = "", *, both_hold: bool = False
+    ) -> Point:
+        """Put an entry back to use that is out of date.
+
+        The one that has its place now is out of date then, unless both hold.
+        """
+        body = body_of(PointReturn, reason=reason, both_hold=both_hold)
+        answer = await self._ask("POST", f"/api/points/{number}/use-again", body)
+        return Point.model_validate_json(answer)
+
+    async def undo_decision(self, number: int, reason: str = "") -> Point:
+        """Take back the newest decision on a point of a project."""
+        body = body_of(PointReason, reason=reason)
+        answer = await self._ask("POST", f"/api/points/{number}/undo", body)
+        return Point.model_validate_json(answer)
