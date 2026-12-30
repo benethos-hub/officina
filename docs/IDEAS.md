@@ -392,6 +392,15 @@ attacks.
   get the tools of many languages.
 - **Decided 2026-12-29.** The image for commands gets libraries
   that make documents, tables and charts.
+- **Open, found 2026-12-30.** An agent built a program with a window
+  in two runs and could not start it. The image for commands has
+  neither the library that Python needs for windows nor a screen
+  that exists in memory alone. Its tests for the window were
+  skipped each time, so nobody saw the window before a person did.
+  Measured in a trial: with `libtk8.6` and Xvfb a window opens in
+  the container. They add 224 MB to an image of 658 MB. An agent
+  could then also take a picture of the window. Whether it sees
+  that picture is the question of the eleventh slice. Not ordered.
 - **Idea, 2026-12-30.** The image for commands gets a library that
   reads the text out of a PDF, for example pypdf. An agent can
   fetch a PDF from the files of a project today and gets no text
