@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { ValuesOfNewProject } from "../api/ahead";
+import type { ProjectDefaults } from "../api/types";
 import type { NewProject } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
@@ -59,7 +59,7 @@ function projectOf(fields: Fields): NewProject {
  * What a project takes of the values from the settings for all projects. The branches of
  * threads have a field of their own, and the server gives the skills itself.
  */
-function withValues(project: NewProject, values: ValuesOfNewProject): NewProject {
+function withValues(project: NewProject, values: ProjectDefaults): NewProject {
   return {
     ...project,
     results: values.results,

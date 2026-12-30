@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Settings, ValuesOfNewProject } from "../api/ahead";
+import type { ProjectDefaults, SettingsForAll } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Form } from "../blocks/Form";
@@ -9,8 +9,8 @@ import { saySize } from "./size";
 import { ValueFields, WHO, typedOf, valuesOf } from "./ValueFields";
 
 interface Props {
-  values: ValuesOfNewProject;
-  keep: (change: Partial<Settings>) => Promise<void>;
+  values: ProjectDefaults;
+  keep: (change: Partial<SettingsForAll>) => Promise<void>;
 }
 
 /** The values with which the form of a new project begins, with a way to change them. */
@@ -51,7 +51,7 @@ export function NewProjectValues({ values, keep }: Props) {
   );
 }
 
-function Shown({ values }: { values: ValuesOfNewProject }) {
+function Shown({ values }: { values: ProjectDefaults }) {
   const threads = values.threads_at_work;
   return (
     <Facts stacks>

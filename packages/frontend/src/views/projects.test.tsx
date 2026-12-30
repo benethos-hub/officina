@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { ValuesOfNewProject } from "../api/ahead";
+import type { ProjectDefaults } from "../api/types";
 import type { Run } from "../api/types";
 import { App } from "../App";
 import {
@@ -492,7 +492,7 @@ test("a project that the server does not know is said", async () => {
   expect(page().getByRole("alert").textContent).toContain("no project with this id");
 });
 
-const BEGIN: ValuesOfNewProject = {
+const BEGIN: ProjectDefaults = {
   results: "manual",
   questions: "auto",
   memory: "auto",

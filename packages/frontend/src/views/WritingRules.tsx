@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Settings } from "../api/ahead";
+import type { SettingsForAll } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Written } from "../blocks/Card";
 import { Area, Form } from "../blocks/Form";
@@ -9,7 +9,7 @@ import { useSending } from "./sending";
 
 interface Props {
   rules: string;
-  keep: (change: Partial<Settings>) => Promise<void>;
+  keep: (change: Partial<SettingsForAll>) => Promise<void>;
 }
 
 /** The writing rules for all projects, with a way to change them. */
