@@ -229,10 +229,10 @@ one address. Browsers make one under a name with HTTPS and under
 - A new password ends the other sessions of the user.
 - The person sees the own sessions, with their begin, their last use
   and the browser, and can end each of them.
-- A request without a session that counts gets the status 401, and one
-  that the role does not allow gets 403. No other refusal uses the
-  two, and the live connection closes with a code of its own. So the
-  page knows when a sign-in is needed.
+- A request without a session that counts gets the status 401, and no
+  other refusal uses it. The live connection closes with a code of its
+  own then. So the page knows when a sign-in is needed. What the role
+  does not allow gets 403.
 
 **What outlasts the session** asks for the password again, and for a
 second factor when there is one:
@@ -338,6 +338,10 @@ The server speaks no TLS of its own. A proxy in front of it does.
   address of the passkeys follow from it.
 - A second setting names the proxy. Only from there the server
   believes which address a request came from.
+- When the server listens on another address than the loopback one, it
+  starts only with a public address. That one has HTTPS or names the
+  own machine, such as `http://localhost:8400`. So no password travels
+  through a network in plain text.
 
 These points do not belong to this slice. They have to be settled
 before a machine from outside reaches the system:
@@ -373,7 +377,8 @@ Each part is of use without the ones behind it:
 
 1. Users, passwords, sessions, the command for the first user, the
    check in front of all paths, the page for the sign-in, and the
-   setting that switches it off.
+   setting that switches it off. Until the third part every user is an
+   administrator, and no other role can be given.
 2. Who did what.
 3. The roles, the page of the users and the record.
 4. The app that shows codes, and the recovery codes.
@@ -399,6 +404,8 @@ Each part is of use without the ones behind it:
   longer work. The recovery codes and the passkeys do.
 - The record holds addresses and names of persons.
 - The clock of the server has to be right for the codes of an app.
+- In a container the server listens on all addresses of the container.
+  So the sign-in cannot be off there.
 
 ## 17. Choices of this design
 
@@ -429,6 +436,9 @@ differently.
 12. The page is hidden once its session ended, and not only locked.
 13. The picture for the app is drawn on the page. A small library or
     code of its own does that.
+14. The codes of an app are checked by the library that the server has
+    for sealing. Passkeys need one more. `fido2` needs no other one
+    besides, as its page at PyPI said on 2026-12-30.
 
 ## 18. Open points
 
