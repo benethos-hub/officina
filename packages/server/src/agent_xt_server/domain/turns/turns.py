@@ -34,6 +34,8 @@ from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.briefing import console_briefing
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.copies import files_folder_of, source_of
+from agent_xt_server.domain.memory.from_below import handed_up
+from agent_xt_server.domain.memory.wording import write_handed_up
 from agent_xt_server.domain.projects.record import record_for
 from agent_xt_server.domain.runs.line import Effect, pass_on
 from agent_xt_server.domain.runs.live import Live
@@ -53,6 +55,9 @@ _PAGE = 500
 # The most characters that the results in one briefing have together. One
 # character takes up to 6 bytes in a message, and NATS carries 1 MiB.
 _RESULTS_SIZE = 80_000
+# The most characters of the points that one child hands up. They get no more than half
+# as much together as the results.
+_POINTS_SIZE = 8_000
 
 
 class Turns:
@@ -228,7 +233,7 @@ class Turns:
                 "workflows": self._catalog.workflows_led_by(agent.type.spawns),
                 "workflow": agent.workflow,
                 "check": agent.check,
-                "results": _results(await data.calls.newest(agent.id)),
+                "results": await _results(data, agent),
                 "console": console,
                 "ends": run.purpose.value if is_first and run.purpose else None,
                 "messages": await _waiting(data, agent),
@@ -257,8 +262,9 @@ async def _waiting(data: Transaction, agent: Agent) -> tuple[PersonMessage, ...]
     return tuple(messages)
 
 
-def _results(calls: list[StoredCall]) -> CallResults | None:
+async def _results(data: Transaction, agent: Agent) -> CallResults | None:
     """Return the results of the calls of one answer, once all are there."""
+    calls = await data.calls.newest(agent.id)
     results = []
     for call in calls:
         if call.outcome is None:
@@ -272,12 +278,23 @@ def _results(calls: list[StoredCall]) -> CallResults | None:
                     "outcome": call.outcome,
                     "agent_id": call.child_id,
                     "text": text,
+                    "points": await _points(data, agent, call, len(calls)),
                 }
             )
         )
     if not results:
         return None
     return CallResults(step=calls[0].step, results=tuple(results))
+
+
+async def _points(
+    data: Transaction, agent: Agent, call: StoredCall, calls: int
+) -> str | None:
+    """Write what a child that ended hands up beside its answer."""
+    if call.outcome not in {"finished", "failed"} or agent.type.memory == "none":
+        return None
+    points = [] if call.child_id is None else await handed_up(data, call.child_id)
+    return write_handed_up(points, min(_POINTS_SIZE, _RESULTS_SIZE // 2 // calls))
 
 
 async def _fail(data: Transaction, catalog: Catalog, run: Run, agent: Agent) -> Effect:

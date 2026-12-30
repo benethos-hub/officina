@@ -45,6 +45,9 @@ Tool = Literal[
     "list_points",
     "read_point",
     "read_child",
+    "take_in_point",
+    "leave_points",
+    "set_outcome",
 ]
 # Those that need a workplace: they change something there, take a file out of it or
 # bring one in.
@@ -101,6 +104,9 @@ MEMORY_TOOLS: Final[frozenset[Tool]] = frozenset(
         "list_points",
         "read_point",
         "read_child",
+        "take_in_point",
+        "leave_points",
+        "set_outcome",
     }
 )
 # What a coordinator has while it folds the summaries of its runs.

@@ -1,4 +1,4 @@
-"""Remind an agent of files that would not last."""
+"""Remind an agent of what would be lost at its end: files, and points from below."""
 
 from __future__ import annotations
 
@@ -20,11 +20,20 @@ from agent_xt_agents.shared.below import files_below
 from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, PartGoneError, Parts
 from agent_xt_common.messaging.turns import Briefing
 
-_BEGIN: Final = "[A note of the system] You have not saved these files:"
-_END: Final = (
+_BEGIN: Final = "[A note of the system]"
+_FILES: Final = "You have not saved these files:"
+_ABOUT_FILES: Final = (
     "They are removed when you end. Save what is a result of your task with"
-    " save_result. Leave the rest. Then give your whole answer once more, since the"
-    " last answer is the one that counts."
+    " save_result. Leave the rest."
+)
+_POINTS: Final = "You have not decided on these points of the agents below you:"
+_ABOUT_POINTS: Final = (
+    "What you do not take in goes no further. Take in with take_in_point what a later"
+    " agent needs, and leave the rest with leave_points."
+)
+_END: Final = (
+    "Then give your whole answer once more, since the last answer is the one that"
+    " counts."
 )
 _MOST_NAMES: Final = 10
 # What a program puts there is hardly a result.
@@ -33,23 +42,50 @@ _NO_RESULTS: Final = frozenset({"node_modules", "__pycache__", "venv"})
 _ROOM_FOR_REQUESTS: Final = 5
 
 
+def can_be_reminded(briefing: Briefing, messages: list[ModelMessage]) -> bool:
+    """Say whether an agent is still told something. That happens once."""
+    answers = sum(isinstance(one, ModelResponse) for one in messages)
+    has_room = answers + _ROOM_FOR_REQUESTS <= briefing.max_requests
+    return has_room and not was_reminded(messages)
+
+
 def reminder(
-    briefing: Briefing, works_in: Path | Parts | None, messages: list[ModelMessage]
+    briefing: Briefing,
+    works_in: Path | Parts | None,
+    messages: list[ModelMessage],
+    points: str = "",
 ) -> str | None:
     """Return what an agent is told once before it ends, or ``None``.
 
-    It names files of the part for work in between when the agent saved nothing, and
+    ``points`` lists those from the agents below it that it did not decide on.
+    """
+    if not can_be_reminded(briefing, messages):
+        return None
+    parts = []
+    if files := _files_not_saved(briefing, works_in, messages):
+        parts += [_FILES, *files, _ABOUT_FILES]
+    if points:
+        parts += [_POINTS, points, _ABOUT_POINTS]
+    if not parts:
+        return None
+    first, *others = parts
+    return "\n".join([f"{_BEGIN} {first}", *others, _END])
+
+
+def _files_not_saved(
+    briefing: Briefing, works_in: Path | Parts | None, messages: list[ModelMessage]
+) -> list[str]:
+    """Return a line for each file that would not last.
+
+    These are files of the part for work in between when the agent saved nothing, and
     files that are too large for a commit. An agent in the workplace of another one is
     told nothing. That one is, when it ends.
     """
     kind = briefing.type
     if kind.workplace != "own" or "save_result" not in kind.tools:
-        return None
-    if not isinstance(works_in, Parts) or was_reminded(messages):
-        return None
-    answers = sum(isinstance(one, ModelResponse) for one in messages)
-    if answers + _ROOM_FOR_REQUESTS > briefing.max_requests:
-        return None
+        return []
+    if not isinstance(works_in, Parts):
+        return []
     saved, fetched = _calls(messages, works_in)
     found: list[str] = []
     if not saved:
@@ -67,12 +103,10 @@ def reminder(
             and max(state.st_mtime, state.st_ctime) > begun
             and (WORKING_COPY, path) not in saved
         ]
-    if not found:
-        return None
     lines = [f"- {one}" for one in sorted(found)[:_MOST_NAMES]]
     if (more := len(found) - _MOST_NAMES) > 0:
         lines.append(f"- {more} more")
-    return "\n".join([_BEGIN, *lines, _END])
+    return lines
 
 
 def reminder_in(message: ModelMessage) -> str | None:

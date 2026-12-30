@@ -354,7 +354,8 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         name for name, kind in types.items() if kind and "mark_point" in kind.tools
     }
     assert marks == reach.keys() - {"coordinator", "adviser"}
-    # Whoever spawns can read the points of those below it.
+    # Whoever spawns reads the points of those below it and decides on them.
     for kind in types.values():
         assert kind is not None
-        assert ("read_child" in kind.tools) == bool(kind.spawns)
+        for tool in ("read_child", "take_in_point", "leave_points", "set_outcome"):
+            assert (tool in kind.tools) == bool(kind.spawns)

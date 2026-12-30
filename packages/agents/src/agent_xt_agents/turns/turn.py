@@ -45,7 +45,12 @@ from agent_xt_agents.turns.reporting import (
     waits,
     written,
 )
-from agent_xt_agents.turns.results import reminder, reminder_in, was_reminded
+from agent_xt_agents.turns.results import (
+    can_be_reminded,
+    reminder,
+    reminder_in,
+    was_reminded,
+)
 from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.messaging.events import (
     AgentFailed,
@@ -237,12 +242,18 @@ async def _to_say(
 ) -> list[UserPromptPart]:
     """Return what an agent hears before it ends.
 
-    It is what persons wrote, or else the one reminder of files that would not last.
+    It is what persons wrote, or else the one reminder of files that would not last and
+    of points from below that it did not decide on.
     """
     if conversation.prompts:
         return conversation.prompts
+    if not can_be_reminded(briefing, conversation.messages):
+        return []
+    points = ""
+    if briefing.type.spawns and "take_in_point" in briefing.type.tools:
+        points = await surroundings.tree.undecided()
     text = await asyncio.to_thread(
-        reminder, briefing, surroundings.works_in, conversation.messages
+        reminder, briefing, surroundings.works_in, conversation.messages, points
     )
     return [] if text is None else [UserPromptPart(text)]
 

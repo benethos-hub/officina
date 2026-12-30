@@ -513,6 +513,9 @@ class Family:
         }
         return await self._tree.spawn(SpawnAgent(**fields | other))
 
+    def turn_of(self, agent_id: UUID) -> int:
+        return self._turn[agent_id]
+
     def _call(self, agent_id: UUID, call_id: str, step: int) -> dict[str, Any]:
         turn = self._turn[agent_id]
         return {"agent_id": agent_id, "turn": turn, "step": step, "call_id": call_id}
@@ -819,6 +822,17 @@ class Marking:
         self.root: UUID = family.root
         self._step = 10
 
+    def point(self, **fields: Any) -> MarkPoint:
+        """Return a request that marks a point."""
+        given = {
+            "point_kind": PointKind.FACT,
+            "text": "The fee is rounded up.",
+            "reason": "Two tests depend on it.",
+            "evidence": (Evidence(sort="file", text="fees.py:12"),),
+            "corrects": None,
+        }
+        return MarkPoint(**given | fields)
+
     async def ask(
         self, request: MemoryRequest, agent_id: UUID | None = None, turn: int = 1
     ) -> ConsoleAnswer:
@@ -838,14 +852,7 @@ class Marking:
 
     async def mark(self, agent_id: UUID | None = None, **fields: Any) -> int:
         """Mark a point and return its number."""
-        given = {
-            "point_kind": PointKind.FACT,
-            "text": "The fee is rounded up.",
-            "reason": "Two tests depend on it.",
-            "evidence": (Evidence(sort="file", text="fees.py:12"),),
-            "corrects": None,
-        }
-        answer = await self.ask(MarkPoint(**given | fields), agent_id)
+        answer = await self.ask(self.point(**fields), agent_id)
         assert isinstance(answer, Done), answer
         return int(answer.text.split()[1])
 

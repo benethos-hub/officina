@@ -101,6 +101,16 @@ class PointTable:
         """Return the points that were made from one of these, one level above it."""
         return await self._of(points.c.made_from.in_(numbers))
 
+    async def decided_by(self, agent_id: UUID, numbers: Collection[int]) -> set[int]:
+        """Return on which of these points an agent decided: took it in or left it."""
+        rows = await self._connection.execute(
+            select(point_changes.c.point_id)
+            .where(point_changes.c.agent_id == agent_id)
+            .where(point_changes.c.what.in_((PointChange.TAKEN_IN, PointChange.LEFT)))
+            .where(point_changes.c.point_id.in_(numbers))
+        )
+        return set(rows.scalars())
+
     async def origins(self, agent_ids: Collection[UUID]) -> dict[UUID, Origin]:
         """Return where the points come from that these agents found."""
         rows = await self._connection.execute(

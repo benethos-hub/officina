@@ -25,7 +25,15 @@ from agent_xt_agents.turns.reporting import Reporter
 from agent_xt_agents.turns.turn import work_turn
 from agent_xt_agents.turns.workplace import PlaceOfAgent
 from agent_xt_common.descriptions.agent_types import AgentType
-from agent_xt_common.messaging.events import AgentWaits, Event, ToolReturned
+from agent_xt_common.messaging.console import Done
+from agent_xt_common.messaging.events import (
+    AgentFinished,
+    AgentReminded,
+    AgentWaits,
+    Event,
+    ToolReturned,
+)
+from agent_xt_common.messaging.memory import AskMemory, ListUndecided
 from agent_xt_common.messaging.tree import (
     Accepted,
     AskVerdict,
@@ -64,6 +72,9 @@ class Server:
         self.returned: list[ToolReturnPart] = []
         self.asked: list[AskVerdict] = []
         self.agent_id: UUID = uuid4()
+        # The points that the agent did not decide on, and each question for them.
+        self.undecided = ""
+        self.asked_for_points: list[str] = []
 
     async def spawn_agent(self, request: SpawnAgent) -> Accepted:
         self.spawned.add((request.step, request.call_id))
@@ -71,6 +82,11 @@ class Server:
 
     async def send_message(self, request: SendMessage) -> Accepted:
         raise NotImplementedError
+
+    async def ask_memory(self, request: AskMemory) -> Done:
+        assert request.request == ListUndecided()
+        self.asked_for_points.append(request.call_id)
+        return Done(text=self.undecided)
 
     async def ask_verdict(self, request: AskVerdict) -> Accepted:
         self.asked.append(request)
@@ -101,13 +117,17 @@ class Server:
         self.events.append(event)
 
     async def turn(
-        self, folder: Path, number: int = 1, results: CallResults | None = None
+        self,
+        folder: Path,
+        number: int = 1,
+        results: CallResults | None = None,
+        kind: AgentType = LEAD,
     ) -> list[Event]:
         """Work through a turn and return its events."""
         briefing = Briefing(
             turn=number,
             went_on="results" if number > 1 else None,
-            type=LEAD,
+            type=kind,
             task="Lead.",
             project_id=None,
             instructions=None,
@@ -207,3 +227,38 @@ async def test_a_result_from_outside_is_reported_once(folder: Path) -> None:
     assert returned.data.call_id == "spawn"
     assert not returned.data.succeeded
     assert returned.data.result.text == "broken"
+
+
+@pytest.mark.parametrize("undecided", ["", "- 41, fact: The fee is rounded up."])
+async def test_an_agent_hears_once_of_the_points_that_it_did_not_decide_on(
+    undecided: str, folder: Path
+) -> None:
+    server = Server()
+    server.undecided = undecided
+    await server.turn(folder)
+    kind = LEAD.model_copy(update={"tools": ("read_file", "take_in_point")})
+    points = "It hands you these points:\n- 41, fact: The fee is rounded up."
+    call = CallResult(
+        call_id="spawn", outcome="finished", agent_id=CHILD, text="So.", points=points
+    )
+    results = CallResults(step=2, results=(call,))
+    events = await server.turn(folder, 2, results, kind)
+    # The points stand behind the answer that the model gets.
+    assert str(server.returned[-1].content) == (
+        f"The agent {CHILD} has finished:\nSo.\n\n{points}"
+    )
+    reminded = [one for one in events if isinstance(one, AgentReminded)]
+    assert len(reminded) == bool(undecided)
+    assert all(undecided in one.data.text.text for one in reminded)
+    assert isinstance(events[-1], AgentFinished)
+    assert events[-1].data.requests == 3 if undecided else 2
+    assert server.asked_for_points == ["undecided"]
+
+
+async def test_an_agent_that_takes_no_points_in_is_not_reminded(folder: Path) -> None:
+    server = Server()
+    server.undecided = "- 41, fact: The fee is rounded up."
+    await server.turn(folder)
+    *_, last = await server.turn(folder, 2, FAILED)
+    assert isinstance(last, AgentFinished)
+    assert server.asked_for_points == []

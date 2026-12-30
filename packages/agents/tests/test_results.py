@@ -1,4 +1,4 @@
-"""An agent is reminded once of files that would not last."""
+"""An agent is reminded once of what would be lost at its end."""
 
 from __future__ import annotations
 
@@ -119,6 +119,26 @@ def test_an_agent_is_told_once_and_only_when_it_can_save(
     # It would come close to the last request that it may make.
     answers: list[ModelMessage] = [ModelResponse([TextPart("a")])] * 6
     assert reminder(_briefing(most=10), parts, _begun() + answers) is None
+
+
+def test_points_and_files_stand_in_one_reminder(parts: Parts) -> None:
+    points = "- 41, finding (open): The fee is wrong."
+    text = reminder(_briefing("none", "read_file"), None, _begun(), points)
+    assert text is not None
+    first, line, *_, last = text.splitlines()
+    assert first == (
+        "[A note of the system] You have not decided on these points of the agents"
+        " below you:"
+    )
+    assert line == points
+    assert last.startswith("Then give your whole answer once more")
+    (parts.temp / "report.md").write_text("a")
+    both = reminder(_briefing(), parts, _begun(), points)
+    assert _named(both) == ["temp: report.md", points.removeprefix("- ")]
+    assert both is not None
+    assert both.count("[A note of the system]") == 1
+    told: list[ModelMessage] = [ModelRequest([UserPromptPart(text)])]
+    assert reminder(_briefing(), parts, _begun() + told, points) is None
 
 
 def test_a_link_is_not_followed(

@@ -36,11 +36,11 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. The notes of the coordinator, and what it gets at the begin of a run | `projects`, `runs`, `tree` |
-| `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `tree` |
+| `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `runs`, `tree` |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | none |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
-| `domain/turns` | begin a turn, store its steps and take its events in | `console`, `projects`, `runs`, `tree` |
+| `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 

@@ -111,6 +111,8 @@ class CallResult(Message):
     # The child that it comes from. An answer comes from above and names none.
     agent_id: UUID | None
     text: BoundedText
+    # The points that a child hands up at its end, in words for the model.
+    points: BoundedText | None = None
 
 
 class CallResults(Message):
