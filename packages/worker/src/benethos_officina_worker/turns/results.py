@@ -36,7 +36,7 @@ _ABOUT_BRANCHES: Final = (
 _FILES: Final = "You have not saved these files:"
 _ABOUT_FILES: Final = (
     "They are removed when you end. Save what is a result of your task with"
-    " save_result. Leave the rest."
+    " save_result. Leave the rest, and do not mention it in your answer."
 )
 _POINTS: Final = "You have not decided on these points of the agents below you:"
 _ABOUT_POINTS: Final = (
@@ -56,7 +56,7 @@ _INFORMATION: Final = (
 )
 _END: Final = (
     "Then give your whole answer once more, since the last answer is the one that"
-    " counts."
+    " counts. Its reader does not see this note."
 )
 _MOST_NAMES: Final = 10
 # What a program puts there is hardly a result.
