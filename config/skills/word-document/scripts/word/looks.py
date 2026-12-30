@@ -16,6 +16,8 @@ LOOK: Final = qn("w:pPr")
 CELL_LOOK: Final = qn("w:tcPr")
 ROW_LOOK: Final = qn("w:trPr")
 TABLE_LOOK: Final = qn("w:tblPr")
+# Where a row looks other than its table. Word also writes there what is the same.
+OWN_LOOK: Final = qn("w:tblPrEx")
 
 # The form of the file wants the settings in this order.
 _ORDER: Final = {
@@ -44,6 +46,7 @@ _OF_ONE: Final = {
     FORMAT: "rPrChange highlight ins del moveFrom moveTo",
     CELL_LOOK: "cnfStyle gridSpan hMerge vMerge cellIns cellDel cellMerge tcPrChange",
     ROW_LOOK: "cnfStyle ins del trPrChange gridBefore gridAfter wBefore wAfter",
+    OWN_LOOK: "tblPrExChange",
     TABLE_LOOK: "tblpPr tblOverlap tblCaption tblDescription tblPrChange",
 }
 

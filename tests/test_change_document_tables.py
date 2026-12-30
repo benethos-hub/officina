@@ -146,6 +146,39 @@ def test_a_new_row_looks_like_the_one_in_front_of_it(word: Word) -> None:
     assert fills == ["AA", "BB", "BB", "CC", "CC"]
 
 
+def test_a_new_row_keeps_what_its_neighbour_says_against_the_table(word: Word) -> None:
+    document = report()
+    for number, row in enumerate(document.tables[0].rows):
+        own = (
+            f'<w:tblPrEx><w:tblW w:w="9000" w:type="dxa"/><w:tblCellMar><w:top w:w="'
+            f'{number}" w:type="dxa"/></w:tblCellMar><w:tblPrExChange w:id="9"'
+            ' w:author="A"><w:tblPrEx/></w:tblPrExChange></w:tblPrEx>'
+        )
+        row._tr.insert(0, xml(own))
+        row._tr.get_or_add_trPr()
+    more = "| a | b |\n|---|---|\n| 1 | 2 |"
+    done = word.change(
+        document,
+        {"table": 6, "after": 2, "add": [["a", "b", "c"]]},
+        {"after": 6, "add": more},
+    )
+    assert done.code == 0, done.err
+    changed, new = word.made().tables[:2]
+    tops = [
+        row._tr.find(f"{qn('w:tblPrEx')}//{qn('w:top')}").get(qn("w:w"))
+        for row in changed.rows
+    ]
+    assert tops == ["0", "1", "1", "2"]
+    # It stands in front of the other settings of the row.
+    row = changed.rows[2]._tr
+    assert row[0].tag == qn("w:tblPrEx")
+    assert [one.tag for one in row[0]] == [qn("w:tblW"), qn("w:tblCellMar")]
+    # A new table that looks like this one has a width of its own.
+    assert [[one.tag for one in row._tr[0]] for row in new.rows] == [
+        [qn("w:tblCellMar")]
+    ] * 2
+
+
 def test_a_row_behind_an_empty_one_looks_as_that_was_meant_to(word: Word) -> None:
     document = Document()
     table = document.add_table(rows=2, cols=1)

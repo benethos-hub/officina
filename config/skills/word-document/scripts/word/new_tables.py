@@ -10,6 +10,7 @@ from docx.oxml.ns import qn
 
 from word.looks import (
     CELL_LOOK,
+    OWN_LOOK,
     ROW_LOOK,
     TABLE_LOOK,
     Look,
@@ -107,6 +108,9 @@ def table_like(made: Element, like: Table, width: int, dress: Dress) -> Element:
             for letters in row.iter(FORMAT):
                 drop(letters, "b")
         new_row, known = _row(like, number), _cells(like, number)
+        if (own_look := new_row.find(OWN_LOOK)) is not None:
+            # The new table has a width of its own.
+            drop(own_look, "tblW")
         for place, cell in enumerate(inside(row, CELL)):
             paragraphs = list(cell.iterchildren(PARAGRAPH))
             alike = known[_alike(place, len(own), len(known))]
@@ -120,8 +124,10 @@ def table_like(made: Element, like: Table, width: int, dress: Dress) -> Element:
 
 def _row(table: Table, like: int, *keeps: str) -> Element:
     """Return a row without cells that looks like one of a table."""
-    new = OxmlElement("w:tr")
-    about = copied(table.rows[like - 1].find(ROW_LOOK), *keeps)
+    new, row = OxmlElement("w:tr"), table.rows[like - 1]
+    if (own := copied(row.find(OWN_LOOK))) is not None:
+        new.append(own)
+    about = copied(row.find(ROW_LOOK), *keeps)
     if about is not None:
         for height in about.iterchildren(qn("w:trHeight")):
             # A longer text would be cut off.
