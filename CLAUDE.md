@@ -74,6 +74,13 @@ picture and reads a document. The console shows a file that a thread saved as a
 card with a preview. One run of it against a real model was made on
 2026-12-30. An agent changes a Word document that exists in place.
 
+The tenth slice is designed in
+[docs/TENTH_SLICE.md](docs/TENTH_SLICE.md) and built. An architect
+designs a large change, has an engineer build it and compares the
+result with the design. An engineer has the large parts of a change
+built side by side, and an agent of its own brings them together.
+Runs of both ways against a real model were made on 2026-12-30.
+
 [docs/PROJECT_LEVEL.md](docs/PROJECT_LEVEL.md) draws the larger
 picture of a project and proposes where its parts end.
 [docs/EIGHTH_SLICE.md](docs/EIGHTH_SLICE.md) proposes agents that
@@ -83,17 +90,14 @@ engineer fetches and pushes on the command line. One run of it
 against a real model was made on 2026-12-29.
 [docs/NINTH_SLICE.md](docs/NINTH_SLICE.md) proposes how the
 history of an agent that works for long is compacted.
-[docs/TENTH_SLICE.md](docs/TENTH_SLICE.md) proposes the roles of
-a change: an architect, an engineer that cuts work packages, and
-agents that build them.
 [docs/ELEVENTH_SLICE.md](docs/ELEVENTH_SLICE.md) proposes chats,
 attachments and the settings for all projects.
 [docs/TWELFTH_SLICE.md](docs/TWELFTH_SLICE.md) proposes users, the
 sign-in and the profile of a person.
 [docs/FOURTEENTH_SLICE.md](docs/FOURTEENTH_SLICE.md) proposes the
 roles beside a change: a writer of documents, a product owner and a
-keeper of the memory. All seven began as proposals. The ninth, the
-tenth, the eleventh, the twelfth and the fourteenth are being built.
+keeper of the memory. All six began as proposals. The ninth, the
+eleventh, the twelfth and the fourteenth are being built.
 
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
@@ -568,10 +572,11 @@ docs/FOURTH_SLICE.md beyond its first section is the design of the
 fourth slice. It is not a decision for the project either. The
 same holds for docs/FIFTH_SLICE.md and the fifth slice, for
 docs/SIXTH_SLICE.md and the sixth slice, for
-docs/SEVENTH_SLICE.md and the seventh slice, and for
+docs/SEVENTH_SLICE.md and the seventh slice, for
+docs/TENTH_SLICE.md and the tenth slice, and for
 docs/THIRTEENTH_SLICE.md and the thirteenth slice.
 docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
-whole. docs/NINTH_SLICE.md, docs/TENTH_SLICE.md,
-docs/ELEVENTH_SLICE.md, docs/TWELFTH_SLICE.md and
-docs/FOURTEENTH_SLICE.md are designs that are being built. What they
+whole. docs/NINTH_SLICE.md, docs/ELEVENTH_SLICE.md,
+docs/TWELFTH_SLICE.md and docs/FOURTEENTH_SLICE.md are designs that
+are being built. What they
 say beyond the decisions listed above is no decision for the project.

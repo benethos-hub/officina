@@ -187,7 +187,8 @@ worker, since that is the program that runs the agents.
   roles of a change, and [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md)
   those beside it: a writer of documents, a product owner and a keeper
   of the memory. The coordinator of a project does the work of a
-  project manager there. Both slices are being built.
+  project manager there. The tenth slice is built, the fourteenth is
+  being built.
 
 ## 4. Workflows
 
@@ -865,8 +866,9 @@ documentation calls each of them a filter, not a security boundary.
   Each one gets a copy that is made from the copy of the engineer, and
   its work comes back there as a branch. A `package-integrator` brings
   the branches together. A branch that nobody merged stays in the
-  repository, and the page of the run lists it. Whether this is better
-  than one engineer alone is being tried.
+  repository, and the page of the run lists it. One trial says that it
+  is worth its price only when the parts are large. Section 11 of the
+  design holds it.
 - **Decided 2026-12-29.** A Git server in a container is the
   remote for trials and tests. It gets a folder of its own beside
   those for the database and for NATS. It does not settle which

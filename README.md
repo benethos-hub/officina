@@ -36,9 +36,9 @@ above it takes that in or leaves it, and the coordinator decides what stays
 for the whole project. A person sees each entry with where it came from, and
 can change or block it. A project also has skills. A skill is a folder with
 instructions for one kind of task, and an agent loads it when it needs it.
-Two come with the system. One makes a Word document from a text and changes
-one that exists. The other brings the packages up to date that a repository
-pins.
+Three come with the system. One makes a Word document from a text and changes
+one that exists. One brings the packages up to date that a repository pins.
+One reviews a repository and leaves a list of what to change.
 
 A person can give a project files, links and folders for its agents. An
 agent reads texts, PDF files, Word documents and Excel tables among them, and
@@ -56,7 +56,8 @@ digital work, not only changes to code.
 [docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md),
 [docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md),
 [docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md),
-[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) and
+[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md),
+[docs/TENTH_SLICE.md](docs/TENTH_SLICE.md) and
 [docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) are the designs of the
 parts built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
 which of them are decided.
