@@ -40,12 +40,6 @@ Decided on 2026-12-30:
   Attachments and Results. They take the place of the page Files.
 - Files, links and folders are all handled on the page Attachments.
   Links and folders leave the settings of the project.
-- A project has five entries in the web interface, in this order:
-  Console, Threads, Context, Results and Settings. Context holds what
-  its agents are given: the memory, the attachments, the instructions
-  and the skills. These four stand in a second row of tabs on that
-  page, in the same form and right below the first row. The bar at the
-  side does not show them.
 - Each of the two pages has a search. For a start it covers the names
   alone.
 - An agent is told at its start which attachments there are. It reads
@@ -276,9 +270,14 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 
 ### The web interface
 
-- **Context** opens with the memory. Its second row of tabs leads to
-  Memory, Attachments, Instructions and Skills. Each has an address of
-  its own. That of the page Files leads to Attachments.
+- **The entries of a project** are Console, Threads, Context, Results
+  and Settings, in this order. Context holds what the agents are
+  given. On its pages a second row of tabs stands right below the
+  first one, in the same form. It leads to Memory, Attachments,
+  Instructions and Skills. The bar at the side does not show these.
+  This order is an idea of 2026-12-30 and not settled.
+- Context opens with the memory. Each of the four has an address of its
+  own. That of the page Files leads to Attachments.
 - **The settings** keep how a project works: its name, its coordinator
   and threads, its repository and the place of its files. The
   instructions and the skills leave them, and so do the limits and the
@@ -360,3 +359,7 @@ differently.
 3. Whether an agent looks at a picture in its workplace or in the
    repository without saving it first.
 4. Whether a model gets the pages of a scan as pictures.
+5. Whether the entries of a project are ordered as section 9 says, with
+   Context and a second row of tabs. Another form that fits is
+   possible. The pages Attachments and Results are decided in any
+   case.
