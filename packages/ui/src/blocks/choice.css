@@ -1,0 +1,89 @@
+/* Things of which one holds, side by side */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 10px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.choice > h4 {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.choicetext {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.choicetext > :last-child {
+  margin-bottom: 0;
+}
+
+/* Titles, texts, buttons and hints stand at one height in all choices. */
+.choices:has(> .choice > .hinted) > .choice {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 4px;
+}
+
+.choices > .choice > h4 {
+  grid-row: 1;
+}
+
+.choices > .choice > .choicetext {
+  grid-row: 2;
+}
+
+.choices > .choice > .hinted {
+  display: contents;
+}
+
+.choices > .choice > .hinted > button {
+  justify-self: start;
+  margin-top: 6px;
+}
+
+.choices > .choice > .hinted > p.hint {
+  margin-top: 2px;
+}
+
+/* In a low place the button and its hint share a line, when the hint has room there. */
+.choices.tight:has(> .choice > .hinted) > .choice {
+  grid-row: span 3;
+}
+
+.choices.tight .hinted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.choices.tight > .choice > .hinted {
+  margin-top: 4px;
+}
+
+.choices.tight .hinted > button {
+  flex: none;
+  margin: 0;
+}
+
+.choices.tight .hinted > p.hint {
+  flex: 1 1 120px;
+  margin: 0;
+}

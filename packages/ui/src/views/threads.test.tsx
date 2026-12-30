@@ -492,6 +492,24 @@ test("a result is taken when every run of the thread is at its end", async () =>
   expect(asked.queryByText(/still has its turn/)).toBeNull();
 });
 
+test("what waits in a line that is held does not come to its end by itself", async () => {
+  giveMoving();
+  const wait = aRunOf("cars", 2, { state: "waiting" });
+  await open([{ ...FIRST, state: "failed" }, wait], {
+    held_by: "cars-1",
+    held_for: "failure",
+  });
+  await press("Close the thread");
+  const asked = within(page().getByRole("article", { name: "Close the thread" }));
+  expect(asked.getByRole("button", { name: "Take the result" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(asked.getByText(/Let it go on or take the task out first\.$/)).toBeTruthy();
+  expect(asked.getByText(/What waits begins when the line goes on\.$/)).toBeTruthy();
+  expect(asked.queryByText(/still has its turn/)).toBeNull();
+});
+
 test("a closed thread says what became of its result", async () => {
   giveMoving();
   await open([FIRST], {

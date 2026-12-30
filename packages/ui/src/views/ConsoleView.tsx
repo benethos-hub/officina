@@ -190,13 +190,17 @@ const GROUPS = ["Waiting for you", "Working", "Open"] as const;
 function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
   const runs = useRunsOfProject(project.id) ?? [];
   const listed = threads
-    // A thread can be closed while an agent still brings its result in.
-    .filter((one) => one.state === "open" || one.result?.state === "joining")
+    // A thread can be closed while an agent still brings its result in, or while a
+    // task waits in its line.
+    .filter(
+      (one) =>
+        one.state === "open" || one.result?.state === "joining" || held.has(one.id),
+    )
     .map((thread) => {
       const own = runs.filter((run) => run.thread_id === thread.id);
       const asks = own.some((run) => asking.has(run.id));
       const waits = asks || held.has(thread.id);
-      return { thread, own, asks, group: groupOf(thread, own, waits) };
+      return { thread, own, asks, waits, group: groupOf(thread, own, waits) };
     });
   const closed = threads.filter((one) => one.state === "closed").length;
   return (
@@ -209,7 +213,7 @@ function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
         return (
           <div key={group} role="group" aria-label={group}>
             <h3>{group}</h3>
-            {ofGroup.map(({ thread, own, asks }) => (
+            {ofGroup.map(({ thread, own, asks, waits }) => (
               <BesideRow
                 key={thread.id}
                 href={threadAddress(thread.id)}
@@ -217,7 +221,7 @@ function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
                 state={
                   <>
                     <InLine runs={own} />
-                    {thread.state === "closed" && !asks ? (
+                    {thread.state === "closed" && !waits ? (
                       <ResultChip thread={thread} project={project} left />
                     ) : (
                       <ThreadChip thread={thread} runs={own} asks={asks} />

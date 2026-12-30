@@ -109,6 +109,7 @@ function Known({ thread }: { thread: Thread }) {
                 threadId={thread.id}
                 project={project}
                 atWork={isAtWork(runs ?? [])}
+                held={thread.held_by !== null}
                 cancel={() => {
                   setClosing(false);
                 }}

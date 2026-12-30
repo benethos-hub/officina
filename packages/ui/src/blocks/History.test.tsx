@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { FakeGrowth } from "./fakeGrowth";
 import { History, NoField, Pinned, Said, Talk } from "./History";
+import { Beside, Columns } from "./Page";
 
 beforeEach(() => {
   FakeGrowth.all = [];
@@ -40,6 +41,48 @@ test("a history stays at its end until a person scrolls up", () => {
   expect(grow(1500)).toBe(1500);
   cleanup();
   expect(FakeGrowth.all).toEqual([]);
+});
+
+test("in a narrow window the page stays at the field below the history", () => {
+  const { container } = render(
+    <Columns>
+      <Talk>
+        <History label="Talk">
+          <p>first</p>
+        </History>
+        <p>the field</p>
+      </Talk>
+      <Beside label="Beside it">more</Beside>
+    </Columns>,
+  );
+  const page = container.querySelector<HTMLElement>(".columns");
+  const talk = container.querySelector<HTMLElement>(".talk");
+  if (page === null || talk === null) throw new Error("The page is not there.");
+  // The page is 800 high and scrolls as a whole.
+  page.style.overflowY = "auto";
+  vi.spyOn(page, "getBoundingClientRect").mockReturnValue({ bottom: 800 } as DOMRect);
+  const end = vi.spyOn(talk, "getBoundingClientRect");
+  const grow = (height: number) => {
+    end.mockImplementation(() => ({ bottom: height - page.scrollTop }) as DOMRect);
+    FakeGrowth.grow();
+    return page.scrollTop;
+  };
+  const scrollTo = (top: number) => {
+    page.scrollTop = top;
+    fireEvent.scroll(page);
+  };
+  // All of a short talk is in sight. It begins at its top.
+  expect(grow(500)).toBe(0);
+  expect(grow(2000)).toBe(1200);
+  scrollTo(300);
+  expect(grow(2400)).toBe(300);
+  scrollTo(1600);
+  expect(grow(2600)).toBe(1800);
+  // A person reads what stands below the talk.
+  scrollTo(2100);
+  expect(grow(2700)).toBe(2100);
+  scrollTo(1900);
+  expect(grow(2800)).toBe(2000);
 });
 
 test("what a person wrote stands on its own side", () => {

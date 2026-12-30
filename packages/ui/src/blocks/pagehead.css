@@ -25,11 +25,15 @@
   text-decoration: underline;
 }
 
-.headline {
+.headline,
+.headend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+.headline {
   /* As high as a button, so that the head is as high on every tab. */
   min-height: 35px;
   margin-top: 2px;
@@ -40,14 +44,20 @@
   min-width: 0;
 }
 
-/* In a narrow window the state and the buttons stand below a long title. */
-@media (width < 700px) {
+.headend:empty {
+  display: none;
+}
+
+/* In a narrow window the state and the buttons stand together below a long title. */
+@media (width < 1000px) {
   .headline > .name {
     flex-basis: auto;
   }
 }
 
+/* The title alone says how much room the name needs. A lead takes what is there. */
 .headline .lead {
+  contain: inline-size;
   margin: 0;
   color: var(--soft);
   font-size: 13px;

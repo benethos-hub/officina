@@ -82,3 +82,24 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+/* A button with what follows from it */
+.hinted {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+}
+
+.hinted > p.hint {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.hintedbuttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px 18px;
+  margin: 10px 0;
+}

@@ -37,6 +37,9 @@ const SHAPES = {
     </>
   ),
   copy: <path d="M5.5 5.5h7v7h-7zM3.5 10.5v-7h7" />,
+  memory: (
+    <path d="M8 4.4C7 3.4 5.2 3 2.5 3v9c2.7 0 4.5.4 5.5 1.4 1-1 2.8-1.4 5.5-1.4V3C10.8 3 9 3.4 8 4.4zM8 4.4v9" />
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof SHAPES;

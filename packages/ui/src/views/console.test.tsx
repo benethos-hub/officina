@@ -557,6 +557,19 @@ test("a thread that is held stands above the field of the console", async () => 
   expect(server.sent.map((one) => one.path)).toEqual(["/api/threads/cars/go-on"]);
 });
 
+test("a closed thread stands beside the talk while a task waits in its line", async () => {
+  const waits = { ...CARS, state: "closed", held_by: "cars-1" } as const;
+  give([], {}, waits, aThread("old", { state: "closed" }));
+  server.gives.set("/api/runs?project=parking", [aRunOf("cars", 2, { state: "waiting" })]);
+  server.gives.set("/api/waiting/lines?project=parking", [HELD]);
+  await open();
+  const beside = within(page().getByRole("region", { name: "Threads at work" }));
+  expect(beside.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Count cars1 in lineheld",
+    "All threads",
+  ]);
+});
+
 test("the held line of the console itself stands on its page once", async () => {
   give([aRunOf("talk", 1, { state: "failed" }), aRunOf("talk", 2, { state: "waiting" })], {
     held_by: "talk-1",

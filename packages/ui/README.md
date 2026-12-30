@@ -167,6 +167,7 @@ that is older than 30 seconds.
 The console shows the newest 20 runs until a person asks for older ones. It loads the
 events of each run that it shows, to say what the coordinator did there. The console
 and the page of a thread stay at their end while they grow, until a person scrolls up.
+In a narrow window the page scrolls as a whole, and the field is its end then.
 What waits for a person there stands above the field for the next text. The console
 says there how far the coordinator is with it, when it can deal with it too. In the
 field the Enter key sends, and Shift with Enter makes a new line.

@@ -70,7 +70,7 @@ export function PageHead(props: Props) {
           </h1>
           {lead !== undefined && <p className="lead">{lead}</p>}
         </div>
-        {children}
+        <div className="headend">{children}</div>
       </div>
       {tabs !== undefined && (
         <nav className="tabs" aria-label={`Pages of ${title}`}>

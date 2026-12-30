@@ -1,0 +1,164 @@
+/* A list of rows that open in place */
+.unfolds {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.unfolds > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.unfold > summary {
+  display: grid;
+  grid-template-areas: "arrow name text mark";
+  grid-template-columns: 8px 92px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1px 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.unfold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.unfold > summary:hover {
+  background: var(--hover);
+}
+
+/* The list cuts off what goes beyond its edge. So the ring stands within the row. */
+.unfold > summary:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The arrow has the colour of a link, as at every part that folds. */
+.unfold > summary::before {
+  grid-area: arrow;
+  align-self: start;
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  border: solid var(--accent);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.unfold[open] > summary::before {
+  transform: rotate(135deg);
+}
+
+.unfold .name {
+  grid-area: name;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.unfold .text {
+  grid-area: text;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.unfold .about {
+  display: block;
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.unfold .mark {
+  grid-area: mark;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.unfold.nameless > summary {
+  grid-template-areas: "arrow text mark";
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+}
+
+/* What is open stands in the same two columns: a name, and behind it the text. */
+.unfolded {
+  padding: 4px 16px 14px 36px;
+}
+
+.unfolded > .facts {
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.unfolded > .facts > dt {
+  font-size: 12.5px;
+  line-height: 21px;
+}
+
+.unfolded > .buttons {
+  margin: 12px 0 0 104px;
+}
+
+/* Beside a history there is room for one column alone. The rows go beyond its edge. */
+.unfolds.tight {
+  overflow: visible;
+}
+
+.unfolds.tight > li + li {
+  border-top: 1px dashed var(--line);
+}
+
+.tight .unfold > summary {
+  grid-template-areas:
+    "arrow name mark"
+    "arrow text text";
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+}
+
+.tight .unfolded {
+  padding: 2px 0 10px 16px;
+}
+
+.tight .unfolded > .facts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.tight .unfolded > .facts > dd {
+  margin-bottom: 8px;
+}
+
+@media (width < 700px) {
+  .unfold > summary {
+    grid-template-areas:
+      "arrow name mark"
+      "arrow text text";
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+
+  .unfolded > .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .unfolded > .facts > dd {
+    margin-bottom: 8px;
+  }
+
+  .unfolded > .buttons {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .unfold > summary::before {
+    transition: transform 0.12s;
+  }
+}
