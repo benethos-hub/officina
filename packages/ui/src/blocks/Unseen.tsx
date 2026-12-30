@@ -20,3 +20,12 @@ export function WayPast({ go, children }: WayPastProps) {
     </button>
   );
 }
+
+/** Words for a screen reader alone. It says them when they change. */
+export function Spoken({ children }: { children: string }) {
+  return (
+    <p className="unseen" role="status">
+      {children}
+    </p>
+  );
+}

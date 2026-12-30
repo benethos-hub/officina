@@ -105,10 +105,14 @@ test("the bar leads to the pages over all projects and counts what waits", async
   // Nobody opened a project in this browser yet.
   expect(screen.getByTitle("Change the project").textContent).toBe("?Choose a project");
 
+  // A screen reader says when something waits, on every page.
+  expect(screen.getByText("1 waits for you").getAttribute("role")).toBe("status");
+
   server.gives.set("/api/runs?at_work=true", []);
   server.gives.set("/api/waiting", []);
   await tell({ what: "run" });
   await tell({ what: "waiting" });
+  expect(screen.queryByText("1 waits for you")).toBeNull();
   expect(links(bar()).map(([text]) => text)).toEqual([
     "Overview",
     "Waiting for you",

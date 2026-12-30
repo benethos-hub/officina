@@ -10,6 +10,7 @@ import {
   BarState,
 } from "../blocks/Bar";
 import { useTabTitle } from "../blocks/tabTitle";
+import { Spoken } from "../blocks/Unseen";
 import { ICON } from "../brand";
 import { useChanges } from "../live/changes";
 import { useProjects, useThreadCounts } from "../live/projects";
@@ -31,6 +32,7 @@ import { useBarWidth } from "./barWidth";
 import { useChosenProject } from "./chosen";
 import { ProjectMenu } from "./ProjectMenu";
 import { Search, useSearchKeys } from "./Search";
+import { sayStanding } from "./standing";
 
 /**
  * The bar at the side. Its first part leads to the pages over all projects. Its
@@ -57,6 +59,10 @@ export function SideBar({ page }: { page: Page }) {
   const inProject = (name: Page["name"]) => page.name === name && open === chosen?.id;
   return (
     <Bar narrow={narrow}>
+      {/* The count at the entry changes in silence. */}
+      <Spoken>
+        {waiting.length === 0 ? "" : sayStanding({ waiting: waiting.length, working: 0 })}
+      </Spoken>
       <BarHead
         icon={ICON}
         name="agent-xt"

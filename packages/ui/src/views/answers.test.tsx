@@ -177,6 +177,10 @@ test("the time goes on between two signs, and a lost one goes away", async () =>
   expect(progress("1 reader")).toContain("1:23");
   sign({ seconds: 84 });
   expect(progress("1 reader")).toContain("1:24");
+  // The history around it is read aloud. A clock in it is not.
+  expect(
+    screen.getByRole("note", { name: "Progress of 1 reader" }).getAttribute("aria-live"),
+  ).toBe("off");
   act(() => {
     vi.advanceTimersByTime(31_000);
   });

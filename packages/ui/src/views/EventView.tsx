@@ -243,7 +243,8 @@ function describe(
 function OnItsWay({ agentId }: { agentId: string }) {
   const answer = useAnswer(agentId);
   return (
-    <p className="waiting">
+    // It changes each second. The history around it would read that aloud.
+    <p className="waiting" aria-live="off">
       {answer === null ? "Waiting for the answer." : sayAnswer(answer)}
     </p>
   );

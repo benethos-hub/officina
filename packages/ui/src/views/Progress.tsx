@@ -31,7 +31,8 @@ function OfAgent({ agent, name }: { agent: Agent; name: string }) {
   const context = sayContext(agent);
   if (answer === null && context === null) return null;
   return (
-    <p className="meta" role="note" aria-label={`Progress of ${name}`}>
+    // It changes each second. The history around it would read that aloud.
+    <p className="meta" role="note" aria-label={`Progress of ${name}`} aria-live="off">
       <span>{name}</span>
       {answer !== null && <span>{sayAnswer(answer)}</span>}
       {context !== null && <span>Context: {context}</span>}
