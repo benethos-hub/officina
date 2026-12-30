@@ -45,6 +45,7 @@
 }
 
 .formatted table {
+  position: relative;
   display: block;
   overflow-x: auto;
   border-collapse: collapse;

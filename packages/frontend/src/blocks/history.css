@@ -12,6 +12,7 @@
 }
 
 .history {
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 18px 0;
@@ -60,6 +61,7 @@
 
 /* What waits for a person stands above the field. */
 .pinned {
+  position: relative;
   flex: none;
   max-height: 45%;
   overflow: auto;

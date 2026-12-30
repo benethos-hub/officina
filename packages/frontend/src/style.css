@@ -125,6 +125,7 @@ main {
 }
 
 pre {
+  position: relative;
   max-height: 24rem;
   margin: 6px 0 0;
   padding: 8px 10px;

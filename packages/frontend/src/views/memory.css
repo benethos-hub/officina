@@ -263,6 +263,7 @@
 
 /* The instructions of a project can be long. They scroll in a place of their own. */
 .ask .inbox {
+  position: relative;
   max-height: 180px;
   overflow: auto;
 }
