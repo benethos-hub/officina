@@ -83,6 +83,11 @@ export function MarkOfAgent({ mark, name, after, kept, points }: Props) {
   );
 }
 
+/** The place of a mark on the page, so that a link can lead there. */
+export function markId(position: number): string {
+  return `mark-${String(position)}`;
+}
+
 const STAYS = "What stands above is still here, but the agent does not see it any more.";
 
 /** Why the history was compacted. */

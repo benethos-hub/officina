@@ -46,3 +46,35 @@
 .event.compaction_failed {
   border-left: 3px solid var(--wait);
 }
+
+/* The use of the context */
+.contextused .measured {
+  display: grid;
+  gap: 3px;
+}
+
+.contextused .meter {
+  width: 100%;
+}
+
+.contextused .hint {
+  margin: 2px 0 0;
+}
+
+/* A way to a mark of the timeline, in running text */
+.jump {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* What a person asked for, and the button to ask */
+.asked-for {
+  margin-top: 10px;
+}
+
+.asked-for > .btn {
+  margin-top: 8px;
+}

@@ -6,6 +6,7 @@ import { NoField, Pinned, Talk } from "../blocks/History";
 import { Beside, Columns, Page, Sides } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import type { Step } from "../blocks/PageHead";
+import { isCompacting, marksOf } from "../live/compaction";
 import { useTimeline } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { usePointsOfRun } from "../live/points";
@@ -126,7 +127,12 @@ export function RunView({ runId, point }: Props) {
               />
             </Beside>
             <Beside label="The agent that is picked">
-              <AgentCard agent={picked} name={known.names.get(picked.id) ?? ""} />
+              <AgentCard
+                agent={picked}
+                name={known.names.get(picked.id) ?? ""}
+                marks={marksOf(timeline.events, picked.id)}
+                compacts={isCompacting(timeline.events, picked.id)}
+              />
               {point !== undefined && isWhole && !known.points.has(point) && (
                 <NoPoint key={point} number={point} />
               )}

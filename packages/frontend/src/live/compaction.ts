@@ -1,7 +1,28 @@
 // What the events of a run say about the compacting of a history.
 
+import { post } from "../api/post";
 import type { Event, Text } from "../api/types";
 import { resultOf } from "./acts";
+
+/** The most characters of what a person asks a summary to keep. */
+export const MAX_KEEP = 1_000;
+
+function wishOf(agentId: string): string {
+  return `/api/agents/${encodeURIComponent(agentId)}/compaction`;
+}
+
+/**
+ * Ask an agent to compact its history before its next request. Throws `RefusedError` when
+ * the agent ended or did nothing since its beginning or its last mark.
+ */
+export async function askToCompact(agentId: string, keep: string): Promise<void> {
+  await post(wishOf(agentId), { keep: keep.trim() === "" ? null : keep.trim() });
+}
+
+/** Take such a wish back. Throws `RefusedError` when the agent has begun with it. */
+export async function takeWishBack(agentId: string): Promise<void> {
+  await post(wishOf(agentId), undefined, "DELETE");
+}
 
 export type AgentCompacted = Extract<Event, { kind: "agent_compacted" }>;
 /** Every event but a mark. A mark stands across the timeline and is no entry of it. */

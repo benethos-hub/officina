@@ -19,7 +19,7 @@ import { FILTERS, isMemoryCall, passes } from "./filters";
 import type { Filter } from "./filters";
 import { sayHanded } from "./ofPoints";
 import type { Known } from "./ofPoints";
-import { MarkOfAgent } from "./MarkOfAgent";
+import { MarkOfAgent, markId } from "./MarkOfAgent";
 import { inParts } from "./parts";
 import { Time } from "./Time";
 
@@ -158,11 +158,6 @@ function betweenMarks(events: Event[]): Piece[] {
     else pieces.push({ entries: [event] });
   }
   return pieces;
-}
-
-/** The place of a mark on the page, so that a link can lead there. */
-export function markId(position: number): string {
-  return `mark-${String(position)}`;
 }
 
 interface TaskProps {

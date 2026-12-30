@@ -3,8 +3,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aRun, anAgent, join } from "../live/fakeServer";
+import { FakeServer, aRun, anAgent, join, settle } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
+import { ContextUsed } from "./ContextUsed";
 
 let server: FakeServer;
 
@@ -298,4 +299,113 @@ test("a compaction that failed or never came says so in the timeline", async () 
   // Both are messages of the system to whoever reads the run.
   fireEvent.click(page().getByRole("button", { name: "Messages" }));
   expect(entries()).toHaveLength(3);
+});
+
+function card() {
+  return within(page().getByRole("region", { name: "The agent 1 reader" }));
+}
+
+const SIZES = { context_tokens: 60_000, context_window: 200_000, compacts_at: 80_000 };
+
+test("the card of an agent shows its context up to the next compaction", async () => {
+  await open(started());
+  follow(anAgent("a", null, { ...SIZES, compaction_wish: null }));
+  const meter = card().getByRole("meter", { name: "Used of the context" });
+  expect(meter.getAttribute("aria-valuenow")).toBe("60000");
+  expect(meter.getAttribute("aria-valuemax")).toBe("80000");
+  // Nothing is wrong when the bar is full. The history is compacted then.
+  expect(meter.className).toBe("meter");
+  expect(card().getByText(`${n(60_000)} of ${n(80_000)} tokens`)).toBeTruthy();
+  expect(
+    card().getByText(
+      `At ${n(80_000)} tokens its history is compacted. The model could take ${n(200_000)}.`,
+    ),
+  ).toBeTruthy();
+  expect(card().queryByText("Compacted")).toBeNull();
+
+  // While it compacts the card says so, and its marks lead into the timeline.
+  follow(asked(2, 1, "summary"));
+  expect(card().getByText("compacts its history")).toBeTruthy();
+  follow(answered(3, "Two files."), compacted(4));
+  expect(card().getByText("is working")).toBeTruthy();
+  const seen = vi.fn();
+  (mark().parentElement as HTMLElement).scrollIntoView = seen;
+  const marks = card().getByText("Compacted").nextElementSibling as HTMLElement;
+  expect(marks.textContent).toMatch(/^once, at /);
+  fireEvent.click(within(marks).getByRole("button"));
+  expect(seen).toHaveBeenCalledOnce();
+  expect(document.activeElement).toBe(mark().querySelector("summary"));
+});
+
+test("an agent that is never compacted has its context in words", async () => {
+  await open(started());
+  follow(anAgent("a", null, { context_tokens: 500, context_window: 2_000, compacts_at: null }));
+  expect(card().queryByRole("meter")).toBeNull();
+  expect(card().getByText(/^500 of .* tokens, 25\s?%$/)).toBeTruthy();
+});
+
+test("the progress of a run has the bar in its line", () => {
+  render(<ContextUsed agent={anAgent("a", null, SIZES)} inLine />);
+  expect(screen.getByRole("meter").getAttribute("aria-valuemax")).toBe("80000");
+  expect(
+    screen.getByText(`${n(60_000)} of ${n(80_000)} tokens until its history is compacted`),
+  ).toBeTruthy();
+  expect(screen.queryByText(/The model could take/)).toBeNull();
+});
+
+const WISH = "/api/agents/a/compaction";
+
+test("a person asks an agent to compact its history and says what to keep", async () => {
+  await open(started());
+  // A server of an earlier version compacts nothing, so the page offers nothing.
+  expect(card().queryByRole("button", { name: /Compact/ })).toBeNull();
+  follow(anAgent("a", null, { ...SIZES, compaction_wish: null }));
+  fireEvent.click(card().getByRole("button", { name: "Compact the history of 1 reader now" }));
+  const form = within(card().getByRole("form", { name: "Compact the history of 1 reader" }));
+  expect(form.getByText(/It happens before the next request to the model/)).toBeTruthy();
+  const field = form.getByLabelText("What to keep");
+  expect(field.getAttribute("maxlength")).toBe("1000");
+  fireEvent.change(field, { target: { value: " Keep the prices. " } });
+  fireEvent.click(form.getByRole("button", { name: "Compact" }));
+  await settle();
+  expect(server.sent).toEqual([
+    { method: "POST", path: WISH, body: { keep: "Keep the prices." } },
+  ]);
+  expect(card().queryByRole("form")).toBeNull();
+
+  // The agent says that the wish waits. It can be taken back until the agent begins.
+  const wish = { keep: "Keep the prices.", time: "2026-01-02T03:04:05Z" };
+  follow(anAgent("a", null, { ...SIZES, compaction_wish: wish }));
+  const waits = within(card().getByRole("status"));
+  expect(waits.getByText(/You asked for a compaction/).textContent).toContain(
+    "It happens before the next request to the model.",
+  );
+  expect(waits.getByText("Keep the prices.").className).toBe("quoted");
+  fireEvent.click(waits.getByRole("button", { name: "Take it back" }));
+  await settle();
+  expect(server.sent[1]).toEqual({ method: "DELETE", path: WISH, body: undefined });
+
+  // Once the agent is at it, nobody takes the wish back.
+  follow(asked(2, 1, "points"));
+  expect(card().getByText(/The agent is at it/)).toBeTruthy();
+  expect(card().queryByRole("button", { name: "Take it back" })).toBeNull();
+});
+
+test("a wish without words asks for nothing to keep, and a refusal shows", async () => {
+  await open(started());
+  follow(anAgent("a", null, { state: "waiting", compaction_wish: null }));
+  fireEvent.click(card().getByRole("button", { name: /Compact the history/ }));
+  expect(card().getByText(/It is not woken, and compacts when it goes on/)).toBeTruthy();
+  const refused = "The agent did nothing since its beginning.";
+  server.answers.set(WISH, { status: 409, body: { detail: refused } });
+  fireEvent.click(card().getByRole("button", { name: "Compact" }));
+  await settle();
+  expect(server.sent).toEqual([{ method: "POST", path: WISH, body: { keep: null } }]);
+  expect(card().getByRole("alert").textContent).toBe(refused);
+  // The form stays, so nothing that was written is lost.
+  expect(card().getByRole("form")).toBeTruthy();
+
+  // An agent at its end takes no wish.
+  follow(anAgent("a", null, { state: "finished", compaction_wish: null }));
+  expect(card().queryByRole("button", { name: /Compact/ })).toBeNull();
 });
