@@ -724,7 +724,7 @@ The format names three stages, and this design follows them.
 
   | What | Milliseconds |
   |---|---|
-  | the begin of a turn of an agent | 236 |
+  | the start of a turn of an agent | 236 |
   | the search of an agent | 194 |
   | a page of 20 entries of the project | 172 |
   | a page of 100 points of the thread | 12 |

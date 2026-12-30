@@ -291,7 +291,7 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 With `stays.csv` among the attachments and the rules for a report in that folder, a
 goal can say "Make a table and a chart of stays.csv by the rules in the folder handbook,
 and save both to the files of the project". The image for commands holds the libraries for
-that. An agent hears at its begin which files, folders and links the project has, when it
+that. An agent hears at its start which files, folders and links the project has, when it
 or an agent that it can start opens them.
 
 The [README of the worker](packages/worker/README.md) describes the options, and the
