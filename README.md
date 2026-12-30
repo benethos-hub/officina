@@ -21,7 +21,15 @@ works.
 Every project has a console. There a person gives a goal instead of single
 tasks. An agent with a stronger model, the coordinator, splits the goal,
 opens a thread for each part and checks what comes back. It asks the person
-when it is unsure. It changes no file itself.
+when it is unsure. It changes no file of a repository itself.
+
+A project has a memory. An agent marks what a later one has to know: a
+decision with its reason, a fact that was hard to find, a trap. The agent
+above it takes that in or leaves it, and the coordinator decides what stays
+for the whole project. A person sees each entry with where it came from, and
+can change or block it. A project also has skills. A skill is a folder with
+instructions for one kind of task, and an agent loads it when it needs it.
+One comes with the system. It makes a Word document from a text.
 
 The project is at an early stage. What agents are and how they work
 together is set in description files, not in code. The aim is a system that
@@ -31,8 +39,9 @@ runs whole IT projects, not only changes to code.
 [docs/SECOND_SLICE.md](docs/SECOND_SLICE.md),
 [docs/THIRD_SLICE.md](docs/THIRD_SLICE.md),
 [docs/FOURTH_SLICE.md](docs/FOURTH_SLICE.md),
-[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md) and
-[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) are the designs of the parts
+[docs/FIFTH_SLICE.md](docs/FIFTH_SLICE.md),
+[docs/SIXTH_SLICE.md](docs/SIXTH_SLICE.md) and
+[docs/SEVENTH_SLICE.md](docs/SEVENTH_SLICE.md) are the designs of the parts
 built so far. [docs/IDEAS.md](docs/IDEAS.md) collects the ideas for the rest and says
 which of them are decided.
 

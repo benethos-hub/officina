@@ -59,8 +59,8 @@ thread, the record and the queue of tasks.
    is built.
 3. The place for files, and folders and links as context. This is the
    sixth slice, in [SIXTH_SLICE.md](SIXTH_SLICE.md). It is built.
-4. The memory and the skills of a project.
-   [SEVENTH_SLICE.md](SEVENTH_SLICE.md) proposes its design.
+4. The memory and the skills of a project. This is the seventh
+   slice, in [SEVENTH_SLICE.md](SEVENTH_SLICE.md). It is built.
 
 ## 3. Where the parts overlap
 
@@ -125,12 +125,13 @@ Proposed border:
   for the whole project. The points that rise are the way from one
   to the other.
 - No agent writes into a record. The record follows from the runs.
-- A working agent does not write into the memory. An entry gets
-  there through the step that takes points in or drops them. The
-  idea so far: the coordinator or a role of its own does that
-  step, and a person takes part in it.
-- The next run of a thread reads the record of its thread. Every run
-  of the project reads the memory.
+- A working agent does not write into the memory of the project. An
+  entry gets there through the step that takes points in or drops
+  them. The seventh slice gives that step to the coordinator. It
+  asks a person in two cases.
+- The next run of a thread reads the record of its thread and what
+  the runs before it marked. The memory of the project is read by
+  each agent whose type reads that far.
 - The way up has three stretches. Inside a run the answer of a child
   goes to its parent, as today. At the end of a run the answer of
   the first agent goes into the record. At the end of a thread its
@@ -266,8 +267,9 @@ Proposed border:
 ## 13. What stays open
 
 1. How a person takes part when points are taken into the memory
-   of a project.
-2. What a workplace is in a project without a repository.
+   of a project. The seventh slice has an answer for now.
+2. What a workplace is in a project without a repository. The
+   sixth slice has an answer for now.
 3. What the strategy for compacting is. It is an open question of
    the project as a whole.
 4. Which settings a project may narrow.
