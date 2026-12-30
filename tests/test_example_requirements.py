@@ -45,6 +45,9 @@ def test_a_product_owner_has_a_way_before_the_work_and_one_after_it(
     assert writes is not None
     assert "these four parts and no other one" in writes.instructions
     assert len(re.findall(r"(?m)^   - \*\*", writes.instructions)) == 4
+    # That a question gets an answer is no need of those who use the result.
+    text = " ".join(writes.instructions.split())
+    assert "and not of this file or of its questions" in text
     # It works alone, so it can stand below any agent that spawns.
     assert owner.spawns == ()
 
