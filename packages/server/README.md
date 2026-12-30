@@ -191,9 +191,10 @@ with the work of the thread, not with what the agents made of it.
 | `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
 Each begins with what waits longest, and each takes a `project`. The live connection of
-the lists sends one change, `waiting`, for the first two, and `memory` for the third. The line of a console counts too, also when it
-is held since too many runs began with notices. A line that is held with no run behind it
-is in no list, since it holds nobody up.
+the lists sends one change, `waiting`, for the first two, and `memory` for the third.
+The line of a console counts too, also when it is held since too many runs began with
+notices. A line that is held with no run behind it is in no list, since it holds nobody
+up.
 
 ## The points of the memory
 
@@ -280,7 +281,8 @@ single one to a person.
   `original_removed`.
 - Nothing goes that an entry in use or an offered point was made from, over all steps.
   Nothing goes of a thread that is open, that has a run which did not end, or whose
-  result is on its way. The console is never closed, so nothing of it goes but notes that were taken back.
+  result is on its way. The console is never closed, so nothing of it goes but notes
+  that were taken back.
 - A point of a closed thread that no entry was made from stays.
 - A person can ask later once more to bring the result of a closed thread in. An agent that
   does so finds what the clearing left of the memory of that thread. The work itself lies

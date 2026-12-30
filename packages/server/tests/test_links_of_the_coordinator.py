@@ -106,8 +106,11 @@ class Coordinator:
     async def links(self) -> list[LinkFields]:
         return list((await self._projects.one(self._project.project_id)).links)
 
-    async def has(self, *links: LinkFields) -> None:
-        await self._projects.change(self._project.project_id, links=links)
+    async def has(self, *links: LinkFields, folders: tuple[str, ...] = ()) -> None:
+        """Store links and folders of the project, in place of those before."""
+        fields = {"links": list(links), "folders": list(folders)}
+        async with self._project.database.transaction() as data:
+            await data.projects.change(self._project.project_id, fields)
 
 
 @pytest.fixture
@@ -289,7 +292,7 @@ async def test_who_looks_at_the_project_hears_of_it(
 
 
 async def test_the_overview_has_room_for_everything(
-    coordinator: Coordinator, project: Any, projects: Projects, api: AsyncClient
+    coordinator: Coordinator, project: Any, api: AsyncClient
 ) -> None:
     """A run of the console begins, however much its project has."""
     for number in range(30):
@@ -302,7 +305,7 @@ async def test_the_overview_has_room_for_everything(
         for number in range(20)
     ]
     folders = tuple(f"{number:02}" + "f" * 98 for number in range(20))
-    await projects.change(project.project_id, links=tuple(links), folders=folders)
+    await coordinator.has(*links, folders=folders)
     _, console = await project.brief()
     assert links[-1]["name"] in console.overview
     assert console.overview.count("aaa...") == 30
