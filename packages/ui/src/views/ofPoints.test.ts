@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Point, PointStep } from "../api/types";
 import { aPoint, anAgent } from "../live/fakeServer";
-import { fateOf, knownOf, newestOf, storyOf } from "./ofPoints";
+import { fateOf, knownOf, newestOf, sayHanded, storyOf } from "./ofPoints";
 
 const agents = [
   anAgent("top", null, { type: "dispatcher" }),
@@ -93,4 +93,26 @@ test("words that were taken in as they were are not said twice", () => {
   const entry = aPoint(2, { text: "Same words.", made_from: 1, steps: [taken] });
   const story = storyOf(original, known(original, entry));
   expect(story.map(({ words }) => words)).toEqual([null, null]);
+});
+
+test("an agent says what it handed up", () => {
+  const [top, worker] = agents as [(typeof agents)[0], (typeof agents)[0]];
+  const own = { agent: by("worker"), above: "undecided" as const };
+  const points = [
+    aPoint(1, own),
+    aPoint(2, { ...own, kind: "finding" }),
+    aPoint(3, { ...own, kind: "finding" }),
+    aPoint(4, { ...own, kind: "note", above: null }),
+    aPoint(5, { agent: by("top") }),
+  ];
+  expect(sayHanded(worker, known(...points))).toBe(
+    "It handed 1 point and 2 findings to 1 dispatcher.",
+  );
+  expect(sayHanded(worker, known(...points.slice(1, 2)))).toBe(
+    "It handed 1 finding to 1 dispatcher.",
+  );
+  expect(sayHanded(worker, known(...points.slice(3)))).toBeNull();
+  expect(sayHanded(top, known(...points))).toBeNull();
+  const gone = aPoint(6, { agent: by("top"), above: "handed_on" });
+  expect(sayHanded(top, known(...points, gone))).toBe("It handed 1 point to the thread.");
 });

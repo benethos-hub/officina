@@ -28,6 +28,8 @@ interface Props {
   isResult?: boolean;
   /** The memory of the run, for a call that has to do with it. */
   known?: Known | undefined;
+  /** What the agent handed to the one above it at its end. */
+  handed?: string | null;
 }
 
 const THREAD_BRANCH = {
@@ -80,6 +82,7 @@ function describe({
   last,
   isResult = false,
   known,
+  handed = null,
 }: Props): { title: string; body: ReactNode } {
   switch (event.kind) {
     case "agent_started":
@@ -253,6 +256,7 @@ function describe({
               <Formatted text={event.data.result.text} />
               {event.data.result.cut && <Cut />}
             </div>
+            {handed !== null && <p>{handed}</p>}
             <p>Requests to the model: {event.data.requests}</p>
             <Tokens data={event.data} />
           </>

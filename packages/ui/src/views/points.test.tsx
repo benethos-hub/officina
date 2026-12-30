@@ -363,6 +363,29 @@ test("the timeline says what an agent did with points, and shows that alone", as
   expect(titles()).toHaveLength(3);
 });
 
+test("the end of an agent says what it handed up", async () => {
+  await open([WARNING, ENTRY, marked(4, "worker", { above: "undecided" })]);
+  follow({
+    contract: 6,
+    run_id: "one",
+    agent_id: "worker",
+    turn: 1,
+    position: 1,
+    id: "event-1",
+    seq: 1,
+    time: "2026-01-02T03:04:05Z",
+    kind: "agent_finished",
+    data: {
+      result: { text: "Done.", cut: false },
+      outcome: null,
+      requests: 2,
+      input_tokens: 2400,
+      output_tokens: 160,
+    },
+  });
+  expect(page().getByText("It handed 2 points to 1 dispatcher.")).toBeTruthy();
+});
+
 test("a server that knows no points shows a run as before", async () => {
   await open([]);
   cleanup();

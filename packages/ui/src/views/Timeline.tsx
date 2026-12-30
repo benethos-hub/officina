@@ -10,6 +10,7 @@ import { hasEnded } from "./atWork";
 import { EventView } from "./EventView";
 import { FILTERS, isMemoryCall, passes } from "./filters";
 import type { Filter } from "./filters";
+import { sayHanded } from "./ofPoints";
 import type { Known } from "./ofPoints";
 import { inParts } from "./parts";
 import { Time } from "./Time";
@@ -39,6 +40,11 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
   const atEnd = answersAtEnd(events);
   const newest = new Map(events.map((event) => [event.agent_id, event.position]));
   const ended = new Set(agents.filter(hasEnded).map((agent) => agent.id));
+
+  function handedBy(id: string) {
+    const agent = agents.find((one) => one.id === id);
+    return agent === undefined ? null : sayHanded(agent, known);
+  }
 
   function isShown(event: Event) {
     if (paired.has(event.position) || !passes(event, filter)) return false;
@@ -94,6 +100,7 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
                     }
                     isResult={atEnd.has(event.position)}
                     known={isMemoryCall(event) ? known : undefined}
+                    handed={event.kind === "agent_finished" ? handedBy(event.agent_id) : null}
                   />
                 ))}
               </ol>

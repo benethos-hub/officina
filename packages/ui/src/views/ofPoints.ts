@@ -104,3 +104,25 @@ function newWords(point: Point, index: number, { points }: Known): string | null
   const original = point.made_from === null ? undefined : points.get(point.made_from);
   return index === 0 && original?.text === words ? null : words;
 }
+
+/** Say what an agent handed up at its end, or null when that was nothing. */
+export function sayHanded(agent: Agent, { points, names }: Known): string | null {
+  const handed = [...points.values()].filter(
+    (point) => point.agent?.id === agent.id && point.above !== null,
+  );
+  if (handed.length === 0) return null;
+  const findings = handed.filter((point) => point.kind === "finding").length;
+  const said = [
+    count(handed.length - findings, "point"),
+    count(findings, "finding"),
+  ].filter((part) => part !== null);
+  const above =
+    agent.parent_id === null
+      ? "the thread"
+      : (names.get(agent.parent_id) ?? "the agent above it");
+  return `It handed ${said.join(" and ")} to ${above}.`;
+}
+
+function count(number: number, one: string): string | null {
+  return number === 0 ? null : `${String(number)} ${one}${number === 1 ? "" : "s"}`;
+}
