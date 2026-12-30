@@ -202,8 +202,8 @@ type an adviser:
 2. Say in its instructions when it is to ask.
 3. Enter what stands behind the name `sonnet` in the settings of every worker,
    in the variable `OFFICINA_WORKER_MODELS`, next to the name `default`. The file
-   `.env.example` shows the form. Without the entry the adviser fails, and the
-   agent that asked gets the reason.
+   `.env.example` has such an entry. Without it the adviser fails, and the agent
+   that asked gets the reason.
 4. Start the server and the workers again.
 
 A tool that changes something needs a workplace. That is a folder of the agent. It
