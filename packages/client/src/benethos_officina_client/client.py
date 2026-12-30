@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from typing import Literal
 from urllib.parse import quote
 from uuid import UUID
@@ -231,6 +232,13 @@ class Client(MemoryRequests):
     async def remove_file(self, project_id: UUID, name: str) -> None:
         """Remove a file with all its versions."""
         await self._ask("DELETE", _file(project_id, name))
+
+    def download_project(self, project_id: UUID) -> AsyncIterator[bytes]:
+        """Return a project as a ZIP archive, in pieces.
+
+        It can have a gigabyte. The archive is whole only when no error ends it.
+        """
+        return self._parts(f"/api/projects/{project_id}/download")
 
     async def add_folder(self, project_id: UUID, name: str) -> None:
         """Name one more folder at the workers that the agents of a project read."""

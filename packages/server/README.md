@@ -419,6 +419,17 @@ an agent saves is a result. The server keeps both in PostgreSQL.
 - A file is handed out as a download of plain bytes, whatever is in it. So no browser
   runs a script in it as a page of this server. A picture has its media type, so that a
   page can show it: PNG, JPEG, GIF, WebP and SVG. It is a download all the same.
+- `GET /api/projects/{id}/download` hands out the project as a ZIP archive. It holds the
+  newest version of each file, in the folders `attachments` and `results`. The file
+  `project.md` in it holds the description, the links, the names of the folders at the
+  workers and the instructions. It names the repository, which is not in the archive, and
+  neither is the memory.
+  - The archive is packed while it is sent. The server holds one part of a file at a time,
+    and no header says how large the archive is.
+  - When a file is removed during a download, the download breaks off. The archive then
+    lacks its end with the list of its files.
+  - An archived project can be downloaded too. The answer is 409 when the files lie on a
+    disk.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
