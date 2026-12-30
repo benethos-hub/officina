@@ -7,15 +7,20 @@ import { History, NoField, Pinned, Talk } from "../blocks/History";
 import { Link } from "../blocks/Link";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { TextField } from "../blocks/TextField";
-import { useProject, useRunsOfProject, useThreads } from "../live/projects";
+import {
+  useProject,
+  useRunsOfProject,
+  useThreads,
+  useThreadsOutside,
+} from "../live/projects";
 import { enterTask, useRunsOfThread } from "../live/threads";
 import { useWaitingIn } from "../live/waiting";
-import { threadAddress, threadsAddress } from "./address";
+import { outsideAddress, threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
 import { Held } from "./Held";
 import { Notes } from "./Notes";
 import { ProjectHead } from "./ProjectHead";
-import { isLeftOut } from "./result";
+import { movesStart } from "./result";
 import { useSending } from "./sending";
 import { ThreadChip } from "./ThreadChip";
 import { ResultChip } from "./ThreadResult";
@@ -114,7 +119,7 @@ function Known({ project, console, threads }: KnownProps) {
       </Talk>
       <Beside label="Beside the console">
         <ThreadsAside project={project} threads={threads} asking={asking} />
-        <LeftOut project={project} threads={threads} />
+        {movesStart(project) && <LeftOut project={project} />}
         <Notes projectId={project.id} />
       </Beside>
     </Columns>
@@ -164,23 +169,24 @@ interface ThreadsAsideProps {
 
 const GROUPS = ["Waiting for you", "Working", "Open"] as const;
 
-/** The threads that are open, those first that need a person. */
+/** The threads in which work goes on, those first that need a person. */
 function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
   const runs = useRunsOfProject(project.id) ?? [];
-  const open = threads
-    .filter((one) => one.state === "open")
+  const listed = threads
+    // A thread can be closed while an agent still brings its result in.
+    .filter((one) => one.state === "open" || one.result?.state === "joining")
     .map((thread) => {
       const own = runs.filter((run) => run.thread_id === thread.id);
       const asks = own.some((run) => asking.has(run.id));
-      return { thread, own, asks, group: groupOf(own, asks) };
+      return { thread, own, asks, group: groupOf(thread, own, asks) };
     });
-  const closed = threads.length - open.length;
+  const closed = threads.filter((one) => one.state === "closed").length;
   return (
     <section aria-label="Threads at work">
       <h2>Threads at work</h2>
-      {open.length === 0 && <p className="none">None is open.</p>}
+      {listed.length === 0 && <p className="none">None is open.</p>}
       {GROUPS.map((group) => {
-        const ofGroup = open.filter((one) => one.group === group);
+        const ofGroup = listed.filter((one) => one.group === group);
         if (ofGroup.length === 0) return null;
         return (
           <div key={group} role="group" aria-label={group}>
@@ -193,7 +199,11 @@ function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
                 state={
                   <>
                     <InLine runs={own} />
-                    <ThreadChip thread={thread} runs={own} asks={asks} />
+                    {thread.state === "closed" && !asks ? (
+                      <ResultChip thread={thread} project={project} left />
+                    ) : (
+                      <ThreadChip thread={thread} runs={own} asks={asks} />
+                    )}
                   </>
                 }
               />
@@ -209,19 +219,21 @@ function ThreadsAside({ project, threads, asking }: ThreadsAsideProps) {
   );
 }
 
+/** How many of them stand beside the talk. The list of threads has them all. */
+const MOST_OUTSIDE = 5;
+
 /**
- * The closed threads whose work the start of the project lacks. They stand
- * here so that a person does not take their work for lost or for brought in.
+ * The threads whose work the start of the project lacks. They stand here so
+ * that a person does not take their work for lost or for brought in.
  */
-function LeftOut({ project, threads }: { project: Project; threads: Thread[] }) {
-  const left = threads.filter(
-    (one) => one.state === "closed" && isLeftOut(one.result, project),
-  );
-  if (left.length === 0) return null;
+function LeftOut({ project }: { project: Project }) {
+  const page = useThreadsOutside(project.id, MOST_OUTSIDE);
+  if (page === null || page.threads.length === 0) return null;
+  const every = page.by_state.outside;
   return (
     <section aria-label="Results not brought in">
       <h2>Results not brought in</h2>
-      {left.map((thread) => (
+      {page.threads.map((thread) => (
         <BesideRow
           key={thread.id}
           href={threadAddress(thread.id)}
@@ -229,18 +241,22 @@ function LeftOut({ project, threads }: { project: Project; threads: Thread[] }) 
           state={<ResultChip thread={thread} project={project} left />}
         />
       ))}
+      {every > page.threads.length && (
+        <p className="hint">
+          <Link href={outsideAddress(project.id)}>Show all {every}</Link>
+        </p>
+      )}
       <p className="hint">
-        These threads are closed. Their work is kept on their branches. New threads do not
-        start with it.
+        Their work is kept on their branches. New threads do not start with it.
       </p>
     </section>
   );
 }
 
-function groupOf(runs: Run[], asks: boolean): (typeof GROUPS)[number] {
+function groupOf(thread: Thread, runs: Run[], asks: boolean): (typeof GROUPS)[number] {
   if (asks) return "Waiting for you";
   const works = runs.some((run) => run.state === "running" || run.state === "opened");
-  return works ? "Working" : "Open";
+  return works || thread.state === "closed" ? "Working" : "Open";
 }
 
 function InLine({ runs }: { runs: Run[] }) {

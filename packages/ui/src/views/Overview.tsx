@@ -157,6 +157,15 @@ function footOf(project: ProjectInList): ReactNode {
       </>
     );
   }
+  return (
+    <>
+      {activityOf(project)}
+      {project.threads_outside > 0 && `, ${sayOutside(project.threads_outside)}`}
+    </>
+  );
+}
+
+function activityOf(project: ProjectInList): ReactNode {
   const asked = project.questions_waiting + project.commands_waiting;
   const standing = { waiting: asked, working: project.runs_working };
   if (asked > 0 || project.runs_working > 0) return sayStanding(standing);
@@ -166,6 +175,11 @@ function footOf(project: ProjectInList): ReactNode {
       Last work <Time value={project.last_run_at} />
     </>
   );
+}
+
+/** How many results the start of the project lacks. */
+function sayOutside(count: number): string {
+  return `${String(count)} ${count === 1 ? "result" : "results"} not brought in`;
 }
 
 /** The newest runs that belong to no project. Without one the part is left out. */

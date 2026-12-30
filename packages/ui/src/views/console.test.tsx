@@ -9,13 +9,22 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "../App";
-import type { Event, Notice, Project, RunOfThread, Thread } from "../api/types";
+import type {
+  Event,
+  Notice,
+  Project,
+  ResultOfThread,
+  RunOfThread,
+  Thread,
+} from "../api/types";
 import {
   FakeServer,
   aProject,
   aQuestion,
   aRunOf,
   aThread,
+  aThreadInPage,
+  aThreadPage,
   anAgent,
   join,
   settle,
@@ -511,54 +520,102 @@ test("the threads that are open stand beside the talk", async () => {
   expect(all.parentElement?.textContent).toBe("All threads, 1 is closed");
 });
 
-test("the closed threads whose work the start lacks stand beside the talk", async () => {
+test("a closed thread stands beside the talk while an agent brings its result in", async () => {
+  giveMoving();
+  const joining = { state: "joining", commit: null, start_branch: "main" } as const;
+  give(
+    [],
+    {},
+    aThread("works", { state: "closed", result: joining }),
+    aThread("asks", { state: "closed", result: joining }),
+    aThread("queued", { state: "closed", result: joining }),
+    aThread("old", { state: "closed", result: { ...joining, state: "brought_in" } }),
+  );
+  server.gives.set("/api/runs?project=parking", [
+    aRunOf("works", 2, { state: "running", entered_by: "server" }),
+    aRunOf("asks", 2, { state: "running", entered_by: "server" }),
+    aRunOf("queued", 2, { state: "waiting", entered_by: "server" }),
+  ]);
+  server.gives.set("/api/waiting?project=parking", [aQuestion("asks-2")]);
+  await open();
+  const threads = within(page().getByRole("region", { name: "Threads at work" }));
+  const rows = (group: string) =>
+    within(threads.getByRole("group", { name: group }))
+      .getAllByRole("link")
+      .map((row) => row.textContent);
+  expect(rows("Waiting for you")).toEqual(["thread asksasks"]);
+  expect(rows("Working")).toEqual([
+    "thread worksbeing brought together",
+    "thread queued1 in linebeing brought together",
+  ]);
+  expect(threads.queryByRole("group", { name: "Open" })).toBeNull();
+  // They are closed nevertheless.
+  const all = threads.getByRole("link", { name: "All threads" });
+  expect(all.parentElement?.textContent).toBe("All threads, 4 are closed");
+});
+
+function giveMoving() {
   server.gives.set(
     "/api/projects/parking",
     aProject("parking", { repository: "Parking", moves_start: true }),
   );
-  const closed = (id: string, state: NonNullable<Thread["result"]>["state"] | null) =>
-    aThread(id, {
+}
+
+const OUTSIDE = "/api/projects/parking/threads/page?state=outside&most=5";
+
+test("the threads whose work the start lacks stand beside the talk", async () => {
+  giveMoving();
+  const thread = (id: string, state: ResultOfThread["state"] | null, changes = {}) =>
+    aThreadInPage(id, {
       state: "closed",
       result: state === null ? null : { state, commit: null, start_branch: "main" },
+      ...changes,
     });
-  give(
-    [],
-    {},
-    CARS,
-    closed("by", "beside"),
-    closed("used", "in_use"),
-    closed("lost", "failed"),
-    closed("no", "not_asked"),
-    closed("in", "brought_in"),
-    closed("none", "nothing"),
-    closed("soon", "waiting"),
-    closed("old", null),
-  );
+  const outside = [
+    thread("again", "beside", { state: "open" }),
+    thread("used", "in_use"),
+    thread("lost", "failed"),
+    thread("no", "not_asked"),
+    thread("old", null),
+  ];
+  const by_state = { ...aThreadPage(outside).by_state, outside: 5 };
+  server.gives.set(OUTSIDE, aThreadPage(outside, { by_state }));
   await open();
   const left = within(page().getByRole("region", { name: "Results not brought in" }));
-  expect(
-    left.getAllByRole("link").map((row) => [row.getAttribute("href"), row.textContent]),
-  ).toEqual([
-    ["#/threads/by", "thread bynot brought in"],
+  const rows = () =>
+    left.getAllByRole("link").map((row) => [row.getAttribute("href"), row.textContent]);
+  const five = [
+    ["#/threads/again", "thread againnot brought in"],
     ["#/threads/used", "thread usedstart in use"],
     ["#/threads/lost", "thread lostnot brought in"],
     ["#/threads/no", "thread nonot taken"],
-  ]);
-  expect(left.getByText(/Their work is kept on their branches/)).toBeTruthy();
+    ["#/threads/old", "thread oldnot known"],
+  ];
+  expect(rows()).toEqual(five);
+  expect(left.getByText(/^Their work is kept on their branches/)).toBeTruthy();
+
+  // With more of them a link leads to the list that has them all.
+  server.gives.set(
+    OUTSIDE,
+    aThreadPage(outside, { older: true, by_state: { ...by_state, outside: 12 } }),
+  );
+  await tell({ what: "thread", thread_id: "x", project_id: "parking" });
+  expect(rows()).toEqual([...five, ["#/projects/parking/outside", "Show all 12"]]);
 });
 
-test("a result that nobody took is no gap in a project that moves nothing", async () => {
-  server.gives.set("/api/projects/parking", aProject("parking", { repository: "Parking" }));
-  give(
-    [],
-    {},
-    aThread("no", {
-      state: "closed",
-      result: { state: "not_asked", commit: null, start_branch: null },
-    }),
-  );
+test("without such a thread, or where nothing moves, nothing is said of them", async () => {
+  giveMoving();
+  server.gives.set(OUTSIDE, aThreadPage([]));
   await open();
+  expect(server.asked).toContain(OUTSIDE);
   expect(page().queryByRole("region", { name: "Results not brought in" })).toBeNull();
+
+  cleanup();
+  server.asked.length = 0;
+  server.gives.set("/api/projects/parking", aProject("parking", { repository: "Parking" }));
+  await open();
+  expect(page().getByRole("region", { name: "Threads at work" })).toBeTruthy();
+  expect(server.asked).not.toContain(OUTSIDE);
 });
 
 const NOTE = {

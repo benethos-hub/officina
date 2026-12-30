@@ -65,8 +65,11 @@ export function useThreads(projectId: string): Thread[] | null {
 
 /** Which threads of a project a page asks for. */
 export interface ThreadFilter {
-  /** Null for every state. */
-  state: "open" | "closed" | "working" | "waiting" | null;
+  /**
+   * Null for every state. `outside` are the threads whose work the start of the
+   * project lacks, the open ones among them whose result stayed out.
+   */
+  state: "open" | "closed" | "working" | "waiting" | "outside" | null;
   /** Null for anyone. */
   openedBy: "person" | "coordinator" | null;
   /** A part of the title. Empty for any title. */
@@ -109,6 +112,14 @@ export function useThreadPage(
   after?: string,
 ): ThreadPage | null {
   return useThreadsAt(projectId, pathOfThreads(projectId, filter, { after }));
+}
+
+/**
+ * Some of the threads whose work the start of a project lacks, the newest first, or
+ * null before the first load. The counts say how many there are.
+ */
+export function useThreadsOutside(projectId: string, most: number): ThreadPage | null {
+  return useThreadsAt(projectId, pathOfThreads(projectId, { state: "outside" }, { most }));
 }
 
 /** How many threads of a project are open, work and wait, or null before the load. */

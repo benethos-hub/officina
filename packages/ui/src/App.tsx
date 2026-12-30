@@ -59,7 +59,7 @@ function show(page: Page) {
     case "threads":
       return (
         <OfProject id={page.id}>
-          <ThreadList projectId={page.id} />
+          <ThreadList projectId={page.id} outside={page.outside === true} />
         </OfProject>
       );
     case "files":

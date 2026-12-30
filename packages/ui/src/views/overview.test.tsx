@@ -76,8 +76,8 @@ test("a tile shows how its project stands, as the server says it", async () => {
       commands_waiting: 1,
       runs_working: 1,
     }),
-    aProjectInList("trains", { standing: "working", runs_working: 2 }),
-    aProjectInList("planes", { last_run_at: "2026-01-04T03:04:05Z" }),
+    aProjectInList("trains", { standing: "working", runs_working: 2, threads_outside: 1 }),
+    aProjectInList("planes", { last_run_at: "2026-01-04T03:04:05Z", threads_outside: 3 }),
     aProjectInList("ships"),
   ];
   server.gives.set(LIST, aProjectList(projects, counts));
@@ -88,8 +88,9 @@ test("a tile shows how its project stands, as the server says it", async () => {
   );
   const [parking, trains, planes, ships] = tiles.map((tile) => tile.textContent);
   expect(parking).toBe("parkingneeds youLots.2 wait for you, 1 works");
-  expect(trains).toBe("trainsworking2 work");
-  expect(planes).toContain("planesat restLast work ");
+  expect(trains).toBe("trainsworking2 work, 1 result not brought in");
+  // What the start of a project lacks is said of a project at rest as well.
+  expect(planes).toMatch(/^planesat restLast work .*, 3 results not brought in$/);
   expect(tiles[2]?.querySelector("time")?.dateTime).toBe("2026-01-04T03:04:05Z");
   expect(ships).toBe("shipsat restNo work yet");
   // The numbers are those of the server. Nothing is archived, so no filter for it.

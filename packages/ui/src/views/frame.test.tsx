@@ -46,7 +46,8 @@ test("each address leads to one page", () => {
   expect(pageOf("#/runs/a-1")).toEqual({ name: "run", id: "a-1" });
   expect(pageOf("#/threads/a")).toEqual({ name: "thread", id: "a" });
   expect(pageOf("#/projects/a")).toEqual({ name: "console", id: "a" });
-  expect(pageOf("#/projects/a/threads")).toEqual({ name: "threads", id: "a" });
+  expect(pageOf("#/projects/a/threads")).toEqual({ name: "threads", id: "a", outside: false });
+  expect(pageOf("#/projects/a/outside")).toEqual({ name: "threads", id: "a", outside: true });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
   expect(pageOf("#/overview")).toEqual({ name: "overview" });
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
@@ -64,6 +65,8 @@ test("an address of before the rework still leads to its page", () => {
   expect(isSamePage("#/consoles/a", "#/projects/a")).toBe(true);
   expect(isSamePage("#/projects/a", "#/projects/b")).toBe(false);
   expect(isSamePage("#/projects/a", "#/projects/a/threads")).toBe(false);
+  // The list of threads stays the same page with another pick.
+  expect(isSamePage("#/projects/a/outside", "#/projects/a/threads")).toBe(true);
   expect(isSamePage("#/other", "#/other")).toBe(false);
 });
 

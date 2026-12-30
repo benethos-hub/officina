@@ -4,6 +4,7 @@ import type { Project, ThreadInPage, ThreadPage } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Picks, SearchField } from "../blocks/Filters";
+import type { Choice } from "../blocks/Filters";
 import { Form, Input } from "../blocks/Form";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { More, Row, Rows } from "../blocks/Rows";
@@ -19,8 +20,14 @@ import { Unknown } from "./Unknown";
 
 type By = "anyone" | "person" | "coordinator";
 
+interface ListProps {
+  projectId: string;
+  /** Begin with the threads whose results were not brought in. */
+  outside: boolean;
+}
+
 /** The threads of a project, with filters, and the way to open one. */
-export function ThreadList({ projectId }: { projectId: string }) {
+export function ThreadList({ projectId, outside }: ListProps) {
   const { data: project, unknown } = useProject(projectId);
   const [opening, setOpening] = useState(false);
   if (unknown) return <Unknown what="project" />;
@@ -42,6 +49,8 @@ export function ThreadList({ projectId }: { projectId: string }) {
       </ProjectHead>
       <Threads
         project={project}
+        // The open threads are what a person looks for first.
+        begin={outside ? "outside" : "open"}
         opening={opening}
         cancel={() => {
           setOpening(false);
@@ -53,6 +62,8 @@ export function ThreadList({ projectId }: { projectId: string }) {
 
 interface ThreadsProps {
   project: Project;
+  /** The state that is picked at first. */
+  begin: State;
   /** The form for a new thread is open. */
   opening: boolean;
   cancel: () => void;
@@ -61,10 +72,9 @@ interface ThreadsProps {
 type State = "all" | NonNullable<ThreadFilter["state"]>;
 
 /** The server filters the threads and counts what each filter would show. */
-function Threads({ project, opening, cancel }: ThreadsProps) {
+function Threads({ project, begin, opening, cancel }: ThreadsProps) {
   const [words, setWords] = useState("");
-  // The open threads are what a person looks for first.
-  const [state, setState] = useState<State>("open");
+  const [state, setState] = useState<State>(begin);
   const [by, setBy] = useState<By>("anyone");
   const filter: ThreadFilter = {
     state: state === "all" ? null : state,
@@ -79,13 +89,7 @@ function Threads({ project, opening, cancel }: ThreadsProps) {
           <SearchField label="Find a thread" words={words} change={setWords} />
           <Picks
             label="State"
-            choices={[
-              { value: "all", label: "All", count: first.by_state.every },
-              { value: "open", label: "Open", count: first.by_state.open },
-              { value: "working", label: "Working", count: first.by_state.working },
-              { value: "waiting", label: "Waiting for you", count: first.by_state.waiting },
-              { value: "closed", label: "Closed", count: first.by_state.closed },
-            ]}
+            choices={statesOf(first.by_state, state)}
             picked={state}
             pick={setState}
           />
@@ -126,6 +130,22 @@ function Threads({ project, opening, cancel }: ThreadsProps) {
       </Sheet>
     </>
   );
+}
+
+/** The picks for the state, with how many threads each one would show. */
+function statesOf(counts: ThreadPage["by_state"], picked: State): Choice<State>[] {
+  const states: Choice<State>[] = [
+    { value: "all", label: "All", count: counts.every },
+    { value: "open", label: "Open", count: counts.open },
+    { value: "working", label: "Working", count: counts.working },
+    { value: "waiting", label: "Waiting for you", count: counts.waiting },
+    { value: "closed", label: "Closed", count: counts.closed },
+  ];
+  // Not every project has such threads. Without one the pick is left out.
+  if (counts.outside > 0 || picked === "outside") {
+    states.push({ value: "outside", label: "Not brought in", count: counts.outside });
+  }
+  return states;
 }
 
 /** What the page says in place of the rows. */

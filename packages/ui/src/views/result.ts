@@ -188,13 +188,3 @@ export function wayIn({ state, result, left }: Ended, project: Project): Way | n
       return null;
   }
 }
-
-/**
- * Say whether the start of the project lacks the work of a closed thread, so
- * that a person should not take it for done.
- */
-export function isLeftOut(result: ResultOfThread | null | undefined, project: Project) {
-  if (result == null) return false;
-  if (result.state === "not_asked") return movesStart(project);
-  return ["beside", "in_use", "failed"].includes(result.state);
-}

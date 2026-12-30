@@ -5,7 +5,9 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "threads" | "files" | "settings" | "thread" | "run"; id: string };
+  | { name: "console" | "files" | "settings" | "thread" | "run"; id: string }
+  // `outside` begins with the threads whose results were not brought in.
+  | { name: "threads"; id: string; outside?: boolean };
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -26,6 +28,7 @@ const SINGLE = new Map<string, Single>([
 ]);
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
+  ["outside", "threads"],
   ["files", "files"],
   ["settings", "settings"],
 ]);
@@ -45,7 +48,8 @@ export function pageOf(hash: string): Page {
       : folder === "projects"
         ? OF_PROJECT.get(part)
         : undefined;
-  return name === undefined ? { name: "unknown" } : { name, id };
+  if (name === undefined) return { name: "unknown" };
+  return name === "threads" ? { name, id, outside: part === "outside" } : { name, id };
 }
 
 /** Say whether two addresses name the same page. A page can have an older one. */
@@ -68,6 +72,11 @@ export function projectAddress(id: string): string {
 
 export function threadsAddress(projectId: string): string {
   return `#/projects/${projectId}/threads`;
+}
+
+/** The list of threads with those picked whose results were not brought in. */
+export function outsideAddress(projectId: string): string {
+  return `#/projects/${projectId}/outside`;
 }
 
 export function filesAddress(projectId: string): string {

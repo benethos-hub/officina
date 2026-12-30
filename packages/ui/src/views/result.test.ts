@@ -2,15 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Project, ResultOfThread, Thread } from "../api/types";
 import { aProject, aRunOf } from "../live/fakeServer";
-import {
-  isLeftOut,
-  leftWork,
-  movesStart,
-  ownRuns,
-  wayIn,
-  whyNothingMoves,
-  wordsOf,
-} from "./result";
+import { leftWork, movesStart, ownRuns, wayIn, whyNothingMoves, wordsOf } from "./result";
 
 const STATES = [
   "not_asked",
@@ -170,14 +162,4 @@ test("there is no way in where the server would refuse it", () => {
     expect(wayIn(ended(what, { left: false }), moving)).toBeNull();
   }
   expect(wayIn(ended(null, { state: "open" }), moving)).toBeNull();
-});
-
-test("the start lacks what stayed beside it, and what nobody took where it moves", () => {
-  const leftOut = (project: typeof moving) =>
-    STATES.filter((state) => isLeftOut(result(state), project));
-  expect(leftOut(moving)).toEqual(["not_asked", "beside", "in_use", "failed"]);
-  expect(leftOut(still)).toEqual(["beside", "in_use", "failed"]);
-  // A thread without a word on its result says nothing.
-  expect(isLeftOut(null, moving)).toBe(false);
-  expect(isLeftOut(undefined, moving)).toBe(false);
 });

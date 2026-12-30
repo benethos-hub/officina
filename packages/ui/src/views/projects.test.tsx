@@ -247,6 +247,46 @@ test("the server narrows the threads by state, opener and title", async () => {
   );
 });
 
+test("the threads whose results stayed out have a pick of their own", async () => {
+  giveProject();
+  const counts = (outside: number) => ({
+    by_state: { every: 9, open: 2, closed: 7, working: 0, waiting: 0, outside },
+  });
+  const states = () =>
+    within(page().getByRole("group", { name: "State" }))
+      .getAllByRole("button")
+      .map((pill) => pill.textContent);
+  server.gives.set(`${THREADS}?state=open`, aThreadPage([aThreadInPage("open")], counts(0)));
+  await open("#/projects/parking/threads");
+  // Without such a thread the pick is left out.
+  expect(states()).toEqual(["All 9", "Open 2", "Working 0", "Waiting for you 0", "Closed 7"]);
+
+  server.gives.set(`${THREADS}?state=open`, aThreadPage([aThreadInPage("open")], counts(3)));
+  server.gives.set(`${THREADS}?state=outside`, aThreadPage([aThreadInPage("by")], counts(3)));
+  await tell({ what: "thread", thread_id: "by", project_id: "parking" });
+  expect(states().at(-1)).toBe("Not brought in 3");
+  await press(/^Not brought in/);
+  expect(rows().map(([title]) => title)).toEqual(["thread by"]);
+
+  // The pick stays while it is picked, also when the last one came in.
+  server.gives.set(`${THREADS}?state=outside`, aThreadPage([], counts(0)));
+  await tell({ what: "thread", thread_id: "by", project_id: "parking" });
+  expect(states().at(-1)).toBe("Not brought in 0");
+  expect(page().getByText("No thread fits.")).toBeTruthy();
+});
+
+test("an address leads to the threads whose results stayed out", async () => {
+  giveProject();
+  server.gives.set(`${THREADS}?state=outside`, aThreadPage([aThreadInPage("by")]));
+  await open("#/projects/parking/outside");
+  expect(rows().map(([title]) => title)).toEqual(["thread by"]);
+  const picked = page().getByRole("button", { name: /^Not brought in/ });
+  expect(picked.getAttribute("aria-pressed")).toBe("true");
+  // It is the page of the threads for the tabs as well.
+  const tab = page().getByRole("link", { name: "Threads" });
+  expect(tab.getAttribute("aria-current")).toBe("page");
+});
+
 test("a closed thread says in its row what became of its result", async () => {
   server.gives.set(
     "/api/projects/parking",
