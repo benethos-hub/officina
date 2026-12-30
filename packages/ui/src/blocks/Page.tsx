@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useLed } from "./led";
 import "./page.css";
 
 interface Children {
@@ -32,12 +33,16 @@ interface SectionProps extends Children {
   tools?: ReactNode;
   /** Do not show the title. The head of the page says what the part is. */
   bare?: boolean;
+  /** A link led to this part. It is in sight and takes the focus. */
+  led?: boolean;
 }
 
 /** A part of a sheet under a title of its own. */
-export function Section({ title, mark, tools, bare = false, children }: SectionProps) {
+export function Section(props: SectionProps) {
+  const { title, mark, tools, bare = false, led = false, children } = props;
+  const part = useLed<HTMLElement>(led);
   return (
-    <section aria-label={title}>
+    <section ref={part} aria-label={title} tabIndex={led ? -1 : undefined}>
       {!bare && (
         <div className="sechead">
           <h2>

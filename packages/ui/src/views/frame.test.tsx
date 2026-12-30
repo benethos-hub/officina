@@ -20,6 +20,7 @@ import {
   entryAddress,
   isSamePage,
   memorySettings,
+  notesAddress,
   pageOf,
   pointAddress,
   pointOfThread,
@@ -64,6 +65,7 @@ test("each address leads to one page", () => {
   expect(pageOf("#/projects/a/memory")).toEqual({ name: "memory", id: "a" });
   expect(pageOf(entryAddress("a", 7))).toEqual({ name: "memory", id: "a", entry: 7 });
   expect(pageOf(entriesFrom("a", "1-b"))).toEqual({ name: "memory", id: "a", from: "1-b" });
+  expect(pageOf(notesAddress("a"))).toEqual({ name: "memory", id: "a", notes: true });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
   expect(pageOf(memorySettings("a"))).toEqual({ name: "settings", id: "a", card: "memory" });
   expect(pageOf("#/overview")).toEqual({ name: "overview" });

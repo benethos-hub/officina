@@ -68,7 +68,8 @@
 }
 
 /* A note stands whole above the rest, and what was done with a point below it. */
-.unfolded > .quoted {
+.unfolded > .quoted,
+.unfolded > .written {
   margin: 2px 0 10px;
 }
 

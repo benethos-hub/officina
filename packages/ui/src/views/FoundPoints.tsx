@@ -6,7 +6,7 @@ import type { ToolReturned } from "../live/events";
 import { isKind } from "./given";
 import { showHidden } from "./hidden";
 import { KindOf } from "./kinds";
-import { LinkToEntry } from "./LinkToPoint";
+import { LinkToEntry, LinkToNote } from "./LinkToPoint";
 import "./memory.css";
 import type { Known } from "./ofPoints";
 import { Cut } from "./TextOfRun";
@@ -44,6 +44,8 @@ const PLACES = new Map([
   [OF_PROJECT, "the project"],
   ["from an archive", "an archive"],
 ]);
+/** The end of the place of a note, when its words are not those of the coordinator. */
+const BY_PERSON = "changed last by a person";
 
 interface FoundProps {
   result: ToolReturned;
@@ -70,25 +72,26 @@ export function FoundPoints({ result: { data }, known, placed = false }: FoundPr
               </li>
             );
           }
-          const said = [placed ? (PLACES.get(place) ?? place) : undefined, outcome]
+          const said = [
+            placed ? (PLACES.get(place) ?? place) : undefined,
+            outcome,
+            place.endsWith(BY_PERSON) ? BY_PERSON : undefined,
+          ]
             .filter((one) => one !== undefined)
             .join(", ");
-          const entry =
-            place === OF_PROJECT && known.projectId !== null ? (
-              <LinkToEntry projectId={known.projectId} number={Number(number)} />
-            ) : undefined;
+          const way = wayTo(kind, place, Number(number), known);
           return (
             <OnePoint
               key={index}
               kind={kind}
               text={text}
               about={
-                entry === undefined ? (
+                way === undefined ? (
                   said || undefined
                 ) : (
                   <>
                     {said !== "" && `${said}, `}
-                    {entry}
+                    {way}
                   </>
                 )
               }
@@ -101,4 +104,17 @@ export function FoundPoints({ result: { data }, known, placed = false }: FoundPr
   );
   if (lines.length <= MANY) return shown;
   return <Fold summary={`What it got, ${String(lines.length)} lines`}>{shown}</Fold>;
+}
+
+/** The way to an entry of the project, or to a note of the coordinator. */
+function wayTo(
+  kind: Point["kind"],
+  place: string,
+  number: number,
+  { inConsole, projectId }: Known,
+): ReactNode {
+  if (projectId === null) return undefined;
+  if (place === OF_PROJECT) return <LinkToEntry projectId={projectId} number={number} />;
+  if (inConsole && kind === "note") return <LinkToNote projectId={projectId} number={number} />;
+  return undefined;
 }

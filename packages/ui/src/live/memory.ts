@@ -111,6 +111,7 @@ export async function clearArchive(projectId: string, what: Cleared, seen: strin
 const DECISIONS = new Set<PointStep["what"]>([
   "written",
   "reworded",
+  "taken_back",
   "put_to_use",
   "left_out",
   "replaced",
@@ -135,7 +136,7 @@ export function newestDecision({ steps }: Point): PointStep | null {
 
 /** Which points of a project a page asks for. */
 export interface PointFilter {
-  /** An agent alone takes a point back. No point of a project has that state. */
+  /** A note is taken back, and so is a point of an agent. No entry has that state. */
   state: Exclude<Point["state"], "taken_back">;
   /** Null for every kind. */
   kind: keyof PointPage["by_kind"] | null;

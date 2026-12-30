@@ -3,7 +3,7 @@ import { Count } from "../blocks/Chip";
 import { Meter } from "../blocks/Meter";
 import { None, Section } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
-import { isSearch, usePinned } from "../live/memory";
+import { isSearch } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import "./memory.css";
 import { PagesOfPoints } from "./PagesOfPoints";
@@ -13,14 +13,15 @@ interface Props {
   filter: PointFilter;
   /** The first page of all entries in use, also of the pinned ones. */
   page: PointPage;
+  /** The first page of the pinned ones alone. Null while it loads or without one. */
+  pins: PointPage | null;
   /** What stands there without an entry. */
   none: string;
 }
 
 /** The entries that agents read: those that go along, and those that they look up. */
-export function EntriesInUse({ project, filter, page, none }: Props) {
+export function EntriesInUse({ project, filter, page, pins, none }: Props) {
   const { pinned_characters: used, by_state: all } = page;
-  const pins = usePinned(project.id, filter, used > 0);
   const most = project.pinned_size ?? 0;
   if (used > 0 && pins === null) {
     return (

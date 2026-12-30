@@ -142,7 +142,7 @@ function Known({ project, console, threads }: KnownProps) {
           held={new Set(waiting.filter(isLine).map((one) => one.thread_id))}
         />
         {movesStart(project) && <LeftOut project={project} />}
-        <Notes projectId={project.id} />
+        <Notes project={project} />
       </Beside>
     </Columns>
   );

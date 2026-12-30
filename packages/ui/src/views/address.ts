@@ -9,8 +9,9 @@ export type Page =
   // `card` is the one that a link leads to.
   | { name: "settings"; id: string; card?: SettingsCard }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
-  // thread, of which it shows everything that came into the memory.
-  | { name: "memory"; id: string; entry?: number; from?: string }
+  // thread, of which it shows everything that came into the memory. `notes` begins with
+  // the notes of the coordinator.
+  | { name: "memory"; id: string; entry?: number; from?: string; notes?: boolean }
   // `point` is the number of one of its points, which is open then.
   | { name: "thread" | "run"; id: string; point?: number }
   // `outside` begins with the threads whose results were not brought in.
@@ -73,8 +74,9 @@ export function pageOf(hash: string): Page {
   return name === "threads" ? { name, id, outside: part === "outside" } : { name, id };
 }
 
-/** One entry by its number, or what came from the thread of an id. */
+/** One entry by its number, the notes, or what came from the thread of an id. */
 function partOfMemory(id: string, named: string): Page {
+  if (named === "notes") return { name: "memory", id, notes: true };
   if (!/^\d+$/.test(named)) return { name: "memory", id, from: named };
   const entry = Number(named);
   // A longer number is not kept exactly, and no entry has one.
@@ -112,9 +114,14 @@ export function memoryAddress(projectId: string): string {
   return `#/projects/${projectId}/memory`;
 }
 
-/** The page of one entry of the memory. */
+/** The page of one entry of the memory, or of one note of the coordinator. */
 export function entryAddress(projectId: string, number: number): string {
   return `${memoryAddress(projectId)}/${String(number)}`;
+}
+
+/** The page of the memory with the notes of the coordinator in sight. */
+export function notesAddress(projectId: string): string {
+  return `${memoryAddress(projectId)}/notes`;
 }
 
 /** What came into the memory of a project from one of its threads. */

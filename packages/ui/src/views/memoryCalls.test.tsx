@@ -232,6 +232,43 @@ test("a coordinator decides on the memory of its project", () => {
   );
 });
 
+test("what a coordinator does with a note is said from the answer of the server", () => {
+  const inConsole = { inConsole: true, projectId: "parking" };
+  const sayNote = (tool: string, given: unknown, result: string) =>
+    say(tool, given, result, inConsole);
+  expect(sayNote("write_note", { text: "Goals\nCount." }, "Note 57 is written.")).toEqual([
+    "The agent wrote a note",
+    "Goals\nCount.It is note 57.",
+  ]);
+  expect(screen.getByRole("link").getAttribute("href")).toBe("#/projects/parking/memory/57");
+  const given = { point: 57, text: "one\n".repeat(12) };
+  expect(sayNote("change_point", given, "Note 57 is changed.")?.[0]).toBe(
+    "The agent changed a note",
+  );
+  expect(document.querySelector("summary")?.textContent).toBe("The note, 12 lines");
+  // The call names the number alone. The words are on their way.
+  const taken = sayNote("take_back_point", { point: 57, reason: "Done." }, "Note 57 is taken back.");
+  expect(taken).toEqual(["The agent took a note back", "Done.It is note 57."]);
+  const read = "Note 57, written by you on 2026-12-30.\n> Goals";
+  expect(sayNote("read_point", { point: 57 }, read)?.[0]).toBe("The agent read a note");
+  // What else lies there follows the notes, with a line of its own before it.
+  const list = [
+    "- 57, note, of this console: Goals",
+    "- 58, note, of this console, changed last by a person: Rates: in euros",
+    INFORMATION,
+    "- 12, fact, of this thread: Paid in cents.",
+  ];
+  expect(sayNote("list_points", { level: "thread" }, list.join("\n"))).toEqual([
+    "The agent listed its notes",
+    "Note Goals (note 57)" +
+      "Note Rates: in euros (changed last by a person, note 58)" +
+      "Fact Paid in cents.",
+  ]);
+  // A note had a name once, and tools of its own.
+  expect(sayNote("write_note", { name: "goals", text: "Count." }, "The note goals is written.")).toBeNull();
+  expect(sayNote("remove_note", { name: "goals" }, "The note goals is removed.")).toBeNull();
+});
+
 test("the outcome of a finding is said in words", () => {
   const set = (outcome: string) => say("set_outcome", { point: 3, outcome, reason: "It has one." });
   const below = "The chart has no title.It has one.";

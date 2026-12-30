@@ -7,7 +7,13 @@ import { PickFrom, Picks, SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
-import { canChangeMemory, isSearch, useArchive, usePointPage } from "../live/memory";
+import {
+  canChangeMemory,
+  isSearch,
+  useArchive,
+  usePinned,
+  usePointPage,
+} from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { useThread } from "../live/threads";
@@ -19,6 +25,7 @@ import { EntryForm } from "./EntryForm";
 import { IN_MEMORY, KINDS } from "./kinds";
 import { LastAct } from "./LastAct";
 import "./memory.css";
+import { NotesInMemory } from "./NotesInMemory";
 import { OneEntry } from "./OneEntry";
 import { OnPoints } from "./OnPoints";
 import { PagesOfPoints } from "./PagesOfPoints";
@@ -65,13 +72,15 @@ interface Props {
   entry?: number | undefined;
   /** The id of a thread. The page shows what came from it alone. */
   from?: string | undefined;
+  /** A link led to the notes of the coordinator. */
+  notes?: boolean | undefined;
 }
 
 /**
  * The memory of a project: what its agents learned, what became of each point, and what a
- * person can do with it.
+ * person can do with it. Below that stand the notes of the coordinator.
  */
-export function MemoryView({ projectId, entry, from }: Props) {
+export function MemoryView({ projectId, entry, from, notes = false }: Props) {
   const { data: project, unknown } = useProject(projectId);
   const [writing, setWriting] = useState(false);
   if (unknown) return <Unknown what="project" />;
@@ -96,6 +105,7 @@ export function MemoryView({ projectId, entry, from }: Props) {
       <Entries
         project={project}
         from={from}
+        notes={notes}
         writing={writing}
         close={() => {
           setWriting(false);
@@ -105,7 +115,7 @@ export function MemoryView({ projectId, entry, from }: Props) {
   );
 }
 
-interface EntriesProps extends Pick<Props, "from"> {
+interface EntriesProps extends Pick<Props, "from" | "notes"> {
   project: Project;
   /** The form for a new entry is open. */
   writing: boolean;
@@ -113,7 +123,7 @@ interface EntriesProps extends Pick<Props, "from"> {
 }
 
 /** The server filters the entries and counts what each filter would show. */
-function Entries({ project, from, writing, close }: EntriesProps) {
+function Entries({ project, from, notes = false, writing, close }: EntriesProps) {
   const [atFirst] = useState<PointFilter>({
     state: "in_use",
     kind: null,
@@ -128,6 +138,8 @@ function Entries({ project, from, writing, close }: EntriesProps) {
   // Nobody makes room in the archive of an archived project.
   const isFull = useArchive(canChangeMemory(project) ? project.id : null)?.full === true;
   const { state, kind, text } = filter;
+  const hasPins = state === "in_use" && first !== null && first.pinned_characters > 0;
+  const pins = usePinned(project.id, filter, hasPins);
 
   if (first === null) {
     return (
@@ -229,7 +241,15 @@ function Entries({ project, from, writing, close }: EntriesProps) {
           </Section>
         )}
         {!isEmpty && state === "in_use" && (
-          <EntriesInUse project={project} filter={filter} page={first} none={none} />
+          <EntriesInUse project={project} filter={filter} page={first} pins={pins} none={none} />
+        )}
+        {/* A note is of no other kind, comes from no thread and is in use. */}
+        {state === "in_use" && kind === null && from === undefined && (
+          <NotesInMemory
+            project={project}
+            words={text}
+            led={notes && (!hasPins || pins !== null)}
+          />
         )}
         {state !== "in_use" && (
           <Section title={STATES[state].label} bare>
