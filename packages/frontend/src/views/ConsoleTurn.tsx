@@ -121,7 +121,7 @@ function Folding({ run, name, to, project }: FoldingProps) {
           <p className="hint">
             What stands above is still here. The coordinator knows it from this summary.
           </p>
-          <p className="quoted">{written}</p>
+          <Formatted text={written} />
           <Offered runId={run.id} project={project} />
           <p className="meta">
             <Link href={runAddress(run.id)}>{name}</Link> wrote it.

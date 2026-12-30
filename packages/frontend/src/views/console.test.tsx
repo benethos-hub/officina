@@ -270,7 +270,7 @@ test("a fold is a mark across the talk with the summary of the conversation", as
     folds_to: 2,
     task: "Fold them.",
   } as const;
-  const conversation = "The person wants to know the cars.";
+  const conversation = "The person wants to know the **cars**.";
   give([
     aRunOf("talk", 3, {
       ...fold,
@@ -286,12 +286,14 @@ test("a fold is a mark across the talk with the summary of the conversation", as
   const mark = turn(3).getByText("The coordinator summed up the runs up to 2").closest("details");
   expect(mark?.className).toBe("historymark");
   expect(mark?.open).toBe(false);
-  expect(turn(3).getByText(conversation).closest("details")).toBe(mark);
+  // A model writes a summary with marks for the form, as it writes an answer.
+  expect(turn(3).getByText("cars").tagName).toBe("STRONG");
+  expect(turn(3).getByText("cars").closest("details")).toBe(mark);
   expect(turn(3).getByRole("link", { name: "Run 3" }).getAttribute("href")).toBe("#/runs/talk-3");
   expect(
     turn(4).getByText(/^It did not sum up the runs up to 2\./),
   ).toBeTruthy();
-  expect(turn(4).queryByText(conversation)).toBeNull();
+  expect(turn(4).queryByText("cars")).toBeNull();
   expect(
     turn(5).getByText("The coordinator sums up the runs up to 2."),
   ).toBeTruthy();
