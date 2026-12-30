@@ -28,6 +28,7 @@ import {
   pageOf,
   pointAddress,
   pointOfThread,
+  userAddress,
 } from "./address";
 
 let server: FakeServer;
@@ -84,6 +85,9 @@ test("each address leads to one page", () => {
   expect(pageOf("#/projects/a/settings/memory")).toEqual({ name: "memory", id: "a" });
   expect(pageOf("#/overview")).toEqual({ name: "overview" });
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
+  expect(pageOf("#/users")).toEqual({ name: "users" });
+  expect(pageOf(userAddress("u-1"))).toEqual({ name: "user", id: "u-1" });
+  expect(pageOf("#/sign-ins")).toEqual({ name: "sign-ins" });
   const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];
   const long = "#/projects/a/memory/12345678901234567890";
   const parts = ["#/projects/a/attachments/3", "#/projects/a/attachments/other"];

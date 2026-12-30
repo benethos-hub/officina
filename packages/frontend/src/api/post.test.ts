@@ -128,3 +128,16 @@ test("a refusal without words is said in words of the page", async () => {
   answerWith(500);
   expect(await reason(post("/api/projects"))).toBe("The server answered 500.");
 });
+
+test("a refusal holds its status and how long the server wants to wait", async () => {
+  async function refusal(headers: Record<string, string>) {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(new Response(null, { status: 429, headers })),
+    );
+    const error: unknown = await post("/api/session").catch((thrown: unknown) => thrown);
+    return error instanceof RefusedError ? [error.status, error.wait] : error;
+  }
+  expect(await refusal({ "Retry-After": "60" })).toEqual([429, 60]);
+  expect(await refusal({})).toEqual([429, null]);
+  expect(await refusal({ "Retry-After": "Thu, 31 Dec 2026 08:00:00 GMT" })).toEqual([429, null]);
+});

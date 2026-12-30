@@ -1,7 +1,17 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Bar, BarEntry, BarHead, BarNav, BarSearch, BarSection, BarState } from "./Bar";
+import {
+  Bar,
+  BarAll,
+  BarEntry,
+  BarHead,
+  BarListed,
+  BarNav,
+  BarSearch,
+  BarSection,
+  BarState,
+} from "./Bar";
 import { IconButton } from "./Button";
 
 afterEach(cleanup);
@@ -94,4 +104,35 @@ test("the way to the search names the keys that open it", () => {
   expect(button.querySelector("kbd")?.textContent).toBe("Ctrl K");
   fireEvent.click(button);
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+test("a group can list some of many by their names, and lead to all of them", () => {
+  render(
+    <Bar narrow={false}>
+      <BarNav label="Pages">
+        <BarSection title="Chats" tools={<IconButton icon="plus" label="New chat" />}>
+          <BarListed href="#/chats/1" label="Wording of a reminder" current />
+          <BarListed href="#/chats/2" label="What a tab-separated file is" />
+          <BarAll icon="chat" href="#/chats" label="All chats" />
+        </BarSection>
+      </BarNav>
+    </Bar>,
+  );
+  const chats = within(screen.getByRole("region", { name: "Chats" }));
+  const links = chats.getAllByRole("link");
+  expect(links.map((link) => [link.className, link.getAttribute("href")])).toEqual([
+    ["item listed", "#/chats/1"],
+    ["item listed", "#/chats/2"],
+    ["item listed all", "#/chats"],
+  ]);
+  // A long name is cut, so a pointer reads the whole of it.
+  const open = chats.getByRole("link", { name: "Wording of a reminder" });
+  expect(open.getAttribute("title")).toBe("Wording of a reminder");
+  expect(open.getAttribute("aria-current")).toBe("page");
+  expect(open.querySelector("svg")).toBeNull();
+  expect(links[1]?.getAttribute("aria-current")).toBeNull();
+  // The sign of the last one is for the narrow bar, which shows nothing else of them.
+  const all = chats.getByRole("link", { name: "All chats" });
+  expect(all.querySelector("svg")?.dataset.icon).toBe("chat");
+  expect(all.getAttribute("aria-current")).toBeNull();
 });
