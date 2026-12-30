@@ -1,0 +1,10 @@
+[project]
+name = "mirrors"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "attrs>=22,<23",
+    "idna>=3.4",
+    # Stays at 23.0. The program that signs the downloads fails with a later one.
+    "packaging>=23.0",
+]

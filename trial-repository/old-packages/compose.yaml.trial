@@ -1,0 +1,5 @@
+services:
+  page:
+    image: nginx:1.25.3-alpine
+    volumes:
+      - ./downloads:/usr/share/nginx/html:ro

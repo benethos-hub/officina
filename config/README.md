@@ -430,8 +430,11 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
   commands does not hold.
 
 The skill `word-document` makes a Word document from a text in Markdown, and it changes
-one that exists without touching the rest of it. The type `engineer` may use every
-skill.
+one that exists without touching the rest of it. The skill `refresh-dependencies` brings
+the packages of a project up to date, tests them and lists what needs a decision. Its
+program asks public sources for the newest versions and for known vulnerabilities. It
+sends them the names and versions of public packages and nothing else. The type
+`engineer` may use every skill.
 
 ## Checks
 
@@ -497,6 +500,10 @@ let commands pass that only read or run the tests of a Python project, and refus
 some that lead out of the container. A person is asked where the judge is unsure.
 The work ends as a branch in the repository of the project, or in the one on which
 the worker was started when the run has no project.
+
+To bring the dependencies of a repository up to date the dispatcher picks the workflow
+`refresh-dependencies`. The engineer works as the skill of that name says, and no reviewer
+looks at it.
 
 The server itself uses the workflow `bring-together`, and only by this name. It starts an
 agent of the type `lead` when the confirmed result of a thread and the branch that threads

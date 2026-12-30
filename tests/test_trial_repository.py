@@ -1,13 +1,19 @@
-"""The trial repository is made from scratch and has its one gap."""
+"""The trial repositories are made from scratch. One has a gap, one is old."""
 
 from __future__ import annotations
 
+import importlib
 import os
+import re
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
 
 import pytest
+
+from version_sources import Known, Sources
 
 MAKE = Path(__file__).resolve().parent.parent / "trial-repository" / "make.py"
 AUTHOR = ("--name", "Trial", "--address", "trial@example.org")
@@ -88,3 +94,68 @@ def test_a_path_that_is_in_use_is_refused(occupied: str, tmp_path: Path) -> None
     assert "is not an empty folder" in result.stderr
     assert kept.read_text() == "words"
     assert os.listdir(kept.parent) == [kept.name]
+
+
+def test_the_one_with_old_packages_has_something_for_each_part_of_the_list(
+    versions: ModuleType,
+    sources: Sources,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = tmp_path / "mirrors"
+    made = _run(sys.executable, MAKE, path, "--content", "old-packages", *AUTHOR)
+    assert made.returncode == 0
+    listed = _run("git", "ls-files", cwd=path).stdout.split()
+    assert listed == [
+        ".github/workflows/test.yml",
+        ".gitignore",
+        "README.md",
+        "compose.yaml",
+        "mirrors.py",
+        "pyproject.toml",
+        "test_mirrors.py",
+        "uv.lock",
+    ]
+    sources.package("attrs", "22.1.0", "22.2.0", "26.1.0")
+    sources.package("idna", "3.4", "3.15")
+    sources.package("packaging", "23.0", "26.4")
+    sources.vulnerability(Known("GHSA-aaaa-bbbb-cccc", "idna", ("3.4",), "3.7"))
+    sources.image("library/nginx", "1.25.3-alpine", "1.31.0-alpine")
+    sources.repository("actions/checkout", v4="a", v7="b", v7_0="b")
+    sources.repository("astral-sh/setup-uv", v5="a", v10_0="b")
+    monkeypatch.chdir(path)
+    assert versions.main(["list"], sources) == 0
+    inside, past, known, only, _ = re.split(r"\n## ", capsys.readouterr().out)[1:]
+    assert re.findall(r"^- (\S+: \S+ -> [^,]+)", inside, re.MULTILINE) == [
+        "packaging: 23.0 -> 26.4",
+        "attrs: 22.1.0 -> 22.2.0",
+        "idna: 3.4 -> 3.15",
+    ]
+    assert 'The project remarks: "Stays at 23.0. The program that signs' in inside
+    assert "1. attrs: 22.1.0 -> 26.1.0" in past
+    assert "- idna 3.4: 1 known, moderate. 3.7 mends it" in known
+    assert re.findall(r"^\d\. (\S+ \S+ \S+) ", only, re.MULTILINE) == [
+        "image nginx 1.25.3-alpine",
+        "action actions/checkout v4",
+        "action astral-sh/setup-uv v5",
+    ]
+
+
+def test_no_tool_takes_an_old_version_for_one_of_this_repository(
+    versions: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    listed = _run("git", "ls-files", "-co", "--exclude-standard", cwd=MAKE.parent)
+    monkeypatch.chdir(MAKE.parent)
+    parts = importlib.import_module("pinned.repository")
+    names = [one for one in listed.stdout.split() if one.startswith("old-packages/")]
+    assert len(names) == 8
+    files = parts.Files(names, lambda name: (MAKE.parent / name).read_bytes())
+    now = datetime.now(UTC)
+    assert (
+        importlib.import_module("pinned.python_projects").python_projects(files, now)
+        == []
+    )
+    for part in ("images", "actions", "languages", "node_packages"):
+        assert importlib.import_module(f"pinned.{part}").find(files) == []

@@ -43,6 +43,8 @@ def check() -> Check:
         ("git show HEAD:parking.py", "allow"),
         # The judge decides on the program of a skill.
         ("python ../skills/word-document/scripts/make_document.py a.md a.docx", None),
+        ("python ../skills/refresh-dependencies/scripts/versions.py list", None),
+        ("uv lock --upgrade --upgrade-package packaging==23.0", None),
         # And on the ways that the hook of a copy names for a repository in a folder.
         ("mv a/.git ../temp/.a.git; git rm --cached -qf a && git add a", None),
         ("git rm --cached -qf a && mv a ../temp/", None),

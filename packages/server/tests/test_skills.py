@@ -333,14 +333,21 @@ async def test_a_person_sees_how_the_newest_load_went(
     assert (newest["loaded"], newest["missing"]) == (True, None)
 
 
-def test_the_example_holds_a_skill_that_its_engineer_may_use() -> None:
+def test_the_example_holds_the_skills_that_its_engineer_may_use() -> None:
     catalog = read_catalog(Path(__file__).resolve().parents[3] / "config")
     assert catalog.skills.refused == {}
-    (skill,) = catalog.skills.every
-    assert (skill.name, skill.python_packages) == ("word-document", ("python-docx",))
+    versions, word = catalog.skills.every
+    assert (versions.name, versions.programs) == ("refresh-dependencies", ("git", "uv"))
+    assert {"SKILL.md", "scripts/versions.py"} <= set(versions.files)
+    assert (word.name, word.python_packages) == ("word-document", ("python-docx",))
     programs = {"scripts/make_document.py", "scripts/change_document.py"}
-    assert {"SKILL.md", *programs} <= set(skill.files)
+    assert {"SKILL.md", *programs} <= set(word.files)
     engineer = catalog.type("engineer")
     assert engineer is not None
     assert engineer.skills == "all"
     assert all(catalog.skills.missing(one.skills) == [] for one in catalog.types)
+    # A workflow leads to the skill, and its agent has the network that it needs.
+    workflow = catalog.workflow("refresh-dependencies")
+    assert workflow is not None
+    assert (workflow.lead, engineer.network) == ("engineer", True)
+    assert f"skill `{versions.name}`" in workflow.instructions
