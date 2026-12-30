@@ -290,8 +290,8 @@ def test_the_files_of_the_repository_can_be_read() -> None:
     leads = [catalog.type(one.lead) for one in workflows]
     assert {(lead.name, lead.spawns) for lead in leads if lead} == {
         ("researcher", ("reader", "reviewer", "web-researcher")),
-        ("engineer", ("change-reviewer", "builder", "package-integrator")),
-        ("architect", ("engineer", "researcher", "web-researcher")),
+        ("engineer", ("change-reviewer", "builder", "package-integrator", "adviser")),
+        ("architect", ("engineer", "researcher", "web-researcher", "adviser")),
         ("repository-reviewer", ("part-reviewer",)),
         ("writer", ("reviewer", "web-researcher")),
         ("product-owner", ()),
@@ -329,8 +329,8 @@ def test_which_types_of_the_repository_reach_the_network() -> None:
     assert {one.name for one in types if one.remote} == {"architect", "engineer"}
 
 
-def test_a_larger_model_is_spawned_for_the_review_of_a_repository_alone() -> None:
-    """It costs more, so whoever wants an adviser enters it."""
+def test_a_larger_model_is_spawned_in_three_places_alone() -> None:
+    """It costs more, so a further type that wants one enters it."""
     names = [file.stem for file in (SHIPPED / "agent-types").glob("*.md")]
     types = [one for one in map(read_catalog(SHIPPED).type, names) if one]
     assert len(types) == len(names)
@@ -343,7 +343,11 @@ def test_a_larger_model_is_spawned_for_the_review_of_a_repository_alone() -> Non
     spawned = {
         (one.name, below) for one in types for below in one.spawns if below in larger
     }
-    assert spawned == {("dispatcher", "repository-reviewer")}
+    assert spawned == {
+        ("architect", "adviser"),
+        ("dispatcher", "repository-reviewer"),
+        ("engineer", "adviser"),
+    }
 
 
 def test_the_coordinator_of_the_repository_changes_no_repository() -> None:

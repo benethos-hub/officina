@@ -18,6 +18,8 @@ PARTS = [
     "How sure I am.",
     "What the question leaves out.",
 ]
+# How a number that limits the opinions would read.
+LIMIT = r"\b(at most|no more than|up to) \w+ (opinions?|times)"
 
 
 @pytest.fixture(scope="module")
@@ -47,3 +49,29 @@ def test_an_opinion_has_five_parts_in_a_fixed_order(adviser: AgentType) -> None:
     text = " ".join(adviser.instructions.split())
     assert "do not ask for it" in text
     assert "only when you cannot tell what the question is" in text
+
+
+def test_the_architect_and_the_engineer_alone_ask_an_adviser(catalog: Catalog) -> None:
+    names = [file.stem for file in (CONFIG / "agent-types").glob("*.md")]
+    types = [one for one in map(catalog.type, names) if one is not None]
+    assert len(types) == len(names)
+    asking = {one.name: one for one in types if "adviser" in one.spawns}
+    assert set(asking) == {"architect", "engineer"}
+    for one in asking.values():
+        text = " ".join(one.instructions.split())
+        # The adviser sees the question alone, so the question carries all of it.
+        assert "It sees nothing but your question." in text
+        assert "Quote the passage or the message that it is about." in text
+        assert "Put no secret and no name of a person into it." in text
+        assert "You decide, and its opinion is information." in text
+        assert "what you asked and what you did with the opinion" in text
+        # What a person wants is no question for a model.
+        assert "What a person wants no model knows. Ask that above." in text
+
+
+def test_no_number_of_its_own_limits_the_opinions(catalog: Catalog) -> None:
+    for name in ("architect", "engineer", "adviser"):
+        one = catalog.type(name)
+        assert one is not None
+        text = " ".join(one.instructions.split())
+        assert not re.search(LIMIT, text)

@@ -426,7 +426,9 @@ others becomes a point with its reason.
 
 **How often.** No number of its own limits it. A run has at most 20
 agents, and an adviser is one of them. The texts of the two types say that
-an opinion costs more than their own work.
+an opinion costs more than their own work. A worker needs an entry for the
+name `sonnet` among its models. Without it the adviser fails, and the agent
+that asked gets the reason.
 
 **A round of two** would be for a choice that binds others and is hard to
 take back. The agent would spawn two advisers in one answer, and they
@@ -615,8 +617,7 @@ part 5 the new types work for whoever names one in a request to the API.
 The dispatcher sees the way to a release at once, since the engineer
 leads it. Part 5 reaches a system in use after the trial of part 6.
 
-Parts 1 to 5 are built. Of part 8 the form of the opinion is built. The
-lines for the two types follow.
+Parts 1 to 5 and part 8 are built.
 
 ## 15. Choices of this design
 
