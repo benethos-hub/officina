@@ -13,7 +13,13 @@ from pydantic_ai import RunContext
 from agent_xt_agents.commands.check import Verdict
 from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.shared.folders import Folders
-from agent_xt_agents.shared.parts import PLACES, PartGoneError, Parts, Place
+from agent_xt_agents.shared.parts import (
+    PLACES,
+    PartGoneError,
+    Parts,
+    Place,
+    part_in,
+)
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
@@ -152,13 +158,15 @@ class Surroundings:
     def may_change(self) -> bool:
         return isinstance(self.works_in, Parts)
 
-    def directory(self, place: Place | None = None) -> Path:
-        """Return the folder in which a path begins, or raise ``PartGoneError``.
+    def directory(self, place: Place | None = None, path: str = "") -> Path:
+        """Return the folder that a path may not leave, or raise ``PartGoneError``.
 
-        Ask for it with every use. A command can have changed the workplace.
+        That is the place. Without one the path itself can lead to a part, as in a
+        command. Ask for the folder with every use. A command can have changed the
+        workplace.
         """
         if isinstance(self.works_in, Parts):
-            return self.works_in.of(place)
+            return self.works_in.of(place or part_in(path))
         if place is not None:
             raise PartGoneError("You have no workplace. Leave the place out.")
         if self.works_in is None:
@@ -168,8 +176,8 @@ class Surroundings:
             )
         return self.works_in
 
-    def directory_to_read(self, place: str | None) -> Path:
-        """Return the folder in which a path begins that is only read.
+    def directory_to_read(self, place: str | None, path: str = "") -> Path:
+        """Return the folder that a path may not leave when it is only read.
 
         It can be a folder of the project too. Raise ``PartGoneError`` or
         ``FolderError``.
@@ -178,7 +186,7 @@ class Surroundings:
             if place == part:
                 return self.directory(part)
         if place is None:
-            return self.directory()
+            return self.directory(path=path)
         if self.folders is None:
             raise PartGoneError(f"There is no place {place}.")
         return self.folders.of(place)

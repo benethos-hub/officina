@@ -94,11 +94,14 @@ async def _hand_on(
     if corrected is not None and gets_there and corrected.state == PointState.IN_USE:
         new = {"state": PointState.OUT_OF_DATE, "replaced_by": number}
         await set_fields(data, decision, corrected, PointChange.REPLACED, **new)
-        await _withdraw(data, decision, corrected)
+        await withdraw(data, decision, corrected)
 
 
-async def _withdraw(data: Transaction, decision: Decision, point: Point) -> None:
-    """Take back the offer of a point that lost its place before anybody decided."""
+async def withdraw(data: Transaction, decision: Decision, point: Point) -> None:
+    """Take back the offer of a point of a thread that nobody decided on yet.
+
+    The point lost its place, or it is a finding that needs nobody any more.
+    """
     for one in await data.points.made_from([point.id]):
         if one.level == PointLevel.PROJECT and one.state == PointState.OFFERED:
             new = {"state": PointState.OUT_OF_DATE, "for_person": False}

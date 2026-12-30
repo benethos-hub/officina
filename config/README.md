@@ -135,16 +135,16 @@ moves that branch.
 Every run of the console gets the summaries of the runs before it, the newest answer of
 the coordinator whole, the threads of the project with their state and the list of the
 notes. The coordinator writes the summary of a run together with its answer, with at most
-1,000 characters. `AGENT_XT_SERVER_SUMMARY_OF_RUN` sets another limit. The server refuses
-a longer one and cuts none. When a run left no summary, its text and its answer stand in
-for it.
+1,000 characters. `AGENT_XT_SERVER_SUMMARY_OF_RUN` sets another limit. A model cannot
+count characters, so the server takes up to a quarter more. It refuses a longer one and
+cuts none. When a run left no summary, its text and its answer stand in for it.
 
 When these texts pass 6,000 characters together, the server enters a run of the console
 that folds the oldest into the summary of the conversation. It does so when nothing
 waits in the console. In that run the coordinator first writes its notes and marks points
 for the memory of the project. These points are only offered, and its next run decides on
-them. Then it writes the summary, with at most 4,000 characters. The later runs get it in front of the summaries
-that stayed. Until then they get every summary. A fold that fails holds nothing up. It is
+them. Then it writes the summary, with at most 4,000 characters and the same quarter. The
+later runs get it in front of the summaries that stayed. Until then they get every summary. A fold that fails holds nothing up. It is
 tried again after the next run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and
 `AGENT_XT_SERVER_SUMMARY_OF_CONVERSATION` set other limits.
 
@@ -224,10 +224,12 @@ README of the package `agents` says more.
 ### A long result
 
 An agent in the workplace of the agent above it shares the part `temp` with that one. It
-writes a long result into a file there and names the file in its answer. A type that must
-not change the working copy names the tool `write_in_temp` for it. That tool writes a text
-into `temp` and nowhere else. `write_file` can write there too, and into the working copy
-as well.
+writes a long result into a file there and names the file in its answer.
+
+The tool `write_in_temp` writes a text into `temp` and nowhere else. `write_file` can write
+there too, and into the working copy as well. A type that must not change the copy names
+the first tool alone. A type that changes the copy can name both. It then has a tool of its
+own for what helps only on the way, such as a script that it runs once.
 
 ### The memory
 
@@ -264,7 +266,7 @@ integration-reviewer, the reader and the researcher.
 | `leave_points` | leaves points of such agents where they are, with a reason |
 | `mark_out_of_date` | says that an entry of the project does not hold any more. The coordinator alone can do this. |
 | `ask_about_point` | leaves the decision on an offered point to a person. The coordinator alone can do this. |
-| `set_outcome` | says what became of a finding of such an agent: open, settled or dropped |
+| `set_outcome` | says what became of a finding: open, settled or dropped. It is one of such an agent. The first agent of a run does it for a finding of an earlier run of its thread too. |
 
 The file `memory.md` tells the agents how to use it. Each part goes to the types that it
 fits, behind the text of the type and before the instructions of the project.
@@ -279,6 +281,9 @@ fits, behind the text of the type and before the instructions of the project.
 - An agent hands its points up once, when it ends. Findings that are settled stay with it.
   What the agent above takes in becomes a point of its own and
   names the one that it was made from. What it leaves stays stored and goes no further.
+- A finding of a thread that a later run settled or dropped is not offered to the project.
+  An offer that nobody decided on yet is taken back. An entry that the coordinator took in
+  already stays.
 - An agent that is about to end is reminded once of the points that it did not decide on.
   The reminder costs one more request to the model.
 - For the coordinator `take_in_point` and `leave_points` decide on what threads offer. It

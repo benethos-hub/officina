@@ -382,7 +382,7 @@ async def test_a_copy_below_one_with_commands_comes_and_goes(place: Place) -> No
     assert stored.origin == above.owner
     place.copies.remove(below)
     assert await place.works(above, f"git show {stored.branch}:below.txt") == "below"
-    assert await place.works(above, "cat open.txt; ls /tmp") == "open"
+    assert await place.works(above, "cat open.txt; ls /tmp; ls ../.cache") == "open"
 
 
 async def test_a_copy_without_a_commit_since_its_begin_stores_nothing(

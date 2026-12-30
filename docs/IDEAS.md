@@ -884,9 +884,39 @@ documentation calls each of them a filter, not a security boundary.
   that is decided. A file that is removed is gone with its versions.
   **Proposed** for that: a removed file can be brought back for some
   time. Not ordered.
-- **Idea, 2026-12-30.** The page shows a text file of the project,
-  formatted as an answer is. Today a person loads it down to read
-  it. Not ordered.
+- **Decided 2026-12-30.** The console shows a file that a thread saved
+  as a card, with a preview and a download.
+  [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) has it in sections 1 and
+  9. **Open** is how the page shows the look of a Word document, an
+  Excel table and of slides. That takes a program that draws their
+  pages. The page could show their text before, once a worker can read
+  it.
+- **Decided 2026-12-30.** An agent changes a Word document that exists
+  in place. The skill for Word documents gets a program for that. It
+  replaces text, adds and removes paragraphs and chapters, and changes
+  values in tables. The format stays, and so does what a person changed
+  by hand. It is built directly after the thirteenth slice.
+  Today the program of the skill makes a document and changes none. An
+  agent takes the newest version into its workplace, writes a program of
+  its own for the change and saves the file under the same name.
+  **Put off,** and kept as ideas:
+  - What a document was made from is kept, the text and the program. A
+    large rebuild is easier there. It would belong to the version of
+    the file and not to its name, since a version that a person saved
+    has none.
+  - A program in the image draws the pages of a document. An agent then
+    looks at them as pictures and mends what it sees, and the web
+    interface can show them too.
+  **Measured** in the image for commands with a text of 442 lines: the
+  program made the document in 0.3 seconds, and a change in place took
+  0.2 seconds. What costs time and money are the requests to the model.
+- **Idea, 2026-12-30.** A skill for Excel tables, as there is one for
+  Word documents. It comes later and is not ordered. The image has the
+  library for it, so an agent makes and changes a table today with a
+  program of its own. What such a skill does is open.
+  **Proposed:** each format has a skill of its own, since an agent loads
+  the text of a skill as a whole. Slides would come after that. The
+  image has no library for them yet.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The

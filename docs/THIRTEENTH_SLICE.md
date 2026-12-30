@@ -1,10 +1,11 @@
 # The thirteenth slice
 
 Written 2026-12-30. This file is the design of the thirteenth slice of
-agent-xt: what a project is given, what its agents made, and how an
-agent reads a picture and a document. It builds on the files, folders
-and links in [SIXTH_SLICE.md](SIXTH_SLICE.md). It is built directly
-after the seventh slice. [IDEAS.md](IDEAS.md) holds the ideas of the
+agent-xt: what a project is given, what its agents made, how an agent
+reads a picture and a document, and how a person sees a file on the
+page. It builds on the files, folders and links in
+[SIXTH_SLICE.md](SIXTH_SLICE.md). It is built directly after the
+seventh slice. [IDEAS.md](IDEAS.md) holds the ideas of the
 project, and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
@@ -54,7 +55,17 @@ Decided on 2026-12-30:
   coordinator does so when a person asks for it.
 - An agent sees a picture when its model can. Of a PDF, a Word
   document and an Excel table it gets the text.
-- The slice is built directly after the memory and the skills.
+- The console shows a file that a thread saved as a card below the
+  answer that tells of it. The card stands out from the text and has
+  signs and a style of its own. It shows a picture itself, a short
+  piece of a text, and the sign of its kind for every other file.
+- The card has a button for the preview and one for the download. A
+  file without a preview has the download alone. The pages Attachments
+  and Results use the same preview.
+- For now nothing draws how a Word document or a PDF looks. A PDF gets
+  a preview all the same when that is simple without such a program.
+- The slice is built directly after the memory and the skills. The
+  card and the preview come behind the two pages.
 
 From earlier decisions:
 
@@ -93,13 +104,16 @@ From earlier decisions:
 6. An agent looks at a picture of the project.
 7. An agent reads a PDF, a Word document and an Excel table, also
    without a workplace.
+8. A person sees in the console what a thread made, and looks at it
+   without loading it down.
 
 ## 4. What it leaves out
 
 - A file that goes along with a text in a console or a chat.
   [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md) proposes that.
 - To keep a copy in step with the file in the repository.
-- To show a file on the page. A person loads it down, as today.
+- The look of a Word document, an Excel table and of slides on the
+  page. That takes a program that draws their pages.
 - A picture in the repository or in the workplace of an agent. An
   agent saves it as a result first and reads that.
 - The slides of an office program, and the text in a scan.
@@ -242,9 +256,9 @@ on 2026-12-30:
   Excel table in parts with numbered lines, as it does for a text
   file.
 - The same program turns the document into text. The worker runs it in
-  a container without a network. The container sees that one file,
-  read-only, and has the limits of a command. No model checks this
-  step, since no agent wrote it.
+  a container without a network. The container sees no folder. It gets
+  the bytes of that one file and has the limits of a command. No model
+  checks this step, since no agent wrote it.
 - The image needs one more library for that, which reads a PDF. Those
   for Word and Excel are there.
 - So an agent without a workplace reads a document too, such as the
@@ -303,7 +317,53 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 - A field on each of the two pages finds by name. On Attachments it
   covers all three parts.
 - The page of a thread and the console still show what their runs
-  saved.
+  saved, now as cards.
+
+### The card of a file
+
+- It stands below the answer of a run. In the console these are the
+  files that the coordinator saved in this run, and those of the
+  threads whose end the run was told of. A thread that only asks has
+  none yet, since its files come with its end.
+- The server sends the files with what it tells the console of a
+  thread.
+- A card has the name of the file, its kind, its size and the thread
+  that made it. It names the version when there is more than one. A
+  name has one card, with the last version of that run.
+- A picture stands in the card itself, on a light ground, so that a
+  drawing without a ground of its own is seen in the dark style too. Of
+  a text the card shows the first lines. Any other file has the sign of
+  its kind.
+- Four files have a card. The others stand in a list that a person
+  unfolds.
+- The files of a project on a disk have neither button, since the
+  server does not hold them.
+
+### The preview
+
+- It opens as a window over the page and holds the name of the file, a
+  button for the download and one that closes it.
+- It shows a picture as large as the window allows, a Markdown text
+  formatted as an answer is, and any other text as it is. Of a long
+  text it shows the beginning and says so.
+- A PDF is shown by the viewer that the browser has. In a browser
+  without one a PDF has the download alone. That was tried in Microsoft
+  Edge on 2026-12-30.
+
+### Nothing of a file runs on the page
+
+An agent can have written a file, and it can hold a script.
+
+- The server goes on handing out every file as a download, with the
+  headers that close it off. Only the media type of a picture is new.
+  A browser then shows the picture inside the page, and its address by
+  itself still leads to a download.
+- An SVG is shown as a picture is. In that place a browser runs no
+  script of it and loads nothing that it names. That was tried in the
+  same browser.
+- An HTML file is shown as its text.
+- The page gives a PDF to the viewer as a PDF, whatever its bytes are.
+  So the browser does not take it for a page of the server.
 
 ## 10. The parts and their order
 
@@ -315,6 +375,8 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 6. The program in the image for commands.
 7. Documents as text.
 8. Pictures.
+9. The card of a file, in the console and on the page of a thread.
+10. The preview, also on the pages Attachments and Results.
 
 One run against a real model proves all parts together.
 
@@ -337,6 +399,10 @@ One run against a real model proves all parts together.
 - A person can change the instructions or the skills of a project while
   an agent works. The agent is told so from its next turn on. The cache
   of the provider then holds only for what stands before the change.
+- A PDF can hold a script of its own kind. The viewer of the browser
+  decides what becomes of it, as when a person opens the file there.
+- The sign and the preview go by the ending of the name. Nobody looked
+  inside.
 
 ## 12. Choices of this design
 
@@ -361,6 +427,9 @@ differently.
     memory stand there and not in the settings.
 12. The coordinator removes a result only when its name stood before
     the person who asked.
+13. The page of a thread shows the same card as the console.
+14. At most four cards for one run.
+15. An SVG is shown as a picture.
 
 ## 13. Open points
 
@@ -368,8 +437,6 @@ differently.
    person and folders when a person asks for it. That is an idea of
    2026-12-30. A change is a new version. A file that is removed is
    gone, so a way to bring one back would belong to it.
-2. Whether the page shows a file, so that a person need not load it
-   down.
-3. Whether an agent looks at a picture in its workplace or in the
+2. Whether an agent looks at a picture in its workplace or in the
    repository without saving it first.
-4. Whether a model gets the pages of a scan as pictures.
+3. Whether a model gets the pages of a scan as pictures.

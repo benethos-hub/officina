@@ -57,7 +57,7 @@ def _add(links: dict[str, LinkFields], person: Person, asked: AddLink) -> str:
     if before["inside"]:
         text += (
             " It does not lead into the network of the workers any more. Only the"
-            " person can allow that, on the page Settings of the project."
+            " person can allow that, in the web interface."
         )
     return f"{text} The old one was:\n{before['address']}"
 

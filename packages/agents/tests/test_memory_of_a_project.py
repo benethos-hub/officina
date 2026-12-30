@@ -335,3 +335,153 @@ async def test_a_run_that_folds_offers_a_point_and_the_next_one_decides(
     (entry,) = (await memory.entries()).values()
     assert (entry["id"], entry["state"]) == (offer["id"], "in_use")
     assert [one["by"] for one in entry["steps"]][-1] == "coordinator"
+
+
+class Console:
+    """The console of a project, in which a person writes and answers."""
+
+    def __init__(self, api: httpx.AsyncClient, project: str, path: str) -> None:
+        self._api = api
+        self._project = project
+        self._path = path
+
+    async def say(self, text: str) -> None:
+        answer = await self._api.post(self._path, json={"task": text})
+        assert answer.status_code == 201, answer.text
+
+    async def question(self) -> dict[str, Any]:
+        """Wait until the coordinator asks, and return what it asks."""
+        asked = {"project": self._project}
+        async with asyncio.timeout(30):
+            while not (
+                found := await self._api.get("/api/waiting", params=asked)
+            ).json():
+                await asyncio.sleep(0.05)
+        return dict(found.json()[0])
+
+    async def answer(self, question: dict[str, Any], text: str) -> None:
+        path = f"/api/agents/{question['agent_id']}/answer"
+        answer = await self._api.post(path, json={"answer": text})
+        assert answer.status_code == 204, answer.text
+
+
+@pytest.fixture
+async def console(api: httpx.AsyncClient, open_line: OpenLine) -> Console:
+    """The console of a project that hears of what its threads leave."""
+    await open_line(name="fees", notices=True)
+    (project,) = (await api.get("/api/projects")).json()
+    threads = (await api.get(f"/api/projects/{project['id']}/threads")).json()
+    (console_id,) = [one["id"] for one in threads if one["short"] == "console"]
+    return Console(api, project["id"], f"/api/threads/{console_id}/runs")
+
+
+async def test_a_person_decides_while_the_run_of_the_console_waits(
+    api: httpx.AsyncClient, console: Console, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    heard: list[str] = []
+
+    def finds(_: str) -> Play:
+        yield [_mark("decision", ROUNDED), _mark("fact", BLOCKED)]
+        yield "Two points."
+
+    def asks(told: str) -> Play:
+        rounded, wrong = _number(ROUNDED, told), _number(BLOCKED, told)
+        yield [("ask_about_point", {"point": rounded, "question": "Does it hold?"})]
+        yield [("ask_above", {"question": "Which cars?", "tried": "I read it."})]
+        # Both were decided meanwhile, one of them without a question.
+        for number in (rounded, wrong):
+            heard.append((yield [("take_in_point", {"point": number})]))
+        heard.append((yield [("list_points", {"level": "offered"})]))
+        heard.append((yield [("search_memory", {"words": WORDS})]))
+        yield [("end_run", {"answer": "All cars.", "summary": "All cars."})]
+
+    def hears(told: str) -> Play:
+        heard.append(told)
+        yield [("end_run", {"answer": "I know.", "summary": "I know."})]
+
+    (project,) = (await api.get("/api/projects")).json()
+    memory = Memory(api, project["id"])
+    cast = Cast([asks, hears])
+    cast.plays = {"Read about fees.": finds}
+    async with run_worker(cast, tmp_path):
+        await memory.enter("Fees", "Read about fees.", "researcher")
+        question = await console.question()
+        entries = await memory.entries()
+        for text, verdict in ((ROUNDED, "take"), (BLOCKED, "leave")):
+            path = f"/api/points/{entries[text]['id']}/decision"
+            decided = await api.post(path, json={"answer": verdict, "reason": "Sure."})
+            assert decided.status_code == 200, decided.text
+        # It holds at once, before anybody answers the coordinator.
+        states = {text: one["state"] for text, one in (await memory.entries()).items()}
+        assert states == {ROUNDED: "in_use", BLOCKED: "left_out"}
+        await console.answer(question, "All of them.")
+        await memory.rests(2)
+        await console.say("Go on.")
+        await memory.rests(3)
+    taken, left, offered, found, later = heard
+    assert "It was taken in, by a person. The reason was: Sure." in taken
+    assert "It was left out, by a person. The reason was: Sure." in left
+    assert not {ROUNDED, BLOCKED} & set(offered.splitlines())
+    assert ROUNDED in found
+    assert BLOCKED not in found
+    # The next run is told what the person decided on the question.
+    assert ROUNDED in later
+
+
+async def test_a_thread_with_many_entries_is_given_up(
+    api: httpx.AsyncClient, console: Console, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    heard: list[str] = []
+
+    def finds(told: str) -> Play:
+        run = "first" if told.endswith("Read once.") else "second"
+        yield [
+            _mark("fact", f"Fee {number} of the {run} run. " + "It is long. " * 40)
+            for number in range(20)
+        ]
+        yield "Twenty."
+
+    def takes_all(_: str) -> Play:
+        listed = yield [("list_points", {"level": "offered"})]
+        while numbers := re.findall(r"(?m)^- (\d+),", listed):
+            yield [("take_in_point", {"point": int(one)}) for one in numbers]
+            listed = yield [("list_points", {"level": "offered"})]
+        yield [("end_run", {"answer": "All are in.", "summary": "All are in."})]
+
+    def gives_up(_: str) -> Play:
+        given = {"thread": "fees", "take_result": False}
+        heard.append((yield [("close_thread", given)]))
+        yield [("end_run", {"answer": "It is closed.", "summary": "It is closed."})]
+
+    def looks(_: str) -> Play:
+        heard.append((yield [("list_points", {"level": "project"})]))
+        yield "They are of no use."
+
+    (project,) = (await api.get("/api/projects")).json()
+    memory = Memory(api, project["id"])
+    cast = Cast([takes_all, takes_all, gives_up, _has_nothing_to_decide])
+    cast.plays = {"Read once.": finds, "Read twice.": finds}
+    async with run_worker(cast, tmp_path):
+        await memory.enter("Fees", "Read once.", "researcher")
+        await memory.rests(2)
+        threads = (await api.get(f"/api/projects/{project['id']}/threads")).json()
+        (thread,) = [one["id"] for one in threads if one["short"] == "fees"]
+        path = f"/api/threads/{thread}/runs"
+        await api.post(path, json={"task": "Read twice.", "type": "researcher"})
+        await memory.rests(4)
+        await console.say("Give the thread up.")
+        await memory.rests(5)
+        cast.plays = {"What is known?": looks}
+        await memory.enter("Gates", "What is known?", "reviewer")
+        await memory.rests(7)
+    closed, listed = heard
+    # The coordinator is told of the newest ones and how to read the others.
+    begin = "- .*, fact: Fee [0-9]+ of the (?:first|second) run"
+    told = re.findall(begin, closed)
+    assert 20 < len(told) < 40
+    assert f"{40 - len(told)} more are left out here. list_points lists them" in closed
+    # An agent of another thread sees of each that its work is missing.
+    entries = [one for one in listed.splitlines() if "of the project: Fee" in one]
+    assert 0 < len(entries) < 40
+    assert all("Its thread was given up" in one for one in entries)
+    assert f"{40 - len(entries)} more follow. Ask again with" in listed

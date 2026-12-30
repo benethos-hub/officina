@@ -149,6 +149,63 @@ async def test_the_next_run_reads_the_points_and_corrects_one(
     assert "Two gates." not in listed
 
 
+def _outcome(number: int, outcome: str, reason: str = "Looked.") -> SetOutcome:
+    return SetOutcome(point=number, outcome=FindingOutcome(outcome), reason=reason)
+
+
+async def test_a_later_run_says_what_became_of_a_finding(
+    marking: Any,
+    marking_of: Callable[[Any], Any],
+    thread_of: Callable[[Any], Any],
+    threads: Threads,
+    work: Any,
+    api: AsyncClient,
+) -> None:
+    thread_id = await thread_of(marking)
+    child = await marking.spawn("all")
+    texts = ("The command fails.", "Ugly names.", "Slow.")
+    found = [await marking.mark(child, point_kind=FINDING, text=text) for text in texts]
+    await marking.mark(text="Two gates.")
+    await marking.family.finish(child)
+    for number in found:
+        take = TakeInPoint(point=number, text=None, reason="", replaces=None)
+        await marking.told(take)
+    await marking.family.finish(marking.root)
+    points = {one["text"]: one["id"] for one in await _of_thread(api, thread_id)}
+
+    family = await work(await threads.enter(thread_id, "Mend it."))
+    later = marking_of(family)
+    below = await later.spawn("all")
+    fails, ugly = points["The command fails."], points["Ugly names."]
+    # Only the first agent has the whole task of the run.
+    assert await later.refused(_outcome(fails, "settled"), below) == (
+        f"No agent below you hands you a point {fails}."
+    )
+    assert await later.refused(_outcome(points["Two gates."], "settled")) == (
+        f"Point {points['Two gates.']} is no finding."
+    )
+    assert await later.refused(_outcome(ugly, "dropped", " ")) == (
+        "Say why the finding is dropped."
+    )
+    said = await later.told(_outcome(fails, "settled", "The README is right now."))
+    assert said == f"Point {fails} is settled."
+    await later.told(_outcome(ugly, "dropped"))
+    after = {one["id"]: one for one in await _of_thread(api, thread_id)}
+    assert (after[fails]["outcome"], after[fails]["state"]) == ("settled", "in_use")
+    assert after[fails]["outcome_reason"] == "The README is right now."
+    step = after[fails]["steps"][-1]
+    assert (step["what"], step["by"]) == ("outcome_set", "agent")
+    assert after[ugly]["outcome"] == "dropped"
+    await later.family.finish(later.root)
+
+    # The next run is not told of what is mended.
+    last = await work(await threads.enter(thread_id, "More."))
+    told = (await last.begin(last.root)).from_memory
+    assert "Ugly names." in told
+    assert "Slow." in told
+    assert "The command fails." not in told
+
+
 async def test_a_run_without_a_thread_keeps_its_points(
     family: Any, marking_of: Callable[[Any], Any], api: AsyncClient
 ) -> None:

@@ -162,7 +162,7 @@ async def save_result(
     name = name or Path(path).name
     _refuse_name(name)
     try:
-        directory = directory_of(context, place)
+        directory = directory_of(context, place, path)
         content = await asyncio.to_thread(_content_of, directory, path)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None

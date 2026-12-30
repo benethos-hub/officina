@@ -190,10 +190,10 @@ The option `--copies` names the folder in which the workplaces lie:
 agent-xt-agents work --workdir path/to/repository --copies path/to/copies
 ```
 
-- The tools for files take a place beside a path: `working-copy` or `temp`. Without a
-  place a path begins in the copy, or in `temp` when there is none. No path leads from
-  one part into another. In a command the part is the folder `../temp`. Every agent with
-  a workplace is told of both parts.
+- The tools for files take a place beside a path: `working-copy` or `temp`. The path
+  begins there and does not lead out. Without a place a path is one as in a command. It
+  begins in the copy, or in `temp` when there is none, and `../temp/notes.txt` is a file
+  of the other part. Every agent with a workplace is told of both parts.
 - A workplace lasts as long as its agent and is removed after the work is stored. An
   agent that works in the copy of the agent above shares the whole workplace.
 - A command can put a link in the place of a part. The worker looks at a part before
@@ -292,6 +292,40 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
 - Once a container was started for a copy, Git runs in the container for it. A
   command can leave a hook or a setting behind that names a program.
 - The containers go with the workplace.
+
+## Pictures and documents
+
+The package holds a program that makes a picture or a document ready for a model. No tool
+of an agent uses it yet.
+
+- A file can be made to do harm to the program that opens it. So the worker opens none
+  itself. The program runs in a container of its own, from the image for commands. That
+  container sees no folder and no network. It gets the bytes of one file, and it is gone
+  afterwards. It has the limits of a container for commands and 120 seconds. At most two
+  of them run at the same time.
+- The image holds the libraries. The program comes with the worker, so a change of it
+  needs no new image.
+- The content says what a file is. The ending of its name is not looked at.
+- The text of a document has at most 3 million characters. Where something was left out
+  a line says so. A document whose parts are larger than 200 megabytes when they are
+  unpacked is refused.
+
+| Kind | What comes out |
+|---|---|
+| PNG, JPEG, WebP, GIF | The picture, upright, with at most 2,576 pixels at a side and 3 megabytes. Of a GIF it is the first one. A photo is a JPEG again. Any other picture is a PNG, or a JPEG on white when that would be too large. |
+| PDF | The text page by page, in the order in which the file holds it. A page without a text says so. What was filled into the fields of a form stands at the end. |
+| Word, `.docx` | The headings, paragraphs, lists and tables in their order, with the numbers that Word shows. The place of a picture, a chart or a drawing is named. The headers of the pages stand before the text. The footers, the notes and the comments stand after it. |
+| Excel, `.xlsx` | The rows sheet by sheet. Each row begins with its number, and each value with the letter of its column. Of a formula it is the stored value, or the formula itself when nobody calculated it. |
+
+- A picture is opened as a whole, so one that is broken is found. It is written anew.
+  Nothing of what a camera noted goes along, such as the place. The same file gives the
+  same picture each time.
+- A picture with more than 100 million pixels is refused. A WebP needs more memory than
+  the others. On 2026-12-30 one with 60 million pixels came through and one with 70
+  million did not.
+- A PDF that holds no text is refused as a scan. So is a file that asks for a password.
+- In a Word document with tracked changes the text counts as if all of them were
+  accepted.
 
 ## Skills
 
@@ -467,7 +501,7 @@ at its end.
 
 ## The code
 
-The modules lie in eight folders.
+The modules lie in nine folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
@@ -476,8 +510,9 @@ The modules lie in eight folders.
 | `commands` | the check of a shell command before it runs | `shared` |
 | `copies` | the working copies and the calls of Git | `shared` |
 | `files` | the files of a project on a disk | `shared` |
+| `reading` | what makes a picture or a document ready for a model | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the other seven, and `agent` |
+| `turns` | the work on a turn, from the task to the last event | the others apart from `reading`, and `agent` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test
@@ -519,6 +554,8 @@ The modules lie in eight folders.
 | `copies/folders` | removes a folder with everything in it |
 | `copies/git` | runs Git, on the machine of the worker or in a container |
 | `files/disk` | keeps the files of a project in a folder of the machine |
+| `reading/reader` | hands a file to the program below and reads its answer |
+| `reading/program` | the program that opens a picture or a document. It runs in a container and imports nothing of the worker. The worker imports the forms of its answers alone. |
 | `connection/opening` | opens the connection and closes it |
 | `connection/tasks` | takes tasks from the queue of the server |
 | `connection/requests` | asks the server and reports the events |

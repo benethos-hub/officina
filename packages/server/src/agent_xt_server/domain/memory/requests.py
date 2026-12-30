@@ -49,7 +49,7 @@ from agent_xt_server.domain.memory.wording import write_undecided
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.texts import done
 from agent_xt_server.domain.tree.waiting import agent_at_work
-from agent_xt_server.shared.records import Agent
+from agent_xt_server.shared.records import Agent, Project
 
 # What changes the memory of a project or a note, when the coordinator asks it.
 _DECISIONS = (
@@ -90,8 +90,8 @@ class Memory:
             answer = await self._answer(data, agent, call)
             await data.answered.add(call, answer)
             project = None
-            if isinstance(answer, Done) and isinstance(call.request, _DECISIONS):
-                project = await console_of(data, agent)
+            if isinstance(answer, Done):
+                project = await _changed(data, agent, call)
         if project is not None:
             self._live.put(Change("memory", project_id=project.id))
         return answer
@@ -130,6 +130,16 @@ class Memory:
                 return write_undecided(await undecided(data, agent))
             case _:
                 return await _read(data, agent, call)
+
+
+async def _changed(data: Transaction, agent: Agent, call: AskMemory) -> Project | None:
+    """Return the project whose memory or notes a call can have changed."""
+    if isinstance(call.request, SetOutcome) and agent.parent_id is None:
+        # The offer of a finding of the thread is taken back with it.
+        return await data.projects.of_run(agent.run_id)
+    if isinstance(call.request, _DECISIONS):
+        return await console_of(data, agent)
+    return None
 
 
 async def _keep(

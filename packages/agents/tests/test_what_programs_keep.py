@@ -122,7 +122,27 @@ async def test_a_setting_of_git_does_not_last_as_long_as_the_workplace(
     assert list(parts.folder.rglob(".gitconfig")) == []
 
 
+async def test_work_from_an_agent_below_needs_no_room_in_tmp(
+    parts: Parts, works: Works, trial_repository: Path, image_for_commands: str
+) -> None:
+    containers = Containers(image_for_commands)
+    copies = Copies(Repositories(trial_repository), parts.folder.parent, containers)
+    below = Workplace(owner=uuid4(), origin=RUN)
+    copy = copies.open(RUN, below, new=True).working_copy
+    (copy / "below.txt").write_text("words")
+    # The agent above tidied up, and ``/tmp`` of its container is full.
+    await works(
+        "rm -r ../.cache; dd if=/dev/zero of=/tmp/full bs=1M status=none || true"
+    )
+    stored = copies.store(RUN, below)
+    assert stored is not None
+    copies.remove(below)
+    assert await works(f"git show {stored.branch}:below.txt") == "words"
+    assert await works("ls -A ../.cache") == ""
+
+
 def test_a_box_without_a_folder_for_it_sets_nothing() -> None:
+    assert Box("a", Path()).keeps_at == "/tmp"
     assert Box("a", Path()).variables == {}
     kept = Box("a", Path(), keeps="kept").variables
     assert set(kept.values()) == {"/workplace/kept", "/workplace/kept/python"}

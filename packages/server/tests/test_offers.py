@@ -36,6 +36,7 @@ from agent_xt_server.domain.memory.wording import INFORMATION
 from agent_xt_server.domain.points.decisions import Decision, block
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.shared.memory import NewPoint
 
@@ -183,6 +184,48 @@ async def test_a_dropped_finding_stays_in_its_thread(project: Any) -> None:
     await run.family.finish(run.root)
     assert len(await project.of_thread(thread_id)) == 2
     assert [one.text for one in await project.entries()] == ["Wrong."]
+
+
+async def test_a_finding_that_a_later_run_mended_is_no_offer_any_more(
+    project: Any, live: Live
+) -> None:
+    thread_id = await project.thread()
+    run = await project.begin(thread_id)
+    child = await run.spawn("all")
+    found = [
+        await run.mark(child, point_kind=PointKind.FINDING, text=text)
+        for text in ("It fails.", "It is slow.", "It is odd.")
+    ]
+    await run.family.finish(child)
+    for number in found:
+        await run.told(_take(number))
+    await run.family.finish(run.root)
+    offers = {one.text: one for one in await project.entries()}
+    taken = offers["It is odd."]
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(taken.id))
+    await coordinator.family.finish(coordinator.root)
+
+    later = await project.begin(thread_id)
+    for text in ("It fails.", "It is odd."):
+        settled = SetOutcome(
+            point=offers[text].made_from,
+            outcome=FindingOutcome.SETTLED,
+            reason="Mended.",
+        )
+        with live.changes() as changes:
+            await later.told(settled)
+            assert await changes.next() == Change(
+                "memory", project_id=project.project_id
+            )
+    await later.family.finish(later.root)
+    states = {one.text: one.state for one in await project.entries()}
+    # What the coordinator took in stays. It is in use for every thread.
+    assert states == {
+        "It fails.": PointState.OUT_OF_DATE,
+        "It is slow.": PointState.OFFERED,
+        "It is odd.": PointState.IN_USE,
+    }
 
 
 async def test_a_correction_in_the_thread_reaches_the_offer_and_the_entry(
