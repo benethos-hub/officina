@@ -11,6 +11,7 @@ import subprocess
 import threading
 from base64 import b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -719,12 +720,41 @@ def commit_file() -> Callable[[Path, str, str], str]:
     return commit
 
 
+class _Threads:
+    """The threads that the workers of a test start.
+
+    A call that is cancelled leaves its thread behind, and that thread can still start a
+    container. So the last worker of a test ends after its threads. What a test then
+    removes does not come back.
+    """
+
+    def __init__(self) -> None:
+        self._workers = 0
+
+    @asynccontextmanager
+    async def waited_for(self) -> AsyncIterator[None]:
+        loop = asyncio.get_running_loop()
+        if not self._workers:
+            self._pool = ThreadPoolExecutor()
+            loop.set_default_executor(self._pool)
+        self._workers += 1
+        try:
+            yield
+        finally:
+            self._workers -= 1
+            if not self._workers:
+                loop.set_default_executor(ThreadPoolExecutor())
+                await asyncio.to_thread(self._pool.shutdown)
+
+
 @pytest.fixture
 def run_worker(worker_of_the_tests: None) -> RunWorker:
     """Run a worker beside the server, with a stand-in for its model.
 
     A model function can wait, so that a test acts in the middle of a turn.
     """
+
+    threads = _Threads()
 
     @asynccontextmanager
     async def run(
@@ -746,6 +776,7 @@ def run_worker(worker_of_the_tests: None) -> RunWorker:
         settings = Settings()
         stop = asyncio.Event()
         async with (
+            threads.waited_for(),
             connect(
                 settings.nats_address,
                 settings.nats_user,
