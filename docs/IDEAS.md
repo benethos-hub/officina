@@ -1468,8 +1468,8 @@ Read on 2026-12-28.
 - Read on 2026-12-29. Steps before the coding agent of GitHub Copilot
   starts:
   <https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-environment>
-- Read on 2026-12-29. The specification of Agent Skills, a format
-  for skills as folders with a file `SKILL.md`:
+- Read on 2026-12-29 and 2026-12-30. The specification of Agent
+  Skills, a format for skills as folders with a file `SKILL.md`:
   <https://agentskills.io/specification>
 - Read on 2026-12-29. Skills at the gateway LiteLLM:
   <https://docs.litellm.ai/docs/skills>
