@@ -42,6 +42,12 @@ A page of a thread or a run is marked there at the threads of its project, and o
 the coordinator at the console. The bar is narrow in a small window, and a person can
 change its width.
 
+The pages of a project are tabs at its head. The tab Context stands for what its agents are
+given. The pages of that stand in a second row of tabs right below the first, and the bar
+shows Context alone. A number behind the word of a page says how much there is. A number in
+the colour for what waits says that a person has to decide on something in the memory. It
+stands at Context too, so that nobody misses it on another page.
+
 | Page | Address | What it is for |
 |---|---|---|
 | overview | `#/overview` | what waits for a person, the projects with their state, and the newest runs without a project. The first page. |
@@ -60,7 +66,8 @@ change its width.
 Each page has an address behind the `#`. The module `views/address.ts` holds
 them all. A reload and a link lead to the same page, and
 the server knows none of these addresses. The older addresses `#/projects` and
-`#/consoles/<id of the project>` lead to the overview and to the console.
+`#/consoles/<id of the project>` lead to the overview and to the console. The address
+`#/projects/<id>/context` leads to the first page of Context, which is the memory.
 
 The card of the repository takes the credential for the remote of a project. A person
 can set it, replace it and remove it. No request returns it, so the page only says
@@ -342,7 +349,8 @@ text changed is dropped, so an older answer never stands in place of a newer one
 One connection tells the open page what changed in the lists. `live/loaded.ts`
 then loads what the change concerns. The page of a run has a connection of its own
 for its events. So have the page of a thread and the console while a run of them
-works.
+works. The numbers at the tabs begin with the last ones on the next page, so that the tabs
+do not move.
 
 The same connection says how far the answer of a model is. The page of a run shows it
 at the request that waits, and a thread and a console at the run that works. There the

@@ -4,7 +4,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 import {
   FakeServer,
+  aFile,
   aHeldLine,
+  aPoint,
+  aPointPage,
+  aPointQuestion,
   aProject,
   aQuestion,
   aRun,
@@ -63,6 +67,7 @@ test("each address leads to one page", () => {
   expect(pageOf("#/projects/a/threads")).toEqual({ name: "threads", id: "a", outside: false });
   expect(pageOf("#/projects/a/outside")).toEqual({ name: "threads", id: "a", outside: true });
   expect(pageOf("#/projects/a/memory")).toEqual({ name: "memory", id: "a" });
+  expect(pageOf("#/projects/a/context")).toEqual({ name: "memory", id: "a" });
   expect(pageOf(entryAddress("a", 7))).toEqual({ name: "memory", id: "a", entry: 7 });
   expect(pageOf(entriesFrom("a", "1-b"))).toEqual({ name: "memory", id: "a", from: "1-b" });
   expect(pageOf(notesAddress("a"))).toEqual({ name: "memory", id: "a", notes: true });
@@ -166,20 +171,75 @@ test("the bar belongs to one project, also on a page above the projects", async 
   expect(links(project)).toEqual([
     ["Console", "#/projects/parking"],
     ["Threads", "#/projects/parking/threads"],
-    ["Memory", "#/projects/parking/memory"],
-    ["Files", "#/projects/parking/files"],
+    ["Context", "#/projects/parking/memory"],
     ["Settings", "#/projects/parking/settings"],
   ]);
   const settings = project.getByRole("link", { name: "Settings" });
   expect(settings.getAttribute("aria-current")).toBe("page");
   await go("#/waiting");
-  expect(links(project)).toHaveLength(5);
+  expect(links(project)).toHaveLength(4);
   expect(project.getByTitle("Change the project").textContent).toContain("parking");
   expect(settings.getAttribute("aria-current")).toBeNull();
   // The browser keeps it.
   cleanup();
   await open("#/waiting");
   expect(screen.getByTitle("Change the project").textContent).toContain("parking");
+});
+
+/** The tabs of a row, the open one with a star. */
+function row(name: string) {
+  return within(page().getByRole("navigation", { name }))
+    .getAllByRole("link")
+    .map((tab) => `${tab.textContent}${tab.getAttribute("aria-current") === null ? "" : "*"}`);
+}
+
+test("the pages with what the agents are given stand in a second row", async () => {
+  server.gives.set("/api/projects", [aProject("parking")]);
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  server.gives.set("/api/projects/parking/files", [aFile("fees.csv"), aFile("plan.md")]);
+  const inUse = "/api/projects/parking/points?state=in_use&most=1";
+  server.gives.set(inUse, aPointPage([aPoint(1), aPoint(2), aPoint(3)]));
+  await open("#/projects/parking/files");
+  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context*", "Settings"]);
+  expect(row("Context of parking")).toEqual(["Memory 3", "Files 2*"]);
+  // The bar shows nothing of the second row.
+  const context = bar().getByRole("link", { name: "Context" });
+  expect(context.getAttribute("aria-current")).toBe("page");
+  await go("#/projects/parking/context");
+  expect(row("Context of parking")).toEqual(["Memory 3*", "Files 2"]);
+  expect(context.getAttribute("aria-current")).toBe("page");
+  await go("#/projects/parking/settings");
+  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context", "Settings*"]);
+  expect(page().queryByRole("navigation", { name: "Context of parking" })).toBeNull();
+  expect(context.getAttribute("aria-current")).toBeNull();
+});
+
+test("a mark shows the way to what waits in the memory", async () => {
+  server.gives.set("/api/projects", [aProject("parking")]);
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  const inParking = { project_id: "parking" };
+  const asked = (id: number) => ({ ...aPoint(id), entries: [] });
+  // A question can be on several points. It counts once, as everywhere.
+  server.gives.set("/api/waiting/points", [
+    aPointQuestion([asked(1), asked(2)], inParking),
+    aPointQuestion([asked(3)], inParking),
+    aPointQuestion([asked(4)], { project_id: "trains" }),
+  ]);
+  // A question of an agent waits in the console and in its thread.
+  server.gives.set("/api/waiting", [aQuestion("a", inParking)]);
+  await open("#/projects/parking/files");
+  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context 2*", "Settings"]);
+  expect(row("Context of parking")).toEqual(["Memory 2", "Files*"]);
+  const marks = screen.getAllByText("2").map((one) => [one.className, one.closest("a")?.title]);
+  expect(marks).toEqual([
+    ["count wait", "Context of the project, 2 wait for you"],
+    ["count wait", "2 wait for you"],
+    ["count wait", "2 wait for you"],
+  ]);
+  server.gives.set("/api/waiting/points", []);
+  await tell({ what: "memory", project_id: "parking" });
+  expect(screen.queryByText("2")).toBeNull();
+  expect(bar().getByRole("link", { name: "Context" }).title).toBe("Context of the project");
 });
 
 test("the menu of the bar changes the project", async () => {

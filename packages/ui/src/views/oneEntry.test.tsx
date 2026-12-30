@@ -82,7 +82,7 @@ test("a link to an entry shows it alone, with everything about it", async () => 
     "#/projects/parking/memory",
   ]);
   const bar = within(screen.getByRole("navigation", { name: "Pages" }));
-  expect(bar.getByRole("link", { name: /^Memory/ }).getAttribute("aria-current")).toBe("page");
+  expect(bar.getByRole("link", { name: "Context" }).getAttribute("aria-current")).toBe("page");
 });
 
 test("an entry leads to the point of the agent as long as the archive holds it", async () => {

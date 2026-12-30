@@ -40,6 +40,8 @@ const SINGLE = new Map<string, Single>([
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
   ["outside", "threads"],
+  // What the agents are given begins with the memory.
+  ["context", "memory"],
   ["memory", "memory"],
   ["files", "files"],
   ["settings", "settings"],

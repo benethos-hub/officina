@@ -300,7 +300,7 @@ test("a person decides on the page of the memory", async () => {
   const all = [asked, second, first, ofCoordinator];
   server.gives.set(OFFERED, aPointPage(all));
   await open([anEntry(5)], { by_state: aPointPage(all).by_state });
-  expect(page().getByText("3 points wait for your decision.")).toBeTruthy();
+  expect(page().getByText("3 points wait for your decision, in 2 questions.")).toBeTruthy();
   await press("Decide");
   expect(page().queryByText(/wait for your decision/)).toBeNull();
   const cards = page().getAllByRole("article");

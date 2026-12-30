@@ -164,6 +164,34 @@ test("what was loaded stays while another path loads, and a known one is known a
   expect(result.current).toEqual({ data: "a", unknown: false });
 });
 
+test("a number that is kept stands there at once on the next page, until the new one", async () => {
+  /** Leave the page before, and open the next one. */
+  function next(keep = true) {
+    cleanup();
+    return renderHook(() => useLoaded<number>("/api/count", () => false, { keep }), {
+      wrapper: ChangesProvider,
+    }).result;
+  }
+  server.gives.set("/api/count", 3);
+  const first = next();
+  expect(first.current.data).toBeNull();
+  await join();
+  expect(first.current.data).toBe(3);
+  server.gives.set("/api/count", 4);
+  expect(next(false).current.data).toBeNull();
+  const second = next();
+  expect(second.current.data).toBe(3);
+  await join();
+  expect(second.current.data).toBe(4);
+  // What the server does not know any more is not kept.
+  server.gives.delete("/api/count");
+  const third = next();
+  expect(third.current.data).toBe(4);
+  await join();
+  expect(third.current).toEqual({ data: null, unknown: true });
+  expect(next().current.data).toBeNull();
+});
+
 test("without a path it waits until the page has one", async () => {
   const { result, rerender } = renderHook(
     ({ path }) => useLoaded<unknown>(path, () => false),
