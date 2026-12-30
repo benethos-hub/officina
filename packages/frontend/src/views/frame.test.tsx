@@ -88,6 +88,7 @@ test("each address leads to one page", () => {
   expect(pageOf("#/users")).toEqual({ name: "users" });
   expect(pageOf(userAddress("u-1"))).toEqual({ name: "user", id: "u-1" });
   expect(pageOf("#/sign-ins")).toEqual({ name: "sign-ins" });
+  expect(pageOf("#/profile")).toEqual({ name: "profile" });
   const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];
   const long = "#/projects/a/memory/12345678901234567890";
   const parts = ["#/projects/a/attachments/3", "#/projects/a/attachments/other"];

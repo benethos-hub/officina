@@ -52,11 +52,13 @@ For another user the page begins anew. The tabs of a browser share one session. 
 looks who is signed in when a person comes back to its tab. `live/session.ts` keeps who is signed in. While a
 person has to sign in, the live connections rest and nothing is loaded.
 
-A one-time password for another user is shown once, when it is made. The page keeps it only
-while it stands there. What lasts longer than a session asks for the own password again:
-`views/ProofForm.tsx` is the form for that. A user without the mark of an administrator does
-not see the pages of the users, and the page asks the server for nothing there.
-`src/api/users.ts` holds the requests of these pages until the description of the API does.
+A one-time password for another user and the token for a program are shown once, when they are
+made. The page keeps each only while it stands there. What lasts longer than a session asks
+for the own password again: `views/ProofForm.tsx` is the form for that. A user without the
+mark of an administrator does not see the pages of the users, and the page asks the server
+for nothing there.
+`src/api/users.ts` and `src/api/me.ts` hold the requests of the users and of the profile until
+the description of the API does.
 
 The page learns of the end from the status 401 of a request, or from the code with which the
 server closes a live connection. A picture and a download are plain addresses that go past
@@ -109,6 +111,7 @@ on another page. Context leads to the memory then, and to the instructions else.
 | runs without a project | `#/runs` | list them and start one |
 | a run | `#/runs/<id>` | its agents, their work that nobody merged, its events and the agent that is picked, with its points. `#/runs/<id>/<number>` opens the point of that number. |
 
+| your profile | `#/profile` | the own name, the text for the own agents, the password, the sessions, the tokens for programs, and what happened to the own account |
 | the users | `#/users` | for an administrator: see who there is and make a user |
 | one user | `#/users/<id>` | for an administrator: the name, the mark, the ways in and the end of a user, and what happened to the account |
 | the record of the sign-ins | `#/sign-ins` | for an administrator: what happened to the accounts, the newest first |

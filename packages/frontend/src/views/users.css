@@ -12,3 +12,8 @@
 .facts:has(.factline) {
   align-items: center;
 }
+
+/* A list that stands in a card keeps a distance from the text above it. */
+.card > p + .card.lines {
+  margin-top: 10px;
+}

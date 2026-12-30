@@ -17,6 +17,8 @@ interface Props {
   cancel: () => void;
   /** It takes something away. */
   risk?: boolean;
+  /** The password stands before the fields, under this label. */
+  asksFirst?: string;
   /** The fields before the password, or a sentence that says what follows. */
   children?: ReactNode;
 }
@@ -25,8 +27,20 @@ interface Props {
  * A form for what lasts longer than a session. It asks for the own password again, so that
  * nobody who finds an open page can make a lasting way in.
  */
-export function ProofForm({ label, button, send, cancel, risk = false, children }: Props) {
+export function ProofForm(props: Props) {
+  const { label, button, send, cancel, risk = false, asksFirst, children } = props;
   const { password, setPassword, failed, wait, busy, submit } = usePasswordTry();
+  const own = (
+    <Password
+      label={asksFirst ?? "Your own password"}
+      which="current"
+      hint={asksFirst === undefined ? "It shows that it is you who does this." : undefined}
+      value={password}
+      change={setPassword}
+      required
+      maxLength={LONGEST}
+    />
+  );
   return (
     <Form
       label={label}
@@ -34,16 +48,9 @@ export function ProofForm({ label, button, send, cancel, risk = false, children 
         submit((given) => send({ password: given }));
       }}
     >
+      {asksFirst !== undefined && own}
       {children}
-      <Password
-        label="Your own password"
-        which="current"
-        hint="It shows that it is you who does this."
-        value={password}
-        change={setPassword}
-        required
-        maxLength={LONGEST}
-      />
+      {asksFirst === undefined && own}
       {failed !== null && <p role="alert">{failed}</p>}
       <NextTry wait={wait} />
       <Buttons>
