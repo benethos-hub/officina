@@ -12,6 +12,9 @@ test("a card has a title, its tools and names with what they stand for", () => {
         <Facts>
           <Fact name="Name">parking</Fact>
           <Fact name="Branches">one for each thread</Fact>
+          <Fact name="Newest branch" wide>
+            agent-xt/parking/weekend-rates
+          </Fact>
         </Facts>
       </Card>
       <Card title="Archive" dashed>
@@ -25,10 +28,18 @@ test("a card has a title, its tools and names with what they stand for", () => {
   expect(within(card).getByRole("heading", { level: 2 }).textContent).toBe("Repository");
   expect(within(card).getByRole("button", { name: "Change" })).toBeTruthy();
   const names = within(card).getAllByRole("term");
-  expect(names.map((name) => name.textContent)).toEqual(["Name", "Branches"]);
+  expect(names.map((name) => name.textContent)).toEqual([
+    "Name",
+    "Branches",
+    "Newest branch",
+  ]);
   expect(within(card).getAllByRole("definition")[1]?.textContent).toBe(
     "one for each thread",
   );
+  // A long value stands below its name, over the whole width.
+  const wide = within(card).getByText("agent-xt/parking/weekend-rates");
+  expect(wide.className).toBe("wide");
+  expect(names.map((name) => name.className)).toEqual(["", "", "wide"]);
   expect(screen.getByRole("region", { name: "Archive" }).className).toBe(
     "card pad dashed",
   );

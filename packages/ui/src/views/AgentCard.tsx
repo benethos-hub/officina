@@ -33,7 +33,7 @@ export function AgentCard({ agent, name }: { agent: Agent; name: string }) {
           </Fact>
         )}
         {agent.branch !== null && (
-          <Fact name="Branch">
+          <Fact name="Branch" wide>
             <code className="branch">{agent.branch}</code>
           </Fact>
         )}

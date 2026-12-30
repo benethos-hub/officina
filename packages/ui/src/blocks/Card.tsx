@@ -34,12 +34,20 @@ export function Facts({ children }: { children: ReactNode }) {
   return <dl className="facts">{children}</dl>;
 }
 
+interface FactProps {
+  name: string;
+  /** For a long value, as the name of a branch. It stands below its name. */
+  wide?: boolean;
+  children: ReactNode;
+}
+
 /** One line of them. */
-export function Fact({ name, children }: { name: string; children: ReactNode }) {
+export function Fact({ name, wide = false, children }: FactProps) {
+  const look = wide ? "wide" : undefined;
   return (
     <>
-      <dt>{name}</dt>
-      <dd>{children}</dd>
+      <dt className={look}>{name}</dt>
+      <dd className={look}>{children}</dd>
     </>
   );
 }

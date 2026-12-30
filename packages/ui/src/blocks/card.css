@@ -61,3 +61,13 @@
 .facts dd code + code {
   margin-left: 4px;
 }
+
+/* A long value stands below its name and has the whole width. */
+.facts .wide {
+  grid-column: 1 / -1;
+}
+
+/* Beside a history there is less room, and the names there are short. */
+.beside .facts {
+  grid-template-columns: 76px minmax(0, 1fr);
+}

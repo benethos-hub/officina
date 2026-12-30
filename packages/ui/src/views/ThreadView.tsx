@@ -184,7 +184,9 @@ function Work({ thread, runs }: { thread: Thread; runs: RunOfThread[] }) {
     <section aria-label="Work of the thread">
       <h2>Work of the thread</h2>
       <Facts>
-        <Fact name="Branch">{branch === null ? "none yet" : <Branch name={branch} />}</Fact>
+        <Fact name="Branch" wide={branch !== null}>
+          {branch === null ? "none yet" : <Branch name={branch} />}
+        </Fact>
         {last !== undefined && last.commit !== null && (
           <Fact name="Last commit">
             <Commit name={last.commit} />

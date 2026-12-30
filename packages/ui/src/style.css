@@ -117,6 +117,13 @@ main {
   overflow-wrap: anywhere;
 }
 
+/* A name with the button that copies it */
+.copyable {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 pre {
   max-height: 24rem;
   margin: 6px 0 0;
