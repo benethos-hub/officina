@@ -7,16 +7,17 @@ const ACTS = ["pointerdown", "keydown", "wheel", "hashchange"];
 /** The page itself was opened by a person. */
 let acted = Date.now();
 
-function note() {
+/** Note that a person did something just now. */
+export function notePerson() {
   acted = Date.now();
 }
 
 /** Watch for what a person does, until the returned function is called. */
 export function watchPerson(): () => void {
-  note();
-  for (const act of ACTS) window.addEventListener(act, note, { capture: true, passive: true });
+  notePerson();
+  for (const act of ACTS) window.addEventListener(act, notePerson, { capture: true, passive: true });
   return () => {
-    for (const act of ACTS) window.removeEventListener(act, note, { capture: true });
+    for (const act of ACTS) window.removeEventListener(act, notePerson, { capture: true });
   };
 }
 

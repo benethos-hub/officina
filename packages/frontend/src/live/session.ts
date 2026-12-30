@@ -3,7 +3,7 @@
 import { createContext, use, useCallback, useEffect, useState } from "react";
 
 import { onSignInNeeded, signedInAnew } from "../api/ask";
-import { watchPerson } from "../api/person";
+import { notePerson, watchPerson } from "../api/person";
 import { readSession } from "../api/session";
 import type { Standing, User } from "../api/session";
 
@@ -98,6 +98,34 @@ export function useEntry(): Entry {
       setAsked((before) => before ?? { at: "out", users_exist: true });
     });
   }, [isInside]);
+
+  // The tabs of a browser share one session. In another one it can have ended, or somebody
+  // else can have signed in there.
+  useEffect(() => {
+    if (userId === undefined) return undefined;
+    let ended = new AbortController();
+    function onReturn() {
+      if (document.visibilityState !== "visible") return;
+      notePerson();
+      ended.abort();
+      ended = new AbortController();
+      const { signal } = ended;
+      readSession(signal).then(
+        (standing) => {
+          if (!signal.aborted) goOn(standing);
+        },
+        // The page tells by itself that the server is gone.
+        () => undefined,
+      );
+    }
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      ended.abort();
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [userId, goOn]);
 
   const look = useCallback(() => {
     setLooks((before) => before + 1);

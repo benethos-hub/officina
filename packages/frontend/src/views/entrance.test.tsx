@@ -247,6 +247,41 @@ test("for another user the page begins anew", async () => {
   expect(cover()).not.toBeNull();
 });
 
+async function comeBack() {
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await settle();
+}
+
+test("whoever comes back to the tab finds it as the other tabs left the session", async () => {
+  await openSignedIn();
+  await comeBack();
+  expect(cover()).toBeNull();
+  expect(anew).not.toHaveBeenCalled();
+
+  // The session ended in another tab, and the same user signed in there again.
+  server.gives.set(SESSION, NOBODY);
+  await comeBack();
+  expect(cover()?.open).toBe(true);
+  server.gives.set(SESSION, IN);
+  await comeBack();
+  expect(cover()).toBeNull();
+  expect(anew).not.toHaveBeenCalled();
+
+  server.gives.set(SESSION, { ...IN, user: KIM });
+  await comeBack();
+  expect(anew).toHaveBeenCalledOnce();
+});
+
+test("a server that does not answer to that changes nothing at the page", async () => {
+  await openSignedIn();
+  server.gives.set(SESSION, new Refusal(500));
+  await comeBack();
+  expect(cover()).toBeNull();
+  expect(anew).not.toHaveBeenCalled();
+});
+
 async function signOut() {
   fireEvent.click(screen.getByTitle("Account"));
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));

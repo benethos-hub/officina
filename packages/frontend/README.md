@@ -48,7 +48,8 @@ wrong tries it counts down to the next one.
 
 When a session ends, a cover hides the whole page and asks for the password. The page below
 stays as it is, with every text that was not sent. The same user goes on where they were.
-For another user the page begins anew. `live/session.ts` keeps who is signed in. While a
+For another user the page begins anew. The tabs of a browser share one session. So the page
+looks who is signed in when a person comes back to its tab. `live/session.ts` keeps who is signed in. While a
 person has to sign in, the live connections rest and nothing is loaded.
 
 The page learns of the end from the status 401 of a request, or from the code with which the
