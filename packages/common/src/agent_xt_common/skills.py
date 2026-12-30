@@ -2,9 +2,29 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel
+
+
+class MissingNeeds(BaseModel):
+    """What the image for commands did not hold when an agent loaded a skill."""
+
+    programs: list[str]
+    python_packages: list[str]
+
+
+class SkillLoad(BaseModel):
+    """How it went when an agent loaded a skill."""
+
+    time: datetime
+    run_id: UUID
+    agent_id: UUID
+    # Whether the agent got the instructions.
+    loaded: bool
+    # Missing when nobody looked, as for an agent that runs no commands.
+    missing: MissingNeeds | None
 
 
 class Skill(BaseModel):
@@ -23,6 +43,8 @@ class Skill(BaseModel):
     size: int
     # The agent types that allow it. A project can still leave it out.
     types: list[str]
+    # Missing when no agent has loaded it yet.
+    newest_load: SkillLoad | None
 
 
 class RefusedSkill(BaseModel):

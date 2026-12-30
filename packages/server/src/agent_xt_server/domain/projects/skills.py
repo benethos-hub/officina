@@ -8,9 +8,17 @@ from uuid import UUID
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.skills import Skill
+from agent_xt_server.shared.records import SkillLoad
 
 # The layers above take this from here.
-__all__ = ["MissingSkill", "Skill", "SkillList", "SkillLists"]
+__all__ = [
+    "ListedSkill",
+    "MissingSkill",
+    "Skill",
+    "SkillList",
+    "SkillLists",
+    "SkillLoad",
+]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -24,9 +32,16 @@ class MissingSkill:
 
 
 @dataclass(frozen=True, kw_only=True)
+class ListedSkill:
+    skill: Skill
+    # The names of the types that allow it.
+    types: list[str]
+    newest_load: SkillLoad | None
+
+
+@dataclass(frozen=True, kw_only=True)
 class SkillList:
-    # Each with the names of the types that allow it.
-    skills: list[tuple[Skill, list[str]]]
+    skills: list[ListedSkill]
     # Why folders were left out, by their names.
     refused: dict[str, str]
     missing: list[MissingSkill]
@@ -40,9 +55,10 @@ class SkillLists:
         self._catalog = catalog
 
     async def every(self) -> SkillList:
+        skills, types = self._catalog.skills, self._catalog.types
         async with self._database.transaction() as data:
             projects = await data.projects.every(archived=False)
-        skills, types = self._catalog.skills, self._catalog.types
+            loads = await data.skill_loads.newest([one.name for one in skills.every])
         missing = [
             MissingSkill(name=name, type=one.name)
             for one in types
@@ -55,7 +71,13 @@ class SkillLists:
         ]
         return SkillList(
             skills=[
-                (one, [kind.name for kind in types if one in skills.of(kind.skills)])
+                ListedSkill(
+                    skill=one,
+                    types=[
+                        kind.name for kind in types if one in skills.of(kind.skills)
+                    ],
+                    newest_load=loads.get(one.name),
+                )
                 for one in skills.every
             ],
             refused=skills.refused,

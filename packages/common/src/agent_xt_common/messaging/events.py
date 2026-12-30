@@ -20,6 +20,7 @@ from pydantic import (
     ValidationError,
 )
 
+from agent_xt_common.descriptions.skills import Packages, Programs, SkillName
 from agent_xt_common.messages import ContractError
 from agent_xt_common.messaging.outcomes import Outcome
 from agent_xt_common.texts import (
@@ -218,6 +219,24 @@ class AgentFinishedData(_Part):
     outcome: Outcome | None = None
 
 
+class MissingNeeds(_Part):
+    """What a skill needs and the image for commands does not hold."""
+
+    programs: Programs
+    python_packages: Packages
+
+
+class SkillLoadEndedData(_Part):
+    """How it went when an agent loaded a skill."""
+
+    call_id: GivenId
+    skill: SkillName
+    # Whether the agent got the instructions.
+    loaded: bool
+    # Missing when nobody looked, as for an agent that runs no commands.
+    missing: MissingNeeds | None
+
+
 class AgentRemindedData(_Part):
     # What the agent was told, with the names of the files.
     text: Text
@@ -281,6 +300,11 @@ class WebSearched(EventFrame):
     data: WebSearchedData
 
 
+class SkillLoadEnded(EventFrame):
+    kind: Literal["skill_load_ended"] = "skill_load_ended"
+    data: SkillLoadEndedData
+
+
 class BranchStored(EventFrame):
     kind: Literal["branch_stored"] = "branch_stored"
     data: BranchStoredData
@@ -341,6 +365,7 @@ Event = Annotated[
     | ToolReturned
     | CommandChecked
     | WebSearched
+    | SkillLoadEnded
     | BranchStored
     | BranchPushed
     | CopyKept

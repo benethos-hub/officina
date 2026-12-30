@@ -41,6 +41,8 @@ def check() -> Check:
         ("git merge -s ours agent-xt/start", None),
         ("git merge main", None),
         ("git show HEAD:parking.py", "allow"),
+        # The judge decides on the program of a skill.
+        ("python ../skills/word-document/scripts/make_document.py a.md a.docx", None),
         # These write a file or start a program.
         ("git diff --output=parking.py", None),
         ("git diff --outp parking.py", None),

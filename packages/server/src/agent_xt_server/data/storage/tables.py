@@ -454,4 +454,10 @@ events = Table(
     UniqueConstraint("id", name="events_id"),
     UniqueConstraint("run_id", "agent_id", "seq", name="events_seq_of_agent"),
     Index("events_of_run", "run_id", "position"),
+    Index(
+        "events_of_skills",
+        text("(data ->> 'skill')"),
+        "position",
+        postgresql_where=text("kind = 'skill_load_ended'"),
+    ),
 )

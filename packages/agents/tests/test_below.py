@@ -19,6 +19,7 @@ from agent_xt_agents.shared.below import (
     files_below,
     open_to_read,
     remove,
+    remove_whole,
     state_of,
     write,
 )
@@ -129,6 +130,28 @@ def test_a_link_goes_and_not_what_it_leads_to(part: Path) -> None:
     remove(part, part / "link")
     assert not (part / "link").is_symlink()
     assert (outside / "note.txt").read_text() == "private words"
+
+
+def test_a_whole_folder_goes_and_not_what_a_link_leads_to(part: Path) -> None:
+    outside = part.parent.parent / "outside"
+    (part / "folder" / "deep" / "link").symlink_to(outside, target_is_directory=True)
+    remove_whole(part, part / "folder")
+    assert not (part / "folder").exists()
+    remove_whole(part, part / "folder")
+    # A link in the place of the folder, and one above it.
+    (part / "folder").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(PathChangedError):
+        remove_whole(part, part / "folder" / "deep")
+    remove_whole(part, part / "folder")
+    assert not (part / "folder").is_symlink()
+    assert (outside / "deep" / "note.txt").read_text() == "outside/deep"
+
+
+def test_a_new_file_can_be_a_program(part: Path) -> None:
+    write(part, part / "run.sh", b"#!/bin/sh", runs=True)
+    write(part, part / "plain.sh", b"#!/bin/sh")
+    assert os.access(part / "run.sh", os.X_OK)
+    assert not os.access(part / "plain.sh", os.X_OK)
 
 
 def test_the_files_below_a_folder_are_found_without_its_links(part: Path) -> None:

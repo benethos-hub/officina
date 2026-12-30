@@ -72,6 +72,7 @@ def _files_of(folder: Path, most: int) -> list[Path]:
     for above, folders, names in os.walk(folder, onerror=_raise):
         # What Git and Python leave behind does not belong to the skill.
         folders[:] = sorted(one for one in folders if one not in _LEFT_OUT)
+        names = [one for one in names if one not in _LEFT_OUT]
         for name in (*folders, *names):
             path = Path(above) / name
             if path.is_symlink() or path.is_junction():

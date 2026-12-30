@@ -79,6 +79,9 @@ Directions given that are not decided:
 - The type `integrator` brings the result of a thread together with
   the start of the project. It works in a copy of its own, in a run of
   its own.
+- An agent that spawns others gets the points that they marked, with
+  their answers. It decides on each. The worker reminds it once
+  before it ends, of points and of files that were not saved.
 - A tree has at most four levels and 20 agents. Both are settings.
 - A worker does one turn at a time.
 
@@ -124,9 +127,14 @@ A small change goes as today.
   Where an agent works stands in the file of its type, and the two
   work in different places.
 - All of these types use the model `default`.
-- With the memory of the seventh slice the architect, the engineer,
-  the builder and the package-integrator read every level above them
-  and mark points of their own.
+- The architect, the engineer, the builder and the package-integrator
+  read every level of the memory above them and mark points of their
+  own. Their files name `memory: all`, since a type whose commands
+  have a network reads nothing above it otherwise.
+- The architect and the engineer spawn agents. So they have the tools
+  that take in the points of the agents below them.
+- The field `skills` of the three new types says the same as that of
+  the engineer.
 
 ## 6. Three ways for a change
 
@@ -179,8 +187,9 @@ It works in this order:
   its own copy. Otherwise the design is part of the task.
 - The architect changes no other file. Its text says so. Nothing holds
   it.
-- What the design decided for later work goes into the memory of the
-  seventh slice, as points of the architect.
+- What the design decided for later work the architect marks as
+  points, before it spawns the engineer. So the agents below find
+  them while they work, and the thread keeps them.
 - It has Git and the remote, as the engineer does. Its commands so
   have the network.
 
@@ -226,8 +235,8 @@ In the way with parts the engineer works in this order:
 
 1. Before an agent with a copy ends, the worker looks for branches
    that came from below and that its last commit does not hold. It
-   tells the agent once and names them, as it does today for files
-   that were not saved.
+   names them in the one reminder that an agent gets today for files
+   and points.
 2. What is still not merged at the end is stored beside the work, as a
    branch in the place that the copy came from. An event names it, and
    the page of the run shows it.

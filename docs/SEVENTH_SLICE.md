@@ -238,10 +238,10 @@ This is the state before the slice was built.
   archive. This is meant for an agent that does one plain piece
   of work, such as running a command. Which types that are is
   set in their files and can be changed there.
-- A type with a tool that reaches outside of the system reads
-  nothing but its own, unless its file says otherwise. What such
-  an agent read could leave with its next question. The search of
-  the web is such a tool, and later the remote of a repository.
+- A type that reaches outside of the system reads nothing but its
+  own, unless its file says otherwise. What such an agent read could
+  leave with its next question. That holds for a type with a tool for
+  the web and for one whose commands have a network.
 - A parent reads the memory of its children with a tool while they
   work. It changes nothing there.
 - Agents that work side by side do not read each other. What one
@@ -447,6 +447,15 @@ the findings of the first round with their outcome.
   the place of the one that it corrects during the run. When the
   coordinator itself decides something that binds all later work, it
   asks a person first, as it does for the decision of another agent.
+- The run that sums up the talk of a console marks points too, before
+  it writes the new summary. It looks first at what the project has.
+  Its points are only offered, since it can ask nobody. The next run
+  of the console decides on them.
+- The notes of the coordinator stay beside the memory for now. They
+  hold what it plans and what it agreed on with the person. No other
+  agent reads them. What the agents of every later thread have to know
+  belongs in the memory. The page says so at the notes. Section 12
+  proposes to bring both together.
 - A person can use an entry again that is out of date. The one that
   took its place is then out of date itself, and the pin goes back.
   The person can also say that both hold.
@@ -643,9 +652,10 @@ The format names three stages, and this design follows them.
   not loaded, and the agent is told what is missing.
 - An agent without the tool for commands gets the instructions in
   any case. No container is asked for it.
-- The server does not know what the image holds. The web interface
-  shows what a skill needs. How a load went, and what was missing,
-  stands in the timeline of the run.
+- The server does not know what the image holds. The worker reports
+  with each load how it went and what was missing. The timeline of the
+  run shows it. The list of the skills shows what each needs and how
+  its newest load went.
 
 ## 10. Known limits
 
@@ -732,9 +742,9 @@ differently.
 12. A parent reads the memory of its children while they work.
 13. The memory of an agent that ended is kept whole, as an archive
     of its parent.
-14. A type says how far its agents read. One with a tool that
-    reaches outside reads nothing above it unless its file says
-    otherwise. A type can also say that its agents keep no memory
+14. A type says how far its agents read. One with a tool for the web
+    or with a network for its commands reads nothing above it unless
+    its file says otherwise. A type can also say that its agents keep no memory
     at all.
 15. A point that corrects one of a level above takes its place only
     when it gets to that level.
@@ -769,8 +779,33 @@ differently.
 32. An entry says when the result of its thread is not part of the
     project.
 33. A point that stays undecided is not told again and again.
+34. The notes of the coordinator stay for now. They hold its plan,
+    and the memory holds what all have to know. Section 12 proposes
+    another way. A run that sums up a talk offers points and puts
+    none to use.
 
 ## 12. Open points
 
-None at the moment. The points that were open are settled in
-section 1, each for now.
+The points that were open before are settled in section 1, each for
+now. One came up on 2026-12-30.
+
+**Whether the notes of the coordinator become a part of the memory.**
+Both are texts that an agent keeps. They differ in who reads them. The
+notes of every other agent are points of the memory already, of the
+kind note. The coordinator alone has a second store beside it. It is
+older than the memory. Two stores mean two places in the web
+interface, two sets of tools and a difference that has to be explained.
+
+Proposal: one store.
+
+- A note of the coordinator is a point of the kind note at the level
+  of its console. Only the coordinator and a person read it.
+- The page of the memory shows these notes in a part of their own,
+  marked as private. The console names them and leads there.
+- A person can make an entry out of a note, so that every agent finds
+  it. The coordinator can do the same.
+- The four tools for notes fall away. The coordinator uses the tools
+  for points, as every other agent does. The list of its notes still
+  comes with each of its runs.
+- A note may be as long as today, up to 8,000 characters. The notes
+  that exist are taken over with their names as their first lines.

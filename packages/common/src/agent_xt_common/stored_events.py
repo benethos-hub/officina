@@ -50,6 +50,10 @@ class WebSearched(events.WebSearched, _Stored):
     pass
 
 
+class SkillLoadEnded(events.SkillLoadEnded, _Stored):
+    pass
+
+
 class BranchStored(events.BranchStored, _Stored):
     pass
 
@@ -95,6 +99,7 @@ StoredEvent = (
     | ToolReturned
     | CommandChecked
     | WebSearched
+    | SkillLoadEnded
     | BranchStored
     | BranchPushed
     | CopyKept

@@ -31,6 +31,7 @@ from agent_xt_agents.copies.remotes import branches_at, place_of
 from agent_xt_agents.copies.repositories import Repositories, Start
 from agent_xt_agents.shared.below import remove
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
+from agent_xt_agents.shared.contents import Contents
 from agent_xt_agents.shared.parts import WORKING_COPY, PartGoneError, Parts
 from agent_xt_agents.shared.signing_in import SignIn
 from agent_xt_common.messaging.events import BranchStoredData, ThreadBranchData
@@ -176,6 +177,10 @@ class Copies:
             raise CopyError("The workplace is not on this machine.")
         self._make(run_id, workplace, folder)
         return Parts(folder, has_copy=workplace.has_copy)
+
+    def contents(self) -> Contents | None:
+        """Return what looks into the image for commands, if there is one."""
+        return None if self._containers is None else Contents(self._containers)
 
     @property
     def take_commands(self) -> bool:

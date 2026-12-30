@@ -354,7 +354,7 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
   skill does not widen what an agent may do.
 - The instructions have at most 50,000 characters, and the whole file at most 60,000. A
   skill has at most 200 files and 10 MB. One that holds a link is refused.
-- Folders with the name `.git` or `__pycache__` are left out.
+- What has the name `.git` or `__pycache__` is left out, be it a folder or a file.
 - A skill that is wrong does not stop the server. Its log names the folder and the reason.
   So does the request `GET /api/skills`.
 - An agent may use a skill when its type and its project both allow it. The field `skills`
@@ -362,6 +362,12 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
   with all. Without a project the type alone decides.
 - An agent that may use a skill has the tools `load_skill` and `read_skill_file`. Its type
   does not name them.
+- A program of a skill runs in the container of the agent, after the same check as every
+  command. An agent without a network does not get a skill that needs what the image for
+  commands does not hold.
+
+The skill `word-document` makes a Word document from a text in Markdown. The type
+`engineer` may use every skill.
 
 ## Checks
 

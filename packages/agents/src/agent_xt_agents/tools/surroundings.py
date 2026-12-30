@@ -18,6 +18,7 @@ from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
 from agent_xt_common.messaging.console import Papers
+from agent_xt_common.messaging.events import MissingNeeds
 from agent_xt_common.messaging.skills import SkillLoaded
 
 
@@ -88,11 +89,22 @@ class ProjectFiles(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class LoadedSkill:
+    skill: SkillLoaded
+    # Where its files lie, seen from where a command begins. Missing when the agent
+    # has no workplace.
+    folder: str | None
+    # What it needs and the image for commands does not hold. Missing when nobody
+    # looked, since the agent runs no commands.
+    missing: MissingNeeds | None
+
+
 class Skills(Protocol):
     """The skills that an agent may use. Each call can raise ``ToolFailed``."""
 
-    async def load(self, name: str) -> SkillLoaded:
-        """Return the instructions of a skill and which files it has."""
+    async def load(self, call_id: str, name: str, parts: Parts | None) -> LoadedSkill:
+        """Load a skill, and put its files into the workplace when there is one."""
         ...
 
     async def read(self, name: str, path: str) -> bytes:

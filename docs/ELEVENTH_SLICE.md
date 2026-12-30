@@ -79,8 +79,10 @@ Settled for this design on 2026-12-29, for now:
 - A stored step has at most 700,000 bytes. Many pictures are larger.
 - An agent gets the text of its type and behind it the instructions
   of its project. No text holds for all projects.
-- The server lists neither the types, the workflows and the checks
-  that it read, nor the workers that are there.
+- The server lists the skills that it read. It lists neither the
+  types, the workflows and the checks nor the workers that are there.
+- An agent keeps what it found out as points in the memory. Those of a
+  run without a project end with that run.
 
 ## 3. What the slice does
 
@@ -132,6 +134,11 @@ Settled for this design on 2026-12-29, for now:
 - It has the tools to search the web and to read a page, and those
   that read files, for what a person attached. It changes nothing and
   runs no command.
+- It keeps no memory. Its file says `memory: none`. The talk is what
+  it knows, and a chat has no project whose memory it could read.
+- It may use the skills that its file names. There is no project that
+  could leave one out. Its text and the texts of a skill are what it
+  works with, since it runs no command.
 - It puts a question into its answer and does not wait in the middle
   of a run. So a chat is not in the list of what waits for a person.
 - The server does not start without this type. The same holds for the
@@ -192,6 +199,8 @@ Settled for this design on 2026-12-29, for now:
 - The next task goes to the agents of the project, with its
   instructions and its repository. The branch of the thread begins
   with the first work.
+- The chat brings no points along, since its agent marked none. The
+  agents of the project mark what matters of it when they work on.
 - These agents get the record of the thread, as today. A long chat
   does not fit into it. So the summary of a chat that was folded goes
   in front of the record. The first agent of a run also gets the tool
@@ -348,8 +357,9 @@ The numbers for a PDF are from the same documentation:
 
 The settings hold the values with which the form of a new project
 begins: who confirms a result, who answers a question, who decides on
-the memory, the model of the coordinator, whether notices wake it, how
-many threads work at a time, and whether a thread gets a branch with a
+the memory, the three sizes of the memory, which skills its agents may
+use, the model of the coordinator, whether notices wake it, how many
+threads work at a time, and whether a thread gets a branch with a
 lasting name. A person can change each of them in the form, where they
 stand folded. A project that exists keeps its own.
 
@@ -385,7 +395,7 @@ stand folded. A project that exists keeps its own.
 | `POST /api/files/{name}` | takes a file that waits for its text |
 | `GET /api/files/{id}/content`, `DELETE` | hands a file out, and removes one that waits |
 | `GET /api/settings`, `PUT` | the two texts and the values for a new project |
-| `GET /api/config` | the types, the workflows, the checks and the skills |
+| `GET /api/config` | the types, the workflows and the checks. The skills have `GET /api/skills` already. |
 | `GET /api/state` | the workers, what none of them can do, and the state of the server |
 
 - A text that takes files gets the field `attachments` with their

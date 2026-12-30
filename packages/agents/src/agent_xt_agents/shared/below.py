@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import errno
 import os
+import shutil
 import stat
 import sys
 from collections.abc import Callable, Iterator, Sequence
@@ -51,14 +52,17 @@ def open_to_read(root: Path, file: Path) -> BinaryIO:
         return _plain(_open(folder, name, os.O_RDONLY), "rb")
 
 
-def write(root: Path, file: Path, content: bytes) -> bool:
-    """Write a file and make the folders that are missing. Say whether it was there."""
+def write(root: Path, file: Path, content: bytes, *, runs: bool = False) -> bool:
+    """Write a file and make the folders that are missing. Say whether it was there.
+
+    With ``runs`` a new file can be run as a program.
+    """
     with _above(root, file, make=True) as (folder, name):
         try:
             opened, known = _open(folder, name, os.O_WRONLY), True
         except FileNotFoundError:
             new = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-            opened, known = _open(folder, name, new), False
+            opened, known = _open(folder, name, new, 0o777 if runs else 0o666), False
         with _plain(opened, "wb") as writer:
             # Not before it is known to be a plain file.
             writer.truncate(0)
@@ -70,6 +74,19 @@ def remove(root: Path, file: Path) -> None:
     """Remove a file. A link in its place goes, and not what it leads to."""
     with _above(root, file) as (folder, name):
         _remove(folder, name)
+
+
+def remove_whole(root: Path, folder: Path) -> None:
+    """Remove a folder with all that is in it. A link in its place goes alone.
+
+    One that is not there does no harm.
+    """
+    with _above(root, folder) as (above, name), suppress(FileNotFoundError):
+        state = _state(above, name)
+        if stat.S_ISDIR(state.st_mode) and not _is_link(above, name, state):
+            _remove_tree(above, name)
+        else:
+            _remove(above, name)
 
 
 def state_of(root: Path, place: Path) -> os.stat_result:
@@ -137,16 +154,19 @@ if sys.platform == "win32":
             folder.mkdir(parents=True, exist_ok=True)
         yield folder
 
-    def _open(folder: _Opened, name: str, how: int) -> int:
+    def _open(folder: _Opened, name: str, how: int, rights: int = 0o666) -> int:
         if (folder / name).is_dir():
             raise IsADirectoryError(errno.EISDIR, "a folder")
-        return os.open(folder / name, how | os.O_BINARY, 0o666)
+        return os.open(folder / name, how | os.O_BINARY, rights)
 
     def _state(folder: _Opened, name: str) -> os.stat_result:
         return (folder / name).lstat()
 
     def _remove(folder: _Opened, name: str) -> None:
         (folder / name).unlink()
+
+    def _remove_tree(folder: _Opened, name: str) -> None:
+        shutil.rmtree(folder / name)
 
     def _is_link(folder: _Opened, name: str, state: os.stat_result) -> bool:
         return stat.S_ISLNK(state.st_mode) or (folder / name).is_junction()
@@ -206,11 +226,11 @@ else:
             os.mkdir(part, dir_fd=above)
         return _step(above, part)
 
-    def _open(folder: _Opened, name: str, how: int) -> int:
+    def _open(folder: _Opened, name: str, how: int, rights: int = 0o666) -> int:
         # A pipe would hold the worker until somebody opens its other end.
         how |= os.O_NOFOLLOW | os.O_NONBLOCK
         try:
-            return os.open(name, how, 0o666, dir_fd=folder)
+            return os.open(name, how, rights, dir_fd=folder)
         except OSError as error:
             raise _reason(folder, name, error) from None
 
@@ -234,6 +254,10 @@ else:
 
     def _remove(folder: _Opened, name: str) -> None:
         os.unlink(name, dir_fd=folder)
+
+    def _remove_tree(folder: _Opened, name: str) -> None:
+        # It opens each folder from the one above it and follows no link.
+        shutil.rmtree(name, dir_fd=folder)
 
     def _is_link(folder: _Opened, name: str, state: os.stat_result) -> bool:
         return stat.S_ISLNK(state.st_mode)

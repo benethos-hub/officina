@@ -57,6 +57,14 @@ ENGINEER: list[Call | None] = [
     None,
     ("save_result", {"path": "scan.bin"}),
 ]
+MAKE = "python ../skills/word-document/scripts/make_document.py"
+WRITER: list[Call | None] = [
+    ("load_skill", {"name": "word-document"}),
+    ("write_file", {"path": "page.md", "text": "# Fees\n\nTwo.", "place": "temp"}),
+    ("run_command", {"command": f"{MAKE} ../temp/page.md ../temp/page.docx"}),
+    ("save_result", {"path": "page.docx", "place": "temp"}),
+    ("write_file", {"path": "notes.md", "text": "How it was made."}),
+]
 RESEARCHER: list[Call | None] = [
     ("read_page", {"address": "rules"}),
     ("list_project_files", {}),
@@ -67,7 +75,8 @@ RESEARCHER: list[Call | None] = [
 class Team:
     """Stands in for the model of each agent and for the judge."""
 
-    def __init__(self) -> None:
+    def __init__(self, engineer: list[Call | None] = ENGINEER) -> None:
+        self._engineer = engineer
         # What the calls gave back.
         self.said: list[str] = []
 
@@ -81,7 +90,7 @@ class Team:
             if isinstance(part, ToolReturnPart)
         ]
         tools = {tool.name for tool in info.function_tools}
-        play = ENGINEER if "run_command" in tools else RESEARCHER
+        play = self._engineer if "run_command" in tools else RESEARCHER
         number = sum(isinstance(one, ModelResponse) for one in messages)
         call = play[number] if number < len(play) else None
         if call is None:
@@ -179,15 +188,7 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
     ]
     assert "- working-copy: scan.bin, too large for a commit" in reminded
     assert "temp:" not in reminded
-    (repository,) = (folders / "repositories").iterdir()
-    names = subprocess.run(
-        ["git", "ls-tree", "--name-only", first["commit"]],
-        cwd=repository,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    assert names.stdout.split() == ["notes.md"]
+    assert _committed(folders, first["commit"]) == ["notes.md"]
 
     # A person takes the table out. It is one that an office program opens.
     if place == "server":
@@ -196,3 +197,49 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
         table = (on_disk / "fees.xlsx").read_bytes()
     with zipfile.ZipFile(BytesIO(table)) as opened:
         assert b"euros" in opened.read("xl/worksheets/sheet1.xml")
+
+
+async def test_the_skill_of_the_example_makes_a_word_document(
+    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    containers: Containers,
+    folders: Path,
+) -> None:
+    line = await open_line(name="fees", makes_repository=True)
+    project = (await api.get("/api/projects")).json()[0]
+    team = Team(WRITER)
+    await line.enter("Make a page.", "engineer")
+    async with run_worker(
+        team,
+        folders / "workdir",
+        folders / "copies",
+        containers,
+        repositories=folders / "repositories",
+    ):
+        assert await line.ended() == ["finished"], team.said
+    (run,) = await line.runs()
+    assert [one["name"] for one in run["files"]] == ["page.docx"], team.said
+    assert any("Headings: 1" in one for one in team.said)
+    # Nothing of the skill is in the branch.
+    assert _committed(folders, run["commit"]) == ["notes.md"]
+    (load,) = [
+        one["data"] for one in await line.events(0) if one["kind"] == "skill_load_ended"
+    ]
+    assert (load["skill"], load["loaded"]) == ("word-document", True)
+    assert load["missing"] == {"programs": [], "python_packages": []}
+    url = f"/api/projects/{project['id']}/files/page.docx/content"
+    with zipfile.ZipFile(BytesIO((await api.get(url)).content)) as opened:
+        assert b"Two." in opened.read("word/document.xml")
+
+
+def _committed(folders: Path, commit: str) -> list[str]:
+    (repository,) = (folders / "repositories").iterdir()
+    names = subprocess.run(
+        ["git", "ls-tree", "-r", "--name-only", commit],
+        cwd=repository,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return names.stdout.split()

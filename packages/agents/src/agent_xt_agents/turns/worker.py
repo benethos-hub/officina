@@ -91,6 +91,8 @@ class Worker:
         self._model_for = model_for
         self._copies = copies
         self._searcher = searcher
+        # What was found out about the image counts for all agents.
+        self._contents = copies.contents()
         self._disk = disk
         self._folders = folders
         self._task_wait = task_wait
@@ -301,7 +303,13 @@ class Worker:
             remote,
             files_for(briefing, self._connection, task.agent_id, self._disk),
             Folders(self._folders, briefing.folders) if briefing.folders else None,
-            skills_for(briefing, self._connection, task.agent_id),
+            skills_for(
+                briefing,
+                self._connection,
+                task.agent_id,
+                reporter,
+                None if commands is None else self._contents,
+            ),
             has_files=not briefing.lacks_repository,
         )
 

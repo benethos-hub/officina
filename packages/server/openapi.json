@@ -4394,6 +4394,9 @@
             "$ref": "#/components/schemas/WebSearched"
           },
           {
+            "$ref": "#/components/schemas/SkillLoadEnded"
+          },
+          {
             "$ref": "#/components/schemas/BranchStored"
           },
           {
@@ -4440,6 +4443,7 @@
             "message_taken": "#/components/schemas/MessageTaken",
             "model_requested": "#/components/schemas/ModelRequested",
             "model_responded": "#/components/schemas/ModelResponded",
+            "skill_load_ended": "#/components/schemas/SkillLoadEnded",
             "tool_called": "#/components/schemas/ToolCalled",
             "tool_returned": "#/components/schemas/ToolReturned",
             "web_searched": "#/components/schemas/WebSearched"
@@ -8480,6 +8484,16 @@
             },
             "type": "array",
             "title": "Types"
+          },
+          "newest_load": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkillLoad"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8491,7 +8505,8 @@
           "python_packages",
           "files",
           "size",
-          "types"
+          "types",
+          "newest_load"
         ],
         "title": "Skill",
         "description": "A skill that the server read when it started."
@@ -8527,6 +8542,159 @@
           "missing"
         ],
         "title": "SkillList"
+      },
+      "SkillLoad": {
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "loaded": {
+            "type": "boolean",
+            "title": "Loaded"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/agent_xt_common__skills__MissingNeeds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "run_id",
+          "agent_id",
+          "loaded",
+          "missing"
+        ],
+        "title": "SkillLoad",
+        "description": "How it went when an agent loaded a skill."
+      },
+      "SkillLoadEnded": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "skill_load_ended",
+            "title": "Kind",
+            "default": "skill_load_ended"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SkillLoadEndedData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "SkillLoadEnded"
+      },
+      "SkillLoadEndedData": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Call Id"
+          },
+          "skill": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Skill"
+          },
+          "loaded": {
+            "type": "boolean",
+            "title": "Loaded"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/agent_xt_common__messaging__events__MissingNeeds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "call_id",
+          "skill",
+          "loaded",
+          "missing"
+        ],
+        "title": "SkillLoadEndedData",
+        "description": "How it went when an agent loaded a skill."
       },
       "Text": {
         "properties": {
@@ -9631,6 +9799,63 @@
         ],
         "title": "WebSearchedData",
         "description": "What left the system for a search of the web, and the pages it returned."
+      },
+      "agent_xt_common__messaging__events__MissingNeeds": {
+        "properties": {
+          "programs": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]*$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Programs"
+          },
+          "python_packages": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Python Packages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "programs",
+          "python_packages"
+        ],
+        "title": "MissingNeeds",
+        "description": "What a skill needs and the image for commands does not hold."
+      },
+      "agent_xt_common__skills__MissingNeeds": {
+        "properties": {
+          "programs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Programs"
+          },
+          "python_packages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Python Packages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "programs",
+          "python_packages"
+        ],
+        "title": "MissingNeeds",
+        "description": "What the image for commands did not hold when an agent loaded a skill."
       }
     }
   }

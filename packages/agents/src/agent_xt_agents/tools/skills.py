@@ -9,22 +9,28 @@ import asyncio
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools.files import piece_of
-from agent_xt_agents.tools.surroundings import Context, Skills
+from agent_xt_agents.tools.surroundings import Context, LoadedSkill, Skills
 from agent_xt_common.descriptions.skills import SKILL_FILE
-from agent_xt_common.messaging.skills import SkillLoaded
+from agent_xt_common.messaging.events import MissingNeeds
 
 
 async def load_skill(context: Context, name: str) -> str:
     """Load a skill: the way to do one kind of work well.
 
     Load it before you begin with such work. The answer holds its instructions and
-    names its files. It does not give you more tools than you have.
+    names its files. It does not give you more tools than you have. To load a skill
+    again puts its files into your workplace anew.
 
     Args:
         name: The name of the skill, as the list of your skills shows it.
     """
-    return _shown(name, await _skills_of(context).load(name))
+    parts = context.deps.works_in
+    loaded = await _skills_of(context).load(
+        str(context.tool_call_id), name, parts if isinstance(parts, Parts) else None
+    )
+    return _shown(name, loaded, runs=context.deps.commands is not None)
 
 
 async def read_skill_file(
@@ -58,11 +64,35 @@ def _skills_of(context: Context) -> Skills:
     return context.deps.skills
 
 
-def _shown(name: str, skill: SkillLoaded) -> str:
-    parts = [f"These are the instructions of the skill {name}.", skill.instructions]
+def in_words(missing: MissingNeeds | None) -> str:
+    """Name what a skill needs and does not find."""
+    if missing is None:
+        return ""
+    found = [f"the program {one}" for one in missing.programs]
+    found += [f"the Python package {one}" for one in missing.python_packages]
+    return ", ".join(found)
+
+
+def _shown(name: str, loaded: LoadedSkill, *, runs: bool) -> str:
+    skill = loaded.skill
+    parts = [f"These are the instructions of the skill {name}."]
+    if what := in_words(loaded.missing):
+        parts.append(
+            f"The container for your commands lacks what the skill needs: {what}. Your"
+            " commands have a network. Add a Python package to your workplace with a"
+            " command, for example to a virtual environment in ../temp. A program of"
+            " the system cannot be added."
+        )
     if skill.compatibility is not None:
         parts.append(f"The skill says where it works: {skill.compatibility}")
+    parts.append(skill.instructions)
     others = [one for one in skill.files if one.path != SKILL_FILE]
+    if others and loaded.folder is not None and runs:
+        parts.append(
+            f"For your commands the files of the skill lie in the folder"
+            f" {loaded.folder}. A path in the instructions begins there when nothing"
+            " else is said."
+        )
     if others:
         files = [f"- {one.path} ({one.size} bytes)" for one in others]
         parts.append(

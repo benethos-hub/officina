@@ -25,6 +25,7 @@ from agent_xt_server.data.storage.project_lists import ProjectListTable
 from agent_xt_server.data.storage.projects import ProjectTable
 from agent_xt_server.data.storage.runs import EventTable, RunTable
 from agent_xt_server.data.storage.search import SearchTable
+from agent_xt_server.data.storage.skill_loads import SkillLoadTable
 from agent_xt_server.data.storage.thread_lists import ThreadListTable
 from agent_xt_server.data.storage.threads import ThreadTable
 from agent_xt_server.data.storage.waiting import WaitingTable
@@ -55,6 +56,7 @@ class Transaction:
         self.points = PointTable(connection)
         self.archives = ArchiveTable(connection)
         self.conversations = ConversationTable(connection)
+        self.skill_loads = SkillLoadTable(connection)
 
 
 class Database:
