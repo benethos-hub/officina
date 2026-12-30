@@ -7,8 +7,8 @@ import { showHidden } from "./hidden";
 import { KindOf } from "./kinds";
 import "./memory.css";
 import { knownOf } from "./ofPoints";
+import { Origin } from "./Origin";
 import { StoryOf } from "./StoryOf";
-import { Time } from "./Time";
 
 /** One entry of the memory. It opens to why it is there and how it got here. */
 export function MemoryEntry({ entry }: { entry: Point }) {
@@ -42,32 +42,7 @@ function About({ entry }: { entry: Point }) {
     return `Blocked by ${by}${reason === "" ? "." : `: ${reason}`}`;
   }
   if (state === "left_out" && reason !== "") return `Left out: ${reason}`;
-  return <Origin entry={entry} />;
-}
-
-/** An entry can speak of work that nobody finds in the project. */
-const WORK_MISSING: Record<NonNullable<Point["work_missing"]>, string> = {
-  not_in: "Its result is not brought in yet.",
-  given_up: "It was given up, so its work is not part of the project.",
-};
-
-/** Where an entry comes from and when, in one line without a link. */
-function Origin({ entry }: { entry: Point }) {
-  const { found_by: who, steps, created_at: at, work_missing: missing } = entry;
-  // What the coordinator marks itself is handed on. What a thread marks is offered.
-  const inConsole = steps[0]?.what === "handed_on";
-  const from =
-    who === null
-      ? "Written by a person"
-      : inConsole
-        ? "From the console"
-        : `From the thread ${showHidden(who.thread ?? "")}`;
-  return (
-    <>
-      {from}, <Time value={at} />
-      {missing !== null && `. ${WORK_MISSING[missing]}`}
-    </>
-  );
+  return <Origin point={entry} />;
 }
 
 /** What there is to know about an entry. What it was made from is loaded first. */

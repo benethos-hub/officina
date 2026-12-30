@@ -9,7 +9,7 @@ import { usePointPage } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { AboutMemory } from "./AboutMemory";
-import { KINDS } from "./kinds";
+import { IN_MEMORY, KINDS } from "./kinds";
 import "./memory.css";
 import { MemoryEntry } from "./MemoryEntry";
 import { ProjectHead } from "./ProjectHead";
@@ -57,14 +57,6 @@ const STATES: Record<State, Words> = {
   },
 };
 const ALL_STATES = Object.keys(STATES) as State[];
-const ALL_KINDS: Kind[] = [
-  "decision",
-  "convention",
-  "fact",
-  "warning",
-  "question",
-  "finding",
-];
 
 /** The memory of a project: what its agents learned, and what became of each point. */
 export function MemoryView({ projectId }: { projectId: string }) {
@@ -130,7 +122,7 @@ function Entries({ projectId }: { projectId: string }) {
             label="Kind"
             choices={[
               { value: "all", label: "All kinds" },
-              ...ALL_KINDS.map((value) => ({
+              ...IN_MEMORY.map((value) => ({
                 value,
                 label: KINDS[value].name,
                 count: first.by_kind[value],

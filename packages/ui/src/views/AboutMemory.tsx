@@ -1,10 +1,8 @@
 import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
 import { settingsAddress } from "./address";
-import { KINDS } from "./kinds";
+import { IN_MEMORY, KINDS } from "./kinds";
 import "./memory.css";
-
-const SHOWN = ["decision", "convention", "fact", "warning", "question", "finding"] as const;
 
 interface Props {
   projectId: string;
@@ -45,7 +43,7 @@ export function AboutMemory({ projectId, empty }: Props) {
         </ol>
         <h3>What the words in front mean</h3>
         <dl className="meanings">
-          {SHOWN.map((kind) => (
+          {IN_MEMORY.map((kind) => (
             <div key={kind}>
               <dt>{KINDS[kind].name}</dt>
               <dd>{KINDS[kind].means}</dd>
