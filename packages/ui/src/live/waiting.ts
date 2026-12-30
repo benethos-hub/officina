@@ -1,35 +1,42 @@
 // What waits for a person.
 
-import type { HeldLine, WaitingForPerson } from "../api/types";
+import type { HeldLine, PointQuestion, WaitingForPerson } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
-/** A question or a command of an agent, or a line that somebody has to let go on. */
-export type Waiting = WaitingForPerson | HeldLine;
+/**
+ * A question or a command of an agent, a line that somebody has to let go on, or points
+ * for the memory of a project on which a person decides. No run waits for the last.
+ */
+export type Waiting = WaitingForPerson | HeldLine | PointQuestion;
 
 export function isLine(one: Waiting): one is HeldLine {
   return "held_by" in one;
 }
 
+export function isOnPoints(one: Waiting): one is PointQuestion {
+  return "points" in one;
+}
+
 export function isAsked(one: Waiting): one is WaitingForPerson {
-  return !isLine(one);
+  return !isLine(one) && !isOnPoints(one);
 }
 
 export interface AllWaiting {
   /** What waits longest comes first. */
   waiting: Waiting[];
-  /** Both lists are there, so nothing is missing. */
+  /** All lists are there, so nothing is missing. */
   complete: boolean;
 }
 
 /** Everything that waits for a person, in all projects. */
 export function useWaiting(): AllWaiting {
-  return useBoth("");
+  return useEvery("");
 }
 
 /** What waits in one project. */
 export function useWaitingIn(projectId: string): AllWaiting {
-  return useBoth(`?project=${encodeURIComponent(projectId)}`);
+  return useEvery(ofProject(projectId));
 }
 
 /** The questions and the commands of the agents alone. */
@@ -37,18 +44,38 @@ export function useAsked(): WaitingForPerson[] {
   return useList<WaitingForPerson>("/api/waiting").data ?? [];
 }
 
-function useBoth(query: string): AllWaiting {
+/** The points of one project on which a person decides. */
+export function usePointsWaiting(projectId: string): PointQuestion[] {
+  return usePoints(ofProject(projectId)).data ?? [];
+}
+
+function ofProject(id: string): string {
+  return `?project=${encodeURIComponent(id)}`;
+}
+
+function useEvery(query: string): AllWaiting {
   const asked = useList<WaitingForPerson>(`/api/waiting${query}`);
   const lines = useList<HeldLine>(`/api/waiting/lines${query}`);
+  const points = usePoints(query);
   return {
-    waiting: [...(asked.data ?? []), ...(lines.data ?? [])].sort(
+    waiting: [...(asked.data ?? []), ...(lines.data ?? []), ...(points.data ?? [])].sort(
       (one, other) => Date.parse(one.since) - Date.parse(other.since),
     ),
-    // A server of an earlier version knows no held lines.
-    complete: asked.data !== null && (lines.data !== null || lines.unknown),
+    // A server of an earlier version knows no held lines or no memory.
+    complete:
+      asked.data !== null &&
+      [lines, points].every(({ data, unknown }) => data !== null || unknown),
   };
 }
 
 function useList<One extends Waiting>(path: string): Loaded<One[]> {
   return useLoaded<One[]>(path, (change) => change.what === "waiting");
+}
+
+/** Such a question also shows the instructions of its project. */
+function usePoints(query: string): Loaded<PointQuestion[]> {
+  return useLoaded<PointQuestion[]>(
+    `/api/waiting/points${query}`,
+    (change) => change.what === "memory" || change.what === "project",
+  );
 }

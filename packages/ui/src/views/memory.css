@@ -114,3 +114,141 @@
 .meanings dd {
   margin: 0;
 }
+
+/* What a person did last, with a way back. It stays in sight when the page scrolls. */
+.acted {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 12px;
+  padding: 7px 8px 7px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+
+/* Above what scrolls a sheet leaves room. */
+.sheet .acted {
+  top: -12px;
+}
+
+.acted > p {
+  margin: 0;
+}
+
+.acted > p:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.acted > [role="alert"] {
+  flex-basis: 100%;
+}
+
+/* A point in a card on which a person decides */
+.pointincard + .pointincard {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.pointincard .kind {
+  margin-right: 8px;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ask .pointincard .because {
+  margin-top: 2px;
+}
+
+.ask .pointincard .hint {
+  margin-top: 4px;
+}
+
+.ask .says {
+  margin: 8px 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.ask .otherwise {
+  margin-top: 10px;
+}
+
+.ask .checkrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.ask .checkrow input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+/* The instructions of a project can be long. They scroll in a place of their own. */
+.ask .inbox {
+  max-height: 180px;
+  overflow: auto;
+}
+
+/* An entry that a point speaks of, below the point */
+.ask .also {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+
+/* The form to answer in other words */
+.ask > form {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.ask form h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+/* The points of one thread, each with its verdict at the end of the line */
+.verdicts {
+  display: grid;
+  margin: 10px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.verdicts > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 18px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.verdicts > li > div:first-child {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.verdicts .picks {
+  flex: none;
+}
+
+.besidebutton {
+  color: var(--faint);
+  font-size: 12.5px;
+}

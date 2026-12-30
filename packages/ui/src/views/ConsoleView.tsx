@@ -14,11 +14,13 @@ import {
   useThreadsOutside,
 } from "../live/projects";
 import { enterTask, useRunsOfThread } from "../live/threads";
-import { isAsked, isLine, useWaitingIn } from "../live/waiting";
+import { isAsked, isLine, isOnPoints, useWaitingIn } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
 import { outsideAddress, threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
+import { useDoneLast } from "./doneLast";
 import { Held } from "./Held";
+import { LastAct } from "./LastAct";
 import { Notes } from "./Notes";
 import { ProjectHead } from "./ProjectHead";
 import { movesStart } from "./result";
@@ -67,10 +69,13 @@ function Known({ project, console, threads }: KnownProps) {
   const [text, setText] = useState("");
   const asking = new Set(waiting.filter(isAsked).map((one) => one.run_id));
   // The line of the console itself stands above the field in any case.
-  const others = waiting.filter((one) => isAsked(one) || one.thread_id !== console.id);
+  const others = waiting.filter((one) => !isLine(one) || one.thread_id !== console.id);
+  const done = useDoneLast();
 
   function noteOn(one: Waiting): string | undefined {
     const told = runs ?? [];
+    // No run waits for a point, and the coordinator does not decide on it.
+    if (isOnPoints(one)) return undefined;
     if (isAsked(one)) return whoHas(one, project, console, told);
     const thread = threads.find((other) => other.id === one.thread_id);
     return whoLets(one, project, console, told, thread);
@@ -109,10 +114,11 @@ function Known({ project, console, threads }: KnownProps) {
             />
           ))}
         </History>
-        {others.length > 0 && (
+        {(others.length > 0 || done !== null) && (
           <Pinned label="Waiting for you">
+            <LastAct />
             {others.map((one) => (
-              <WaitingEntry key={nameOf(one)} one={one} note={noteOn(one)} />
+              <WaitingEntry key={nameOf(one)} one={one} note={noteOn(one)} short />
             ))}
           </Pinned>
         )}

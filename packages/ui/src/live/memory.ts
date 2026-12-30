@@ -1,8 +1,26 @@
 // The memory of a project: the points that its threads offered to it.
 
-import type { Point, PointPage } from "../api/types";
+import { post } from "../api/post";
+import type { Point, PointDecision, PointPage } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
+
+/** The most characters of an entry, and of the reason for a decision. */
+export const MAX_POINT = 600;
+export const MAX_REASON = 400;
+
+/** Take an offered point into the memory of its project, or leave it out. */
+export async function decideOnPoint(number: number, decision: PointDecision) {
+  await post(`/api/points/${String(number)}/decision`, decision);
+}
+
+/**
+ * Take the newest decision on a point back, with everything that it did. A point that is
+ * offered again waits for a person.
+ */
+export async function undoDecision(number: number) {
+  await post(`/api/points/${String(number)}/undo`, {});
+}
 
 /** Which points of a project a page asks for. */
 export interface PointFilter {

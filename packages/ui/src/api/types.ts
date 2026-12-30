@@ -16,7 +16,9 @@ export type NewProject = Pick<Schemas["NewProject"], "name"> &
  */
 export type Project = Omit<Schemas["Project"], Later> &
   Partial<Pick<Schemas["Project"], Later>>;
-type Later = "archived_at" | "files_at" | "folders" | "links" | "moves_start";
+type Later = "archived_at" | "files_at" | "folders" | "links" | "moves_start" | OfMemory;
+/** How the memory of a project is kept. A server of an earlier version has none. */
+type OfMemory = "memory" | "pinned_size" | "thread_points_size" | "archive_size";
 /** A page that a person names for the agents of a project. */
 export type ProjectLink = Schemas["ProjectLink"];
 /** One version of a file of a project. */
@@ -27,9 +29,10 @@ export type FilePlace = Schemas["FilePlace"];
 export type ProjectList = Omit<Schemas["ProjectList"], "projects"> & {
   projects: ProjectInList[];
 };
-/** A server of an earlier version counts no lines that are held. */
-export type ProjectInList = Omit<Schemas["ProjectInList"], "lines_waiting"> &
-  Partial<Pick<Schemas["ProjectInList"], "lines_waiting">>;
+/** A server of an earlier version counts no lines that are held, and it has no memory. */
+export type ProjectInList = Omit<Schemas["ProjectInList"], LaterInList> &
+  Partial<Pick<Schemas["ProjectInList"], LaterInList>>;
+type LaterInList = "lines_waiting" | "points_waiting" | OfMemory;
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** What changes in a project. The rest stays as it is. */
@@ -79,6 +82,18 @@ export type PointStep = Schemas["PointStep"];
 export type PointPage = Schemas["PointPage"];
 /** A point with those that it was made from, the nearest first. */
 export type PointWithOriginals = Schemas["PointWithOriginals"];
+/**
+ * What a person decides on together: one point that the coordinator is unsure about, or
+ * all points of a thread that wait for a person.
+ */
+export type PointQuestion = Schemas["PointQuestion"];
+/**
+ * A point that waits for a person. Its `entries` are those in use whose place it takes.
+ * When none is in use any more, they are what it speaks of, and it replaces nothing.
+ */
+export type OpenPoint = Schemas["OpenPoint"];
+export type PointDecision = Pick<Schemas["PointDecision"], "answer"> &
+  Partial<Schemas["PointDecision"]>;
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {
