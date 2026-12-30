@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 from collections.abc import Iterator
+from contextlib import suppress
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -17,7 +18,12 @@ from benethos_officina_worker.copies.branches import branch_of
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.errors import CopyError
 from benethos_officina_worker.copies.repositories import Repositories
-from benethos_officina_worker.shared.containers import ContainerError, Containers, Ended
+from benethos_officina_worker.shared.containers import (
+    Box,
+    ContainerError,
+    Containers,
+    Ended,
+)
 from benethos_officina_worker.shared.parts import PartGoneError, Parts
 
 RUN = uuid4()
@@ -503,6 +509,56 @@ async def test_a_folder_that_a_command_closed_is_removed(
     place.copies.remove(copy)
     assert list(place.folder.iterdir()) == []
     assert (outside.stat().st_mode & 0o777, outside.read_text()) == (0o640, "words")
+
+
+async def test_no_container_comes_back_when_its_workplace_goes(
+    place: Place, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a stop another worker can still be at work in the same copy."""
+    copy, folder = place.copy()
+    await place.works(copy, "echo words > new.txt")
+    assert place.copies.store(RUN, copy) is not None
+    remove = place.containers.remove
+
+    def remove_too_early(name: str) -> None:
+        remove(name)
+        # The other worker runs Git once more, at this very moment.
+        with suppress(ContainerError):
+            place.containers.start(Box(name, folder.parent.with_suffix(".closing")))
+
+    monkeypatch.setattr(place.containers, "remove", remove_too_early)
+    place.copies.remove(copy)
+    assert _left(copy) == ""
+    assert list(place.folder.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("error", "raised"),
+    [(KeyboardInterrupt(), KeyboardInterrupt), (ContainerError("No."), CopyError)],
+)
+async def test_the_next_worker_removes_a_container_that_is_left(
+    error: BaseException,
+    raised: type[BaseException],
+    place: Place,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A worker can be lost there, and Docker can fail."""
+    copy, _ = place.copy()
+    await place.works(copy, "echo words > new.txt")
+    stored = place.copies.store(RUN, copy)
+
+    def fail(name: str) -> None:
+        raise error
+
+    with monkeypatch.context() as patch:
+        patch.setattr(place.containers, "remove", fail)
+        with pytest.raises(raised):
+            place.copies.remove(copy)
+    assert _left(copy) != ""
+    assert place.copies.store(RUN, copy) == stored
+    place.copies.remove(copy)
+    assert _left(copy) == ""
+    assert list(place.folder.iterdir()) == []
 
 
 async def test_a_copy_that_is_given_up_keeps_its_folder_alone(place: Place) -> None:

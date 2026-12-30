@@ -328,30 +328,34 @@ class Copies:
         something is left over.
         """
         folder = self._withdrawn(workplace.owner)
-        if folder is not None:
-            self._remove_containers(workplace.owner, folder)
+        containers = self._containers_of(workplace.owner)
+        name = _container_of(workplace.owner)
         # What is left of a copy must not look like one whose work is not stored.
         removed = self._of(workplace.owner).with_suffix(".removed")
         if folder is not None:
+            if containers is not None:
+                with suppress(ContainerError):
+                    # A command can close a folder. Only a link stays unopened.
+                    containers.run(Box(name, folder), "chmod", "-R", "u+rwX", ".")
             folder.rename(removed)
+        if containers is not None:
+            # After a stop another worker can still be at work in the copy. It starts
+            # no container on a folder that is gone, so they go after the folder.
+            try:
+                containers.remove(name)
+            except ContainerError as error:
+                raise CopyError(str(error)) from None
         self.let_go(workplace)
         if removed.exists():
             remove_folder(removed)
 
-    def _remove_containers(self, owner: UUID, folder: Path) -> None:
+    def _containers_of(self, owner: UUID) -> Containers | None:
+        """Return what runs commands, when a container was started for a workplace."""
         try:
-            if not read_note(self._of(owner)).container:
-                return
+            started = read_note(self._of(owner)).container
         except (OSError, ValueError):
-            return  # The copy was let go.
-        containers, name = self._with_containers(), _container_of(owner)
-        try:
-            with suppress(ContainerError):
-                # A command can close a folder. Only a link stays unopened.
-                containers.run(Box(name, folder), "chmod", "-R", "u+rwX", ".")
-            containers.remove(name)
-        except ContainerError as error:
-            raise CopyError(str(error)) from None
+            return None  # The copy was let go.
+        return self._with_containers() if started else None
 
     def give_up(self, workplace: Workplace) -> Path | None:
         """Leave the workplace of a copy that cannot be closed and let it go.
