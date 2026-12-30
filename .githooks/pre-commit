@@ -59,16 +59,21 @@ fi
 # 2. Credentials inside the staged lines, whatever the file is called.
 #
 # What the providers hand out, by its prefix: a key of a model provider
-# or of a model gateway, a token of GitLab, AWS, PyPI and GitHub, a
-# Google client secret, access token and refresh token, a Microsoft
-# client secret. Then what a developer's machine holds besides.
+# or of a model gateway, a token of GitLab, AWS, PyPI, GitHub and
+# Slack, a Google client secret, access token, refresh token and API key,
+# a Microsoft client secret, a key of Stripe. Then what a developer's
+# machine holds besides. The server has a table of the same forms for the
+# memory of the agents, in domain/memory/forms_of_secrets.
 credential='sk-ant-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}'
-credential="$credential|glpat-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}"
+credential="$credential|glpat-[A-Za-z0-9_-]{16,}|(AKIA|ASIA)[0-9A-Z]{16}"
 # A token of PyPI, which begins with the name of its server.
 credential="$credential|pypi-AgE[A-Za-z0-9_-]{16,}"
 credential="$credential|GOCSPX-[A-Za-z0-9_-]{16,}"
 credential="$credential|ya29\\.[A-Za-z0-9_-]{20,}"
 credential="$credential|1//0[A-Za-z0-9_-]{30,}"
+credential="$credential|AIza[A-Za-z0-9_-]{35}|AQ\\.[A-Za-z0-9_-]{40,}"
+credential="$credential|(xox[aboprs]|xapp-[0-9])-[A-Za-z0-9-]{10,}"
+credential="$credential|[sr]k_(live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}"
 credential="$credential|[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
 credential="$credential|Bearer [A-Za-z0-9._-]{16,}"
 credential="$credential|gh[pousr]_[A-Za-z0-9]{16,}"
