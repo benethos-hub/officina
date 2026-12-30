@@ -1,12 +1,15 @@
-# agent-xt
+# Officina
 
 **State: pre-alpha.** Everything can still change, also the form of the
 stored data. From the alpha at the earliest, and maybe only from the beta,
 data is carried over to a new version. Until then a new version can start
 with empty data.
 
-agent-xt is a system of AI agents that work together on a task. A person
-gives a task to a server. A first agent takes it, splits it and starts
+Officina is a system of AI agents that work together on a task. The name is
+Latin for workshop. The packages, the commands and the settings still have the
+older name `agent-xt`.
+
+A person gives a task to a server. A first agent takes it, splits it and starts
 further agents for the parts. Each agent uses a language model and a set of
 tools: it reads files, changes them in its own copy of a repository and runs
 commands in a container. Before a command runs, fixed rules and a second

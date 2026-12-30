@@ -4,7 +4,7 @@ How to work in this repository. Read this before making changes.
 
 ## State of the project
 
-agent-xt is planned as a general-purpose agent system with coding
+Officina is planned as a general-purpose agent system with coding
 abilities, for running IT projects. Several agents work together in
 stages. A server collects what they report and shows it.
 
@@ -478,6 +478,9 @@ Decided 2026-12-28, unless a section names another date.
 - Two skills for coding are taken in. One refreshes what a project
   depends on, and one reviews a repository. Both exist for other
   agent systems and are adapted to this one.
+- The project is named Officina for now. The name takes the place of
+  agent-xt. The title comes first. The packages, the commands, the
+  settings and the branches follow in one step.
 - The project counts as pre-alpha. The files of the Python packages
   and the main README say so. Stored data is carried over to a new
   version from the alpha at the earliest, maybe only from the beta.
