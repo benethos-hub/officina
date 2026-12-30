@@ -484,7 +484,7 @@ test("the links that the agents read are shown with their marks", async () => {
   ]);
   // An address is shown and is no link of the page.
   expect(card("Links").queryByRole("link")).toBeNull();
-  expect(card("Links").getByText(/told the names and never the addresses/)).toBeTruthy();
+  expect(card("Links").getByText(/is not told the address/)).toBeTruthy();
 });
 
 test("a link is added, changed and removed, and all links go as one list", async () => {

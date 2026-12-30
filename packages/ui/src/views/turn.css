@@ -65,6 +65,12 @@
   font-size: 13px;
 }
 
+/* The address of a link can be long. It breaks beside its name or below it. */
+.acts .address {
+  min-width: 0;
+  color: var(--soft);
+}
+
 /* What was done is over. A mark that pulses would say that something works. */
 .acts .chip::before {
   animation: none;

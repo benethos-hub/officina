@@ -57,8 +57,8 @@ export function LinksCard({ project }: { project: Project }) {
           )}
           <p className="hint">
             A link is a page that the agents of the project may read, such as
-            documentation. An agent reads it by its name. It is told the names and never
-            the addresses.
+            documentation. An agent reads it by its name and is not told the address. The
+            coordinator knows the address. It adds or removes a link when you ask for it.
           </p>
         </>
       )}

@@ -214,6 +214,21 @@ test("the talk shows who said something and what the coordinator answered", asyn
   expect(fees?.querySelector("details")).toBeNull();
 });
 
+test("a long message to the coordinator shows its first lines and opens in place", async () => {
+  const message = Array.from({ length: 12 }, (_, at) => `Goal ${String(at + 1)}`).join("\n");
+  give([
+    aRunOf("talk", 1, { state: "finished", task: "Count the cars." }),
+    aRunOf("talk", 2, { state: "finished", task: message }),
+  ]);
+  await open();
+  expect(turn(1).getByText("Count the cars.")).toBeTruthy();
+  expect(turn(1).queryByRole("group")).toBeNull();
+  const whole = turn(2).getByRole<HTMLDetailsElement>("group");
+  expect(whole.open).toBe(false);
+  expect(whole.querySelector("summary")?.textContent).toBe("The whole message, 12 lines");
+  expect(whole.querySelector(".folded")?.textContent).toBe(message);
+});
+
 test("a notice says what its text is", async () => {
   const notices = (["finished", "asks", "stayed_out"] as const).map((reason) =>
     aNotice({ reason, text: `text of ${reason}` }),
@@ -895,6 +910,37 @@ test("the notes stand beside the talk by their first lines, and lead to the memo
   await open();
   const box = page().getByRole("region", { name: "Notes of the coordinator" });
   expect(box.textContent).toBe("Notes of the coordinatorNone yet.");
+});
+
+const NEW = "The link docs has a new address.";
+const LOST = "It does not lead into the network of the workers any more. Only the person ...";
+
+test("a turn shows which links the coordinator added, changed and removed", async () => {
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  const [docs, old] = ["https://docs.example.org/", "https://old.example.org/docs"];
+  server.gives.set(
+    "/api/runs/talk-1/events?limit=1000",
+    calls(
+      ["add_link", { name: "docs", address: docs }, "The link docs is added. The agents ..."],
+      ["add_link", { name: "docs", address: docs }, `${NEW} The old one was:\n${old}`],
+      ["add_link", { name: "docs", address: docs }, `${NEW} ${LOST} The old one was:\n${old}`],
+      ["remove_link", { name: "docs" }, `The link docs is removed. Its address was:\n${docs}`],
+      ["add_link", { name: "x", address: old }, "No person asked for this in this run.", true],
+      ["remove_link", { name: "x" }, "The project has no link x.", true],
+    ),
+  );
+  await open();
+  const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
+  expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    `link addeddocs${docs}`,
+    `link changeddocs${docs}Its address before was ${old}`,
+    `link changeddocs${docs}It may not lead inside the network of the workers any more. ` +
+      `Its address before was ${old}`,
+    `link removeddocs${docs}`,
+    `not done: link addedx${old}No person asked for this in this run.`,
+    "not done: link removedxThe project has no link x.",
+  ]);
+  expect(acts.queryByRole("link")).toBeNull();
 });
 
 test("a turn shows what the coordinator did with its notes", async () => {

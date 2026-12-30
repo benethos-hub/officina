@@ -4,6 +4,7 @@ import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Said } from "../blocks/History";
 import { Link } from "../blocks/Link";
+import { LongText } from "../blocks/LongText";
 import { useStoredEvents } from "../live/acts";
 import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
@@ -12,6 +13,7 @@ import { PointsGone } from "./PointsGone";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
 import { SavedFiles } from "./SavedFiles";
+import { withLines } from "./TextOfRun";
 import { Time } from "./Time";
 import { RunHead, TooLate, WhyFailed } from "./Turn";
 import "./turn.css";
@@ -47,7 +49,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
             </>
           }
         >
-          {run.task}
+          <LongText text={run.task} whole={withLines("The whole message", run.task)} />
         </Said>
       ) : (
         <Notices notices={run.notices} />
