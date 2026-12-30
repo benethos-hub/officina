@@ -39,6 +39,7 @@ from benethos_officina_server.web.answers import (
 )
 from benethos_officina_server.web.clearing import add_clearing_routes
 from benethos_officina_server.web.credentials import add_credential_routes
+from benethos_officina_server.web.download import add_download_routes
 from benethos_officina_server.web.entries import add_entry_routes
 from benethos_officina_server.web.files import add_file_routes
 from benethos_officina_server.web.folders_and_links import add_folder_and_link_routes
@@ -151,6 +152,7 @@ def create_app(
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
     add_file_routes(app, files)
+    add_download_routes(app, projects, files)
     add_folder_and_link_routes(app, folders_and_links)
     add_thread_routes(app, reader, threads, results)
     add_list_routes(app, lists)

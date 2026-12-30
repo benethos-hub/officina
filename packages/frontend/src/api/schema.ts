@@ -354,6 +354,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Project
+         * @description Hand out a project as a ZIP archive.
+         *
+         *     It holds the newest version of each file, in the folders `attachments` and
+         *     `results`. `project.md` holds the description, the links, the names of the
+         *     folders and the instructions. The repository and the memory are not in it.
+         *
+         *     The archive is packed while it is sent, so no header says how large it is.
+         */
+        get: operations["download_project_api_projects__project_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/folders": {
         parameters: {
             query?: never;
@@ -4793,6 +4819,51 @@ export interface operations {
                 };
             };
             /** @description Unknown project or file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The files lie on a disk of the workers */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_project_api_projects__project_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Unknown project */
             404: {
                 headers: {
                     [name: string]: unknown;

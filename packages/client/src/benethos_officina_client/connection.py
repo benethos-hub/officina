@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
 from types import TracebackType
 from typing import Self
 
@@ -73,12 +73,22 @@ class Connection:
                 headers=None if body is None else {"Content-Type": kind},
             )
         except httpx.TransportError as error:
-            raise ServerAwayError(
-                f"The server cannot be reached: {type(error).__name__}."
-            ) from None
+            raise _away(error) from None
         if not answer.is_success:
             raise RefusedError(answer.status_code, _reason(answer))
         return answer.content
+
+    async def _parts(self, path: str) -> AsyncIterator[bytes]:
+        """Return an answer in pieces, for one that can be large."""
+        try:
+            async with self._http.stream("GET", path) as answer:
+                if not answer.is_success:
+                    await answer.aread()
+                    raise RefusedError(answer.status_code, _reason(answer))
+                async for part in answer.aiter_bytes():
+                    yield part
+        except httpx.TransportError as error:
+            raise _away(error) from None
 
 
 def sent(form: BaseModel) -> bytes:
@@ -94,6 +104,10 @@ def body_of(form: type[BaseModel], **fields: str | int | None) -> bytes:
         first = error.errors(include_input=False, include_url=False)[0]
         reason = f"The field {first['loc'][0]} is not valid: {first['msg']}."
         raise RefusedError(422, reason) from None
+
+
+def _away(error: httpx.TransportError) -> ServerAwayError:
+    return ServerAwayError(f"The server cannot be reached: {type(error).__name__}.")
 
 
 def _reason(answer: httpx.Response) -> str:

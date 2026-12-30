@@ -5,7 +5,9 @@ from __future__ import annotations
 import secrets
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
+from io import BytesIO
 from uuid import UUID, uuid4
+from zipfile import ZipFile
 
 import httpx
 import pytest
@@ -234,6 +236,9 @@ async def _use_files(client: Client, project_id: UUID) -> None:
     assert [one.size for one in versions] == [0, 3]
     assert await client.load_file(project_id, "fees.csv") == b""
     assert await client.load_file(project_id, "fees.csv", 1) == b"1;2"
+    packed = b"".join([one async for one in client.download_project(project_id)])
+    with ZipFile(BytesIO(packed)) as archive:
+        assert archive.namelist() == ["project.md", "attachments/fees.csv"]
     await client.remove_file(project_id, "fees.csv")
     assert await client.files(project_id) == []
 
@@ -372,6 +377,18 @@ async def _use_a_project(client: Client) -> dict[str, str]:
         str(waits.id): "{run_id}",
         str(last.id): "{run_id}",
     }
+
+
+async def test_a_download_that_is_refused_says_why(client: Client) -> None:
+    with pytest.raises(RefusedError, match="no project") as refused:
+        await anext(client.download_project(uuid4()))
+    assert refused.value.status == 404
+
+
+async def test_a_download_from_a_server_that_is_away() -> None:
+    async with Client("http://127.0.0.1:1") as client:
+        with pytest.raises(ServerAwayError):
+            await anext(client.download_project(uuid4()))
 
 
 async def test_the_client_has_a_method_for_each_request_of_the_api(

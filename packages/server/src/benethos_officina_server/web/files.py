@@ -48,7 +48,7 @@ _ON_DISK: dict[int | str, dict[str, Any]] = {
 }
 # An agent can have written the file, so it can hold a script. No browser runs it as
 # a page of this server.
-_AS_DOWNLOAD = {
+AS_DOWNLOAD = {
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "sandbox; default-src 'none'",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -74,7 +74,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     @app.get("/api/projects/{project_id}/files", responses=UNKNOWN_PROJECT)
     async def list_files(project_id: UUID) -> list[ProjectFile]:
         """List the newest version of each file, in the order of the names."""
-        with _said_to_a_person():
+        with said_to_a_person():
             return [file_sent(one) for one in await files.of_project(project_id)]
 
     @app.get("/api/projects/{project_id}/attachments", responses=UNKNOWN_PROJECT)
@@ -125,13 +125,13 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         attachment. A result can only get a new version.
         """
         content = await _body_of(request)
-        with _said_to_a_person():
+        with said_to_a_person():
             return file_sent(await files.save(project_id, name, content, belongs_to))
 
     @app.get("/api/projects/{project_id}/files/{name}", responses=_UNKNOWN_FILE)
     async def list_versions(project_id: UUID, name: FileName) -> list[ProjectFile]:
         """List the versions of a file, the newest first."""
-        with _said_to_a_person():
+        with said_to_a_person():
             return [file_sent(one) for one in await files.versions(project_id, name)]
 
     @app.get(
@@ -147,7 +147,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         A picture comes with its media type, so that a page can show it. Any other file
         comes as plain bytes.
         """
-        with _said_to_a_person():
+        with said_to_a_person():
             file = await files.find(project_id, name, version)
             first = await files.part(file, 1)
 
@@ -165,7 +165,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
         return StreamingResponse(
             parts(),
             media_type=kind if kind in _PICTURES else _PLAIN_BYTES,
-            headers=_AS_DOWNLOAD | told,
+            headers=AS_DOWNLOAD | told,
         )
 
     @app.delete(
@@ -176,7 +176,7 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     )
     async def remove_file(project_id: UUID, name: FileName) -> None:
         """Remove a file with all its versions."""
-        with _said_to_a_person():
+        with said_to_a_person():
             await files.remove(project_id, name)
 
 
@@ -184,7 +184,7 @@ async def _page(
     files: Files, project_id: UUID, side: FileSide, filters: FileFilters
 ) -> FilePage:
     wanted = WantedFiles(text=filters.text, group=filters.group, order=filters.order)
-    with _said_to_a_person():
+    with said_to_a_person():
         page = await files.page(
             project_id, side, wanted, skip=filters.skip, most=filters.most
         )
@@ -208,7 +208,8 @@ async def _body_of(request: Request) -> bytes:
 
 
 @contextmanager
-def _said_to_a_person() -> Iterator[None]:
+def said_to_a_person() -> Iterator[None]:
+    """Turn what the files of a project raise into an answer."""
     try:
         yield
     except UnknownProjectError:
