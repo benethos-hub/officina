@@ -118,6 +118,31 @@ test("the page says that the next text waits while the agent answers", async () 
   expect(talk().getByText("answer 2")).toBeTruthy();
 });
 
+test("a person stops the run that answers", async () => {
+  give([aText(1), aText(2, { state: "running", answer: null })]);
+  server.gives.set("/api/runs/c1-2/agents", []);
+  server.gives.set("/api/runs/c1-2/events", []);
+  await open();
+  const turns = talk().getAllByRole("article");
+  expect(within(turns[0] as HTMLElement).queryByRole("button", { name: "Stop the run" })).toBeNull();
+  fireEvent.click(within(turns[1] as HTMLElement).getByRole("button", { name: "Stop the run" }));
+  await settle();
+  expect(server.sent).toEqual([
+    { method: "POST", path: "/api/runs/c1-2/stop", body: undefined },
+  ]);
+});
+
+test("a stop that the server refuses says why", async () => {
+  give([aText(1, { state: "running", answer: null })]);
+  server.answers.set("/api/runs/c1-1/stop", { status: 409, body: { detail: "It has ended." } });
+  await open();
+  fireEvent.click(talk().getByRole("button", { name: "Stop the run" }));
+  await settle();
+  expect(talk().getByRole("alert").textContent).toBe(
+    "The run could not be stopped. It has ended.",
+  );
+});
+
 test("a run that failed says why, and a text in line can be taken out", async () => {
   give([
     aText(1, {

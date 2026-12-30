@@ -8,6 +8,7 @@ import { runAddress } from "./address";
 import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
+import { StopRun } from "./StopRun";
 import { withLines } from "./TextOfRun";
 import { Time } from "./Time";
 import { RunHead, TooLate, WhyFailed } from "./Turn";
@@ -47,6 +48,12 @@ export function ChatTurn({ run, offer }: Props) {
         ))}
         {/* A text that is sent meanwhile is the next run, so none goes to the agent. */}
         {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
+        {/* A person waits for the answer here, so the way to stop it is here too. */}
+        {run.state === "running" && (
+          <p className="meta">
+            <StopRun runId={run.id} small />
+          </p>
+        )}
       </div>
     </article>
   );
