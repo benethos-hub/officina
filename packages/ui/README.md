@@ -221,8 +221,8 @@ On its way up the server moves a point from one level to the next. The story lea
 steps out, since nobody decided them.
 
 The entries in use stand in two parts. Those that are pinned go along with every task and
-share a limit of characters. The agents look up the others. `views/EntriesInUse.tsx` asks
-for the pinned ones by themselves. So they stand first, however old they are.
+share a limit of characters. The agents look up the others. The page asks for each part by
+itself. So the pinned ones stand first, however old they are, and each part can be long.
 
 A person writes an entry, changes it, pins it or blocks it. `views/WhatToDo.tsx` holds the
 buttons for that. Each of these decisions holds at once. The page says in a line what was

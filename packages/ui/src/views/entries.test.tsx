@@ -21,7 +21,7 @@ afterEach(() => {
 
 const POINTS = "/api/projects/parking/points";
 
-/** Give a page of the points in one state, and that of the pinned ones among them. */
+/** Give the points in one state, and those with and without a pin among them. */
 function give(points: Point[], changes: Partial<PointPage> = {}) {
   const state = points[0]?.state ?? "in_use";
   const pinned = points.filter((one) => one.pinned);
@@ -29,6 +29,8 @@ function give(points: Point[], changes: Partial<PointPage> = {}) {
   const both = { pinned_characters, ...changes };
   server.gives.set(`${POINTS}?state=${state}`, aPointPage(points, both));
   server.gives.set(`${POINTS}?state=${state}&pinned=true`, aPointPage(pinned, both));
+  const others = points.filter((one) => !one.pinned);
+  server.gives.set(`${POINTS}?state=${state}&pinned=false`, aPointPage(others, both));
   for (const one of points) {
     server.gives.set(`/api/points/${String(one.id)}`, { ...one, originals: [] });
   }
@@ -114,15 +116,42 @@ test("the pinned entries stand first, with what they take of their limit", async
   expect([meter.ariaValueNow, meter.ariaValueMax]).toEqual(["1400", "4000"]);
   const [first] = page().getAllByText(/characters$/, { selector: ".mark" });
   expect(first?.textContent).toBe(`${(1250).toLocaleString()} characters`);
-  // Nothing is asked for that is not there.
+  // Both parts are asked for while a pin is there, and none of them without one.
   server.asked.length = 0;
   await goesOn([anEntry(9)]);
-  expect(server.asked.filter((path) => path.includes("pinned"))).toHaveLength(1);
+  expect(server.asked.filter((path) => path.includes("pinned"))).toHaveLength(2);
   server.asked.length = 0;
   await goesOn([anEntry(9), anEntry(8)]);
   expect(server.asked.filter((path) => path.includes("pinned"))).toHaveLength(0);
   expect(page().queryByRole("meter")).toBeNull();
   expect(wordsIn("Entries")).toEqual(["point 9", "point 8"]);
+});
+
+test("each of the two parts comes by itself when it is long", async () => {
+  const some = (from: number, to: number, changes: Partial<Point>) =>
+    Array.from({ length: from - to + 1 }, (_, at) => anEntry(from - at, changes));
+  const pinned = some(90, 61, { pinned: true, characters: 50 });
+  await open([...pinned, ...some(45, 1, {})]);
+  const lines = () =>
+    page()
+      .queryAllByRole("button", { name: "Show more" })
+      .map((one) => one.parentElement?.firstChild?.textContent);
+  /** The line below a list with its button. */
+  const line = (name: string) =>
+    page().getByRole("list", { name }).nextElementSibling?.textContent;
+  expect(lines()).toHaveLength(2);
+  expect(line("Pinned entries")).toBe("20 of 30Show more");
+  expect(line("Entries")).toBe("20 of 45Show more");
+  // The pinned ones take no room from the others.
+  expect(wordsIn("Entries")).toEqual(some(45, 26, {}).map(({ text }) => text));
+  const rest = page().getByRole("list", { name: "Entries" }).nextElementSibling as HTMLElement;
+  await press("Show more", within(rest));
+  expect(wordsIn("Entries")).toHaveLength(40);
+  expect(wordsIn("Pinned entries")).toHaveLength(20);
+  // A new entry takes none of them away.
+  await goesOn([...pinned, ...some(46, 1, {})]);
+  expect(line("Entries")).toBe("41 of 46Show more");
+  expect(line("Pinned entries")).toBe("20 of 30Show more");
 });
 
 test("a person pins an entry and takes the pin off", async () => {

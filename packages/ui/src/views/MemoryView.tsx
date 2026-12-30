@@ -5,15 +5,10 @@ import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { PickFrom, Picks, SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
+import { useSoFar } from "../blocks/LongList";
+import type { SoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
-import { Unfolds } from "../blocks/Unfold";
-import {
-  canChangeMemory,
-  isSearch,
-  useArchive,
-  usePinned,
-  usePointPage,
-} from "../live/memory";
+import { canChangeMemory, isSearch, useArchive, usePointPage } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { useThread } from "../live/threads";
@@ -22,6 +17,7 @@ import { AboutMemory } from "./AboutMemory";
 import { memoryAddress, threadAddress } from "./address";
 import { EntriesInUse } from "./EntriesInUse";
 import { EntryForm } from "./EntryForm";
+import { EntryList } from "./EntryList";
 import { KINDS, kindsToPick } from "./kinds";
 import { LastAct } from "./LastAct";
 import { LimitsOfMemory } from "./LimitsOfMemory";
@@ -29,7 +25,6 @@ import "./memory.css";
 import { NotesInMemory } from "./NotesInMemory";
 import { OneEntry } from "./OneEntry";
 import { OnPoints } from "./OnPoints";
-import { PagesOfPoints } from "./PagesOfPoints";
 import { ProjectHead } from "./ProjectHead";
 import "./turn.css";
 import { Unknown } from "./Unknown";
@@ -132,9 +127,27 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
     thread: from,
   });
   const [filter, setFilter] = useState(atFirst);
-  const { data: first, unknown } = usePointPage(project.id, filter);
+  const { state, kind, text } = filter;
   const waiting = usePointsWaiting(project.id).filter(
     (one) => from === undefined || one.thread_id === from,
+  );
+  const key = JSON.stringify(filter);
+  const soFar = useSoFar({ filter: key });
+  // What waits for a person stands in cards. It takes no room from the rows.
+  const inCards = state === "offered" ? waiting.flatMap((one) => one.points).length : 0;
+  const { data: first, unknown } = usePointPage(project.id, filter, soFar.most + inCards);
+  // The pinned entries stand by themselves, so the others are asked for without them.
+  const hasPins = state === "in_use" && first !== null && first.pinned_characters > 0;
+  const pinsSoFar = useSoFar({ filter: key });
+  const { data: pins } = usePointPage(
+    project.id,
+    hasPins ? { ...filter, pinned: true } : null,
+    pinsSoFar.most,
+  );
+  const { data: unpinned } = usePointPage(
+    project.id,
+    hasPins ? { ...filter, pinned: false } : null,
+    soFar.most,
   );
   const [stand, setStand] = useState(0);
   const archive = useArchive(project.archive_size === undefined ? null : project.id, stand);
@@ -142,9 +155,6 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
   const isFull = canChangeMemory(project) && archive?.full === true;
   /** How often a person came from the line that says so. Each time the question opens. */
   const [clearings, setClearings] = useState(0);
-  const { state, kind, text } = filter;
-  const hasPins = state === "in_use" && first !== null && first.pinned_characters > 0;
-  const pins = usePinned(project.id, filter, hasPins);
 
   if (first === null) {
     return (
@@ -167,6 +177,11 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
   const isNarrowed = kind !== null || isSearch(filter) || from !== undefined;
   const none = isNarrowed ? "No entry fits." : STATES[state].none;
   const asks = waiting.length > 0 && state !== "offered";
+  const inUse = !hasPins
+    ? { others: { page: first, soFar } }
+    : pins !== null && unpinned !== null
+      ? { pinned: { page: pins, soFar: pinsSoFar }, others: { page: unpinned, soFar } }
+      : null;
   return (
     <>
       {!isEmpty && (
@@ -260,15 +275,20 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
             )}
           </Section>
         )}
-        {!isEmpty && state === "in_use" && (
-          <EntriesInUse project={project} filter={filter} page={first} pins={pins} none={none} />
+        {!isEmpty && state === "in_use" && inUse !== null && (
+          <EntriesInUse project={project} filter={filter} none={none} {...inUse} />
+        )}
+        {inUse === null && (
+          <Section title="Entries" bare>
+            <None>The entries are loading.</None>
+          </Section>
         )}
         {/* A note is of no other kind, comes from no thread and is in use. */}
         {state === "in_use" && kind === null && from === undefined && (
           <NotesInMemory
             project={project}
             words={text}
-            led={notes && (!hasPins || pins !== null)}
+            led={notes && inUse !== null}
           />
         )}
         {state !== "in_use" && (
@@ -280,6 +300,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
               project={project}
               filter={filter}
               page={first}
+              soFar={soFar}
               none={none}
               isNarrowed={isNarrowed}
             />
@@ -323,40 +344,39 @@ interface OthersProps {
   project: Project;
   filter: PointFilter;
   page: PointPage;
+  soFar: SoFar;
   none: string;
   isNarrowed: boolean;
 }
 
 /** The points that no agent looks up. What waits for a person stands first, in cards. */
-function Others({ project, filter, page, none, isNarrowed }: OthersProps) {
-  const { state } = filter;
-  const { points, older, by_state: counts } = page;
+function Others({ project, filter, page, soFar, none, isNarrowed }: OthersProps) {
+  const { points } = page;
   const questions = usePointsWaiting(project.id);
   // Under a filter a card stands there when the server found one of its points.
   const found = new Set(points.map((one) => one.id));
   const cards = questions.filter(
-    (one) => state === "offered" && (!isNarrowed || one.points.some(({ id }) => found.has(id))),
+    (one) =>
+      filter.state === "offered" &&
+      (!isNarrowed || one.points.some(({ id }) => found.has(id))),
   );
   const inCards = new Set(cards.flatMap((one) => one.points.map(({ id }) => id)));
-  const hasRows =
-    points.some(({ id }) => !inCards.has(id)) || (older && counts[state] > inCards.size);
+  const entries = points.filter(({ id }) => !inCards.has(id));
   return (
     <>
-      {cards.length === 0 && !hasRows && <None>{none}</None>}
+      {cards.length === 0 && entries.length === 0 && <None>{none}</None>}
       {cards.map((one) => (
         <OnPoints key={nameOf(one)} question={one} inProject />
       ))}
-      {hasRows && (
-        <Unfolds label="Entries" whole={isSearch(filter)}>
-          {/* Another filter begins with its first page again. */}
-          <PagesOfPoints
-            key={JSON.stringify(filter)}
-            project={project}
-            filter={filter}
-            page={page}
-            isElsewhere={({ id }) => inCards.has(id)}
-          />
-        </Unfolds>
+      {entries.length > 0 && (
+        <EntryList
+          label="Entries"
+          project={project}
+          filter={filter}
+          soFar={soFar}
+          page={page}
+          entries={entries}
+        />
       )}
     </>
   );

@@ -73,24 +73,6 @@
   text-align: right;
 }
 
-/* The row that shows more is no link to a page. */
-.line.more,
-.lines.stateless .line.more {
-  display: block;
-  color: var(--accent);
-  cursor: pointer;
-  font-size: 13px;
-  text-align: center;
-}
-
-.line.more::after {
-  display: none;
-}
-
-.line.more:hover {
-  text-decoration: underline;
-}
-
 /* A tile is for a project alone. */
 .tiles {
   display: grid;

@@ -13,7 +13,7 @@ import type {
 } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded, Options } from "./loaded";
-import { readEntries } from "./pages";
+import { readEntries, readSomePoints } from "./pages";
 
 /** The most characters of an entry, and of the reason for a decision. */
 export const MAX_POINT = 600;
@@ -142,8 +142,8 @@ export interface PointFilter {
   kind: keyof PointPage["by_kind"] | null;
   /** Each of its words stands in the point, in its reason or in what it rests on. */
   text: string;
-  /** Those alone that go along with every task. */
-  pinned?: true;
+  /** Those alone that go along with every task, or the others alone. */
+  pinned?: boolean;
   /** The id of the thread in which they were found. */
   thread?: string | undefined;
 }
@@ -154,22 +154,17 @@ export function isSearch({ text }: PointFilter): boolean {
 }
 
 /**
- * One page of the points of a project under a filter, the newest first. The server
- * filters, and it counts what each filter would show. The page begins behind the point
- * `after`.
+ * The points of a project under a filter, the newest first and at least `most` when there are
+ * as many. The server filters, and it counts what each filter would show. Without a filter
+ * nothing is asked.
  */
 export function usePointPage(
   projectId: string,
-  filter: PointFilter,
-  after?: number,
+  filter: PointFilter | null,
+  most: number,
 ): Loaded<PointPage> {
-  return usePageAt(projectId, pathOfPage(projectId, filter, after));
-}
-
-/** The first page of the pinned entries under a filter. Nothing is asked without one. */
-export function usePinned(projectId: string, filter: PointFilter, some: boolean) {
-  const path = pathOfPage(projectId, { ...filter, pinned: true });
-  return usePageAt(projectId, some ? path : null).data;
+  const path = filter === null ? null : pathOfPage(projectId, filter, most);
+  return usePageAt(projectId, path, { read: readSomePoints });
 }
 
 /**
@@ -196,14 +191,14 @@ export function useCountInUse(projectId: string): number | null {
   return usePageAt(projectId, path, { keep: true }).data?.by_state.in_use ?? null;
 }
 
-function pathOfPage(projectId: string, filter: PointFilter, after?: number): string {
+function pathOfPage(projectId: string, filter: PointFilter, most: number): string {
   const { state, kind, text, pinned, thread } = filter;
   const asked = new URLSearchParams({ state });
   if (thread !== undefined) asked.set("thread_id", thread);
   if (kind !== null) asked.set("kind", kind);
-  if (pinned === true) asked.set("pinned", "true");
+  if (pinned !== undefined) asked.set("pinned", String(pinned));
   if (isSearch(filter)) asked.set("text", text.trim());
-  if (after !== undefined) asked.set("after", String(after));
+  asked.set("most", String(most));
   return `${pathOfPoints(projectId)}?${asked.toString()}`;
 }
 

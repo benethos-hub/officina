@@ -60,7 +60,7 @@ function lines() {
   ]);
 }
 
-async function press(name: string) {
+async function press(name: string | RegExp) {
   fireEvent.click(page().getByRole("button", { name }));
   await settle();
 }
@@ -423,12 +423,46 @@ test("a project where a person decides says so", async () => {
   expect(page().getByText(/In this project a person decides on each of them\.$/)).toBeTruthy();
 });
 
-test("older entries stand behind a button", async () => {
-  await open([anEntry(9), anEntry(7)], { older: true });
-  server.gives.set(`${IN_USE}&after=7`, aPointPage([anEntry(5)]));
-  await press("Show older ones");
-  expect(lines().map((line) => line[1])).toEqual(["point 9", "point 7", "point 5"]);
-  expect(page().queryByRole("button", { name: "Show older ones" })).toBeNull();
+/** The line below the list with its button. */
+function rest() {
+  return page().queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+}
+
+test("a long list of entries comes in parts", async () => {
+  const some = (state: Point["state"], count: number) =>
+    Array.from({ length: count }, (_, at) => anEntry(count - at, { state }));
+  await open(some("in_use", 57));
+  expect(rows()).toHaveLength(20);
+  expect(rest()).toBe("20 of 57Show more");
+  await press("Show more");
+  expect(rest()).toBe("40 of 57Show more");
+  await press("Show more");
+  expect(rows()).toHaveLength(57);
+  expect(rest()).toBeUndefined();
+  // Another filter begins anew, also when a person comes back to it.
+  server.gives.set(`${POINTS}?state=blocked`, aPointPage(some("blocked", 25)));
+  await press(/^Blocked/);
+  expect(rest()).toBe("20 of 25Show more");
+  await press(/^In use/);
+  expect(rest()).toBe("20 of 57Show more");
+});
+
+test("what waits for a person takes no room from the other offered points", async () => {
+  const asked = [forPerson(50), forPerson(49)];
+  const others = Array.from({ length: 30 }, (_, at) => ({
+    ...forPerson(48 - at),
+    for_person: false,
+  }));
+  server.gives.set(WAITING, [aPointQuestion(asOpen(asked))]);
+  server.gives.set(OFFERED, aPointPage([...asked, ...others]));
+  await open([anEntry(5)], { by_state: aPointPage([...asked, ...others]).by_state });
+  await press(/^Offered/);
+  expect(page().getAllByRole("article")).toHaveLength(1);
+  expect(rows()).toHaveLength(20);
+  expect(rest()).toBe("20 of 30Show more");
+  await press("Show more");
+  expect(rows()).toHaveLength(30);
+  expect(rest()).toBeUndefined();
 });
 
 test("a server that is older than the page is named", async () => {

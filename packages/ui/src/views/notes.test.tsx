@@ -250,9 +250,12 @@ test("a link to the notes brings them into sight once everything above is there"
   give(GOALS);
   server.gives.set(IN_USE, aPointPage([anEntry(5)], { pinned_characters: 40 }));
   await open(notesAddress("parking"));
-  // The pinned entries stand above, and they are still on their way.
+  // The entries with and without a pin stand above, and they are still on their way.
   expect(scroll).not.toHaveBeenCalled();
   server.gives.set(`${IN_USE}&pinned=true`, aPointPage([anEntry(6, { pinned: true })]));
+  await changed();
+  expect(scroll).not.toHaveBeenCalled();
+  server.gives.set(`${IN_USE}&pinned=false`, aPointPage([anEntry(5)]));
   await changed();
   const notes = page().getByRole("region", { name: "Notes of the coordinator" });
   expect(scroll.mock.contexts).toEqual([notes]);
