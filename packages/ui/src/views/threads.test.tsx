@@ -347,57 +347,48 @@ test("with several at work the person picks one", async () => {
   expect(page().queryByLabelText("Agent")).toBeNull();
 });
 
-test("a run shows the files that its agents saved, each version as a download", async () => {
+test("a run shows the files that its agents saved as cards with a download", async () => {
+  const ofRun = { run_id: "cars-1", thread_id: "cars", thread: "Count cars" };
   const saved = [
-    aFile("fees.csv", { version: 2, size: 48_600, run_id: "cars-1", thread_id: "cars" }),
-    aFile("notes.md", { size: 999, run_id: "cars-1", thread_id: "cars" }),
+    aFile("fees.zip", { version: 2, size: 48_600, kind: "application/zip", ...ofRun }),
+    aFile("offer.pdf", { size: 999, kind: "application/pdf", ...ofRun }),
   ];
   await open([
     aRunOf("cars", 1, { state: "finished", answer: "Done.", files: saved }),
     aRunOf("cars", 2, { state: "running" }),
   ]);
-  const first = within(page().getByRole("article", { name: "Run 1" }));
-  expect(first.getByText(/^Saved in the/).textContent).toBe(
-    "Saved in the results of the project",
-  );
-  expect(first.getByRole("link", { name: "results" }).getAttribute("href")).toBe(
-    "#/projects/parking/results",
-  );
-  const files = within(first.getByRole("list", { name: "Files of run 1" }));
-  expect(files.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
-    "fees.csvversion 2, 49 kB",
-    "notes.md999 bytes",
+  const first = within(page().getByRole("group", { name: "Files of run 1" }));
+  // The page is that of the thread, so no card names it.
+  expect(first.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+    "ZIPfees.zipZIP archive, 49 kB, version 2Download",
+    "PDFoffer.pdfPDF, 999 bytesDownload",
   ]);
-  const [fees, notes] = files.getAllByRole("link");
+  const [fees, offer] = first.getAllByRole("link");
   expect(fees?.getAttribute("href")).toBe(
-    "/api/projects/parking/files/fees.csv/content?version=2",
+    "/api/projects/parking/files/fees.zip/content?version=2",
   );
-  expect(fees?.hasAttribute("download")).toBe(true);
-  expect(notes?.getAttribute("href")).toBe(
-    "/api/projects/parking/files/notes.md/content?version=1",
+  expect(offer?.getAttribute("href")).toBe(
+    "/api/projects/parking/files/offer.pdf/content?version=1",
   );
   // A run that saved nothing says nothing about files.
-  const second = within(page().getByRole("article", { name: "Run 2" }));
-  expect(second.queryByText(/^Saved/)).toBeNull();
+  expect(page().queryByRole("group", { name: "Files of run 2" })).toBeNull();
 
   // A file that an agent saves arrives as a change of the project.
   server.gives.set("/api/threads/cars/runs", [
     aRunOf("cars", 1, { state: "finished", answer: "Done.", files: saved }),
-    aRunOf("cars", 2, { state: "running", files: [aFile("table.csv")] }),
+    aRunOf("cars", 2, { state: "running", files: [aFile("table.zip", { kind: "application/zip" })] }),
   ]);
   await tell({ what: "project", project_id: "parking" });
-  expect(page().getByRole("list", { name: "Files of run 2" }).textContent).toBe(
-    "table.csv2.3 kB",
+  expect(page().getByRole("group", { name: "Files of run 2" }).textContent).toBe(
+    "ZIPtable.zipZIP archive, 2.3 kBDownload",
   );
 });
 
 test("the files of a run are no download when they lie on a disk", async () => {
   server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
   await open([aRunOf("cars", 1, { state: "finished", files: [aFile("fees.csv")] })]);
-  const run = within(page().getByRole("article", { name: "Run 1" }));
-  expect(run.getByText("Saved on the disk of the project")).toBeTruthy();
-  const files = run.getByRole("list", { name: "Files of run 1" });
-  expect(files.textContent).toBe("fees.csv2.3 kB");
+  const files = page().getByRole("group", { name: "Files of run 1" });
+  expect(files.textContent).toBe("CSVfees.csvCSV table, 2.3 kB, on the disk of the project");
   expect(files.querySelector("a")).toBeNull();
 });
 
@@ -405,7 +396,7 @@ test("a run of a server that knows no files shows none", async () => {
   const run = aRunOf("cars", 1, { state: "finished", answer: "Done." });
   delete run.files;
   await open([run]);
-  expect(page().getByRole("article", { name: "Run 1" }).textContent).not.toMatch(/Saved/);
+  expect(page().queryByRole("group", { name: "Files of run 1" })).toBeNull();
 });
 
 function giveMoving(changes: Parameters<typeof aProject>[1] = {}) {

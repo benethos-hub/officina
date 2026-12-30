@@ -465,21 +465,56 @@ test("what a fold marked is only offered, and so is that of a run that failed", 
   expect(fold.querySelector(".hint")?.textContent).toBe("You decide on what it offered.");
 });
 
+/** The names on the cards of a turn, each with the thread that it names. */
+function filesOf(place: number): string[] {
+  const cards = turn(place).queryByRole("group", { name: `Files of run ${String(place)}` });
+  return [...(cards?.querySelectorAll(".what") ?? [])].map((one) => {
+    const from = one.querySelector("a")?.textContent;
+    return `${one.querySelector("strong")?.textContent ?? ""}${from ? ` of ${from}` : ""}`;
+  });
+}
+
 test("a turn shows the files that the coordinator saved, as they come", async () => {
   give([aRunOf("talk", 1, { state: "running" })]);
   await open();
-  expect(turn(1).queryByText(/^Saved/)).toBeNull();
-  const plan = aFile("plan.md", { version: 2, size: 999, run_id: "talk-1", thread_id: "talk" });
+  expect(filesOf(1)).toEqual([]);
+  const plan = aFile("plan.zip", {
+    ...{ version: 2, run_id: "talk-1", thread_id: "talk", thread: "Console" },
+    by_coordinator: true,
+  });
   server.gives.set(LINE, [aRunOf("talk", 1, { state: "running", files: [plan] })]);
   await tell({ what: "project", project_id: "parking" });
-  expect(turn(1).getByText(/^Saved in the/).textContent).toBe(
-    "Saved in the results of the project",
+  expect(filesOf(1)).toEqual(["plan.zip"]);
+  expect(turn(1).getByRole("link", { name: "Download plan.zip" }).getAttribute("href")).toBe(
+    "/api/projects/parking/files/plan.zip/content?version=2",
   );
-  const files = within(turn(1).getByRole("list", { name: "Files of run 1" }));
-  expect(files.getByRole("listitem").textContent).toBe("plan.mdversion 2, 999 bytes");
-  expect(files.getByRole("link").getAttribute("href")).toBe(
-    "/api/projects/parking/files/plan.md/content?version=2",
-  );
+});
+
+test("a turn shows the files of the threads that it was told of", async () => {
+  const saved = (name: string, version: number, thread: string) =>
+    aFile(name, { version, kind: "application/zip", run_id: "r", thread_id: thread, thread });
+  const old = aNotice();
+  // A server of an earlier version says nothing about files.
+  delete old.files;
+  give([
+    aRunOf("talk", 1, {
+      entered_by: "server",
+      state: "finished",
+      answer: "Both are done.",
+      notices: [
+        aNotice({ files: [saved("cars.zip", 1, "Cars"), saved("both.zip", 1, "Cars")] }),
+        aNotice({ files: [saved("both.zip", 2, "Bicycles")] }),
+      ],
+    }),
+    aRunOf("talk", 2, { entered_by: "server", state: "finished", notices: [old] }),
+  ]);
+  await open();
+  expect(filesOf(1)).toEqual(["cars.zip of Cars", "both.zip of Bicycles"]);
+  expect(filesOf(2)).toEqual([]);
+  // The cards stand below the answer.
+  const answer = turn(1).getByText("Both are done.");
+  const cards = turn(1).getByRole("group", { name: "Files of run 1" });
+  expect(answer.compareDocumentPosition(cards)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 test("the files of the coordinator are no download when they lie on a disk", async () => {
@@ -487,8 +522,8 @@ test("the files of the coordinator are no download when they lie on a disk", asy
   const files = [aFile("plan.md")];
   give([aRunOf("talk", 1, { state: "finished", answer: "Done.", files })]);
   await open();
-  expect(turn(1).getByText("Saved on the disk of the project")).toBeTruthy();
-  expect(turn(1).queryByRole("link", { name: "plan.md" })).toBeNull();
+  expect(turn(1).getByText(/on the disk of the project$/)).toBeTruthy();
+  expect(turn(1).queryByRole("link", { name: /plan\.md/ })).toBeNull();
 });
 
 test("a coordinator at work shows its acts as they come and takes a message", async () => {
@@ -961,7 +996,7 @@ test("a turn shows which file the coordinator could not save, and why", async ()
   );
   await open();
   // What was saved stands once, with the files of the run.
-  expect(turn(1).getByRole("list", { name: "Files of run 1" }).textContent).toMatch(/^plan\.md/);
+  expect(filesOf(1)).toEqual(["plan.md"]);
   const acts = within(turn(1).getByRole("list", { name: "What the coordinator did" }));
   expect(acts.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
     "not done: file savedplan.docxA text cannot become this.What it wrote# Plan",

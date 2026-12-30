@@ -8,11 +8,11 @@ import { LongText } from "../blocks/LongText";
 import { useStoredEvents } from "../live/acts";
 import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
+import { FileCards } from "./FileCards";
 import { Formatted } from "./Formatted";
 import { PointsGone } from "./PointsGone";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
-import { SavedFiles } from "./SavedFiles";
 import { withLines } from "./TextOfRun";
 import { Time } from "./Time";
 import { RunHead, TooLate, WhyFailed } from "./Turn";
@@ -36,8 +36,9 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
     return <Folding run={run} name={name} to={run.folds_to} project={project} />;
   }
   const mine = run.entered_by === "person";
-  // A server of an earlier version says nothing about files.
-  const files = run.files ?? [];
+  // What the coordinator saved itself, and what the threads saved that it was told of. A
+  // server of an earlier version says less about files.
+  const files = [run, ...run.notices].flatMap((one) => one.files ?? []);
   return (
     <article className="turn" aria-label={name}>
       {run.notices.length === 0 ? (
@@ -62,11 +63,12 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
           </div>
         )}
         {files.length > 0 && (
-          <SavedFiles
+          <FileCards
             label={`Files of run ${String(run.place)}`}
             projectId={project.id}
             files={files}
             onDisk={project.files_at === "disk"}
+            withThread
           />
         )}
         {run.summary != null && (

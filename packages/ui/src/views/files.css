@@ -56,3 +56,17 @@
   color: var(--faint);
   font-size: 12.5px;
 }
+
+/* The files of a run as cards. Those with a look stand above those with a sign alone. */
+.filecards {
+  display: grid;
+  gap: 10px;
+}
+
+.outcome > .filecards {
+  margin-top: 12px;
+}
+
+.filecards .fold {
+  font-size: 13px;
+}

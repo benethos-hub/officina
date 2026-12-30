@@ -329,7 +329,7 @@ page of its own. The server lists both together and says at each file where it b
 A page lists the newest version of each file, with its size, its kind and its time. A result
 also says who saved it: a person, the coordinator in a run of the console, or the thread of
 an agent. The versions of a file are loaded when a person asks for them. A file is handed
-out as a download. No page shows a file inside itself, also no picture.
+out as a download.
 
 A person adds an attachment with a form. The name of a file is one word with an ending, and
 `views/fileName.ts` holds that rule as the server has it. For a name with spaces or marks
@@ -349,11 +349,33 @@ the project has no files. With a disk the server knows what agents saved there a
 else. So the results are a list alone, and the attachments say where the files lie. A
 removal takes a result out of the list and leaves it on the disk.
 
-The pages of a thread and of a console show at each run the versions that it saved. A turn
-of the console also says which file the coordinator could not save, and why.
-
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.
+
+## The files that a run saved
+
+The pages of a thread and of a console show each file that a run saved as a card below the
+answer. In the console these are the files that the coordinator saved itself, and those of
+the threads that it was told of. The card of such a file names its thread. A name has one
+card in a turn, with the newest version of that turn.
+
+A picture is shown itself, whole and on a light ground, since a drawing often has dark lines
+and no ground. A text shows its first lines, and a Markdown text is formatted. A web page
+shows the text that it is made of. Every other kind has a sign with the ending of its name.
+The same sign stands in the place of a picture or a text that cannot be shown.
+
+What a card shows is loaded when the card comes near to what a person sees. Its place has its
+height before that, so nothing moves. The page reads the beginning of a text and gives the
+rest of the request up. A drawing is shown as a picture, so a script in it does not run.
+
+Four files have a card. When there are more, the newest four have one, and the others stand
+in a list that unfolds. A file on a disk of the workers has its sign and no button, since the
+server cannot hand it out.
+
+`blocks/Exhibit.tsx` is the card and knows nothing of files. `views/FileCards.tsx` fills it.
+`views/fileKind.ts` holds the words, the colour and the look of each kind.
+
+A turn of the console also says which file the coordinator could not save, and why.
 
 ## Lists and the search
 
