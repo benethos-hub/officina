@@ -27,7 +27,7 @@ const AGENTS = [
 
 function by(id: string) {
   const type = AGENTS.find((one) => one.id === id)?.type ?? id;
-  return { id, type, run_id: "one", place: 1, thread: "Fees" };
+  return { id, type, run_id: "one", place: 1, thread_id: "fees", thread: "Fees" };
 }
 
 function step(what: PointStep["what"], who: string, changes: Partial<PointStep> = {}): PointStep {

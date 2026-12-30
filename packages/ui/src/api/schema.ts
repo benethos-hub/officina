@@ -582,6 +582,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Points Of Project
+         * @description List the points of a project, the newest first.
+         *
+         *     They are what threads offered, with those in use and those that are out of date,
+         *     left out or blocked. `after` is the number of the last point that the reader
+         *     has. The points before it follow.
+         */
+        get: operations["page_points_of_project_api_projects__project_id__points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/points/{number}": {
         parameters: {
             query?: never;
@@ -864,6 +888,8 @@ export interface components {
             run_id: string;
             /** Place */
             place: number | null;
+            /** Thread Id */
+            thread_id: string | null;
             /** Thread */
             thread: string | null;
         };
@@ -1892,6 +1918,20 @@ export interface components {
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
             taken_in_as: number | null;
+            /** Pinned */
+            pinned: boolean;
+            /** Work Missing */
+            work_missing: ("not_in" | "given_up") | null;
+            /** For Person */
+            for_person: boolean;
+            /** Question */
+            question: string | null;
+            /** Against */
+            against: number | null;
+            /** Against Instructions */
+            against_instructions: boolean;
+            /** Original Removed */
+            original_removed: boolean;
             /**
              * Created At
              * Format: date-time
@@ -1923,6 +1963,18 @@ export interface components {
          * @enum {string}
          */
         PointLevel: "agent" | "thread" | "project";
+        /**
+         * PointPage
+         * @description Some of the points of a project, the newest first.
+         */
+        PointPage: {
+            /** Points */
+            points: components["schemas"]["Point"][];
+            /** Older */
+            older: boolean;
+            by_state: components["schemas"]["PointsByState"];
+            by_kind: components["schemas"]["PointsByKind"];
+        };
         /**
          * PointState
          * @description Whether a point holds. Only one that is in use is read by those below.
@@ -1989,6 +2041,20 @@ export interface components {
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
             taken_in_as: number | null;
+            /** Pinned */
+            pinned: boolean;
+            /** Work Missing */
+            work_missing: ("not_in" | "given_up") | null;
+            /** For Person */
+            for_person: boolean;
+            /** Question */
+            question: string | null;
+            /** Against */
+            against: number | null;
+            /** Against Instructions */
+            against_instructions: boolean;
+            /** Original Removed */
+            original_removed: boolean;
             /**
              * Created At
              * Format: date-time
@@ -1998,6 +2064,34 @@ export interface components {
             steps: components["schemas"]["PointStep"][];
             /** Originals */
             originals: components["schemas"]["Point"][];
+        };
+        /** PointsByKind */
+        PointsByKind: {
+            /** Decision */
+            decision: number;
+            /** Fact */
+            fact: number;
+            /** Convention */
+            convention: number;
+            /** Warning */
+            warning: number;
+            /** Question */
+            question: number;
+            /** Finding */
+            finding: number;
+        };
+        /** PointsByState */
+        PointsByState: {
+            /** In Use */
+            in_use: number;
+            /** Offered */
+            offered: number;
+            /** Out Of Date */
+            out_of_date: number;
+            /** Left Out */
+            left_out: number;
+            /** Blocked */
+            blocked: number;
         };
         /**
          * Project
@@ -4362,6 +4456,52 @@ export interface operations {
                 };
             };
             /** @description Unknown thread */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_points_of_project_api_projects__project_id__points_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+                most?: number;
+                state?: components["schemas"]["PointState"] | null;
+                kind?: components["schemas"]["PointKind"] | null;
+                pinned?: boolean | null;
+                thread_id?: string | null;
+                text?: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointPage"];
+                };
+            };
+            /** @description Unknown project */
             404: {
                 headers: {
                     [name: string]: unknown;

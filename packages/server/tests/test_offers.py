@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from httpx import AsyncClient
 
 from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS, AgentType
 from agent_xt_common.messaging.console import AskConsole, CloseThread, Done
@@ -426,6 +427,56 @@ async def test_an_entry_says_that_its_work_is_not_there(
     assert isinstance(answer, Done)
     assert f"\n- {offer}, fact: The gate opens with a card." in answer.text
     assert "Its thread was given up" in await reader.told(ReadPoint(point=offer))
+
+
+async def test_a_person_reads_the_points_of_a_project(
+    project: Memories, api: AsyncClient
+) -> None:
+    fees = await project.thread()
+    one, two, three = await project.leave(fees, "Red gate.", "Blue gate.", "A car.")
+    (four,) = await project.leave(await project.thread("Gates"), "Four gates.")
+    coordinator, _ = await project.coordinate()
+    await coordinator.told(_take(one))
+    await coordinator.told(_leave(two))
+
+    async def read(**query: Any) -> dict[str, Any]:
+        address = f"/api/projects/{project.project_id}/points"
+        answer = await api.get(address, params=query)
+        assert answer.status_code == 200, answer.text
+        page: dict[str, Any] = answer.json()
+        return page
+
+    def numbers(page: dict[str, Any]) -> list[int]:
+        return [point["id"] for point in page["points"]]
+
+    whole = await read()
+    assert numbers(whole) == [four, three, two, one]
+    assert whole["by_state"] == {
+        "in_use": 1,
+        "offered": 2,
+        "out_of_date": 0,
+        "left_out": 1,
+        "blocked": 0,
+    }
+    entry = whole["points"][-1]
+    assert (entry["level"], entry["work_missing"]) == ("project", None)
+    assert entry["found_by"]["thread_id"] == str(fees)
+    assert [step["what"] for step in entry["steps"]] == ["offered", "put_to_use"]
+    first = await read(most=3)
+    assert (numbers(first), first["older"]) == ([four, three, two], True)
+    rest = await read(most=3, after=two)
+    assert (numbers(rest), rest["older"]) == ([one], False)
+    # The states are counted under the other filters, and the kinds too.
+    offered = await read(state="offered", text=" GATE depend ")
+    assert numbers(offered) == [four]
+    offered = await read(state="offered", text="gate")
+    assert (numbers(offered), offered["by_kind"]["fact"]) == ([four], 1)
+    assert offered["by_state"]["left_out"] == 1
+    assert numbers(await read(thread_id=str(fees), text="gate")) == [two, one]
+    assert numbers(await read(kind="decision")) == []
+    assert numbers(await read(pinned=True)) == []
+    unknown = await api.get(f"/api/projects/{uuid4()}/points")
+    assert unknown.status_code == 404
 
 
 async def test_another_project_offers_nothing_here(

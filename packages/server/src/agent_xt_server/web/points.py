@@ -3,34 +3,62 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Path
+from fastapi import Depends, FastAPI, HTTPException, Path, Query
 
+from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.points import (
     AgentOfPoint,
     Point,
+    PointPage,
+    PointsByKind,
+    PointsByState,
+    PointsInPage,
     PointStep,
     PointWithOriginals,
 )
+from agent_xt_common.states import PointState
+from agent_xt_common.texts import Name
 from agent_xt_server.domain.memory.stories import (
     Change,
     Origin,
     PointStories,
     Story,
+    StoryPage,
     UnknownPointError,
     UnknownRunError,
+    WantedPoints,
 )
+from agent_xt_server.domain.projects.projects import Projects, UnknownProjectError
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.web.projects import unknown_project
 from agent_xt_server.web.threads import refuse_with_reason
 
 # The largest number that the database can hold.
-PointId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+MAX_NUMBER = 2**63 - 1
+PointId = Annotated[int, Path(ge=1, le=MAX_NUMBER)]
 
 
-def add_point_routes(app: FastAPI, stories: PointStories, threads: Threads) -> None:
+@dataclass(frozen=True)
+class PointFilters:
+    """What a point has to be. `thread_id` is the thread in which it was found.
+
+    Each word of `text` stands in the point, in its reason or in what it rests on.
+    """
+
+    state: PointState | None = None
+    kind: PointKind | None = None
+    pinned: bool | None = None
+    thread_id: UUID | None = None
+    text: Annotated[Name, Query()] = ""
+
+
+def add_point_routes(
+    app: FastAPI, stories: PointStories, threads: Threads, projects: Projects
+) -> None:
     """Add the requests that read points."""
 
     @app.get(
@@ -62,6 +90,31 @@ def add_point_routes(app: FastAPI, stories: PointStories, threads: Threads) -> N
             await threads.one(thread_id)
         return [Point(**_fields(one)) for one in await stories.of_thread(thread_id)]
 
+    @app.get(
+        "/api/projects/{project_id}/points",
+        responses={404: {"description": "Unknown project"}},
+    )
+    async def page_points_of_project(
+        project_id: UUID,
+        filters: Annotated[PointFilters, Depends()],
+        after: Annotated[int | None, Query(ge=1, le=MAX_NUMBER)] = None,
+        most: PointsInPage = 20,
+    ) -> PointPage:
+        """List the points of a project, the newest first.
+
+        They are what threads offered, with those in use and those that are out of date,
+        left out or blocked. `after` is the number of the last point that the reader
+        has. The points before it follow.
+        """
+        try:
+            await projects.one(project_id)
+        except UnknownProjectError:
+            raise unknown_project() from None
+        fields: dict[str, Any] = asdict(filters)
+        wanted = WantedPoints(**fields)
+        page = await stories.of_project(project_id, wanted, after=after, most=most)
+        return _page(page)
+
     @app.get("/api/points/{number}", responses={404: {"description": "Unknown point"}})
     async def read_point(number: PointId) -> PointWithOriginals:
         """Read one point and what it was made from, down to the first one."""
@@ -73,6 +126,20 @@ def add_point_routes(app: FastAPI, stories: PointStories, threads: Threads) -> N
         return PointWithOriginals(**_fields(first), originals=originals)
 
 
+def _page(page: StoryPage) -> PointPage:
+    by_state, by_kind = page.chosen.by_state, page.chosen.by_kind
+    return PointPage(
+        points=[Point(**_fields(one)) for one in page.stories],
+        older=page.chosen.older,
+        by_state=PointsByState(
+            **{name: by_state[PointState(name)] for name in PointsByState.model_fields}
+        ),
+        by_kind=PointsByKind(
+            **{name: by_kind[PointKind(name)] for name in PointsByKind.model_fields}
+        ),
+    )
+
+
 def _fields(story: Story) -> dict[str, Any]:
     point = story.point
     return {name: value for name, value in asdict(point).items()} | {
@@ -81,6 +148,7 @@ def _fields(story: Story) -> dict[str, Any]:
         "found_by": _agent(story.agents, point.found_by),
         "above": story.above,
         "taken_in_as": story.taken_in_as,
+        "work_missing": story.work_missing,
         "steps": [_step(story.agents, one) for one in story.changes],
     }
 
@@ -103,5 +171,10 @@ def _agent(agents: Mapping[UUID, Origin], agent_id: UUID | None) -> AgentOfPoint
     if one is None:
         return None
     return AgentOfPoint(
-        id=one.id, type=one.agent, run_id=one.run_id, place=one.place, thread=one.thread
+        id=one.id,
+        type=one.agent,
+        run_id=one.run_id,
+        place=one.place,
+        thread_id=one.thread_id,
+        thread=one.thread,
     )

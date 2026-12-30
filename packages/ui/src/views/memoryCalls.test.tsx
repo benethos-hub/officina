@@ -16,7 +16,7 @@ const AGENTS = [
 ];
 
 function by(id: string) {
-  return { id, type: id, run_id: "one", place: 1, thread: "Fees" };
+  return { id, type: id, run_id: "one", place: 1, thread_id: "fees", thread: "Fees" };
 }
 
 const POINTS = [

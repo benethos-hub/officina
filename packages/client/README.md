@@ -27,6 +27,7 @@ The class `Client` has one method for each request of the API:
 | `waiting` | reads every question and every command that waits for a person, from all runs or from one project |
 | `points` | reads the points of the memory that the agents of a run kept |
 | `points_of_thread` | reads the points of the memory of a thread |
+| `points_of_project` | reads the points of the memory of a project page by page, chosen by state, kind, thread and words |
 | `point` | reads one point and what it was made from, down to the first one |
 | `held_lines` | reads the threads whose line is held while runs wait in it, from all projects or from one |
 | `stop_run` | stops a run |
@@ -70,7 +71,8 @@ content = await client.load_file(project.id, "fees.csv")
 A method that fails raises `RefusedError`, with the reason that the server gave,
 or `ServerAwayError`. Both are a `ServerError`.
 
-The answers are the models of the module `agent_xt_common.api`. The client does
+The answers are the models of the modules `api`, `lists` and `points` of the package
+`agent_xt_common`. The client does
 not follow a run live. For that the server has a WebSocket, which the web
 interface uses.
 

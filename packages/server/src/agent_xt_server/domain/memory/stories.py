@@ -7,12 +7,17 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from agent_xt_common.states import PointChange
+from agent_xt_common.states import PointChange, PointLevel
 from agent_xt_server.data.storage.database import Database, Transaction
+from agent_xt_server.domain.memory.listing import (
+    ChosenPoints,
+    WantedPoints,
+    choose,
+)
 from agent_xt_server.domain.points.handing_on import goes_up
 from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import is_at_end
-from agent_xt_server.shared.memory import Change, Origin, Point
+from agent_xt_server.shared.memory import Change, Origin, Point, WorkMissing
 from agent_xt_server.shared.records import Agent
 
 __all__ = [
@@ -21,8 +26,10 @@ __all__ = [
     "Origin",
     "PointStories",
     "Story",
+    "StoryPage",
     "UnknownPointError",
     "UnknownRunError",
+    "WantedPoints",
 ]
 
 DoneAbove = Literal["taken_in", "left", "undecided", "handed_on"]
@@ -43,6 +50,16 @@ class Story:
     # What the level above did with it, when the point was handed up.
     above: DoneAbove | None
     taken_in_as: int | None
+    # Whether the work that an entry of a project speaks of is not there.
+    work_missing: WorkMissing | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class StoryPage:
+    """Some points of a project with their stories."""
+
+    stories: tuple[Story, ...]
+    chosen: ChosenPoints
 
 
 class PointStories:
@@ -65,6 +82,15 @@ class PointStories:
         """Return the points of a thread in the order in which they came."""
         async with self._database.transaction() as data:
             return await _stories(data, await data.points.of_thread(thread_id))
+
+    async def of_project(
+        self, project_id: UUID, wanted: WantedPoints, *, after: int | None, most: int
+    ) -> StoryPage:
+        """Return points of a project, the newest first and those before ``after``."""
+        async with self._database.transaction() as data:
+            chosen = await choose(data, project_id, wanted, after=after, most=most)
+            stories = await _stories(data, chosen.points)
+        return StoryPage(stories=tuple(stories), chosen=chosen)
 
     async def one(self, number: int) -> list[Story]:
         """Return a point and behind it what it was made from, down to the first one.
@@ -107,9 +133,16 @@ async def _stories(data: Transaction, points: Sequence[Point]) -> list[Story]:
                 agents=origins,
                 above=_above(point, mine, owner),
                 taken_in_as=max(entries, default=None),
+                work_missing=_work_missing(point, origins),
             )
         )
     return stories
+
+
+def _work_missing(point: Point, origins: Mapping[UUID, Origin]) -> WorkMissing | None:
+    if point.level != PointLevel.PROJECT or point.found_by is None:
+        return None
+    return origins[point.found_by].work_missing
 
 
 def _above(

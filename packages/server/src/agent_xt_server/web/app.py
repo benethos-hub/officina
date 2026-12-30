@@ -144,7 +144,7 @@ def create_app(
     add_thread_routes(app, reader, threads, results)
     add_list_routes(app, lists)
     add_note_routes(app, notes)
-    add_point_routes(app, points, threads)
+    add_point_routes(app, points, threads, projects)
     add_action_routes(app, reader, runs, messages, verdicts)
     add_live_routes(app, reader, live)
     return app
