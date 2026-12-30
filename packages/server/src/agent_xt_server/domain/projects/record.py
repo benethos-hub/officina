@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from agent_xt_common.messaging.turns import MAX_RECORD
-from agent_xt_common.states import Author, ThreadKind
+from agent_xt_common.states import Author, RunState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.texts import shortened, without_middle
 from agent_xt_server.shared.records import EarlierRun, Run
@@ -126,7 +126,9 @@ def _part(run: EarlierRun, sizes: _Sizes, newest: _Newest) -> str:
         task = without_middle(run.task, sizes.newest_task)
     else:
         task = shortened(run.task, sizes.task)
-    text = f"Run {run.place}, {run.state}.\nIts task: {task}"
+    # A record is of a thread, and there only a person stops a run.
+    by = " by a person" if run.state == RunState.STOPPED else ""
+    text = f"Run {run.place}, {run.state}{by}.\nIts task: {task}"
     if run.answer is not None:
         if run.place == newest.answer:
             answer = without_middle(run.answer, sizes.newest_answer)

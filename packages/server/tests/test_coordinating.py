@@ -32,6 +32,7 @@ from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Thread, Threads
+from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tree.messages import Messages
 
 Work = Callable[[UUID], Awaitable[Any]]
@@ -169,12 +170,32 @@ async def test_a_held_line_goes_on_when_the_coordinator_says_so(
     await family.fail(family.root)
     added = await coordinator.told(AddTask(thread="count-cars", task="Again."))
     assert "release_thread" in added
-    assert "Its line is held" in await coordinator.told(ListThreads())
+    held = "Its line is held, since run 1 failed."
+    assert held in await coordinator.told(ListThreads())
     await coordinator.told(ReleaseThread(thread="count-cars"))
     assert [one.state for one in await threads.runs(thread.id)] == [
         RunState.FAILED,
         RunState.OPENED,
     ]
+
+
+async def test_the_coordinator_reads_that_a_person_stopped_a_run(
+    coordinator: Coordinator, threads: Threads, runs: Runs, work: Work
+) -> None:
+    await coordinator.told(OPEN)
+    thread = await coordinator.thread()
+    await coordinator.told(AddTask(thread="count-cars", task="Again."))
+    first, second = await threads.runs(thread.id)
+    await (family := await work(first.id)).begin(family.root)
+    await runs.stop(first.id)
+    # One that a person takes out of the line does not hold it.
+    await runs.take_out(second.id)
+    held = "Its line is held, since a person stopped run 1."
+    assert held in await coordinator.told(ListThreads())
+    text = await coordinator.told(ReadThread(thread="count-cars"))
+    assert held in text
+    assert "Run 1, stopped by a person.\nIts task: Count them." in text
+    assert "Run 2" not in text
 
 
 async def test_a_text_of_the_coordinator_reaches_the_agent_at_work(

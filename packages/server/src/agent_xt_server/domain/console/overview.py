@@ -36,6 +36,8 @@ class Standing:
     waiting: tuple[WaitingForPerson, ...]
     # Without one there is no start of new threads that could lack a result.
     has_repository: bool = True
+    # The run that holds the line.
+    held_by: Run | None = None
 
     @property
     def at_work(self) -> Run | None:
@@ -57,6 +59,7 @@ async def standings(data: Transaction, project: Project) -> list[Standing]:
             tuple(one for one in unfinished if one.thread_id == thread.id),
             tuple(one for one in waiting if one.thread_id == thread.id),
             project.repository is not None,
+            await data.runs.one(thread.held_by) if thread.held_by else None,
         )
         for thread in await data.threads.of_project(project.id)
         if thread.kind == ThreadKind.WORK
@@ -112,7 +115,7 @@ def _line_of(standing: Standing) -> list[str]:
     if run is not None:
         parts.append(f"Run {run.place} is at work.")
     elif thread.held:
-        parts.append("Its line is held, since a run failed or was stopped.")
+        parts.append(_why_held(standing.held_by))
     elif standing.runs:
         parts.append("It waits for its place, since enough threads are at work.")
     elif thread.state == ThreadState.OPEN:
@@ -121,6 +124,15 @@ def _line_of(standing: Standing) -> list[str]:
     if waiting:
         parts.append(f"Tasks that wait in its line: {waiting}.")
     return parts
+
+
+def _why_held(run: Run | None) -> str:
+    if run is None:
+        return "Its line is held."
+    if run.state == RunState.STOPPED:
+        # Nothing but a person stops a run of a thread.
+        return f"Its line is held, since a person stopped run {run.place}."
+    return f"Its line is held, since run {run.place} failed."
 
 
 _RESULTS = {
