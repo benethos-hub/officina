@@ -50,6 +50,11 @@
   grid-template-columns: minmax(0, 1fr) 128px 8px;
 }
 
+/* The list cuts off what goes beyond its edge. So the ring stands within the row. */
+.line:focus-visible {
+  outline-offset: -2px;
+}
+
 .line .what {
   min-width: 0;
   overflow-wrap: anywhere;
