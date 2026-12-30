@@ -643,9 +643,10 @@ The format names three stages, and this design follows them.
   not loaded, and the agent is told what is missing.
 - An agent without the tool for commands gets the instructions in
   any case. No container is asked for it.
-- The server does not know what the image holds. The web interface
-  shows what a skill needs. How a load went, and what was missing,
-  stands in the timeline of the run.
+- The server does not know what the image holds. The worker reports
+  with each load how it went and what was missing. The timeline of the
+  run shows it. The list of the skills shows what each needs and how
+  its newest load went.
 
 ## 10. Known limits
 
