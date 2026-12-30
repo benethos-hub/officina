@@ -841,6 +841,46 @@ test("the threads that are open stand beside the talk", async () => {
   expect(all.parentElement?.textContent).toBe("All threads, 1 is closed");
 });
 
+test("ten threads stand beside the talk at most, those first that need a person", async () => {
+  const others = Array.from({ length: 14 }, (_, at) => aThread(`open-${String(at + 1)}`));
+  const old = aThread("old", { state: "closed" });
+  const asks = aThread("asks");
+  const works = aThread("works");
+  server.gives.set("/api/runs?project=parking", [
+    aRunOf("works", 1, { state: "running" }),
+    aRunOf("asks", 1, { state: "running" }),
+  ]);
+  server.gives.set("/api/waiting?project=parking", [aQuestion("asks-1")]);
+  const beside = () => page().getByRole("region", { name: "Threads at work" });
+  const titles = () =>
+    within(beside())
+      .getAllByRole("link")
+      .map((one) => one.firstChild?.textContent);
+  const last = () => beside().querySelector(".hint")?.textContent;
+  // Both came first, so by their time they stand below all the others.
+  give([], {}, ...others, works, asks, old);
+  await open();
+  expect(titles()).toEqual([
+    "thread asks",
+    "thread works",
+    ...others.slice(0, 8).map(({ title }) => title),
+    "6 more are open",
+  ]);
+  expect(last()).toBe("6 more are open, 1 is closed");
+  const way = within(beside()).getByRole("link", { name: "6 more are open" });
+  expect(way.getAttribute("href")).toBe("#/projects/parking/threads");
+  cleanup();
+  give([], {}, ...others.slice(0, 9), works, asks);
+  await open();
+  expect(last()).toBe("1 more is open");
+  cleanup();
+  // Ten of them stand there whole.
+  give([], {}, ...others.slice(0, 8), works, asks);
+  await open();
+  expect(titles()).toHaveLength(11);
+  expect(last()).toBe("All threads");
+});
+
 test("a closed thread stands beside the talk while an agent brings its result in", async () => {
   giveMoving();
   const joining = { state: "joining", commit: null, start_branch: "main" } as const;

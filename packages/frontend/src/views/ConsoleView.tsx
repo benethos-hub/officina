@@ -181,6 +181,9 @@ interface ThreadsAsideProps {
 
 const GROUPS = ["Waiting for you", "Working", "Open"] as const;
 
+/** How many of them stand beside the talk. The page of the threads has them all. */
+const MOST_AT_WORK = 10;
+
 /** The threads in which work goes on, those first that need a person. */
 function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
   const runs = useRunsOfProject(project.id) ?? [];
@@ -197,13 +200,17 @@ function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
       const waits = asks || held.has(thread.id);
       return { thread, own, asks, waits, group: groupOf(thread, own, waits) };
     });
+  const inOrder = GROUPS.flatMap((group) => listed.filter((one) => one.group === group));
+  const shown = inOrder.slice(0, MOST_AT_WORK);
+  const others = inOrder.slice(MOST_AT_WORK);
+  const more = others.filter(({ thread }) => thread.state === "open").length;
   const closed = threads.filter((one) => one.state === "closed").length;
   return (
     <section aria-label="Threads at work">
       <h2>Threads at work</h2>
       {listed.length === 0 && <p className="none">None is open.</p>}
       {GROUPS.map((group) => {
-        const ofGroup = listed.filter((one) => one.group === group);
+        const ofGroup = shown.filter((one) => one.group === group);
         if (ofGroup.length === 0) return null;
         return (
           <div key={group} role="group" aria-label={group}>
@@ -229,11 +236,18 @@ function ThreadsAside({ project, threads, asking, held }: ThreadsAsideProps) {
         );
       })}
       <p className="hint">
-        <Link href={threadsAddress(project.id)}>All threads</Link>
-        {closed > 0 && `, ${String(closed)} ${closed === 1 ? "is" : "are"} closed`}
+        {/* The page of the threads begins with the open ones. */}
+        <Link href={threadsAddress(project.id)}>
+          {more === 0 ? "All threads" : `${String(more)} more ${areOrIs(more)} open`}
+        </Link>
+        {closed > 0 && `, ${String(closed)} ${areOrIs(closed)} closed`}
       </p>
     </section>
   );
+}
+
+function areOrIs(count: number): string {
+  return count === 1 ? "is" : "are";
 }
 
 /** How many of them stand beside the talk. The list of threads has them all. */
