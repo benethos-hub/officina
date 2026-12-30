@@ -71,9 +71,10 @@ class AccountRequests(Connection):
         """End every token of another user."""
         await self._ask("DELETE", f"/api/users/{user_id}/tokens")
 
-    async def remove_user(self, user_id: UUID) -> None:
-        """Remove another user. What they did stays."""
-        await self._ask("DELETE", f"/api/users/{user_id}")
+    async def remove_user(self, user_id: UUID, password: str) -> None:
+        """Remove another user. What they did stays. Nothing brings the user back."""
+        body = body_of(ProofOfAsker, proof={"password": password})
+        await self._ask("DELETE", f"/api/users/{user_id}", body)
 
     async def sign_ins(
         self, most: int = 50, after: int | None = None, user_id: UUID | None = None

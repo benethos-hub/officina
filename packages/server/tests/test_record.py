@@ -87,7 +87,9 @@ async def test_the_record_names_who_did_it(ada: AsyncClient) -> None:
         if "name" not in body:
             assert (await ada.patch(path, json=body)).status_code == 200
     for what in ("/sessions", "/tokens", ""):
-        assert (await ada.delete(path + what)).status_code == 204
+        body = {} if what else {"json": {"proof": PROOF}}
+        done = await ada.request("DELETE", path + what, **body)
+        assert done.status_code == 204
     page = await _record(ada, user=made["user"]["id"])
     assert _kinds(page) == [
         "user_removed",

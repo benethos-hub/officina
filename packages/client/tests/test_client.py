@@ -476,7 +476,7 @@ async def _manage_the_users(client: Client, own: str, ids: dict[str, str]) -> No
     assert (await client.switch_user(user.id, off=True)).state == "switched_off"
     await client.end_sessions_of(user.id)
     await client.end_tokens_of(user.id)
-    await client.remove_user(user.id)
+    await client.remove_user(user.id, own)
     newest = await client.sign_ins(most=1, user_id=user.id)
     assert (newest.older, newest.entries[0].kind) == (True, "user_removed")
     after = await client.sign_ins(after=newest.entries[0].number)

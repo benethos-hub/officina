@@ -259,7 +259,7 @@ export interface paths {
         post?: never;
         /**
          * Remove User
-         * @description Remove another user. What they did stays.
+         * @description Remove another user. What they did stays. Nothing brings the user back.
          */
         delete: operations["remove_user_api_users__user_id__delete"];
         options?: never;
@@ -5638,7 +5638,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofOfAsker"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -5683,6 +5687,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -273,6 +273,7 @@ second factor when there is one:
 - a token
 - a new user, the mark of an administrator and a one-time password for
   someone else
+- removing a user, since nothing brings one back
 
 The request that does it carries both, and they count for that request
 alone. So somebody who took over an open session cannot make a lasting

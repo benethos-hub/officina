@@ -187,9 +187,14 @@ class Accounts:
             await note(data, Happened.TOKENS_ENDED, given.address, user_id, by=by.id)
 
     async def remove(self, by: User, given: Given, user_id: UUID) -> None:
-        """Remove another user. What they did stays, and names nobody any more."""
+        """Remove another user. What they did stays, and names nobody any more.
+
+        Nothing brings the user back. So it needs a proof.
+        """
         _refuse_the_own(by, user_id)
+        stored = await self._proofs.check(by, given)
         async with self._managing(by) as data:
+            await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
             await _end_all(data, user_id)
             await data.users.remove(user_id)

@@ -97,11 +97,14 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
         response.headers["Cache-Control"] = "no-store"
         return sent.OneTimePassword(password=made.password, until=made.holds_until)
 
-    @app.delete(_ONE, status_code=204, responses=_ABOUT_ONE)
-    async def remove_user(user_id: UUID, request: Request, asks: Managing) -> None:
-        """Remove another user. What they did stays."""
+    @app.delete(_ONE, status_code=204, responses=_ABOUT_ONE | TOO_MANY)
+    async def remove_user(
+        user_id: UUID, proof: sent.ProofOfAsker, request: Request, asks: Managing
+    ) -> None:
+        """Remove another user. What they did stays. Nothing brings the user back."""
         with _refuse():
-            await accounts.remove(asks.user, given_with(request, None), user_id)
+            given = given_with(request, proof.proof)
+            await accounts.remove(asks.user, given, user_id)
 
     @app.delete(_ONE + "/sessions", status_code=204, responses=_ABOUT_ONE)
     async def end_sessions(user_id: UUID, request: Request, asks: Managing) -> None:

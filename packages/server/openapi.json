@@ -750,7 +750,7 @@
       },
       "delete": {
         "summary": "Remove User",
-        "description": "Remove another user. What they did stays.",
+        "description": "Remove another user. What they did stays. Nothing brings the user back.",
         "operationId": "remove_user_api_users__user_id__delete",
         "parameters": [
           {
@@ -764,6 +764,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -779,6 +789,9 @@
           },
           "404": {
             "description": "Unknown user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
           },
           "422": {
             "description": "Validation Error",

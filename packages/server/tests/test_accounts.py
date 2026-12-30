@@ -122,7 +122,7 @@ async def test_the_list_says_what_belongs_to_a_user(
         ("POST", "/api/users/{id}/password", {"proof": PROOF}),
         ("DELETE", "/api/users/{id}/sessions", None),
         ("DELETE", "/api/users/{id}/tokens", None),
-        ("DELETE", "/api/users/{id}", None),
+        ("DELETE", "/api/users/{id}", {"proof": PROOF}),
         ("GET", "/api/sign-ins", None),
     ],
 )
@@ -148,7 +148,7 @@ async def test_a_user_without_the_mark_manages_nobody(
         ("POST", "/password", {"proof": PROOF}),
         ("DELETE", "/sessions", None),
         ("DELETE", "/tokens", None),
-        ("DELETE", "", None),
+        ("DELETE", "", {"proof": PROOF}),
     ],
 )
 async def test_nobody_does_it_to_the_own_user(
@@ -173,6 +173,7 @@ async def test_a_wrong_password_makes_no_way_in(
         await _make(ada, "Cy", **wrong),
         await ada.patch(path, json={"administrator": True} | wrong),
         await ada.post(f"{path}/password", json=wrong),
+        await ada.request("DELETE", path, json=wrong),
     ):
         assert answer.status_code == 403
         assert answer.json() == {"detail": "The password is wrong."}
@@ -181,6 +182,7 @@ async def test_a_wrong_password_makes_no_way_in(
         await ada.post("/api/users", json={"name": "Cy"}),
         await ada.patch(path, json={"administrator": True}),
         await ada.post(f"{path}/password", json={}),
+        await ada.delete(path),
     ):
         assert answer.status_code == 422
     assert await _account(ada) == before
@@ -278,11 +280,12 @@ async def test_a_user_who_is_removed_is_gone(
 ) -> None:
     program = await _with_a_token(bo, api)
     path = f"/api/users/{(await _account(ada))['id']}"
-    assert (await ada.delete(path)).status_code == 204
+    body = {"proof": PROOF}
+    assert (await ada.request("DELETE", path, json=body)).status_code == 204
     assert await _state(bo) == "nobody"
     assert (await program.get("/api/projects")).status_code == 401
     assert (await _enter(bo, "Bo", PASSWORD)).status_code == 403
-    assert (await ada.delete(path)).status_code == 404
+    assert (await ada.request("DELETE", path, json=body)).status_code == 404
     # The name is free again.
     assert (await _make(ada)).status_code == 201
 

@@ -620,7 +620,7 @@ An administrator does this. Everybody else gets 403, and so does a token.
 | `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` with `proof`, or `switched_off` |
 | `POST /api/users/{id}/password` | gives a one-time password. It needs `proof`. |
 | `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
-| `DELETE /api/users/{id}` | removes a user |
+| `DELETE /api/users/{id}` | removes a user for good. It needs `proof`. |
 | `GET /api/sign-ins` | reads the record, of all users or of the one in `user` |
 
 - `domain/users/rights.py` answers whether a user may do something. The mark is read with
@@ -629,6 +629,8 @@ An administrator does this. Everybody else gets 403, and so does a token.
 - Nobody changes the own user this way, except for the name. An administrator is looked up
   once more while all of them are held. So one is left, also when two take the mark from
   each other at the same time.
+- A one-time password ends the sessions of the user and leaves the tokens. After somebody
+  took over an account, end the tokens as well.
 - A user who is switched off or removed loses the sessions and the tokens. Switching on
   brings none of them back.
 - The record holds what happened to the users, with the time, the address and who did it.
