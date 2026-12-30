@@ -3,7 +3,7 @@ import { actsIn, useStoredEvents } from "../live/acts";
 import type { Act } from "../live/acts";
 import { useTimeline } from "../live/events";
 import { usePoint } from "../live/points";
-import { entryAddress, threadAddress } from "./address";
+import { attachmentsAddress, entryAddress, threadAddress } from "./address";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
@@ -111,6 +111,8 @@ function One({ act, thread, project }: OneProps) {
           <Link href={threadAddress(thread.id)}>{thread.title}</Link>
         ) : act.note !== null ? (
           <ToNote projectId={project.id} number={act.note} text={act.text} />
+        ) : act.name !== null && isInLinks(act) ? (
+          <Link href={attachmentsAddress(project.id, "links")}>{showHidden(act.name)}</Link>
         ) : (
           showHidden(act.name ?? nameIn(act) ?? "")
         )}
@@ -134,6 +136,11 @@ function One({ act, thread, project }: OneProps) {
       {act.answer !== null && <p className="quoted">{act.answer}</p>}
     </li>
   );
+}
+
+/** It put this link among those of the project, so the way there says something. */
+function isInLinks({ did, refused }: Act): boolean {
+  return (did === "add_link" || did === "changed_link") && refused === null;
 }
 
 interface NoteProps {

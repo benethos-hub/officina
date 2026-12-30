@@ -1,47 +1,50 @@
 import { useState } from "react";
 
-import type { Project, ProjectLink } from "../api/types";
+import type { ProjectLink } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
-import { holds } from "../blocks/Filters";
 import { LinkOutside } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
 import { removeLink } from "../live/foldersAndLinks";
 import { AttachedPart } from "./AttachedPart";
+import type { PartProps } from "./AttachedPart";
 import { showHidden } from "./hidden";
 import { LinkForm } from "./LinkForm";
 import { MAX_LINKS } from "./linkRule";
 import { Removing } from "./Removing";
 
-interface Props {
-  project: Project;
-  /** The words that a person looks for. */
-  words: string;
-}
-
 /** The pages that the agents of the project may read, each under a name. */
-export function AttachedLinks({ project: { id, links }, words }: Props) {
-  // A server of an earlier version knows no links.
-  if (links === undefined) return null;
-  const shown = links.filter(({ name }) => holds(name, words));
-  const names = links.map(({ name }) => name);
+export function AttachedLinks({
+  projectId,
+  fitting = [],
+  all,
+  ...rest
+}: PartProps<ProjectLink>) {
+  const { searching, adding, close } = rest;
+  const names = all.map(({ name }) => name);
   return (
     <AttachedPart
       title="Links"
-      hint="Pages that the agents of the project may read, such as documentation. An agent reads a page by its name and is not told the address. The coordinator knows the address. It adds or removes a link when you ask for it."
-      adds={{
-        what: "link",
-        form: (close) => <LinkForm projectId={id} taken={names} close={close} />,
-      }}
-      isFull={links.length >= MAX_LINKS}
-      count={shown.length}
-      none="No link yet."
-      words={words}
+      hint={
+        <>
+          Pages that the agents of the project may read, such as documentation. An agent reads a
+          page by its name and is not told the address. The coordinator knows the address. It
+          adds or removes a link when you ask for it.
+          {all.length >= MAX_LINKS && " The project has as many links as it can have."}
+        </>
+      }
+      form={
+        adding && {
+          title: "A new link",
+          fields: <LinkForm projectId={projectId} taken={names} close={close} />,
+        }
+      }
+      none={searching ? "No link fits." : "No link yet."}
     >
-      {shown.map((link) => (
+      {fitting.map((link) => (
         <LinkEntry
           key={link.name}
-          projectId={id}
+          projectId={projectId}
           link={link}
           taken={names.filter((name) => name !== link.name)}
         />

@@ -148,8 +148,7 @@ test("the versions of a result are loaded when a person asks for them", async ()
 });
 
 test("a person looks at a result, and at an earlier version of it", async () => {
-  const archive = aResult("all.zip", { kind: "application/zip" });
-  await open([aResult("fees.csv", { version: 2 }), archive]);
+  await open([aResult("fees.csv", { version: 2 })]);
   const dialog = () => within(screen.getByRole("dialog", { name: "Preview of fees.csv" }));
   await press("Preview fees.csv");
   expect(dialog().getByText("CSV table, 2.3 kB, version 2")).toBeTruthy();
@@ -167,8 +166,26 @@ test("a person looks at a result, and at an earlier version of it", async () => 
   expect(
     dialog().getByRole("link", { name: "Download fees.csv" }).getAttribute("href"),
   ).toBe(`${FILES}/fees.csv/content?version=1`);
-  // No page can show this one.
+});
+
+test("a file that no page can show has the button for its download in the row", async () => {
+  const kind = "application/zip";
+  await open([aResult("all.zip", { kind, version: 2 }), aResult("fees.csv")]);
+  const button = entry("all.zip").getByRole("link", { name: "Download all.zip" });
+  expect(button.textContent).toBe("Download");
+  expect(button.getAttribute("href")).toBe(`${FILES}/all.zip/content?version=2`);
+  expect(button.hasAttribute("download")).toBe(true);
   expect(entry("all.zip").queryByRole("button", { name: /^Preview/ })).toBeNull();
+  // The preview of the other one has it in its window.
+  expect(entry("fees.csv").queryByRole("link", { name: /^Download/ })).toBeNull();
+
+  server.gives.set(`${FILES}/all.zip`, [
+    aResult("all.zip", { kind, version: 2 }),
+    aResult("all.zip", { kind }),
+  ]);
+  await press("All versions of all.zip");
+  const first = page().getByRole("link", { name: "Download version 1 of all.zip" });
+  expect(first.getAttribute("href")).toBe(`${FILES}/all.zip/content?version=1`);
 });
 
 test("a person gives a result a new version, and it stays a result", async () => {
@@ -306,11 +323,13 @@ test("a project without a result says who makes one", async () => {
 });
 
 test("results on a disk are listed, and the server hands none out", async () => {
-  await open([aResult("fees.csv", { version: 2 })], { files_at: "disk" });
+  const archive = aResult("all.zip", { kind: "application/zip" });
+  await open([aResult("fees.csv", { version: 2 }), archive], { files_at: "disk" });
   expect(page().getByText(/lie on a disk of the workers.*You open them there\.$/)).toBeTruthy();
   // The name is no download. The thread is still a link.
   const links = entry("fees.csv").getAllByRole("link");
   expect(links.map((link) => link.textContent)).toEqual(["Rates"]);
+  expect(page().queryByRole("link", { name: /^Download/ })).toBeNull();
   expect(page().queryByRole("button", { name: /^New version/ })).toBeNull();
 
   server.gives.set(`${FILES}/fees.csv`, [

@@ -19,7 +19,9 @@ import {
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
 import {
+  ATTACHED,
   NEW_PROJECT,
+  attachmentsAddress,
   entriesFrom,
   entryAddress,
   isSamePage,
@@ -66,11 +68,15 @@ test("each address leads to one page", () => {
   expect(pageOf("#/projects/a/threads")).toEqual({ name: "threads", id: "a", outside: false });
   expect(pageOf("#/projects/a/outside")).toEqual({ name: "threads", id: "a", outside: true });
   expect(pageOf("#/projects/a/memory")).toEqual({ name: "memory", id: "a" });
-  expect(pageOf("#/projects/a/context")).toEqual({ name: "memory", id: "a" });
+  expect(pageOf("#/projects/a/context")).toEqual({ name: "instructions", id: "a" });
   expect(pageOf(entryAddress("a", 7))).toEqual({ name: "memory", id: "a", entry: 7 });
   expect(pageOf(entriesFrom("a", "1-b"))).toEqual({ name: "memory", id: "a", from: "1-b" });
   expect(pageOf(notesAddress("a"))).toEqual({ name: "memory", id: "a", notes: true });
-  expect(pageOf("#/projects/a/attachments")).toEqual({ name: "attachments", id: "a" });
+  const attached = { name: "attachments", id: "a" };
+  expect(pageOf("#/projects/a/attachments")).toEqual({ ...attached, part: "files" });
+  for (const part of ATTACHED) {
+    expect(pageOf(attachmentsAddress("a", part))).toEqual({ ...attached, part });
+  }
   expect(pageOf("#/projects/a/instructions")).toEqual({ name: "instructions", id: "a" });
   expect(pageOf("#/projects/a/skills")).toEqual({ name: "skills", id: "a" });
   expect(pageOf("#/projects/a/results")).toEqual({ name: "results", id: "a" });
@@ -81,7 +87,8 @@ test("each address leads to one page", () => {
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
   const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];
   const long = "#/projects/a/memory/12345678901234567890";
-  const deep = ["#/projects/a/3", "#/projects/a/attachments/3", "#/projects/a/memory/3/4", long];
+  const parts = ["#/projects/a/attachments/3", "#/projects/a/attachments/other"];
+  const deep = ["#/projects/a/3", "#/projects/a/memory/3/4", long, ...parts];
   const cards = ["#/projects/a/settings/other", "#/threads/a/settings/memory"];
   const others = [...wrong, "#/projects/a/other", "#/threads/a/settings", ...deep, ...cards];
   for (const address of others) {
@@ -95,8 +102,8 @@ test("an address of before the rework still leads to its page", () => {
   expect(pageOf("#/projects")).toEqual({ name: "overview" });
   expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
   expect(isSamePage("#/consoles/a", "#/projects/a")).toBe(true);
-  expect(pageOf("#/projects/a/files")).toEqual({ name: "attachments", id: "a" });
-  expect(isSamePage("#/projects/a/files", "#/projects/a/attachments")).toBe(true);
+  expect(pageOf("#/projects/a/files")).toEqual({ name: "attachments", id: "a", part: "files" });
+  expect(isSamePage("#/projects/a/files", "#/projects/a/attachments/links")).toBe(true);
   expect(isSamePage("#/projects/a", "#/projects/b")).toBe(false);
   expect(isSamePage("#/projects/a", "#/projects/a/threads")).toBe(false);
   // The list of threads stays the same page with another pick.
@@ -177,7 +184,7 @@ test("the bar belongs to one project, also on a page above the projects", async 
   expect(links(project)).toEqual([
     ["Console", "#/projects/parking"],
     ["Threads", "#/projects/parking/threads"],
-    ["Context", "#/projects/parking/memory"],
+    ["Context", "#/projects/parking/instructions"],
     ["Results", "#/projects/parking/results"],
     ["Settings", "#/projects/parking/settings"],
   ]);
@@ -200,6 +207,13 @@ function row(name: string) {
     .map((tab) => `${tab.textContent}${tab.getAttribute("aria-current") === null ? "" : "*"}`);
 }
 
+/** Where Context leads in the bar and in the tabs. */
+function waysToContext() {
+  return screen
+    .getAllByRole("link", { name: /^Context/ })
+    .map((link) => link.getAttribute("href"));
+}
+
 /** The first row of the pages of a project while nothing waits, with one that is open. */
 function firstRow(open: string) {
   const pages = ["Console", "Threads", "Context", "Results", "Settings"];
@@ -219,12 +233,16 @@ test("the pages with what the agents are given stand in a second row", async () 
   server.gives.set(inUse, aPointPage([aPoint(1), aPoint(2), aPoint(3)]));
   await open("#/projects/parking/attachments");
   expect(row("Pages of parking")).toEqual(firstRow("Context"));
-  expect(row("Context of parking")).toEqual(["Memory 3", "Attachments 2*", "Instructions", "Skills"]);
+  expect(row("Context of parking")).toEqual(["Instructions", "Memory 3", "Attachments 2*", "Skills"]);
   // The bar shows nothing of the second row.
   const context = bar().getByRole("link", { name: "Context" });
   expect(context.getAttribute("aria-current")).toBe("page");
-  await go("#/projects/parking/context");
-  expect(row("Context of parking")).toEqual(["Memory 3*", "Attachments 2", "Instructions", "Skills"]);
+  // It leads to the first of them, and so does the tab.
+  const first = "#/projects/parking/instructions";
+  expect(waysToContext()).toEqual([first, first]);
+  await go(first);
+  expect(row("Context of parking")).toEqual(["Instructions*", "Memory 3", "Attachments 2", "Skills"]);
+  expect(row("Pages of parking")).toEqual(firstRow("Context"));
   expect(context.getAttribute("aria-current")).toBe("page");
   await go("#/projects/parking/settings");
   expect(row("Pages of parking")).toEqual(firstRow("Settings"));
@@ -248,7 +266,10 @@ test("a mark shows the way to what waits in the memory", async () => {
   await open("#/projects/parking/attachments");
   const pages = ["Console", "Threads", "Context 2*", "Results", "Settings"];
   expect(row("Pages of parking")).toEqual(pages);
-  expect(row("Context of parking")).toEqual(["Memory 2", "Attachments*", "Instructions", "Skills"]);
+  expect(row("Context of parking")).toEqual(["Instructions", "Memory 2", "Attachments*", "Skills"]);
+  // The mark says that something waits, so Context leads there.
+  const memory = "#/projects/parking/memory";
+  expect(waysToContext()).toEqual([memory, memory]);
   const marks = screen.getAllByText("2").map((one) => [one.className, one.closest("a")?.title]);
   expect(marks).toEqual([
     ["count wait", "Context of the project, 2 wait for you"],
@@ -259,6 +280,7 @@ test("a mark shows the way to what waits in the memory", async () => {
   await tell({ what: "memory", project_id: "parking" });
   expect(screen.queryByText("2")).toBeNull();
   expect(bar().getByRole("link", { name: "Context" }).title).toBe("Context of the project");
+  expect(waysToContext()).not.toContain(memory);
 });
 
 test("the menu of the bar changes the project", async () => {

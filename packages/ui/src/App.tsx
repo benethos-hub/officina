@@ -55,14 +55,24 @@ export function App() {
           Go to the page
         </WayPast>
         <SideBar page={page} />
-        {/* The key begins each page anew, at its top. From one point of a run or a
-            thread to another the page stays. */}
-        <main key={page.name === "run" || page.name === "thread" ? page.id : address}>
-          {show(page)}
-        </main>
+        {/* The key begins each page anew, at its top. */}
+        <main key={keyOf(page, address)}>{show(page)}</main>
       </div>
     </ChangesProvider>
   );
+}
+
+/** A page that only shows another part of itself stays, with what a person wrote in it. */
+function keyOf(page: Page, address: string): string {
+  switch (page.name) {
+    // A run and a thread open another point, and the attachments show another kind.
+    case "run":
+    case "thread":
+    case "attachments":
+      return `${page.name} ${page.id}`;
+    default:
+      return address;
+  }
 }
 
 function show(page: Page) {
@@ -100,7 +110,7 @@ function show(page: Page) {
     case "attachments":
       return (
         <OfProject id={page.id}>
-          <AttachmentsView projectId={page.id} />
+          <AttachmentsView projectId={page.id} part={page.part} />
         </OfProject>
       );
     case "instructions":

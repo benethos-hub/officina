@@ -1,70 +1,45 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
-import { Count } from "../blocks/Chip";
 import { None, Section } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
 import "./files.css";
+
+/** What the page tells each of its parts. */
+export interface PartProps<One> {
+  projectId: string;
+  /** Those that fit what a person looks for. Left out while they load. */
+  fitting: One[] | undefined;
+  /** All that there are, since a name stands there once. */
+  all: One[];
+  /** A person looks for something. */
+  searching: boolean;
+  /** The form for a new one is open. */
+  adding: boolean;
+  /** Close the form. */
+  close: () => void;
+}
 
 interface Props {
   title: string;
   /** What belongs there and who reads it. */
   hint: ReactNode;
-  /** What a person adds, in a word and with its form. Left out where nobody can add one. */
-  adds?: { what: string; form: (close: () => void) => ReactNode };
-  /** The project has as many of them as it can have. */
-  isFull?: boolean;
-  /** How many rows there are. */
-  count: number;
+  /** The form for a new one, while it is open. */
+  form?: { title: string; fields: ReactNode } | false;
   /** What stands in the place of the rows when there are none. */
-  none?: string;
-  /** The words that a person looks for. A part in which nothing fits is left out. */
-  words: string;
+  none?: string | undefined;
   /** The rows. */
-  children?: ReactNode;
+  children?: ReactNode[] | undefined;
 }
 
-/** One part of what is attached to a project, with a button that adds something to it. */
-export function AttachedPart(props: Props) {
-  const { title, hint, adds, isFull = false, count, none, words, children } = props;
-  const [adding, setAdding] = useState(false);
-  const isOpen = adding && adds !== undefined;
-  // A search does not take away what a person writes in the form.
-  if (words.trim() !== "" && count === 0 && !isOpen) return null;
+/** One part of what is attached to a project. The bar above says which one it is. */
+export function AttachedPart({ title, hint, form = false, none, children = [] }: Props) {
   return (
-    <Section
-      title={title}
-      mark={count > 0 && <Count of={count} />}
-      tools={
-        adds !== undefined &&
-        !isFull && (
-          <Button
-            small
-            aria-expanded={adding}
-            onClick={() => {
-              setAdding(!adding);
-            }}
-          >
-            Add a {adds.what}
-          </Button>
-        )
-      }
-    >
-      <p className="hint onpage">
-        {hint}
-        {isFull && ` The project has as many ${title.toLowerCase()} as it can have.`}
-      </p>
-      {isOpen && (
-        <Card title={`A new ${adds.what}`}>
-          {adds.form(() => {
-            setAdding(false);
-          })}
-        </Card>
-      )}
-      {count > 0 && <Rows label={title}>{children}</Rows>}
-      {count === 0 && none !== undefined && !isOpen && <None>{none}</None>}
+    <Section title={title} bare>
+      <p className="hint onpage">{hint}</p>
+      {form !== false && <Card title={form.title}>{form.fields}</Card>}
+      {children.length > 0 && <Rows label={title}>{children}</Rows>}
+      {children.length === 0 && none !== undefined && form === false && <None>{none}</None>}
     </Section>
   );
 }

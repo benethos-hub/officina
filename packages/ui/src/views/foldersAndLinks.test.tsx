@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Project, ProjectLink } from "../api/types";
@@ -25,12 +25,21 @@ function give(project: Partial<Project>) {
   server.gives.set(PATH, aProject("parking", project));
 }
 
-async function open(project: Partial<Project> = {}) {
+/** Open the page with one of its parts. */
+async function open(part: "links" | "folders", project: Partial<Project> = {}) {
   give(project);
   server.gives.set(`${PATH}/files`, []);
-  window.location.hash = "#/projects/parking/attachments";
+  window.location.hash = `#/projects/parking/attachments/${part}`;
   render(<App />);
   await join();
+}
+
+async function show(part: "links" | "folders") {
+  act(() => {
+    window.location.hash = `#/projects/parking/attachments/${part}`;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await settle();
 }
 
 function page() {
@@ -60,7 +69,7 @@ function button(name: string) {
 }
 
 test("a link shows its address and its mark, and its name opens the page", async () => {
-  await open({ links: [DOCS, WIKI] });
+  await open("links", { links: [DOCS, WIKI] });
   expect(rows("Links")).toEqual([
     "docshttps://docs.example.org/guide",
     "wikihttp://wiki.example:8080/",
@@ -75,7 +84,7 @@ test("a link shows its address and its mark, and its name opens the page", async
 });
 
 test("a link is added by itself", async () => {
-  await open({ links: [DOCS] });
+  await open("links", { links: [DOCS] });
   await press("Add a link");
   expect(button("Add the link").disabled).toBe(true);
   // Nobody is told off for a field that is still empty.
@@ -94,7 +103,7 @@ test("a link is added by itself", async () => {
 });
 
 test("a link that the server would refuse is not sent", async () => {
-  await open({ links: [DOCS] });
+  await open("links", { links: [DOCS] });
   await press("Add a link");
   fill("Name", "docs");
   expect(page().getByRole("alert").textContent).toBe("The project has a link docs already.");
@@ -113,7 +122,7 @@ test("a link that the server would refuse is not sent", async () => {
 });
 
 test("the form of a link says what the server answers", async () => {
-  await open({ links: [] });
+  await open("links", { links: [] });
   await press("Add a link");
   fill("Name", "docs");
   fill("Address", DOCS.address);
@@ -133,7 +142,7 @@ test("the form of a link says what the server answers", async () => {
 });
 
 test("a link is changed by itself and can get another name", async () => {
-  await open({ links: [DOCS, WIKI] });
+  await open("links", { links: [DOCS, WIKI] });
   await press("Change the link docs");
   const form = page().getByRole("form", { name: "Change the link docs" });
   expect(within(form).getByLabelText("Name")).toHaveProperty("value", "docs");
@@ -161,7 +170,7 @@ test("a link is changed by itself and can get another name", async () => {
 });
 
 test("a link is removed after a question", async () => {
-  await open({ links: [DOCS, WIKI] });
+  await open("links", { links: [DOCS, WIKI] });
   await press("Remove the link docs");
   expect(page().getByText(/^Remove the link docs\?/)).toBeTruthy();
   await press("Keep it");
@@ -178,15 +187,21 @@ test("a link is removed after a question", async () => {
 
 test("a project takes no more than 20 links and 20 folders", async () => {
   const many = Array.from({ length: 20 }, (_, at) => `name-${String(at)}`);
-  await open({ links: many.map((name) => ({ ...DOCS, name })), folders: many });
+  await open("links", { links: many.map((name) => ({ ...DOCS, name })), folders: many });
   expect(page().getByText(/The project has as many links as it can have\.$/)).toBeTruthy();
-  expect(page().getByText(/The project has as many folders as it can have\.$/)).toBeTruthy();
   expect(page().queryByRole("button", { name: "Add a link" })).toBeNull();
+  await show("folders");
+  expect(page().getByText(/The project has as many folders as it can have\.$/)).toBeTruthy();
   expect(page().queryByRole("button", { name: "Add a folder" })).toBeNull();
+  // With room for one more the button is there again.
+  give({ folders: many.slice(1) });
+  await tell({ what: "project", project_id: "parking" });
+  expect(page().queryByText(/as many folders as it can have/)).toBeNull();
+  expect(page().getByRole("button", { name: "Add a folder" })).toBeTruthy();
 });
 
 test("a folder is added by itself", async () => {
-  await open({ folders: ["plans"] });
+  await open("folders", { folders: ["plans"] });
   expect(rows("Folders")).toEqual(["plans"]);
   expect(page().getByText(/They write nothing there\./)).toBeTruthy();
   await press("Add a folder");
@@ -208,7 +223,7 @@ test("a folder is added by itself", async () => {
 });
 
 test("a folder is removed after a question and stays at the workers", async () => {
-  await open({ folders: ["plans"] });
+  await open("folders", { folders: ["plans"] });
   expect(page().queryByRole("button", { name: /^Change/ })).toBeNull();
   await press("Remove the folder plans");
   expect(page().getByText(/What is in it stays at the workers\.$/)).toBeTruthy();
@@ -219,7 +234,7 @@ test("a folder is removed after a question and stays at the workers", async () =
 });
 
 test("a server that does not know the requests yet is named as the reason", async () => {
-  await open({ folders: ["plans"], links: [DOCS] });
+  await open("folders", { folders: ["plans"], links: [DOCS] });
   const older = "The server does not know this request. It can be older than this page.";
   server.answers.set(`${PATH}/folders`, { status: 404, body: { detail: "Not Found" } });
   await press("Add a folder");
@@ -229,6 +244,7 @@ test("a server that does not know the requests yet is named as the reason", asyn
   await press("Cancel");
   const no = { status: 405, body: { detail: "Method Not Allowed" } };
   server.answers.set(`${PATH}/links/docs`, no);
+  await show("links");
   await press("Remove the link docs");
   await press("Remove the link");
   expect(page().getByRole("alert").textContent).toBe(older);

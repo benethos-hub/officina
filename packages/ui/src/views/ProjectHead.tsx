@@ -15,6 +15,7 @@ import {
   OF_CONTEXT,
   OVERVIEW,
   attachmentsAddress,
+  contextAddress,
   instructionsAddress,
   memoryAddress,
   projectAddress,
@@ -45,15 +46,13 @@ const NAMES = {
 const ADDRESSES = {
   console: projectAddress,
   threads: threadsAddress,
-  // It is no page of its own and begins with the first of its pages.
-  context: memoryAddress,
   results: resultsAddress,
   settings: settingsAddress,
   memory: memoryAddress,
   attachments: attachmentsAddress,
   instructions: instructionsAddress,
   skills: skillsAddress,
-} satisfies Record<Open | "context", (projectId: string) => string>;
+} satisfies Record<Open, (projectId: string) => string>;
 
 function isOfContext(open: Open): open is PageOfContext {
   return OF_CONTEXT.some((one) => one === open);
@@ -72,10 +71,14 @@ export function ProjectHead({ project, open, children }: Props) {
   const { waiting } = useWaiting();
   const atWork = useRunsAtWork() ?? [];
   const threads = useThreadCounts(project.id);
-  const mark = markFor(countInMemory(waiting, project.id));
+  const inMemory = countInMemory(waiting, project.id);
+  const mark = markFor(inMemory);
+  // Context is no page of its own.
+  const addressOf = (one: (typeof PAGES)[number]) =>
+    one === "context" ? contextAddress(project.id, inMemory) : ADDRESSES[one](project.id);
   const tabs: Tab[] = PAGES.map((one) => ({
     label: NAMES[one],
-    address: ADDRESSES[one](project.id),
+    address: addressOf(one),
     icon: one,
     // The open threads are counted, on every tab.
     ...(one === "threads" && { count: threads?.open }),
@@ -87,7 +90,7 @@ export function ProjectHead({ project, open, children }: Props) {
       steps={[{ label: "Overview", address: OVERVIEW }, { label: project.name }]}
       title={project.name}
       tabs={tabs}
-      open={ADDRESSES[isOfContext(open) ? "context" : open](project.id)}
+      open={addressOf(isOfContext(open) ? "context" : open)}
       under={isOfContext(open) && <ContextTabs project={project} open={open} mark={mark} />}
       tabName={`${NAMES[open]} of ${project.name}`}
       within={project.id}

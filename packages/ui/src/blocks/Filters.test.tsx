@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { PickFrom, Picks, SearchField, holds } from "./Filters";
+import { Parts, PickFrom, Picks, SearchField, holds } from "./Filters";
 
 afterEach(cleanup);
 
@@ -41,6 +41,24 @@ test("a choice that may be let go is let go by a second click", () => {
   expect(pick).toHaveBeenCalledOnce();
 });
 
+test("the parts of a page are links that say which one shows", () => {
+  const parts = [
+    { label: "Files", address: "#/a", count: 0 },
+    { label: "Links", address: "#/a/links", count: 3 },
+    { label: "Folders", address: "#/a/folders" },
+  ];
+  render(<Parts label="Attachments of parking" parts={parts} open="#/a/links" />);
+  const bar = within(screen.getByRole("navigation", { name: "Attachments of parking" }));
+  const links = bar.getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["Files 0", "#/a"],
+    ["Links 3", "#/a/links"],
+    // Nobody knows how many there are.
+    ["Folders", "#/a/folders"],
+  ]);
+  expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null]);
+});
+
 test("a filter with many choices stands in one field, with what each would show", () => {
   const pick = vi.fn();
   render(
@@ -61,7 +79,7 @@ test("a filter with many choices stands in one field, with what each would show"
   expect(pick).toHaveBeenCalledExactlyOnceWith("fact");
 });
 
-test("the search field gives its words and a text is found without regard to case", () => {
+test("the search field gives its words, and each of them is found without regard to case", () => {
   const change = vi.fn();
   render(<SearchField label="Find a thread" words="" change={change} />);
   const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Find a thread" });
@@ -73,4 +91,7 @@ test("the search field gives its words and a text is found without regard to cas
   expect(holds("Weekend rates", " Rates ")).toBe(true);
   expect(holds("Weekend rates", "")).toBe(true);
   expect(holds("Weekend rates", "report")).toBe(false);
+  // Each word counts, wherever it stands.
+  expect(holds("Rates-of-the-weekend.csv", "weekend  rates")).toBe(true);
+  expect(holds("Rates-of-the-weekend.csv", "weekend report")).toBe(false);
 });

@@ -1,13 +1,13 @@
 import { useState } from "react";
 
 import type { ProjectFile } from "../api/types";
-import { Button } from "../blocks/Button";
+import { Button, DownloadButton } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
 import { contentAddress, removeFile, sideOf, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
 import { sayWhatStays } from "./copies";
-import { sayKind } from "./fileKind";
+import { previewOf, sayKind } from "./fileKind";
 import { showHidden } from "./hidden";
 import { NewVersion } from "./NewVersion";
 import { Preview } from "./Preview";
@@ -51,14 +51,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
       when={saySize(file.size)}
       tools={
         <>
-          {!onDisk && (
-            <PreviewButton
-              file={file}
-              open={() => {
-                setShown(file);
-              }}
-            />
-          )}
+          {!onDisk && <ToLook projectId={projectId} file={file} what={file.name} show={setShown} />}
           {file.version > 1 && (
             <Button
               small
@@ -154,6 +147,31 @@ function beginOf(file: ProjectFile): string {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
+interface ToLookProps {
+  projectId: string;
+  file: ProjectFile;
+  /** What the button is for, as a screen reader says it. */
+  what: string;
+  /** Open the preview. */
+  show: (file: ProjectFile) => void;
+}
+
+/** The way to look at a version: its preview, or its download when no page can show it. */
+function ToLook({ projectId, file, what, show }: ToLookProps) {
+  if (previewOf(file.kind) === null) {
+    return <DownloadButton href={contentAddress(projectId, file)} what={what} />;
+  }
+  return (
+    <PreviewButton
+      file={file}
+      what={what}
+      open={() => {
+        show(file);
+      }}
+    />
+  );
+}
+
 /** The name of a file. It is the download where the server has the file. */
 function FileName({ projectId, file, onDisk }: Props) {
   if (onDisk) return <span className="filename">{file.name}</span>;
@@ -230,12 +248,11 @@ function Versions({ projectId, name, onDisk, show }: VersionsProps) {
             <Copied file={one} />
           </small>
           {!onDisk && (
-            <PreviewButton
+            <ToLook
+              projectId={projectId}
               file={one}
               what={`version ${String(one.version)} of ${name}`}
-              open={() => {
-                show(one);
-              }}
+              show={show}
             />
           )}
         </li>
