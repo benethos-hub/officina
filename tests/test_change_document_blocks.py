@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_COLOR_INDEX
@@ -344,6 +345,67 @@ def test_an_item_can_go_below_one_without_any_there(word: Word) -> None:
     }
     # The rule of the list says how far each level stands in.
     assert {one.paragraph_format.left_indent for one in made.paragraphs} == {None}
+
+
+def test_an_item_looks_like_the_others_on_a_level_that_the_list_lacks(
+    word: Word,
+) -> None:
+    document = Document()
+    document.add_paragraph("Text")
+    for style in ("List Bullet", "List Number"):
+        # A list of Word that belongs to a style has one level alone.
+        document.add_paragraph(style, style=style)
+    done = word.change(
+        document,
+        {"after": 2, "add": "  - a\n  - b\n    1. c\n    2. d"},
+        {"after": 3, "add": "   1. e\n   2. f\n      - g"},
+    )
+    assert done.code == 0, done.err
+    assert [one.partition(" ")[2] for one in word.blocks()] == [
+        "text: Text",
+        "list: List Bullet",
+        "list, level 2: a",
+        "list, level 2: b",
+        "numbered list, level 3: c",
+        "numbered list, level 3: d",
+        "numbered list: List Number",
+        "numbered list, level 2: e",
+        "numbered list, level 2: f",
+        "list, level 3: g",
+    ]
+    made = by_text(word.made())
+    assert {made[one].style.name for one in "abg"} == {"List Bullet"}
+    assert {made[one].style.name for one in "cdef"} == {"List Number"}
+
+
+@pytest.mark.parametrize(
+    ("of_text", "of_items"),
+    [(None, "List Paragraph"), ("Normal", "List Paragraph"), ("Body Text", None)],
+)
+def test_the_first_item_of_its_kind_gets_the_style_for_items(
+    of_text: str | None, of_items: str | None, word: Word
+) -> None:
+    document = Document()
+    document.add_paragraph("Text", style="Body Text" if of_text else None)
+    if of_text == "Normal":
+        # Another program than Word names the plain style as well.
+        look: Any = document.paragraphs[0]._p.pPr
+        look.pStyle.val = "Normal"
+    document.add_paragraph("a", style="List Bullet")
+    change = {"after": 2, "add": "- b\n\n1. one\n2. two"}
+    done = word.change(document, change)
+    assert done.code == 0, done.err
+    made = by_text(word.made())
+    assert made["b"].style.name == "List Bullet"
+    for one in ("one", "two"):
+        assert made[one].style.name == (of_items or of_text)
+        assert made[one].paragraph_format.left_indent is None
+    # Without such a style they look like the text.
+    style: Any = document.styles["List Paragraph"].element
+    style.getparent().remove(style)
+    done = word.change(document, change)
+    assert done.code == 0, done.err
+    assert by_text(word.made())["one"].style.name == (of_text or "Normal")
 
 
 def test_an_item_can_leave_the_level_in_front_of_it(word: Word) -> None:
