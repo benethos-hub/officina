@@ -18,6 +18,7 @@ import {
   entriesFrom,
   entryAddress,
   isSamePage,
+  memorySettings,
   pageOf,
   pointAddress,
   pointOfThread,
@@ -63,12 +64,15 @@ test("each address leads to one page", () => {
   expect(pageOf(entryAddress("a", 7))).toEqual({ name: "memory", id: "a", entry: 7 });
   expect(pageOf(entriesFrom("a", "1-b"))).toEqual({ name: "memory", id: "a", from: "1-b" });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
+  expect(pageOf(memorySettings("a"))).toEqual({ name: "settings", id: "a", card: "memory" });
   expect(pageOf("#/overview")).toEqual({ name: "overview" });
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
   const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];
   const long = "#/projects/a/memory/12345678901234567890";
   const deep = ["#/projects/a/3", "#/projects/a/files/3", "#/projects/a/memory/3/4", long];
-  for (const address of [...wrong, "#/projects/a/other", "#/threads/a/settings", ...deep]) {
+  const cards = ["#/projects/a/settings/other", "#/threads/a/settings/memory"];
+  const others = [...wrong, "#/projects/a/other", "#/threads/a/settings", ...deep, ...cards];
+  for (const address of others) {
     expect(pageOf(address)).toEqual({ name: "unknown" });
   }
   expect(pageOf("")).toEqual({ name: "overview" });

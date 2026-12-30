@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import "./card.css";
@@ -8,13 +9,26 @@ interface Props {
   tools?: ReactNode;
   /** For something that is not there yet. */
   dashed?: boolean;
+  /** A link led to this card. It is in sight and takes the focus. */
+  led?: boolean;
   children: ReactNode;
 }
 
 /** A card under a title of its own, as one part of the settings. */
-export function Card({ title, tools, dashed = false, children }: Props) {
+export function Card({ title, tools, dashed = false, led = false, children }: Props) {
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!led) return;
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "start" });
+  }, [led]);
   return (
-    <section className={dashed ? "card pad dashed" : "card pad"} aria-label={title}>
+    <section
+      ref={card}
+      className={dashed ? "card pad dashed" : "card pad"}
+      aria-label={title}
+      tabIndex={led ? -1 : undefined}
+    >
       <div className="cardhead">
         <h2>{title}</h2>
         {tools}

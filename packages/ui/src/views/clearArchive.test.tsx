@@ -6,6 +6,7 @@ import type { MemoryArchive, Project } from "../api/types";
 import {
   FakeServer,
   aClearing,
+  aPointPage,
   aProject,
   anArchive,
   join,
@@ -188,4 +189,33 @@ test("a server without an archive says only what it knows", async () => {
   expect(card().queryByLabelText("Megabytes of the archive")).toBeNull();
   await press("Keep the settings");
   expect(server.sent[0]?.body).not.toHaveProperty("archive_size");
+});
+
+test("the page of the memory says that the archive is full and leads to its card", async () => {
+  give(FILLED);
+  server.gives.set(`${PATH}/points?state=in_use`, aPointPage([]));
+  window.location.hash = "#/projects/parking/memory";
+  render(<App />);
+  await join();
+  const line = () => screen.queryByText(/^The archive of the memory is full/);
+  expect(line()).toBeNull();
+  give({ ...FILLED, full: true });
+  await tell({ what: "memory", project_id: "parking" });
+  expect(line()?.textContent).toMatch(/It still takes new points\. Make room in the settings$/);
+  // It waits for nobody.
+  expect(screen.queryByText("needs you")).toBeNull();
+  const way = screen.getByRole("link", { name: "Make room in the settings" });
+  expect(way.getAttribute("href")).toBe("#/projects/parking/settings/memory");
+
+  window.location.hash = way.getAttribute("href") ?? "";
+  await settle();
+  expect(document.activeElement).toBe(screen.getByRole("region", { name: "Memory" }));
+
+  // In an archived project nobody can make room.
+  cleanup();
+  give({ ...FILLED, full: true }, { archived_at: "2026-01-03T03:04:05Z" });
+  window.location.hash = "#/projects/parking/memory";
+  render(<App />);
+  await join();
+  expect(line()).toBeNull();
 });

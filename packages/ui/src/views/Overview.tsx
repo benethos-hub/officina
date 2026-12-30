@@ -169,6 +169,12 @@ function footOf(project: ProjectInList, waiting: Waiting[]): ReactNode {
           {sayOutside(project.threads_outside)}
         </>
       )}
+      {project.archive_full === true && (
+        <>
+          <br />
+          The archive of its memory is full
+        </>
+      )}
     </>
   );
 }

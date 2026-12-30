@@ -7,13 +7,13 @@ import { PickFrom, Picks, SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
-import { canChangeMemory, usePointPage } from "../live/memory";
+import { canChangeMemory, useArchive, usePointPage } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { useThread } from "../live/threads";
 import { usePointsWaiting } from "../live/waiting";
 import { AboutMemory } from "./AboutMemory";
-import { memoryAddress, threadAddress } from "./address";
+import { memoryAddress, memorySettings, threadAddress } from "./address";
 import { EntriesInUse } from "./EntriesInUse";
 import { EntryForm } from "./EntryForm";
 import { IN_MEMORY, KINDS } from "./kinds";
@@ -125,6 +125,8 @@ function Entries({ project, from, writing, close }: EntriesProps) {
   const waiting = usePointsWaiting(project.id)
     .filter((one) => from === undefined || one.thread_id === from)
     .flatMap((one) => one.points).length;
+  // Nobody makes room in the archive of an archived project.
+  const isFull = useArchive(canChangeMemory(project) ? project.id : null)?.full === true;
   const { state, kind, text } = filter;
 
   if (first === null) {
@@ -190,9 +192,15 @@ function Entries({ project, from, writing, close }: EntriesProps) {
       )}
       <Sheet slim>
         <LastAct />
-        {(asks || writing || state === "in_use" || from !== undefined) && (
+        {(isFull || asks || writing || state === "in_use" || from !== undefined) && (
           <Section title="About the memory" bare>
             {from !== undefined && <OfThread projectId={project.id} id={from} />}
+            {isFull && (
+              <p className="hint onpage">
+                The archive of the memory is full. It still takes new points.{" "}
+                <Link href={memorySettings(project.id)}>Make room in the settings</Link>
+              </p>
+            )}
             {asks && (
               <div className="note room">
                 <p>

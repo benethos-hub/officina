@@ -6,6 +6,7 @@ import { Card, Fact, Facts, Written } from "../blocks/Card";
 import { Area, Form, Input } from "../blocks/Form";
 import { Page, Section, Sheet } from "../blocks/Page";
 import { changeProject, MAX_INSTRUCTIONS, useProject } from "../live/projects";
+import type { SettingsCard } from "./address";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { FilesCard } from "./FilesCard";
@@ -18,8 +19,14 @@ import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
 import { Unknown } from "./Unknown";
 
+interface Props {
+  projectId: string;
+  /** The card that a link leads to. */
+  card?: SettingsCard | undefined;
+}
+
 /** The settings of a project: what its agents are told, how it works, where its work lies. */
-export function SettingsView({ projectId }: { projectId: string }) {
+export function SettingsView({ projectId, card }: Props) {
   const { data: project, unknown } = useProject(projectId);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
@@ -31,7 +38,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
           <About project={project} />
           <Instructions project={project} />
           <CoordinatorCard project={project} />
-          <MemoryCard project={project} />
+          <MemoryCard project={project} led={card === "memory"} />
           <RepositoryCard project={project} />
           <FoldersCard project={project} />
           <LinksCard project={project} />

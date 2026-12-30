@@ -11,8 +11,14 @@ import { ClearArchive } from "./ClearArchive";
 import { useSending } from "./sending";
 import { saySize } from "./size";
 
+interface Props {
+  project: Project;
+  /** A link led to this card. */
+  led: boolean;
+}
+
 /** How much of the memory goes along with each task and how much of it is kept. */
-export function MemoryCard({ project }: { project: Project }) {
+export function MemoryCard({ project, led }: Props) {
   const { pinned_size: pinned, thread_points_size: ofThread, archive_size: kept } = project;
   const [changing, setChanging] = useState(false);
   const [stand, setStand] = useState(0);
@@ -22,6 +28,7 @@ export function MemoryCard({ project }: { project: Project }) {
   return (
     <Card
       title="Memory"
+      led={led}
       tools={
         !changing && (
           <Button
