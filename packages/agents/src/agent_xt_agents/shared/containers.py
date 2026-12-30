@@ -15,12 +15,14 @@ import os
 import posixpath
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, cast
+from uuid import uuid4
 
 # Where the folder lies inside of a container.
 _INSIDE = "/workplace"
@@ -40,6 +42,8 @@ _PASSED_ON = ("PATH", "HOME", "XDG_RUNTIME_DIR")
 _CALL_WITHIN = 60.0
 # How long the image may take to say what it holds.
 _ASK_WITHIN = 30.0
+# How long a program may take for a file that is handed to it.
+_ASK_ABOUT_WITHIN = 120.0
 # How long a command may take that the worker itself runs.
 _OWN_WITHIN = 600.0
 # How much longer the runtime gets than the command.
@@ -144,16 +148,46 @@ class Containers:
 
         That container sees no folder and no network, and it is gone afterwards.
         """
-        done = _docker(
-            *("run", "--rm", "--init", "--pull", "never"),
-            *("--label", "agent-xt=commands", "--network", "none"),
-            *_inside(),
-            *("--entrypoint", "timeout", image_id),
-            *(*_limited(_ASK_WITHIN)[1:], *arguments),
-        )
+        done = _docker("run", *_alone(image_id, _ASK_WITHIN), *arguments)
         if done.returncode:
             raise _failed("The image for commands gave no answer", done)
         return done.stdout
+
+    def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
+        """Hand a file to a program of the worker in a container of its own.
+
+        Return the exit code and what the program wrote. That container sees no folder
+        and no network, and it is gone afterwards. So a file that takes over the program
+        reaches nothing.
+        """
+        name = f"agent-xt-{uuid4().hex}"
+        words = ("--name", name, *_alone(self._image, _ASK_ABOUT_WITHIN), *arguments)
+        with tempfile.TemporaryFile() as file:
+            file.write(content)
+            file.seek(0)
+            try:
+                process = subprocess.Popen(
+                    ["docker", "run", "--interactive", *words],
+                    env=_environment(),
+                    stdin=file,
+                    stdout=subprocess.PIPE,
+                    # What went wrong in the program can hold a part of the file.
+                    stderr=subprocess.DEVNULL,
+                )
+            except OSError:
+                raise ContainerError("The command docker does not run.") from None
+        timer = threading.Timer(_ASK_ABOUT_WITHIN + _LEEWAY, process.kill)
+        timer.start()
+        with process, cast(IO[bytes], process.stdout) as output:
+            written = output.read(_MOST_READ + 1)
+            if len(written) > _MOST_READ:
+                process.kill()
+        timer.cancel()
+        if process.returncode < 0:
+            # The container does not end with the call.
+            _docker("rm", "--force", name)
+            raise ContainerError("The program for a file did not come to an end.")
+        return process.returncode, written
 
     async def command(self, box: Box, command: str, within: float) -> Ended:
         """Run a shell command for at most ``within`` seconds.
@@ -332,6 +366,17 @@ def _inside() -> tuple[str, ...]:
         *_LIMITS,
         *("--user", _user(), "--env", "HOME=/tmp"),
         *_set(dict.fromkeys((*_PROXIES, *map(str.lower, _PROXIES)), "")),
+    )
+
+
+def _alone(image: str, within: float) -> tuple[str, ...]:
+    """Return the words for one program in a container that sees nothing."""
+    return (
+        *("--rm", "--init", "--pull", "never", "--label", "agent-xt=commands"),
+        # Docker would keep what the program writes in a file on this machine.
+        *("--network", "none", "--log-driver", "none"),
+        *_inside(),
+        *("--entrypoint", "timeout", image, *_limited(within)[1:]),
     )
 
 

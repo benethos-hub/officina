@@ -3,8 +3,8 @@
 An agent can run shell commands. Each of them runs in a container, and this is the
 first image for it. It holds Git, Python and
 [uv](https://docs.astral.sh/uv/), a tool that manages Python environments and
-packages. It also holds libraries for documents, tables and charts. A repository that
-needs other tools needs an image of its own.
+packages. It also holds libraries for documents, tables, charts and pictures. A
+repository that needs other tools needs an image of its own.
 
 Docker is required. Build the image from the root of the repository:
 
@@ -22,6 +22,12 @@ A worker takes the image when the variable `AGENT_XT_WORKER_COMMAND_IMAGE` names
 it. The [README of the repository](../../README.md) says how to start such a
 worker. An image of your own needs the commands `sh`, `sleep`, `timeout`, `chmod`,
 `dd` and `rm`, and Git. Its `sh` has to know the option `pipefail`.
+
+The worker also has a program of its own that makes a picture or a document ready for a
+model. The [README of the agents](../../packages/agents/README.md#pictures-and-documents)
+describes it. For that an image needs `python3` in version 3.13 or newer and the
+libraries below apart from `matplotlib`. Without a library the kind of file that needs it
+is not read.
 
 A container of a worker carries the label `agent-xt=commands`. It goes with the
 working copy that it was started for. This lists what is left when a worker was
@@ -41,14 +47,18 @@ its next container, without a restart.
 | python-docx 1.2.0 | writes and reads documents in the form `.docx` |
 | openpyxl 3.1.5 | writes and reads tables in the form `.xlsx` |
 | matplotlib 3.11.2 | draws charts as `.png`, `.svg` or `.pdf` |
+| pillow 13.0.0 | reads and writes pictures |
+| pypdf 7.4.2 | reads the text of a `.pdf` |
 
 - These were the newest versions at the package index of Python, `pypi.org`, on
-  2026-12-30. With what they need they are 16 packages. `libraries.txt` holds each in a
+  2026-12-30. With what they need they are 20 packages. `libraries.txt` holds each in a
   fixed version with its hashes, and the build takes nothing else.
+- `pypdf` comes with `cryptography`. A `.pdf` can be encrypted although it asks for no
+  password, and the newer ones of that kind need it.
 - `openpyxl` calculates no formula. An office program does so when it opens the file.
 - They belong to the Python of the image. The environment of a repository does not see
   them, so they do not stand in the place of a package that is missing there.
-- The image has 658 megabytes with them and had 386 without, by the count of
+- The image has 689 megabytes with them and had 386 without, by the count of
   `docker image ls` on 2026-12-30. A container starts in the same time as before. The
   first chart in a container took about 0.8 seconds.
 - `libraries.txt` was made for Linux on an x86 processor. For newer versions run this in

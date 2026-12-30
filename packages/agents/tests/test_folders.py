@@ -28,6 +28,7 @@ IMPORTS = {
     "connection": {"shared"},
     "copies": {"shared"},
     "files": {"shared"},
+    "reading": {"shared"},
     "turns": {
         "agent",
         "commands",
@@ -105,6 +106,26 @@ def test_an_import_against_the_folders_is_found(
     folder: str, line: str, refused: bool
 ) -> None:
     assert bool(_refused(folder, line)) == refused
+
+
+def test_the_program_that_opens_files_and_the_worker_stay_apart() -> None:
+    """It runs in a container, which has the libraries and no part of the worker."""
+    place = f"{PACKAGE}.reading.program"
+    shared = f"{place}.answers"
+    for file in SOURCE.rglob("*.py"):
+        names = {
+            f"{node.module}.{alias.name}"
+            for node in ast.walk(ast.parse(file.read_text(encoding="utf-8")))
+            if isinstance(node, ast.ImportFrom)
+            for alias in node.names
+        }
+        own = {name for name in names if name.startswith(f"{PACKAGE}.")}
+        if file.parent == SOURCE / "reading" / "program":
+            assert all(name.startswith(f"{place}.") for name in own), file
+            assert not any(name.startswith("agent_xt_common") for name in names), file
+        else:
+            of_it = {name for name in own if name.startswith(f"{place}.")}
+            assert all(name.startswith(f"{shared}.") for name in of_it), file
 
 
 def test_the_table_has_every_tool_of_the_contract() -> None:

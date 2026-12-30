@@ -1,5 +1,9 @@
-# What the agents make documents, tables and charts with. libraries.txt holds the
-# fixed versions of these and of what they need.
+# What the agents make documents, tables and charts with, and what the worker makes a
+# picture or a document ready for an agent with. libraries.txt holds the fixed versions
+# of these and of what they need.
 python-docx
 openpyxl
 matplotlib
+pillow
+# With what opens an encrypted PDF. Such a file does not always ask for a password.
+pypdf[crypto]
