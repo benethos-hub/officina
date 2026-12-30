@@ -89,6 +89,7 @@ test("a code from the app is the second step", async () => {
 test("a recovery code takes the place of a device that is not there", async () => {
   await openStep(["code", "recovery_code"]);
   await press("Use a recovery code");
+  expect(document.activeElement).toBe(screen.getByLabelText("Recovery code"));
   write("Recovery code", " made-up-1 ");
   server.answers.set(SECOND, { status: 200, body: IN });
   await press("Sign in");
@@ -98,6 +99,8 @@ test("a recovery code takes the place of a device that is not there", async () =
 test("a passkey answers to what the server asks", async () => {
   giveDevice(answers);
   await openStep(["passkey", "code"]);
+  // There is no field to write in, so the button has the focus.
+  expect(document.activeElement?.textContent).toBe("Ask the device");
   server.answers.set(`${SECOND}/passkey`, { status: 200, body: { challenge: "c" } });
   server.answers.set(SECOND, { status: 200, body: IN });
   await press("Ask the device");

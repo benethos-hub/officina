@@ -33,16 +33,20 @@ const NUMBERS = /^(\d+\.\d+\.\d+\.\d+|\[.*\])$/;
 export function answerWith(
   options: PublicKeyCredentialRequestOptionsJSON,
 ): Promise<PasskeyAnswer> {
-  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options);
-  return asked(() => navigator.credentials.get({ publicKey }));
+  return asked(() => {
+    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options);
+    return navigator.credentials.get({ publicKey });
+  });
 }
 
 /** Let a device make a passkey for this server. */
 export function makeWith(
   options: PublicKeyCredentialCreationOptionsJSON,
 ): Promise<PasskeyMade> {
-  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options);
-  return asked(() => navigator.credentials.create({ publicKey }));
+  return asked(() => {
+    const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options);
+    return navigator.credentials.create({ publicKey });
+  });
 }
 
 async function asked(device: () => Promise<Credential | null>): Promise<object> {

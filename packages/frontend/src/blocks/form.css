@@ -32,6 +32,11 @@
   width: auto;
 }
 
+/* Some browsers draw a button of their own into the field. One is enough. */
+.fields .withshow > .field::-ms-reveal {
+  display: none;
+}
+
 .fields textarea.field {
   min-height: 34px;
   resize: vertical;

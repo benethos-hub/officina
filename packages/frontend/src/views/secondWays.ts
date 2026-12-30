@@ -10,6 +10,8 @@ export interface SecondPartState {
   /** The one that is taken now, or null when there is none. */
   way: Way | null;
   take: (way: Way) => void;
+  /** A person took this way and did not just find it there. Its field takes the focus. */
+  taken: boolean;
   /** The code that a person wrote. */
   code: string;
   setCode: (code: string) => void;
@@ -33,6 +35,7 @@ export function useSecondPart(named: readonly Way[], challenge: string): SecondP
       setTaken(next);
       setCode("");
     },
+    taken: taken !== null,
     code,
     setCode,
     give: async () => {

@@ -12,7 +12,7 @@ const TAKE: Record<Way, string> = {
 
 /** The fields for the second factor, and the buttons to the other ways. */
 export function SecondPart({ part }: { part: SecondPartState }) {
-  const { ways, way, take, code, setCode } = part;
+  const { ways, way, take, taken, code, setCode } = part;
   if (way === null) return null;
   return (
     <>
@@ -22,6 +22,7 @@ export function SecondPart({ part }: { part: SecondPartState }) {
       {way === "code" && (
         <Input
           label="Code from your app"
+          autoFocus={taken}
           value={code}
           change={setCode}
           short
@@ -36,6 +37,7 @@ export function SecondPart({ part }: { part: SecondPartState }) {
       {way === "recovery_code" && (
         <Input
           label="Recovery code"
+          autoFocus={taken}
           value={code}
           change={setCode}
           required

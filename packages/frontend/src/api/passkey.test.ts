@@ -50,6 +50,10 @@ test("a device that does not do it says so in a sentence", async () => {
   giveDevice(() => Promise.resolve(null));
   await expect(answerWith({ challenge: "c" })).rejects.toThrow(/^The device did not do it\./);
   giveDevice(() => Promise.reject(new DOMException("no", "InvalidStateError")));
+  // What the device cannot read is no failure of the connection to the server.
+  vi.stubGlobal("PublicKeyCredential", {});
+  await expect(answerWith({ challenge: "c" })).rejects.toThrow(/^The device did not do it\./);
+  giveDevice(() => Promise.reject(new DOMException("no", "InvalidStateError")));
   const made = makeWith({} as PublicKeyCredentialCreationOptionsJSON);
   await expect(made).rejects.toThrow("This device has a passkey for you already.");
 });
