@@ -1,13 +1,29 @@
 // The memory of a project: the points that its threads offered to it.
 
 import { post } from "../api/post";
-import type { Point, PointDecision, PointPage } from "../api/types";
+import type {
+  EntryChange,
+  NewEntry,
+  Point,
+  PointDecision,
+  PointPage,
+  PointStep,
+  Project,
+} from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
 /** The most characters of an entry, and of the reason for a decision. */
 export const MAX_POINT = 600;
 export const MAX_REASON = 400;
+
+/**
+ * Whether a person can write into the memory of a project. An archived project takes
+ * nothing, and a server of an earlier version has no such requests.
+ */
+export function canChangeMemory({ archived_at: archived, pinned_size: size }: Project) {
+  return archived == null && size !== undefined;
+}
 
 function pathOfPoints(projectId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/points`;
@@ -22,12 +38,59 @@ export async function decideOnPoint(number: number, decision: PointDecision) {
   await post(`${pathOf(number)}/decision`, decision);
 }
 
+/** Write an entry, which is in use at once. Gives its number. */
+export async function writeEntry(projectId: string, entry: NewEntry): Promise<number> {
+  const answer = await post(pathOfPoints(projectId), entry);
+  return ((await answer.json()) as Point).id;
+}
+
+/** Change the words, the kind or the pin of an entry in use. */
+export async function changeEntry(number: number, change: EntryChange) {
+  await post(pathOf(number), change, "PATCH");
+}
+
+/** Keep a point from every agent. */
+export async function blockPoint(number: number) {
+  await post(`${pathOf(number)}/block`, {});
+}
+
+/** Put an entry that is out of date back to use. The one in its place loses that. */
+export async function putBack(number: number, bothHold: boolean) {
+  await post(`${pathOf(number)}/use-again`, { both_hold: bothHold });
+}
+
 /**
  * Take the newest decision on a point back, with everything that it did. A point that is
  * offered again waits for a person.
  */
 export async function undoDecision(number: number) {
   await post(`${pathOf(number)}/undo`, {});
+}
+
+/** The steps that are decisions. */
+const DECISIONS = new Set<PointStep["what"]>([
+  "written",
+  "reworded",
+  "put_to_use",
+  "left_out",
+  "replaced",
+  "out_of_date",
+  "blocked",
+  "pinned",
+  "unpinned",
+]);
+
+/**
+ * The newest decision on an entry, or null when there is none to take back.
+ *
+ * One that was taken back is none any more. What the server did follows from the thread,
+ * unless it blocked a point that says the same as a blocked one. No undo brings a removed
+ * original back, so the decision before that counts.
+ */
+export function newestDecision({ steps }: Point): PointStep | null {
+  const newest = steps.findLast((one) => one.what !== "original_removed");
+  if (newest === undefined || !DECISIONS.has(newest.what)) return null;
+  return newest.by !== "server" || newest.what === "blocked" ? newest : null;
 }
 
 /** Which points of a project a page asks for. */

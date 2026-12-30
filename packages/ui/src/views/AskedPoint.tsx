@@ -13,11 +13,10 @@ import { MAX_INSTRUCTIONS, changeProject } from "../live/projects";
 import { useActing } from "./acting";
 import { Gone } from "./Gone";
 import { showHidden } from "./hidden";
-import { KINDS } from "./kinds";
 import "./memory.css";
 import { OwnWords } from "./OwnWords";
 import { PointInCard } from "./PointInCard";
-import { shortOf } from "./short";
+import { sayPoint } from "./sayPoint";
 import { Time } from "./Time";
 
 interface Props {
@@ -125,11 +124,6 @@ export function AskedPoint({ question, point, way, short }: Props) {
       {failed !== null && <p role="alert">{failed}</p>}
     </Ask>
   );
-}
-
-/** A point in a few words, as in "Fact: The report has a chart." */
-export function sayPoint({ kind, text }: Pick<Point, "kind" | "text">): string {
-  return `${KINDS[kind].name}: ${showHidden(shortOf(text))}`;
 }
 
 function takesPlaceOf(count: number, takes: string): string {

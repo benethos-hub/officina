@@ -24,7 +24,12 @@ export function PagesOfPoints({ page, ...rest }: Props) {
       {page.points
         .filter((point) => !rest.isElsewhere(point))
         .map((point) => (
-          <MemoryEntry key={point.id} entry={point} />
+          <MemoryEntry
+            key={point.id}
+            entry={point}
+            project={rest.project}
+            pinned={page.pinned_characters}
+          />
         ))}
       {!isLast && !further && (
         <More

@@ -94,6 +94,11 @@ export type PointQuestion = Schemas["PointQuestion"];
 export type OpenPoint = Schemas["OpenPoint"];
 export type PointDecision = Pick<Schemas["PointDecision"], "answer"> &
   Partial<Schemas["PointDecision"]>;
+/** What a person writes into the memory of a project. */
+export type NewEntry = Pick<Schemas["NewEntry"], "kind" | "text"> &
+  Partial<Schemas["NewEntry"]>;
+/** What changes in an entry. The rest stays as it is. */
+export type EntryChange = Partial<Schemas["EntryChange"]>;
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {

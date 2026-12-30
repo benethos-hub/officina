@@ -1,7 +1,11 @@
-import type { Point } from "../api/types";
+import { useState } from "react";
+
+import type { Point, Project } from "../api/types";
 import { Unfold } from "../blocks/Unfold";
+import { canChangeMemory } from "../live/memory";
 import { usePoint } from "../live/points";
 import { AboutPoint } from "./AboutPoint";
+import { EntryForm } from "./EntryForm";
 import { FoundBy } from "./FoundBy";
 import { showHidden } from "./hidden";
 import { KindOf } from "./kinds";
@@ -9,9 +13,21 @@ import "./memory.css";
 import { knownOf } from "./ofPoints";
 import { Origin } from "./Origin";
 import { StoryOf } from "./StoryOf";
+import { UndoStep, WhatToDo } from "./WhatToDo";
 
-/** One entry of the memory. It opens to why it is there and how it got here. */
-export function MemoryEntry({ entry }: { entry: Point }) {
+interface Props {
+  entry: Point;
+  project: Project;
+  /** How many characters all pinned entries of the project take together. */
+  pinned: number;
+}
+
+/**
+ * One entry of the memory. It opens to why it is there, how it got here and what can be
+ * done with it.
+ */
+export function MemoryEntry(props: Props) {
+  const { entry } = props;
   return (
     <Unfold
       name={<KindOf kind={entry.kind} />}
@@ -24,7 +40,7 @@ export function MemoryEntry({ entry }: { entry: Point }) {
       }
       onDemand
     >
-      <Opened entry={entry} />
+      <Opened {...props} />
     </Unfold>
   );
 }
@@ -51,23 +67,55 @@ function About({ entry }: { entry: Point }) {
 }
 
 /** What there is to know about an entry. What it was made from is loaded first. */
-function Opened({ entry }: { entry: Point }) {
-  const originals = usePoint(entry.id)?.originals;
+function Opened({ entry, project, pinned }: Props) {
+  const originals = usePoint(entry.id, project.id)?.originals;
+  const [changing, setChanging] = useState(false);
   const known = knownOf([entry, ...(originals ?? [])], []);
+  const canChange = canChangeMemory(project);
+  if (changing) {
+    return (
+      <EntryForm
+        project={project}
+        entry={entry}
+        pinned={pinned}
+        close={() => {
+          setChanging(false);
+        }}
+      />
+    );
+  }
+  // For an entry that is not in use a button below does the same.
+  const canUndo = canChange && entry.state === "in_use";
   return (
-    <AboutPoint
-      point={entry}
-      known={known}
-      story={originals !== undefined && <StoryOf point={entry} known={known} />}
-    >
-      {entry.found_by !== null && (
-        <FoundBy
-          name="Marked by"
-          who={entry.found_by}
-          original={originals?.at(-1)?.id ?? null}
-          withThread
+    <>
+      <AboutPoint
+        point={entry}
+        known={known}
+        story={
+          originals !== undefined && (
+            <StoryOf point={entry} known={known} undo={canUndo && <UndoStep entry={entry} />} />
+          )
+        }
+      >
+        {entry.found_by !== null && (
+          <FoundBy
+            name="Marked by"
+            who={entry.found_by}
+            original={originals?.at(-1)?.id ?? null}
+            withThread
+          />
+        )}
+      </AboutPoint>
+      {canChange && (
+        <WhatToDo
+          entry={entry}
+          project={project}
+          pinned={pinned}
+          change={() => {
+            setChanging(true);
+          }}
         />
       )}
-    </AboutPoint>
+    </>
   );
 }

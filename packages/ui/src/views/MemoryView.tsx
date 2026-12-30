@@ -2,15 +2,17 @@ import { useState } from "react";
 
 import type { PointPage, Project } from "../api/types";
 import { Button } from "../blocks/Button";
+import { Card } from "../blocks/Card";
 import { PickFrom, Picks, SearchField } from "../blocks/Filters";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
-import { usePointPage } from "../live/memory";
+import { canChangeMemory, usePointPage } from "../live/memory";
 import type { PointFilter } from "../live/memory";
 import { useProject } from "../live/projects";
 import { usePointsWaiting } from "../live/waiting";
 import { AboutMemory } from "./AboutMemory";
 import { EntriesInUse } from "./EntriesInUse";
+import { EntryForm } from "./EntryForm";
 import { IN_MEMORY, KINDS } from "./kinds";
 import { LastAct } from "./LastAct";
 import "./memory.css";
@@ -53,23 +55,52 @@ const MEANS: Record<Exclude<State, "in_use">, string> = {
 const FOR_PERSON =
   "The agents of a thread marked these. In this project a person decides on each of them.";
 
-/** The memory of a project: what its agents learned, and what became of each point. */
+/**
+ * The memory of a project: what its agents learned, what became of each point, and what a
+ * person can do with it.
+ */
 export function MemoryView({ projectId }: { projectId: string }) {
   const { data: project, unknown } = useProject(projectId);
+  const [writing, setWriting] = useState(false);
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   return (
     <Page>
-      <ProjectHead project={project} open="memory" />
-      <Entries project={project} />
+      <ProjectHead project={project} open="memory">
+        {canChangeMemory(project) && (
+          <Button
+            look="main"
+            aria-expanded={writing}
+            onClick={() => {
+              setWriting(!writing);
+            }}
+          >
+            Write an entry
+          </Button>
+        )}
+      </ProjectHead>
+      <Entries
+        project={project}
+        writing={writing}
+        close={() => {
+          setWriting(false);
+        }}
+      />
     </Page>
   );
 }
 
 const AT_FIRST: PointFilter = { state: "in_use", kind: null, text: "" };
 
+interface EntriesProps {
+  project: Project;
+  /** The form for a new entry is open. */
+  writing: boolean;
+  close: () => void;
+}
+
 /** The server filters the entries and counts what each filter would show. */
-function Entries({ project }: { project: Project }) {
+function Entries({ project, writing, close }: EntriesProps) {
   const [filter, setFilter] = useState(AT_FIRST);
   const { data: first, unknown } = usePointPage(project.id, filter);
   const waiting = usePointsWaiting(project.id).flatMap((one) => one.points).length;
@@ -135,7 +166,7 @@ function Entries({ project }: { project: Project }) {
       )}
       <Sheet slim>
         <LastAct />
-        {(asks || state === "in_use") && (
+        {(asks || writing || state === "in_use") && (
           <Section title="About the memory" bare>
             {asks && (
               <div className="note room">
@@ -153,6 +184,11 @@ function Entries({ project }: { project: Project }) {
                   Decide
                 </Button>
               </div>
+            )}
+            {writing && (
+              <Card title="A new entry">
+                <EntryForm project={project} pinned={first.pinned_characters} close={close} />
+              </Card>
             )}
             {state === "in_use" && <AboutMemory project={project} empty={isEmpty} />}
           </Section>

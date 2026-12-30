@@ -272,3 +272,33 @@
   color: var(--faint);
   font-size: 12.5px;
 }
+
+/* What a person can do with an entry, below what there is to know about it */
+.unfolded > .todo {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 12px 0 0 104px;
+}
+
+.todo > p {
+  margin: 0;
+}
+
+.todo .checkrow {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+
+/* A new entry stands in front of what the memory is for. */
+.card + .aboutmemory {
+  margin-top: 18px;
+}
+
+@container (width < 500px) {
+  .unfolded > .todo {
+    margin-left: 0;
+  }
+}

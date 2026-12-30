@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
+
 import type { Agent, Point, PointStep } from "../api/types";
 import { Link } from "../blocks/Link";
 import { Story, StoryStep } from "../blocks/Story";
+import { newestDecision } from "../live/memory";
 import { pointAddress, pointOfThread, runAddress } from "./address";
 import { showHidden } from "./hidden";
 import { sayAbove, storyOf } from "./ofPoints";
@@ -45,10 +48,12 @@ interface Props {
   known: Known;
   /** The agent whose points the page shows. A way leads to the points of others. */
   agent?: Agent;
+  /** A button at the newest decision on the point, to take it back. */
+  undo?: ReactNode;
 }
 
 /** What was done with a point, from the agent that marked it up to now. */
-export function StoryOf({ point, known, agent }: Props) {
+export function StoryOf({ point, known, agent, undo }: Props) {
   return (
     <Story label="What was done with it">
       {storyOf(point, known).map((one, index) => (
@@ -61,6 +66,7 @@ export function StoryOf({ point, known, agent }: Props) {
             </>
           }
           when={<Time value={one.step.time} />}
+          tools={one.step === newestDecision(point) && undo}
         >
           {one.words !== null && <p className="quoted">{showHidden(one.words)}</p>}
           {one.step.reason !== "" && <p className="because">{showHidden(one.step.reason)}</p>}
