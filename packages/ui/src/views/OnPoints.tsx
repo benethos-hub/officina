@@ -6,16 +6,26 @@ import { PointsToDecide } from "./PointsToDecide";
 
 interface Props {
   question: PointQuestion;
+  /** For a low place, as above a text field. Reasons are folded. */
   short?: boolean;
+  /** The card stands on a page of its project. The way begins below it. */
+  inProject?: boolean;
 }
 
 /** Points on which a person decides: one that the coordinator asks about, or several. */
-export function OnPoints({ question, short = false }: Props) {
+export function OnPoints({ question, short = false, inProject = false }: Props) {
   const [first] = question.points;
   if (first === undefined) return null;
-  const way = wayTo(question);
+  const way = wayTo(question).slice(inProject ? 1 : 0);
   if (question.question === null) return <PointsToDecide question={question} way={way} />;
-  return <AskedPoint question={question} point={first} way={[...way, ...runOf(question)]} short={short} />;
+  return (
+    <AskedPoint
+      question={question}
+      point={first}
+      way={[...way, ...runOf(question)]}
+      short={short}
+    />
+  );
 }
 
 /** The way to the thread that the points come from. The console belongs to its project. */

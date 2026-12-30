@@ -185,7 +185,8 @@ page knows no memory, and the page says that too.
 
 A person decides on every point of a project that is set so. In another project the
 coordinator decides and asks a person when it is unsure. Such points stand among what waits
-for a person: on the page for that, on the overview and in the console.
+for a person: on the page for that, on the overview and in the console. On the page of the
+memory they stand under "Offered", in front of those that wait for the coordinator.
 
 The card of a point names each entry in use whose place it would take, or says that no entry
 loses its place. A person takes the point in, leaves it out, lets the old entry hold too, or

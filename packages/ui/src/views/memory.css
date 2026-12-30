@@ -115,6 +115,20 @@
   margin: 0;
 }
 
+/* A line that asks a person to look at something, with one button */
+.note.room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+
+.note.room p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
 /* What a person did last, with a way back. It stays in sight when the page scrolls. */
 .acted {
   position: sticky;
@@ -136,6 +150,12 @@
 /* Above what scrolls a sheet leaves room. */
 .sheet .acted {
   top: -12px;
+}
+
+/* Beside the sections of a sheet it is as wide as they are. */
+.sheet.slim > .acted {
+  max-width: var(--col);
+  margin-inline: auto;
 }
 
 .acted > p {
