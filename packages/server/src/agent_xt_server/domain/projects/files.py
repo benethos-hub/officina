@@ -75,11 +75,12 @@ _BY_ITSELF: Final = (
 # What a person is told whose file has a name of the other side.
 _ON_OTHER_SIDE: Final = {
     FileSide.ATTACHMENTS: (
-        "An attachment has this name. Give it a new version on the page Attachments."
+        "A file of a person has this name. Give it a new version on the page"
+        " Attachments."
     ),
     FileSide.RESULTS: (
-        "A result has this name. Give the attachment another name, or give the result"
-        " a new version on the page Results."
+        "A result has this name. Give this file another name, or give the result a new"
+        " version on the page Results."
     ),
 }
 

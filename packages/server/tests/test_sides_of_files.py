@@ -183,14 +183,14 @@ async def test_a_person_saves_nothing_on_the_wrong_side(
             "report.md",
             None,
             409,
-            "A result has this name. Give the attachment another name, or give the"
-            " result a new version on the page Results.",
+            "A result has this name. Give this file another name, or give the result a"
+            " new version on the page Results.",
         ),
         (
             "fees.csv",
             "results",
             409,
-            "An attachment has this name. Give it a new version on the page"
+            "A file of a person has this name. Give it a new version on the page"
             " Attachments.",
         ),
         ("new.md", "results", 404, "The project has no such file."),

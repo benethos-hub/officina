@@ -98,6 +98,7 @@ async def _branch_of_thread(
 ) -> str | None:
     """Return the lasting name of the branch of a thread, when it gets one.
 
+    A thread whose branch is there keeps its name, whatever the pattern says today.
     A person reads the names. The ids keep two projects or threads apart whose names
     are the same at different times.
     """
@@ -106,6 +107,8 @@ async def _branch_of_thread(
     thread = await data.threads.one(run.thread_id)
     if thread is None or await is_in_console(data, run):
         return None
+    if thread.branch is not None:
+        return thread.branch
     return f"agent-xt/{project.name}_{project.id}/{thread.short}_{thread.id}"
 
 

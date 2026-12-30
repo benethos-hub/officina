@@ -335,6 +335,20 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
     assert isinstance(briefing, Briefing)
     assert briefing.record is not None
     assert f"The work of its runs lies in the branch {lasting}.\n" in briefing.record
+    # The name stays, also when a new thread would get one of another form.
+    older = "work/count-cars"
+    async with database.transaction() as data:
+        await data.threads.set_branch(thread, older)
+    lasting = older
+    assert await start_of(third) == older
+    fourth = await threads.enter(thread, "d")
+    await family.finish(family.root)
+    family = await work(fourth)
+    briefing = await family.begin(family.root)
+    assert isinstance(briefing, Briefing)
+    # The agent hears the name that the worker moves.
+    assert briefing.thread_branch == older
+    assert f"The work of its runs lies in the branch {older}.\n" in briefing.record
     # Without the setting the thread goes on from the branches of its runs.
     await projects.change(project.id, lasting_branches=False)
     async with database.transaction() as data:
