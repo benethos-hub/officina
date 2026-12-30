@@ -2,38 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from agent_xt_agents.copies.git import Repository
-
-# Git runs it when an agent commits. What it says reaches the agent with the output
-# of its command.
-_HOOK = """#!/bin/sh
-large=$(
-    git -c core.quotePath=false diff --cached --raw --no-abbrev --no-renames \\
-        --diff-filter=d |
-    while read -r _ _ _ blob _ path; do
-        size=$(git cat-file -s "$blob" 2>/dev/null)
-        [ "${{size:-0}}" -gt {largest} ] && printf '%s\\n' "$path"
-    done
-)
-[ -z "$large" ] && exit 0
-cat >&2 <<END
-Nothing was committed. These files are above {megabytes:g} megabytes:
-$large
-Take each of them out with: git restore --staged <file>
-END
-exit 1
-"""
-
-
-def refuse_large_files(folder: Path, largest: int) -> None:
-    """Let Git refuse a commit of an agent in a new copy that holds a large file."""
-    hook = folder / ".git" / "hooks" / "pre-commit"
-    hook.parent.mkdir(exist_ok=True)
-    text = _HOOK.format(largest=largest, megabytes=largest / 1_000_000)
-    hook.write_text(text, encoding="utf-8", newline="\n")
-    hook.chmod(0o755)
 
 
 def leave_out_large_files(copy: Repository, largest: int) -> int:

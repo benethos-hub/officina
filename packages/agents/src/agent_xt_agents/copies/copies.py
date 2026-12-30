@@ -25,7 +25,7 @@ from agent_xt_agents.copies.bringing_in import Brought, bring_in
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Repository
-from agent_xt_agents.copies.large_files import refuse_large_files
+from agent_xt_agents.copies.hook import write_hook
 from agent_xt_agents.copies.origin import SETTINGS, Origin, take_out
 from agent_xt_agents.copies.reading import files_of, remove_files_of
 from agent_xt_agents.copies.remotes import branches_at, place_of
@@ -438,8 +438,7 @@ class Copies:
             start = None
             if workplace.has_copy:
                 start = self._clone(run_id, workplace, unfinished / WORKING_COPY)
-                if self._largest_file is not None:
-                    refuse_large_files(unfinished / WORKING_COPY, self._largest_file)
+                write_hook(unfinished / WORKING_COPY, self._largest_file)
             note = _Note(
                 has_copy=workplace.has_copy, origin=workplace.origin, start=start
             )

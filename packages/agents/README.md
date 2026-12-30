@@ -231,6 +231,10 @@ agent-xt-agents work --workdir path/to/repository --copies path/to/copies
   the repository that the copy came from. What it did not commit is committed
   first. The name of the branch begins with `agent-xt/`. The worker pushes nothing, and
   the branch that a person works on stays as it is. Then the copy is removed.
+- An agent can begin a repository in a folder of its copy, and so can a program that sets
+  up a project. Git keeps a pointer for such a folder and none of its files. A hook in each
+  copy refuses a commit that would add one. It names the folder and says how the files come
+  in. An agent can go around it.
 - A project can give each of its threads a branch with a lasting name:
   `agent-xt/<project>_<id>/<thread>_<id>`, with the name of the project, the short form
   of the thread and the whole id of each. The worker moves it to the work of a run,
@@ -581,7 +585,8 @@ The modules lie in nine folders.
 | `copies/branches` | clones a repository and brings work back as a branch |
 | `copies/bringing_in` | moves the branch that threads start from forward to a confirmed result |
 | `copies/repositories` | finds or makes the repository of a run and looks up the commit at which the run starts |
-| `copies/large_files` | keeps files above a limit out of the commits of a copy |
+| `copies/hook` | writes the hook that refuses a commit of an agent with a large file, or without the files of a folder |
+| `copies/large_files` | leaves files above a limit out when the work is stored |
 | `copies/remotes` | fetches from the remote of a project into its folder |
 | `copies/origin` | lets the commands in a copy work with the remote |
 | `copies/reading` | writes the files that agents without a working copy read, and removes them |
