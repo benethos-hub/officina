@@ -17,6 +17,7 @@ const TOOLS = [
   "remove_note",
   "add_link",
   "remove_link",
+  "remove_result",
   "save_text",
   "change_project_file",
   "ask_above",
@@ -49,6 +50,8 @@ export interface Act {
   before: string | null;
   /** With its new address the link may not lead inside the network of the workers. */
   lostInside: boolean;
+  /** What the server said of a file that it removed: what went and what stays. */
+  gone: string | null;
   /** What it wrote. */
   text: string | null;
   /** Why it took a note back. Empty when it gave no reason. */
@@ -69,27 +72,32 @@ export function actsIn(events: Event[]): Act[] {
     // The answer of a person can begin like that too. So the tool counts first.
     const note =
       isForNotes(tool) && result.succeeded ? noteIn(result.result.text) : null;
-    const gone = result.succeeded ? addressIn(result.result.text) : null;
+    const old = result.succeeded ? addressIn(result.result.text) : null;
     const did =
       isForNotes(tool) && note !== null
         ? TO_NOTES[tool]
-        : tool === "add_link" && gone !== null
+        : tool === "add_link" && old !== null
           ? "changed_link"
           : TOOLS.find((one) => one === tool);
     if (did === undefined || (WITH_FILES.has(did) && result.succeeded)) return [];
     const given = read(event.data.arguments.text);
     const short = given("thread");
     const title = given("title")?.trim();
+    const name = given("name");
     return {
       position: event.position,
       did,
       thread:
         short !== undefined ? { short } : title !== undefined ? { title } : null,
       note,
-      name: given("name") ?? null,
-      address: given("address") ?? (did === "remove_link" ? gone : null),
-      before: did === "changed_link" ? gone : null,
+      name: name ?? null,
+      address: given("address") ?? (did === "remove_link" ? old : null),
+      before: did === "changed_link" ? old : null,
       lostInside: did === "changed_link" && result.result.text.includes(LOST_INSIDE),
+      gone:
+        did === "remove_result" && result.succeeded
+          ? behindFirst(result.result.text, name)
+          : null,
       text: given("task") ?? given("text") ?? given("answer") ?? given("question") ?? null,
       reason: did === "took_note_back" ? (given("reason") ?? "") : "",
       answer: tool === "ask_above" && result.succeeded ? result.result.text : null,
@@ -108,6 +116,15 @@ const LOST_INSIDE = "does not lead into the network of the workers any more";
 function addressIn(answer: string): string | null {
   const last = answer.trimEnd().split("\n").at(-1) ?? "";
   return /^https?:\/\/\S+$/.test(last) ? last : null;
+}
+
+/**
+ * What an answer says behind its first sentence, which says no more than that the file is
+ * removed. An answer with other words stays whole.
+ */
+function behindFirst(answer: string, name = ""): string {
+  const first = `The result ${name} is removed. `;
+  return answer.startsWith(first) ? answer.slice(first.length) : answer;
 }
 
 function isForNotes(tool: string): tool is ToolForNotes {

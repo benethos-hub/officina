@@ -1,0 +1,23 @@
+"""The tool with which the coordinator removes a result of its project.
+
+The server lets it do so only when a person takes part in the run and named the file.
+"""
+
+from __future__ import annotations
+
+from agent_xt_agents.tools.surroundings import Context
+
+
+async def remove_result(context: Context, name: str) -> str:
+    """Remove a result of the project, when the person asks for it.
+
+    A result is a file that an agent saved. It goes with all its versions, and nobody
+    can bring it back. The person has to have named the file. What a person gave the
+    project is not removed.
+
+    Args:
+        name: The name of the file, as the list of the files has it.
+    """
+    return await context.deps.tree.ask_console(
+        str(context.tool_call_id), "remove_result", name=name
+    )

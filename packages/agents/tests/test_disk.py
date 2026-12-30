@@ -12,6 +12,7 @@ import pytest
 
 from agent_xt_agents.files.disk import Disk, DiskError, FilesOnDisk
 from agent_xt_agents.shared.errors import TurnOverError
+from agent_xt_agents.tools.surroundings import NewVersion
 from agent_xt_agents.turns.files import save_on_disk
 from agent_xt_common.messaging.files import MAX_FILE, FileSaved, ReportFile
 from agent_xt_common.messaging.tree import NotAllowed
@@ -207,9 +208,18 @@ async def test_a_saved_file_is_reported(files: FilesOnDisk) -> None:
     agent_id: UUID = uuid4()
     files.save("a.txt", b"a")
     server = _Server(FileSaved(version=2))
-    assert await save_on_disk(files, server, agent_id, 3, "a.txt", b"abc") == 2
+    new = NewVersion("a.txt", b"abc", from_workplace=True, copy_of="docs/a.txt")
+    assert await save_on_disk(files, server, agent_id, 3, new) == 2
     assert server.reported == [
-        ReportFile(agent_id=agent_id, turn=3, name="a.txt", version=2, size=3)
+        ReportFile(
+            agent_id=agent_id,
+            turn=3,
+            name="a.txt",
+            version=2,
+            size=3,
+            from_workplace=True,
+            copy_of="docs/a.txt",
+        )
     ]
     assert files.read("a.txt") == (2, b"abc")
 
@@ -219,7 +229,8 @@ async def test_a_file_that_the_server_does_not_take_is_removed(
 ) -> None:
     with pytest.raises(DiskError, match="too much"):
         refuses = _Server(NotAllowed(reason="That is too much."))
-        await save_on_disk(files, refuses, uuid4(), 1, "a.txt", b"a")
+        await save_on_disk(files, refuses, uuid4(), 1, NewVersion("a.txt", b"a"))
+    gone = _Server(None)
     with pytest.raises(TurnOverError):
-        await save_on_disk(files, _Server(None), uuid4(), 1, "a.txt", b"a")
+        await save_on_disk(files, gone, uuid4(), 1, NewVersion("a.txt", b"a"))
     assert _names(folder) == []

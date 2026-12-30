@@ -74,6 +74,8 @@ class FileInList:
     # The thread is the console of the project then.
     by_coordinator: bool = False
     side: FileSide = FileSide.RESULTS
+    # The file in the repository, when this is a copy of one.
+    copy_of: str | None = None
 
 
 @dataclass(frozen=True)
@@ -102,6 +104,20 @@ class FileContent:
     content: bytes
 
 
+@dataclass(frozen=True)
+class NewVersion:
+    """A version of a file of the project that is not saved yet."""
+
+    name: str
+    content: bytes
+    # The version that it was made from, when that has to be the newest one still.
+    made_from: int | None = None
+    # Whether it lay in the workplace. Otherwise the agent gave the text itself.
+    from_workplace: bool = False
+    # The file in the repository, when this is a copy of one.
+    copy_of: str | None = None
+
+
 class OutdatedError(Exception):
     """Somebody saved a newer version of a file meanwhile."""
 
@@ -117,9 +133,7 @@ class ProjectFiles(Protocol):
         """Return a version of a file, or the newest."""
         ...
 
-    async def save(
-        self, name: str, content: bytes, made_from: int | None = None
-    ) -> int:
+    async def save(self, new: NewVersion) -> int:
         """Save the next version of a file and return its number.
 
         Raise ``OutdatedError`` when the version that it was made from is not the
@@ -159,6 +173,10 @@ class Surroundings:
     tree: Tree
     # Missing when the worker can run no command for the agent.
     commands: Commands | None = None
+    # Says of a file of the working copy whether it is in the repository or gets there
+    # with the work. It takes the path from the top and the size in bytes. Missing
+    # without a working copy.
+    in_repository: Callable[[str, int], bool] | None = None
     # Missing when the worker does not search.
     web: Web | None = None
     # Missing when the run has no project, and when the files of the project lie on a

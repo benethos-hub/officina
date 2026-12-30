@@ -104,7 +104,12 @@ function describe({
               />
             </div>
             {task.cut && <Cut />}
-            {/* In the order in which the model reads them. An old event lacks the first. */}
+            {/* In the order in which the model reads them. An old event lacks some. */}
+            {event.data.attachments != null && (
+              <Fold summary="What it was told about the attachments">
+                <Block text={event.data.attachments} />
+              </Fold>
+            )}
             {event.data.from_memory != null && (
               <Fold summary="What came with it from the memory">
                 <Block text={event.data.from_memory} />

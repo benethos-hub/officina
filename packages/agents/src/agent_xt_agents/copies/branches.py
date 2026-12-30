@@ -164,6 +164,19 @@ def commit_the_rest(
     return copy.git("rev-parse", "HEAD")
 
 
+def comes_along(copy: Repository, path: str) -> bool:
+    """Say whether Git has a file of a copy or would commit it with the rest.
+
+    ``path`` begins at the top of the copy. Git leaves out what it ignores, and what
+    belongs to another repository inside of the copy.
+    """
+    found = copy.git(
+        *("--literal-pathspecs", "ls-files", "--cached", "--others"),
+        *("--exclude-standard", "-z", "--", path),
+    )
+    return path in found.split("\0")
+
+
 def give_branch(
     copy: Repository,
     origin: Repository,

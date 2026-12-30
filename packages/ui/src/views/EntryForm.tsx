@@ -7,7 +7,7 @@ import { Link } from "../blocks/Link";
 import { MAX_POINT, MAX_REASON, changeEntry, writeEntry } from "../live/memory";
 import { useActing } from "./acting";
 import { instructionsAddress } from "./address";
-import { IN_MEMORY, KINDS } from "./kinds";
+import { KINDS, kindsToPick } from "./kinds";
 import "./memory.css";
 import { sayPoint } from "./sayPoint";
 
@@ -27,6 +27,7 @@ export function EntryForm({ project, entry, pinned: used, close }: Props) {
   const [text, setText] = useState(entry?.text ?? "");
   const [reason, setReason] = useState(entry?.reason ?? "");
   const [pinned, setPinned] = useState(false);
+  const kinds = kindsToPick(entry?.kind ?? null);
   const { busy, failed, act } = useActing(entry ?? project);
   const most = project.pinned_size ?? 0;
   const words = { kind, text: text.trim(), reason: reason.trim() };
@@ -54,9 +55,9 @@ export function EntryForm({ project, entry, pinned: used, close }: Props) {
         hint={KINDS[kind].means}
         value={kind}
         change={(value) => {
-          setKind(IN_MEMORY.find((one) => one === value) ?? kind);
+          setKind(kinds.find((one) => one === value) ?? kind);
         }}
-        choices={IN_MEMORY.map((one) => [one, KINDS[one].name] as const)}
+        choices={kinds.map((one) => [one, KINDS[one].name] as const)}
       />
       <Area
         label="What the agents should know"

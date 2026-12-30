@@ -154,8 +154,9 @@ way from a point that was taken in to its original, and back. A point of the fir
 leads to the one that the thread got from it. The row that a link leads to is open, has the
 focus and stands in sight as a whole.
 
-The start of an agent holds its task, a long one with its first lines. What came with the
-task from the memory stands folded below it, as the model got it.
+The start of an agent holds its task, a long one with its first lines. What the agent was
+told with the task stands folded below it, as the model got it: which attachments the
+project has, what came from the memory, and the record of earlier runs.
 
 The timeline says in words what an agent did with the memory, and the filter "Points"
 shows these entries alone. A call that was refused is shown as the call of any other tool.
@@ -341,7 +342,14 @@ alone, and the form shows what the server answers.
 Each file has a form for its next version, on both pages. A result with a version of a
 person stays a result.
 
-A file is removed after a question, since it goes with all its versions.
+A version of a result can be a copy of a file in the repository. The server tells the path
+of that file then, and the row and the list of the versions name it. A line above the
+results says that a change here does not reach the repository. So do the form for the next
+version and the question before a file goes. `views/copies.ts` holds these words.
+
+A file is removed after a question, since it goes with all its versions. The coordinator
+removes a result too when a person asks for it. A turn of the console says so then, with
+what the server answered.
 
 The files of a project lie at the server or on a disk of the workers. The form for a
 new project asks for the place. The card for files in the settings changes it while
@@ -435,6 +443,12 @@ events of each run that it shows, to say what the coordinator did there. The con
 and the page of a thread stay at their end while they grow, until a person scrolls up.
 What a person opens there stays in sight from its beginning. In a narrow window the page
 scrolls as a whole, and the field is its end then.
+
+The server ends a run of the console before it begins when its notices are past by then.
+A person can take a run out of the line too. The run is stopped and has no event. The
+console says of it that the coordinator did not read what stands above it, and the page of
+a run says that no agent read the task.
+
 What waits for a person there stands above the field for the next text. The console
 says there how far the coordinator is with it, when it can deal with it too. In the
 field the Enter key sends, and Shift with Enter makes a new line.

@@ -65,6 +65,10 @@ An agent reads and saves the files of its project with tools. The README of the 
 - `save_result` takes a file from the workplace. It follows no link out of it, and it takes
   nothing from the folder `.git`. A file that holds the credential for the remote as it
   is, is refused. One that hides it, such as a packed file, is not recognized.
+- A file of the working copy is saved with its path in the repository, so that everybody
+  sees that it is a copy. Git says whether the file gets into the repository. One that Git
+  ignores does not, nor one above the limit for a commit, nor one from the part `temp`.
+  Such a file is saved without a path. So is one of which Git can say nothing.
 - A worker that does not reach the files of a project says so to the agent.
 - `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
   UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name
@@ -565,10 +569,11 @@ The modules lie in nine folders.
 | `tools/tree` | the tools to spawn an agent, to ask the level above and to answer |
 | `tools/threads` | the tools for the threads of a project, which the coordinator has |
 | `tools/links` | the tools with which the coordinator changes the links of its project |
+| `tools/results` | the tool with which the coordinator removes a result of its project |
 | `tools/notes` | the tool with which the coordinator writes a note |
 | `tools/memory` | the tools for the memory: keep a point, search, list and read |
 | `tools/texts` | refuses a text of a model that cannot be sent |
-| `tools/calls` | sends what the tools of `tree`, `threads`, `links`, `notes` and `memory` ask of the server |
+| `tools/calls` | sends what the tools of `tree`, `threads`, `links`, `results`, `notes` and `memory` ask of the server |
 | `tools/striking` | strikes the credential for the remote from what the tools give back |
 | `tools/surroundings` | what the tools of an agent work on |
 | `commands/check` | the fixed rules for a command and the judge, a model that decides the rest |

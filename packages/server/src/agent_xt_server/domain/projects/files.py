@@ -35,7 +35,8 @@ from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.copies import is_in_console
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.runs.live import Change, Live
-from agent_xt_server.shared.records import NewFile, Project, StoredFile
+from agent_xt_server.shared.files import NewFile, StoredFile
+from agent_xt_server.shared.records import Project
 
 # The layers above take this from here and not from the data.
 __all__ = ["FileRefusedError", "Files", "StoredFile", "UnknownFileError"]
@@ -56,6 +57,15 @@ _ON_DISK: Final = (
 _OF_A_PERSON: Final = (
     "A person gave the project this file, and no agent changes it. Save yours under"
     " another name."
+)
+# What an agent is told whose text would become the next version of a copy.
+_OF_A_COPY: Final = (
+    "{name} is a copy of {path} in the repository. A change here would not reach it."
+    " {instead}"
+)
+_BY_A_THREAD: Final = "Let a thread change it there."
+_BY_ITSELF: Final = (
+    "Save yours under another name, or say in your answer what has to change there."
 )
 # What a person is told whose file has a name of the other side.
 _ON_OTHER_SIDE: Final = {
@@ -180,13 +190,18 @@ class Files:
                 return NotAllowed(reason=_ON_DISK)
             run_id = await data.agents.run_of(request.agent_id)
             new = NewFile(
-                request.file_id, project.id, request.name, request.size, run_id
+                request.file_id,
+                project.id,
+                request.name,
+                request.size,
+                run_id,
+                request.copy_of,
             )
             file = await data.files.one(new.id)
             is_saved = file is not None and file.version is not None
             if not is_saved:
                 # Somebody can save one of this name between two parts.
-                refusal = await _why_not(data, new, request.made_from)
+                refusal = await _why_not(data, project, request)
                 if refusal is not None:
                     return refusal
             if file is None and request.number == 1:
@@ -216,11 +231,23 @@ class Files:
             if project.files_at == FilePlace.SERVER:
                 return NotAllowed(reason="The server keeps the files of this project.")
             run_id = await data.agents.run_of(request.agent_id)
-            new = NewFile(uuid4(), project.id, request.name, request.size, run_id)
+            new = NewFile(
+                uuid4(),
+                project.id,
+                request.name,
+                request.size,
+                run_id,
+                request.copy_of,
+            )
             known = await data.files.version(project.id, new.name, None)
             if known is None and request.version > 1:
                 # A person put the versions before it into the folder.
                 return NotAllowed(reason=_OF_A_PERSON)
+            # The version right before it counts. When a person put that one there, the
+            # list does not have it.
+            before = await data.files.version(project.id, new.name, request.version - 1)
+            if (refusal := await _why_no_text(data, before, request)) is not None:
+                return refusal
             try:
                 await _refuse_too_much(data, new)
             except FileRefusedError as error:
@@ -314,15 +341,40 @@ async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) ->
 
 
 async def _why_not(
-    data: Transaction, new: NewFile, made_from: int | None
+    data: Transaction, project: Project, request: SavePart
 ) -> NotAllowed | Outdated | None:
     """Say why an agent cannot save a file, or return ``None``."""
-    newest = await data.files.version(new.project_id, new.name, None)
+    newest = await data.files.version(project.id, request.name, None)
     if newest is not None and newest.belongs_to == FileSide.ATTACHMENTS:
         return NotAllowed(reason=_OF_A_PERSON)
+    if (refusal := await _why_no_text(data, newest, request)) is not None:
+        return refusal
+    made_from = request.made_from
     if made_from is None or (newest is not None and newest.version == made_from):
         return None
     return Outdated()
+
+
+async def _why_no_text(
+    data: Transaction, before: StoredFile | None, request: SavePart | ReportFile
+) -> NotAllowed | None:
+    """Say why a text cannot follow the version ``before``, or return ``None``.
+
+    Nobody would carry its changes into the repository when that one is a copy. A file
+    of a workplace can take its place.
+    """
+    if request.from_workplace or before is None or before.copy_of is None:
+        return None
+    run_id = await data.agents.run_of(request.agent_id)
+    run = None if run_id is None else await data.runs.one(run_id)
+    leads = run is not None and await is_in_console(data, run)
+    return NotAllowed(
+        reason=_OF_A_COPY.format(
+            name=before.name,
+            path=before.copy_of,
+            instead=_BY_A_THREAD if leads else _BY_ITSELF,
+        )
+    )
 
 
 def _refuse_disk(project: Project) -> None:
@@ -340,11 +392,12 @@ async def _refuse_too_much(data: Transaction, new: NewFile) -> None:
 
 
 def _is_same(file: StoredFile, new: NewFile) -> bool:
-    return (file.project_id, file.name, file.size, file.run_id) == (
+    return (file.project_id, file.name, file.size, file.run_id, file.copy_of) == (
         new.project_id,
         new.name,
         new.size,
         new.run_id,
+        new.copy_of,
     )
 
 
@@ -378,4 +431,5 @@ def _told(file: StoredFile) -> ProjectFile:
         saved_at=file.saved_at,
         thread=file.thread,
         by_coordinator=file.by_coordinator,
+        copy_of=file.copy_of,
     )

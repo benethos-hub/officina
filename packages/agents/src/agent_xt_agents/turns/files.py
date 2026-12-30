@@ -24,6 +24,7 @@ from agent_xt_agents.tools.surroundings import (
     FileContent,
     FileInList,
     Listed,
+    NewVersion,
     OutdatedError,
     ProjectFiles,
 )
@@ -123,27 +124,28 @@ class FilesAtServer:
         self._last = FileContent(name, version, b"".join(parts))
         return self._last
 
-    async def save(
-        self, name: str, content: bytes, made_from: int | None = None
-    ) -> int:
+    async def save(self, new: NewVersion) -> int:
         file_id = uuid4()
-        for number in range(1, parts_of(len(content)) + 1):
+        for number in range(1, parts_of(len(new.content)) + 1):
+            part = new.content[(number - 1) * FILE_PART : number * FILE_PART]
             answer = await self.server.save_part(
                 SavePart(
                     agent_id=self.agent_id,
                     turn=self.turn,
                     file_id=file_id,
-                    name=name,
-                    size=len(content),
+                    name=new.name,
+                    size=len(new.content),
+                    from_workplace=new.from_workplace,
+                    copy_of=new.copy_of,
                     number=number,
-                    content=content[(number - 1) * FILE_PART : number * FILE_PART],
-                    made_from=made_from,
+                    content=part,
+                    made_from=new.made_from,
                 )
             )
             if isinstance(answer, NotAllowed):
                 raise ToolFailed(answer.reason)
             if isinstance(answer, Outdated):
-                raise OutdatedError(name)
+                raise OutdatedError(new.name)
             if isinstance(answer, FileSaved):
                 return answer.version
         raise ServerConnectionError("The server did not say that the file is whole.")
@@ -184,18 +186,14 @@ class FilesAtDisk:
             version, content = await asyncio.to_thread(files.read, name, version)
         return FileContent(name, version, content)
 
-    async def save(
-        self, name: str, content: bytes, made_from: int | None = None
-    ) -> int:
+    async def save(self, new: NewVersion) -> int:
         async with self._opened() as files:
             return await save_on_disk(
                 files,
                 self._listed.server,
                 self._listed.agent_id,
                 self._listed.turn,
-                name,
-                content,
-                made_from,
+                new,
             )
 
     @asynccontextmanager
@@ -219,6 +217,7 @@ def in_list(answer: FilesListed) -> Listed:
             one.thread,
             one.by_coordinator,
             one.belongs_to,
+            one.copy_of,
         )
         for one in answer.files
     )
@@ -251,6 +250,7 @@ def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
                 None if saved is None else saved.thread,
                 saved is not None and saved.by_coordinator,
                 FileSide.RESULTS if one.name in names else FileSide.ATTACHMENTS,
+                None if saved is None else saved.copy_of,
             )
         )
     return replace(
@@ -259,29 +259,29 @@ def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
 
 
 async def save_on_disk(
-    files: FilesOnDisk,
-    server: Reports,
-    agent_id: UUID,
-    turn: int,
-    name: str,
-    content: bytes,
-    made_from: int | None = None,
+    files: FilesOnDisk, server: Reports, agent_id: UUID, turn: int, new: NewVersion
 ) -> int:
     """Save a file, report it to the server and return its version.
 
     What the server does not take is removed again. Raise ``DiskError`` then, or
     ``TurnOverError``.
     """
-    version = await asyncio.to_thread(files.save, name, content, made_from)
+    version = await asyncio.to_thread(files.save, new.name, new.content, new.made_from)
     report = ReportFile(
-        agent_id=agent_id, turn=turn, name=name, version=version, size=len(content)
+        agent_id=agent_id,
+        turn=turn,
+        name=new.name,
+        size=len(new.content),
+        from_workplace=new.from_workplace,
+        copy_of=new.copy_of,
+        version=version,
     )
     try:
         answer = await server.report_file(report)
     except TurnOverError:
-        await asyncio.to_thread(files.remove, name, version)
+        await asyncio.to_thread(files.remove, new.name, version)
         raise
     if isinstance(answer, NotAllowed):
-        await asyncio.to_thread(files.remove, name, version)
+        await asyncio.to_thread(files.remove, new.name, version)
         raise DiskError(answer.reason)
     return version

@@ -255,7 +255,6 @@ test("the server filters the entries by their state, their kind and their words"
     "Convention (0)",
     "Fact (1)",
     "Warning (0)",
-    "Open question (0)",
     "Finding (0)",
   ]);
   const narrowed = `${IN_USE}&kind=warning`;
@@ -276,6 +275,28 @@ test("the server filters the entries by their state, their kind and their words"
   await settle();
   expect(page().getByText("No entry is in use.")).toBeTruthy();
   expect(page().getByRole("searchbox")).toBeTruthy();
+});
+
+test("an open question is among the kinds as long as the list has one", async () => {
+  const asks = anEntry(5, { kind: "question", text: "Who pays at night?" });
+  await open([asks]);
+  const kinds = page().getByRole<HTMLSelectElement>("combobox", { name: "Kind" });
+  const last = () => [...kinds.options].at(-1)?.text;
+  expect(last()).toBe("Open question (1)");
+  const narrowed = `${IN_USE}&kind=question`;
+  server.gives.set(narrowed, aPointPage([asks]));
+  fireEvent.change(kinds, { target: { value: "question" } });
+  await settle();
+  expect(lines().map((line) => line[1])).toEqual(["Who pays at night?"]);
+  // Whoever picked it sees what is picked, also when nothing is left.
+  server.gives.set(narrowed, aPointPage([]));
+  await tell({ what: "memory", project_id: "parking" });
+  expect(page().getByText("No entry fits.")).toBeTruthy();
+  expect([kinds.value, last()]).toEqual(["question", "Open question (0)"]);
+  server.gives.set(IN_USE, aPointPage([anEntry(6)]));
+  fireEvent.change(kinds, { target: { value: "all" } });
+  await settle();
+  expect(last()).toBe("Finding (0)");
 });
 
 const WAITING = "/api/waiting/points?project=parking";

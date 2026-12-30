@@ -85,7 +85,9 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
         </Tools>
       )}
       <History label="The timeline of the run">
-        {!begun && run !== null && <Task run={run} />}
+        {!begun && run !== null && (
+          <Task run={run} isRead={agents.some((agent) => agent.turn > 0)} />
+        )}
         {shown.length > 0 && (
           <div className="card timeline">
             {inParts(shown).map(([part, entries]) => (
@@ -117,8 +119,14 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
   );
 }
 
+interface TaskProps {
+  run: Run;
+  /** An agent began to work. Its events are on their way. */
+  isRead: boolean;
+}
+
 /** The task of a run that has not begun. Later the timeline holds it. */
-function Task({ run }: { run: Run }) {
+function Task({ run, isRead }: TaskProps) {
   return (
     <>
       <Said
@@ -133,6 +141,9 @@ function Task({ run }: { run: Run }) {
       </Said>
       {run.state === "waiting" && (
         <None>The task stands here until the run begins. Then the timeline holds it.</None>
+      )}
+      {run.state === "stopped" && !isRead && (
+        <None>The run ended before it began. No agent read the task.</None>
       )}
     </>
   );

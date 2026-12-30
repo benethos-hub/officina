@@ -133,6 +133,17 @@ test("a run in line shows its task until the timeline holds it", async () => {
   expect(page().getByRole("group", { name: "Kind" })).toBeTruthy();
 });
 
+test("a run that ended before it began says that no agent read its task", async () => {
+  server.gives.set("/api/runs/one", aRun("one", { state: "stopped" }));
+  await open();
+  follow(anAgent("a", null, { state: "stopped", turn: 0 }));
+  const words = "The run ended before it began. No agent read the task.";
+  expect(page().getByText(words)).toBeTruthy();
+  // The events of an agent that worked come one after the other.
+  follow(anAgent("a", null, { state: "stopped", turn: 1 }));
+  expect(page().queryByText(words)).toBeNull();
+});
+
 test("what waits in a run stands above the field, and the head says that it asks", async () => {
   server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
   await open();

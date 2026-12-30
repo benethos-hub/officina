@@ -7707,6 +7707,17 @@
           "by_coordinator": {
             "type": "boolean",
             "title": "By Coordinator"
+          },
+          "copy_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Of"
           }
         },
         "type": "object",
@@ -7720,7 +7731,8 @@
           "run_id",
           "thread_id",
           "thread",
-          "by_coordinator"
+          "by_coordinator",
+          "copy_of"
         ],
         "title": "ProjectFile",
         "description": "One version of a file of a project."
