@@ -108,6 +108,7 @@ export function aRun(id: string, changes: Partial<Run> = {}): Run {
     start_commit: null,
     remote_branch: null,
     remote_commit: null,
+    purpose: null,
     branch: null,
     commit: null,
     opened_at: "2026-01-02T03:04:05Z",
