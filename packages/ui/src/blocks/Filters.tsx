@@ -51,12 +51,45 @@ export function Picks<Value extends string>(props: PicksProps<Value>) {
   );
 }
 
+interface PickFromProps<Value extends string> {
+  /** What the choices are of, for a screen reader. */
+  label: string;
+  choices: Choice<Value>[];
+  picked: Value;
+  pick: (value: Value) => void;
+}
+
+/** A filter with many choices. It takes the room of one, at the end of the filters. */
+export function PickFrom<Value extends string>(props: PickFromProps<Value>) {
+  const { label, choices, picked, pick } = props;
+  return (
+    <select
+      className="field small pickfrom"
+      aria-label={label}
+      value={picked}
+      onChange={(changed) => {
+        const choice = choices.find((one) => one.value === changed.target.value);
+        if (choice !== undefined) pick(choice.value);
+      }}
+    >
+      {choices.map(({ value, label: words, count }) => (
+        <option key={value} value={value}>
+          {count === undefined ? words : `${words} (${String(count)})`}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 interface SearchProps {
   /** What it finds, as "Find a thread". It is the words in the empty field too. */
   label: string;
   words: string;
   change: (words: string) => void;
 }
+
+/** The most characters of a search. The server refuses a longer one. */
+const MOST = 200;
 
 /** The field that narrows a list by words. */
 export function SearchField({ label, words, change }: SearchProps) {
@@ -66,6 +99,7 @@ export function SearchField({ label, words, change }: SearchProps) {
       className="field small"
       aria-label={label}
       placeholder={label}
+      maxLength={MOST}
       value={words}
       onChange={(changed) => {
         change(changed.target.value);

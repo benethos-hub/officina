@@ -13,6 +13,18 @@
   border-left: 1px solid var(--line);
 }
 
+/* The search gives room to the other filters before one of them goes to the next line. */
+.tools > .field[type="search"] {
+  flex: 1 1 130px;
+  width: auto;
+  max-width: 190px;
+}
+
+.field.small.pickfrom {
+  width: auto;
+  margin-left: auto;
+}
+
 .picks > small {
   color: var(--faint);
   font-size: 12.5px;

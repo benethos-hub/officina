@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Picks, SearchField, holds } from "./Filters";
+import { PickFrom, Picks, SearchField, holds } from "./Filters";
 
 afterEach(cleanup);
 
@@ -41,11 +41,33 @@ test("a choice that may be let go is let go by a second click", () => {
   expect(pick).toHaveBeenCalledOnce();
 });
 
+test("a filter with many choices stands in one field, with what each would show", () => {
+  const pick = vi.fn();
+  render(
+    <PickFrom
+      label="Kind"
+      choices={[
+        { value: "all", label: "All kinds" },
+        { value: "fact", label: "Fact", count: 3 },
+      ]}
+      picked="all"
+      pick={pick}
+    />,
+  );
+  const field = screen.getByRole<HTMLSelectElement>("combobox", { name: "Kind" });
+  expect([...field.options].map((option) => option.text)).toEqual(["All kinds", "Fact (3)"]);
+  expect(field.value).toBe("all");
+  fireEvent.change(field, { target: { value: "fact" } });
+  expect(pick).toHaveBeenCalledExactlyOnceWith("fact");
+});
+
 test("the search field gives its words and a text is found without regard to case", () => {
   const change = vi.fn();
   render(<SearchField label="Find a thread" words="" change={change} />);
   const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Find a thread" });
   expect(field.placeholder).toBe("Find a thread");
+  // The server refuses more than that.
+  expect(field.maxLength).toBe(200);
   fireEvent.change(field, { target: { value: "Rates" } });
   expect(change).toHaveBeenCalledWith("Rates");
   expect(holds("Weekend rates", " Rates ")).toBe(true);

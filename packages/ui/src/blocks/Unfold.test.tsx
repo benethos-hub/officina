@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { Unfold, Unfolds } from "./Unfold";
@@ -30,6 +30,39 @@ test("a row shows its parts in one line and the rest below it", () => {
   expect(open?.open).toBe(true);
   expect(open?.className).toBe("unfold nameless");
   expect(open?.querySelector("summary")?.textContent).toBe("A row without a name");
+});
+
+test("a row on demand makes its parts when it opens, and keeps them", () => {
+  const made = vi.fn();
+  function Parts({ of }: { of: string }) {
+    made(of);
+    return <p>What {of} is made of.</p>;
+  }
+  render(
+    <Unfolds label="Entries">
+      <Unfold text="closed" onDemand>
+        <Parts of="the closed one" />
+      </Unfold>
+      <Unfold text="open" onDemand open>
+        <Parts of="the open one" />
+      </Unfold>
+      <Unfold text="led" onDemand led>
+        <Parts of="the one of a link" />
+      </Unfold>
+    </Unfolds>,
+  );
+  const [row] = screen.getAllByRole<HTMLDetailsElement>("group");
+  expect(made.mock.calls).toEqual([["the open one"], ["the one of a link"]]);
+  expect(row?.querySelector(".unfolded")).toBeNull();
+  function turn(open: boolean) {
+    if (row === undefined) throw new Error("no row");
+    row.open = open;
+    fireEvent(row, new Event("toggle"));
+  }
+  turn(true);
+  expect(row?.querySelector(".unfolded")?.textContent).toBe("What the closed one is made of.");
+  turn(false);
+  expect(row?.querySelector(".unfolded")).not.toBeNull();
 });
 
 test("a row that a link led to is open and has the focus", () => {

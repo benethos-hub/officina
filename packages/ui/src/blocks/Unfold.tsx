@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import "./card.css";
@@ -33,13 +33,16 @@ interface RowProps {
   open?: boolean;
   /** A link led to this row. It is open, in sight and takes the focus. */
   led?: boolean;
+  /** What stands below has to be loaded. It is made when the row opens for the first time. */
+  onDemand?: boolean;
   /** What stands below the row once it is open. */
   children: ReactNode;
 }
 
 /** One row that opens in place. Its arrow turns, as at every part that folds. */
 export function Unfold(props: RowProps) {
-  const { name, text, about, mark, open = false, led = false, children } = props;
+  const { name, text, about, mark, open = false, led = false, onDemand = false } = props;
+  const [wasOpened, setWasOpened] = useState(false);
   const row = useRef<HTMLDetailsElement>(null);
   const line = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -54,6 +57,9 @@ export function Unfold(props: RowProps) {
         ref={row}
         className={name === undefined ? "unfold nameless" : "unfold"}
         open={open || led}
+        onToggle={(toggled) => {
+          if (toggled.currentTarget.open) setWasOpened(true);
+        }}
       >
         <summary ref={line}>
           {name !== undefined && <span className="name">{name}</span>}
@@ -63,7 +69,9 @@ export function Unfold(props: RowProps) {
           </span>
           {mark !== undefined && <span className="mark">{mark}</span>}
         </summary>
-        <div className="unfolded">{children}</div>
+        {(!onDemand || wasOpened || open || led) && (
+          <div className="unfolded">{props.children}</div>
+        )}
       </details>
     </li>
   );
