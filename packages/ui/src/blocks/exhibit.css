@@ -1,7 +1,7 @@
 /* Cards of things that were made. They stand out from the text above them. */
 .exhibits {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -26,6 +26,14 @@
   background: var(--panel);
 }
 
+.look > div {
+  height: 100%;
+}
+
+.look.opens {
+  cursor: zoom-in;
+}
+
 /* One picture alone has more room, as far as the card is wide enough for it. */
 .exhibit:only-child .look:has(.picturelook) {
   height: clamp(180px, 50cqw, 300px);
@@ -42,7 +50,6 @@
 }
 
 /* The picture is whole. Its ground is light, so that dark lines are seen on it as well. */
-
 .picturelook img {
   display: block;
   max-width: 100%;

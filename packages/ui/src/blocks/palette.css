@@ -1,17 +1,8 @@
-/* A small window above the page. What lies behind it is dimmed. */
-.veil {
-  position: fixed;
-  z-index: 5;
-  display: grid;
-  align-items: start;
-  justify-items: center;
-  padding-top: 12vh;
-  background: rgb(10 15 25 / 45%);
-  inset: 0;
-}
-
+/* A small window at the top, so that it stays in its place while the hits change. */
 .palette {
+  align-self: start;
   width: min(580px, 92vw);
+  margin-top: 12vh;
   padding: 8px;
   font-size: 14px;
   font-weight: 400;

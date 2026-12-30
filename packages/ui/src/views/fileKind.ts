@@ -11,6 +11,7 @@ interface Kind {
   look?: LookOfFile;
 }
 
+const PDF = "application/pdf";
 const OFFICE = "application/vnd.openxmlformats-officedocument";
 
 /** The kinds that the server tells files by. */
@@ -20,7 +21,7 @@ const KINDS = new Map<string, Kind>([
   ["text/csv", { words: "CSV table", colour: "green", look: "text" }],
   ["text/html", { words: "web page", colour: "petrol", look: "text" }],
   ["application/json", { words: "JSON data", colour: "grey", look: "text" }],
-  ["application/pdf", { words: "PDF", colour: "red" }],
+  [PDF, { words: "PDF", colour: "red" }],
   [`${OFFICE}.wordprocessingml.document`, { words: "Word document", colour: "blue" }],
   [`${OFFICE}.spreadsheetml.sheet`, { words: "Excel table", colour: "green" }],
   [
@@ -50,4 +51,13 @@ export function colourOf(kind: string): SignColour {
 /** What a page can show of a file, or null when it has its sign alone. */
 export function lookOf(kind: string): LookOfFile | null {
   return KINDS.get(kind)?.look ?? null;
+}
+
+/**
+ * What a window of its own shows of a file. That can also be a PDF, with the viewer that
+ * most browsers have. Null means that there is no preview.
+ */
+export function previewOf(kind: string): LookOfFile | "pages" | null {
+  if (kind === PDF) return navigator.pdfViewerEnabled ? "pages" : null;
+  return lookOf(kind);
 }

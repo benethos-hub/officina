@@ -44,6 +44,17 @@ test("a button with a sign alone is named for a screen reader", () => {
   expect(clicked).toHaveBeenCalledOnce();
 });
 
+test("a sign can stand before the word of a button", () => {
+  render(
+    <Button small icon="preview">
+      Preview
+    </Button>,
+  );
+  const button = screen.getByRole("button", { name: "Preview" });
+  expect(button.className).toBe("btn small signed");
+  expect(button.firstElementChild?.getAttribute("data-icon")).toBe("preview");
+});
+
 test("a button for a download is a link that says what it loads", () => {
   render(<DownloadButton href="/files/fees.csv" what="fees.csv" />);
   const link = screen.getByRole("link", { name: "Download fees.csv" });
