@@ -4,6 +4,13 @@ import type { Agent, Event, Run } from "../api/types";
 import { Picks } from "../blocks/Filters";
 import { History, Said } from "../blocks/History";
 import { None, Tools } from "../blocks/Page";
+import {
+  keptBy,
+  purposesIn,
+  sizesBehindMarks,
+  summariesInMarks,
+} from "../live/compaction";
+import type { AgentCompacted, Entry } from "../live/compaction";
 import { answersAtEnd, pairChecks, pairLoads, pairResults } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
 import { hasEnded } from "./atWork";
@@ -12,6 +19,7 @@ import { FILTERS, isMemoryCall, passes } from "./filters";
 import type { Filter } from "./filters";
 import { sayHanded } from "./ofPoints";
 import type { Known } from "./ofPoints";
+import { MarkOfAgent } from "./MarkOfAgent";
 import { inParts } from "./parts";
 import { Time } from "./Time";
 
@@ -41,6 +49,9 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
     ),
   );
   const atEnd = answersAtEnd(events);
+  const purposes = purposesIn(events);
+  const inMarks = summariesInMarks(events, purposes);
+  const behind = sizesBehindMarks(events, purposes);
   const newest = new Map(events.map((event) => [event.agent_id, event.position]));
   const ended = new Set(agents.filter(hasEnded).map((agent) => agent.id));
 
@@ -88,35 +99,70 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
         {!begun && run !== null && (
           <Task run={run} isRead={agents.some((agent) => agent.turn > 0)} />
         )}
-        {shown.length > 0 && (
-          <div className="card timeline">
-            {inParts(shown).map(([part, entries]) => (
-              <ol key={part} className="part">
-                {entries.map((event) => (
-                  <EventView
-                    key={event.position}
-                    event={event}
-                    agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
-                    result={results.get(event.position)}
-                    check={checks.get(event.position)}
-                    load={loads.get(event.position)}
-                    last={
-                      event.position === newest.get(event.agent_id) &&
-                      !ended.has(event.agent_id)
-                    }
-                    isResult={atEnd.has(event.position)}
-                    known={isMemoryCall(event) ? known : undefined}
-                    handed={event.kind === "agent_finished" ? handedBy(event.agent_id) : null}
-                  />
-                ))}
-              </ol>
-            ))}
-          </div>
+        {betweenMarks(shown).map((piece) =>
+          "mark" in piece ? (
+            <div key={piece.mark.position} id={markId(piece.mark.position)}>
+              <MarkOfAgent
+                mark={piece.mark}
+                name={(agents.length > 1 && names.get(piece.mark.agent_id)) || "The agent"}
+                after={behind.get(piece.mark.position)}
+                kept={keptBy(piece.mark, events)}
+                points={known.points}
+              />
+            </div>
+          ) : (
+            <div key={piece.entries[0]?.position} className="card timeline">
+              {inParts(piece.entries).map(([part, entries]) => (
+                <ol key={part} className="part">
+                  {entries.map((event) => (
+                    <EventView
+                      key={event.position}
+                      event={event}
+                      agent={agents.length > 1 ? names.get(event.agent_id) : undefined}
+                      result={results.get(event.position)}
+                      check={checks.get(event.position)}
+                      load={loads.get(event.position)}
+                      last={
+                        event.position === newest.get(event.agent_id) &&
+                        !ended.has(event.agent_id)
+                      }
+                      isResult={atEnd.has(event.position)}
+                      known={isMemoryCall(event) ? known : undefined}
+                      handed={event.kind === "agent_finished" ? handedBy(event.agent_id) : null}
+                      purpose={purposes.get(event.position)}
+                      inMark={inMarks.has(event.position)}
+                    />
+                  ))}
+                </ol>
+              ))}
+            </div>
+          ),
         )}
-        {begun && shown.length === 0 && <None>No entry fits.</None>}
+        {begun && shown.every((event) => event.kind === "agent_compacted") && (
+          <None>No entry fits.</None>
+        )}
       </History>
     </>
   );
+}
+
+type Piece = { mark: AgentCompacted } | { entries: Entry[] };
+
+/** Split the entries at each mark. A mark stands between two cards. */
+function betweenMarks(events: Event[]): Piece[] {
+  const pieces: Piece[] = [];
+  for (const event of events) {
+    const last = pieces.at(-1);
+    if (event.kind === "agent_compacted") pieces.push({ mark: event });
+    else if (last !== undefined && "entries" in last) last.entries.push(event);
+    else pieces.push({ entries: [event] });
+  }
+  return pieces;
+}
+
+/** The place of a mark on the page, so that a link can lead there. */
+export function markId(position: number): string {
+  return `mark-${String(position)}`;
 }
 
 interface TaskProps {

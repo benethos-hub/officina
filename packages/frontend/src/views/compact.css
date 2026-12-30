@@ -1,0 +1,48 @@
+/* The mark of a compaction and what belongs to it */
+.inmark .hint {
+  margin: 0;
+}
+
+.inmark > * + .hint,
+.inmark > * + .summary {
+  margin-top: 10px;
+}
+
+.summary h3 {
+  margin-bottom: 4px;
+}
+
+.kept {
+  margin-top: 6px;
+}
+
+.kept small {
+  display: block;
+  margin: 2px 0 0 15px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.keptpoints,
+.without {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keptpoints > li + li,
+.without > li + li {
+  margin-top: 4px;
+}
+
+.keptpoints b {
+  margin-right: 6px;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* A compaction that did not come about */
+.event.compaction_failed {
+  border-left: 3px solid var(--wait);
+}

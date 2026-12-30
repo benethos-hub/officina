@@ -267,29 +267,6 @@ const each: [string, Event, string[]][] = [
     ],
   ],
   [
-    "agent_compacted",
-    {
-      ...frame(1),
-      kind: "agent_compacted",
-      data: {
-        context_tokens: 80_500,
-        asked_by: "limit",
-        keep: null,
-        summary: text("Two of three files are read."),
-        messages: [],
-        answers: [],
-        points: [],
-        skills: [],
-        left_out: [],
-        requests: 2,
-        input_tokens: 161_000,
-        cache_read_tokens: 160_000,
-        output_tokens: 900,
-      },
-    },
-    ["The history of the agent was compacted", "Two of three files are read."],
-  ],
-  [
     "compaction_failed",
     {
       ...frame(1),

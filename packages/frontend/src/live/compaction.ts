@@ -1,0 +1,150 @@
+// What the events of a run say about the compacting of a history.
+
+import type { Event, Text } from "../api/types";
+import { resultOf } from "./acts";
+
+export type AgentCompacted = Extract<Event, { kind: "agent_compacted" }>;
+/** Every event but a mark. A mark stands across the timeline and is no entry of it. */
+export type Entry = Exclude<Event, AgentCompacted>;
+/** What a request of a compaction is for. */
+export type Purpose = "points" | "summary" | "shorter_summary";
+
+/**
+ * What the requests of a compaction are for, and their answers, by their positions. An
+ * answer says nothing of it itself. It belongs to the request of its agent before it.
+ */
+export function purposesIn(events: Event[]): Map<number, Purpose> {
+  const open = new Map<string, Purpose>();
+  const purposes = new Map<number, Purpose>();
+  for (const event of events) {
+    if (event.kind === "model_requested") {
+      const purpose = event.data.purpose ?? null;
+      if (purpose === null) open.delete(event.agent_id);
+      else {
+        open.set(event.agent_id, purpose);
+        purposes.set(event.position, purpose);
+      }
+    } else if (event.kind === "model_responded") {
+      const purpose = open.get(event.agent_id);
+      if (purpose !== undefined) purposes.set(event.position, purpose);
+      open.delete(event.agent_id);
+    }
+  }
+  return purposes;
+}
+
+/** Whether an answer holds a summary and no work of the agent. */
+function isSummary(purpose: Purpose | undefined): boolean {
+  return purpose === "summary" || purpose === "shorter_summary";
+}
+
+/**
+ * The answers whose text a mark holds, by their positions. A summary that was too long
+ * is in none.
+ */
+export function summariesInMarks(
+  events: Event[],
+  purposes: Map<number, Purpose>,
+): Set<number> {
+  const newest = new Map<string, number>();
+  const inMarks = new Set<number>();
+  for (const event of events) {
+    if (event.kind === "model_responded" && isSummary(purposes.get(event.position))) {
+      newest.set(event.agent_id, event.position);
+    } else if (event.kind === "agent_compacted") {
+      const summary = newest.get(event.agent_id);
+      if (summary !== undefined) inMarks.add(summary);
+      newest.delete(event.agent_id);
+    }
+  }
+  return inMarks;
+}
+
+/**
+ * The size of the context behind each mark, by the position of the mark. The mark does not
+ * hold it. The next answer to a request of the work says what was sent.
+ */
+export function sizesBehindMarks(
+  events: Event[],
+  purposes: Map<number, Purpose>,
+): Map<number, number> {
+  const waiting = new Map<string, number>();
+  const sizes = new Map<number, number>();
+  for (const event of events) {
+    if (event.kind === "agent_compacted") waiting.set(event.agent_id, event.position);
+    else if (event.kind === "model_responded" && !purposes.has(event.position)) {
+      const mark = waiting.get(event.agent_id);
+      if (mark !== undefined) sizes.set(mark, event.data.input_tokens);
+      waiting.delete(event.agent_id);
+    }
+  }
+  return sizes;
+}
+
+/** The marks in the history of one agent, the oldest first. */
+export function marksOf(events: Event[], agentId: string): AgentCompacted[] {
+  return events.filter(
+    (event): event is AgentCompacted =>
+      event.kind === "agent_compacted" && event.agent_id === agentId,
+  );
+}
+
+/** Whether an agent compacts its history in this moment. */
+export function isCompacting(events: Event[], agentId: string): boolean {
+  const purposes = purposesIn(events);
+  for (const event of events.toReversed()) {
+    if (event.agent_id !== agentId) continue;
+    if (event.kind === "agent_compacted" || event.kind === "compaction_failed") return false;
+    if (event.kind === "model_requested") return purposes.has(event.position);
+    // After its last answer of a compaction an agent has no more to do for it.
+    if (event.kind === "model_responded") return purposes.get(event.position) === "points";
+  }
+  return false;
+}
+
+/** What a mark keeps word for word, as the events before it hold it. */
+export interface Kept {
+  /** What persons wrote to the agent. */
+  messages: { position: number; text: Text; time: string }[];
+  /** What the agent asked the level above, each with the answer that it got. */
+  answers: { position: number; question: string | null; answer: Text | null }[];
+  /** The calls whose results the summary was written without, each with its tool. */
+  leftOut: { id: string; tool: string | null }[];
+}
+
+/** Find what a mark names by an id among the events of its agent before it. */
+export function keptBy(mark: AgentCompacted, events: Event[]): Kept {
+  const { messages, answers, left_out: leftOut } = mark.data;
+  const before = events.filter(
+    (event) => event.agent_id === mark.agent_id && event.position < mark.position,
+  );
+  const tools = new Map<string, string>();
+  const kept: Kept = { messages: [], answers: [], leftOut: [] };
+  for (const event of before) {
+    if (event.kind === "message_taken" && messages.includes(event.data.id)) {
+      kept.messages.push({ position: event.position, text: event.data.text, time: event.time });
+    } else if (event.kind === "tool_called") {
+      tools.set(event.data.call_id, event.data.tool);
+      if (answers.includes(event.data.call_id)) {
+        kept.answers.push({
+          position: event.position,
+          question: questionIn(event.data.arguments.text),
+          answer: resultOf(event.position, event.data.call_id, before)?.result ?? null,
+        });
+      }
+    }
+  }
+  kept.leftOut = leftOut.map((id) => ({ id, tool: tools.get(id) ?? null }));
+  return kept;
+}
+
+/** The question in the arguments of a call that asks the level above. */
+function questionIn(given: string): string | null {
+  try {
+    const { question } = JSON.parse(given) as { question?: unknown };
+    return typeof question === "string" ? question : null;
+  } catch {
+    // The arguments were cut off. The timeline above the mark shows what there is of them.
+    return null;
+  }
+}
