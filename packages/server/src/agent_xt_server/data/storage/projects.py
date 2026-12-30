@@ -109,7 +109,8 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
         "memory": Mode(row.memory),
         "files_at": FilePlace(row.files_at),
         "folders": tuple(row.folders),
-        "links": tuple(row.links),
+        # A link without the word for it does not lead inside.
+        "links": tuple({"inside": False, **one} for one in row.links),
         "skills": "all" if row.skills == "all" else tuple(row.skills),
         # Nobody else works in a repository that the system made.
         "moves_start": row.moves_start or row.makes_repository,
