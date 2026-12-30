@@ -11,6 +11,7 @@ from typing import Protocol
 from pydantic_ai import RunContext
 
 from agent_xt_agents.commands.check import Verdict
+from agent_xt_agents.reading.reader import Reader
 from agent_xt_agents.shared.containers import Ended
 from agent_xt_agents.shared.folders import Folders
 from agent_xt_agents.shared.parts import (
@@ -143,6 +144,8 @@ class Surroundings:
     # Missing when the run has no project, and when the files of the project lie on a
     # disk that the worker does not know.
     files: ProjectFiles | None = None
+    # Opens the documents among them. Missing when the worker runs no containers.
+    reader: Reader | None = None
     # Missing when the project names none.
     folders: Folders | None = None
     # The files and folders that a coordinator reads, and nothing else below the

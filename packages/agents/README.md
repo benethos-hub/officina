@@ -295,14 +295,19 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
 
 ## Pictures and documents
 
-The package holds a program that makes a picture or a document ready for a model. No tool
-of an agent uses it yet.
+The tool `read_project_file` returns the text of a PDF, a Word document and an Excel table
+in parts, as it does for a text file. The package holds a program for that. It can make a
+picture ready for a model too. No tool uses that yet.
 
 - A file can be made to do harm to the program that opens it. So the worker opens none
   itself. The program runs in a container of its own, from the image for commands. That
   container sees no folder and no network. It gets the bytes of one file, and it is gone
-  afterwards. It has the limits of a container for commands and 120 seconds. At most two
-  of them run at the same time.
+  afterwards. It has the limits of a container for commands and 120 seconds. A worker
+  opens one file at a time.
+- It works for an agent without a workplace too, and no model checks it, since no agent
+  wrote the program. A worker that runs no containers reads text files alone and says so.
+- The worker keeps the last ten files that were opened, so the next part of a document
+  needs no second container.
 - The image holds the libraries. The program comes with the worker, so a change of it
   needs no new image.
 - The content says what a file is. The ending of its name is not looked at.
@@ -505,14 +510,14 @@ The modules lie in nine folders.
 
 | Folder | What it holds | What it may import |
 |---|---|---|
-| `tools` | what an agent can do, with one module for each group of tools | `commands`, `web`, `shared` |
+| `tools` | what an agent can do, with one module for each group of tools | `commands`, `reading`, `web`, `shared` |
 | `web` | the search of the web and the pages it returns | `shared` |
 | `commands` | the check of a shell command before it runs | `shared` |
 | `copies` | the working copies and the calls of Git | `shared` |
 | `files` | the files of a project on a disk | `shared` |
 | `reading` | what makes a picture or a document ready for a model | `shared` |
 | `connection` | the connection to the server over NATS, a messaging system | `shared` |
-| `turns` | the work on a turn, from the task to the last event | the others apart from `reading`, and `agent` |
+| `turns` | the work on a turn, from the task to the last event | the other eight, and `agent` |
 | `shared` | what several parts of the package use and what belongs to none of them | none |
 
 `connection` is the only folder that imports the library of NATS. The test

@@ -6,14 +6,20 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+import docx
 import pytest
+from PIL import Image
 from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.files.disk import Disk
+from agent_xt_agents.reading.program import texts
+from agent_xt_agents.reading.reader import Reader
+from agent_xt_agents.shared.containers import ContainerError, Containers
 from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools import project_files as tools
@@ -121,9 +127,100 @@ async def test_a_text_is_saved_listed_and_read(context: Any, kept: Kept) -> None
         "2\ttwo\n[The file goes on at line 3. It has 3 lines.]"
     )
     assert await read(context, "notes.md", version=1) == "1\tone\n2\ttwo"
-    kept.files["scan.pdf"] = [b"\xff\xfe"]
-    said = await read(context, "scan.pdf")
-    assert said.startswith("scan.pdf is no text file. Its kind is application/pdf")
+
+
+def _word(*texts: str) -> bytes:
+    document, written = docx.Document(), BytesIO()
+    for text in texts:
+        document.add_paragraph(text)
+    document.save(written)
+    return written.getvalue()
+
+
+# A PDF that consists of plain characters alone.
+PLAIN_PDF = b"""%PDF-1.4
+1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 99 99]/Contents 5 0 R
+/Resources<</Font<</F 4 0 R>>>>>> endobj
+4 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj
+5 0 obj <</Length 30>> stream
+BT /F 9 Tf (The text) Tj ET
+endstream endobj
+trailer <</Root 1 0 R>>
+startxref
+0
+%%EOF
+"""
+
+
+async def test_a_document_is_read_in_parts(
+    context: Any, kept: Kept, opened_here: Any
+) -> None:
+    context.deps = replace(context.deps, reader=Reader(opened_here))
+    read = tools.read_project_file
+    # What the file holds counts, and not its name.
+    kept.files = {"fees.pdf": [_word("Müller", "two", "three")]}
+    kept.files["plain.docx"] = [PLAIN_PDF]
+    about = "[This is the text of a Word document, without its layout.]"
+    assert await read(context, "fees.pdf", 1, 2) == (
+        f"{about}\n1\tMüller\n2\ttwo\n[The file goes on at line 3. It has 3 lines.]"
+    )
+    assert await read(context, "fees.pdf", 3) == f"{about}\n3\tthree"
+    # The next part needs no second container, and a text needs none at all.
+    kept.files["sign.svg"] = [b"<svg/>"]
+    assert await read(context, "sign.svg") == "1\t<svg/>"
+    assert opened_here.opened == 1
+    with pytest.raises(ToolFailed, match="no line 4. The last line of fees.pdf is 3."):
+        await read(context, "fees.pdf", 4)
+    assert (await read(context, "plain.docx")).splitlines() == [
+        "[This is the text of a PDF, without its layout.]",
+        "1\t[Page 1 of 1]",
+        "2\tThe text",
+    ]
+
+
+async def test_an_agent_is_told_that_a_document_is_longer(
+    context: Any, kept: Kept, opened_here: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context.deps = replace(context.deps, reader=Reader(opened_here))
+    monkeypatch.setattr(texts.Room.__init__, "__defaults__", (8,))
+    kept.files = {"fees.docx": [_word("one", "two", "three")]}
+    first, *lines = (await tools.read_project_file(context, "fees.docx")).splitlines()
+    assert "The document is longer than this text. An agent with a workplace" in first
+    assert lines == ["1\tone", "2\ttwo", f"3\t{texts.GOES_ON}"]
+
+
+class NoAnswer(Containers):
+    def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
+        raise ContainerError("The command docker does not run.")
+
+
+async def test_a_file_that_cannot_be_read_says_why(
+    context: Any, kept: Kept, opened_here: Any
+) -> None:
+    picture = BytesIO()
+    Image.new("L", (5, 5)).save(picture, "PNG")
+    kept.files = {
+        "photo.txt": [picture.getvalue()],
+        "old.doc": [b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"],
+        "half.docx": [_word("one")[:2_000]],
+    }
+    for reader, name, reason in (
+        (Reader(opened_here), "photo.txt", "photo.txt is a picture. An agent with a"),
+        (Reader(opened_here), "old.doc", "old.doc is of a kind that is not read here."),
+        (Reader(opened_here), "half.docx", "half.docx cannot be read. The file is dam"),
+        (
+            Reader(NoAnswer("no-image")),
+            "old.doc",
+            "old.doc could not be opened. The command docker does not run.",
+        ),
+        (None, "old.doc", "old.doc is no text in UTF-8, and this worker cannot"),
+    ):
+        context.deps = replace(context.deps, reader=reader)
+        with pytest.raises(ToolFailed) as told:
+            await tools.read_project_file(context, name)
+        assert str(told.value).startswith(reason)
 
 
 async def test_a_long_list_is_cut(context: Any, kept: Kept) -> None:
