@@ -1109,6 +1109,7 @@ export interface components {
             model: string;
             task: components["schemas"]["Text"];
             record: components["schemas"]["Text"] | null;
+            from_memory?: components["schemas"]["Text"] | null;
         };
         /**
          * AgentState

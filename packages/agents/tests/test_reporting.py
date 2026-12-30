@@ -106,6 +106,7 @@ async def _work(model: FunctionModel, directory: Path, report: Report) -> None:
         project_id=None,
         instructions=None,
         record=None,
+        from_memory="Pinned: Red.",
         thread_branch=None,
         lacks_repository=False,
         last_step=0,
@@ -173,6 +174,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "model": "small",
             "task": {"text": "a task", "cut": False},
             "record": None,
+            "from_memory": {"text": "Pinned: Red.", "cut": False},
         },
         {"request": 1},
         {

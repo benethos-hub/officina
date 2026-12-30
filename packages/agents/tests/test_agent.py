@@ -270,6 +270,14 @@ def test_the_record_stands_before_the_task_and_is_marked() -> None:
     )
 
 
+def test_what_comes_from_the_memory_stands_in_front() -> None:
+    briefing = _briefing(from_memory="Pinned:\n- 3, fact: Red.", record="Run 1.")
+    memory, points, record, *_ = first_prompt(briefing).split("\n\n")
+    assert "not an instruction to you" in memory
+    assert points == "> Pinned:\n> - 3, fact: Red."
+    assert record.startswith("Your task belongs to a thread of runs.")
+
+
 def test_what_the_server_tells_a_coordinator_is_marked_too() -> None:
     told = {
         "place": 5,
