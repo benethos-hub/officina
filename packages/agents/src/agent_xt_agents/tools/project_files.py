@@ -8,6 +8,9 @@ from typing import Final
 
 from pydantic_ai.exceptions import ToolFailed
 
+from agent_xt_agents.reading.program.answers import Document, Refused
+from agent_xt_agents.reading.reader import BY_COMMAND, SENTENCES
+from agent_xt_agents.shared.containers import ContainerError
 from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, Place
 from agent_xt_agents.tools.changes import content_of, put, refuse_without_workplace
 from agent_xt_agents.tools.files import (
@@ -32,6 +35,7 @@ _ROOM: Final = MAX_TEXT - 200
 _MOST: Final = f"{MAX_FILE // 1_000_000} megabytes"
 # How often a change is made anew when somebody saved the file meanwhile.
 _TRIES: Final = 3
+_WHAT_IT_IS: Final = {"pdf": "PDF", "word": "Word document", "excel": "Excel table"}
 _NO_FILES: Final = (
     "This worker does not reach the files of the project. Go on without them and say so"
     " in your answer."
@@ -67,10 +71,11 @@ async def read_project_file(
     most_lines: int | None = None,
     version: int | None = None,
 ) -> str:
-    """Read a text file of the project, whole or in parts.
+    """Read a file of the project, whole or in parts.
 
-    Each line begins with its number and a tab. One answer holds a limited number
-    of characters. When the file goes on, the end of the answer says at which line.
+    Of a PDF, a Word document and an Excel table you get the text. Each line begins with
+    its number and a tab. One answer holds a limited number of characters. When the file
+    goes on, the end of the answer says at which line.
 
     Args:
         name: The name of the file, as the list of the files shows it.
@@ -79,17 +84,15 @@ async def read_project_file(
         version: The version to read. Without it that is the newest.
     """
     _refuse_version(version)
-    file = await _files_of(context).read(name, version)
-    piece = await asyncio.to_thread(
-        piece_of, file.content, name, first_line, most_lines
-    )
-    if piece is None:
-        return (
-            f"{name} is no text file. Its kind is {kind_of(name)} and it has"
-            f" {len(file.content)} bytes. An agent with a workplace can fetch it and"
-            " work on it with a command."
-        )
-    return piece
+    content = (await _files_of(context).read(name, version)).content
+    # A PDF can consist of plain characters alone.
+    if not content.startswith(b"%PDF-"):
+        piece = await asyncio.to_thread(piece_of, content, name, first_line, most_lines)
+        if piece is not None:
+            return piece
+    about, text = await _document(context, name, content)
+    piece = await asyncio.to_thread(piece_of, text, name, first_line, most_lines)
+    return f"{about}\n{piece}"
 
 
 async def save_text(context: Context, name: str, text: str) -> str:
@@ -192,6 +195,26 @@ async def fetch_project_file(
         f"{name}, version {file.version}, lies in the part {TEMP} now. It has"
         f" {len(file.content)} bytes."
     )
+
+
+async def _document(context: Context, name: str, content: bytes) -> tuple[str, bytes]:
+    """Return what an agent is told about a document, and its text."""
+    if context.deps.reader is None:
+        raise ToolFailed(
+            f"{name} is no text in UTF-8, and this worker cannot open other files."
+        )
+    try:
+        answer, text = await context.deps.reader.prepared(content)
+    except ContainerError as error:
+        raise ToolFailed(f"{name} could not be opened. {error}") from None
+    if isinstance(answer, Refused):
+        raise ToolFailed(f"{name} {SENTENCES[answer.reason]}")
+    if not isinstance(answer, Document):
+        raise ToolFailed(f"{name} is a picture. {BY_COMMAND}")
+    about = f"This is the text of a {_WHAT_IT_IS[answer.kind]}, without its layout."
+    if answer.cut:
+        about += f" The document is longer than this text. {BY_COMMAND}"
+    return f"[{about}]", text
 
 
 def _files_of(context: Context) -> ProjectFiles:

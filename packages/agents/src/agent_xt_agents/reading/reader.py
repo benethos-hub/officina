@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import zipfile
 from functools import cache
 from importlib.resources import files
@@ -15,8 +16,8 @@ from agent_xt_agents.reading import program
 from agent_xt_agents.reading.program.answers import Answer, Reason, Refused
 from agent_xt_agents.shared.containers import ContainerError, Containers
 
-# Each one may take as much memory as a command.
-_AT_ONCE: Final = 2
+# How many files are kept ready. An agent reads a long document in parts.
+_MOST_KEPT: Final = 10
 # It runs in the container. The program stands in front of the file.
 _LOADER: Final = f"""
 import sys
@@ -34,12 +35,14 @@ _ENDED: Final = (124, 137)
 _BY_SIGNAL: Final = 128
 _ANSWERS: Final[TypeAdapter[Answer]] = TypeAdapter(Answer)
 
+BY_COMMAND: Final = (
+    "An agent with a workplace can fetch the file and work on it with a command."
+)
 # What an agent is told, after the name of the file.
 SENTENCES: Final[dict[Reason, str]] = {
     "unknown": (
-        "is neither a picture nor a document that can be read here. These kinds can:"
-        " PNG, JPEG, WebP, GIF, PDF, Word (.docx) and Excel (.xlsx). An older .doc or"
-        " .xls has to be saved as one of these before."
+        "is of a kind that is not read here. These are read: text in UTF-8, PDF, Word"
+        f" (.docx) and Excel (.xlsx). An older .doc or .xls is not. {BY_COMMAND}"
     ),
     "broken": "cannot be read. The file is damaged.",
     "password": "has a password. Ask for a copy without one.",
@@ -47,7 +50,7 @@ SENTENCES: Final[dict[Reason, str]] = {
         "holds no text. Its pages are pictures, such as those of a scanner. Ask for the"
         " text or for a document that has one."
     ),
-    "too_large": "is too large to be made ready for you.",
+    "too_large": f"is too large to be read here. {BY_COMMAND}",
     "library": "cannot be read here. This worker lacks what opens such a file.",
 }
 
@@ -57,15 +60,26 @@ class Reader:
 
     def __init__(self, containers: Containers) -> None:
         self._containers = containers
-        self._room = asyncio.Semaphore(_AT_ONCE)
+        # A container can take a lot of memory. So can what is kept.
+        self._one_by_one = asyncio.Lock()
+        self._kept: dict[bytes, tuple[Answer, bytes]] = {}
 
     async def prepared(self, content: bytes) -> tuple[Answer, bytes]:
         """Return what is to be said about a file, and what an agent gets of it.
 
         Raise ``ContainerError`` when the program does not run on this machine.
         """
-        async with self._room:
-            return await asyncio.to_thread(self._prepared, content)
+        name = hashlib.sha256(content).digest()
+        async with self._one_by_one:
+            if name in self._kept:
+                return self._kept[name]
+            answer, data = await asyncio.to_thread(self._prepared, content)
+            # Another image can open what this one refused.
+            if not isinstance(answer, Refused):
+                self._kept[name] = answer, data
+            if len(self._kept) > _MOST_KEPT:
+                del self._kept[next(iter(self._kept))]
+            return answer, data
 
     def _prepared(self, content: bytes) -> tuple[Answer, bytes]:
         packed = _packed()

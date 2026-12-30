@@ -23,7 +23,7 @@ SOURCE = Path(agent_xt_agents.__file__).parent
 # What the modules of a folder may import from this package, beside those of
 # their own folder.
 IMPORTS = {
-    "tools": {"commands", "shared", "web"},
+    "tools": {"commands", "reading", "shared", "web"},
     "commands": {"shared"},
     "connection": {"shared"},
     "copies": {"shared"},
@@ -35,6 +35,7 @@ IMPORTS = {
         "connection",
         "copies",
         "files",
+        "reading",
         "shared",
         "tools",
         "web",

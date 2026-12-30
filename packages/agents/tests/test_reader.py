@@ -36,10 +36,11 @@ class Answering(Containers):
         super().__init__("no-image")
         self._answer = (code, written)
         self._lock = threading.Lock()
-        self.running = self.most = 0
+        self.count = self.running = self.most = 0
 
     def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
         with self._lock:
+            self.count += 1
             self.running += 1
             self.most = max(self.most, self.running)
         time.sleep(0.02)
@@ -90,11 +91,34 @@ async def test_a_worker_whose_program_does_not_run_says_so(
         await Reader(Answering(code, written)).prepared(b"")
 
 
-async def test_only_a_few_files_are_opened_at_the_same_time() -> None:
-    fake = Answering(0, b'{"outcome": "refused", "reason": "scan"}\n')
+DOCUMENT = b'{"outcome": "document", "kind": "pdf", "parts": 1, "cut": false}\n'
+
+
+async def test_a_file_is_opened_once_and_not_beside_another_one() -> None:
+    fake = Answering(0, DOCUMENT)
     reader = Reader(fake)
-    await asyncio.gather(*(reader.prepared(b"") for _ in range(6)))
-    assert fake.most == 2
+    names = [b"one", b"two", b"one", b"three", b"one"]
+    await asyncio.gather(*map(reader.prepared, names))
+    assert (fake.count, fake.most) == (3, 1)
+
+
+async def test_the_last_ten_files_are_kept() -> None:
+    fake = Answering(0, DOCUMENT)
+    reader = Reader(fake)
+    for number in (*range(10), 0):
+        await reader.prepared(b"%d" % number)
+    assert fake.count == 10
+    for number in (10, 0):
+        await reader.prepared(b"%d" % number)
+    assert fake.count == 12
+
+
+async def test_a_file_that_was_refused_is_opened_again() -> None:
+    fake = Answering(0, b'{"outcome": "refused", "reason": "library"}\n')
+    reader = Reader(fake)
+    for _ in range(2):
+        assert await reader.prepared(b"one") == (Refused("library"), b"")
+    assert fake.count == 2
 
 
 def _made(document: Any, *arguments: Any) -> bytes:

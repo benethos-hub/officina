@@ -52,6 +52,7 @@ ENGINEER: list[Call | None] = [
     ("write_file", {"path": "make.py", "text": PROGRAM, "place": "temp"}),
     ("run_command", {"command": "python ../temp/make.py"}),
     ("save_result", {"path": "fees.xlsx", "place": "temp"}),
+    ("read_project_file", {"name": "fees.xlsx"}),
     ("run_command", {"command": "head -c 11000000 /dev/zero > scan.bin"}),
     ("write_file", {"path": "notes.md", "text": "How it was made."}),
     None,
@@ -67,6 +68,7 @@ WRITER: list[Call | None] = [
 ]
 RESEARCHER: list[Call | None] = [
     ("read_page", {"address": "rules"}),
+    ("read_project_file", {"name": "fees.xlsx"}),
     ("list_project_files", {}),
     ("save_text", {"name": "report.md", "text": "The fees follow the rules."}),
 ]
@@ -175,6 +177,8 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
     assert "saved 20" in team.said[0]
     assert "by a person" in team.said[0]
     assert "1\tFour euros." in team.said
+    # Both got the text of the table. The second has no workplace.
+    assert sum("3\trow 2 | A: 1 | B: 3" in one for one in team.said) == 2
     assert any("Everybody pays." in one for one in team.said)
     listed = team.said[-2]
     assert "fees.xlsx (version 1" in listed

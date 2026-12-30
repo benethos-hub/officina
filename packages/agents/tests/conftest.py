@@ -12,7 +12,7 @@ import threading
 from base64 import b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,6 +32,7 @@ from agent_xt_agents.connection.opening import WorkerConnection, connect
 from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.files.disk import Disk
+from agent_xt_agents.reading.program.main import prepared
 from agent_xt_agents.shared.containers import Containers
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.shared.settings import Settings
@@ -59,6 +60,25 @@ RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 def no_model_requests() -> Iterator[None]:
     with override_allow_model_requests(False):
         yield
+
+
+class OpenedHere(Containers):
+    """Opens files in the process of the test. No container runs."""
+
+    def __init__(self) -> None:
+        super().__init__("no-image")
+        self.opened = 0
+
+    def ask_about(self, content: bytes, *arguments: str) -> tuple[int, bytes]:
+        self.opened += 1
+        # The program stands in front of the file. Its length is the last argument.
+        answer, data = prepared(content[int(arguments[-1]) :])
+        return 0, json.dumps(asdict(answer)).encode() + b"\n" + data
+
+
+@pytest.fixture
+def opened_here() -> OpenedHere:
+    return OpenedHere()
 
 
 class InOnePart(FunctionModel):
