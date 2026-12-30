@@ -76,10 +76,11 @@ read. The server knows the names alone. `views/folderNames.ts` holds the rule fo
 name as the server has it, and the card checks the names before it sends them.
 
 The card of the links names pages that the agents of a project may read, each under a
-name. An agent is told the names and never the addresses. A mark at a link lets its
-address lead inside the network of the worker. `views/linkRule.ts` holds the rule for
-a link as the server has it. The card shows an address as text and makes no link of
-it.
+name. An agent is told the names and not the addresses. The coordinator is told both, since
+it adds and removes a link when a person asks for it. A turn of the console says so then,
+with the address. A mark at a link lets its address lead inside the network of the worker.
+`views/linkRule.ts` holds the rule for a link as the server has it. The card and the turn
+show an address as text and make no link of it.
 
 The card of the skills lists the skills of the server. A project lets its agents use all
 of them or only those that a person ticks. Each skill names what it needs, the types of

@@ -15,6 +15,8 @@ const TOOLS = [
   "close_thread",
   "write_note",
   "remove_note",
+  "add_link",
+  "remove_link",
   "ask_above",
 ] as const;
 
@@ -28,12 +30,20 @@ type ToolForNotes = keyof typeof TO_NOTES;
 
 export interface Act {
   position: number;
-  /** Its tool, or what it did with a note of the memory. */
-  did: (typeof TOOLS)[number] | (typeof TO_NOTES)[ToolForNotes];
+  /** Its tool, or what it did with a note of the memory or with a link that was there. */
+  did: (typeof TOOLS)[number] | (typeof TO_NOTES)[ToolForNotes] | "changed_link";
   /** The thread, by its short name or by the title that a new one got. */
   thread: { short: string } | { title: string } | null;
-  /** The number of a note, or its name from the time when it had one. */
-  note: number | string | null;
+  /** The number of a note. */
+  note: number | null;
+  /** The name of a link, or that of a note from the time when it had one. */
+  name: string | null;
+  /** The address of a link. */
+  address: string | null;
+  /** The address that a link had before it got this one. */
+  before: string | null;
+  /** With its new address the link may not lead inside the network of the workers. */
+  lostInside: boolean;
   /** What it wrote. */
   text: string | null;
   /** Why it took a note back. Empty when it gave no reason. */
@@ -54,10 +64,13 @@ export function actsIn(events: Event[]): Act[] {
     // The answer of a person can begin like that too. So the tool counts first.
     const note =
       isForNotes(tool) && result.succeeded ? noteIn(result.result.text) : null;
+    const gone = result.succeeded ? addressIn(result.result.text) : null;
     const did =
       isForNotes(tool) && note !== null
         ? TO_NOTES[tool]
-        : TOOLS.find((one) => one === tool);
+        : tool === "add_link" && gone !== null
+          ? "changed_link"
+          : TOOLS.find((one) => one === tool);
     if (did === undefined) return [];
     const given = read(event.data.arguments.text);
     const short = given("thread");
@@ -67,13 +80,29 @@ export function actsIn(events: Event[]): Act[] {
       did,
       thread:
         short !== undefined ? { short } : title !== undefined ? { title } : null,
-      note: note ?? given("name") ?? null,
+      note,
+      name: given("name") ?? null,
+      address: given("address") ?? (did === "remove_link" ? gone : null),
+      before: did === "changed_link" ? gone : null,
+      lostInside: did === "changed_link" && result.result.text.includes(LOST_INSIDE),
       text: given("task") ?? given("text") ?? given("answer") ?? given("question") ?? null,
       reason: did === "took_note_back" ? (given("reason") ?? "") : "",
       answer: tool === "ask_above" && result.succeeded ? result.result.text : null,
       refused: result.succeeded ? null : result.result.text,
     };
   });
+}
+
+/** What the server says of a link that had this mark. The mark belongs to an address. */
+const LOST_INSIDE = "does not lead into the network of the workers any more";
+
+/**
+ * The address alone in the last line of an answer. The server names one there that a link
+ * has no more.
+ */
+function addressIn(answer: string): string | null {
+  const last = answer.trimEnd().split("\n").at(-1) ?? "";
+  return /^https?:\/\/\S+$/.test(last) ? last : null;
 }
 
 function isForNotes(tool: string): tool is ToolForNotes {

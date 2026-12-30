@@ -66,6 +66,9 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   wrote_note: ["idle", "wrote a note"],
   changed_note: ["idle", "changed a note"],
   took_note_back: ["idle", "took a note back"],
+  add_link: ["idle", "link added"],
+  changed_link: ["idle", "link changed"],
+  remove_link: ["idle", "link removed"],
   ask_above: ["wait", "asked you"],
 };
 
@@ -99,12 +102,20 @@ function One({ act, thread, project }: OneProps) {
         )}
         {thread !== undefined ? (
           <Link href={threadAddress(thread.id)}>{thread.title}</Link>
-        ) : typeof act.note === "number" ? (
+        ) : act.note !== null ? (
           <ToNote projectId={project.id} number={act.note} text={act.text} />
         ) : (
-          (act.note ?? nameIn(act))
+          showHidden(act.name ?? nameIn(act) ?? "")
         )}
+        {/* An agent named it. It is a text and no link, as in the settings. */}
+        {act.address !== null && <span className="address">{showHidden(act.address)}</span>}
       </span>
+      {act.before !== null && (
+        <p className="because">
+          {act.lostInside && "It may not lead inside the network of the workers any more. "}
+          Its address before was {showHidden(act.before)}
+        </p>
+      )}
       {act.reason !== "" && <p className="because">{showHidden(act.reason)}</p>}
       {act.refused !== null && <p className="hint">{act.refused}</p>}
       {act.text !== null && (
