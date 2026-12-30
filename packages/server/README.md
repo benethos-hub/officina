@@ -38,7 +38,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links of the project when a person asked for it. What the coordinator gets at the begin of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
-| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
+| `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, change its folders and its links one by one, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
@@ -365,15 +365,30 @@ an agent saves is a result. The server keeps both in PostgreSQL.
   When a worker reports a later version of a name that the list does not have, earlier ones
   lie there that no agent reported. The server takes them for those of a person and refuses
   the new one. This also holds for a file that was taken out of the list.
-- The setting `links` of a project names pages that its agents read, up to 20, each with a
-  name, an address and the mark `inside`. The server fetches none of them. The address
-  holds no user and no password.
 - The setting `skills` of a project says which skills its agents may use: `all`, or a
   list of names. It begins with `all`. An agent may use what its type and its project
   both allow.
-- The setting `folders` of a project names folders at the workers that its agents read, up
-  to 20. The server knows the names and no path. Nothing says here whether a worker has
-  them.
+
+## The folders and the links of a project
+
+A project names what its agents can read beside its files.
+
+- A folder is one at the workers, up to 20 for a project. The server knows the names and no
+  path. Nothing says here whether a worker has them.
+- A link names a page, up to 20 for a project. It has a name, an address and the mark
+  `inside`. The server fetches none of them. The address holds no user and no password.
+- A new project can bring folders and links along. After that each one is changed by
+  itself, so that nobody undoes what somebody else did meanwhile.
+
+| Request | What it does |
+|---|---|
+| `POST /api/projects/{id}/folders` | adds a folder |
+| `DELETE /api/projects/{id}/folders/{name}` | takes a folder away from the agents. It stays at the workers |
+| `POST /api/projects/{id}/links` | adds a link |
+| `PUT /api/projects/{id}/links/{name}` | changes a link. It keeps its place in the list, also under a new name |
+| `DELETE /api/projects/{id}/links/{name}` | removes a link |
+
+A name that is taken and one too many are refused with 409.
 
 ## Skills
 

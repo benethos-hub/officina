@@ -13,6 +13,8 @@ The class `Client` has one method for each request of the API:
 | `enter_project` | enters a project |
 | `projects`, `project` | read every project or one of them |
 | `change_project` | changes the description, the instructions or the settings of a project |
+| `add_folder`, `remove_folder` | name a folder at the workers that the agents of a project read, and take it away from them |
+| `add_link`, `change_link`, `remove_link` | name a page that the agents of a project read, change its name or its address, and take it away from them |
 | `open_thread`, `close_thread` | open a thread in a project and close it, with its result confirmed or not |
 | `bring_in` | asks again to bring the result of a closed thread into the branch that threads start from |
 | `threads`, `thread` | read every thread of a project or one thread |

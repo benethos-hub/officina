@@ -19,6 +19,7 @@ from agent_xt_common.texts import (
     BranchName,
     CredentialSecret,
     CredentialUser,
+    FolderName,
     FolderNames,
     GivenId,
     PlainName,
@@ -165,6 +166,14 @@ class ProjectChange(BaseModel):
     folders: FolderNames = ()
     links: ProjectLinks = ()
     skills: AllowedSkills = "all"
+
+
+class ProjectFolder(BaseModel):
+    """A folder at the workers that the agents of a project read."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: FolderName
 
 
 class ProjectReturn(BaseModel):

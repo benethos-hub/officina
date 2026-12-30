@@ -22,6 +22,7 @@ from agent_xt_common.messaging.events import (
     WaitingCall,
 )
 from agent_xt_common.messaging.files import FileSide
+from agent_xt_common.messaging.links import ProjectLink
 from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.tree import AskVerdict, Question, SendMessage
 from agent_xt_common.messaging.turns import BeginTurn, Task
@@ -46,6 +47,7 @@ from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials, Seal
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
@@ -113,6 +115,7 @@ class Server:
                 Projects(database, live, self._tasks, catalog),
                 Credentials(database, live, Seal(secrets.token_bytes(32))),
                 Files(database, live),
+                FoldersAndLinks(database, live),
                 Threads(database, live, self._tasks, catalog),
                 Results(database, live, self._tasks, catalog),
                 Lists(database),
@@ -224,6 +227,26 @@ async def _use_files(client: Client, project_id: UUID) -> None:
     assert await client.files(project_id) == []
 
 
+async def _use_folders_and_links(client: Client, project_id: UUID) -> None:
+    await client.add_folder(project_id, "plans")
+    with pytest.raises(RefusedError, match="The field name is not valid"):
+        await client.add_folder(project_id, "../plans")
+    docs = ProjectLink(name="docs", address="https://docs.example/")
+    await client.add_link(project_id, docs)
+    with pytest.raises(RefusedError, match="has a link docs already"):
+        await client.add_link(project_id, docs)
+    papers = docs.model_copy(update={"name": "papers", "inside": True})
+    await client.change_link(project_id, "docs", papers)
+    project = await client.project(project_id)
+    assert (project.folders, project.links) == (["plans"], [papers])
+    # The path has the name that the link had before.
+    await client.change_link(project_id, "papers", docs)
+    await client.remove_link(project_id, "docs")
+    await client.remove_folder(project_id, "plans")
+    project = await client.project(project_id)
+    assert (project.folders, project.links) == ([], [])
+
+
 async def _use_the_memory(client: Client, project_id: UUID) -> None:
     new = NewEntry(kind=PointKind.FACT, text="Two gates.", pinned=True)
     entry = await client.write_entry(project_id, new)
@@ -294,6 +317,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert not (await client.remove_credential(project.id)).has_credential
 
     await _use_files(client, project.id)
+    await _use_folders_and_links(client, project.id)
     await _use_notes(client, project.id)
     thread = await client.open_thread(project.id, "Count cars")
     first, console = await client.threads(project.id)
@@ -329,6 +353,9 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     return {
         str(project.id): "{project_id}",
         "/files/fees.csv": "/files/{name}",
+        "/folders/plans": "/folders/{name}",
+        "/links/docs": "/links/{name}",
+        "/links/papers": "/links/{name}",
         str(thread.id): "{thread_id}",
         str(begun.id): "{run_id}",
         str(waits.id): "{run_id}",

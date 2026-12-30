@@ -2,33 +2,126 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.links import ProjectLink
+from agent_xt_common.messaging.links import MAX_LINKS, ProjectLink
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
+from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.shared.records import LinkFields
 
 Work = Callable[[UUID], Awaitable[Any]]
-RULES = {"name": "rules", "address": "https://rules.example/parking?page=2"}
+RULES = {
+    "name": "rules",
+    "address": "https://rules.example/parking?page=2",
+    "inside": False,
+}
 WIKI = {"name": "wiki", "address": "http://10.0.0.7:8080/fees", "inside": True}
 
 
-async def test_a_person_names_the_links_of_a_project(api: AsyncClient) -> None:
-    new = {"name": "lots", "links": [RULES]}
-    project = (await api.post("/api/projects", json=new)).json()
+async def _enter(api: AsyncClient, *links: dict[str, Any]) -> str:
+    """Enter a project with links and return its address."""
+    new = {"name": "lots", "links": links}
+    return f"/api/projects/{(await api.post('/api/projects', json=new)).json()['id']}"
+
+
+async def _links(api: AsyncClient, url: str) -> Any:
+    return (await api.get(url)).json()["links"]
+
+
+async def test_a_person_adds_changes_and_removes_a_link(api: AsyncClient) -> None:
+    url = await _enter(api, RULES)
     # The mark for a page inside is off unless a person sets it.
-    assert project["links"] == [RULES | {"inside": False}]
-    url = f"/api/projects/{project['id']}"
-    changed = await api.patch(url, json={"links": [WIKI, RULES]})
-    assert changed.json()["links"] == [WIKI, RULES | {"inside": False}]
-    changed = await api.patch(url, json={"description": "All lots."})
-    assert len(changed.json()["links"]) == 2
+    plain = {"name": "docs", "address": "https://docs.example/"}
+    added = await api.post(f"{url}/links", json=plain)
+    assert (added.status_code, added.json()) == (201, plain | {"inside": False})
+    assert (await api.post(f"{url}/links", json=WIKI)).json() == WIKI
+
+    # A link keeps its place in the list, also under a new name.
+    docs = plain | {"name": "papers", "inside": True}
+    changed = await api.put(f"{url}/links/docs", json=docs)
+    assert (changed.status_code, changed.json()) == (200, docs)
+    assert await _links(api, url) == [RULES, docs, WIKI]
+    moved = RULES | {"address": "https://rules.example/new"}
+    await api.put(f"{url}/links/rules", json=moved)
+    assert (await api.delete(f"{url}/links/papers")).status_code == 204
+    assert await _links(api, url) == [moved, WIKI]
+
+
+async def test_two_persons_do_not_undo_each_other(api: AsyncClient) -> None:
+    url = await _enter(api, RULES, WIKI)
+    docs = {"name": "docs", "address": "https://docs.example/"}
+    answers = await asyncio.gather(
+        api.post(f"{url}/links", json=docs),
+        api.delete(f"{url}/links/rules"),
+        api.patch(url, json={"description": "All lots."}),
+        api.post(f"{url}/folders", json={"name": "plans"}),
+    )
+    assert [one.status_code for one in answers] == [201, 204, 200, 201]
+    project = (await api.get(url)).json()
+    assert [one["name"] for one in project["links"]] == ["wiki", "docs"]
+    assert (project["description"], project["folders"]) == ("All lots.", ["plans"])
+
+
+async def test_what_does_not_fit_changes_no_link(api: AsyncClient) -> None:
+    many = [RULES | {"name": f"rules-{number}"} for number in range(MAX_LINKS)]
+    url = await _enter(api, *many)
+    taken = {"name": "rules-1", "address": "https://docs.example/"}
+    has_it = "The project has a link rules-1 already."
+    full = "The project has 20 links, which is the limit."
+    unknown = "The project has no link docs."
+    for method, path, body, status, said in (
+        ("POST", "links", taken, 409, has_it),
+        ("POST", "links", taken | {"name": "docs"}, 409, full),
+        ("PUT", "links/rules-0", taken, 409, has_it),
+        ("PUT", "links/docs", taken | {"name": "docs"}, 404, unknown),
+        ("DELETE", "links/docs", None, 404, unknown),
+    ):
+        answer = await api.request(method, f"{url}/{path}", json=body)
+        assert (answer.status_code, answer.json()["detail"]) == (status, said)
+    # A wrong address is refused as when a project is entered.
+    wrong = {"name": "rules-0", "address": "https://name:word@rules.example/"}
+    for method, path in (("POST", "links"), ("PUT", "links/rules-0")):
+        assert (await api.request(method, f"{url}/{path}", json=wrong)).is_client_error
+    assert await _links(api, url) == many
+    # A link that changes needs no more room, and one that goes leaves some.
+    assert (await api.put(f"{url}/links/rules-1", json=taken)).status_code == 200
+    await api.delete(f"{url}/links/rules-0")
+    docs = taken | {"name": "docs"}
+    assert (await api.post(f"{url}/links", json=docs)).status_code == 201
+
+
+async def test_who_may_change_a_link_and_who_hears_of_it(
+    api: AsyncClient, live: Live
+) -> None:
+    url = await _enter(api, RULES)
+    unknown = f"/api/projects/{uuid4()}"
+    other = {"Origin": "https://other.example"}
+    changes: list[tuple[str, str, Any]] = [
+        ("POST", "links", WIKI),
+        ("PUT", "links/wiki", WIKI),
+        ("DELETE", "links/wiki", None),
+        ("POST", "folders", {"name": "plans"}),
+        ("DELETE", "folders/plans", None),
+    ]
+    for method, path, body in changes:
+        answer = await api.request(method, f"{unknown}/{path}", json=body)
+        assert answer.status_code == 404
+        assert answer.json()["detail"] == "There is no project with this id."
+        answer = await api.request(method, f"{url}/{path}", json=body, headers=other)
+        assert answer.status_code == 403
+    with live.changes() as told:
+        for method, path, body in changes:
+            answer = await api.request(method, f"{url}/{path}", json=body)
+            assert answer.is_success, path
+            project_id = UUID(url.rpartition("/")[2])
+            assert await told.next() == Change("project", project_id=project_id)
 
 
 @pytest.mark.parametrize(
