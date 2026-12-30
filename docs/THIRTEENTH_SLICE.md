@@ -135,8 +135,9 @@ From earlier decisions:
 ### A copy of a file in the repository
 
 - A result that an agent saves from its working copy names its path
-  there. It names none when Git ignores the file, since such a file is
-  not part of the repository.
+  there. It names none when Git ignores the file or when the file is
+  larger than what the project commits. Such a file is not part of the
+  repository.
 - The page and the list for agents show that path. So a person and an
   agent see that it is a copy, and of what.
 - The tools that save a text refuse to change such a result. The
@@ -146,9 +147,13 @@ From earlier decisions:
 
 ### When the coordinator removes a result
 
-- It gets a tool for that. The rule is that of the links: a person
-  took part in the run. A person took part who began the run, wrote to
-  it or answered a question in it.
+- It gets a tool for that. The rule is that of a new link: a person
+  took part in the run, and the name of the result stood before that
+  person. A person took part who began the run, wrote to it or answered
+  a question in it. When the name did not stand there, the coordinator
+  asks and names it.
+- A link is removed without that second condition, since it can be
+  added again. A result cannot.
 - The result goes with all its versions. The console shows it.
 
 ### In a project whose files lie on a disk
@@ -329,6 +334,9 @@ One run against a real model proves all parts together.
 - An agent that works is not told of an attachment that comes later.
   It finds it in the list.
 - A result that is removed is gone.
+- A person can change the instructions or the skills of a project while
+  an agent works. The agent is told so from its next turn on. The cache
+  of the provider then holds only for what stands before the change.
 
 ## 12. Choices of this design
 
@@ -351,6 +359,8 @@ differently.
 10. A result that the coordinator removes cannot be brought back.
 11. Context opens with the memory. The limits and the archive of the
     memory stand there and not in the settings.
+12. The coordinator removes a result only when its name stood before
+    the person who asked.
 
 ## 13. Open points
 
