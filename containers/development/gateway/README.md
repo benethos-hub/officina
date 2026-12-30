@@ -26,7 +26,7 @@ of agent of the examples names one of them.
 The key of that service is optional. Enter it in
 `secrets/hetzner_api_key`, one line, the key alone, and call `setup.sh`
 again. Without it `setup.sh` leaves the file empty, and these models refuse
-a request. The gateway was not started without the key.
+a request. Starting the gateway without the key is not tested.
 
 Docker with Compose, `openssl` and a key of the Claude API are required.
 Enter the key in `containers/development/gateway/secrets/anthropic_api_key`,
@@ -84,8 +84,7 @@ as `max_budget`. After a change of it, call `setup.sh` again.
   2026-12-29. A model without a price would not be counted.
 - The prices of the models at Hetzner stand in `config.yaml` too. They are
   prices in euros, and LiteLLM adds them to the count as if they were US
-  dollars. They were taken over on 2026-12-29 and not read at the page of the
-  provider.
+  dollars. Compare them with the page of the provider before you rely on them.
 - The check happens before a request, and the cost is known after it. The
   last request, and others that run at the same moment, can go past the limit.
 - The count is kept in the database of the gateway and survives a restart.
@@ -94,8 +93,8 @@ as `max_budget`. After a change of it, call `setup.sh` again.
 - Without its database the gateway still answers for up to about a minute.
   Then it refuses every request.
 
-This was tried with a stand-in for the Claude API. To start the count at zero,
-remove the database and set the gateway up again. The keys stay:
+To start the count at zero, remove the database and set the gateway up again.
+The keys stay:
 
 ```
 docker compose --project-directory containers/development/gateway down --volumes
@@ -126,19 +125,16 @@ SQL
 - The requests of the judge that checks the commands of an agent, and its
   searches of the web, count for that agent.
 - The newest requests are missing for some seconds.
-- Requests from before 2026-12-29 carry no ids.
 
 A worker also names this system and its version in the header `User-Agent`.
 LiteLLM counts requests, tokens and cost for each value of it, once with the
-version and once without. Requests from before 2026-12-29 stand under the name
-of the framework, `pydantic-ai`.
+version and once without.
 
 LiteLLM keeps the header with the ids to itself. That holds as long as the setting
 `forward_client_headers_to_llm_api` stays off, as it is here. With it LiteLLM
 hands every header that begins with `x-` on to the provider, the ids among
-them. A test holds that the setting is missing. This was read in the source of
-version 1.108.35 and tried with a stand-in for the provider, on 2026-12-29 also with
-the protocol of Anthropic.
+them. A test holds that the setting is missing. Version 1.108.35 behaves like
+this, with the protocol of Anthropic too.
 
 ## The admin pages
 
@@ -153,10 +149,10 @@ models from a page, which costs money. Whoever has this password can do nearly
 all that the master key allows. No worker needs it.
 
 The limit cannot be changed there. LiteLLM refuses another value for a setting
-that stands in `config.yaml`. This was tried with the limit.
+that stands in `config.yaml`.
 
-The pages load their scripts, styles and fonts from the gateway. These
-contacts to other machines were found in the source:
+The pages load their scripts, styles and fonts from the gateway. The source
+of LiteLLM shows these contacts to other machines:
 
 - The gateway asks GitHub for the newest release of LiteLLM once a page is
   open, at most once an hour. There is no switch for it. The request names no
@@ -173,9 +169,9 @@ off.
 ## The version
 
 The image follows the line of LiteLLM with long-term support, which is 1.108
-now. The [page on supported versions](https://docs.litellm.ai/docs/enterprise/version_support)
+now. As of 2026-12-28 the [page on supported versions](https://docs.litellm.ai/docs/enterprise/version_support)
 names about 2027-02-10 as the end of its support. The next such line is 1.120,
-planned for about 2027-01-26. This was read on 2026-12-28.
+planned for about 2027-01-26.
 
 `compose.yaml` pins the image by its tag and its digest. A patch of the line
 changes these two and no more.
@@ -198,8 +194,8 @@ Reports about the use of LiteLLM are off until an admin switches them on.
 `LITELLM_TELEMETRY_DISABLED` keeps them off. What the admin pages contact
 stands in their section above.
 
-This was read in the source of version 1.108.35. The traffic of the container
-was not measured.
+The source of version 1.108.35 says so. What the container sends is not
+tested.
 
 ## Notes
 

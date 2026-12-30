@@ -17,4 +17,5 @@ definition of an image, in folders laid out by purpose.
   `setup.sh` creates the passwords and tokens in a folder named `secrets` beside it.
   Git ignores that folder. A key of a provider is entered there by hand.
 
-Containers run with Docker Compose first. Kubernetes comes later.
+The servers run with Docker Compose. A worker starts the containers for commands
+itself.

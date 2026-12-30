@@ -1,7 +1,9 @@
 # benethos-officina-server
 
-The command and control server of Officina. It receives what the agents
-report, keeps it in PostgreSQL and offers it through an API.
+The central server of Officina. It keeps the projects and hands tasks to the
+workers, the programs that run the agents. It stores in PostgreSQL what the
+agents report, and it passes on what a person decides. The web interface and
+other programs reach it through an API.
 
 Officina is a system of AI agents that work together on IT projects and other
 digital projects. The [README of the repository](../../README.md) describes it.
@@ -124,7 +126,7 @@ of the error, since that can hold data.
 - Each project comes with the numbers behind its state. They count its console too.
 - `by_state` says how many projects each filter would show under the same text.
 
-`GET /api/projects` lists the projects without all this, as before.
+`GET /api/projects` lists the projects without all this.
 
 ## The result of a thread
 
@@ -193,6 +195,7 @@ with the work of the thread, not with what the agents made of it.
 | `refused` | the second agent found something wrong |
 | `unsure` | the second agent could not say |
 | `moved_again` | the branch moved again during each of two attempts |
+
 ## What waits for a person
 
 | Path | What it lists |
@@ -329,7 +332,7 @@ the one that was opened last first.
 - `by_state` and `by_opener` say how many threads each filter would show under the other
   filters of the request.
 
-`GET /api/projects/{id}/threads` lists all of them with the console, as before.
+`GET /api/projects/{id}/threads` lists all of them, the console included.
 
 ## The search
 

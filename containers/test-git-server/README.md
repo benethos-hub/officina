@@ -1,10 +1,9 @@
 # A Git server for trials and tests
 
 Forgejo is a Git server with a web interface and an API. Here it is the remote for
-trials and tests. It holds nothing that is worth keeping. It listens on port 44300
-of the loopback address, without TLS and without SSH. Nobody can register.
-
-It does not settle which Git server stands beside Officina later.
+trials and tests. Officina does not depend on it. The server holds nothing that is
+worth keeping. It listens on port 44300 of the loopback address, without TLS and
+without SSH. Nobody can register.
 
 Docker with Compose, `openssl`, Git and `python3` are required. Set it up from the
 root of the repository:
@@ -57,7 +56,7 @@ docker compose --file compose.yaml --file PATH/TO/port.yaml up --detach --wait
 
 - This opens the server to the machine and to every container on it, also to those that
   have nothing to do with Officina. Whether another machine reaches the address depends
-  on the network of this one. It was not tried.
+  on the network of this one.
 - The credential then travels without TLS. The server of Officina takes such a remote
   only when `OFFICINA_SERVER_REMOTES_WITHOUT_TLS` names it as `BRIDGE:44300`.
 - The remote of the project is `http://BRIDGE:44300/trial/parking.git`. Its credential

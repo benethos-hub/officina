@@ -166,7 +166,9 @@ async def _answer(
     root, *_ = await data.agents.of_run(run.id)
     if root.question is None:
         if await data.calls.was_answered(root.id):
-            return Outcome("The question is answered already. Yours was not needed.")
+            return Outcome(
+                "The question is answered already. Your answer was not used."
+            )
         raise NotDoneError("The thread has no question.")
     await deliver(data, None, Answer(to=root.id, text=answer))
     return Outcome("The agent goes on with your answer.", written_to=run.id)

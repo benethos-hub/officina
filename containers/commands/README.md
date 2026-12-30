@@ -58,9 +58,8 @@ its next container, without a restart.
 - `openpyxl` calculates no formula. An office program does so when it opens the file.
 - They belong to the Python of the image. The environment of a repository does not see
   them, so they do not stand in the place of a package that is missing there.
-- The image has 689 megabytes with them and had 386 without, by the count of
-  `docker image ls` on 2026-12-30. A container starts in the same time as before. The
-  first chart in a container took about 0.8 seconds.
+- The image has 689 megabytes by the count of `docker image ls`, 303 of them for the
+  libraries. The first chart in a container takes about 0.8 seconds.
 - `libraries.txt` was made for Linux on an x86 processor. For newer versions run this in
   the folder and build the image again:
 

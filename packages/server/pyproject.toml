@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "benethos-officina-server"
 version = "0.0.0"
-description = "The command and control server of Officina. It receives what the agents report and shows it."
+description = "The central server of Officina. It hands tasks to the workers, stores what their agents report and offers it through an API."
 readme = "README.md"
 requires-python = ">=3.13"
 classifiers = ["Development Status :: 2 - Pre-Alpha"]

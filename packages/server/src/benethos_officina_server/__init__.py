@@ -1,1 +1,1 @@
-"""The command and control server of Officina."""
+"""The central server of Officina."""
