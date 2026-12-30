@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { RefusedError } from "../api/post";
 import type { OpenPoint, Point, PointDecision, PointQuestion } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons, HintedButton, HintedButtons } from "../blocks/Button";
@@ -56,10 +57,17 @@ export function AskedPoint({ question, point, way, short }: Props) {
   function changeInstructions(instructions: string) {
     act(async () => {
       await changeProject(question.project_id, { instructions });
+      const changed = "The instructions are changed.";
       const reason = "The instructions of the project hold it now.";
-      await decideOnPoint(point.id, { answer: "leave", reason });
+      try {
+        await decideOnPoint(point.id, { answer: "leave", reason });
+      } catch (error) {
+        // Somebody else decided on the point meanwhile. The instructions are new all the same.
+        if (!(error instanceof RefusedError)) throw error;
+        throw new RefusedError(`${changed} ${error.message}`);
+      }
       // An undo would bring the point back and not the instructions.
-      return { words: `The instructions are changed. Left out: ${sayPoint(point)}` };
+      return { words: `${changed} Left out: ${sayPoint(point)}` };
     });
   }
 

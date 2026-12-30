@@ -260,6 +260,19 @@ test("a person changes the instructions that a point speaks against", async () =
   expect(page().queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
+test("the page says that the instructions are changed when somebody else was faster", async () => {
+  await open(asked(offered(7, []), { instructions: "A report goes out as a PDF." }));
+  const detail = "It was decided on point 7 already. It was left out, by a person.";
+  server.answers.set("/api/points/7/decision", { status: 409, body: { detail } });
+  await press("Change the instructions");
+  await press("Keep the instructions");
+  expect(server.sent.map((one) => one.method)).toEqual(["PATCH", "POST"]);
+  const words = `The instructions are changed. ${detail}`;
+  expect(page().getByRole("alert").textContent).toBe(words);
+  await goesOn();
+  expect(said()).toBe(words);
+});
+
 test("the instructions can stay as they are", async () => {
   await open(asked(offered(7, [PLACES]), { instructions: "A report goes out as a PDF." }));
   expect(card().textContent).toContain(
