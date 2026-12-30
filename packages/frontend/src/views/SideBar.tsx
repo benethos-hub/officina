@@ -2,27 +2,34 @@ import { useState } from "react";
 
 import {
   Bar,
+  BarAll,
   BarEntry,
   BarHead,
+  BarListed,
   BarNav,
   BarSearch,
   BarSection,
   BarState,
 } from "../blocks/Bar";
+import { IconButton } from "../blocks/Button";
 import { useTabTitle } from "../blocks/tabTitle";
 import { Spoken } from "../blocks/Unseen";
 import { ICON, NAME } from "../brand";
 import { useChanges } from "../live/changes";
+import { useNewestChats } from "../live/chats";
 import { useProjects, useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
 import { countInMemory, useWaiting } from "../live/waiting";
 import { AccountMenu } from "./AccountMenu";
 import {
+  CHATS,
+  NEW_CHAT,
   OF_CONTEXT,
   OVERVIEW,
   RUNS,
   WAITING,
   WORKING,
+  chatAddress,
   contextAddress,
   projectAddress,
   resultsAddress,
@@ -161,12 +168,51 @@ export function SideBar({ page }: { page: Page }) {
             look="run"
           />
         </BarSection>
+        <ChatsInBar page={page} />
       </BarNav>
       <BarState look={connected ? "ok" : "bad"}>
         {connected ? "Connected to the server" : "Not connected to the server"}
       </BarState>
       <AccountMenu onSettings={page.name === "all-settings"} />
     </Bar>
+  );
+}
+
+/**
+ * The chats with the newest texts, and the ways to a new one and to all of them. A server
+ * that knows no chats leaves the group out.
+ */
+function ChatsInBar({ page }: { page: Page }) {
+  const chats = useNewestChats();
+  if (chats === null) return null;
+  return (
+    <BarSection
+      title="Chats"
+      tools={
+        <IconButton
+          icon="plus"
+          label="New chat"
+          onClick={() => {
+            window.location.hash = NEW_CHAT;
+          }}
+        />
+      }
+    >
+      {chats.map((chat) => (
+        <BarListed
+          key={chat.id}
+          href={chatAddress(chat.id)}
+          label={chat.title}
+          current={page.name === "chat" && page.id === chat.id}
+        />
+      ))}
+      <BarAll
+        icon="chat"
+        href={CHATS}
+        label="All chats"
+        current={page.name === "chats"}
+      />
+    </BarSection>
   );
 }
 

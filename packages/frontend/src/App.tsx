@@ -10,6 +10,7 @@ import type { Page } from "./views/address";
 import { useProjectOfPage } from "./views/chosen";
 import { AllSettings } from "./views/AllSettings";
 import { AttachmentsView } from "./views/AttachmentsView";
+import { ChatList } from "./views/Chats";
 import { ConsoleView } from "./views/ConsoleView";
 import { InstructionsView } from "./views/InstructionsView";
 import { MemoryView } from "./views/MemoryView";
@@ -147,6 +148,8 @@ function show(page: Page) {
       return <RunList />;
     case "all-settings":
       return <AllSettings />;
+    case "chats":
+      return <ChatList />;
     case "run":
       return <RunView runId={page.id} point={page.point} />;
     case "users":
