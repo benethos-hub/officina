@@ -13,17 +13,23 @@ export function RestsOn({ evidence }: { evidence: Piece[] }) {
   ));
 }
 
-/** An agent can add words to a name: "report.py: the sum" or "41c09ab Add the sum". */
-const WITH_WORDS = {
-  file: /^(.+?)(: .+)$/s,
-  commit: /^([0-9a-f]{7,40})(\W.+)$/s,
+/**
+ * The name of a thing, and the words that an agent can add to it: "report.py: the sum",
+ * "41c09ab Add the sum" or "run 2".
+ */
+const NAMED = {
+  file: /^(.+?)(: .+| \(.+\))?$/s,
+  commit: /^([0-9a-f]{7,40}(?!\w)|\S+$)(.*)$/s,
+  run: /^(?:run )?(\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})($|[:,].*)$/is,
 };
 
 function One({ sort, text }: Piece) {
   const said = showHidden(text);
   if (sort === "words") return `"${said}"`;
-  if (sort === "run") return `run ${said.replace(/^run /i, "")}`;
-  const [, name = said, words = ""] = WITH_WORDS[sort].exec(said) ?? [];
+  const [, name, words = ""] = NAMED[sort].exec(said) ?? [];
+  // An agent can also say what it ran or saw. That speaks for itself.
+  if (name === undefined) return said;
+  if (sort === "run") return `run ${name}${words}`;
   return (
     <>
       the {sort} <code className="branch">{name}</code>
