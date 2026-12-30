@@ -375,6 +375,12 @@ class Client:
             await self._ask("GET", f"/api/runs/{run_id}/points")
         )
 
+    async def points_of_thread(self, thread_id: UUID) -> list[Point]:
+        """Return the points that the runs of a thread left, the oldest first."""
+        return _POINTS.validate_json(
+            await self._ask("GET", f"/api/threads/{thread_id}/points")
+        )
+
     async def point(self, number: int) -> PointWithOriginals:
         """Return one point of the memory and what it was made from."""
         return PointWithOriginals.model_validate_json(

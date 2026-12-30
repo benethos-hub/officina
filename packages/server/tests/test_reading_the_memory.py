@@ -141,7 +141,8 @@ async def test_the_next_run_of_a_thread_reads_the_thread_and_not_the_run_before(
 ) -> None:
     of_thread = await store(PointLevel.THREAD, "of the thread")
     of_project = await store(PointLevel.PROJECT, "of the project")
-    of_run = await marking.mark(text="of the run before")
+    # A note is not handed on to the thread, so it stays with its run.
+    of_run = await marking.mark(point_kind=PointKind.NOTE, text="of the run before")
     await marking.family.finish(marking.root)
     async with database.transaction() as data:
         run = await data.runs.one(marking.family.run_id)

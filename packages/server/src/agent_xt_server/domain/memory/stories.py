@@ -9,7 +9,7 @@ from uuid import UUID
 
 from agent_xt_common.states import PointChange
 from agent_xt_server.data.storage.database import Database, Transaction
-from agent_xt_server.domain.memory.from_below import goes_up
+from agent_xt_server.domain.runs.handing_on import goes_up
 from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.shared.memory import Change, Origin, Point
@@ -25,7 +25,7 @@ __all__ = [
     "UnknownRunError",
 ]
 
-DoneAbove = Literal["taken_in", "left", "undecided"]
+DoneAbove = Literal["taken_in", "left", "undecided", "handed_on"]
 
 
 class UnknownPointError(Exception):
@@ -40,7 +40,7 @@ class Story:
     changes: tuple[Change, ...]
     # The agents that had to do with it, by their ids.
     agents: Mapping[UUID, Origin]
-    # What the agent above did with it, when the point was handed up.
+    # What the level above did with it, when the point was handed up.
     above: DoneAbove | None
     taken_in_as: int | None
 
@@ -60,6 +60,11 @@ class PointStories:
             if await data.runs.one(run_id) is None:
                 raise UnknownRunError(str(run_id))
             return await _stories(data, await data.points.of_run(run_id))
+
+    async def of_thread(self, thread_id: UUID) -> list[Story]:
+        """Return the points of a thread in the order in which they came."""
+        async with self._database.transaction() as data:
+            return await _stories(data, await data.points.of_thread(thread_id))
 
     async def one(self, number: int) -> list[Story]:
         """Return a point and behind it what it was made from, down to the first one.
@@ -110,9 +115,15 @@ async def _stories(data: Transaction, points: Sequence[Point]) -> list[Story]:
 def _above(
     point: Point, changes: Sequence[Change], owner: Agent | None
 ) -> DoneAbove | None:
-    """Say what the agent above did with a point that it was handed."""
-    if owner is None or owner.parent_id is None or not is_at_end(owner):
+    """Say what the level above did with a point that it was handed.
+
+    The one above the first agent of a run is the thread. It takes every point.
+    """
+    if owner is None or not is_at_end(owner):
         return None
+    if owner.parent_id is None:
+        handed_on = any(one.what == PointChange.HANDED_ON for one in changes)
+        return "handed_on" if handed_on else None
     by_parent = [one.what for one in changes if one.agent_id == owner.parent_id]
     # It can take in what it left before.
     if PointChange.TAKEN_IN in by_parent:

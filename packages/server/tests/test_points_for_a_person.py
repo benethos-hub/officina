@@ -85,6 +85,7 @@ async def test_a_person_sees_what_became_of_each_point(
 
 async def test_what_does_not_exist_is_not_found(api: AsyncClient) -> None:
     assert (await api.get(f"/api/runs/{uuid4()}/points")).status_code == 404
+    assert (await api.get(f"/api/threads/{uuid4()}/points")).status_code == 404
     assert (await api.get("/api/points/7")).status_code == 404
     assert (await api.get("/api/points/0")).status_code == 422
     assert (await api.get(f"/api/points/{2**63}")).status_code == 422

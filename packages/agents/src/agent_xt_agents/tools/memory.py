@@ -212,6 +212,8 @@ async def leave_points(context: Context, points: list[int], reason: str) -> str:
         points: The numbers of the points, at most twenty.
         reason: Why you leave them.
     """
+    if not points:
+        return "You named no point, so nothing was left."
     refuse_unfit("reason", reason, MAX_REASON)
     _refuse_credential(context, [reason])
     return await context.deps.tree.ask_memory(

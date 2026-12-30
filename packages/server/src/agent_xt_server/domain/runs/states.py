@@ -22,6 +22,7 @@ from agent_xt_common.messaging.events import (
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.runs.handing_on import hand_on
 from agent_xt_server.domain.runs.line import ENDS, Effect, after_end
 from agent_xt_server.domain.runs.notices import tell_of_rest
 from agent_xt_server.domain.runs.results import after_joining
@@ -131,6 +132,7 @@ async def set_state_of_run(
     await data.runs.set_state(run.id, state)
     if state not in ENDS:
         return Effect(run_changed=True)
+    await hand_on(data, run, agent.id)
     # A run that never began was given nothing to read.
     task_added = agent.turn > 0 and await _remove_files(data, agent)
     others = await after_end(data, run, state)
