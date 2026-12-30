@@ -4,8 +4,8 @@
 export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
-  // The users of the server and the record of their sign-ins.
-  | { name: "users" | "sign-ins" }
+  // The users of the server, the record of their sign-ins and the own user.
+  | { name: "users" | "sign-ins" | "profile" }
   | { name: "user"; id: string }
   // The pages of a project are known by the id of the project.
   | {
@@ -41,6 +41,7 @@ const LISTS = new Map<string, Page>([
   ["runs", { name: "runs" }],
   ["users", { name: "users" }],
   ["sign-ins", { name: "sign-ins" }],
+  ["profile", { name: "profile" }],
 ]);
 // A project opens with its console. The console had an address of its own once.
 const SINGLE = new Map<string, Single>([
@@ -121,6 +122,7 @@ export const WORKING = "#/working";
 export const RUNS = "#/runs";
 export const USERS = "#/users";
 export const SIGN_INS = "#/sign-ins";
+export const PROFILE = "#/profile";
 
 /** The page of one user, for an administrator. */
 export function userAddress(id: string): string {

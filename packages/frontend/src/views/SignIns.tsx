@@ -5,20 +5,20 @@ import { LongList, useSoFar } from "../blocks/LongList";
 import { None } from "../blocks/Page";
 import { Entry, Rows } from "../blocks/Rows";
 import { useSignIns } from "../live/users";
+import type { Whose } from "../live/users";
 import { userAddress } from "./address";
 import { Time } from "./Time";
 
 interface Props {
-  /** The user whose part it is. Left out, it is the whole record. */
-  userId?: string;
+  of: Whose;
   /** Another one after each change of the page. */
   stand?: number;
 }
 
 /** The record of what happened to the accounts, the newest first. */
-export function SignIns({ userId, stand = 0 }: Props) {
+export function SignIns({ of, stand = 0 }: Props) {
   const soFar = useSoFar();
-  const { data, unknown } = useSignIns(userId, soFar.most, stand);
+  const { data, unknown } = useSignIns(of, soFar.most, stand);
   const entries = data?.entries ?? [];
   if (entries.length === 0) {
     return <None>{sayNone(data !== null, unknown)}</None>;
@@ -29,7 +29,7 @@ export function SignIns({ userId, stand = 0 }: Props) {
         {entries.map((entry) => (
           <Entry
             key={entry.number}
-            title={<What entry={entry} named={userId === undefined} />}
+            title={<What entry={entry} named={of === "all"} />}
             about={`from ${entry.address}`}
             when={
               <>
