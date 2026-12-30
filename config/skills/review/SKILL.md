@@ -79,18 +79,18 @@ A package is the work of one thread, with a branch of its own. The order is secu
 
 ### 6. Write the list
 
-`references/list.md` holds its form. Write each package into a file of its own in the part `temp` as soon as it is settled, and put them together at the end. Save the list with `save_result` as `review-<date>.md`. The command `date +%F` gives the date. Save it once when all that is High and Medium is in it, and again when it is finished. So nothing is lost when you do not get to the end.
+`references/list.md` holds its form. Write each package into a file of its own in the part `temp` as soon as it is settled, and put them together at the end. Write the table at the top of the list last, when no finding changes any more. Save the list with `save_result` as `review-<date>.md`. The command `date +%F` gives the date. Save it once when all that is High and Medium is in it, and again when it is finished. So nothing is lost when you do not get to the end.
 
-What a person has to decide stands in the list as an open decision, with a number, the ways to go and your advice. Such a decision is a change that users notice, a change of an interface or of stored data, a new dependency, or a finding that is only plausible and costs much. Do not ask on the way.
+What a person has to decide stands in the list as an open decision, with a letter, the ways to go and your advice. The findings have the numbers, so an answer such as "B (a)" means one thing alone. Such a decision is a change that users notice, a change of an interface or of stored data, a new dependency, or a finding that is only plausible and costs much. Do not ask on the way.
 
 ### 7. End
 
-Answer in a few lines:
+Answer in a few lines, also when your task asks for the whole list. An answer has room for 16,000 characters, and the list stands in its file. The lines are:
 
 - the commit, and the checks with their results
 - how many findings there are of each weight
 - the packages in their order, one line each
-- the open decisions, whole and with their numbers, so that a person can answer them in one go
+- the open decisions, whole and with their letters, so that a person can answer them in one go
 - the name of the file, and what you did not look at
 
 Mark what every later agent has to know as a point, such as a trap that you ran into. Do not mark the findings. They stand in the list.
