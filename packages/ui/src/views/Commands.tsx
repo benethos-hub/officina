@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { post } from "../api/post";
 import type { Agent } from "../api/types";
@@ -38,6 +38,7 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
   // The command goes away when the server says that the agent changed.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
+  const id = useId();
 
   function decide(verdict: "allow" | "refuse") {
     void send(async () => {
@@ -53,7 +54,7 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
   return (
     <Ask label={`A command of ${name}`} way={way} since={since}>
       <h3>May the agent {name} run this command?</h3>
-      <pre>{showHidden(command.command)}</pre>
+      <pre id={id}>{showHidden(command.command)}</pre>
       <p className="reason">
         The judge is unsure. <span className="asked">{showHidden(command.reason)}</span>
       </p>
@@ -61,6 +62,7 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
       <Buttons>
         <Button
           look="main"
+          aria-describedby={id}
           disabled={sending || sent}
           onClick={() => {
             decide("allow");
@@ -69,6 +71,7 @@ export function WaitingCommand({ agentId, name, command, way, since, note }: Pro
           Allow
         </Button>
         <Button
+          aria-describedby={id}
           disabled={sending || sent}
           onClick={() => {
             decide("refuse");

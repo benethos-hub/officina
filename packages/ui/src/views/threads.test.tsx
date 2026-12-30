@@ -167,7 +167,7 @@ test("a thread and a task of the coordinator say so", async () => {
 
 test("a run that waits can be taken out", async () => {
   await open([aRunOf("cars", 1), aRunOf("cars", 2, { state: "waiting" })]);
-  await press("Take out");
+  await press("Take out run 2");
   expect(server.sent.map((one) => one.path)).toEqual(["/api/runs/cars-2/take-out"]);
 });
 

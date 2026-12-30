@@ -124,7 +124,7 @@ export function RunHead({ run, asks }: { run: RunOfThread; asks: boolean }) {
     <div className="runhead">
       {asks ? <Chip look="wait">asks</Chip> : <RunChip state={run.state} />}
       <Link href={runAddress(run.id)}>Run {run.place}</Link>
-      {run.state === "waiting" && <TakeOut runId={run.id} />}
+      {run.state === "waiting" && <TakeOut run={run} />}
     </div>
   );
 }
@@ -139,11 +139,17 @@ export function WhyFailed({ failure }: { failure: Failure }) {
   );
 }
 
-export function TakeOut({ runId }: { runId: string }) {
+/** The button that takes a run out of its line before it begins. */
+function TakeOut({ run }: { run: RunOfThread }) {
   const { sending, failed, send } = useSending();
   return (
     <>
-      <Button small disabled={sending} onClick={() => void send(() => takeOut(runId))}>
+      <Button
+        small
+        aria-label={`Take out run ${String(run.place)}`}
+        disabled={sending}
+        onClick={() => void send(() => takeOut(run.id))}
+      >
         Take out
       </Button>
       {failed !== null && <p role="alert">{failed}</p>}

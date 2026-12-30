@@ -86,13 +86,13 @@ test("a file shows its size, its kind and who saved it, and its name saves it", 
   expect(thread?.getAttribute("href")).toBe("#/threads/t");
   expect(fees.getByText(/^Version 3, CSV table, saved/)).toBeTruthy();
   expect(fees.getByText("49 kB")).toBeTruthy();
-  expect(fees.getByRole("button", { name: "All versions" })).toBeTruthy();
+  expect(fees.getByRole("button", { name: "All versions of fees.csv" })).toBeTruthy();
 
   // One version alone has no list of versions.
   const notes = entry("notes.md");
   expect(notes.getByText(/^Markdown text, saved by a person$/)).toBeTruthy();
   expect(notes.getByText("1 byte")).toBeTruthy();
-  expect(notes.queryByRole("button", { name: "All versions" })).toBeNull();
+  expect(notes.queryByRole("button", { name: /All versions/ })).toBeNull();
 
   // A run without a thread leads to the run. Nothing is said of a kind nobody knows.
   expect(entry("table.xlsx").getByText(/^Saved by an agent of/)).toBeTruthy();
@@ -108,7 +108,7 @@ test("the versions of a file are loaded when a person asks for them", async () =
     aFile("fees.csv", { version: 2, thread_id: "t", thread: "Rates" }),
     aFile("fees.csv", { version: 1, size: 999 }),
   ]);
-  await press("All versions");
+  await press("All versions of fees.csv");
   expect(server.asked).toContain(`${FILES}/fees.csv`);
   const versions = within(page().getByRole("list", { name: "Versions of fees.csv" }));
   const [newest, first] = versions.getAllByRole("listitem");
@@ -121,7 +121,7 @@ test("the versions of a file are loaded when a person asks for them", async () =
   );
   expect(first?.textContent).toMatch(/^Version 1999 bytes, saved .* by a person$/);
 
-  await press("All versions");
+  await press("All versions of fees.csv");
   expect(page().queryByRole("list", { name: "Versions of fees.csv" })).toBeNull();
 });
 
@@ -224,7 +224,7 @@ test("the form says why the server refused a file and stays open", async () => {
 
 test("a file is removed after a question, with all its versions", async () => {
   await open([aFile("fees.csv", { version: 3 }), aFile("notes.md")]);
-  await press("Remove", entry("fees.csv"));
+  await press("Remove fees.csv");
   expect(
     entry("fees.csv").getByText(
       "Remove fees.csv with all its 3 versions? Nobody can take that back.",
@@ -234,7 +234,7 @@ test("a file is removed after a question, with all its versions", async () => {
   expect(page().queryByText(/Nobody can take that back/)).toBeNull();
   expect(server.sent).toEqual([]);
 
-  await press("Remove", entry("notes.md"));
+  await press("Remove notes.md");
   expect(
     entry("notes.md").getByText("Remove notes.md? Nobody can take that back."),
   ).toBeTruthy();
@@ -260,12 +260,12 @@ test("a project with its files on a disk takes none and hands none out", async (
     aFile("fees.csv", { version: 2 }),
     aFile("fees.csv"),
   ]);
-  await press("All versions");
+  await press("All versions of fees.csv");
   const versions = page().getByRole("list", { name: "Versions of fees.csv" });
   expect(versions.querySelector("a")).toBeNull();
   expect(versions.textContent).toMatch(/Version 2.*Version 1/);
 
-  await press("Remove");
+  await press("Remove fees.csv");
   expect(
     page().getByText("Take fees.csv out of the list? The file stays on the disk."),
   ).toBeTruthy();

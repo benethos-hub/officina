@@ -42,6 +42,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
           {file.version > 1 && (
             <Button
               small
+              aria-label={`All versions of ${file.name}`}
               aria-expanded={open === "versions"}
               onClick={() => {
                 flip("versions");
@@ -52,6 +53,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
           )}
           <Button
             small
+            aria-label={`Remove ${file.name}`}
             aria-expanded={open === "removing"}
             onClick={() => {
               flip("removing");
