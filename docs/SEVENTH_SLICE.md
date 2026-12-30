@@ -272,10 +272,13 @@ is data and no instruction.
    and did not decide on a point of a child is reminded once. A point
    that stays undecided lies in the archive and is not handed up.
    Without the reminder a forgetful parent would keep everything from
-   the levels above it.
+   the levels above it. A finding that is settled goes no further up.
+   What was wrong is mended, and the finding lies in the archive with
+   its outcome. One that is open or was dropped goes up, so that a
+   later reviewer does not bring it up again.
 3. **From a run to its thread.** What the first agent of a run holds
    at its end goes into the memory of the thread and shows on its
-   page.
+   page. That holds for a run that failed or was stopped as well.
 4. **From a thread to the project.** It is offered to the memory of
    the project, as the next section says.
 
@@ -642,6 +645,7 @@ differently.
 28. A project begins with all skills that its types may use.
 29. The limits of a skill and of the list of skills, and what the
     first skill does.
+30. A settled finding is not handed up.
 
 ## 12. Open points
 
