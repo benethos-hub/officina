@@ -442,6 +442,12 @@ the findings of the first round with their outcome.
 - A person can use an entry again that is out of date. The one that
   took its place is then out of date itself, and the pin goes back.
   The person can also say that both hold.
+- In the same way a person takes in a single point that was left out.
+  An undo would bring back everything that the same decision left
+  out.
+- Before a person takes a point in or uses one again, the page says
+  which entries lose their place by it, or that none does. The server
+  works that out, as it does for a question.
 - A point that says word for word the same as a blocked entry is
   blocked as well. The server compares them. Spaces, line breaks and
   capital letters make no difference. So the coordinator does not
