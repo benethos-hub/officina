@@ -133,7 +133,7 @@ async def test_an_answer_stands_in_for_a_summary_that_is_missing(talk: Talk) -> 
     )
 
 
-async def test_a_summary_that_is_too_long_is_refused_and_not_cut(
+async def test_a_summary_that_is_much_too_long_is_refused_and_not_cut(
     talk: Talk, console: UUID, api: AsyncClient
 ) -> None:
     async def stored() -> object:
@@ -141,11 +141,11 @@ async def test_a_summary_that_is_too_long_is_refused_and_not_cut(
         return run["summary"]
 
     await talk.say("Count.")
-    refused = await talk.summarize("s" * 1_001)
+    refused = await talk.summarize("s" * 1_251)
     assert isinstance(refused, NotAllowed)
-    assert "has 1001 characters, and 1000 is the limit" in refused.reason
+    assert "has 1251 characters, and 1000 is the limit" in refused.reason
     assert await stored() is None
-    for text, call_id in (("s" * 1_000, "again"), ("Shorter.", "once more")):
+    for text, call_id in (("s" * 1_250, "again"), ("Shorter.", "once more")):
         assert isinstance(await talk.summarize(text, call_id), Done)
         assert await stored() == text
 
@@ -256,7 +256,7 @@ async def test_the_oldest_summaries_are_folded_into_one(talk: Talk) -> None:
     assert told.conversation == (
         f"Run 1, finished. Its summary:\n{ONE}\n\nRun 2, finished. Its summary:\n{TWO}"
     )
-    long = await talk.ask(SummarizeConversation(text="s" * 151), "long")
+    long = await talk.ask(SummarizeConversation(text="s" * 188), "long")
     assert isinstance(long, NotAllowed)
     assert "150 is the limit" in long.reason
     # It leaves no summary of itself.

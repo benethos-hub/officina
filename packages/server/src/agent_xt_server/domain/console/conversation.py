@@ -1,7 +1,7 @@
 """Write what a run of a console carries from the runs before it.
 
 Each run leaves a summary. Older ones are folded into the summary of the conversation.
-The coordinator writes both. The server refuses one that is too long and cuts none.
+The coordinator writes both. The server refuses one that is much too long and cuts none.
 """
 
 from __future__ import annotations
@@ -115,7 +115,9 @@ async def summarize(
 
 
 def _refuse_longer(summary: str, size: int) -> None:
-    if len(summary) > size:
+    # A model cannot count characters, and to write it once more costs a whole request.
+    # So a summary may pass by a quarter the size that the coordinator is told.
+    if len(summary) > size * 5 // 4:
         raise NotDoneError(
             f"The summary has {len(summary)} characters, and {size} is the limit."
             " Nothing was stored. Say it in fewer words. Keep each question and offer"

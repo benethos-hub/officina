@@ -228,8 +228,8 @@ async def test_a_new_address_takes_the_place_of_the_old_one(
     # The page of the console reads the sentence and the last line.
     assert said == (
         "The link wiki has a new address. It does not lead into the network of the"
-        " workers any more. Only the person can allow that, on the page Settings of the"
-        " project. The old one was:\nhttp://10.0.0.7:8080/fees"
+        " workers any more. Only the person can allow that, in the web interface. The"
+        " old one was:\nhttp://10.0.0.7:8080/fees"
     )
     assert await coordinator.links() == [
         _link(),
