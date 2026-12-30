@@ -146,33 +146,28 @@ function Entries({ projectId }: { projectId: string }) {
       <Sheet slim>
         {state === "in_use" && (
           <Section title="About the memory" bare>
-            <AboutMemory projectId={projectId} open={isEmpty} />
+            <AboutMemory projectId={projectId} empty={isEmpty} />
           </Section>
         )}
-        <Section title={isEmpty ? "Entries" : STATES[state].label} bare>
-          {isEmpty ? (
-            <None>
-              This project has learned nothing yet. When a thread comes to rest, the
-              coordinator looks at what its agents marked. It takes in what helps later work.
-            </None>
-          ) : (
+        {!isEmpty && (
+          <Section title={STATES[state].label} bare>
             <p className="hint onpage">{STATES[state].means}</p>
-          )}
-          {!isEmpty && first.points.length === 0 && (
-            <None>{isNarrowed ? "No entry fits." : STATES[state].none}</None>
-          )}
-          {first.points.length > 0 && (
-            <Unfolds label="Entries">
-              {/* Another filter begins with its first page again. */}
-              <PageOf
-                key={JSON.stringify(filter)}
-                page={first}
-                projectId={projectId}
-                filter={filter}
-              />
-            </Unfolds>
-          )}
-        </Section>
+            {first.points.length === 0 && (
+              <None>{isNarrowed ? "No entry fits." : STATES[state].none}</None>
+            )}
+            {first.points.length > 0 && (
+              <Unfolds label="Entries">
+                {/* Another filter begins with its first page again. */}
+                <PageOf
+                  key={JSON.stringify(filter)}
+                  page={first}
+                  projectId={projectId}
+                  filter={filter}
+                />
+              </Unfolds>
+            )}
+          </Section>
+        )}
       </Sheet>
     </>
   );

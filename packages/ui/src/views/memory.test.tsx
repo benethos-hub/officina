@@ -107,8 +107,11 @@ test("a memory that holds nothing says how something gets there", async () => {
   const tab = page().getByRole("link", { name: "Memory" });
   expect(tab.getAttribute("aria-current")).toBe("page");
   expect(document.title).toBe("Memory of parking - agent-xt");
-  expect(page().getByText(/^This project has learned nothing yet. When a thread/)).toBeTruthy();
-  expect(page().getByText("How the memory works").closest("details")?.open).toBe(true);
+  const nothing = page().getByText(/^This project has learned nothing yet. When a thread/);
+  const more = page().getByText("How the memory works").closest("details");
+  expect(more?.open).toBe(true);
+  // It stands in front of the long explanation.
+  expect(nothing.nextElementSibling).toBe(more);
   // There is nothing to filter.
   expect(page().queryByRole("searchbox")).toBeNull();
   // The first entry stands there by itself.

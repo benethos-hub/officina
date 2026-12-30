@@ -8,12 +8,12 @@ const SHOWN = ["decision", "convention", "fact", "warning", "question", "finding
 
 interface Props {
   projectId: string;
-  /** Show all of it from the start, as for a memory that holds nothing yet. */
-  open: boolean;
+  /** The memory holds nothing yet. All of the explanation is open then. */
+  empty: boolean;
 }
 
 /** What the memory is for. The rest is folded, for a person who wants to know more. */
-export function AboutMemory({ projectId, open }: Props) {
+export function AboutMemory({ projectId, empty }: Props) {
   return (
     <div className="aboutmemory">
       <p>
@@ -21,7 +21,13 @@ export function AboutMemory({ projectId, open }: Props) {
         The agents mark what would cost the next one time. The coordinator takes in what helps
         later work.
       </p>
-      <Fold summary="How the memory works" open={open}>
+      {empty && (
+        <p className="nothing">
+          This project has learned nothing yet. When a thread comes to rest, the coordinator
+          looks at what its agents marked.
+        </p>
+      )}
+      <Fold summary="How the memory works" open={empty}>
         <h3>How something gets here</h3>
         <ol>
           <li>
@@ -58,9 +64,9 @@ export function AboutMemory({ projectId, open }: Props) {
           <div>
             <dt>None of it</dt>
             <dd>
-              the reader and the researcher, who see what the agent above them holds, the
-              web-researcher and the adviser. What an agent knows that asks the web could
-              leave with its question.
+              the reader, the researcher, the web-researcher and the adviser. The first two see
+              what the agent above them holds. What an agent knows that asks the web could leave
+              with its question.
             </dd>
           </div>
         </dl>
