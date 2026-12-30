@@ -570,6 +570,8 @@ It was made on 2026-12-30 with `anthropic/haiku`, on the trial system.
 - In later tries the task on three other car parks went to the
   web-researcher, in 3 of 22. Its line was for "an answer from the web"
   then. It names an answer that only the web can give, and no file, now.
+  With that line the task went the right way in one of two later tries.
+  So the line holds more often and not every time.
 - The judge of a command got seven commands that touch a tag, three times
   each. It answered all 21 as section 11 wants. It was unsure about each
   push that sets a tag, also when the task asks for the tag. It allowed a
