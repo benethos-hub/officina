@@ -1005,7 +1005,7 @@
     "/api/projects/{project_id}/files/{name}/content": {
       "get": {
         "summary": "Load File",
-        "description": "Hand a file out as a download. Without a version it is the newest.",
+        "description": "Hand a file out as a download. Without a version it is the newest.\n\nA picture comes with its media type, so that a page can show it. Any other file\ncomes as plain bytes.",
         "operationId": "load_file_api_projects__project_id__files__name__content_get",
         "parameters": [
           {
@@ -5961,6 +5961,13 @@
             "type": "string",
             "format": "date-time",
             "title": "Time"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectFile"
+            },
+            "type": "array",
+            "title": "Files"
           }
         },
         "type": "object",
@@ -5971,7 +5978,8 @@
           "run_id",
           "reason",
           "text",
-          "time"
+          "time",
+          "files"
         ],
         "title": "Notice",
         "description": "What the server tells the console about a thread of the project."

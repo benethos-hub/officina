@@ -8,10 +8,10 @@ import { LongText } from "../blocks/LongText";
 import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
+import { FileCards } from "./FileCards";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
-import { SavedFiles } from "./SavedFiles";
 import { useSending } from "./sending";
 import { withLines } from "./TextOfRun";
 import { Time } from "./Time";
@@ -57,6 +57,14 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
             <Formatted text={run.answer} />
           </div>
         )}
+        {files.length > 0 && (
+          <FileCards
+            label={`Files of run ${String(run.place)}`}
+            projectId={run.project_id}
+            files={files}
+            onDisk={filesOnDisk}
+          />
+        )}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
         {run.branch !== null && (
           <p className="meta">
@@ -72,14 +80,6 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
               </>
             )}
           </p>
-        )}
-        {files.length > 0 && (
-          <SavedFiles
-            label={`Files of run ${String(run.place)}`}
-            projectId={run.project_id}
-            files={files}
-            onDisk={filesOnDisk}
-          />
         )}
         {run.messages_not_taken.map((message, index) => (
           <TooLate key={index} message={message} offer={offer} />

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Final
 from uuid import UUID
 
-from agent_xt_common.states import ThreadKind
+from agent_xt_common.states import NoticeReason, ThreadKind
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.projects.opening import (
@@ -54,6 +55,11 @@ __all__ = [
     "UnknownThreadError",
 ]
 
+# A notice of these reasons tells that a run has ended.
+_ENDS: Final = frozenset(
+    {NoticeReason.FINISHED, NoticeReason.FAILED, NoticeReason.STOPPED}
+)
+
 
 class Threads:
     """What a person does with the threads of the projects."""
@@ -97,16 +103,14 @@ class Threads:
         async with self._database.transaction() as data:
             known(await data.threads.one(thread_id), thread_id)
             told: dict[UUID, list[Notice]] = {}
-            for one in await data.notices.of_console(thread_id):
+            for one in await _notices(data, thread_id):
                 told.setdefault(one.run_id, []).append(one)
-            saved: dict[UUID | None, list[StoredFile]] = {}
-            for file in await data.files.of_thread(thread_id):
-                saved.setdefault(file.run_id, []).append(file)
+            saved = await data.files.of_threads(thread_id)
             return [
                 replace(
                     run,
                     notices=tuple(told.get(run.id, ())),
-                    files=tuple(saved.get(run.id, ())),
+                    files=tuple(file for file in saved if file.run_id == run.id),
                 )
                 for run in await data.runs.read_in_thread(thread_id)
             ]
@@ -179,6 +183,31 @@ class Threads:
     def _tell(self, thread: Thread) -> None:
         change = Change("thread", thread_id=thread.id, project_id=thread.project_id)
         self._live.put(change)
+
+
+async def _notices(data: Transaction, console_id: UUID) -> list[Notice]:
+    """Return what the server told a console, with the files that came with each end.
+
+    They are what the thread saved since the end before. A run that another one follows
+    in the line ends without a notice, so its files come with the next one.
+    """
+    notices = await data.notices.of_console(console_id)
+    ended = {one.thread_id for one in notices if one.reason in _ENDS}
+    if not ended:
+        return notices
+    saved = await data.files.of_threads(*ended)
+    # The place of the last run in each thread whose end was told.
+    last: dict[UUID, int] = {}
+    told = []
+    for one in notices:
+        files: tuple[StoredFile, ...] = ()
+        if one.reason in _ENDS:
+            places = range(last.get(one.thread_id, 0) + 1, one.place + 1)
+            last[one.thread_id] = one.place
+            of_thread = (file for file in saved if file.thread_id == one.thread_id)
+            files = tuple(file for file in of_thread if file.place in places)
+        told.append(replace(one, files=files))
+    return told
 
 
 async def _locked(data: Transaction, thread_id: UUID) -> Thread:

@@ -1,7 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Button, Buttons, HintedButton, HintedButtons, IconButton } from "./Button";
+import {
+  Button,
+  Buttons,
+  DownloadButton,
+  HintedButton,
+  HintedButtons,
+  IconButton,
+} from "./Button";
 
 afterEach(cleanup);
 
@@ -35,6 +42,15 @@ test("a button with a sign alone is named for a screen reader", () => {
   expect(button.getAttribute("title")).toBe("New project");
   fireEvent.click(button);
   expect(clicked).toHaveBeenCalledOnce();
+});
+
+test("a button for a download is a link that says what it loads", () => {
+  render(<DownloadButton href="/files/fees.csv" what="fees.csv" />);
+  const link = screen.getByRole("link", { name: "Download fees.csv" });
+  expect(link.getAttribute("href")).toBe("/files/fees.csv");
+  expect(link.hasAttribute("download")).toBe(true);
+  expect(link.textContent).toBe("Download");
+  expect(link.className).toBe("btn small signed");
 });
 
 test("a button says what follows from it, also to a screen reader", () => {

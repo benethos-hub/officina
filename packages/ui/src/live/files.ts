@@ -59,6 +59,15 @@ export function contentAddress(projectId: string, file: ProjectFile): string {
 }
 
 /**
+ * The address under which a page shows a version of a file. A browser shows an address that
+ * it knows without asking again. A name that was removed begins with version 1 once more,
+ * so the time of saving tells the two apart.
+ */
+export function lookAddress(projectId: string, file: ProjectFile): string {
+  return `${contentAddress(projectId, file)}&saved=${encodeURIComponent(file.saved_at)}`;
+}
+
+/**
  * Save a file under a name. A name that exists gets its next version. The server refuses
  * it when the name belongs to the other side.
  */

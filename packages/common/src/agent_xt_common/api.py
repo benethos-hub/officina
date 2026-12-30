@@ -133,6 +133,9 @@ class Notice(BaseModel):
     # The answer of the run or the question. It is empty for a run that was stopped.
     text: str
     time: datetime
+    # What the thread saved since the last end that the console heard of, in the order
+    # in which it did. A question has none, since its run goes on.
+    files: list[ProjectFile]
 
 
 class Failure(BaseModel):

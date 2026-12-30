@@ -55,6 +55,7 @@ def _notice(notice: threads.Notice) -> api.Notice:
         reason=notice.reason,
         text=notice.text,
         time=notice.time,
+        files=[file_sent(one) for one in notice.files],
     )
 
 

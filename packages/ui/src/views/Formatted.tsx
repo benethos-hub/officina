@@ -6,15 +6,24 @@ import { LinkOutside } from "../blocks/Link";
 import "./formatted.css";
 import { showHidden } from "./hidden";
 
+interface Props {
+  text: string;
+  /**
+   * The text is that of a file. The lines of a paragraph flow on there, as Markdown has it.
+   * In an answer each one stays a line.
+   */
+  ofFile?: boolean;
+}
+
 /**
  * A text of a model in Markdown.
  *
  * HTML in it is shown as text. The browser asks no address that the text names,
  * until a person follows a link.
  */
-export function Formatted({ text }: { text: string }) {
+export function Formatted({ text, ofFile = false }: Props) {
   return (
-    <div className="formatted">
+    <div className={ofFile ? "formatted offile" : "formatted"}>
       <Markdown
         remarkPlugins={[remarkGfm]}
         // Every address stays as it is. The two parts below decide on it.

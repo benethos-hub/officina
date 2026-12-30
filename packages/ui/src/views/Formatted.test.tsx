@@ -21,6 +21,15 @@ test("the usual forms of Markdown are shown", () => {
   expect(screen.getByRole("heading", { name: "Plan", level: 3 })).toBeTruthy();
 });
 
+test("the lines of a paragraph stay in an answer and flow on in a file", () => {
+  // The style of the page does it, by this class.
+  const classOf = (ofFile: boolean) =>
+    render(<Formatted text={"One\nparagraph."} ofFile={ofFile} />).container.firstElementChild
+      ?.className;
+  expect(classOf(false)).toBe("formatted");
+  expect(classOf(true)).toBe("formatted offile");
+});
+
 test("a link opens a page of its own that knows nothing of this one", () => {
   shown("[here](https://example.org/a) and https://example.org/b");
   const links = screen.getAllByRole("link");

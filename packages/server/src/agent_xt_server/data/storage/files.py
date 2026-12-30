@@ -31,6 +31,7 @@ _FILES = (
     select(
         files,
         runs.c.thread_id,
+        runs.c.place,
         threads.c.title.label("thread"),
         # A file of a person has no thread.
         threads.c.kind.is_not_distinct_from(ThreadKind.CONSOLE).label("by_coordinator"),
@@ -140,10 +141,10 @@ class FileTable:
             .order_by(files.c.version.desc())
         )
 
-    async def of_thread(self, thread_id: UUID) -> list[StoredFile]:
-        """Return what the runs of a thread saved, in the order in which they did."""
+    async def of_threads(self, *thread_ids: UUID) -> list[StoredFile]:
+        """Return what the runs of threads saved, in the order in which they did."""
         return await self._all(
-            _FILES.where(runs.c.thread_id == thread_id, _IS_WHOLE).order_by(
+            _FILES.where(runs.c.thread_id.in_(thread_ids), _IS_WHOLE).order_by(
                 files.c.saved_at, files.c.name, files.c.version
             )
         )

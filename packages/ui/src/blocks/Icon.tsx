@@ -40,6 +40,7 @@ const SHAPES = {
     </>
   ),
   copy: <path d="M5.5 5.5h7v7h-7zM3.5 10.5v-7h7" />,
+  download: <path d="M8 2.5V10M4.8 7 8 10.2 11.2 7M3 13.3h10" />,
   context: <path d="M8 2.5 14 5.5 8 8.5 2 5.5zM2 8.2l6 3 6-3M2 10.9l6 3 6-3" />,
   instructions: <path d="M4 3.5h8v10H4zM6.3 2.3h3.4v2.4H6.3zM6 7.5h4M6 10.3h4" />,
   skills: <path d="M1.8 6.3 8 3.4l6.2 2.9L8 9.2zM4.5 7.8v3.1c2 1.7 5 1.7 7 0V7.8" />,

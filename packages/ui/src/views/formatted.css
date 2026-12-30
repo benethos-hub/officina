@@ -17,6 +17,11 @@
   white-space: pre-line;
 }
 
+/* A file ends its lines where they are long enough. */
+.formatted.offile p {
+  white-space: normal;
+}
+
 .formatted :is(h3, h4, h5, h6) {
   margin: 14px 0 6px;
   font-size: 14px;

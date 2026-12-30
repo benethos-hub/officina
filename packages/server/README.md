@@ -353,12 +353,16 @@ an agent saves is a result. The server keeps both in PostgreSQL.
 - A file has at most 20 megabytes. All versions of all files of a project have at most
   1000 megabytes together.
 - A file is handed out as a download of plain bytes, whatever is in it. So no browser
-  runs a script in it as a page of this server.
+  runs a script in it as a page of this server. A picture has its media type, so that a
+  page can show it: PNG, JPEG, GIF, WebP and SVG. It is a download all the same.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
   removes it after an hour.
 - The kind of a file follows from the ending of its name. Nobody looks inside.
+- Each run of a thread says what it saved. When the console hears that a thread has ended,
+  the notice says what the thread saved since the end before. A run that another one follows
+  in the line ends without a notice, so its files come with the next one.
 - The setting `files_at` of a project says where its files lie. With `disk` they lie in a
   folder of the workers, and the server keeps the list of what agents saved there. Then it
   takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on

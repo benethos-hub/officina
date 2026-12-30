@@ -149,9 +149,10 @@ class StoredFile(NewFile):
     # Missing until all parts are there. The first version of a name is 1.
     version: int | None
     saved_at: datetime
-    # The thread of the run, and its title.
+    # The thread of the run with its title, and the place of the run in it.
     thread_id: UUID | None
     thread: str | None
+    place: int | None
     # Whether that is the console of the project.
     by_coordinator: bool
     # Whether a person saved the first version of its name.
@@ -383,6 +384,8 @@ class Notice(NewNotice):
     opened_by: Author
     # The place of the run that it tells of.
     place: int
+    # What the thread saved since the last end that the console was told of.
+    files: tuple[StoredFile, ...] = ()
 
 
 @dataclass(frozen=True)

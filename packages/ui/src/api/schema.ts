@@ -295,6 +295,9 @@ export interface paths {
         /**
          * Load File
          * @description Hand a file out as a download. Without a version it is the newest.
+         *
+         *     A picture comes with its media type, so that a page can show it. Any other file
+         *     comes as plain bytes.
          */
         get: operations["load_file_api_projects__project_id__files__name__content_get"];
         put?: never;
@@ -2288,6 +2291,8 @@ export interface components {
              * Format: date-time
              */
             time: string;
+            /** Files */
+            files: components["schemas"]["ProjectFile"][];
         };
         /**
          * NoticeReason

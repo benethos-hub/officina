@@ -35,10 +35,15 @@ class FileSide(StrEnum):
     RESULTS = "results"
 
 
+# Files with these endings are plain text, such as programs and their settings.
+_PLAIN: Final = (
+    *("txt", "log", "rst", "tex", "tsv", "jsonl", "xml", "sql", "diff", "patch"),
+    *("ini", "cfg", "conf", "toml", "yaml", "yml", "sh", "bat", "ps1"),
+    *("py", "js", "ts", "jsx", "tsx", "css", "java", "kt", "go", "rs", "rb", "php"),
+    *("c", "h", "cpp", "hpp", "cs"),
+)
 # The machine that asks can know other kinds. These are the same everywhere.
-_KINDS: Final = {
-    "txt": "text/plain",
-    "log": "text/plain",
+_KINDS: Final = dict.fromkeys(_PLAIN, "text/plain") | {
     "md": "text/markdown",
     "csv": "text/csv",
     "html": "text/html",
@@ -51,6 +56,7 @@ _KINDS: Final = {
     "jpg": "image/jpeg",
     "jpeg": "image/jpeg",
     "gif": "image/gif",
+    "webp": "image/webp",
     "svg": "image/svg+xml",
     "zip": "application/zip",
 }
@@ -64,7 +70,7 @@ def kind_of(name: str) -> str:
 
 # Files of these kinds are no text, so nobody can write one as a text.
 _NO_TEXT: Final = frozenset(
-    {"pdf", "docx", "xlsx", "pptx", "png", "jpg", "jpeg", "gif", "zip"}
+    {"pdf", "docx", "xlsx", "pptx", "png", "jpg", "jpeg", "gif", "webp", "zip"}
 )
 
 

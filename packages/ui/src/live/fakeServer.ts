@@ -35,6 +35,11 @@ interface Sent {
   body: unknown;
 }
 
+/** The content of a file. A path gives it as it is, and everything else as JSON. */
+export class Content {
+  constructor(readonly content: string | Uint8Array<ArrayBuffer>) {}
+}
+
 /** Gives what a test put under a path, and keeps what was sent. */
 export class FakeServer {
   /** What a path gives. A path that is missing here does not exist. */
@@ -75,7 +80,7 @@ export class FakeServer {
       this.asked.push(path);
       const given = this.gives.has(path) ? this.gives.get(path) : this.pageOf(path);
       if (given === undefined) return new Response(null, { status: 404 });
-      return Response.json(given);
+      return given instanceof Content ? new Response(given.content) : Response.json(given);
     }
     // A file is sent as it is, everything else as JSON.
     const body: unknown =
