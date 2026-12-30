@@ -10,7 +10,7 @@ import asyncio
 import os
 import subprocess
 import sys
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -137,9 +137,14 @@ class Team:
 class Yard:
     """A project that moves its start, with the folders of a worker."""
 
-    def __init__(self, api: httpx.AsyncClient, folder: Path, image: str) -> None:
-        self.api, self.image = api, image
-        self.containers = Containers(image)
+    def __init__(
+        self,
+        api: httpx.AsyncClient,
+        folder: Path,
+        image: str,
+        containers: Containers,
+    ) -> None:
+        self.api, self.image, self.containers = api, image, containers
         self.repositories, self.copies = folder / "repositories", folder / "copies"
         self.alone = folder / "alone"
         for one in (self.repositories, self.copies, self.alone):
@@ -217,11 +222,12 @@ def config_folder() -> Path:
 @pytest.fixture
 async def yard(
     api: httpx.AsyncClient,
+    containers: Containers,
     image_for_commands: str,
     trial_repository: Path,
     tmp_path: Path,
-) -> AsyncIterator[Yard]:
-    yard = Yard(api, tmp_path, image_for_commands)
+) -> Yard:
+    yard = Yard(api, tmp_path, image_for_commands, containers)
     trial_repository.rename(yard.repository)
     # A person has another branch checked out.
     yard.git("branch", "next")
@@ -234,10 +240,7 @@ async def yard(
     }
     answer = await api.post("/api/projects", json=fields)
     yard.project = answer.json()["id"]
-    yield yard
-    for run in (await api.get("/api/runs")).json():
-        for agent in (await api.get(f"/api/runs/{run['id']}/agents")).json():
-            yard.containers.remove(_container(agent))
+    return yard
 
 
 def _container(agent: dict[str, Any]) -> str:

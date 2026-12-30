@@ -3,7 +3,7 @@ name: dispatcher
 description: Picks a way to work on a task and hands the task on.
 model: default
 tools: [mark_point, change_point, take_back_point, search_memory, list_points, read_point, read_child, take_in_point, leave_points, set_outcome]
-spawns: [researcher, engineer, web-researcher]
+spawns: [researcher, engineer, web-researcher, repository-reviewer]
 memory: all
 ---
 

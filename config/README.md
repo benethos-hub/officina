@@ -193,16 +193,17 @@ one of them. A coordinator reaches the threads of its own project alone.
 ### An adviser with a larger model
 
 The type `adviser` answers a hard question with a larger model. It has no tools
-and sees the question alone. When something is missing it asks back. No type of
-the example may spawn it, since a larger model costs more. To give a type an
-adviser:
+and sees the question alone. When something is missing it asks back. A larger model
+costs more, so no type of the example may spawn an adviser. In the example only the
+agent that leads the review of a repository is spawned with a larger model. To give a
+type an adviser:
 
 1. Add `adviser` to the field `spawns` of the type that is to ask.
 2. Say in its instructions when it is to ask.
 3. Enter what stands behind the name `sonnet` in the settings of every worker,
    in the variable `OFFICINA_WORKER_MODELS`, next to the name `default`. The file
-   `.env.example` shows the form. Without the entry the adviser fails, and the
-   agent that asked gets the reason.
+   `.env.example` has such an entry. Without it the adviser fails, and the agent
+   that asked gets the reason.
 4. Start the server and the workers again.
 
 A tool that changes something needs a workplace. That is a folder of the agent. It
@@ -258,7 +259,7 @@ one.
 A type without the field reads every level. One that names `search_web`, `read_page` or
 `network` then reads its own points alone, since what it read could leave with its next
 question or command. The example says otherwise for the engineer, the integrator, the
-integration-reviewer, the reader and the researcher.
+integration-reviewer, the repository-reviewer, the reader and the researcher.
 
 | Tool | What it does |
 |---|---|
@@ -434,7 +435,8 @@ The skill `word-document` makes a Word document from a text in Markdown, and it 
 one that exists without touching the rest of it. The skill `refresh-dependencies` brings
 the packages of a project up to date, tests them and lists what needs a decision. Its
 program asks public sources for the newest versions and for known vulnerabilities. It
-sends them the names and versions of public packages and nothing else. The type
+sends them the names and versions of public packages and nothing else. The skill `review`
+reviews a repository and makes a list of what to change. It has no program. The type
 `engineer` may use every skill.
 
 ## Checks
@@ -505,6 +507,24 @@ the worker was started when the run has no project.
 To bring the dependencies of a repository up to date the dispatcher picks the workflow
 `refresh-dependencies`. The engineer works as the skill of that name says, and no reviewer
 looks at it.
+
+For a review of a repository the dispatcher picks the workflow `review-a-repository` and
+spawns a repository-reviewer. That one works as the skill `review` says. It spawns a
+part-reviewer for each angle, such as security, and all of them read its working copy.
+They leave their findings in the part `temp`. The repository-reviewer reads each one in the
+code and saves a list as a file of the project. Nothing of the repository is changed. The
+list has packages, and the coordinator can hand out each one as a task for a thread. The
+check `review` stands before the commands. It refuses what changes the copy, and nobody is
+asked during a review.
+
+The commands of the repository-reviewer reach the network, so that it can add the packages
+that the checks of the project need. It does so before it spawns the part-reviewers. Their
+commands have no network and use what is installed in the workplace.
+
+The model of the repository-reviewer has the logical name `sonnet`, and that of the
+part-reviewers is `default`. Enter what stands behind `sonnet` in the settings of every
+worker, in the variable `OFFICINA_WORKER_MODELS`. Without the entry the
+repository-reviewer fails before it asks a model, and the dispatcher gets the reason.
 
 The server itself uses the workflow `bring-together`, and only by this name. It starts an
 agent of the type `lead` when the confirmed result of a thread and the branch that threads

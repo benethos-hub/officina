@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import zipfile
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from io import BytesIO
 from pathlib import Path
@@ -109,17 +109,6 @@ class Team:
 def config_folder() -> Path:
     """The example of the repository, in place of the types for tests."""
     return Path(__file__).resolve().parents[3] / "config"
-
-
-@pytest.fixture
-async def containers(
-    api: httpx.AsyncClient, image_for_commands: str
-) -> AsyncIterator[Containers]:
-    containers = Containers(image_for_commands)
-    yield containers
-    for run in (await api.get("/api/runs")).json():
-        for agent in (await api.get(f"/api/runs/{run['id']}/agents")).json():
-            containers.remove(f"officina-{agent['id'].replace('-', '')}")
 
 
 @pytest.fixture

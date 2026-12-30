@@ -608,7 +608,9 @@ class Line:
     async def events(self, place: int = -1) -> list[dict[str, Any]]:
         """Return the events of a run, counted as in a list."""
         run = (await self.runs())[place]
-        return list((await self._api.get(f"/api/runs/{run['id']}/events")).json())
+        # Without a number the server gives the first hundred.
+        path, most = f"/api/runs/{run['id']}/events", {"limit": 1000}
+        return list((await self._api.get(path, params=most)).json())
 
 
 async def entered(api: httpx.AsyncClient, path: str, **body: Any) -> str:
@@ -749,6 +751,18 @@ class _Threads:
             if not self._workers:
                 loop.set_default_executor(ThreadPoolExecutor())
                 await asyncio.to_thread(self._pool.shutdown)
+
+
+@pytest.fixture
+async def containers(
+    api: httpx.AsyncClient, image_for_commands: str
+) -> AsyncIterator[Containers]:
+    """The containers for commands. None of them stays, however a test ends."""
+    containers = Containers(image_for_commands)
+    yield containers
+    for run in (await api.get("/api/runs")).json():
+        for agent in (await api.get(f"/api/runs/{run['id']}/agents")).json():
+            containers.remove(f"officina-{agent['id'].replace('-', '')}")
 
 
 @pytest.fixture

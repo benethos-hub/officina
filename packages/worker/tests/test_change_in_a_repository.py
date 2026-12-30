@@ -10,7 +10,7 @@ import asyncio
 import os
 import subprocess
 import sys
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
@@ -109,10 +109,11 @@ class Team:
 class Place:
     """The repository, the folder for the copies and the containers of a test."""
 
-    def __init__(self, repository: Path, copies: Path, image: str) -> None:
+    def __init__(
+        self, repository: Path, copies: Path, image: str, containers: Containers
+    ) -> None:
         self.repository, self.copies = repository, copies
-        self.containers = Containers(image)
-        self.image = image
+        self.image, self.containers = image, containers
         copies.mkdir()
 
     def git(self, *arguments: str) -> str:
@@ -137,17 +138,14 @@ def config_folder() -> Path:
 
 
 @pytest.fixture
-async def place(
-    api: httpx.AsyncClient,
+def place(
+    containers: Containers,
     image_for_commands: str,
     trial_repository: Path,
     tmp_path: Path,
-) -> AsyncIterator[Place]:
-    place = Place(trial_repository, tmp_path / "copies", image_for_commands)
-    yield place
-    for run in (await api.get("/api/runs")).json():
-        for agent in (await api.get(f"/api/runs/{run['id']}/agents")).json():
-            place.containers.remove(_container(agent))
+) -> Place:
+    copies = tmp_path / "copies"
+    return Place(trial_repository, copies, image_for_commands, containers)
 
 
 def _container(agent: dict[str, Any]) -> str:
