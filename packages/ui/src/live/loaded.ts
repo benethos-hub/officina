@@ -1,6 +1,6 @@
 // Something that the server gives, loaded again each time it changed.
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { Change } from "../api/types";
 import { useChanges } from "./changes";
@@ -26,15 +26,25 @@ export interface Loaded<Data> {
  * `concerns` says which changes make it out of date. After a lost connection
  * everything is loaded again, since a change can have been missed. When the path
  * changes, as with a filter, what was loaded stays until the new answer is there.
+ *
+ * Of some things the server tells no change. A page that learns of one in another way
+ * gives a `stand`, and a new one makes what was loaded out of date as well.
  */
 export function useLoaded<Data>(
   path: string,
   concerns: (change: Change) => boolean,
+  stand = 0,
 ): Loaded<Data> {
   const { connected, listen } = useChanges();
   const [data, setData] = useState<Data | null>(null);
   const [unknown, setUnknown] = useState(false);
   const isConcerned = useEffectEvent(concerns);
+  const loadAgain = useRef<(() => void) | null>(null);
+
+  // At first there is nothing to load again. The effect below loads for the first time.
+  useEffect(() => {
+    loadAgain.current?.();
+  }, [stand]);
 
   useEffect(() => {
     if (!connected) return;
@@ -72,8 +82,10 @@ export function useLoaded<Data>(
     const end = listen((change) => {
       if (isConcerned(change)) reload();
     });
+    loadAgain.current = reload;
     reload();
     return () => {
+      loadAgain.current = null;
       end();
       clearTimeout(timer);
       ended.abort();
