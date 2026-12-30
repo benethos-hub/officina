@@ -81,6 +81,24 @@ it.
 When the server refuses a field, the form names the field and gives the reason of the
 server.
 
+## The result of a thread
+
+Closing a thread asks whether its result is taken or given up. Neither choice is the
+one that the Enter key picks. Where a project moves nothing, the question says so.
+
+A closed thread says what became of its result, at its head and beside its runs:
+whether the start of the project holds the work, whether a worker still brings it in,
+or why it stayed on its branch. `views/result.ts` holds the words for each state. After
+a folder in use and after a failure a button asks again. A thread without a word of the
+server on its result says nothing.
+
+The console lists the closed threads whose work the start of the project lacks, so that
+nobody takes that work for lost or for brought in. The list of threads says the result
+in the row of a closed thread.
+
+The card of the repository says whether a result that is taken moves the start of new
+threads. For a repository that the system makes this is fixed and no switch.
+
 ## The files of a project
 
 The page of the files lists the newest version of each file, with its size, its kind
