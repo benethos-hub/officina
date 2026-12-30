@@ -34,8 +34,8 @@ async def offer(data: Transaction, project: Project, thread: Thread, run: Run) -
         for point in of_thread
         if point.state == PointState.IN_USE
         and point.id not in offered
-        # It was no fault. That matters in its thread alone.
-        and point.outcome != FindingOutcome.DROPPED
+        # It was no fault, or it is mended. That matters in its thread alone.
+        and point.outcome in (None, FindingOutcome.OPEN)
     ]
     server = Decision(by=PointAuthor.SERVER, run_id=run.id)
     blocked = await _blocked(data, project)

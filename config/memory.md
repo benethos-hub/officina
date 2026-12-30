@@ -26,6 +26,8 @@ spawns: |
   before you end. Take in with `take_in_point` what a later agent needs, in fewer words
   when you can. Leave the others with `leave_points`. Nothing is lost, they stay in the
   archive. For a finding say with `set_outcome` whether it is settled or dropped, and why.
+  Do the same for a finding from this thread that stands with your task, when your work
+  mended it or showed that it was wrong.
 ---
 
 **The memory**

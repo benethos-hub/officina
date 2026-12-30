@@ -1,7 +1,8 @@
 """What an agent does with the points of the agents that it spawned.
 
 A child hands its points up when it ends. The agent takes one in, leaves it, or says
-what became of a finding. The point of the child stays as it was.
+what became of a finding. The point of the child stays as it was. The first agent of a
+run also says what became of a finding that an earlier run left to the thread.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from agent_xt_common.messaging.memory import (
     SetOutcome,
     TakeInPoint,
 )
-from agent_xt_common.states import PointChange, PointLevel, PointState
+from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.own import (
@@ -25,7 +26,8 @@ from agent_xt_server.domain.memory.own import (
     refuse_secrets,
 )
 from agent_xt_server.domain.memory.reach import reach_of
-from agent_xt_server.domain.points.handing_on import goes_up
+from agent_xt_server.domain.points.decisions import Decision, set_fields
+from agent_xt_server.domain.points.handing_on import goes_up, withdraw
 from agent_xt_server.domain.runs.states import is_at_end
 from agent_xt_server.shared.memory import NewPoint, Point
 from agent_xt_server.shared.records import Agent
@@ -79,18 +81,45 @@ async def leave(data: Transaction, agent: Agent, asked: LeavePoints) -> str:
 
 
 async def set_outcome(data: Transaction, agent: Agent, asked: SetOutcome) -> str:
-    """Say what became of a finding of a child. That takes it in when nothing did."""
+    """Say what became of a finding.
+
+    One of a child is taken in with it, when nothing did so before. One of the thread
+    changes where it lies, and an open offer of it to the project is taken back.
+    """
     if asked.outcome == FindingOutcome.DROPPED and not asked.reason.strip():
         raise PointRefusedError("Say why the finding is dropped.")
     refuse_secrets([asked.reason])
-    entry = await _finding(data, agent, asked.point)
-    fields = {"outcome": asked.outcome, "outcome_reason": asked.reason}
-    before = {name: getattr(entry, name) for name in fields}
-    what = PointChange.OUTCOME_SET
-    await data.points.change(
-        change_by(agent, entry.id, what, asked.reason, before), fields
+    entry = await _finding_of_thread(data, agent, asked.point)
+    entry = entry or await _finding(data, agent, asked.point)
+    decision = Decision(
+        by=PointAuthor.AGENT,
+        agent_id=agent.id,
+        run_id=agent.run_id,
+        reason=asked.reason,
     )
+    fields = {"outcome": asked.outcome, "outcome_reason": asked.reason}
+    await set_fields(data, decision, entry, PointChange.OUTCOME_SET, **fields)
+    if entry.level == PointLevel.THREAD and asked.outcome != FindingOutcome.OPEN:
+        await withdraw(data, decision, entry)
     return f"Point {entry.id} is {asked.outcome.value}."
+
+
+async def _finding_of_thread(
+    data: Transaction, agent: Agent, number: int
+) -> Point | None:
+    """Return a finding that an earlier run left to the thread of a first agent."""
+    if agent.parent_id is not None:
+        return None
+    point = await data.points.one(number)
+    reach = await reach_of(data, agent)
+    if point is None or point.level != PointLevel.THREAD or not reach.is_above(point):
+        return None
+    if point.state != PointState.IN_USE:
+        raise PointRefusedError(f"Point {number} is not in use any more.")
+    if point.kind != PointKind.FINDING:
+        raise PointRefusedError(f"Point {number} is no finding.")
+    # The run holds its thread, so nobody else changes the point.
+    return await data.points.lock(number)
 
 
 async def _finding(data: Transaction, agent: Agent, number: int) -> Point:

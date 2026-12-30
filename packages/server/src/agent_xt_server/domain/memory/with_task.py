@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-from agent_xt_common.messaging.memory import PointKind
+from agent_xt_common.messaging.memory import FindingOutcome, PointKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.memory.reach import reach_of
 from agent_xt_server.domain.memory.wording import about_its_work
@@ -40,7 +40,12 @@ async def from_memory(data: Transaction, agent: Agent) -> str | None:
     entries = await _whole(data, pinned, 0 if project is None else project.pinned_size)
     # The words of a pinned entry do not come twice.
     known = {one.made_from for one in pinned[: len(entries)]}
-    of_thread = [one for one in of_thread if one.id not in known]
+    # What was wrong in a settled finding is mended, so nobody has to know it first.
+    of_thread = [
+        one
+        for one in of_thread
+        if one.id not in known and one.outcome != FindingOutcome.SETTLED
+    ]
     size = 0 if project is None else project.thread_points_size
     shown = _first_lines(of_thread, size)
     parts = []

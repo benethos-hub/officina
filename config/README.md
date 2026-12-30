@@ -264,7 +264,7 @@ integration-reviewer, the reader and the researcher.
 | `leave_points` | leaves points of such agents where they are, with a reason |
 | `mark_out_of_date` | says that an entry of the project does not hold any more. The coordinator alone can do this. |
 | `ask_about_point` | leaves the decision on an offered point to a person. The coordinator alone can do this. |
-| `set_outcome` | says what became of a finding of such an agent: open, settled or dropped |
+| `set_outcome` | says what became of a finding: open, settled or dropped. It is one of such an agent. The first agent of a run does it for a finding of an earlier run of its thread too. |
 
 The file `memory.md` tells the agents how to use it. Each part goes to the types that it
 fits, behind the text of the type and before the instructions of the project.
@@ -279,6 +279,9 @@ fits, behind the text of the type and before the instructions of the project.
 - An agent hands its points up once, when it ends. Findings that are settled stay with it.
   What the agent above takes in becomes a point of its own and
   names the one that it was made from. What it leaves stays stored and goes no further.
+- A finding of a thread that a later run settled or dropped is not offered to the project.
+  An offer that nobody decided on yet is taken back. An entry that the coordinator took in
+  already stays.
 - An agent that is about to end is reminded once of the points that it did not decide on.
   The reminder costs one more request to the model.
 - For the coordinator `take_in_point` and `leave_points` decide on what threads offer. It

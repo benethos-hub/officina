@@ -276,9 +276,11 @@ async def ask_about_point(
 async def set_outcome(
     context: Context, point: int, outcome: FindingOutcome, reason: str
 ) -> str:
-    """Say what became of a finding of an agent that you spawned.
+    """Say what became of a finding.
 
-    That takes the finding into your memory as well, when you did not do so before.
+    It is one of an agent that you spawned, or one that an earlier run left to your
+    thread. The first kind is taken into your memory as well, when you did not do so
+    before. The second kind is for the first agent of a run alone.
 
     Args:
         point: The number of the finding.
