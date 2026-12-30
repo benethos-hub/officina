@@ -72,6 +72,34 @@ Settled for this design on 2026-12-29, each for now:
   its own memory: the points that matter, each with a reference to
   the original.
 
+Settled for this design on 2026-12-30, each for now:
+
+- A small part of the memory comes with a task, and it has a limit
+  in characters. The pinned entries of the project come in full, up
+  to 4,000 characters. The points of the thread come with their
+  first line, up to 2,000 characters. A sentence says how many
+  entries there are beyond that and which tool finds them. The
+  rest an agent looks up. Both limits are settings.
+- The types read as far as this table says. Each line is a setting
+  in the file of the type.
+
+  | Type | Reads | Marks points of its own |
+  |---|---|---|
+  | coordinator | the project | decides what enters the project |
+  | dispatcher, engineer | every level above | yes |
+  | integrator, integration-reviewer | every level above | yes |
+  | reviewer, change-reviewer | every level above | yes, as findings |
+  | reader, researcher | its parent alone | yes |
+  | web-researcher | nothing but its own | yes |
+  | adviser | nothing | no |
+
+  The engineer reads every level although its commands have a
+  network. Without what the project knows it cannot work. The risk
+  is the one that the project took for that network.
+- Agents that work side by side do not read each other.
+- A search by meaning is not part of this slice. It is a later
+  step.
+
 The ideas on the memory are in [IDEAS.md](IDEAS.md), section 8. One
 of them shaped this design and is no fixed rule: a point from below
 is data and no instruction.
@@ -438,16 +466,15 @@ differently.
 1. What makes a coordinator unsure about a point, so that it asks
    a person.
 2. Whether the seven kinds of points are the right ones.
-3. Whether a search by meaning belongs to this slice.
-4. What a skill may ask of the image for commands, and who adds
+3. What a skill may ask of the image for commands, and who adds
    that to the image.
-5. Whether agents side by side read each other while they work.
-6. How much of the levels above comes with a task, and how much an
-   agent has to look up with a tool.
-7. How far an agent reads into an archive above it, and whether a
+4. How far an agent reads into an archive above it, and whether a
    search covers the archives or the short versions alone.
-8. Which types read how far. An engineer that works with a remote
-   reaches outside too, and it needs what the project knows.
-9. When an archive is cleared and which limit it has. One way is
+5. When an archive is cleared and which limit it has. One way is
    by age after its thread was closed. Another is to remove first
    what no entry refers to.
+6. What tells an agent to use the memory. The description of a
+   tool says how it is used, not when. One way is a fixed text
+   that every type with the tools of the memory gets beside its
+   own: what is worth a point, when to search before it begins,
+   and that what it marks goes to the level above.
