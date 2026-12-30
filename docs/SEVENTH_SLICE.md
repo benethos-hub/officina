@@ -358,14 +358,19 @@ the findings of the first round with their outcome.
   left out then, since the instructions hold it.
 - A project can say that a person decides on every point. The
   fifth slice proposes modes for that, and this matter is one of
-  them. The points of one thread are then one question.
+  them. The points of one thread are then one question. What the
+  coordinator asked before stays a question of its own.
 - Every decision shows in the web interface with its reason. A
-  person can undo the newest one. State, words and pin are then as
-  before, also those of an entry that lost its place. An entry that
-  is offered after that waits for a person. The coordinator is not
-  asked again.
+  person can undo the newest one. State, words, kind, reason and
+  pin are then as before, also those of an entry that lost its
+  place. An entry that is offered after that waits for a person.
+  The coordinator is not asked again. An undo does not change the
+  instructions back.
 - A person can also write an entry by hand, change one and block
   one.
+- A person can use an entry again that is out of date. The one that
+  took its place is then out of date itself, and the pin goes back.
+  The person can also say that both hold.
 - A point that says word for word the same as a blocked entry is
   blocked as well. The server compares them. So the coordinator
   does not read what a person blocked.
@@ -565,6 +570,8 @@ differently.
 19. A full archive stops nothing. Its limit is 10 MB unless a
     project sets another.
 20. A clearing never removes the original of an entry in use.
+21. An entry that is used again takes its place back, unless the
+    person says that both hold.
 
 ## 12. Open points
 
