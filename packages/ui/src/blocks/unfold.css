@@ -10,6 +10,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* A row goes by its own width. The bar at the left can take a good part of a window. */
+.unfolds > li {
+  container-type: inline-size;
+}
+
 /* A row that a link leads to does not stick to the edge. */
 .unfold {
   scroll-margin: 12px;
@@ -140,7 +145,7 @@
   margin-bottom: 8px;
 }
 
-@media (width < 700px) {
+@container (width < 500px) {
   .unfold > summary {
     grid-template-areas:
       "arrow name mark"
