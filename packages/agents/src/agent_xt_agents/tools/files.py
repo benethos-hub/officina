@@ -69,10 +69,11 @@ async def read_file(
             path begins. Without it that is the working directory.
     """
     try:
+        directory = await _directory_to_read(context, place, path)
         # A large file takes a while. The worker does other things meanwhile.
         return await asyncio.to_thread(
             read_text,
-            _directory_to_read(context, place, path),
+            directory,
             path,
             first_line,
             most_lines,
@@ -96,7 +97,7 @@ async def list_folder(
             path begins. Without it that is the working directory.
     """
     try:
-        directory = _directory_to_read(context, place, path)
+        directory = await _directory_to_read(context, place, path)
         return names_in(directory, path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
@@ -110,9 +111,9 @@ def directory_of(context: Context, place: Place | None, path: str = "") -> Path:
         raise FileRefusedError(str(error)) from None
 
 
-def _directory_to_read(context: Context, place: str | None, path: str) -> Path:
+async def _directory_to_read(context: Context, place: str | None, path: str) -> Path:
     try:
-        return context.deps.directory_to_read(place, path)
+        return await context.deps.directory_to_read(place, path)
     except (PartGoneError, FolderError) as error:
         raise FileRefusedError(str(error)) from None
 

@@ -24,6 +24,7 @@ from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.shared.folders import Folders
 from agent_xt_agents.shared.marks import Marks
 from agent_xt_agents.tools.calls import Tree
+from agent_xt_agents.turns.attachments import AttachmentsOfAgent
 from agent_xt_agents.turns.closing import bring_result_in, close_copy
 from agent_xt_agents.turns.commands import commands_for
 from agent_xt_agents.turns.conversation import Conversation, Messages
@@ -290,10 +291,13 @@ class Worker:
                 FindPage(agent_id=task.agent_id, turn=briefing.turn, address=address)
             )
 
+        attachments = AttachmentsOfAgent(
+            briefing, self._connection, task.agent_id, self._disk
+        )
         web = None
-        if self._searcher is not None or briefing.links:
+        if self._searcher is not None or attachments.has_links:
             searcher = None if self._searcher is None else self._searcher(marks)
-            web = WebOfAgent(searcher, reporter, find_page, briefing.links)
+            web = WebOfAgent(searcher, reporter, find_page, attachments.links)
         papers = None if briefing.console is None else briefing.console.papers
         workplace = PlaceOfAgent(
             copies,
@@ -307,7 +311,9 @@ class Worker:
             sign_ins,
             remote,
             files_for(briefing, self._connection, task.agent_id, self._disk),
-            Folders(self._folders, briefing.folders) if briefing.folders else None,
+            Folders(self._folders, attachments.folders)
+            if briefing.project_id
+            else None,
             skills_for(
                 briefing,
                 self._connection,
@@ -323,7 +329,8 @@ class Worker:
             model = Watched(model_for(briefing.type.model), signs)
             return build_agent(briefing, model)
 
-        await work_turn(build, briefing, conversation, workplace, reporter)
+        told = await attachments.told()
+        await work_turn(build, briefing, conversation, workplace, reporter, told)
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
         steps: list[Step] = []

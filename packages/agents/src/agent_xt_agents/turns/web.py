@@ -21,12 +21,19 @@ MAX_READ = 5
 
 # Says whether a search of the run found the page with an address.
 FindPage = Callable[[str], Awaitable[bool]]
+# Tells which links the project names at this moment.
+FindLinks = Callable[[], Awaitable[Collection[ProjectLink]]]
+
+
+async def _no_links() -> Collection[ProjectLink]:
+    return ()
 
 
 class WebOfAgent:
     """Searches with the model that the settings of the worker name.
 
-    Without one it reads the links of the project alone.
+    Without one it reads the links of the project alone. The links are asked for with
+    every use, since a person can add and remove one.
     """
 
     def __init__(
@@ -34,15 +41,16 @@ class WebOfAgent:
         searcher: Model | None,
         reporter: Reporter,
         find: FindPage,
-        links: Collection[ProjectLink] = (),
+        find_links: FindLinks = _no_links,
     ) -> None:
-        self._links = {one.name: one for one in links}
+        self._find_links = find_links
         self._searcher = searcher
         self._reporter = reporter
         self._find = find
         # What the searches of this turn found. The server hears of it a little later.
         self._found = set[str]()
-        self._pages = dict[str, Page]()
+        # By name and address, so that a link that leads elsewhere now is fetched anew.
+        self._pages = dict[tuple[str, str], Page]()
         self._reads = 0
         self._searches = 0
 
@@ -73,9 +81,10 @@ class WebOfAgent:
 
     async def read(self, address: str) -> Page:
         address = without_mark(address)
-        if address in self._pages:
-            return self._pages[address]
-        link = self._links.get(address)
+        link = await self._link(address)
+        key = ("", address) if link is None else (link.name, link.address)
+        if key in self._pages:
+            return self._pages[key]
         if link is None and not await self._is_known(address):
             raise ToolFailed(
                 "No search of this run returned a page with this address, and it is no"
@@ -92,8 +101,15 @@ class WebOfAgent:
             page = await _page_behind(link) if link else await fetch(address)
         except PageError as error:
             raise ToolFailed(f"The page cannot be read. {error}") from None
-        self._pages[address] = page
+        self._pages[key] = page
         return page
+
+    async def _link(self, name: str) -> ProjectLink | None:
+        # The name of a link is one word, so an address is none.
+        if is_page_address(name):
+            return None
+        links = await self._find_links()
+        return next((one for one in links if one.name == name), None)
 
     async def _is_known(self, address: str) -> bool:
         if address in self._found:

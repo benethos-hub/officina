@@ -88,7 +88,7 @@ def files_folder_of(project: Project) -> str | None:
 
 
 async def is_in_console(data: Transaction, run: Run) -> bool:
-    """Say whether the agent of a run is the coordinator of its project."""
+    """Say whether a run belongs to the console of its project."""
     thread = None if run.thread_id is None else await data.threads.one(run.thread_id)
     return thread is not None and thread.kind == ThreadKind.CONSOLE
 

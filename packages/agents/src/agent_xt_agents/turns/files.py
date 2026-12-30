@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import Protocol
@@ -19,16 +19,20 @@ from agent_xt_agents.files.disk import (
     NewerOnDiskError,
 )
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
+from agent_xt_agents.tools.attachments import READS_FOLDERS, READS_LINKS
 from agent_xt_agents.tools.surroundings import (
     FileContent,
     FileInList,
+    Listed,
     NewVersion,
     OutdatedError,
     ProjectFiles,
 )
+from agent_xt_common.descriptions.agent_types import Tool
 from agent_xt_common.messaging.files import (
     FILE_PART,
     FileSaved,
+    FileSide,
     FilesListed,
     ListFiles,
     Outdated,
@@ -68,7 +72,7 @@ def files_for(
     """Return the files of the project, or ``None`` when the worker reaches none."""
     if briefing.project_id is None:
         return None
-    at_server = FilesAtServer(server, agent_id, briefing.turn)
+    at_server = FilesAtServer(server, agent_id, briefing.turn, briefing.type.tools)
     if briefing.files_folder is None:
         return at_server
     if disk is None:
@@ -77,34 +81,33 @@ def files_for(
 
 
 class FilesAtServer:
-    """The server keeps the files. They travel in parts."""
+    """The server keeps the files. They travel in parts.
 
-    def __init__(self, server: FileServer, agent_id: UUID, turn: int) -> None:
+    ``tools`` are those of the agent. They say which links and folders it hears of.
+    """
+
+    def __init__(
+        self, server: FileServer, agent_id: UUID, turn: int, tools: Collection[Tool]
+    ) -> None:
         self.server = server
         self.agent_id = agent_id
         self.turn = turn
+        self._tools = frozenset(tools)
         # An agent reads a long file in pieces, one call after another.
         self._last: FileContent | None = None
 
-    async def newest(self) -> tuple[list[FileInList], int]:
+    async def listed(self) -> Listed:
         answer = await self.server.list_files(
             ListFiles(agent_id=self.agent_id, turn=self.turn)
         )
         if isinstance(answer, NotAllowed):
             raise ToolFailed(answer.reason)
-        found = [
-            FileInList(
-                one.name,
-                one.version,
-                one.size,
-                one.saved_at,
-                one.thread,
-                one.by_coordinator,
-                one.copy_of,
-            )
-            for one in answer.files
-        ]
-        return found, answer.left_out
+        listed = in_list(answer)
+        if not self._tools & READS_LINKS:
+            listed = replace(listed, links=())
+        if not self._tools & READS_FOLDERS:
+            listed = replace(listed, folders=())
+        return listed
 
     async def read(self, name: str, version: int | None) -> FileContent:
         if not is_file_name(name):
@@ -173,12 +176,10 @@ class FilesAtDisk:
         self._project_id = project_id
         self._listed = listed
 
-    async def newest(self) -> tuple[list[FileInList], int]:
+    async def listed(self) -> Listed:
         async with self._opened() as files:
             found = await asyncio.to_thread(files.newest)
-        listed, _ = await self._listed.newest()
-        known = {(one.name, one.version): one for one in listed}
-        return [_in_list(one, known.get((one.name, one.version))) for one in found], 0
+        return on_disk(found, await self._listed.listed())
 
     async def read(self, name: str, version: int | None) -> FileContent:
         async with self._opened() as files:
@@ -205,16 +206,55 @@ class FilesAtDisk:
             raise ToolFailed(str(error)) from None
 
 
-def _in_list(file: FileOnDisk, known: FileInList | None) -> FileInList:
-    found = FileInList(file.name, file.version, file.size, file.saved_at, thread=None)
-    if known is None:
-        # What the server does not know a person put there.
-        return found
+def in_list(answer: FilesListed) -> Listed:
+    """Return what the server says of a project, whether the agent opens it or not."""
+    files = tuple(
+        FileInList(
+            one.name,
+            one.version,
+            one.size,
+            one.saved_at,
+            one.thread,
+            one.by_coordinator,
+            one.belongs_to,
+            one.copy_of,
+        )
+        for one in answer.files
+    )
+    return Listed(
+        files,
+        answer.attachments_left_out,
+        answer.results_left_out,
+        tuple(one.name for one in answer.links),
+        answer.folders,
+    )
+
+
+def on_disk(found: list[FileOnDisk], listed: Listed) -> Listed:
+    """Return what lies on a disk, with what the server knows of it.
+
+    The server lists what agents saved there. A file of which it knows no version is
+    from a person. So is a version that it does not know.
+    """
+    names = {one.name for one in listed.files}
+    known = {(one.name, one.version): one for one in listed.files}
+    files = []
+    for one in found:
+        saved = known.get((one.name, one.version))
+        files.append(
+            FileInList(
+                one.name,
+                one.version,
+                one.size,
+                one.saved_at,
+                None if saved is None else saved.thread,
+                saved is not None and saved.by_coordinator,
+                FileSide.RESULTS if one.name in names else FileSide.ATTACHMENTS,
+                None if saved is None else saved.copy_of,
+            )
+        )
     return replace(
-        found,
-        thread=known.thread,
-        by_coordinator=known.by_coordinator,
-        copy_of=known.copy_of,
+        listed, files=tuple(files), attachments_left_out=0, results_left_out=0
     )
 
 

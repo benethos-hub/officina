@@ -27,6 +27,7 @@ from agent_xt_agents.web.pages import Page
 from agent_xt_agents.web.search import Searched
 from agent_xt_common.messaging.console import Papers
 from agent_xt_common.messaging.events import MissingNeeds
+from agent_xt_common.messaging.files import FileSide
 from agent_xt_common.messaging.skills import SkillLoaded
 
 
@@ -72,8 +73,26 @@ class FileInList:
     thread: str | None
     # The thread is the console of the project then.
     by_coordinator: bool = False
+    side: FileSide = FileSide.RESULTS
     # The file in the repository, when this is a copy of one.
     copy_of: str | None = None
+
+
+@dataclass(frozen=True)
+class Listed:
+    """What a project has beside its repository, as far as an agent is told of it."""
+
+    # The newest version of each file, in no order.
+    files: tuple[FileInList, ...] = ()
+    # How many more there are of each side.
+    attachments_left_out: int = 0
+    results_left_out: int = 0
+    # Names alone.
+    links: tuple[str, ...] = ()
+    folders: tuple[str, ...] = ()
+
+    def of(self, side: FileSide) -> list[FileInList]:
+        return [one for one in self.files if one.side == side]
 
 
 @dataclass(frozen=True)
@@ -106,8 +125,8 @@ class OutdatedError(Exception):
 class ProjectFiles(Protocol):
     """The files of the project of an agent. Each call can raise ``ToolFailed``."""
 
-    async def newest(self) -> tuple[list[FileInList], int]:
-        """Return the newest version of each file, and how many are left out."""
+    async def listed(self) -> Listed:
+        """Return the files, and the links and folders that the agent can open."""
         ...
 
     async def read(self, name: str, version: int | None) -> FileContent:
@@ -167,7 +186,7 @@ class Surroundings:
     # containers.
     reader: Reader | None = None
     pictures: Pictures = field(default_factory=Pictures)
-    # Missing when the project names none.
+    # Missing when the run has no project.
     folders: Folders | None = None
     # The files and folders that a coordinator reads, and nothing else below the
     # directory. Another agent reads all of it.
@@ -200,7 +219,7 @@ class Surroundings:
             )
         return self.works_in
 
-    def directory_to_read(self, place: str | None, path: str = "") -> Path:
+    async def directory_to_read(self, place: str | None, path: str = "") -> Path:
         """Return the folder that a path may not leave when it is only read.
 
         It can be a folder of the project too. Raise ``PartGoneError`` or
@@ -213,7 +232,7 @@ class Surroundings:
             return self.directory(path=path)
         if self.folders is None:
             raise PartGoneError(f"There is no place {place}.")
-        return self.folders.of(place)
+        return await self.folders.of(place)
 
 
 Context = RunContext[Surroundings]

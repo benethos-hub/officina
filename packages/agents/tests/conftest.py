@@ -10,7 +10,7 @@ import socket
 import subprocess
 import threading
 from base64 import b64encode
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -25,8 +25,18 @@ import pytest
 from nats.aio.client import Client
 from nats.js.api import ConsumerConfig, RetentionPolicy
 from pydantic import SecretStr
+from pydantic_ai.messages import (
+    BinaryImage,
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
 from pydantic_ai.models import Model, override_allow_model_requests
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_xt_agents.connection.opening import WorkerConnection, connect
 from agent_xt_agents.copies.copies import Copies
@@ -601,6 +611,71 @@ async def entered(api: httpx.AsyncClient, path: str, **body: Any) -> str:
     answer = await api.post(path, json=body)
     assert answer.status_code == 201, answer.text
     return str(answer.json()["id"])
+
+
+# What an agent does, one answer of its model after another. It gets what its last calls
+# gave back. A plain text ends its work.
+Call = tuple[str, dict[str, Any]]
+Play = Generator[list[Call] | str, str]
+
+
+class Cast:
+    """Stands in for the model of every agent. A play belongs to one task."""
+
+    def __init__(self, coordinator: list[Callable[[str], Play]]) -> None:
+        self.plays: dict[str, Callable[[str], Play]] = {}
+        # One for each run of the console, in their order.
+        self._coordinator = coordinator
+        self._under_way: dict[str, Play] = {}
+        # How many pictures the model saw with each request.
+        self.pictures: list[int] = []
+
+    def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        told = _prompt(messages[0])
+        self.pictures.append(
+            sum(
+                isinstance(item, BinaryImage)
+                for message in messages
+                for part in message.parts
+                if isinstance(part, ToolReturnPart)
+                for item in part.content_items()
+            )
+        )
+        if not any(isinstance(one, ModelResponse) for one in messages):
+            leads = any(
+                one.name in {"end_run", "end_fold"} for one in info.output_tools
+            )
+            play = self._coordinator.pop(0) if leads else self._play_for(told)
+            self._under_way[told] = play(told)
+            step = next(self._under_way[told])
+        else:
+            step = self._under_way[told].send(_given_back(messages[-1]))
+        if isinstance(step, str):
+            return ModelResponse([TextPart(step)])
+        return ModelResponse([ToolCallPart(*call) for call in step])
+
+    def _play_for(self, told: str) -> Callable[[str], Play]:
+        (play,) = [play for task, play in self.plays.items() if told.endswith(task)]
+        return play
+
+
+def _prompt(first: ModelMessage) -> str:
+    assert isinstance(first, ModelRequest)
+    return "\n".join(
+        str(one.content) for one in first.parts if isinstance(one, UserPromptPart)
+    )
+
+
+def _given_back(last: ModelMessage) -> str:
+    return "\n\n".join(
+        str(one.content) for one in last.parts if isinstance(one, ToolReturnPart)
+    )
+
+
+@pytest.fixture
+def make_cast() -> type[Cast]:
+    """Make a stand-in for all models, with a play for each run of the console."""
+    return Cast
 
 
 @pytest.fixture

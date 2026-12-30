@@ -28,7 +28,10 @@ from agent_xt_agents.tools.surroundings import Surroundings
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
-NAMES = ("plans", "gone")
+
+
+async def _names() -> tuple[str, ...]:
+    return ("plans", "gone")
 
 
 @dataclass
@@ -57,7 +60,7 @@ async def test_an_agent_reads_a_folder_as_it_is_now(root: Path, tmp_path: Path) 
     (tmp_path / "working-copy").mkdir()
     (tmp_path / "working-copy" / "a.txt").write_text("mine")
     for works_in in (Parts(tmp_path), tmp_path / "working-copy", None):
-        context = _context(works_in, Folders(root, NAMES))
+        context = _context(works_in, Folders(root, _names))
         assert await list_folder(context, place="plans") == "2027/"
         said = await read_file(context, "2027/fees.txt", place="plans")
         assert said == "1\tthree euros"
@@ -82,7 +85,7 @@ async def test_an_agent_reads_a_folder_as_it_is_now(root: Path, tmp_path: Path) 
 async def test_no_name_leads_elsewhere(
     path: str, place: str | None, said: str, root: Path
 ) -> None:
-    context = _context(None, Folders(root, NAMES))
+    context = _context(None, Folders(root, _names))
     for tool in (read_file, list_folder):
         with pytest.raises(ToolFailed, match=said):
             await tool(context, path, place=place)
@@ -91,7 +94,7 @@ async def test_no_name_leads_elsewhere(
 async def test_an_agent_hears_why_there_is_no_folder(tmp_path: Path) -> None:
     for folders, said in (
         (None, "There is no place plans."),
-        (Folders(None, NAMES), "This worker does not reach the folders"),
+        (Folders(None, _names), "This worker does not reach the folders"),
     ):
         with pytest.raises(ToolFailed, match=said):
             await list_folder(_context(tmp_path, folders), place="plans")
@@ -103,7 +106,7 @@ async def test_a_link_leads_out_of_no_folder(root: Path) -> None:
         os.symlink(root / "other", root / "gone")
     except OSError:
         pytest.skip("this machine makes no links")
-    context = _context(None, Folders(root, NAMES))
+    context = _context(None, Folders(root, _names))
     with pytest.raises(ToolFailed, match="outside"):
         await read_file(context, "link.txt", place="plans")
     with pytest.raises(ToolFailed, match="has no folder gone"):
@@ -122,7 +125,7 @@ async def test_a_run_reads_the_folders_of_its_project_and_nothing_else(
     told: list[str] = []
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        told.append(str(info.instructions))
+        told.append(f"{info.instructions}\n\n{messages[0].parts[0].content}")
         returns = [
             str(part.content)
             for part in messages[-1].parts
@@ -141,5 +144,5 @@ async def test_a_run_reads_the_folders_of_its_project_and_nothing_else(
     assert returned[0] == "1\tthree euros"
     # Without a repository the folder of the worker is none of this project.
     assert "You have no working directory" in returned[1]
-    assert "A person keeps these folders for the project: plans." in told[0]
+    assert "- Folders: plans." in told[0]
     assert "This project has no repository." in told[0]

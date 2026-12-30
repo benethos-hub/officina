@@ -29,17 +29,18 @@ from agent_xt_agents.tools.surroundings import (
     Context,
     FileContent,
     FileInList,
+    Listed,
     NewVersion,
     OutdatedError,
     ProjectFiles,
     Surroundings,
 )
 from agent_xt_agents.tools.texts import refuse_unfit
-from agent_xt_common.messaging.files import MAX_FILE, can_be_text, kind_of
+from agent_xt_common.messaging.files import MAX_FILE, FileSide, can_be_text, kind_of
 from agent_xt_common.texts import MAX_FILE_NAME, MAX_TEXT, cut_name, is_file_name
 
 # The room for the names in one answer. The rest is for the note at its end.
-_ROOM: Final = MAX_TEXT - 200
+_ROOM: Final = MAX_TEXT - 300
 _MOST: Final = f"{MAX_FILE // 1_000_000} megabytes"
 # How often a change is made anew when somebody saved the file meanwhile.
 _TRIES: Final = 3
@@ -51,25 +52,51 @@ _NO_FILES: Final = (
 
 
 async def list_project_files(context: Context) -> str:
-    """List the files of the project: what its agents and its people saved.
+    """List the attachments and the results of the project.
 
+    Persons gave the attachments: files, links and folders. Agents saved the results.
     They are not the files of the repository. Of each file you see the newest version
     with its size, its kind and who saved it.
     """
-    found, left_out = await files_of(context.deps).newest()
-    if not found:
-        return "The project has no files."
-    lines: list[str] = []
-    room = _ROOM
-    for file in found:
-        line = _line(file)
+    listed = await files_of(context.deps).listed()
+    given = [_line(one) for one in _by_name(listed, FileSide.ATTACHMENTS)]
+    saved = [_line(one) for one in _by_name(listed, FileSide.RESULTS)]
+    # The names of the links and folders are short, and there are few.
+    names = [
+        f"{what}: {', '.join(those)}"
+        for what, those in (("Links", listed.links), ("Folders", listed.folders))
+        if those
+    ]
+    room = _ROOM - sum(len(one) + 1 for one in names)
+    # Many files of one side do not push out those of the other.
+    for_saved = min(room // 2, sum(len(one) + 1 for one in saved))
+    parts = []
+    if given or names:
+        lines = _fitting(given, room - for_saved, listed.attachments_left_out)
+        head = "Attachments, which persons gave the project:"
+        parts.append("\n".join([head, *lines, *names]))
+        room -= sum(len(one) + 1 for one in lines)
+    if saved:
+        lines = _fitting(saved, room, listed.results_left_out)
+        parts.append("\n".join(["Results, which agents saved:", *lines]))
+    return "\n\n".join(parts) or "The project has no attachments and no results."
+
+
+def _by_name(listed: Listed, side: FileSide) -> list[FileInList]:
+    return sorted(listed.of(side), key=lambda one: one.name)
+
+
+def _fitting(lines: list[str], room: int, left_out: int) -> list[str]:
+    """Return the first lines that fit, and how many more there are."""
+    fitting = []
+    for line in lines:
         room -= len(line) + 1
         if room < 0:
             break
-        lines.append(line)
-    if more := len(found) - len(lines) + left_out:
-        lines.append(f"[{more} more are not shown.]")
-    return "\n".join(lines)
+        fitting.append(line)
+    if more := len(lines) - len(fitting) + left_out:
+        fitting.append(f"[{more} more are not shown.]")
+    return fitting
 
 
 async def read_project_file(

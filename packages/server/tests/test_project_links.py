@@ -10,7 +10,10 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 
+from agent_xt_common.messaging.files import ListFiles
 from agent_xt_common.messaging.links import MAX_LINKS, ProjectLink
+from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 from agent_xt_server.domain.runs.live import Change, Live
@@ -152,16 +155,27 @@ async def test_what_is_no_link_is_refused(
 
 
 async def test_the_agents_of_a_project_learn_its_links(
-    projects: Projects, threads: Threads, work: Work
+    projects: Projects,
+    threads: Threads,
+    work: Work,
+    files: Files,
+    folders_and_links: FoldersAndLinks,
 ) -> None:
     link = LinkFields(name="wiki", address="http://10.0.0.7:8080/fees", inside=True)
     project = await projects.enter("lots", links=(link,))
     thread = await threads.open(project.id, "Count", None)
     family = await work(await threads.enter(thread.id, "a"))
-    assert (await family.begin(family.root)).links == (ProjectLink(**link),)
+    turn = (await family.begin(family.root)).turn
+    asks = ListFiles(agent_id=family.root, turn=turn, with_files=False)
+    assert (await files.list_files(asks)).links == (ProjectLink(**link),)
+    # One that a person removes is gone at once.
+    await folders_and_links.remove_link(project.id, "wiki")
+    assert (await files.list_files(asks)).links == ()
     # A coordinator reads the papers alone.
     (console,) = [
         one for one in await threads.of_project(project.id) if one.kind == "console"
     ]
     family = await work(await threads.enter(console.id, "a"))
-    assert (await family.begin(family.root)).links == ()
+    turn = (await family.begin(family.root)).turn
+    asks = ListFiles(agent_id=family.root, turn=turn)
+    assert (await files.list_files(asks)).links == ()

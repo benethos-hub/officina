@@ -55,7 +55,7 @@ def fetched(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, bool]]:
 
 def _context(*links: ProjectLink) -> Any:
     nobody = AsyncMock(return_value=False)
-    web = WebOfAgent(None, Mock(), nobody, links)
+    web = WebOfAgent(None, Mock(), nobody, AsyncMock(return_value=links))
     return Mock(deps=Surroundings(None, Mock(), web=web))
 
 
@@ -113,7 +113,7 @@ async def test_a_run_reads_the_links_of_its_project(
     told: list[str] = []
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        told.append(str(info.instructions))
+        told.append(f"{info.instructions}\n\n{messages[0].parts[0].content}")
         last = messages[-1].parts[-1]
         if isinstance(last, ToolReturnPart):
             return ModelResponse([TextPart(str(last.content))])
@@ -125,6 +125,6 @@ async def test_a_run_reads_the_links_of_its_project(
         assert await line.ended() == ["finished"]
     (run,) = await line.runs()
     assert "Three euros." in run["answer"]
-    assert "The project names these links: rules." in told[0]
+    assert "- Links: rules." in told[0]
     assert not any("hidden" in one for one in told)
     assert fetched == [(RULES, False)]

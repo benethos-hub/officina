@@ -1271,6 +1271,7 @@ export interface components {
             task: components["schemas"]["Text"];
             record: components["schemas"]["Text"] | null;
             from_memory?: components["schemas"]["Text"] | null;
+            attachments?: components["schemas"]["Text"] | null;
         };
         /**
          * AgentState

@@ -117,7 +117,7 @@ async def test_a_saved_file_reaches_the_next_run(
     assert second["files"] == third["files"] == []
     # The next run knows of the file and works with it.
     assert "It saved these files of the project: fees.csv" in agent.prompts[1][0]
-    assert any(one.startswith("fees.csv (version 1, 3 bytes") for one in agent.returned)
+    assert any("\nfees.csv (version 1, 3 bytes" in one for one in agent.returned)
     assert "1\tone" in agent.returned
     # The first saved something, and the second fetched its file.
     assert [len(prompts) for prompts in agent.prompts] == [1, 1, 2]
@@ -174,7 +174,8 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
         " not reach it. Save yours under another name, or say in your answer what has"
         " to change there."
     )
-    copied, other = listed.splitlines()
+    head, copied, other = listed.splitlines()
+    assert head == "Results, which agents saved:"
     assert copied.startswith("about.md (version 1, 3 bytes")
     assert copied.endswith("Count, a copy of docs/Über uns.md in the repository)")
     assert other.endswith("by the thread Count)")

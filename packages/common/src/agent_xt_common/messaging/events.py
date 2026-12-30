@@ -72,6 +72,9 @@ class AgentStartedData(_Part):
     # What came with the task from the memory. Missing when nothing did, and in events
     # from before it was sent.
     from_memory: Text | None = None
+    # What it was told of the files, links and folders that persons gave its project.
+    # Missing when it was told of none, and in events from before it was sent.
+    attachments: Text | None = None
 
 
 # Why a later turn began. A worker that was stopped gave its turn back, and one

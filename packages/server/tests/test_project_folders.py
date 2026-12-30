@@ -9,6 +9,8 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 
+from agent_xt_common.messaging.files import ListFiles
+from agent_xt_server.domain.projects.files import Files
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
 
@@ -75,21 +77,24 @@ async def test_a_name_that_leads_elsewhere_is_refused(
 
 
 async def test_the_agents_of_a_project_learn_its_folders(
-    projects: Projects, threads: Threads, work: Work
+    projects: Projects, threads: Threads, work: Work, files: Files
 ) -> None:
     for folders in ((), ("plans",)):
         project = await projects.enter(f"lots-{len(folders)}", folders=folders)
         thread = await threads.open(project.id, "Count", None)
         family = await work(await threads.enter(thread.id, "a"))
         briefing = await family.begin(family.root)
-        assert briefing.folders == folders
+        listed = await files.list_files(
+            ListFiles(agent_id=family.root, turn=briefing.turn)
+        )
+        assert listed.folders == folders
         assert briefing.lacks_repository
         # Without folders there would be nothing to read.
         assert ("read_file" in briefing.type.tools) == bool(folders)
 
 
 async def test_a_coordinator_reads_no_folder(
-    projects: Projects, threads: Threads, work: Work
+    projects: Projects, threads: Threads, work: Work, files: Files
 ) -> None:
     project = await projects.enter("lots", folders=("plans",))
     (console,) = [
@@ -97,5 +102,6 @@ async def test_a_coordinator_reads_no_folder(
     ]
     family = await work(await threads.enter(console.id, "a"))
     briefing = await family.begin(family.root)
-    assert briefing.folders == ()
+    listed = await files.list_files(ListFiles(agent_id=family.root, turn=briefing.turn))
+    assert listed.folders == ()
     assert "read_file" not in briefing.type.tools

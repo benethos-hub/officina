@@ -15,23 +15,12 @@ from typing import Any
 
 import httpx
 import pytest
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelRequest,
-    ModelResponse,
-    TextPart,
-    ToolCallPart,
-    ToolReturnPart,
-    UserPromptPart,
-)
-from pydantic_ai.models.function import AgentInfo
 
 RunWorker = Callable[..., AbstractAsyncContextManager[asyncio.Event]]
 OpenLine = Callable[..., Awaitable[Any]]
-# What an agent does, one answer of its model after another. It gets what its last calls
-# gave back. A plain text ends its work.
 Call = tuple[str, dict[str, Any]]
 Play = Generator[list[Call] | str, str]
+MakeCast = Callable[[list[Callable[[str], Play]]], Any]
 
 ROUNDED = "Fees are rounded up to the next half hour."
 # Each of these is stopped at another place on its way.
@@ -40,48 +29,6 @@ LEFT_BY_COORDINATOR = "The draft of the fees for May is empty."
 BLOCKED = "The fees do not hold for motorbikes."
 # Every one of them holds half of these words.
 WORDS = "fees rounded"
-
-
-class Cast:
-    """Stands in for the model of every agent. A play belongs to one task."""
-
-    def __init__(self, coordinator: list[Callable[[str], Play]]) -> None:
-        self.plays: dict[str, Callable[[str], Play]] = {}
-        # One for each run of the console, in their order.
-        self._coordinator = coordinator
-        self._under_way: dict[str, Play] = {}
-
-    def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        told = _prompt(messages[0])
-        if not any(isinstance(one, ModelResponse) for one in messages):
-            leads = any(
-                one.name in {"end_run", "end_fold"} for one in info.output_tools
-            )
-            play = self._coordinator.pop(0) if leads else self._play_for(told)
-            self._under_way[told] = play(told)
-            step = next(self._under_way[told])
-        else:
-            step = self._under_way[told].send(_given_back(messages[-1]))
-        if isinstance(step, str):
-            return ModelResponse([TextPart(step)])
-        return ModelResponse([ToolCallPart(*call) for call in step])
-
-    def _play_for(self, told: str) -> Callable[[str], Play]:
-        (play,) = [play for task, play in self.plays.items() if told.endswith(task)]
-        return play
-
-
-def _prompt(first: ModelMessage) -> str:
-    assert isinstance(first, ModelRequest)
-    return "\n".join(
-        str(one.content) for one in first.parts if isinstance(one, UserPromptPart)
-    )
-
-
-def _given_back(last: ModelMessage) -> str:
-    return "\n\n".join(
-        str(one.content) for one in last.parts if isinstance(one, ToolReturnPart)
-    )
 
 
 def _number(text: str, told: str) -> int:
@@ -242,12 +189,16 @@ class Gates:
 
 
 async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobody(
-    api: httpx.AsyncClient, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    tmp_path: Path,
+    make_cast: MakeCast,
 ) -> None:
     line = await open_line(name="fees", notices=True)
     (project,) = (await api.get("/api/projects")).json()
     memory = Memory(api, project["id"])
-    cast = Cast([_decides, _has_nothing_to_decide])
+    cast = make_cast([_decides, _has_nothing_to_decide])
     cast.plays = {
         "How are fees rounded?": _leads_to_the_reader,
         "Read about fees.": _reader,
@@ -296,7 +247,11 @@ async def test_a_point_reaches_an_agent_of_another_thread_and_a_dropped_one_nobo
 
 
 async def test_a_run_that_folds_offers_a_point_and_the_next_one_decides(
-    api: httpx.AsyncClient, open_line: OpenLine, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    tmp_path: Path,
+    make_cast: MakeCast,
 ) -> None:
     def says_much(_: str) -> Play:
         yield [("end_run", {"answer": "Yes.", "summary": "Use the comma. " * 10})]
@@ -320,7 +275,7 @@ async def test_a_run_that_folds_offers_a_point_and_the_next_one_decides(
     threads = (await api.get(f"/api/projects/{project['id']}/threads")).json()
     (console_id,) = [one["id"] for one in threads if one["short"] == "console"]
     console = f"/api/threads/{console_id}/runs"
-    async with run_worker(Cast([says_much, says_much, folds, decides]), tmp_path):
+    async with run_worker(make_cast([says_much, says_much, folds, decides]), tmp_path):
         await api.post(console, json={"task": "Use a comma."})
         await memory.rests(1)
         await api.post(console, json={"task": "Everywhere."})
@@ -376,7 +331,11 @@ async def console(api: httpx.AsyncClient, open_line: OpenLine) -> Console:
 
 
 async def test_a_person_decides_while_the_run_of_the_console_waits(
-    api: httpx.AsyncClient, console: Console, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient,
+    console: Console,
+    run_worker: RunWorker,
+    tmp_path: Path,
+    make_cast: MakeCast,
 ) -> None:
     heard: list[str] = []
 
@@ -401,7 +360,7 @@ async def test_a_person_decides_while_the_run_of_the_console_waits(
 
     (project,) = (await api.get("/api/projects")).json()
     memory = Memory(api, project["id"])
-    cast = Cast([asks, hears])
+    cast = make_cast([asks, hears])
     cast.plays = {"Read about fees.": finds}
     async with run_worker(cast, tmp_path):
         await memory.enter("Fees", "Read about fees.", "researcher")
@@ -429,7 +388,11 @@ async def test_a_person_decides_while_the_run_of_the_console_waits(
 
 
 async def test_a_thread_with_many_entries_is_given_up(
-    api: httpx.AsyncClient, console: Console, run_worker: RunWorker, tmp_path: Path
+    api: httpx.AsyncClient,
+    console: Console,
+    run_worker: RunWorker,
+    tmp_path: Path,
+    make_cast: MakeCast,
 ) -> None:
     heard: list[str] = []
 
@@ -459,7 +422,7 @@ async def test_a_thread_with_many_entries_is_given_up(
 
     (project,) = (await api.get("/api/projects")).json()
     memory = Memory(api, project["id"])
-    cast = Cast([takes_all, takes_all, gives_up, _has_nothing_to_decide])
+    cast = make_cast([takes_all, takes_all, gives_up, _has_nothing_to_decide])
     cast.plays = {"Read once.": finds, "Read twice.": finds}
     async with run_worker(cast, tmp_path):
         await memory.enter("Fees", "Read once.", "researcher")

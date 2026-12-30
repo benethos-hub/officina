@@ -49,7 +49,7 @@ def _add(links: dict[str, LinkFields], person: Person, asked: AddLink) -> str:
     if before is None:
         return (
             f"The link {asked.name} is added. The agents of the threads can read it"
-            " from their next turn on."
+            " now. One that works already does not know of it."
         )
     text = f"The link {asked.name} has a new address."
     if before["inside"]:
