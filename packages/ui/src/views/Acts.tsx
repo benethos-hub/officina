@@ -26,7 +26,7 @@ export function Acts({ run, ...rest }: Props) {
   if (run.state === "opened" || run.state === "running") {
     return <OfRunAtWork runId={run.id} {...rest} />;
   }
-  return <OfRunAtEnd runId={run.id} offers={run.state !== "finished"} {...rest} />;
+  return <OfRunAtEnd runId={run.id} state={run.state} {...rest} />;
 }
 
 interface OfRunProps extends Omit<Props, "run"> {
@@ -39,8 +39,12 @@ function OfRunAtWork(props: OfRunProps) {
   return <Both events={useTimeline(props.runId).events} {...props} />;
 }
 
-function OfRunAtEnd(props: OfRunProps) {
-  return <Both events={useStoredEvents(props.runId) ?? []} {...props} />;
+function OfRunAtEnd({ state, ...rest }: OfRunProps & { state: RunOfThread["state"] }) {
+  const events = useStoredEvents(rest.runId);
+  if (state === "stopped" && events?.length === 0) {
+    return <p className="meta">It ended before it began, so the coordinator did not read this.</p>;
+  }
+  return <Both events={events ?? []} offers={state !== "finished"} {...rest} />;
 }
 
 /** What it did with threads and notes, and below that what it did with points. */

@@ -980,6 +980,18 @@ test("a turn shows which links the coordinator added, changed and removed", asyn
   expect(acts.queryByRole("link")).toBeNull();
 });
 
+test("a run that ended before it began says that nobody read its notices", async () => {
+  const stopped = { state: "stopped", entered_by: "server", notices: TOLD } as const;
+  give([aRunOf("talk", 1, stopped), aRunOf("talk", 2, stopped)]);
+  // The coordinator was at work in the second one when a person stopped it.
+  server.gives.set("/api/runs/talk-1/events?limit=1000", []);
+  server.gives.set("/api/runs/talk-2/events?limit=1000", calls(["list_threads", {}, "None."]));
+  await open();
+  const words = "It ended before it began, so the coordinator did not read this.";
+  expect(turn(1).getByText(words)).toBeTruthy();
+  expect(turn(2).queryByText(words)).toBeNull();
+});
+
 test("a turn shows which results the coordinator removed", async () => {
   give([aRunOf("talk", 1, { state: "finished" })]);
   const stays = "The file docs/ABOUT.md in the repository stays as it is.";
