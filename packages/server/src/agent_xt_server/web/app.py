@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent_xt_common.api import Agent, Run, WaitingForPerson
+from agent_xt_common.lists import HeldLine
 from agent_xt_common.stored_events import Event
 from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.projects.credentials import Credentials
@@ -25,7 +26,13 @@ from agent_xt_server.domain.runs.runs import Runs
 from agent_xt_server.domain.tree.messages import Messages
 from agent_xt_server.domain.tree.verdicts import Verdicts
 from agent_xt_server.web.actions import add_action_routes
-from agent_xt_server.web.answers import agent_sent, event_sent, run_sent, waiting_sent
+from agent_xt_server.web.answers import (
+    agent_sent,
+    event_sent,
+    held_line_sent,
+    run_sent,
+    waiting_sent,
+)
 from agent_xt_server.web.credentials import add_credential_routes
 from agent_xt_server.web.files import add_file_routes
 from agent_xt_server.web.lists import add_list_routes
@@ -117,6 +124,15 @@ def create_app(
         `project` leaves those of a project.
         """
         return [waiting_sent(one) for one in await reader.waiting(project)]
+
+    @app.get("/api/waiting/lines")
+    async def list_held_lines(project: UUID | None = None) -> list[HeldLine]:
+        """List every thread whose line is held while runs wait in it.
+
+        A person or the coordinator of the project lets it go on. No agent waits there.
+        `project` leaves those of a project.
+        """
+        return [held_line_sent(one) for one in await reader.held_lines(project)]
 
     add_project_routes(app, projects)
     add_archive_routes(app, projects)

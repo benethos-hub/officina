@@ -20,6 +20,7 @@ from uuid import UUID
 from agent_xt_common.messaging.signs import SIGN_LASTS, RequestSign
 from agent_xt_server.domain.runs.reading import (
     Agent,
+    HeldLine,
     Reader,
     StoredEvent,
     WaitingForPerson,
@@ -162,7 +163,7 @@ class Changes:
         self._reader = reader
         self._changes: dict[Change, None] = {}
         self._signs: dict[UUID, RequestSign] = {}
-        self._waiting: list[WaitingForPerson] = []
+        self._waiting: tuple[list[WaitingForPerson], list[HeldLine]] = [], []
         self._look = False
         self._filled = asyncio.Event()
 
@@ -182,7 +183,10 @@ class Changes:
 
     async def begin(self) -> None:
         """Read what waits now. A later difference is a change."""
-        self._waiting = await self._reader.waiting()
+        self._waiting = await self._read()
+
+    async def _read(self) -> tuple[list[WaitingForPerson], list[HeldLine]]:
+        return await self._reader.waiting(), await self._reader.held_lines()
 
     async def next(self) -> Change | RequestSign:
         """Wait for the next change or sign and take it."""
@@ -195,7 +199,7 @@ class Changes:
                 return change
             if self._look:
                 self._look = False
-                before, self._waiting = self._waiting, await self._reader.waiting()
+                before, self._waiting = self._waiting, await self._read()
                 if before != self._waiting:
                     return Change("waiting")
                 continue

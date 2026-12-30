@@ -167,6 +167,10 @@ def waiting_sent(one: reading.WaitingForPerson) -> api.WaitingForPerson:
     )
 
 
+def held_line_sent(one: reading.HeldLine) -> lists.HeldLine:
+    return lists.HeldLine(**asdict(one))
+
+
 def _working_copy(agent: reading.Agent) -> Literal["own", "shared"] | None:
     if agent.workplace is None or not agent.workplace.has_copy:
         return None

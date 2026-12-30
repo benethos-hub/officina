@@ -8,12 +8,14 @@ from uuid import UUID
 
 from agent_xt_common.states import AgentState, RunState
 from agent_xt_server.data.storage.database import Database
-from agent_xt_server.shared.records import Agent, Run, StoredEvent, WaitingForPerson
+from agent_xt_server.shared.records import Agent, Run, StoredEvent
+from agent_xt_server.shared.waiting import HeldLine, WaitingForPerson
 
 # The layers above take these from here and not from the data.
 __all__ = [
     "Agent",
     "AgentState",
+    "HeldLine",
     "Reader",
     "Run",
     "RunState",
@@ -58,10 +60,14 @@ class Reader(Protocol):
         ...
 
     async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
-        """Return what waits for a person, the oldest first.
+        """Return the questions and commands that wait for a person, the oldest first.
 
-        It comes from all runs or from those of a project.
+        They come from all runs or from those of a project.
         """
+        ...
+
+    async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
+        """Return the lines that are held while runs wait in them, the oldest first."""
         ...
 
 
@@ -112,3 +118,7 @@ class StoredRuns:
     async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
         async with self._database.transaction() as data:
             return await data.waiting.every(project_id)
+
+    async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
+        async with self._database.transaction() as data:
+            return await data.waiting.held_lines(project_id)

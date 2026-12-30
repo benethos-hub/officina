@@ -133,7 +133,7 @@ larger goal into tasks and hands them over together.
 - A project has a name and a description. The name is unique at
   the server. A decision of 2026-12-29 changes this: a project can
   be archived, and the name of an archived project is free again.
-  That is not built yet.
+  That is built.
 - A project can name one repository. A project without one is
   possible. Its threads pass on text alone, and its agents get no
   tool for files.

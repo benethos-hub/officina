@@ -101,9 +101,11 @@ class ListedProject:
     """A project with what is counted of it."""
 
     project: Project
-    # How many of each wait for a person, and in how many threads.
+    # How many of each wait for a person, how many lines are held while runs wait in
+    # them, and in how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
+    lines_waiting: int
     threads_waiting: int
     # How many runs are at work, and in how many threads.
     runs_working: int
@@ -460,31 +462,6 @@ class StoredCall:
     # A command that waits for a person, and what the judge said about it.
     command: str | None = None
     reason: str | None = None
-
-
-@dataclass(frozen=True)
-class WaitingForPerson:
-    """A question or a command on which a person has to decide.
-
-    One of the two is there.
-    """
-
-    agent_id: UUID
-    # The name of its type.
-    agent: str
-    question: str | None
-    command: StoredCall | None
-    # When the agent began to wait.
-    since: datetime
-    run_id: UUID
-    # The task of the run.
-    task: str
-    # These are missing for a run without a thread.
-    place: int | None
-    thread_id: UUID | None
-    thread: str | None
-    project_id: UUID | None
-    project: str | None
 
 
 @dataclass(frozen=True)

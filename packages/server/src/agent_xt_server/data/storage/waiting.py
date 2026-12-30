@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import Row, Select, Subquery, func, null, select, union_all
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from agent_xt_common.states import AgentState
+from agent_xt_common.states import AgentState, HeldFor, RunState, ThreadKind
 from agent_xt_server.data.storage.tables import (
     agents,
     calls,
@@ -17,11 +17,12 @@ from agent_xt_server.data.storage.tables import (
     runs,
     threads,
 )
-from agent_xt_server.shared.records import StoredCall, WaitingForPerson
+from agent_xt_server.shared.records import StoredCall
+from agent_xt_server.shared.waiting import HeldLine, WaitingForPerson
 
 
 class WaitingTable:
-    """The questions and the commands that a person has to decide on."""
+    """The questions, the commands and the held lines that a person has to look at."""
 
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
@@ -40,6 +41,14 @@ class WaitingTable:
         rows = await self._connection.execute(query)
         return [_waiting(row) for row in rows]
 
+    async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
+        """Return the lines that are held while runs wait in them, in the same order."""
+        every = every_held_line()
+        query = select(every).order_by(every.c.since, every.c.thread_id)
+        if project_id is not None:
+            query = query.where(every.c.project_id == project_id)
+        return [_held(row) for row in await self._connection.execute(query)]
+
 
 def every_waiting() -> Subquery:
     """Select the questions and the commands that wait. A command has no question."""
@@ -56,6 +65,46 @@ def every_waiting() -> Subquery:
         .where(calls.c.command.is_not(None), calls.c.outcome.is_(None))
     )
     return union_all(questions, commands).subquery()
+
+
+def every_held_line() -> Subquery:
+    """Select the threads whose line is held while at least one run waits in it."""
+    in_line = (
+        select(
+            runs.c.thread_id,
+            func.count().label("in_line"),
+            func.min(runs.c.opened_at).label("entered_at"),
+        )
+        .where(runs.c.state == RunState.WAITING)
+        .group_by(runs.c.thread_id)
+        .subquery()
+    )
+    last_event = (
+        select(func.max(events.c.time))
+        .where(events.c.run_id == runs.c.id)
+        .scalar_subquery()
+    )
+    return (
+        select(
+            threads.c.id.label("thread_id"),
+            threads.c.title.label("thread"),
+            threads.c.kind,
+            threads.c.project_id,
+            projects.c.name.label("project"),
+            threads.c.held_by,
+            runs.c.place,
+            runs.c.state,
+            threads.c.held_for,
+            in_line.c.in_line,
+            # A run that is entered behind a line that is held waits from then on. One
+            # that was there before waits since the other one ended.
+            func.greatest(last_event, in_line.c.entered_at).label("since"),
+        )
+        .join(in_line, in_line.c.thread_id == threads.c.id)
+        .join(runs, runs.c.id == threads.c.held_by)
+        .join(projects, projects.c.id == threads.c.project_id)
+        .subquery()
+    )
 
 
 def _with_run(*columns: Any) -> Select[Any]:
@@ -106,3 +155,11 @@ def _waiting(row: Row[*tuple[Any, ...]]) -> WaitingForPerson:
             reason=reason,
         )
     return WaitingForPerson(**fields, command=call)
+
+
+def _held(row: Row[*tuple[Any, ...]]) -> HeldLine:
+    fields = dict(row._mapping)
+    fields["kind"] = ThreadKind(row.kind)
+    fields["state"] = RunState(row.state)
+    fields["held_for"] = HeldFor(row.held_for)
+    return HeldLine(**fields)

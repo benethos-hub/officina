@@ -126,7 +126,7 @@ def standing_of_project(one: ListedProject) -> ProjectFilter:
     """Say how a project stands. What needs a person comes first."""
     if one.project.archived_at is not None:
         return ProjectFilter.ARCHIVED
-    if one.questions_waiting or one.commands_waiting:
+    if one.threads_waiting:
         return ProjectFilter.NEEDS_PERSON
     return ProjectFilter.WORKING if one.runs_working else ProjectFilter.AT_REST
 

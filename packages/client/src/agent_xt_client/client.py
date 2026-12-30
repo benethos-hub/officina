@@ -34,7 +34,7 @@ from agent_xt_common.api import (
     WaitingCommand,
     WaitingForPerson,
 )
-from agent_xt_common.lists import Found, Opener, ProjectList, ThreadPage
+from agent_xt_common.lists import Found, HeldLine, Opener, ProjectList, ThreadPage
 from agent_xt_common.states import ProjectFilter, ThreadFilter
 from agent_xt_common.stored_events import Event, StoredEvent
 
@@ -47,6 +47,7 @@ _RUNS_OF_THREAD = TypeAdapter(list[RunOfThread])
 _AGENTS = TypeAdapter(list[Agent])
 _EVENTS = TypeAdapter(list[Event])
 _WAITING = TypeAdapter(list[WaitingForPerson])
+_HELD_LINES = TypeAdapter(list[HeldLine])
 
 
 class ServerError(Exception):
@@ -367,14 +368,20 @@ class Client:
         return [event.root for event in _EVENTS.validate_json(answer)]
 
     async def waiting(self, project_id: UUID | None = None) -> list[WaitingForPerson]:
-        """Return what waits for a person, the oldest first.
+        """Return the questions and commands that wait for a person, the oldest first.
 
-        It comes from all runs or from those of a project.
+        They come from all runs or from those of a project.
         """
-        query: dict[str, str]
-        query = {} if project_id is None else {"project": str(project_id)}
+        query = _in_project(project_id)
         return _WAITING.validate_json(
             await self._ask("GET", "/api/waiting", None, **query)
+        )
+
+    async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
+        """Return the lines that are held while runs wait in them, the oldest first."""
+        query = _in_project(project_id)
+        return _HELD_LINES.validate_json(
+            await self._ask("GET", "/api/waiting/lines", None, **query)
         )
 
     async def answer_agent(self, agent_id: UUID, answer: str) -> None:
@@ -439,6 +446,10 @@ def _file(project_id: UUID, name: str) -> str:
 def _sent(form: BaseModel) -> bytes:
     """Write a form. A field that it was not given is left out."""
     return form.model_dump_json(exclude_unset=True).encode()
+
+
+def _in_project(project_id: UUID | None) -> dict[str, str]:
+    return {} if project_id is None else {"project": str(project_id)}
 
 
 def _body(form: type[BaseModel], **fields: str | int | None) -> bytes:
