@@ -40,6 +40,13 @@
   min-width: 0;
 }
 
+/* In a narrow window the state and the buttons stand below a long title. */
+@media (width < 700px) {
+  .headline > .name {
+    flex-basis: auto;
+  }
+}
+
 .headline .lead {
   margin: 0;
   color: var(--soft);

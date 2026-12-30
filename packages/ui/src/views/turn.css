@@ -95,6 +95,10 @@
   font-size: 13px;
 }
 
+.outcome > .note {
+  margin-top: 8px;
+}
+
 .note p {
   margin: 0 0 6px;
 }
