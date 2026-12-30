@@ -7,8 +7,6 @@ from contextlib import suppress
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel
-
 from agent_xt_agents.copies.branches import (
     CommitGoneError,
     branch_of,
@@ -26,6 +24,13 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.git import GitError, InContainer, OnMachine, Repository
 from agent_xt_agents.copies.hook import write_hook
+from agent_xt_agents.copies.notes import (
+    Note,
+    any_made_from,
+    forget,
+    read_note,
+    write_note,
+)
 from agent_xt_agents.copies.origin import SETTINGS, Origin, take_out
 from agent_xt_agents.copies.reading import files_of, remove_files_of
 from agent_xt_agents.copies.remotes import branches_at, place_of
@@ -36,21 +41,6 @@ from agent_xt_agents.shared.parts import CACHE, WORKING_COPY, PartGoneError, Par
 from agent_xt_agents.shared.signing_in import SignIn
 from agent_xt_common.messaging.events import BranchStoredData, ThreadBranchData
 from agent_xt_common.messaging.turns import BringIn, Remote, Source, Workplace
-
-
-class _Note(BaseModel):
-    """What the worker writes down beside a workplace when it makes it."""
-
-    # Whether the workplace holds a working copy. The note of an older worker lacks
-    # this, and such a copy lies elsewhere. It is not opened.
-    has_copy: bool
-    # The owner of the copy that it was made from.
-    origin: UUID | None
-    # The commit with which the copy began.
-    start: str | None
-    # Whether a container was started for it. Its commands can leave something
-    # behind that Git runs, so Git runs in a container from then on.
-    container: bool = False
 
 
 def _container_of(owner: UUID) -> str:
@@ -167,7 +157,7 @@ class Copies:
         parts = self.parts_of(workplace)
         if parts.folder.is_dir():
             try:
-                self._note(workplace.owner)
+                read_note(parts.folder)
             except (OSError, ValueError):
                 raise CopyError(
                     "The workplace is closed, or an older worker has made it."
@@ -222,9 +212,9 @@ class Copies:
         """Note that commands run in a workplace and return its folder."""
         folder = self._of(owner)
         try:
-            note = self._note(owner)
+            note = read_note(folder)
             if not note.container:
-                self._write_note(owner, note.model_copy(update={"container": True}))
+                write_note(folder, note.model_copy(update={"container": True}))
         except (OSError, ValueError):
             raise CopyError("The workplace is closed.") from None
         # Whoever closes the workplace renames it first and then reads the note.
@@ -264,7 +254,7 @@ class Copies:
         else:
             origin = self._origin(workplace)
             try:
-                note = self._note(workplace.owner)
+                note = read_note(self._of(workplace.owner))
                 start = note.start or ""
                 if note.container:
                     # What a command left running must not change the copy now.
@@ -332,7 +322,7 @@ class Copies:
 
     def _remove_containers(self, owner: UUID, folder: Path) -> None:
         try:
-            if not self._note(owner).container:
+            if not read_note(self._of(owner)).container:
                 return
         except (OSError, ValueError):
             return  # The copy was let go.
@@ -368,7 +358,7 @@ class Copies:
 
     def let_go(self, workplace: Workplace) -> None:
         """Forget a copy. Its folder stays, and it holds back no other one."""
-        self._note_file(workplace.owner).unlink(missing_ok=True)
+        forget(self._of(workplace.owner))
 
     def _of(self, owner: UUID) -> Path:
         return self._below() / str(owner)
@@ -377,19 +367,6 @@ class Copies:
         if self._folder is None:
             raise CopyError("This worker has no folder for workplaces.")
         return self._folder
-
-    def _note_file(self, owner: UUID) -> Path:
-        return self._of(owner).with_suffix(".json")
-
-    def _note(self, owner: UUID) -> _Note:
-        return _Note.model_validate_json(self._note_file(owner).read_bytes())
-
-    def _write_note(self, owner: UUID, note: _Note) -> None:
-        file = self._note_file(owner)
-        # A worker that is lost in the middle leaves the old note.
-        new = file.with_suffix(f".{uuid4().hex}")
-        new.write_text(note.model_dump_json())
-        new.replace(file)
 
     def _with_containers(self) -> Containers:
         if self._containers is None:
@@ -415,7 +392,7 @@ class Copies:
         if self._containers is not None:
             return self._repository(owner, self._for_commands(owner), contained=True)
         try:
-            contained = self._note(owner).container
+            contained = read_note(self._of(owner)).container
         except (OSError, ValueError):
             contained = False
         return self._repository(owner, self._of(owner), contained=contained)
@@ -440,10 +417,10 @@ class Copies:
             if workplace.has_copy:
                 start = self._clone(run_id, workplace, unfinished / WORKING_COPY)
                 write_hook(unfinished / WORKING_COPY, self._largest_file)
-            note = _Note(
+            note = Note(
                 has_copy=workplace.has_copy, origin=workplace.origin, start=start
             )
-            self._write_note(workplace.owner, note)
+            write_note(folder, note)
             unfinished.rename(folder)
         except CommitGoneError as error:
             raise CopyError(str(error)) from None
@@ -482,19 +459,10 @@ class Copies:
         folder = self._of(owner)
         withdrawn = folder.with_name(f"{folder.name}.closing")
         if folder.is_dir():
-            if any(self._is_made_from(owner, note) for note in self._notes()):
+            if any_made_from(owner, self._below()):
                 raise CopyError("A copy that was made from this one is still there.")
             try:
                 folder.rename(withdrawn)
             except OSError:
                 raise CopyError("The workplace is in use.") from None
         return withdrawn if withdrawn.is_dir() else None
-
-    def _notes(self) -> list[Path]:
-        return [] if self._folder is None else list(self._folder.glob("*.json"))
-
-    def _is_made_from(self, owner: UUID, note: Path) -> bool:
-        try:
-            return _Note.model_validate_json(note.read_bytes()).origin == owner
-        except (OSError, ValueError):
-            return False
