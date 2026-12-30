@@ -386,6 +386,10 @@ Decided 2026-12-28, unless a section names another date.
   nor the coordinator confirms it.
 - The coordinator of a project is told what kind of repository
   the project has.
+- The integration agent and the agent that checks a solved
+  conflict allow the network for their commands, as the engineer
+  does. They need the packages of a project to run its tests.
+  This is the same state for trials with the same risk.
 
 ## Not decided
 
