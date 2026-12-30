@@ -35,6 +35,7 @@ from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import given_id, in_words
 from agent_xt_agents.tools.ending import Ended
 from agent_xt_agents.tools.surroundings import Surroundings
+from agent_xt_agents.tools.versions import versions_in
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.pictures import with_pictures
 from agent_xt_agents.turns.reporting import (
@@ -107,7 +108,7 @@ async def work_turn(
             try:
                 around = await workplace.open()
                 agent = build(briefing)
-                await _show_pictures(agent, conversation, around)
+                await _take_up(agent, conversation, around)
                 begins_with = first_prompt(briefing, attachments)
                 output = await _run(
                     agent, briefing, begins_with, conversation, around, reporter
@@ -188,10 +189,14 @@ async def _report_begin(
     await reporter.add(AgentStarted, started)
 
 
-async def _show_pictures(
+async def _take_up(
     agent: RunnableAgent, conversation: Conversation, around: Surroundings
 ) -> None:
-    """Let the model see what an earlier turn showed it. A step holds no picture."""
+    """Go on with what the agent knows from its earlier turns.
+
+    The model sees the pictures again. A step holds none of them.
+    """
+    around.versions.update(versions_in(conversation.messages))
     around.pictures.sees = isinstance(agent.model, Model) and sees(agent.model)
     conversation.messages = await with_pictures(conversation.messages, around)
 
