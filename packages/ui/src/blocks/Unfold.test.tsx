@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { Unfold, Unfolds } from "./Unfold";
 
@@ -44,11 +44,14 @@ test("a row that a link led to is open and has the focus", () => {
       </Unfolds>
     );
   }
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   const { rerender } = render(<List led="two" />);
   const rows = screen.getAllByRole<HTMLDetailsElement>("group");
   const isOpen = () => rows.map((row) => row.open);
   expect(isOpen()).toEqual([false, true]);
   expect(document.activeElement?.textContent).toBe("two");
+  // The whole row comes into sight, with what opened below its line.
+  expect(scroll.mock.contexts).toEqual([rows[1]]);
   rerender(<List led="one" />);
   expect(isOpen()).toEqual([true, false]);
   expect(document.activeElement?.textContent).toBe("one");

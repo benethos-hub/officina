@@ -31,7 +31,7 @@ interface RowProps {
   mark?: ReactNode;
   /** Open from the start. */
   open?: boolean;
-  /** A link led to this row. It is open and takes the focus. */
+  /** A link led to this row. It is open, in sight and takes the focus. */
   led?: boolean;
   /** What stands below the row once it is open. */
   children: ReactNode;
@@ -40,14 +40,18 @@ interface RowProps {
 /** One row that opens in place. Its arrow turns, as at every part that folds. */
 export function Unfold(props: RowProps) {
   const { name, text, about, mark, open = false, led = false, children } = props;
+  const row = useRef<HTMLDetailsElement>(null);
   const line = useRef<HTMLElement>(null);
   useEffect(() => {
-    // The browser also moves the row to where a person sees it.
-    if (led) line.current?.focus();
+    if (!led) return;
+    // The focus alone would bring only the line into sight, and not what opened below.
+    line.current?.focus({ preventScroll: true });
+    row.current?.scrollIntoView({ block: "nearest" });
   }, [led]);
   return (
     <li>
       <details
+        ref={row}
         className={name === undefined ? "unfold nameless" : "unfold"}
         open={open || led}
       >

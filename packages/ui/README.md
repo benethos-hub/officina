@@ -127,7 +127,8 @@ every step with its time, from the agent that marked it to the newest one.
 `views/ofPoints.ts` puts the steps together from all points that were made from one
 another. The name of an agent in a step leads to the point of that agent. So there is a
 way from a point that was taken in to its original, and back. A point of the first agent
-leads to the one that the thread got from it.
+leads to the one that the thread got from it. The row that a link leads to is open, has the
+focus and stands in sight as a whole.
 
 The timeline says in words what an agent did with the memory, and the filter "Points"
 shows these entries alone. A call that was refused is shown as the call of any other tool.

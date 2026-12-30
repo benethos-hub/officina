@@ -10,6 +10,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* A row that a link leads to does not stick to the edge. */
+.unfold {
+  scroll-margin: 12px;
+}
+
 .unfold > summary {
   display: grid;
   grid-template-areas: "arrow name text mark";
