@@ -108,13 +108,6 @@ function partOfMemory(id: string, named: string): Page {
   return Number.isSafeInteger(entry) ? { name: "memory", id, entry } : { name: "unknown" };
 }
 
-/** Say whether two addresses name the same page. A page can have an older one. */
-export function isSamePage(one: string, other: string): boolean {
-  const [first, second] = [pageOf(one), pageOf(other)];
-  if (first.name === "unknown" || first.name !== second.name) return false;
-  return !("id" in first) || !("id" in second) || first.id === second.id;
-}
-
 export const OVERVIEW = "#/overview";
 export const NEW_PROJECT = "#/overview/new";
 export const WAITING = "#/waiting";

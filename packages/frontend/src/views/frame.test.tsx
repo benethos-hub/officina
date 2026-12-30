@@ -24,7 +24,6 @@ import {
   attachmentsAddress,
   entriesFrom,
   entryAddress,
-  isSamePage,
   notesAddress,
   pageOf,
   pointAddress,
@@ -101,14 +100,7 @@ test("each address leads to one page", () => {
 test("an address of before the rework still leads to its page", () => {
   expect(pageOf("#/projects")).toEqual({ name: "overview" });
   expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
-  expect(isSamePage("#/consoles/a", "#/projects/a")).toBe(true);
   expect(pageOf("#/projects/a/files")).toEqual({ name: "attachments", id: "a", part: "files" });
-  expect(isSamePage("#/projects/a/files", "#/projects/a/attachments/links")).toBe(true);
-  expect(isSamePage("#/projects/a", "#/projects/b")).toBe(false);
-  expect(isSamePage("#/projects/a", "#/projects/a/threads")).toBe(false);
-  // The list of threads stays the same page with another pick.
-  expect(isSamePage("#/projects/a/outside", "#/projects/a/threads")).toBe(true);
-  expect(isSamePage("#/other", "#/other")).toBe(false);
 });
 
 function links(part: { getAllByRole: (role: string) => HTMLElement[] }) {

@@ -6,6 +6,7 @@ import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
 import { Fact, Facts } from "../blocks/Card";
 import { History, NoField, Pinned, Talk } from "../blocks/History";
+import { LongList, useSoFar } from "../blocks/LongList";
 import { Beside, BesideRow, Columns, None, Page } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { useEntriesFrom } from "../live/memory";
@@ -50,6 +51,8 @@ export function ThreadView({ id, point }: Props) {
 function Known({ thread, point }: { thread: Thread; point: number | undefined }) {
   const { data: project } = useProject(thread.project_id);
   const runs = useRunsOfThread(thread.id, thread.project_id);
+  const soFar = useSoFar({ all: runs?.length ?? null });
+  const shown = runs?.slice(-soFar.most) ?? [];
   const points = usePointsOfThread(thread.id);
   const { data: entries, unknown: noMemory } = useEntriesFrom(thread.project_id, thread.id);
   // Its own line, when that is held, stands on the page in any case.
@@ -93,16 +96,18 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
           <History label="The runs of the thread">
             {runs === null && <None>The runs are loading.</None>}
             {runs?.length === 0 && <None>No task was entered yet.</None>}
-            {runs?.map((run) => (
-              <Turn
-                key={run.id}
-                run={run}
-                asks={asking.has(run.id)}
-                ofThread={thread.branch}
-                filesOnDisk={project?.files_at === "disk"}
-                offer={thread.state === "open" && !archived ? setTask : undefined}
-              />
-            ))}
+            <LongList soFar={soFar} shown={shown.length} of={runs?.length ?? 0} upwards>
+              {shown.map((run) => (
+                <Turn
+                  key={run.id}
+                  run={run}
+                  asks={asking.has(run.id)}
+                  ofThread={thread.branch}
+                  filesOnDisk={project?.files_at === "disk"}
+                  offer={thread.state === "open" && !archived ? setTask : undefined}
+                />
+              ))}
+            </LongList>
           </History>
           {waiting.length > 0 && (
             <Pinned label="Waiting for you">

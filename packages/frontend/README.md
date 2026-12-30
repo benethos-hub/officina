@@ -462,9 +462,9 @@ a project made from the points of a thread as well. `live/pages.ts` reads such a
 its end before the page shows it. A part of it would leave out the newest points, and the
 page could not tell a removed point from one that is still on its way.
 
-The console shows the newest 20 runs until a person asks for older ones. It loads the
-events of each run that it shows, to say what the coordinator did there. The console
-and the page of a thread stay at their end while they grow, until a person scrolls up.
+The console and the page of a thread show the newest 20 runs until a person asks for older
+ones. The console loads the events of each run that it shows, to say what the coordinator
+did there. Both pages stay at their end while they grow, until a person scrolls up.
 What a person opens there stays in sight from its beginning. In a narrow window the page
 scrolls as a whole, and the field is its end then.
 
@@ -476,6 +476,10 @@ a run says that no agent read the task.
 What waits for a person there stands above the field for the next text. The console
 says there how far the coordinator is with it, when it can deal with it too. In the
 field the Enter key sends, and Shift with Enter makes a new line.
+
+Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
+person come first, then those that work. The line below them says how many more are open and
+leads to the page of the threads.
 
 The page of a run folds the arguments and the result of a tool that are longer
 than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
