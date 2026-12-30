@@ -117,8 +117,9 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
           {closing && thread.state === "open" && (
             <Pinned label="Close the thread">
               <CloseThread
-                threadId={thread.id}
+                thread={thread}
                 project={project}
+                entries={entries}
                 atWork={isAtWork(runs ?? [])}
                 held={thread.held_by !== null}
                 cancel={() => {
@@ -139,7 +140,12 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
             <Work thread={thread} runs={runs ?? []} />
           )}
           {project !== null && runs !== null && (
-            <ThreadResult thread={thread} project={project} runs={runs} />
+            <ThreadResult
+              thread={thread}
+              project={project}
+              runs={runs}
+              entries={entries}
+            />
           )}
           {/* What came in above it would push a point that a link leads to out of sight. */}
           {project !== null &&

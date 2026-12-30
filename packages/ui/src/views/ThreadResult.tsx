@@ -1,4 +1,10 @@
-import type { Project, ResultOfThread, RunOfThread, Thread } from "../api/types";
+import type {
+  PointPage,
+  Project,
+  ResultOfThread,
+  RunOfThread,
+  Thread,
+} from "../api/types";
 import { Button } from "../blocks/Button";
 import { Fact, Facts } from "../blocks/Card";
 import { Chip } from "../blocks/Chip";
@@ -9,6 +15,7 @@ import { runAddress } from "./address";
 import { Commit } from "./Commit";
 import { leftWork, wayIn, wordsOf } from "./result";
 import { useSending } from "./sending";
+import { StillInUse } from "./StillInUse";
 import "./result.css";
 import "./turn.css";
 
@@ -30,13 +37,15 @@ interface Props {
   project: Project;
   /** The runs of the thread in the order of its line. */
   runs: RunOfThread[];
+  /** What the project made from the points of the thread. */
+  entries: PointPage | null;
 }
 
 /**
  * What became of the result of a thread, beside its runs. An open thread has none,
  * unless its result stayed out.
  */
-export function ThreadResult({ thread, project, runs }: Props) {
+export function ThreadResult({ thread, project, runs, entries }: Props) {
   const left = leftWork(runs);
   const words = wordsOf({ ...thread, left }, project);
   if (words === null) return null;
@@ -51,6 +60,12 @@ export function ThreadResult({ thread, project, runs }: Props) {
         <ResultChip thread={thread} project={project} left={left} />
       </p>
       <p className="resultwords">{words.long}</p>
+      {/* The server says it at each entry of such a thread. */}
+      {entries?.points.some((one) => one.work_missing === "given_up") === true && (
+        <p className="hint">
+          <StillInUse thread={thread} entries={entries} />
+        </p>
+      )}
       {result?.state === "joining" && run !== undefined && (
         <p className="hint">
           {run.purpose === "check"

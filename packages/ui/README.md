@@ -87,6 +87,10 @@ server.
 Closing a thread asks whether its result is taken or given up. Neither choice is the
 one that the Enter key picks. Where a project moves nothing, the question says so.
 
+What the project took into its memory from a thread stays in use when the result is given
+up. The question says how many entries that are, and the closed thread says it too. A link
+leads to them, since some can speak of work that is no part of the project then.
+
 A thread says what became of its result, at its head and beside its runs: whether the
 start of the project holds the work, whether a worker or an agent still brings it in,
 or why it stayed on its branch. `views/result.ts` holds the words for each state and for
