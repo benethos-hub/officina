@@ -39,6 +39,8 @@ test("a point says what became of it", () => {
   expect(fateOf(aPoint(1, { state: "out_of_date" }), known())).toBe("out of date");
   expect(fateOf(aPoint(1, { above: "undecided" }), known())).toBe("not decided");
   expect(fateOf(aPoint(1, { above: "left" }), known())).toBe("left");
+  const inThread = aPoint(1, { above: "handed_on", taken_in_as: 7 });
+  expect(fateOf(inThread, known(inThread))).toBe("handed on");
   expect(fateOf(taken, known(taken, entry))).toBe("taken in");
   // The agent above took it back again, so it goes no further.
   const gone = aPoint(2, { ...entry, state: "taken_back" });

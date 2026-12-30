@@ -218,6 +218,24 @@ test("a finding shows its outcome at the agent that made it and at the one that 
   expect(page().queryByRole("region", { name: /^Findings/ })).toBeNull();
 });
 
+test("the points of the first agent say that they went to the thread", async () => {
+  const handing: PointStep = { ...step("handed_on", "top"), by: "server", agent: null };
+  const went = { above: "handed_on", taken_in_as: 20 } as const;
+  await open([
+    marked(1, "top", { text: "It is one file.", ...went, steps: [step("marked", "top"), handing] }),
+    marked(2, "top", { kind: "finding", outcome: "open", text: "No test holds it.", ...went }),
+  ]);
+  await pick("waits 1 dispatcher");
+  const [fact] = rows("Points it marked");
+  expect(fact?.querySelector(".mark")?.textContent).toBe("handed on");
+  expect(fact?.textContent).toContain("The server handed it to the thread");
+  expect(page().getByRole("region", { name: "Points it marked" }).textContent).toContain(
+    "When it ended, they went to the thread. Its next run can read them.",
+  );
+  // The next run reads an open finding, so it is still open.
+  expect(rows("Findings it made")[0]?.querySelector(".chip")?.textContent).toBe("open");
+});
+
 test("what a point puts right is said in its own words", async () => {
   server.gives.set("/api/points/9", aPoint(9, { level: "thread", text: "It is one file." }));
   await open([

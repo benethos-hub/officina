@@ -25,7 +25,14 @@ function entryOf(point: Point, { points }: Known): Point | undefined {
   return entry?.state === "taken_back" ? undefined : entry;
 }
 
-export type Fate = "taken back" | "out of date" | "taken in" | "left" | "not decided";
+export type Fate =
+  | "taken back"
+  | "out of date"
+  | "taken in"
+  | "left"
+  | "not decided"
+  // The first agent of a run hands its points to the thread. Nobody decides on them there.
+  | "handed on";
 
 /** What became of a point, or null while nothing did. */
 export function fateOf(point: Point, known: Known): Fate | null {
@@ -33,6 +40,7 @@ export function fateOf(point: Point, known: Known): Fate | null {
   if (point.state === "out_of_date") return "out of date";
   if (point.above === null) return null;
   if (point.above === "undecided") return "not decided";
+  if (point.above === "handed_on") return "handed on";
   return entryOf(point, known) === undefined ? "left" : "taken in";
 }
 

@@ -10,7 +10,7 @@ import { showHidden } from "./hidden";
 import { KindOf } from "./kinds";
 import "./memory.css";
 import { fateOf, newestOf } from "./ofPoints";
-import type { Known } from "./ofPoints";
+import type { Fate, Known } from "./ofPoints";
 import { RestsOn } from "./RestsOn";
 import { shortOf } from "./short";
 import { StoryOf } from "./StoryOf";
@@ -91,8 +91,14 @@ function findingsFor(agent: Agent, agents: Agent[], { points }: Known): Point[] 
   return [...taken, ...others];
 }
 
-/** Where points of an agent go when it ends. The first agent of a run has none above. */
+/**
+ * Where points of an agent go when it ends. Of the first agent of a run that is known
+ * only afterwards, since not every run hands points to a thread.
+ */
 function sayWay(agent: Agent, points: Point[], { names }: Known): string {
+  if (points.some((point) => point.above === "handed_on")) {
+    return "When it ended, they went to the thread. Its next run can read them.";
+  }
   const above = agent.parent_id === null ? undefined : names.get(agent.parent_id);
   if (above === undefined || !points.some((point) => point.state === "in_use")) return "";
   return hasEnded(agent)
@@ -159,13 +165,14 @@ const OUTCOMES: Record<NonNullable<Point["outcome"]>, [Look, string]> = {
   dropped: ["idle", "dropped"],
 };
 
-/** What became of a finding. One that is open can lie where nobody reads it any more. */
+/** An open finding with one of these lies where nobody reads it any more. */
+const GONE = new Set<Fate | null>(["taken back", "out of date", "left"]);
+
+/** What became of a finding. */
 function OutcomeChip({ finding, known }: { finding: Point; known: Known }) {
   const newest = newestOf(finding, known);
   const fate = fateOf(newest, known);
-  if (newest.outcome === "open" && fate !== null && fate !== "not decided") {
-    return <Chip look="idle">{fate}</Chip>;
-  }
+  if (newest.outcome === "open" && GONE.has(fate)) return <Chip look="idle">{fate}</Chip>;
   const [look, words] = OUTCOMES[newest.outcome ?? "open"];
   return <Chip look={look}>{words}</Chip>;
 }
