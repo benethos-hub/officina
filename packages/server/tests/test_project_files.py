@@ -132,6 +132,44 @@ async def test_a_browser_runs_no_file_as_a_page(
 
 
 @pytest.mark.parametrize(
+    ("name", "kind", "media_type"),
+    [
+        ("chart.png", "image/png", "image/png"),
+        ("photo.JPG", "image/jpeg", "image/jpeg"),
+        ("photo.jpeg", "image/jpeg", "image/jpeg"),
+        ("steps.gif", "image/gif", "image/gif"),
+        ("photo.webp", "image/webp", "image/webp"),
+        ("plan.svg", "image/svg+xml", "image/svg+xml"),
+        ("report.pdf", "application/pdf", None),
+        ("report.md", "text/markdown", None),
+        ("count.py", "text/plain", None),
+        ("settings.toml", "text/plain", None),
+        ("page.html", "text/html", None),
+        ("a.unknown", "application/octet-stream", None),
+    ],
+)
+async def test_a_picture_alone_has_its_media_type(
+    name: str, kind: str, media_type: str | None, api: AsyncClient, project: Project
+) -> None:
+    url = f"/api/projects/{project.id}/files"
+    # Nobody looks inside. This one is a page that calls itself something else.
+    page = b"<script>alert(1)</script>"
+    assert (await api.post(f"{url}/{name}", content=page)).json()["kind"] == kind
+    await api.post(f"{url}/other.bin", content=page)
+    told, others = [
+        dict((await api.get(f"{url}/{one}/content")).headers)
+        for one in (name, "other.bin")
+    ]
+    plain = "application/octet-stream"
+    assert told.pop("content-type") == (media_type or plain)
+    assert others.pop("content-type") == plain
+    # The rest is the same for every file, so a browser runs none of them.
+    disposition = told["content-disposition"]
+    assert disposition == f'attachment; filename="{name}"'
+    assert told == others | {"content-disposition": disposition}
+
+
+@pytest.mark.parametrize(
     "name",
     ["fees", ".fees", "fees.", "two words.txt", "a..b", "-a.txt", "ä.txt"]
     + ["..%2Fa.txt", "a%5Cb.txt", "c:a.txt", "a.txt%0A", "nul.txt", "Com1.tar.gz"]

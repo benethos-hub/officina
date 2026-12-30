@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
-from agent_xt_common.messaging.files import MAX_FILE, FileSide, parts_of
+from agent_xt_common.messaging.files import MAX_FILE, FileSide, kind_of, parts_of
 from agent_xt_common.projects import ProjectFile
 from agent_xt_common.texts import FileName
 from agent_xt_server.domain.projects.files import (
@@ -23,9 +23,13 @@ from agent_xt_server.web.answers import file_sent
 from agent_xt_server.web.origin import refuse_other_sites
 from agent_xt_server.web.projects import UNKNOWN_PROJECT, unknown_project
 
-_BYTES = {
-    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
-}
+_PLAIN_BYTES = "application/octet-stream"
+_BYTES = {_PLAIN_BYTES: {"schema": {"type": "string", "format": "binary"}}}
+# A page can show a file of these kinds as a picture. A script in an SVG does not run
+# there.
+_PICTURES = frozenset(
+    {"image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"}
+)
 _UNKNOWN_FILE: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project or file"}
 }
@@ -95,7 +99,11 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
     async def load_file(
         project_id: UUID, name: FileName, version: Version = None
     ) -> StreamingResponse:
-        """Hand a file out as a download. Without a version it is the newest."""
+        """Hand a file out as a download. Without a version it is the newest.
+
+        A picture comes with its media type, so that a page can show it. Any other file
+        comes as plain bytes.
+        """
         with _said_to_a_person():
             file = await files.find(project_id, name, version)
             first = await files.part(file, 1)
@@ -110,9 +118,10 @@ def add_file_routes(app: FastAPI, files: Files) -> None:
             "Content-Disposition": f'attachment; filename="{file.name}"',
             "Content-Length": str(file.size),
         }
+        kind = kind_of(file.name)
         return StreamingResponse(
             parts(),
-            media_type="application/octet-stream",
+            media_type=kind if kind in _PICTURES else _PLAIN_BYTES,
             headers=_AS_DOWNLOAD | told,
         )
 
