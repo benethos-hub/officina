@@ -1,9 +1,11 @@
+import type { ChatRun } from "../api/ahead";
 import type { RunOfThread } from "../api/types";
 import { Said } from "../blocks/History";
 import { HistoryMark } from "../blocks/HistoryMark";
 import { Link } from "../blocks/Link";
 import { LongText } from "../blocks/LongText";
 import { runAddress } from "./address";
+import { FilesOfText } from "./FilesOfText";
 import { Formatted } from "./Formatted";
 import { Progress } from "./Progress";
 import { withLines } from "./TextOfRun";
@@ -12,7 +14,7 @@ import { RunHead, TooLate, WhyFailed } from "./Turn";
 import "./turn.css";
 
 interface Props {
-  run: RunOfThread;
+  run: ChatRun;
   /** Put a text into the field. */
   offer: (text: string) => void;
 }
@@ -31,6 +33,7 @@ export function ChatTurn({ run, offer }: Props) {
       >
         <LongText text={run.task} whole={withLines("The whole text", run.task)} />
       </Said>
+      <FilesOfText files={run.attachments ?? []} />
       <div className="card pad outcome">
         <RunHead run={run} asks={false} />
         {run.answer !== null && (

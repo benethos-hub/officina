@@ -35,14 +35,32 @@ export interface ChatPage {
   by_age: Record<"every" | ChatAge, number>;
 }
 
+/** A file that the server took and that waits for its text. */
+export interface FileTaken {
+  id: string;
+}
+
+/** A file that went with a text, as the text says it when it is read. */
+export interface FileOfText {
+  /** The server hands its content out under this id. */
+  id: string;
+  name: string;
+  version: number;
+  kind: string;
+  size: number;
+}
+
+/** A run of a chat. Its task is the text of a person, and it names the files of the text. */
+export type ChatRun = RunOfThread & { attachments?: FileOfText[] };
+
 /**
- * One chat with the line of its runs, the oldest first. Each text of a person is a run,
- * and the text is its task. A run that folds the older part of the talk names the last run
- * that it folds, as in a console.
+ * One chat with the line of its runs, the oldest first. Each text of a person is a run.
+ * A run that folds the older part of the talk names the last run that it folds, as in a
+ * console.
  */
 export interface Chat {
   id: string;
   title: string;
   opened_at: string;
-  runs: RunOfThread[];
+  runs: ChatRun[];
 }

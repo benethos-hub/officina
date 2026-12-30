@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { Chat } from "../api/ahead";
-import type { RunOfThread } from "../api/types";
+import type { Chat, ChatRun } from "../api/ahead";
 import { Button } from "../blocks/Button";
 import { History, Pinned, Talk } from "../blocks/History";
 import { LongList, useSoFar } from "../blocks/LongList";
@@ -12,6 +11,7 @@ import { MAX_TEXT, beginChat, useChat, writeInChat } from "../live/chats";
 import { useThread } from "../live/threads";
 import { CHATS, OVERVIEW, chatAddress, threadAddress } from "./address";
 import { ChatTurn, Folded } from "./ChatTurn";
+import { useFilesOfText } from "./heldFiles";
 import { RenameChat } from "./RenameChat";
 import { useSending } from "./sending";
 import { Unknown } from "./Unknown";
@@ -72,7 +72,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
 }
 
 interface TurnsProps {
-  runs: RunOfThread[];
+  runs: ChatRun[];
   /** Put a text into the field. */
   offer: (text: string) => void;
 }
@@ -85,7 +85,7 @@ function Turns({ runs, offer }: TurnsProps) {
   const texts = runs.filter((run) => run.folds_to == null);
   const soFar = useSoFar({ all: texts.length });
   const shown = texts.slice(-soFar.most);
-  const marks = new Map<number, RunOfThread>();
+  const marks = new Map<number, ChatRun>();
   for (const run of runs) {
     if (run.folds_to != null && run.state === "finished" && run.conversation != null) {
       marks.set(run.folds_to, run);
@@ -114,17 +114,19 @@ interface ToAgentProps {
 /** The field for the next text. The first one begins the chat. */
 function ToAgent({ chat, text, setText }: ToAgentProps) {
   const { sending, failed, send } = useSending();
+  const files = useFilesOfText();
 
   function enter() {
     void send(async () => {
       if (chat === null) {
-        const id = await beginChat(text);
+        const id = await beginChat(text, files.ids);
         // The way back leads past the empty chat.
         window.location.replace(chatAddress(id));
         return;
       }
-      await writeInChat(chat.id, text);
+      await writeInChat(chat.id, text, files.ids);
       setText("");
+      files.sent();
     });
   }
 
@@ -140,12 +142,13 @@ function ToAgent({ chat, text, setText }: ToAgentProps) {
       most={MAX_TEXT}
       hint={chat === null ? undefined : whatGoesOn(chat.runs)}
       failed={failed}
+      files={files.field}
     />
   );
 }
 
 /** Why the next text has to wait, or nothing when it does not. */
-function whatGoesOn(runs: RunOfThread[]): string | undefined {
+function whatGoesOn(runs: ChatRun[]): string | undefined {
   const atWork = runs.filter(
     ({ state }) => state === "opened" || state === "running" || state === "waiting",
   );

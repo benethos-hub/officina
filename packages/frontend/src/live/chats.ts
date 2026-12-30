@@ -79,15 +79,20 @@ export function useChat(id: string | null, stand: number): Loaded<Chat> {
   );
 }
 
+/** A text with the ids of the files that go with it. Without a file it names none. */
+function bodyOf(text: string, files: string[]) {
+  return files.length === 0 ? { text } : { text, attachments: files };
+}
+
 /** Begin a chat with its first text, and give its id. */
-export async function beginChat(text: string): Promise<string> {
-  const answer = await post(PATH, { text });
+export async function beginChat(text: string, files: string[]): Promise<string> {
+  const answer = await post(PATH, bodyOf(text, files));
   return ((await answer.json()) as Pick<Chat, "id">).id;
 }
 
 /** Send the next text. It waits while the agent still answers. */
-export async function writeInChat(id: string, text: string) {
-  await post(`${pathOf(id)}/runs`, { text });
+export async function writeInChat(id: string, text: string, files: string[]) {
+  await post(`${pathOf(id)}/runs`, bodyOf(text, files));
 }
 
 export async function renameChat(id: string, title: string) {
