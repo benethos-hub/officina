@@ -289,10 +289,11 @@ this one.
   holds the text until the person takes it away.
 - A pasted picture has no name. The page gives it one with the time,
   such as `picture-2026-12-30-0915.png`.
-- The page shows a picture small, at the field and in the talk. It
-  makes it from the bytes that it loads, and only for the four kinds
-  of pictures above. The server still hands out every file as plain
-  bytes to download. An SVG is not shown, since it can hold a script.
+- The page shows a picture small, at the field and in the talk. At
+  the field it makes it from the bytes that it holds, and only for the
+  four kinds of pictures above. In the talk it shows a stored file as
+  section 9 of [THIRTEENTH_SLICE.md](THIRTEENTH_SLICE.md) says for the
+  card of a file.
 
 ## 9. Settings for all projects
 

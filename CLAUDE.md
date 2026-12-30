@@ -82,9 +82,10 @@ data. The rework of the web interface followed the page
 `sidebar.html` and is built.
 
 [docs/THIRTEENTH_SLICE.md](docs/THIRTEENTH_SLICE.md) designs the
-attachments and the results of a project, and how an agent reads a
-picture and a document. Its first section is settled. It is built
-directly after the seventh slice.
+attachments and the results of a project, how an agent reads a
+picture and a document, and how the web interface shows a file. Its
+first section is settled. It is built directly after the seventh
+slice.
 
 ## Golden rules
 
@@ -444,7 +445,17 @@ Decided 2026-12-28, unless a section names another date.
   so when a person asks for it.
 - An agent sees a picture of its project when its model can. Of a PDF,
   a Word document and an Excel table it gets the text.
-- This is built directly after the memory and the skills.
+- The console shows a file that a thread saved as a card below the
+  answer that tells of it. The card stands out from the text and has
+  signs and a style of its own. It shows a picture itself, a short
+  piece of a text, and the sign of its kind for every other file.
+- The card has a button for the preview and one for the download. A
+  file without a preview has the download alone. The pages Attachments
+  and Results use the same preview.
+- For now nothing draws how a Word document or a PDF looks. A PDF gets
+  a preview all the same when that is simple without such a program.
+- This is built directly after the memory and the skills. The card and
+  the preview come behind the pages Attachments and Results.
 
 ## Not decided
 
