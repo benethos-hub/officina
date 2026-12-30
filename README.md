@@ -14,9 +14,9 @@ several machines, and a run survives the loss of one.
 
 A task can stand alone or belong to a project. In a project, tasks that
 build on each other form a thread. Its runs work one after another, and
-each one knows what the ones before it did. Once the result of a thread is
-confirmed, the threads that begin later start with it. A person can write to
-an agent while it works.
+each one knows what the ones before it did. Later threads can start with the
+confirmed result of an earlier one. A person can write to an agent while it
+works.
 
 Every project has a console. There a person gives a goal instead of single
 tasks. An agent with a stronger model, the coordinator, splits the goal,
