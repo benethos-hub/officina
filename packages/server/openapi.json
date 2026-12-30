@@ -1284,6 +1284,54 @@
         }
       }
     },
+    "/api/projects/{project_id}/download": {
+      "get": {
+        "summary": "Download Project",
+        "description": "Hand out a project as a ZIP archive.\n\nIt holds the newest version of each file, in the folders `attachments` and\n`results`. `project.md` holds the description, the links, the names of the\nfolders and the instructions. The repository and the memory are not in it.\n\nThe archive is packed while it is sent, so no header says how large it is.",
+        "operationId": "download_project_api_projects__project_id__download_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "The files lie on a disk of the workers"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/folders": {
       "post": {
         "summary": "Add Folder",
@@ -3212,6 +3260,44 @@
         }
       }
     },
+    "/api/config": {
+      "get": {
+        "summary": "Read Configuration",
+        "description": "Show the agent types, the workflows and the checks.\n\nThe server read them from files when it started. The skills have a request of\ntheir own.",
+        "operationId": "read_configuration_api_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Configuration"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/state": {
+      "get": {
+        "summary": "Read State",
+        "description": "Say how the server stands, which workers are there and what is missing.\n\n`missing` names what a type or a project needs and no worker can do. Projects in\nthe archive do not count. It is `null` in the first 45 seconds after a start,\nsince the server may not have heard every worker by then.",
+        "operationId": "read_state_api_state_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/{run_id}/stop": {
       "post": {
         "summary": "Stop Run",
@@ -3455,6 +3541,19 @@
   },
   "components": {
     "schemas": {
+      "Ability": {
+        "type": "string",
+        "enum": [
+          "model",
+          "search",
+          "commands",
+          "disk",
+          "repository",
+          "folder"
+        ],
+        "title": "Ability",
+        "description": "What an agent or a project can need of a worker."
+      },
       "Agent": {
         "properties": {
           "id": {
@@ -4104,6 +4203,192 @@
         ],
         "title": "AgentState"
       },
+      "AgentType": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "read_file",
+                "list_folder",
+                "write_file",
+                "change_file",
+                "run_command",
+                "search_web",
+                "read_page",
+                "list_threads",
+                "open_thread",
+                "add_task",
+                "read_thread",
+                "message_thread",
+                "answer_thread",
+                "release_thread",
+                "close_thread",
+                "write_note",
+                "read_run",
+                "add_link",
+                "remove_link",
+                "add_folder",
+                "remove_folder",
+                "save_attachment",
+                "remove_attachment",
+                "remove_result",
+                "list_project_files",
+                "read_project_file",
+                "save_text",
+                "change_project_file",
+                "save_result",
+                "fetch_project_file",
+                "write_in_temp",
+                "mark_point",
+                "change_point",
+                "take_back_point",
+                "search_memory",
+                "list_points",
+                "read_point",
+                "read_child",
+                "take_in_point",
+                "leave_points",
+                "set_outcome",
+                "mark_out_of_date",
+                "ask_about_point"
+              ]
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "spawns": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Spawns"
+          },
+          "workplace": {
+            "type": "string",
+            "enum": [
+              "none",
+              "own",
+              "parent"
+            ],
+            "title": "Workplace",
+            "default": "none"
+          },
+          "keeps_work": {
+            "type": "boolean",
+            "title": "Keeps Work",
+            "default": true
+          },
+          "network": {
+            "type": "boolean",
+            "title": "Network",
+            "default": false
+          },
+          "remote": {
+            "type": "boolean",
+            "title": "Remote",
+            "default": false
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checks"
+          },
+          "memory": {
+            "type": "string",
+            "enum": [
+              "all",
+              "parent",
+              "own",
+              "none"
+            ],
+            "title": "Memory",
+            "default": "none"
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "type": "array",
+                "maxItems": 200
+              }
+            ],
+            "title": "Skills",
+            "default": []
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Instructions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "model",
+          "tools",
+          "spawns",
+          "instructions"
+        ],
+        "title": "AgentType"
+      },
       "AgentWaits": {
         "properties": {
           "position": {
@@ -4630,6 +4915,70 @@
         "title": "BranchStoredData",
         "description": "Where the work of an agent in its working copy went."
       },
+      "Check": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "allow": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Allow"
+          },
+          "refuse": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Refuse"
+          },
+          "judge": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Judge"
+          },
+          "person": {
+            "type": "boolean",
+            "title": "Person"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Instructions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "allow",
+          "refuse",
+          "judge",
+          "person",
+          "instructions"
+        ],
+        "title": "Check"
+      },
       "Checked": {
         "properties": {
           "kind": {
@@ -4834,6 +5183,39 @@
         ],
         "title": "CommandCheckedData",
         "description": "What a stage of the check said about a command."
+      },
+      "Configuration": {
+        "properties": {
+          "agent_types": {
+            "items": {
+              "$ref": "#/components/schemas/AgentType"
+            },
+            "type": "array",
+            "title": "Agent Types"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/Workflow"
+            },
+            "type": "array",
+            "title": "Workflows"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_types",
+          "workflows",
+          "checks"
+        ],
+        "title": "Configuration",
+        "description": "What the server read from its files when it started."
       },
       "CopyKept": {
         "properties": {
@@ -5580,6 +5962,47 @@
         ],
         "title": "MessageTaken"
       },
+      "Missing": {
+        "properties": {
+          "ability": {
+            "$ref": "#/components/schemas/Ability"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Types"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/NamedProject"
+            },
+            "type": "array",
+            "title": "Projects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ability",
+          "name",
+          "types",
+          "projects"
+        ],
+        "title": "Missing",
+        "description": "Something that no worker can do, and who needs it."
+      },
       "MissingNeeds": {
         "properties": {
           "programs": {
@@ -5925,6 +6348,25 @@
           "thinking_tokens"
         ],
         "title": "ModelRespondedData"
+      },
+      "NamedProject": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedProject"
       },
       "NewCredential": {
         "properties": {
@@ -9162,6 +9604,132 @@
         ],
         "title": "RunState"
       },
+      "SeenWorker": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "can": {
+            "items": {
+              "$ref": "#/components/schemas/Ability"
+            },
+            "type": "array",
+            "title": "Can"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "first_seen_at",
+          "last_seen_at",
+          "models",
+          "can"
+        ],
+        "title": "SeenWorker",
+        "description": "A worker that sent a sign a short time ago."
+      },
+      "ServerState": {
+        "properties": {
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "database_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Revision"
+          },
+          "newest_revision": {
+            "type": "string",
+            "title": "Newest Revision"
+          },
+          "nats_answers": {
+            "type": "boolean",
+            "title": "Nats Answers"
+          },
+          "tasks_waiting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tasks Waiting"
+          },
+          "tasks_at_work": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tasks At Work"
+          },
+          "workers": {
+            "items": {
+              "$ref": "#/components/schemas/SeenWorker"
+            },
+            "type": "array",
+            "title": "Workers"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Missing"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started_at",
+          "database_revision",
+          "newest_revision",
+          "nats_answers",
+          "tasks_waiting",
+          "tasks_at_work",
+          "workers",
+          "missing"
+        ],
+        "title": "ServerState"
+      },
       "Skill": {
         "properties": {
           "name": {
@@ -10551,6 +11119,56 @@
         ],
         "title": "WebSearchedData",
         "description": "What left the system for a search of the web, and the pages it returned."
+      },
+      "Workflow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "lead": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Lead"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Instructions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "lead",
+          "instructions"
+        ],
+        "title": "Workflow"
       }
     }
   }

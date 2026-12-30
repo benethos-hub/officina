@@ -104,6 +104,7 @@ from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Agent, AgentState, StoredRuns
 from benethos_officina_server.domain.runs.runs import Runs
+from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.tree import Limits, Tree
@@ -112,6 +113,7 @@ from benethos_officina_server.domain.turns.closing import Closing
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.skills import SkillsOfAgents
 from benethos_officina_server.domain.turns.turns import Turns
+from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.shared.memory import Change, NewPoint, Point
 from benethos_officina_server.shared.records import LinkFields
 from benethos_officina_server.web.app import create_app
@@ -666,6 +668,23 @@ def lists(database: Database) -> Lists:
     return Lists(database)
 
 
+class NoQueue:
+    """Stands for NATS, which most tests of the API do without."""
+
+    async def load(self) -> tuple[int, int] | None:
+        return None
+
+
+@pytest.fixture
+def workers() -> Workers:
+    return Workers()
+
+
+@pytest.fixture
+def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> System:
+    return System(database, catalog, workers, NoQueue())
+
+
 @pytest.fixture
 async def api(
     stored_runs: StoredRuns,
@@ -682,6 +701,7 @@ async def api(
     live: Live,
     database: Database,
     catalog: Catalog,
+    system_of_api: System,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app(
         stored_runs,
@@ -699,6 +719,7 @@ async def api(
         PointQuestions(database),
         MemoryByPerson(database, live),
         SkillLists(database, catalog),
+        system_of_api,
         live,
     )
     transport = ASGITransport(app=app)

@@ -566,6 +566,18 @@ server, and the pages show them.
 - A model with `"streams": false` gives no signs. Nor do the model that judges a
   command and the one that searches the web.
 
+## The sign that a worker is there
+
+- A worker sends the server a sign when it starts and then every 30 seconds, also while an
+  agent works. It is a plain message of NATS, as the signs above are.
+- It holds an id that is made at the start, the logical names of the models, and whether
+  the worker searches the web, runs commands and has the folder for files on a disk. It
+  also names the repositories and the folders that a project can give, at most 1,000 of
+  each. No path, address, key or name of the machine is in it.
+- The names are looked up anew for each sign. When the disk fails or takes longer than five
+  seconds, the sign goes out without them and says that the list is not whole.
+- A worker that is stopped sends a last sign that it leaves.
+
 ## Messages of a person
 
 A person can write to an agent through the API of the server while the agent is not
@@ -651,6 +663,7 @@ The modules lie in nine folders.
 | `connection/requests` | asks the server and reports the events |
 | `connection/errors` | how NATS or the server can be away |
 | `turns/worker` | takes the tasks and reports them as in progress |
+| `turns/presence` | says to the server that the worker is there and what it can do |
 | `turns/signs` | reads an answer while it arrives and says how far it is |
 | `turns/turn` | works through one turn of an agent |
 | `turns/workplace` | gives an agent the working directory or its copy |

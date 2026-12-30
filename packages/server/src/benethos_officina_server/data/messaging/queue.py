@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from nats.aio.client import Client
+from nats.errors import Error as NatsError
 from nats.js.api import (
     AckPolicy,
     ConsumerConfig,
@@ -24,6 +25,9 @@ from benethos_officina_server.data.messaging.stream import (
     DUPLICATE_WINDOW,
     create_when_missing,
 )
+
+# How long NATS may take to say how many tasks there are, in seconds.
+_ANSWERS_WITHIN = 2.0
 
 
 class TaskQueue:
@@ -72,3 +76,17 @@ class TaskQueue:
             to_bytes(task),
             headers={ID_HEADER: str(task.id)},
         )
+
+    async def load(self) -> tuple[int, int] | None:
+        """Return how many tasks wait for a worker and how many are at work.
+
+        Return ``None`` when NATS does not answer.
+        """
+        jetstream = self._client.jetstream(timeout=_ANSWERS_WITHIN)
+        try:
+            told = await jetstream.consumer_info(
+                tasks_stream(self._prefix), TASK_CONSUMER
+            )
+        except (NatsError, TimeoutError):
+            return None
+        return told.num_pending or 0, told.num_ack_pending or 0
