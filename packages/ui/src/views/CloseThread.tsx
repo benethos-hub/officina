@@ -10,6 +10,8 @@ interface Props {
   threadId: string;
   /** The project of the thread, or null while it loads. */
   project: Project | null;
+  /** A run of the thread works or waits. The server takes no result before its end. */
+  atWork: boolean;
   /** The thread stays open. */
   cancel: () => void;
 }
@@ -20,7 +22,7 @@ interface Props {
  * Neither choice is the one that the Enter key picks. A result is taken by a
  * person who pressed its button.
  */
-export function CloseThread({ threadId, project, cancel }: Props) {
+export function CloseThread({ threadId, project, atWork, cancel }: Props) {
   const { sending, failed, send } = useSending();
   const close = (takeResult: boolean) => {
     void send(() => closeThread(threadId, takeResult));
@@ -31,14 +33,14 @@ export function CloseThread({ threadId, project, cancel }: Props) {
       <div className="choices">
         <div>
           <Button
-            disabled={sending}
+            disabled={sending || atWork}
             onClick={() => {
               close(true);
             }}
           >
             Take the result
           </Button>
-          <p className="hint">{onTaking(project)}</p>
+          <p className="hint">{atWork ? NOT_YET : onTaking(project)}</p>
         </div>
         <div>
           <Button
@@ -51,10 +53,10 @@ export function CloseThread({ threadId, project, cancel }: Props) {
           </Button>
           <p className="hint">
             The work stays on the branch of the thread. New threads do not start with it.
+            {atWork && " A run that works or waits still has its turn."}
           </p>
         </div>
       </div>
-      {/* The server refuses to take a result while a run of the thread works or waits. */}
       {failed !== null && <p role="alert">{failed}</p>}
       <Button small onClick={cancel}>
         Do not close
@@ -62,6 +64,9 @@ export function CloseThread({ threadId, project, cancel }: Props) {
     </Ask>
   );
 }
+
+const NOT_YET =
+  "A run of the thread works or waits. The result can be taken when all are at their end.";
 
 /** What taking a result means in this project. */
 function onTaking(project: Project | null): string {

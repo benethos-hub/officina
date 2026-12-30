@@ -452,11 +452,35 @@ test("the question says why the server refused to take a result", async () => {
     status: 409,
     body: { detail: "A run of the thread works or waits." },
   });
-  await open([aRunOf("cars", 1, { state: "running" })]);
+  // A task was entered on another page, and this one does not know it yet.
+  await open([FIRST]);
   await press("Close the thread");
   await press("Take the result");
   const asked = within(page().getByRole("article", { name: "Close the thread" }));
   expect(asked.getByRole("alert").textContent).toBe("A run of the thread works or waits.");
+});
+
+test("a result is taken when every run of the thread is at its end", async () => {
+  giveMoving();
+  const wait = aRunOf("cars", 2, { state: "waiting" });
+  await open([FIRST, wait]);
+  await press("Close the thread");
+  const asked = within(page().getByRole("article", { name: "Close the thread" }));
+  const take = asked.getByRole("button", { name: "Take the result" });
+  expect(take).toHaveProperty("disabled", true);
+  expect(asked.getByText(/taken when all are at their end/)).toBeTruthy();
+  // The thread can be closed without its result.
+  expect(asked.getByRole("button", { name: "Give the result up" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  expect(asked.getByText(/still has its turn\.$/)).toBeTruthy();
+
+  give([FIRST, { ...wait, state: "stopped" }]);
+  await tell({ what: "run", run_id: "cars-2", thread_id: "cars" });
+  expect(take).toHaveProperty("disabled", false);
+  expect(asked.getByText(/comes into the start of the project/)).toBeTruthy();
+  expect(asked.queryByText(/still has its turn/)).toBeNull();
 });
 
 test("a closed thread says what became of its result", async () => {

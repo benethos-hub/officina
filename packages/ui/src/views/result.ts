@@ -24,6 +24,13 @@ export function leftWork(runs: RunOfThread[]): boolean {
   return ownRuns(runs).some((run) => run.state === "finished" && run.commit !== null);
 }
 
+const ENDED = new Set<RunOfThread["state"]>(["finished", "failed", "stopped"]);
+
+/** Say whether a run of the thread works or waits, so that its result is not final. */
+export function isAtWork(runs: RunOfThread[]): boolean {
+  return runs.some((run) => !ENDED.has(run.state));
+}
+
 /**
  * Say whether a taken result moves the start of new threads in a project.
  *

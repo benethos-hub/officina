@@ -19,7 +19,7 @@ import { Commit } from "./Commit";
 import { ConsoleView } from "./ConsoleView";
 import { Held } from "./Held";
 import { NextTask } from "./NextTask";
-import { leftWork, ownRuns } from "./result";
+import { isAtWork, leftWork, ownRuns } from "./result";
 import { RunChip } from "./RunChip";
 import { ThreadChip } from "./ThreadChip";
 import { ResultChip, ThreadResult } from "./ThreadResult";
@@ -107,6 +107,7 @@ function Known({ thread }: { thread: Thread }) {
               <CloseThread
                 threadId={thread.id}
                 project={project}
+                atWork={isAtWork(runs ?? [])}
                 cancel={() => {
                   setClosing(false);
                 }}
