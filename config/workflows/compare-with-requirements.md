@@ -13,8 +13,12 @@ Work in three stages.
 2. **Compare.** Go through the needs by their numbers. Do for each one what the file says
    on how one sees that it is met. It is met, not met or not checked. Call it met only
    when you saw it yourself, and not because an answer says so.
-3. **Answer.** Begin with "met" when every need is met and with "not met" when one of them
-   is not. Begin with "not checked" when none of them failed and you could not check all.
+3. **Answer.** Begin with one of these three, as the first words of your answer:
+   - "not met" when at least one need is not met
+   - "not checked" when none of them failed and you could not check at least one. A need
+     that you could not check is open, and that does not make the work "not met".
+   - "met" when you saw every need met
+
    Then go through every number, with what shows it: a test, a passage of a file or the
    output of a command. For one that you could not check, say why.
 

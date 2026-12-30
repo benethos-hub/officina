@@ -52,9 +52,11 @@ def test_the_dispatcher_knows_each_way_for_a_change(catalog: Catalog) -> None:
 
 def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:
     engineer = _type(catalog, "engineer")
-    assert engineer.spawns == ("change-reviewer", "builder", "package-integrator")
+    stages = ("change-reviewer", "builder", "package-integrator")
+    # An adviser is no stage of a way. The type says when it is asked.
+    assert engineer.spawns == (*stages, "adviser")
     text = _text(catalog, "change-in-parts")
-    for name in engineer.spawns:
+    for name in stages:
         assert f"`{name}`" in text
     # The small way needs none of the new ones.
     small = _text(catalog, "change-in-a-repository")
@@ -81,7 +83,8 @@ def test_a_builder_works_alone_and_an_integrator_in_the_copy_above(
 
 
 def test_whoever_gets_a_task_can_read_the_files_that_it_names(catalog: Catalog) -> None:
-    # A task can name a file of the project. The one who searches the web knows none.
+    # A task can name a file of the project. The one who searches the web knows none,
+    # and an adviser sees its question alone.
     reads = {
         one.name
         for one in catalog.types
@@ -89,15 +92,17 @@ def test_whoever_gets_a_task_can_read_the_files_that_it_names(catalog: Catalog) 
     }
     for kind in catalog.types:
         if kind.name in reads:
-            assert set(kind.spawns) - {"web-researcher"} <= reads, kind.name
+            assert set(kind.spawns) - {"web-researcher", "adviser"} <= reads, kind.name
 
 
 def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) -> None:
     architect = _type(catalog, "architect")
     engineer = _type(catalog, "engineer")
-    assert architect.spawns == ("engineer", "researcher", "web-researcher")
+    stages = ("engineer", "researcher", "web-researcher")
+    # An adviser is no stage of a way. The type says when it is asked.
+    assert architect.spawns == (*stages, "adviser")
     text = _text(catalog, "change-with-a-design")
-    for name in (*architect.spawns, "change-in-a-repository", "change-in-parts"):
+    for name in (*stages, "change-in-a-repository", "change-in-parts"):
         assert f"`{name}`" in text
     # Its work and that of the engineer meet in its own copy.
     assert (architect.workplace, architect.keeps_work) == ("own", True)
