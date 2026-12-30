@@ -439,11 +439,33 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     assert (token.id, token.name) == (made_token.token.id, "a trial")
     await client.remove_token(token.id)
     ids[str(token.id)] = "{token_id}"
+    await _manage_the_users(client, first, ids)
     session = await client.change_password(second, first)
     assert session == await client.session()
     assert session.user is not None and session.user.name == "Ada"
     await client.sign_out()
     assert (await client.session()).state == "nobody"
+
+
+async def _manage_the_users(client: Client, own: str, ids: dict[str, str]) -> None:
+    """Make a user, change everything about them and remove them."""
+    made = await client.make_user("Bo", own)
+    user = made.user
+    ids[str(user.id)] = "{user_id}"
+    assert [one.name for one in (await client.users()).users] == ["Ada", "Bo"]
+    assert (await client.rename_user(user.id, "Bob")).name == "Bob"
+    marked = await client.mark_administrator(user.id, own, administrator=True)
+    assert marked.administrator
+    given = await client.give_one_time_password(user.id, own)
+    assert given.password != made.password
+    assert (await client.switch_user(user.id, off=True)).state == "switched_off"
+    await client.end_sessions_of(user.id)
+    await client.end_tokens_of(user.id)
+    await client.remove_user(user.id)
+    newest = await client.sign_ins(most=1, user_id=user.id)
+    assert (newest.older, newest.entries[0].kind) == (True, "user_removed")
+    after = await client.sign_ins(after=newest.entries[0].number)
+    assert after.entries[0].kind == "tokens_ended"
 
 
 async def test_the_client_has_a_method_for_each_request_of_the_api(

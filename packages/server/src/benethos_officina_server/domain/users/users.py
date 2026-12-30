@@ -1,4 +1,4 @@
-"""Make users and give them one-time passwords."""
+"""Make users and give them one-time passwords, for the commands of the server."""
 
 from __future__ import annotations
 
@@ -6,14 +6,17 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.users.names import checked_name, name_key
 from benethos_officina_server.domain.users.passwords import (
     Passwords,
     one_time_password,
 )
+from benethos_officina_server.domain.users.record import AT_THE_SERVER, note
 
 _ONE_TIME_HOLDS = timedelta(days=7)
+TAKEN = "There is a user with this name already."
 
 
 class UserRefusedError(Exception):
@@ -42,10 +45,10 @@ class Users:
 
         Raise ``UserRefusedError`` when the name is taken, or ``NameRefusedError``.
         """
-        made = _one_time(checked_name(name, "a user"))
+        made = one_time(checked_name(name, "a user"))
         hashed = await self._passwords.hash(made.password)
         async with self._database.transaction() as data:
-            added = await data.users.add(
+            user = await data.users.add(
                 uuid4(),
                 made.name,
                 name_key(made.name),
@@ -53,8 +56,9 @@ class Users:
                 made.holds_until,
                 administrator=True,
             )
-        if not added:
-            raise UserRefusedError("There is a user with this name already.")
+            if user is None:
+                raise UserRefusedError(TAKEN)
+            await note(data, Happened.USER_MADE, AT_THE_SERVER, user.id)
         return made
 
     async def give_one_time_password(self, name: str) -> OneTimePassword:
@@ -64,7 +68,7 @@ class Users:
 
         Raise ``UserRefusedError`` when there is no such user or it is switched off.
         """
-        given = _one_time(name)
+        given = one_time(name)
         hashed = await self._passwords.hash(given.password)
         async with self._database.transaction() as data:
             user = await data.users.lock(name_key(name))
@@ -72,11 +76,13 @@ class Users:
                 raise UserRefusedError("There is no user with this name.")
             if not user.active:
                 raise UserRefusedError("This user is switched off.")
-            await data.users.give_password(user.id, hashed, given.holds_until)
+            await data.users.give_password(user.id, hashed, given.holds_until, None)
             await data.sessions.end_of_user(user.id)
+            await note(data, Happened.ONE_TIME_PASSWORD_GIVEN, AT_THE_SERVER, user.id)
         return OneTimePassword(user.name, given.password, given.holds_until)
 
 
-def _one_time(name: str) -> OneTimePassword:
+def one_time(name: str) -> OneTimePassword:
+    """Return a new one-time password for a user."""
     holds_until = datetime.now(UTC) + _ONE_TIME_HOLDS
     return OneTimePassword(name, one_time_password(), holds_until)

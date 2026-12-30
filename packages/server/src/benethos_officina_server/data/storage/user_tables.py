@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Column,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     LargeBinary,
     Table,
@@ -29,6 +31,8 @@ users = Table(
     # The hash with the numbers that it was made with.
     Column("password", Text, nullable=False),
     Column("one_time_until", DateTime(timezone=True)),
+    # Missing while the user has a password that somebody else gave.
+    Column("password_set_at", DateTime(timezone=True)),
     Column(
         "created_at",
         DateTime(timezone=True),
@@ -66,4 +70,23 @@ tokens = Table(
     Column("ends_at", DateTime(timezone=True), nullable=False),
     Column("used_at", DateTime(timezone=True)),
     Index("tokens_user_id", "user_id"),
+)
+
+# What happened to the users. An entry outlasts the user it is about, so none of the two
+# ids has to exist.
+sign_ins = Table(
+    "sign_ins",
+    metadata,
+    Column("number", BigInteger, Identity(always=True), primary_key=True),
+    Column("time", DateTime(timezone=True), nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("address", Text, nullable=False),
+    # Missing for a name that nobody has.
+    Column("user_id", Uuid),
+    # Who did it, when that was somebody else.
+    Column("by_id", Uuid),
+    # The name of a token or of a device.
+    Column("about", Text),
+    Index("sign_ins_time", "time"),
+    Index("sign_ins_user_id", "user_id", "number"),
 )

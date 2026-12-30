@@ -599,8 +599,37 @@ away as soon as that is so for all.
 - A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
   gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
   the wrong passwords. So a program with an old token locks out nobody on its machine.
+- A user has at most 50 tokens that have not ended. One that ended is listed for 30 days
+  more.
 - The name of the cookie holds the port of the server, since a browser does not keep the
   cookies of two ports apart.
+
+### Managing the users
+
+An administrator does this. Everybody else gets 403, and so does a token.
+
+| Request | What it does |
+|---|---|
+| `GET /api/users` | lists every user with the state, the number of open sessions and the names of the tokens |
+| `POST /api/users` | makes a user. It needs `proof`. |
+| `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` with `proof`, or `switched_off` |
+| `POST /api/users/{id}/password` | gives a one-time password. It needs `proof`. |
+| `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
+| `DELETE /api/users/{id}` | removes a user |
+| `GET /api/sign-ins` | reads the record, of all users or of the one in `user` |
+
+- `domain/users/rights.py` answers whether a user may do something. The mark is read with
+  each request, so a change of it counts at once.
+- The answer that makes a one-time password shows it once.
+- Nobody changes the own user this way, except for the name. An administrator is looked up
+  once more while all of them are held. So one is left, also when two take the mark from
+  each other at the same time.
+- A user who is switched off or removed loses the sessions and the tokens. Switching on
+  brings none of them back.
+- The record holds what happened to the users, with the time, the address and who did it.
+  It repeats no name that nobody has, since that can be a password in the wrong field. A
+  wrong token is not in it. An entry is removed after 90 days. The name of a user goes with
+  the user, and the id stays.
 
 ## The credential for a Git remote
 

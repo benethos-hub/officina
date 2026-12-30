@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.brakes import Brakes
 from benethos_officina_server.domain.users.names import name_key
 from benethos_officina_server.domain.users.passwords import Passwords
+from benethos_officina_server.domain.users.record import note_refused
 from benethos_officina_server.shared.users import User
 
 
@@ -46,10 +47,25 @@ class Proofs:
             async with self._database.transaction() as data:
                 stored = await data.users.password_of(key)
             if (
-                stored is None
-                or given.password is None
-                or not await self._passwords.matches(given.password, stored)
+                stored is not None
+                and given.password is not None
+                and await self._passwords.matches(given.password, stored)
             ):
-                raise ProofRefusedError
-            this_try.right = True
-        return stored
+                this_try.right = True
+                return stored
+        await note_refused(self._database, key, given.address)
+        raise ProofRefusedError
+
+    async def still_holds(self, data: Transaction, user: User, stored: str) -> None:
+        """Hold back other writers of a user whose proof was right a moment ago.
+
+        Checking took a while. Raise ``ProofRefusedError`` when somebody switched the
+        user off, removed them or gave them another password by now.
+        """
+        found = await data.users.lock(name_key(user.name))
+        if (
+            found is None
+            or not found.active
+            or await data.users.password_of(name_key(user.name)) != stored
+        ):
+            raise ProofRefusedError

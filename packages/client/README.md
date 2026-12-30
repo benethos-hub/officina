@@ -47,6 +47,13 @@ The class `Client` has one method for each request of the API:
 | `sign_in`, `sign_out` | begin a session with a name and a password, and end it |
 | `change_password` | chooses a new password for the own user |
 | `tokens`, `make_token`, `remove_token` | read the tokens of the own user, make one for a program and end one |
+| `users`, `make_user` | read every user, and make one with a one-time password |
+| `rename_user`, `mark_administrator`, `switch_user` | change the name of a user, the mark, or whether they can sign in |
+| `give_one_time_password` | gives another user a one-time password |
+| `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them |
+| `sign_ins` | reads the record of what happened to the users |
+
+Those about other users need the session of an administrator.
 
 A program takes a token of a user, as in `Client(address, token=value)`. It needs no
 session then.

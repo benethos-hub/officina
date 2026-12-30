@@ -501,7 +501,7 @@
     "/api/me/tokens": {
       "get": {
         "summary": "List Tokens",
-        "description": "List the tokens of the own user, the newest first, also those that ended.",
+        "description": "List the tokens of the own user, the newest first.\n\nOne that ended is listed for 30 days more.",
         "operationId": "list_tokens_api_me_tokens_get",
         "responses": {
           "200": {
@@ -553,6 +553,9 @@
           "403": {
             "description": "The proof does not hold"
           },
+          "409": {
+            "description": "The user has too many tokens"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -592,6 +595,430 @@
           },
           "404": {
             "description": "Unknown token"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "summary": "List Users",
+        "description": "List every user, in the order of their names.",
+        "operationId": "list_users_api_users_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          }
+        }
+      },
+      "post": {
+        "summary": "Make User",
+        "description": "Make a user with a one-time password. No later answer holds it.",
+        "operationId": "make_user_api_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewUser"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}": {
+      "patch": {
+        "summary": "Change User",
+        "description": "Change one thing of a user.\n\nThe mark needs `proof`. A user who is switched off loses the sessions and the\ntokens. The own user takes another name alone.",
+        "operationId": "change_user_api_users__user_id__patch",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove User",
+        "description": "Remove another user. What they did stays.",
+        "operationId": "remove_user_api_users__user_id__delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/password": {
+      "post": {
+        "summary": "Give One Time Password",
+        "description": "Give another user a one-time password. Their sessions end.\n\nNo later answer holds it. A user who is switched off gets none.",
+        "operationId": "give_one_time_password_api_users__user_id__password_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofOfAsker"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneTimePassword"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "429": {
+            "description": "Too many wrong tries. `Retry-After` holds the seconds."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/sessions": {
+      "delete": {
+        "summary": "End Sessions",
+        "description": "End every session of another user.",
+        "operationId": "end_sessions_api_users__user_id__sessions_delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{user_id}/tokens": {
+      "delete": {
+        "summary": "End Tokens",
+        "description": "End every token of another user.",
+        "operationId": "end_tokens_api_users__user_id__tokens_delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
+          },
+          "409": {
+            "description": "The name is taken, or it is the own user"
+          },
+          "404": {
+            "description": "Unknown user"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-ins": {
+      "get": {
+        "summary": "Read Sign Ins",
+        "description": "Read what happened to the users, the newest first.\n\n`after` is the number of an entry. Those that are older than it follow.\n`user` is the id of a user. An entry is kept for 90 days.",
+        "operationId": "read_sign_ins_api_sign_ins_get",
+        "parameters": [
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Most"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "403": {
+            "description": "Only an administrator does this, or the proof does not hold"
           },
           "422": {
             "description": "Validation Error",
@@ -3782,6 +4209,118 @@
         "title": "Ability",
         "description": "What an agent or a project can need of a worker."
       },
+      "Account": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "administrator": {
+            "type": "boolean",
+            "title": "Administrator"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "password_due",
+              "switched_off"
+            ],
+            "title": "State"
+          },
+          "one_time_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Time Until"
+          },
+          "password_set_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Set At"
+          },
+          "last_sign_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "tokens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tokens"
+          },
+          "second_factors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Second Factors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "administrator",
+          "state",
+          "one_time_until",
+          "password_set_at",
+          "last_sign_in",
+          "sessions",
+          "tokens",
+          "second_factors"
+        ],
+        "title": "Account",
+        "description": "A user, as an administrator sees them."
+      },
+      "AccountList": {
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            },
+            "type": "array",
+            "title": "Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "users"
+        ],
+        "title": "AccountList",
+        "description": "Every user, in the order of their names."
+      },
       "Agent": {
         "properties": {
           "id": {
@@ -6338,6 +6877,28 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Happened": {
+        "type": "string",
+        "enum": [
+          "signed_in",
+          "refused",
+          "password_changed",
+          "one_time_password_given",
+          "token_made",
+          "token_removed",
+          "user_made",
+          "renamed",
+          "made_administrator",
+          "mark_taken",
+          "switched_off",
+          "switched_on",
+          "sessions_ended",
+          "tokens_ended",
+          "user_removed"
+        ],
+        "title": "Happened",
+        "description": "What can happen to a user."
+      },
       "HeldFor": {
         "type": "string",
         "enum": [
@@ -6491,6 +7052,30 @@
         ],
         "title": "MadeToken",
         "description": "A token that was made just now."
+      },
+      "MadeUser": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "until",
+          "user"
+        ],
+        "title": "MadeUser",
+        "description": "A user that was made just now, with the password to hand on."
       },
       "MemoryArchive": {
         "properties": {
@@ -7104,6 +7689,33 @@
         ],
         "title": "NamedProject"
       },
+      "NamedUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedUser",
+        "description": "A user in the record. The name is missing once the user is removed."
+      },
       "NewCredential": {
         "properties": {
           "user": {
@@ -7548,6 +8160,32 @@
         "title": "NewToken",
         "description": "A token that is to be made for the own user."
       },
+      "NewUser": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "administrator": {
+            "type": "boolean",
+            "title": "Administrator",
+            "default": false
+          },
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "proof"
+        ],
+        "title": "NewUser",
+        "description": "A user that is to be made."
+      },
       "Notice": {
         "properties": {
           "thread_id": {
@@ -7612,6 +8250,26 @@
         ],
         "title": "NoticeReason",
         "description": "Why the server tells the console about a thread."
+      },
+      "OneTimePassword": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "until"
+        ],
+        "title": "OneTimePassword",
+        "description": "A password for another user, who has to choose one of their own with it."
       },
       "OpenPoint": {
         "properties": {
@@ -9848,6 +10506,20 @@
         "title": "Proof",
         "description": "Shows once more who asks, for a request whose effect outlasts the session."
       },
+      "ProofOfAsker": {
+        "properties": {
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proof"
+        ],
+        "title": "ProofOfAsker",
+        "description": "What a request holds that needs a proof and nothing else."
+      },
       "RefusedSkill": {
         "properties": {
           "folder": {
@@ -10581,6 +11253,96 @@
         ],
         "title": "Session",
         "description": "Who is signed in.\n\nWith ``password_due`` the user came with a one-time password. Nothing else opens\nbefore there is a new one."
+      },
+      "SignInEntry": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Happened"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "time",
+          "kind",
+          "user",
+          "by",
+          "address",
+          "about"
+        ],
+        "title": "SignInEntry",
+        "description": "One thing that happened to a user."
+      },
+      "SignInPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SignInEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "older": {
+            "type": "boolean",
+            "title": "Older"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "older",
+          "total"
+        ],
+        "title": "SignInPage",
+        "description": "Some of the record, the newest first."
       },
       "SignInWithPassword": {
         "properties": {
@@ -11671,6 +12433,59 @@
         ],
         "title": "UnmetNeeds",
         "description": "What the image for commands did not hold when an agent loaded a skill."
+      },
+      "UserChange": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "administrator": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Administrator"
+          },
+          "switched_off": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switched Off"
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UserChange",
+        "description": "One change of a user: another name, the mark, or whether they can sign in.\n\nThe mark needs the proof of the administrator who changes it."
       },
       "ValidationError": {
         "properties": {

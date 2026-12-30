@@ -295,6 +295,8 @@ holds its hash.
   the word.
 - The page shows when a token was last used. A token ends with its
   user.
+- A user has at most 50 tokens that have not ended. One that ended is
+  listed for 30 days more.
 - A worker needs none. It reaches the system through NATS alone.
 - A test or a trial signs in like everyone else. Its script makes a
   user with the command and goes on through the API.
@@ -322,7 +324,9 @@ planned here.
   second factor added or removed, recovery code used, token made or
   removed, user made or changed. Each entry has the time, the user and
   the address. None holds a password, a code or a token. An entry is
-  removed after 90 days.
+  removed after 90 days. A wrong token is not in the record. A name that
+  nobody has is not repeated there, since somebody can have typed a
+  password into the wrong field.
 - Administrators read the whole record, every other user the own part.
 
 ## 12. The pages

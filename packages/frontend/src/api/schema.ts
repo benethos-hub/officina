@@ -186,7 +186,9 @@ export interface paths {
         };
         /**
          * List Tokens
-         * @description List the tokens of the own user, the newest first, also those that ended.
+         * @description List the tokens of the own user, the newest first.
+         *
+         *     One that ended is listed for 30 days more.
          */
         get: operations["list_tokens_api_me_tokens_get"];
         put?: never;
@@ -216,6 +218,142 @@ export interface paths {
          * @description End a token at once.
          */
         delete: operations["remove_token_api_me_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Users
+         * @description List every user, in the order of their names.
+         */
+        get: operations["list_users_api_users_get"];
+        put?: never;
+        /**
+         * Make User
+         * @description Make a user with a one-time password. No later answer holds it.
+         */
+        post: operations["make_user_api_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove User
+         * @description Remove another user. What they did stays.
+         */
+        delete: operations["remove_user_api_users__user_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change User
+         * @description Change one thing of a user.
+         *
+         *     The mark needs `proof`. A user who is switched off loses the sessions and the
+         *     tokens. The own user takes another name alone.
+         */
+        patch: operations["change_user_api_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give One Time Password
+         * @description Give another user a one-time password. Their sessions end.
+         *
+         *     No later answer holds it. A user who is switched off gets none.
+         */
+        post: operations["give_one_time_password_api_users__user_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End Sessions
+         * @description End every session of another user.
+         */
+        delete: operations["end_sessions_api_users__user_id__sessions_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End Tokens
+         * @description End every token of another user.
+         */
+        delete: operations["end_tokens_api_users__user_id__tokens_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Sign Ins
+         * @description Read what happened to the users, the newest first.
+         *
+         *     `after` is the number of an entry. Those that are older than it follow.
+         *     `user` is the id of a user. An entry is kept for 90 days.
+         */
+        get: operations["read_sign_ins_api_sign_ins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1232,6 +1370,46 @@ export interface components {
          * @enum {string}
          */
         Ability: "model" | "search" | "commands" | "disk" | "repository" | "folder";
+        /**
+         * Account
+         * @description A user, as an administrator sees them.
+         */
+        Account: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Administrator */
+            administrator: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "password_due" | "switched_off";
+            /** One Time Until */
+            one_time_until: string | null;
+            /** Password Set At */
+            password_set_at: string | null;
+            /** Last Sign In */
+            last_sign_in: string | null;
+            /** Sessions */
+            sessions: number;
+            /** Tokens */
+            tokens: string[];
+            /** Second Factors */
+            second_factors: string[];
+        };
+        /**
+         * AccountList
+         * @description Every user, in the order of their names.
+         */
+        AccountList: {
+            /** Users */
+            users: components["schemas"]["Account"][];
+        };
         /** Agent */
         Agent: {
             /**
@@ -2344,6 +2522,12 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * Happened
+         * @description What can happen to a user.
+         * @enum {string}
+         */
+        Happened: "signed_in" | "refused" | "password_changed" | "one_time_password_given" | "token_made" | "token_removed" | "user_made" | "renamed" | "made_administrator" | "mark_taken" | "switched_off" | "switched_on" | "sessions_ended" | "tokens_ended" | "user_removed";
+        /**
          * HeldFor
          * @description Why the runs of a line wait until somebody lets it go on.
          * @enum {string}
@@ -2433,6 +2617,20 @@ export interface components {
             token: components["schemas"]["Token"];
             /** Value */
             value: string;
+        };
+        /**
+         * MadeUser
+         * @description A user that was made just now, with the password to hand on.
+         */
+        MadeUser: {
+            /** Password */
+            password: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            user: components["schemas"]["Account"];
         };
         /**
          * MemoryArchive
@@ -2699,6 +2897,19 @@ export interface components {
             name: string;
         };
         /**
+         * NamedUser
+         * @description A user in the record. The name is missing once the user is removed.
+         */
+        NamedUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+        };
+        /**
          * NewCredential
          * @description What a person gives so that workers can sign in at the remote of a project.
          */
@@ -2902,6 +3113,20 @@ export interface components {
             proof: components["schemas"]["Proof"];
         };
         /**
+         * NewUser
+         * @description A user that is to be made.
+         */
+        NewUser: {
+            /** Name */
+            name: string;
+            /**
+             * Administrator
+             * @default false
+             */
+            administrator: boolean;
+            proof: components["schemas"]["Proof"];
+        };
+        /**
          * Notice
          * @description What the server tells the console about a thread of the project.
          */
@@ -2936,6 +3161,19 @@ export interface components {
          * @enum {string}
          */
         NoticeReason: "finished" | "failed" | "stopped" | "asks" | "stayed_out";
+        /**
+         * OneTimePassword
+         * @description A password for another user, who has to choose one of their own with it.
+         */
+        OneTimePassword: {
+            /** Password */
+            password: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
         /**
          * OpenPoint
          * @description A point that a person decides on.
@@ -3687,6 +3925,13 @@ export interface components {
             password: string;
         };
         /**
+         * ProofOfAsker
+         * @description What a request holds that needs a proof and nothing else.
+         */
+        ProofOfAsker: {
+            proof: components["schemas"]["Proof"];
+        };
+        /**
          * RefusedSkill
          * @description A folder that holds no skill which can be used.
          */
@@ -3898,6 +4143,38 @@ export interface components {
             users_exist: boolean;
             /** Required */
             required: boolean;
+        };
+        /**
+         * SignInEntry
+         * @description One thing that happened to a user.
+         */
+        SignInEntry: {
+            /** Number */
+            number: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            kind: components["schemas"]["Happened"];
+            user: components["schemas"]["NamedUser"] | null;
+            by: components["schemas"]["NamedUser"] | null;
+            /** Address */
+            address: string;
+            /** About */
+            about: string | null;
+        };
+        /**
+         * SignInPage
+         * @description Some of the record, the newest first.
+         */
+        SignInPage: {
+            /** Entries */
+            entries: components["schemas"]["SignInEntry"][];
+            /** Older */
+            older: boolean;
+            /** Total */
+            total: number;
         };
         /**
          * SignInWithPassword
@@ -4381,6 +4658,21 @@ export interface components {
             programs: string[];
             /** Python Packages */
             python_packages: string[];
+        };
+        /**
+         * UserChange
+         * @description One change of a user: another name, the mark, or whether they can sign in.
+         *
+         *     The mark needs the proof of the administrator who changes it.
+         */
+        UserChange: {
+            /** Name */
+            name?: string | null;
+            /** Administrator */
+            administrator?: boolean | null;
+            /** Switched Off */
+            switched_off?: boolean | null;
+            proof?: components["schemas"]["Proof"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -5024,6 +5316,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The user has too many tokens */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -5069,6 +5368,459 @@ export interface operations {
             };
             /** @description Unknown token */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountList"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    make_user_api_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewUser"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeUser"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it is the own user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_user_api_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it is the own user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_user_api_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it is the own user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    give_one_time_password_api_users__user_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofOfAsker"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneTimePassword"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it is the own user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    end_sessions_api_users__user_id__sessions_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it is the own user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_tokens_api_users__user_id__tokens_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it is the own user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_sign_ins_api_sign_ins_get: {
+        parameters: {
+            query?: {
+                most?: number;
+                after?: number | null;
+                user?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInPage"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

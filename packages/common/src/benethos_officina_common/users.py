@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from enum import StrEnum
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, SecretStr
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    SecretStr,
+    model_validator,
+)
 
 # A password counts in characters of Unicode.
 SHORTEST_PASSWORD = 15
@@ -39,6 +47,14 @@ class Proof(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     password: GivenPassword
+
+
+class ProofOfAsker(BaseModel):
+    """What a request holds that needs a proof and nothing else."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    proof: Proof
 
 
 class PasswordChange(BaseModel):
@@ -108,3 +124,130 @@ class Session(BaseModel):
     users_exist: bool
     # Whether the other paths ask for a user. This goes away when all of them do.
     required: bool
+
+
+class Account(SignedInUser):
+    """A user, as an administrator sees them."""
+
+    # With ``password_due`` the user has a one-time password and chose none so far.
+    state: Literal["active", "password_due", "switched_off"]
+    # Until when the one-time password holds. It is over once somebody came with it.
+    one_time_until: datetime | None
+    # When the user chose the password. Missing with one that somebody else gave.
+    password_set_at: datetime | None
+    last_sign_in: datetime | None
+    # How many are open.
+    sessions: int
+    # The names of those that did not end yet.
+    tokens: list[str]
+    # The names of the devices. No user can add one so far.
+    second_factors: list[str]
+
+
+class AccountList(BaseModel):
+    """Every user, in the order of their names."""
+
+    users: list[Account]
+
+
+class NewUser(BaseModel):
+    """A user that is to be made."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    name: Annotated[str, Field(min_length=1, max_length=200)]
+    administrator: bool = False
+    # That of the administrator who makes the user.
+    proof: Proof
+
+
+class OneTimePassword(BaseModel):
+    """A password for another user, who has to choose one of their own with it."""
+
+    # No other answer holds it.
+    password: str
+    until: datetime
+
+
+class MadeUser(OneTimePassword):
+    """A user that was made just now, with the password to hand on."""
+
+    user: Account
+
+
+class UserChange(BaseModel):
+    """One change of a user: another name, the mark, or whether they can sign in.
+
+    The mark needs the proof of the administrator who changes it.
+    """
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    name: Annotated[str, Field(min_length=1, max_length=200)] | None = None
+    administrator: bool | None = None
+    switched_off: bool | None = None
+    proof: Proof | None = None
+
+    @model_validator(mode="after")
+    def _one_change(self) -> Self:
+        changes = (self.name, self.administrator, self.switched_off)
+        if sum(one is not None for one in changes) != 1:
+            raise ValueError("a request holds one change")
+        if (self.administrator is not None) != (self.proof is not None):
+            raise ValueError("the mark needs a proof, and nothing else takes one")
+        return self
+
+
+class Happened(StrEnum):
+    """What can happen to a user."""
+
+    SIGNED_IN = "signed_in"
+    REFUSED = "refused"
+    PASSWORD_CHANGED = "password_changed"
+    ONE_TIME_PASSWORD_GIVEN = "one_time_password_given"
+    TOKEN_MADE = "token_made"
+    TOKEN_REMOVED = "token_removed"
+    USER_MADE = "user_made"
+    RENAMED = "renamed"
+    MADE_ADMINISTRATOR = "made_administrator"
+    MARK_TAKEN = "mark_taken"
+    SWITCHED_OFF = "switched_off"
+    SWITCHED_ON = "switched_on"
+    SESSIONS_ENDED = "sessions_ended"
+    TOKENS_ENDED = "tokens_ended"
+    USER_REMOVED = "user_removed"
+
+
+class NamedUser(BaseModel):
+    """A user in the record. The name is missing once the user is removed."""
+
+    id: UUID
+    name: str | None
+
+
+class SignInEntry(BaseModel):
+    """One thing that happened to a user."""
+
+    number: int
+    time: datetime
+    kind: Happened
+    # Missing for a name that nobody has.
+    user: NamedUser | None
+    # Who did it, when that was somebody else.
+    by: NamedUser | None
+    # Where the request came from.
+    address: str
+    # The name of a token or of a device.
+    about: str | None
+
+
+class SignInPage(BaseModel):
+    """Some of the record, the newest first."""
+
+    entries: list[SignInEntry]
+    # Whether older ones follow. The number of the last one here asks for them.
+    older: bool
+    total: int
+
+
+EntriesInPage = Annotated[int, Field(ge=1, le=500)]

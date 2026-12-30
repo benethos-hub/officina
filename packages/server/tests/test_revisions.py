@@ -65,6 +65,7 @@ def test_an_empty_database_gets_the_tables(
         "projects",
         "runs",
         "sessions",
+        "sign_ins",
         "steps",
         "tasks",
         "threads",

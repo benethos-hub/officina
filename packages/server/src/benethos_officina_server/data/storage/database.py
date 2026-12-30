@@ -31,6 +31,7 @@ from benethos_officina_server.data.storage.projects import ProjectTable
 from benethos_officina_server.data.storage.runs import EventTable, RunTable
 from benethos_officina_server.data.storage.search import SearchTable
 from benethos_officina_server.data.storage.sessions import SessionTable
+from benethos_officina_server.data.storage.sign_ins import SignInTable
 from benethos_officina_server.data.storage.skill_loads import SkillLoadTable
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
 from benethos_officina_server.data.storage.threads import ThreadTable
@@ -68,6 +69,7 @@ class Transaction:
         self.users = UserTable(connection)
         self.sessions = SessionTable(connection)
         self.tokens = TokenTable(connection)
+        self.sign_ins = SignInTable(connection)
 
 
 class Database:

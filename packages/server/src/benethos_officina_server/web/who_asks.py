@@ -25,9 +25,9 @@ from benethos_officina_server.web.origin import is_own_page, names_own_page
 OPEN = frozenset((method, "/api/session") for method in ("GET", "POST", "DELETE"))
 # What works before a one-time password was changed.
 _WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}
-# What a program with a token does not reach, with everything below it. It learns whose
-# token it has all the same.
-_NOT_WITH_A_TOKEN = ("/api/me", "/api/users", "/api/sign-ins")
+# What is about the users, with everything below it. A program with a token does not
+# reach it. It learns whose token it has all the same.
+_ABOUT_USERS = ("/api/me", "/api/users", "/api/sign-ins")
 _WITH_A_TOKEN = frozenset({("GET", "/api/me")})
 _READS = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -114,8 +114,9 @@ class WhoAsks:
         # of this server sent it.
         if method not in _READS and not names_own_page(connection):
             return _refused(403, "The request does not name this server as its origin.")
+        # Nothing about the users opens before, also while the other paths ask for none.
         due = signed_in.password_due and (method, path) not in _WITH_A_PASSWORD_DUE
-        if required and due:
+        if due and (required or _is_about_users(path)):
             return _refused(403, "The one-time password has to be changed first.")
         return None
 
@@ -179,9 +180,11 @@ def _token_in(connection: HTTPConnection) -> str | None:
 
 
 def _is_closed_to_tokens(method: str, path: str) -> bool:
-    if (method, path) in _WITH_A_TOKEN:
-        return False
-    return any(path == one or path.startswith(f"{one}/") for one in _NOT_WITH_A_TOKEN)
+    return (method, path) not in _WITH_A_TOKEN and _is_about_users(path)
+
+
+def _is_about_users(path: str) -> bool:
+    return any(path == one or path.startswith(f"{one}/") for one in _ABOUT_USERS)
 
 
 def _refused(

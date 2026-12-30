@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from benethos_officina_common.users import Happened
+
 
 @dataclass(frozen=True)
 class User:
@@ -19,6 +21,8 @@ class User:
     # Until when a one-time password holds. It is over once somebody signed in with it.
     # Missing with a password of the own choice.
     one_time_until: datetime | None
+    # When the user chose the password. Missing with one that somebody else gave.
+    password_set_at: datetime | None
     created_at: datetime
     last_sign_in_at: datetime | None
 
@@ -45,3 +49,27 @@ class Token:
     made_at: datetime
     ends_at: datetime
     used_at: datetime | None
+
+
+@dataclass(frozen=True)
+class Named:
+    """A user in the record. The name is missing once the user is removed."""
+
+    id: UUID
+    name: str | None
+
+
+@dataclass(frozen=True)
+class SignInEntry:
+    """One thing that happened to a user."""
+
+    number: int
+    time: datetime
+    kind: Happened
+    # Missing for a name that nobody has.
+    user: Named | None
+    # Who did it, when that was somebody else.
+    by: Named | None
+    address: str
+    # The name of a token or of a device.
+    about: str | None

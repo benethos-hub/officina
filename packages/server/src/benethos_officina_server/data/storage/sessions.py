@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, insert, or_, select, update
+from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_server.data.storage.user_tables import sessions
@@ -55,6 +55,17 @@ class SessionTable:
             .order_by(sessions.c.used_at.desc(), sessions.c.id)
         )
         return [Session(**row._mapping) for row in rows]
+
+    async def count_by_user(
+        self, begun_after: datetime, used_after: datetime
+    ) -> dict[UUID, int]:
+        """Return how many sessions each user has that began and were used after."""
+        rows = await self._connection.execute(
+            select(sessions.c.user_id, func.count())
+            .where(sessions.c.begun_at > begun_after, sessions.c.used_at > used_after)
+            .group_by(sessions.c.user_id)
+        )
+        return {user_id: count for user_id, count in rows}
 
     async def use(self, session_id: UUID, time: datetime) -> None:
         """Store when a session was used last."""

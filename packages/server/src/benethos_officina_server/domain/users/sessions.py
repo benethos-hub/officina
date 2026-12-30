@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.brakes import Brakes
 from benethos_officina_server.domain.users.names import name_key
@@ -17,6 +18,7 @@ from benethos_officina_server.domain.users.proofs import (
     ProofRefusedError,
     Proofs,
 )
+from benethos_officina_server.domain.users.record import note, note_refused
 from benethos_officina_server.shared.users import Session, User
 
 _MOST_OF_A_USER = 10
@@ -90,7 +92,15 @@ class Sessions:
         Raise ``SignInRefusedError`` or ``TooManyTriesError``. A name that nobody has
         takes as long as a wrong password and gets the same answer.
         """
-        key = name_key(name)
+        try:
+            return await self._let_in(name_key(name), password, address, browser)
+        except SignInRefusedError:
+            await note_refused(self._database, name_key(name), address)
+            raise
+
+    async def _let_in(
+        self, key: str, password: str, address: str, browser: str
+    ) -> NewSession:
         with self._brakes.trying(address, key) as this_try:
             async with self._database.transaction() as data:
                 stored = await data.users.password_of(key)
@@ -113,6 +123,7 @@ class Sessions:
                 if due:
                     await data.users.use_up_one_time_password(user.id, now)
                 await data.users.signed_in(user.id, now)
+                await note(data, Happened.SIGNED_IN, address, user.id)
                 return await self._new(data, user, browser, now, password_due=due)
 
     async def _new(
@@ -148,6 +159,13 @@ class Sessions:
             if used and now - session.used_at >= _USE_COUNTS_FOR:
                 await data.sessions.use(session.id, now)
             return SignedIn(session.id, user, user.one_time_until is not None)
+
+    async def count_by_user(self, data: Transaction) -> dict[UUID, int]:
+        """Return how many sessions of each user still count."""
+        now = datetime.now(UTC)
+        return await data.sessions.count_by_user(
+            now - self._limits.whole, now - self._limits.unused
+        )
 
     def _has_ended(self, session: Session, now: datetime) -> bool:
         return (
@@ -191,7 +209,8 @@ class Sessions:
             if signed_in.session_id not in going_on:
                 raise ProofRefusedError
             now = datetime.now(UTC)
-            await data.users.give_password(user.id, hashed, None)
+            await data.users.give_password(user.id, hashed, None, now)
+            await note(data, Happened.PASSWORD_CHANGED, given.address, user.id)
             await data.sessions.end_of_user(user.id)
             return await self._new(data, user, browser, now, password_due=False)
 

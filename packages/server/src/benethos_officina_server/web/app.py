@@ -56,6 +56,7 @@ from benethos_officina_server.web.skills import add_skill_routes
 from benethos_officina_server.web.system import add_system_routes
 from benethos_officina_server.web.threads import add_thread_routes
 from benethos_officina_server.web.tokens import add_token_routes
+from benethos_officina_server.web.users import add_user_routes
 from benethos_officina_server.web.who_asks import SignIn, WhoAsks
 
 _UNKNOWN_RUN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown run"}}
@@ -160,6 +161,7 @@ def create_app(
 
     add_session_routes(app, sign_in)
     add_token_routes(app, sign_in.entrance.tokens)
+    add_user_routes(app, sign_in.entrance)
     add_project_routes(app, projects)
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
