@@ -215,7 +215,9 @@ In this order:
    then. What the memory has for the agent, how the threads stand and
    which points are offered is as it is now.
    Behind the summary stand the points and notes of the agent, each
-   with its first line, and the points of the agents below it on
+   with its first line. Only the coordinator has the tool for notes
+   until then. This slice gives it to the types whose history is
+   compacted. Behind that stand the points of the agents below it on
    which it did not decide yet. Then come the names of the skills
    that it loaded, with the words that it can load one again.
 4. **The mark.** This one message is stored as a mark, as section 7
