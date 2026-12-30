@@ -73,6 +73,7 @@ class _WorkflowHead(BaseModel):
     name: str
     description: str
     lead: str
+    reviewer: str | None = None
 
 
 class Catalog:
@@ -132,6 +133,8 @@ def read_catalog(folder: Path) -> Catalog:
             _refuse_unknown_type(file, spawned, types)
     for file, workflow in workflows.values():
         _refuse_unknown_type(file, workflow.lead, types)
+        if workflow.reviewer is not None:
+            _refuse_unknown_type(file, workflow.reviewer, types)
     for name in (ROOT_TYPE, COORDINATOR_TYPE):
         if name not in types:
             raise DescriptionError(f"There is no agent type {name}.")

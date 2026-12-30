@@ -16,4 +16,6 @@ class Workflow(Message):
     description: Annotated[BoundedText, Field(min_length=1)]
     # The name of the type of the agent that leads it.
     lead: GivenId
+    # The name of the type that checks the work, when the server starts both by itself.
+    reviewer: GivenId | None = None
     instructions: Annotated[BoundedText, Field(min_length=1)]

@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 from agent_xt_common.messages import ContractError
+from agent_xt_common.messaging.outcomes import Outcome
 from agent_xt_common.texts import (
     MAX_NAMES,
     AnyBranch,
@@ -210,6 +211,8 @@ class AgentFinishedData(_Part):
     requests: Count
     input_tokens: Count
     output_tokens: Count
+    # Only the runs have one that the server enters to bring a result in.
+    outcome: Outcome | None = None
 
 
 class AgentRemindedData(_Part):

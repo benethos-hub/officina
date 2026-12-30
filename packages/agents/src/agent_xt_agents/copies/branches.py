@@ -12,6 +12,9 @@ from agent_xt_agents.copies.git import FETCH, GitError, OnMachine, Repository
 from agent_xt_agents.copies.large_files import leave_out_large_files
 from agent_xt_common.messaging.events import ThreadBranchData
 
+# How a copy names the branch that the threads of its project start from. The rules for
+# commands let an agent merge it by this name alone.
+_START = "refs/remotes/agent-xt/start"
 # The log of a clone would name the folder that it was made from.
 _WITHOUT_LOG = ("-c", "core.logAllRefUpdates=false")
 
@@ -50,6 +53,25 @@ def clone(
     if commit is not None:
         _look_for(copy, commit)
     return _begin(copy, branch, commit or "HEAD", owner)
+
+
+def name_start(origin: Path, folder: Path, start_branch: str | None) -> None:
+    """Give a copy the newest commit of the branch that threads start from, by a name.
+
+    Without a branch it is what is checked out in the origin. A copy can do without the
+    name, so a branch that is gone does not stop the work.
+    """
+    begin = "HEAD"
+    if start_branch is not None:
+        begin = f"refs/heads/{start_branch}"
+        # A fetch that fails leaves a program behind for a moment. On Windows it keeps
+        # the folder of the copy from getting its name.
+        if stored_commit(OnMachine(origin), start_branch) is None:
+            _log.warning("A copy was made without the start of its project.")
+            return
+    OnMachine(folder).git(
+        *(*_WITHOUT_LOG, *FETCH, "--", str(origin), f"+{begin}:{_START}")
+    )
 
 
 def clone_files(

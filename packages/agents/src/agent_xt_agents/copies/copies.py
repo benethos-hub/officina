@@ -16,6 +16,7 @@ from agent_xt_agents.copies.branches import (
     commit_the_rest,
     give_branch,
     move_branch,
+    name_start,
     stored_commit,
     unpack,
 )
@@ -433,7 +434,10 @@ class Copies:
         source = self._repositories.of(self._source)
         of_run = None if self._source is None else self._source.commit
         start = workplace.start or of_run
-        return clone(source, folder, branch, owner, start, self._place)
+        begins = clone(source, folder, branch, owner, start, self._place)
+        if self._source is not None and self._source.remote is None:
+            name_start(source, folder, self._source.start_branch)
+        return begins
 
     def _withdrawn(self, owner: UUID) -> Path | None:
         """Give a workplace another name, so that no agent works in it any more.

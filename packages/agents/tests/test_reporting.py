@@ -214,6 +214,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "requests": 2,
             "input_tokens": 30,
             "output_tokens": 12,
+            "outcome": None,
         },
     ]
 

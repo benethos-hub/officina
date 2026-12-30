@@ -2381,6 +2381,31 @@
             "maximum": 9007199254740991.0,
             "minimum": 0.0,
             "title": "Output Tokens"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Joined"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Checked"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "check": "#/components/schemas/Checked",
+                    "joining": "#/components/schemas/Joined"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
           }
         },
         "additionalProperties": false,
@@ -3015,6 +3040,32 @@
         "title": "BranchStoredData",
         "description": "Where the work of an agent in its working copy went."
       },
+      "Checked": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "check",
+            "title": "Kind",
+            "default": "check"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unsure"
+            ],
+            "title": "Verdict"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict"
+        ],
+        "title": "Checked",
+        "description": "A second agent read what the first one did."
+      },
       "CommandChecked": {
         "properties": {
           "position": {
@@ -3394,6 +3445,37 @@
         ],
         "title": "HeldFor",
         "description": "Why the runs of a line wait until somebody lets it go on."
+      },
+      "Joined": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "joining",
+            "title": "Kind",
+            "default": "joining"
+          },
+          "start_is_in": {
+            "type": "boolean",
+            "title": "Start Is In"
+          },
+          "tests": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "none"
+            ],
+            "title": "Tests"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_is_in",
+          "tests"
+        ],
+        "title": "Joined",
+        "description": "An agent brought the start and a result together, or gave up."
       },
       "LastRun": {
         "properties": {

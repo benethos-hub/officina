@@ -48,7 +48,10 @@ async def thread(projects: Projects, threads: Threads) -> UUID:
 
 
 def _source(
-    branch: str | None, commit: str | None = None, remote: Remote | None = None
+    branch: str | None,
+    commit: str | None = None,
+    remote: Remote | None = None,
+    start_branch: str | None = "team/next",
 ) -> Source:
     return Source(
         repository="Parking",
@@ -56,6 +59,7 @@ def _source(
         commit=commit,
         thread_branch=None,
         remote=remote,
+        start_branch=start_branch,
     )
 
 
@@ -334,7 +338,7 @@ async def test_a_thread_keeps_its_lasting_branch_once_it_moved(
     # Without the setting the thread goes on from the branches of its runs.
     await projects.change(project.id, lasting_branches=False)
     async with database.transaction() as data:
-        assert await source_of(data, third) == _source("two")
+        assert await source_of(data, third) == _source("two", start_branch=None)
 
 
 @pytest.fixture

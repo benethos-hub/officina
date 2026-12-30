@@ -29,6 +29,7 @@ from agent_xt_common.messaging.events import (
     WentOn,
 )
 from agent_xt_common.messaging.links import ProjectLinks
+from agent_xt_common.messaging.outcomes import Ends
 from agent_xt_common.messaging.tree import CallResults
 from agent_xt_common.texts import (
     MAX_MESSAGE,
@@ -86,6 +87,9 @@ class Source(Message):
     make: bool = False
     # A file with more bytes is not committed. Without a number there is no limit.
     largest_file: Annotated[int, Field(gt=0)] | None = None
+    # The branch that the threads of the project start from. Without one it is what is
+    # checked out. It counts only without a remote.
+    start_branch: BranchName | None = None
 
 
 class Workplace(Message):
@@ -254,6 +258,8 @@ class Briefing(Message):
     results: CallResults | None
     # What an agent of the console of a project gets.
     console: ConsoleBriefing | None
+    # What the agent has to say at its end, when the server acts on it.
+    ends: Ends | None = None
     # What waits to be put before the next request to the model.
     messages: PersonMessages
 

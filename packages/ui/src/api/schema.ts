@@ -753,6 +753,8 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /** Outcome */
+            outcome?: (components["schemas"]["Joined"] | components["schemas"]["Checked"]) | null;
         };
         /** AgentReminded */
         AgentReminded: {
@@ -1073,6 +1075,22 @@ export interface components {
             origin: string | null;
             thread: components["schemas"]["ThreadBranchData"] | null;
         };
+        /**
+         * Checked
+         * @description A second agent read what the first one did.
+         */
+        Checked: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "check";
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "yes" | "no" | "unsure";
+        };
         /** CommandChecked */
         CommandChecked: {
             /** Position */
@@ -1236,6 +1254,24 @@ export interface components {
          * @enum {string}
          */
         HeldFor: "failure" | "notices";
+        /**
+         * Joined
+         * @description An agent brought the start and a result together, or gave up.
+         */
+        Joined: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "joining";
+            /** Start Is In */
+            start_is_in: boolean;
+            /**
+             * Tests
+             * @enum {string}
+             */
+            tests: "passed" | "failed" | "none";
+        };
         /**
          * LastRun
          * @description The run at the end of the line of a thread.

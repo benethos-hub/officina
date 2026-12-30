@@ -151,6 +151,10 @@ def test_a_workflow_is_read_with_its_fields_and_its_body(folder: Path) -> None:
             "names the unknown type writer",
         ),
         (WORKFLOW, "have the same name read"),
+        (
+            ["name: other", "description: x", "lead: reader", "reviewer: writer"],
+            "names the unknown type writer",
+        ),
     ],
 )
 def test_a_workflow_that_is_wrong_is_named(
@@ -259,6 +263,20 @@ def test_the_files_of_the_repository_can_be_read() -> None:
         ("researcher", ("reader", "reviewer", "web-researcher")),
         ("engineer", ("change-reviewer",)),
     }
+
+
+def test_the_repository_names_who_brings_a_result_in_and_who_checks_it() -> None:
+    """Neither has a remote or a way to spawn others."""
+    catalog = read_catalog(SHIPPED)
+    workflow = catalog.workflow("bring-together")
+    assert workflow is not None
+    names = (workflow.lead, workflow.reviewer)
+    assert names == ("integrator", "integration-reviewer")
+    for name in names:
+        kind = catalog.type(str(name))
+        assert kind is not None
+        assert (kind.workplace, kind.spawns) == ("own", ())
+        assert (kind.network, kind.remote) == (True, False)
 
 
 def test_no_type_of_the_repository_spawns_the_larger_model() -> None:

@@ -78,6 +78,7 @@ async def test_a_coordinator_reads_the_papers_that_the_project_names(
         commit=None,
         thread_branch=None,
         remote=None,
+        start_branch="main",
     )
 
 

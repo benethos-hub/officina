@@ -69,6 +69,7 @@ async def source_of(data: Transaction, run_id: UUID) -> Source | None:
         # one in its place would hide that.
         make=project.makes_repository and not await data.runs.any_started(project.id),
         largest_file=_LARGEST_FILE if project.makes_repository else None,
+        start_branch=project.start_branch,
     )
 
 

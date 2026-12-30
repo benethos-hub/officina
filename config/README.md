@@ -291,6 +291,7 @@ the same time, and when a review sends work back.
 | `name` | the name of the workflow |
 | `description` | one sentence on the kind of problem it is for |
 | `lead` | the name of the type of the agent that leads it |
+| `reviewer` | the name of the type that checks the work. May be left out. Only a workflow has it whose agents the server starts by itself. |
 
 An agent that may spawn the lead of a workflow sees the workflow and can name it
 when it spawns. The agent that leads gets the text. Nothing checks that it

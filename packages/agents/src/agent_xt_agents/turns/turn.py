@@ -32,6 +32,7 @@ from pydantic_graph import End
 from agent_xt_agents.agent import Output, RunnableAgent, first_prompt
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
 from agent_xt_agents.tools.calls import given_id, in_words
+from agent_xt_agents.tools.ending import Ended
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.turns.conversation import Conversation
 from agent_xt_agents.turns.reporting import (
@@ -116,10 +117,11 @@ async def work_turn(
     await workplace.leave()
     responses = conversation.responses
     finished = AgentFinishedData(
-        result=cut_text(output),
+        result=cut_text(output.answer if isinstance(output, Ended) else output),
         requests=len(responses),
         input_tokens=sum(one.usage.input_tokens for one in responses),
         output_tokens=sum(one.usage.output_tokens for one in responses),
+        outcome=output.outcome if isinstance(output, Ended) else None,
     )
     await reporter.add(AgentFinished, finished)
 

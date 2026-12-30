@@ -11,7 +11,14 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import FunctionToolset
 
 from agent_xt_agents.models import effort_for, protocol_of, settings_for
-from agent_xt_agents.tools.ending import MAX_TRIES, end_fold, end_run
+from agent_xt_agents.tools.ending import (
+    MAX_TRIES,
+    Ended,
+    end_check,
+    end_fold,
+    end_joining,
+    end_run,
+)
 from agent_xt_agents.tools.striking import Struck
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
@@ -27,7 +34,7 @@ from agent_xt_common.messaging.turns import Briefing
 _log = logging.getLogger(__name__)
 
 # An agent ends a turn with its result or with calls that wait.
-Output = str | DeferredToolRequests
+Output = str | Ended | DeferredToolRequests
 RunnableAgent = Agent[Surroundings, Output]
 
 _ONE_BY_ONE = CHANGING_TOOLS | CONSOLE_TOOLS | SAVING_TOOLS
@@ -73,6 +80,13 @@ def _settings(briefing: Briefing, model: Model) -> ModelSettings | None:
 
 def _ends(briefing: Briefing) -> list[OutputSpec[Output]]:
     """Return how a turn of the agent can end."""
+    by_tool: ToolOutput[Output]
+    if briefing.ends == "joining":
+        by_tool = ToolOutput(end_joining, name="end_joining", max_retries=MAX_TRIES)
+        return [by_tool, DeferredToolRequests]
+    if briefing.ends == "check":
+        by_tool = ToolOutput(end_check, name="end_check", max_retries=MAX_TRIES)
+        return [by_tool, DeferredToolRequests]
     if briefing.console is None:
         return [str, DeferredToolRequests]
     if briefing.console.folds:
@@ -282,6 +296,10 @@ def _instructions(briefing: Briefing) -> str:
         parts.append(f"This holds in the whole project:\n\n{briefing.instructions}")
     if briefing.console is not None:
         parts += _for_console(briefing.console)
+    if briefing.ends is not None:
+        parts.append(
+            f"End your run with end_{briefing.ends}. Nobody answers a question."
+        )
     if briefing.thread_branch is not None:
         parts.append(
             f"The branch of this thread is {briefing.thread_branch}. The system puts"

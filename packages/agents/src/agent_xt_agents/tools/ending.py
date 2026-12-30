@@ -1,19 +1,40 @@
-"""How the coordinator of a project ends its run.
+"""How an agent ends its run when the server needs more than its answer.
 
-It gives its answer and a summary of the run in one call. A run that folds gives the
-summary of the conversation. The server keeps both for the later runs of the console.
+The coordinator of a project gives its answer and a summary of the run in one call. A
+run that folds gives the summary of the conversation. The server keeps both for the
+later runs of the console.
+
+An agent that brings a result together with the start of a project says how that went,
+and the one that checks it gives a verdict. The server acts on it.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 from pydantic_ai import ModelRetry
 from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.tools.surroundings import Context
 from agent_xt_agents.tools.texts import refuse_unfit
+from agent_xt_common.messaging.outcomes import (
+    Checked,
+    Joined,
+    Outcome,
+    Tests,
+    Verdict,
+)
 
-# How often a coordinator can try again when a text is refused.
+# How often an agent can try again when a text is refused.
 MAX_TRIES = 4
+
+
+@dataclass(frozen=True)
+class Ended:
+    """The answer of an agent, and what the server acts on."""
+
+    answer: str
+    outcome: Outcome
 
 
 async def end_run(context: Context, answer: str, summary: str) -> str:
@@ -54,3 +75,37 @@ async def end_fold(context: Context, summary: str) -> str:
             raise ModelRetry(str(refused)) from None
         return f"Nothing was folded. {refused}"
     return "The summary of the conversation is written."
+
+
+async def end_joining(answer: str, start_is_in: bool, tests: Tests) -> Ended:
+    """End your run and say how it went.
+
+    Args:
+        answer: What you did, which files had a conflict and how you solved each one.
+            When you gave up, why.
+        start_is_in: Whether your last commit holds both the start and the work of
+            this thread.
+        tests: "passed" when the tests ran after the merge and all passed. "failed" when
+            one failed or they could not run. "none" when the project has none.
+    """
+    _refuse_empty("answer", answer)
+    return Ended(answer, Joined(start_is_in=start_is_in, tests=tests))
+
+
+async def end_check(verdict: Verdict, reason: str) -> Ended:
+    """End your run with your verdict.
+
+    Args:
+        verdict: "yes" when nothing of either side is lost or broken. "no" when
+            something is. "unsure" when you cannot say.
+        reason: What you looked at and what you found, with file and line.
+    """
+    _refuse_empty("reason", reason)
+    return Ended(reason, Checked(verdict=verdict))
+
+
+def _refuse_empty(name: str, text: str) -> None:
+    try:
+        refuse_unfit(name, text)
+    except ToolFailed as refused:
+        raise ModelRetry(str(refused)) from None

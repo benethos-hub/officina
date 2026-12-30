@@ -33,6 +33,13 @@ def check() -> Check:
         ("git status --short", "allow"),
         ("git diff --stat HEAD~1 -- parking.py", "allow"),
         ("git log --oneline -5", "allow"),
+        # The start of the project, by the one name that a copy has for it.
+        ("git merge agent-xt/start", "allow"),
+        ("git merge --no-edit agent-xt/start", "allow"),
+        ("git merge agent-xt/start --no-edit && git status", "allow"),
+        ("git merge agent-xt/start2", None),
+        ("git merge -s ours agent-xt/start", None),
+        ("git merge main", None),
         ("git show HEAD:parking.py", "allow"),
         # These write a file or start a program.
         ("git diff --output=parking.py", None),
