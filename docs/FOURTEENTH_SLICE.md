@@ -431,14 +431,17 @@ opinion.
 The engineer works in this order:
 
 1. **Look.** How does this project make a release? The README, the
-   instructions and the memory can say it. Which version came last?
+   instructions and the memory can say it. Which version came last? A
+   copy can lack the newest tags of a remote. So the engineer fetches
+   them first.
 2. **Collect.** What changed since then, from the history. It is grouped
    by what it means for those who use the result: what breaks, what is
    new, what is mended.
 3. **Number.** By the rule of the project. Without one it proposes a
    number and says why.
 4. **Write.** The list of changes, and the version at every place that
-   holds it.
+   holds it. In a project that keeps no such list it stands in the answer
+   alone.
 5. **Test.** All checks that the project has.
 6. **Commit** and have it reviewed once.
 7. **Answer.** The number, the list, how the tests ended, and what a
