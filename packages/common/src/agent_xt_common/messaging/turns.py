@@ -14,7 +14,7 @@ from uuid import UUID
 
 from pydantic import Field, TypeAdapter
 
-from agent_xt_common.descriptions.agent_types import AgentType, Tool
+from agent_xt_common.descriptions.agent_types import AgentType, MemoryReach, Tool
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import Message, Refused, TurnOver
@@ -209,6 +209,8 @@ class TypeChoice(Message):
     description: BoundedText
     # What such an agent can use. The one that chooses is told what follows from it.
     tools: tuple[Tool, ...] = ()
+    # How far it reads in the memory.
+    memory: MemoryReach = "none"
 
 
 class WorkflowChoice(Message):
