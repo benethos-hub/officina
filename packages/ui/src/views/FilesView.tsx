@@ -73,7 +73,6 @@ export function FilesView({ projectId }: { projectId: string }) {
             </Rows>
           )}
         </Section>
-        {/* The folders and the links of a project come here in a later step. */}
       </Sheet>
     </Page>
   );

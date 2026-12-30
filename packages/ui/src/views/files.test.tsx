@@ -84,17 +84,18 @@ test("a file shows its size, its kind and who saved it, and its name saves it", 
   expect(name?.hasAttribute("download")).toBe(true);
   expect(thread?.textContent).toBe("Weekend rates");
   expect(thread?.getAttribute("href")).toBe("#/threads/t");
-  expect(fees.getByText(/^Version 3, text\/csv, saved/)).toBeTruthy();
+  expect(fees.getByText(/^Version 3, CSV table, saved/)).toBeTruthy();
   expect(fees.getByText("49 kB")).toBeTruthy();
   expect(fees.getByRole("button", { name: "All versions" })).toBeTruthy();
 
   // One version alone has no list of versions.
   const notes = entry("notes.md");
-  expect(notes.getByText(/^text\/markdown, saved by a person$/)).toBeTruthy();
+  expect(notes.getByText(/^Markdown text, saved by a person$/)).toBeTruthy();
   expect(notes.getByText("1 byte")).toBeTruthy();
   expect(notes.queryByRole("button", { name: "All versions" })).toBeNull();
 
-  // A run without a thread leads to the run.
+  // A run without a thread leads to the run. Nothing is said of a kind nobody knows.
+  expect(entry("table.xlsx").getByText(/^Saved by an agent of/)).toBeTruthy();
   expect(entry("table.xlsx").getByRole("link", { name: "a run" }).getAttribute("href")).toBe(
     "#/runs/alone",
   );

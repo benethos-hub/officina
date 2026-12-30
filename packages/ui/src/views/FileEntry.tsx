@@ -6,6 +6,7 @@ import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
 import { contentAddress, removeFile, useVersions } from "../live/files";
 import { runAddress, threadAddress } from "./address";
+import { sayKind } from "./fileKind";
 import { Removing } from "./Removing";
 import { saySize } from "./size";
 import { Time } from "./Time";
@@ -32,8 +33,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
       title={<FileName projectId={projectId} file={file} onDisk={onDisk} />}
       about={
         <>
-          {file.version > 1 && `Version ${String(file.version)}, `}
-          {file.kind}, saved <Time value={file.saved_at} /> by <SavedBy file={file} />
+          {beginOf(file)} <Time value={file.saved_at} /> by <SavedBy file={file} />
         </>
       }
       when={saySize(file.size)}
@@ -80,6 +80,17 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
       ) : undefined}
     </Entry>
   );
+}
+
+/** The first words on a file, up to the time: "Version 3, CSV table, saved". */
+function beginOf(file: ProjectFile): string {
+  const words = [
+    file.version > 1 ? `version ${String(file.version)}` : null,
+    sayKind(file.kind),
+    "saved",
+  ];
+  const said = words.filter((word) => word !== null).join(", ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
 /** The name of a file. It is the download where the server has the file. */
