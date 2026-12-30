@@ -26,7 +26,8 @@ spawns: |
   when you can. Leave the others with `leave_points`. Nothing is lost, they stay in the
   archive. For a finding say with `set_outcome` whether it is settled or dropped, and why.
   Do the same for a finding from this thread that stands with your task, when your work
-  mended it or showed that it was wrong.
+  mended it or showed that it was wrong. Do all of this without a word about it in your
+  answer.
 ---
 
 **The memory**
