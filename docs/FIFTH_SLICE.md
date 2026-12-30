@@ -576,7 +576,7 @@ A run of the console gets these parts, in this order:
    run. The installed version of the framework has a part that asks
    for it at a share of the context window, and a hook that does it
    with the way of a provider or with a model that summarizes.
-   Nothing of it was tried.
+   [NINTH_SLICE.md](NINTH_SLICE.md) proposes an answer.
 
 ### What the build and a real run showed
 
@@ -612,8 +612,9 @@ server afterwards.
 
 One thing went wrong. The run after the fold gave itself the number
 of the fold, in its summary and in a note. A run is not told which
-run it is. A line in the briefing that says so is ordered.
+run it is. Since then a line of the briefing says so.
 
-The page shows the answer of a coordinator as plain characters. The
-marks of Markdown stand in the text as they were written. Decided
-on 2026-12-29: the page shows such an answer as formatted text.
+In that trial the page showed the answer of a coordinator as plain
+characters. The marks of Markdown stood in the text as they were
+written. Decided on 2026-12-29: the page shows such an answer as
+formatted text. It does so since the rework of the web interface.

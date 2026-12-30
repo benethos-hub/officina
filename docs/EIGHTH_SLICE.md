@@ -1,9 +1,10 @@
 # The eighth slice
 
 Written 2026-12-29. This file is the design of the eighth slice of
-agent-xt: agents that work with Git and with a remote. It is a
-proposal. Nothing of it is built. It is to be built before the
-sixth and the seventh slice. It follows the third slice in
+agent-xt: agents that work with Git and with a remote. A first part
+of it was built on 2026-12-29: a project names a remote, the server
+keeps its credential, and an engineer fetches and pushes on the
+command line. The rest is a proposal. It follows the third slice in
 [THIRD_SLICE.md](THIRD_SLICE.md) and the fourth in
 [FOURTH_SLICE.md](FOURTH_SLICE.md). [IDEAS.md](IDEAS.md) holds the
 ideas of the project, and [CLAUDE.md](../CLAUDE.md) what is decided.
