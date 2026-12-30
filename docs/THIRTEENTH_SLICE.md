@@ -369,7 +369,8 @@ differently.
    2026-12-30. A change is a new version. A file that is removed is
    gone, so a way to bring one back would belong to it.
 2. Whether the page shows a file, so that a person need not load it
-   down.
+   down, and whether the console shows a file of a thread as a card.
+   Both are ideas in [IDEAS.md](IDEAS.md), section 10.
 3. Whether an agent looks at a picture in its workplace or in the
    repository without saving it first.
 4. Whether a model gets the pages of a scan as pictures.

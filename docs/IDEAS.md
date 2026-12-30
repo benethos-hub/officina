@@ -884,9 +884,26 @@ documentation calls each of them a filter, not a security boundary.
   that is decided. A file that is removed is gone with its versions.
   **Proposed** for that: a removed file can be brought back for some
   time. Not ordered.
-- **Idea, 2026-12-30.** The page shows a text file of the project,
-  formatted as an answer is. Today a person loads it down to read
-  it. Not ordered.
+- **Idea, 2026-12-30.** The console shows a file that a thread made as
+  a card of its own, with a way to load it down. The card stands out
+  from the text around it. It can have a preview, for example of a
+  picture or a PDF. Today the console lists only what the coordinator
+  saved itself. What a thread saved stands on the page of the thread
+  and among the files of the project. Not ordered.
+  **Proposed** for a design:
+  - The card stands below the answer that tells of the file. It has
+    the kind of the file, its name, its size and two buttons, one for
+    the preview and one that loads it down.
+  - The preview opens over the page. It shows a picture, a PDF, and a
+    text formatted as an answer is. The pages Attachments and Results
+    use the same one.
+  - A browser shows no Word document and no Excel table by itself. The
+    page can show their text once the server or a worker reads it. To
+    show how such a file looks takes a program that draws its pages.
+  - A file that an agent made can hold a script. The server goes on
+    handing out every file as a download. The page makes the preview
+    from the bytes, and nothing of the file runs there. An HTML file
+    is shown as its text.
 - **Idea, 2026-12-29.** The coordinator of a project gets an address
   in the A2A protocol and is listed at the gateway. Another system
   then hands work to a project as a person does in the console. The
