@@ -1,6 +1,7 @@
 // What the events of a run say about the compacting of a history.
 
 import { post } from "../api/post";
+import type { RunWithKeep } from "../api/ahead";
 import type { Event, Text } from "../api/types";
 import { resultOf } from "./acts";
 
@@ -17,6 +18,33 @@ function wishOf(agentId: string): string {
  */
 export async function askToCompact(agentId: string, keep: string): Promise<void> {
   await post(wishOf(agentId), { keep: keep.trim() === "" ? null : keep.trim() });
+}
+
+/**
+ * Ask the server to sum up the talk of a console that is at rest. It enters a run for
+ * that. Throws `RefusedError` when a run is unfinished or nothing is left to sum up.
+ */
+export async function askToFold(projectId: string, keep: string): Promise<void> {
+  const path = `/api/projects/${encodeURIComponent(projectId)}/console/fold`;
+  await post(path, { keep: keep.trim() === "" ? null : keep.trim() });
+}
+
+const UNFINISHED = new Set(["waiting", "opened", "running"]);
+
+/**
+ * Whether a person can ask for a fold of a console now: no run is unfinished, and a run
+ * that is no fold lies behind the newest fold. The server alone knows of a run that was
+ * stopped before its agent began, and refuses then.
+ */
+export function canFold(runs: RunWithKeep[]): boolean {
+  // A server of an earlier version folds by itself alone.
+  if (!runs.some((run) => run.keep !== undefined)) return false;
+  if (runs.some((run) => UNFINISHED.has(run.state))) return false;
+  const newest = runs.findLast(
+    (run) => run.folds_to != null && run.state === "finished" && run.conversation != null,
+  );
+  const folded = newest?.folds_to ?? 0;
+  return runs.some((run) => run.folds_to == null && (run.place ?? 0) > folded);
 }
 
 /** Take such a wish back. Throws `RefusedError` when the agent has begun with it. */

@@ -78,3 +78,22 @@
 .asked-for > .btn {
   margin-top: 8px;
 }
+
+/* Between two runs of a console. It is no card, since no run stands there. */
+.between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 2px 16px;
+}
+
+.between > .meta {
+  flex: 1;
+  min-width: min(100%, 260px);
+  margin: 0;
+}
+
+.between > form {
+  flex-basis: 100%;
+}

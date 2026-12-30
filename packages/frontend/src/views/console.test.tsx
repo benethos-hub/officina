@@ -430,6 +430,75 @@ test("a point that the coordinator marks has no entry before the project gets it
   expect(within(line).queryByText(/You can change/)).toBeNull();
 });
 
+const FOLD = "/api/projects/parking/console/fold";
+
+test("a person has the talk of a console at rest summed up", async () => {
+  const done = { state: "finished", answer: "Done.", keep: null } as const;
+  const works = { ...done, state: "running" } as const;
+  give([aRunOf("talk", 1, done), aRunOf("talk", 2, works)] as RunOfThread[]);
+  await open();
+  const ask = "Compact the talk with the coordinator now";
+  // While a run works there is an agent, and the page of the run has the way.
+  expect(page().queryByRole("button", { name: ask })).toBeNull();
+  give([aRunOf("talk", 1, done), aRunOf("talk", 2, done)] as RunOfThread[]);
+  await tell({ what: "thread", thread_id: "talk" });
+  expect(page().getByText(/The coordinator is at rest/)).toBeTruthy();
+  await press(ask);
+  const label = { name: "Compact the talk with the coordinator" };
+  const form = within(page().getByRole("form", label));
+  expect(form.getByText(/The coordinator does it in a run of its own, at once/)).toBeTruthy();
+
+  // The server knows more than the page. What it says stands in the form.
+  const refused = "A run of the console is not at its end.";
+  server.answers.set(FOLD, { status: 409, body: { detail: refused } });
+  fireEvent.click(form.getByRole("button", { name: "Compact" }));
+  await settle();
+  expect(form.getByRole("alert").textContent).toBe(refused);
+  server.answers.set(FOLD, { status: 201, body: aRunOf("talk", 3) });
+  fireEvent.change(form.getByLabelText("What to keep"), { target: { value: "The prices." } });
+  fireEvent.click(form.getByRole("button", { name: "Compact" }));
+  await settle();
+  expect(server.sent.map((one) => one.body)).toEqual([{ keep: null }, { keep: "The prices." }]);
+  expect(server.sent[1]?.path).toBe(FOLD);
+  expect(page().queryByRole("form", { name: /Compact/ })).toBeNull();
+
+  // The fold says who asked for it and with which words. Nothing is left to sum up then.
+  const fold = { ...done, entered_by: "person", folds_to: 2, keep: "The prices." } as const;
+  const runs = [aRunOf("talk", 1, done), aRunOf("talk", 2, done)];
+  give([...runs, aRunOf("talk", 3, { ...fold, conversation: "Two things." })] as RunOfThread[]);
+  await tell({ what: "thread", thread_id: "talk" });
+  expect(turn(3).getByText(/A person asked for it and said what to keep/)).toBeTruthy();
+  expect(turn(3).getByText("The prices.").className).toBe("quoted");
+  expect(page().queryByRole("button", { name: ask })).toBeNull();
+  // A run behind the fold can be summed up again.
+  give([
+    ...runs,
+    aRunOf("talk", 3, { ...fold, conversation: "Two things." }),
+    aRunOf("talk", 4, done),
+  ] as RunOfThread[]);
+  await tell({ what: "thread", thread_id: "talk" });
+  expect(page().getByRole("button", { name: ask })).toBeTruthy();
+});
+
+test("a console offers no fold where nobody could make one", async () => {
+  const ask = { name: "Compact the talk with the coordinator now" };
+  // A server of an earlier version names no words to keep. It folds by itself alone.
+  give([aRunOf("talk", 1, { state: "finished" })]);
+  await open();
+  expect(page().queryByRole("button", ask)).toBeNull();
+  // A project in the archive takes no run.
+  cleanup();
+  server.gives.set(
+    "/api/projects/parking",
+    aProject("parking", { archived_at: "2026-01-03T03:04:05Z" }),
+  );
+  const done = { state: "finished", keep: null } as const;
+  give([aRunOf("talk", 1, done)] as RunOfThread[]);
+  await open();
+  expect(page().getByText(/The project is archived/)).toBeTruthy();
+  expect(page().queryByRole("button", ask)).toBeNull();
+});
+
 test("what a fold marked is only offered, and so is that of a run that failed", async () => {
   give([
     aRunOf("talk", 1, { state: "failed" }),

@@ -1,3 +1,4 @@
+import type { RunWithKeep } from "../api/ahead";
 import type { Notice, Project, RunOfThread, Thread } from "../api/types";
 import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
@@ -11,6 +12,7 @@ import { Acts } from "./Acts";
 import { runAddress, threadAddress } from "./address";
 import { FileCards } from "./FileCards";
 import { Formatted } from "./Formatted";
+import { showHidden } from "./hidden";
 import { PointsGone } from "./PointsGone";
 import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
@@ -92,7 +94,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
 }
 
 interface FoldingProps {
-  run: RunOfThread;
+  run: RunWithKeep;
   name: string;
   /** The last run that is folded. */
   to: number;
@@ -115,6 +117,7 @@ function Folding({ run, name, to, project }: FoldingProps) {
           title={`The coordinator summed up ${runs}`}
           about={<Time value={run.opened_at} />}
         >
+          <AskedFor run={run} />
           <p className="hint">
             What stands above is still here. The coordinator knows it from this summary.
           </p>
@@ -139,11 +142,27 @@ function Folding({ run, name, to, project }: FoldingProps) {
               : `It did not sum up ${runs}. It tries again.`}
           </small>
         </div>
+        <AskedFor run={run} />
         {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
         {!atWork && <Offered runId={run.id} project={project} />}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>
     </article>
+  );
+}
+
+/** Who asked for a fold, when it did not come by itself, and what it is to keep. */
+function AskedFor({ run }: { run: RunWithKeep }) {
+  if (run.entered_by !== "person") return null;
+  const keep = run.keep ?? null;
+  return (
+    <div>
+      <p className="hint">
+        A person asked for it{keep !== null && " and said what to keep"},{" "}
+        <Time value={run.opened_at} />.
+      </p>
+      {keep !== null && <p className="quoted">{showHidden(keep)}</p>}
+    </div>
   );
 }
 

@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 import type { Agent } from "../api/types";
-import { Button, Buttons } from "../blocks/Button";
-import { Area, Form } from "../blocks/Form";
-import { MAX_KEEP, askToCompact, takeWishBack } from "../live/compaction";
+import { Button } from "../blocks/Button";
+import { askToCompact, takeWishBack } from "../live/compaction";
 import { hasEnded } from "./atWork";
 import { showHidden } from "./hidden";
+import { KeepForm } from "./KeepForm";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 import "./compact.css";
@@ -25,7 +25,6 @@ interface Props {
  */
 export function AskToCompact({ agent, name, under }: Props) {
   const [asking, setAsking] = useState(false);
-  const [words, setWords] = useState("");
   const { sending, failed, send } = useSending();
   const wish = agent.compaction_wish ?? null;
   // A server of an earlier version compacts nothing.
@@ -73,45 +72,18 @@ export function AskToCompact({ agent, name, under }: Props) {
     );
   }
   return (
-    <Form
+    <KeepForm
       label={`Compact the history of ${name}`}
-      send={() => {
-        void send(async () => {
-          await askToCompact(agent.id, words);
-          setAsking(false);
-          setWords("");
-        });
-      }}
-    >
-      <Area
-        label="What to keep"
-        hint="A few words for the summary. You can leave it empty."
-        value={words}
-        change={setWords}
-        rows={3}
-        maxLength={MAX_KEEP}
-      />
-      <Buttons>
-        <Button look="main" small type="submit" disabled={sending}>
-          Compact
-        </Button>
-        <Button
-          small
-          onClick={() => {
-            setAsking(false);
-          }}
-        >
-          Cancel
-        </Button>
-      </Buttons>
-      <p className="hint">
-        {waits
+      when={
+        waits
           ? "The agent waits for others. It is not woken, and compacts when it goes on."
-          : "It happens before the next request to the model."}{" "}
-        This page keeps everything that stands on it.
-      </p>
-      {failed !== null && <p role="alert">{failed}</p>}
-    </Form>
+          : "It happens before the next request to the model."
+      }
+      ask={(keep) => askToCompact(agent.id, keep)}
+      done={() => {
+        setAsking(false);
+      }}
+    />
   );
 }
 

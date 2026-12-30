@@ -1,9 +1,15 @@
-// The forms of what the server is to give for the files at a text. The description of
-// the API does not hold them yet. The pages are built on these forms first. When the
-// description holds them, the types come from schema.ts as the others do, and this
-// file goes.
+// The forms of what the server is to give for the files at a text and for a fold that a
+// person asked for. The description of the API does not hold them yet. The pages are
+// built on these forms first. When the description holds them, the types come from
+// schema.ts as the others do, and this file goes.
 
 import type { ChatRead, RunOfThread } from "./types";
+
+/**
+ * A run of a console that sums up its older runs says what a person asked it to keep. A
+ * server that folds on a wish names `keep` with every run, and null where there is none.
+ */
+export type RunWithKeep = RunOfThread & { keep?: string | null };
 
 /** A file that the server took and that waits for its text. */
 export interface FileTaken {
