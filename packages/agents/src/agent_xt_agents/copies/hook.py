@@ -38,6 +38,8 @@ fi
 
 # Git stores a pointer for a folder with a repository of its own. A merge can bring a
 # submodule of the project, which is such a pointer too. Its folder is empty then.
+# At its end an agent is reminded of the files in the part for work in between. A name
+# with a dot in front is not among them.
 _FOLDERS: Final = rf"""
 folders=$(entries | while IFS= read -r about && IFS= read -r path; do
     set -- $about
@@ -51,7 +53,7 @@ Nothing was committed. Each of these folders holds a repository of its own.
 None of the files in there would be in the commit:
 $folders
 To take the files in, put that repository away:
-mv <folder>/.git ../{TEMP}/<name>.git; git rm --cached -qf <folder> && git add <folder>
+mv <folder>/.git ../{TEMP}/.<name>.git; git rm --cached -qf <folder> && git add <folder>
 To leave the folder out, move it as a whole:
 git rm --cached -qf <folder> && mv <folder> ../{TEMP}/
 END

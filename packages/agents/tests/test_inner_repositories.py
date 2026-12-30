@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from pydantic_ai.messages import ModelRequest, UserPromptPart
 
 from agent_xt_agents.copies import inner_repositories
 from agent_xt_agents.copies.copies import Copies
@@ -17,7 +18,9 @@ from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.folders import remove_folder
 from agent_xt_agents.copies.repositories import Repositories
 from agent_xt_agents.shared.below import move
-from agent_xt_common.messaging.turns import Source, Workplace
+from agent_xt_agents.turns.results import reminder
+from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.messaging.turns import Briefing, Source, Workplace
 
 RUN = uuid4()
 LIMIT = 2_000
@@ -72,7 +75,8 @@ class Copy:
         repositories = Repositories(copies, source.parent)
         self.copies = Copies(repositories, copies, source=made_from)
         self.workplace = Workplace(owner=uuid4(), origin=None)
-        self.folder = self.copies.open(RUN, self.workplace, new=True).working_copy
+        self.parts = self.copies.open(RUN, self.workplace, new=True)
+        self.folder = self.parts.working_copy
         # Where the copy lies once its work is stored.
         self.closed = copies / f"{self.workplace.owner}.closing" / "working-copy"
         self._source = source
@@ -295,6 +299,21 @@ def test_a_commit_that_would_lack_files_is_refused(
     assert copy.commit() == (0, "")
     shown = _git(copy.folder, "show", "--format=", "--name-only", "-z").split("\0")
     assert shown[:-1] == ["drei und ä/file.txt", "plain.txt"]
+
+
+def test_an_agent_is_not_reminded_of_what_it_put_away(copy: Copy) -> None:
+    copy.begin("two")
+    _, said = copy.commit()
+    copy.follow(said, "mv ", "two")
+    (copy.parts.temp / "report.md").write_text("words")
+    kind = AgentType.model_construct(workplace="own", tools=("save_result",))
+    briefing = Briefing.model_construct(
+        type=kind, max_requests=50, largest_file=None, console=None
+    )
+    text = reminder(briefing, copy.parts, [ModelRequest([UserPromptPart("Go.")])])
+    assert text is not None
+    names = [one for one in text.splitlines() if one.startswith("- ")]
+    assert names == ["- temp: report.md"]
 
 
 def test_an_agent_can_leave_such_a_folder_out(copy: Copy) -> None:
