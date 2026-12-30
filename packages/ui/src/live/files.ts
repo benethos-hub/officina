@@ -1,8 +1,9 @@
 // The files of a project.
 
 import { post, postBytes } from "../api/post";
-import type { Change, FileSide, Project, ProjectFile } from "../api/types";
+import type { Change, FilePage, FileSide, Project, ProjectFile } from "../api/types";
 import { useLoaded } from "./loaded";
+import type { Options } from "./loaded";
 
 /** The most bytes of one file, by the contract of the server. */
 export const MAX_FILE = 20_000_000;
@@ -27,16 +28,33 @@ export function useFiles(projectId: string): ProjectFile[] | null {
   return useFilesAt(projectId, pathOf(projectId));
 }
 
+/** The path of the files of one side. They come in pages. */
+function pathOfSide(projectId: string, side: FileSide): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/${side}`;
+}
+
+/**
+ * How many files a project has on one side, or null before the first load. The number at a
+ * tab begins with the one that was there last. See `keep`.
+ */
+export function useCountOfFiles(
+  projectId: string,
+  side: FileSide,
+  options?: Pick<Options<FilePage>, "keep">,
+): number | null {
+  // The least that the server gives is one file. It counts all of them.
+  const path = `${pathOfSide(projectId, side)}?most=1`;
+  return useLoaded<FilePage>(path, ofProject(projectId), options).data?.total ?? null;
+}
+
 /**
  * How many files of a person, links and folders a project has, or null before the first
- * load of the files.
+ * load of the number of files.
  */
 export function useCountOfAttachments(project: Project): number | null {
   const { id, links = [], folders = [] } = project;
-  const files = useFilesAt(id, pathOf(id), true);
-  if (files === null) return null;
-  const attached = files.filter((file) => sideOf(file) === "attachments");
-  return attached.length + links.length + folders.length;
+  const files = useCountOfFiles(id, "attachments", { keep: true });
+  return files === null ? null : files + links.length + folders.length;
 }
 
 /** Every version of one file, the newest first, or null before the first load. */
@@ -56,8 +74,8 @@ export function useFileNamed(projectId: string, name: string | null): ProjectFil
   return newest?.name === name ? newest : undefined;
 }
 
-function useFilesAt(projectId: string, path: string, keep = false): ProjectFile[] | null {
-  return useLoaded<ProjectFile[]>(path, ofProject(projectId), { keep }).data;
+function useFilesAt(projectId: string, path: string): ProjectFile[] | null {
+  return useLoaded<ProjectFile[]>(path, ofProject(projectId)).data;
 }
 
 /** A change of the files arrives as a change of their project. */

@@ -224,7 +224,7 @@ test("the pages with what the agents are given stand in a second row", async () 
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set("/api/projects/parking", aProject("parking"));
   // What an agent saved is none of it.
-  server.gives.set("/api/projects/parking/files", [
+  server.giveFiles("parking", [
     aFile("fees.csv"),
     aFile("plan.md"),
     aFile("report.docx", { run_id: "r" }),
@@ -411,7 +411,7 @@ test("a lost connection is shown and the lists stay", async () => {
 
 test("the title of a page takes the focus when a person comes from another one", async () => {
   server.gives.set("/api/projects/parking", aProject("parking"));
-  server.gives.set("/api/projects/parking/files", []);
+  server.giveFiles("parking", []);
   const title = () => page().getByRole("heading", { level: 1 });
   await open("#/waiting");
   // The browser begins with the first page of all.
@@ -439,7 +439,7 @@ test("a page that loads for long leaves the focus where a person went", async ()
   const search = screen.getByRole("searchbox", { name: "Search" });
   expect(document.activeElement).toBe(search);
   server.gives.set("/api/projects/parking", aProject("parking"));
-  server.gives.set("/api/projects/parking/files", []);
+  server.giveFiles("parking", []);
   await tell({ what: "project", project_id: "parking" });
   expect(page().getByRole("heading", { level: 1 }).textContent).toBe("parking");
   expect(document.activeElement).toBe(search);

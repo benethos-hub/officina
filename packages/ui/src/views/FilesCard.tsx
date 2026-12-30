@@ -1,11 +1,11 @@
 import { useState } from "react";
 
-import type { FilePlace, Project, ProjectFile } from "../api/types";
+import type { FilePlace, Project } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Form, Select } from "../blocks/Form";
 import { Link } from "../blocks/Link";
-import { sideOf, useFiles } from "../live/files";
+import { useCountOfFiles } from "../live/files";
 import { changeProject } from "../live/projects";
 import { attachmentsAddress, resultsAddress } from "./address";
 import { ON_PLACES, PLACES } from "./filePlace";
@@ -13,18 +13,19 @@ import { useSending } from "./sending";
 
 /** Where the files of the project lie. That can change while the project has none. */
 export function FilesCard({ project }: { project: Project }) {
-  const files = useFiles(project.id);
+  const attached = useCountOfFiles(project.id, "attachments");
+  const results = useCountOfFiles(project.id, "results");
   const [changing, setChanging] = useState(false);
   // A server of an earlier version keeps every file itself and says nothing on it.
   const place = project.files_at ?? "server";
-  const has = files !== null && files.length > 0;
+  const count = attached === null || results === null ? null : attached + results;
+  const has = count !== null && count > 0;
   return (
     <Card
       title="Files"
       tools={
         !changing &&
-        files !== null &&
-        !has && (
+        count === 0 && (
           <Button
             small
             onClick={() => {
@@ -49,7 +50,9 @@ export function FilesCard({ project }: { project: Project }) {
           <Facts>
             <Fact name="Place">{PLACES.find(([one]) => one === place)?.[1]}</Fact>
             <Fact name="Files">
-              {files === null ? "loading" : has ? <OnPages id={project.id} files={files} /> : "none"}
+              {count === null && "loading"}
+              {count === 0 && "none"}
+              {has && <OnPages id={project.id} attached={attached ?? 0} results={results ?? 0} />}
             </Fact>
           </Facts>
           <p className="hint">
@@ -63,10 +66,14 @@ export function FilesCard({ project }: { project: Project }) {
   );
 }
 
+interface OnPagesProps {
+  id: string;
+  attached: number;
+  results: number;
+}
+
 /** How many files each of the two pages lists, with the ways there. */
-function OnPages({ id, files }: { id: string; files: ProjectFile[] }) {
-  const attached = files.filter((file) => sideOf(file) === "attachments").length;
-  const results = files.length - attached;
+function OnPages({ id, attached, results }: OnPagesProps) {
   return (
     <>
       {attached > 0 && <Link href={attachmentsAddress(id)}>{attached} in Attachments</Link>}

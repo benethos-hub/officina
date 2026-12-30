@@ -8,6 +8,8 @@ import type {
   Agent,
   Change,
   Clearing,
+  FileGroup,
+  FilePage,
   HeldLine,
   MemoryArchive,
   OpenPoint,
@@ -65,6 +67,17 @@ export class FakeServer {
     vi.stubGlobal("fetch", (path: string, request?: RequestInit) =>
       Promise.resolve(this.answer(path, request)),
     );
+  }
+
+  /** Give a project these files: each on its side, and each under a path of its own. */
+  giveFiles(project: string, files: ProjectFile[]) {
+    const path = `/api/projects/${project}`;
+    this.gives.set(`${path}/files`, files);
+    for (const side of ["attachments", "results"] as const) {
+      const ofSide = files.filter((one) => one.belongs_to === side);
+      this.gives.set(`${path}/${side}`, aFilePage(ofSide));
+    }
+    for (const file of files) this.gives.set(`${path}/files/${file.name}`, [file]);
   }
 
   /** What stands under a path, or the part of a long list that the path names. */
@@ -196,6 +209,25 @@ export function aFile(name: string, changes: Partial<ProjectFile> = {}): Project
     ...changes,
   };
 }
+
+/** The files of one side. The counts are theirs, unless a test names others. */
+export function aFilePage(files: ProjectFile[], changes: Partial<FilePage> = {}): FilePage {
+  const by_group = { picture: 0, document: 0, table: 0, text: 0, other: 0 };
+  for (const { name } of files) by_group[GROUPS[name.split(".").at(-1) ?? ""] ?? "other"] += 1;
+  return { files, more: false, total: files.length, by_group, ...changes };
+}
+
+/** The groups of the endings that the tests use. */
+const GROUPS: Partial<Record<string, FileGroup>> = {
+  png: "picture",
+  svg: "picture",
+  pdf: "document",
+  docx: "document",
+  csv: "table",
+  xlsx: "table",
+  md: "text",
+  txt: "text",
+};
 
 export function aProject(name: string, changes: Partial<Project> = {}): Project {
   return {

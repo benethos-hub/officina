@@ -23,15 +23,9 @@ const FILES = `${PROJECT}/files`;
 
 const ADDRESS = "#/projects/parking/attachments";
 
-/** Give a project these files. Each has a path of its own too. */
-function give(files: ProjectFile[]) {
-  server.gives.set(FILES, files);
-  for (const file of files) server.gives.set(`${FILES}/${file.name}`, [file]);
-}
-
 async function open(files: ProjectFile[], project: Partial<Project> = {}, address = ADDRESS) {
   server.gives.set(PROJECT, aProject("parking", project));
-  give(files);
+  server.giveFiles("parking", files);
   window.location.hash = address;
   render(<App />);
   await join();
@@ -337,7 +331,7 @@ test("a file of a person is saved under a name that the server takes", async () 
   ]);
   // The form closes, and the list follows the change that the server tells.
   expect(page().queryByRole("form", { name: "A new file" })).toBeNull();
-  give([aFile("my-fees.csv", { version: 5 })]);
+  server.giveFiles("parking", [aFile("my-fees.csv", { version: 5 })]);
   await tell({ what: "project", project_id: "parking" });
   expect(entry("my-fees.csv").getByText(/^Version 5,/)).toBeTruthy();
 });
@@ -492,7 +486,7 @@ test("a server that knows less than the page shows what it knows", async () => {
   delete older.links;
   delete older.folders;
   server.gives.set(PROJECT, older);
-  server.gives.set(FILES, [aFile("fees.csv")]);
+  server.giveFiles("parking", [aFile("fees.csv")]);
   window.location.hash = ADDRESS;
   render(<App />);
   await join();

@@ -4,7 +4,7 @@ import { Button } from "../blocks/Button";
 import { holds } from "../blocks/Filters";
 import { Page } from "../blocks/Page";
 import { Tabs } from "../blocks/Tabs";
-import { sideOf, useFiles } from "../live/files";
+import { sideOf, useCountOfFiles, useFiles } from "../live/files";
 import { useProject } from "../live/projects";
 import { ATTACHED, attachmentsAddress } from "./address";
 import type { Attached } from "./address";
@@ -30,6 +30,7 @@ interface Props {
 export function AttachmentsView({ projectId, part }: Props) {
   const { data: project, unknown } = useProject(projectId);
   const files = useFiles(projectId);
+  const count = useCountOfFiles(projectId, "attachments", { keep: true });
   const [words, setWords] = useState("");
   // The form for a new one while it is open, with the page that it belongs to.
   const [form, setForm] = useState<{ on: Attached } | null>(null);
@@ -42,7 +43,7 @@ export function AttachmentsView({ projectId, part }: Props) {
   const given = files?.filter((file) => sideOf(file) === "attachments") ?? null;
   const counts = {
     // Nobody knows how many files a person put on a disk.
-    files: onDisk ? undefined : given?.length,
+    files: onDisk ? undefined : (count ?? undefined),
     links: links.length,
     folders: folders.length,
   };

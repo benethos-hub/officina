@@ -23,7 +23,7 @@ const FILES = `${PROJECT}/files`;
 async function open(files: ProjectFile[], project: Partial<Project> = {}) {
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set(PROJECT, aProject("parking", project));
-  server.gives.set(FILES, files);
+  server.giveFiles("parking", files);
   window.location.hash = "#/projects/parking/results";
   render(<App />);
   await join();
@@ -270,7 +270,7 @@ test("a result is removed after a question, with all its versions", async () => 
   expect(server.sent).toEqual([
     { method: "DELETE", path: `${FILES}/notes.md`, body: undefined },
   ]);
-  server.gives.set(FILES, [aResult("fees.csv", { version: 3 })]);
+  server.giveFiles("parking", [aResult("fees.csv", { version: 3 })]);
   await tell({ what: "project", project_id: "parking" });
   expect(names()).toEqual(["fees.csv"]);
 });
@@ -303,7 +303,7 @@ test("a copy names its file in the repository, and what a person does stays here
   // A version of a person is no copy. Those before it still are.
   const mine = aFile("ABOUT.md", { version: 3, kind: docs.kind, ...OF_PERSON });
   const versions = [mine, aResult("ABOUT.md", { version: 2, ...docs })];
-  server.gives.set(FILES, [mine, aResult("plan.svg", { copy_of: "a.svg" }), aResult("b.md", docs)]);
+  server.giveFiles("parking", [mine, aResult("plan.svg", { copy_of: "a.svg" }), aResult("b.md", docs)]);
   server.gives.set(`${FILES}/ABOUT.md`, versions);
   await tell({ what: "project", project_id: "parking" });
   expect(hint()).toMatch(/Some files are copies from the repository\. What you do with them/);
