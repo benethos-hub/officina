@@ -12,6 +12,12 @@
   overscroll-behavior: contain;
 }
 
+/* The window itself has the focus until a person goes on to a stop in it. That it stands
+   above the page says enough. */
+.dialog:focus-visible {
+  outline: none;
+}
+
 .edge {
   position: absolute;
 }

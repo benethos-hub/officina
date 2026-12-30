@@ -1,0 +1,86 @@
+/* One thing that was made, in a window above the page */
+.openexhibit {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+
+.openexhibit.fills {
+  width: calc(100vw - 24px);
+  height: calc(100dvh - 24px);
+  overflow: hidden;
+}
+
+/* The name and the buttons stay in sight while a long text scrolls. */
+.openexhibit > header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.openexhibit > header .hint {
+  margin: 0;
+  padding: 0 14px 10px;
+}
+
+.largepicture {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  padding: 12px;
+  background: var(--hover);
+}
+
+.largepicture img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.largepicture img.scales {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.largetext {
+  padding: 14px 18px 20px;
+}
+
+/* The window scrolls, and not a part of it. */
+.largetext > pre {
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.largepages {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+.notshown {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 40px 18px;
+}
+
+.notshown p {
+  margin: 0;
+}

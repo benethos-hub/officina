@@ -10,12 +10,20 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   look?: "main" | "risk";
   /** For a button inside a card or a row. */
   small?: boolean;
+  /** A sign before the word. */
+  icon?: IconName;
 }
 
 /** A button. It has a frame, and the main one of a place is filled. */
-export function Button({ look, small = false, type = "button", ...rest }: Props) {
-  const names = ["btn", look, small ? "small" : undefined];
-  return <button type={type} className={names.filter(Boolean).join(" ")} {...rest} />;
+export function Button(props: Props) {
+  const { look, small = false, icon, type = "button", children, ...rest } = props;
+  const names = ["btn", look, small ? "small" : undefined, icon && "signed"];
+  return (
+    <button type={type} className={names.filter(Boolean).join(" ")} {...rest}>
+      {icon !== undefined && <Icon name={icon} />}
+      {children}
+    </button>
+  );
 }
 
 interface DownloadProps {

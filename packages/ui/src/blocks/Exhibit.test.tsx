@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { Exhibit, Exhibits, PictureLook, SignLook, TextLook } from "./Exhibit";
 
@@ -43,8 +43,31 @@ test("a look stands above the name in place of the sign, and nothing in it is us
   const card = screen.getByRole("listitem");
   expect(card.textContent).toBe("A linkreport.mdMarkdown text");
   const look = card.querySelector(".look");
-  expect(look?.hasAttribute("inert")).toBe(true);
-  expect(look?.firstElementChild?.className).toBe("textlook");
+  expect(look?.className).toBe("look");
+  expect(look?.firstElementChild?.hasAttribute("inert")).toBe(true);
+  expect(look?.firstElementChild?.firstElementChild?.className).toBe("textlook");
+});
+
+test("a click on the look can open more", () => {
+  const open = vi.fn();
+  render(
+    <Exhibit
+      name="plan.png"
+      about="PNG picture"
+      sign={<i>PNG</i>}
+      look={<SignLook>A plan</SignLook>}
+      open={open}
+      tools={<button type="button">Preview</button>}
+    />,
+  );
+  const look = screen.getByRole("listitem").querySelector(".look");
+  if (look === null) throw new Error("there is no look");
+  expect(look.className).toBe("look opens");
+  fireEvent.click(look);
+  expect(open).toHaveBeenCalledOnce();
+  // The buttons do what they say, and so does nothing else in the card.
+  fireEvent.click(screen.getByText("plan.png"));
+  expect(open).toHaveBeenCalledOnce();
 });
 
 test("a picture that cannot be shown gives its place to the sign", () => {
