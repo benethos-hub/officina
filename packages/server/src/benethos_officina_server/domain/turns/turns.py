@@ -262,6 +262,9 @@ class Turns:
         # What the agent begins with is a part of its first step.
         begins = last_step == 0 and not (console and console.folds)
         marks = "mark_point" in agent.type.tools
+        place = agent.workplace
+        # Work that does not count never comes into the branch of the thread.
+        counts = place is None or place.keeps_work
         return Briefing.model_validate(
             {
                 "turn": agent.turn,
@@ -275,7 +278,7 @@ class Turns:
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
                 "record": await record_for(data, run) if is_first else None,
-                "thread_branch": source and source.thread_branch,
+                "thread_branch": source.thread_branch if source and counts else None,
                 "lacks_repository": project is not None and project.repository is None,
                 "largest_file": source and source.largest_file,
                 "files_folder": project and files_folder_of(project),

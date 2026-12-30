@@ -217,6 +217,7 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
         "network: true",
         "remote: true",
         "effort: high",
+        "keeps_work: false",
     )
     catalog = read_catalog(folder)
     engineer = catalog.type("engineer")
@@ -224,6 +225,7 @@ def test_a_type_that_runs_commands_is_read_with_its_check(folder: Path) -> None:
     assert (engineer.workplace, engineer.network) == ("own", True)
     assert (engineer.remote, catalog.root.remote) == (True, False)
     assert (engineer.effort, catalog.root.effort) == ("high", None)
+    assert (engineer.keeps_work, catalog.root.keeps_work) == (False, True)
     assert catalog.check_of(engineer) == Check(
         name="careful",
         description="Asks.",

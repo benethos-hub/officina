@@ -241,9 +241,12 @@ class Copies:
         """Say whether a file of a copy is in the repository or gets there at the end.
 
         ``path`` begins at the top of the copy. A file above the limit does not get
-        there. When Git cannot say it, the answer is no. So it is for a file of a
-        repository inside of the copy, which does get there.
+        there, and none does from a copy whose work does not count. When Git cannot say
+        it, the answer is no. So it is for a file of a repository inside of the copy,
+        which does get there.
         """
+        if not workplace.keeps_work:
+            return False
         if self._largest_file is not None and size > self._largest_file:
             return False
         try:

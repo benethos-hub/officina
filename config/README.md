@@ -38,6 +38,7 @@ The text holds the instructions of the agent.
 | `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `change_project_file`, `save_result`, those for the memory and those of the coordinator, which both stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
+| `keeps_work` | `false` when what the agent changes in a copy of its own does not count. It then comes neither into the repository nor into the thread. Files that the agent saves in the project stay. An agent in the workplace of the agent above it takes over what holds there. Without the field the work counts. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
 | `remote` | `true` when its commands work with the Git remote of the project. It needs the tool `run_command` and `network`. Without it an agent has no remote. In a project that names none it has none either. |
 | `checks` | the name of the check for its commands |

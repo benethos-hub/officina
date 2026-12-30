@@ -56,6 +56,7 @@ class _TypeHead(BaseModel):
     tools: tuple[Tool, ...] = ()
     spawns: tuple[str, ...] = ()
     workplace: Place = "none"
+    keeps_work: bool = True
     network: bool = False
     remote: bool = False
     checks: str | None = None

@@ -277,6 +277,28 @@ def test_a_copy_whose_work_does_not_count_leaves_no_branch(
     assert list((tmp_path / "copies").iterdir()) == []
 
 
+def test_work_below_a_copy_that_does_not_count_goes_no_further(
+    trial_repository: Path, git: Git, tmp_path: Path
+) -> None:
+    (tmp_path / "copies").mkdir()
+    copies = Copies(Repositories(trial_repository), tmp_path / "copies")
+    above = Workplace(owner=uuid4(), origin=None, keeps_work=False)
+    below = Workplace(owner=uuid4(), origin=above.owner)
+    before, run = git("for-each-ref"), uuid4()
+    copy = copies.open(run, above, new=True).working_copy
+    (copies.open(run, below, new=True).working_copy / "part.txt").write_text("x")
+    stored = copies.store(run, below)
+    assert stored is not None
+    # The agent above gets the work of the other one, as it always does.
+    assert (stored.origin, stored.thread) == (above.owner, None)
+    there = git("-C", str(copy), "show", "--name-only", "--format=", stored.branch)
+    assert there.split() == ["part.txt"]
+    copies.remove(below)
+    assert copies.store(run, above) is None
+    copies.remove(above)
+    assert git("for-each-ref") == before
+
+
 def test_without_a_branch_nothing_can_be_said(
     trial_repository: Path, git: Git, work: str
 ) -> None:

@@ -84,6 +84,9 @@ def test_git_names_the_files_that_come_into_the_branch(
     assert there == WRITTEN | {INNER: True}
     # Nobody can ask a workplace that is closed.
     assert not copies.in_repository(copy, "README.md", 5)
+    no_work = Workplace(owner=uuid4(), origin=None, keeps_work=False)
+    (copies.open(RUN, no_work, new=True).working_copy / "review.md").write_text("x")
+    assert not copies.in_repository(no_work, "review.md", 1)
 
 
 def test_a_file_above_the_limit_does_not_get_there(copies: Copies) -> None:
