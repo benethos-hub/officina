@@ -102,6 +102,11 @@ Settled for this design on 2026-12-30, each for now:
   later on the same day, with the review of a repository. They are
   choices of that step.
 
+  Types that came after this slice are not in the table. Those of
+  [TENTH_SLICE.md](TENTH_SLICE.md) and
+  [FOURTEENTH_SLICE.md](FOURTEENTH_SLICE.md) read every level above.
+  These designs chose that.
+
   The engineer reads every level although its commands have a
   network. Without what the project knows it cannot work. The risk
   is the one that the project took for that network.
