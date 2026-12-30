@@ -135,16 +135,16 @@ moves that branch.
 Every run of the console gets the summaries of the runs before it, the newest answer of
 the coordinator whole, the threads of the project with their state and the list of the
 notes. The coordinator writes the summary of a run together with its answer, with at most
-1,000 characters. `AGENT_XT_SERVER_SUMMARY_OF_RUN` sets another limit. The server refuses
-a longer one and cuts none. When a run left no summary, its text and its answer stand in
-for it.
+1,000 characters. `AGENT_XT_SERVER_SUMMARY_OF_RUN` sets another limit. A model cannot
+count characters, so the server takes up to a quarter more. It refuses a longer one and
+cuts none. When a run left no summary, its text and its answer stand in for it.
 
 When these texts pass 6,000 characters together, the server enters a run of the console
 that folds the oldest into the summary of the conversation. It does so when nothing
 waits in the console. In that run the coordinator first writes its notes and marks points
 for the memory of the project. These points are only offered, and its next run decides on
-them. Then it writes the summary, with at most 4,000 characters. The later runs get it in front of the summaries
-that stayed. Until then they get every summary. A fold that fails holds nothing up. It is
+them. Then it writes the summary, with at most 4,000 characters and the same quarter. The
+later runs get it in front of the summaries that stayed. Until then they get every summary. A fold that fails holds nothing up. It is
 tried again after the next run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and
 `AGENT_XT_SERVER_SUMMARY_OF_CONVERSATION` set other limits.
 
