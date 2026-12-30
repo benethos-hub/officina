@@ -33,12 +33,14 @@ from word.reader import (
     blocks_in,
     value,
 )
+from word.switches import switches_of
 from word.texts import CannotChangeError, Element, Marks, Text
 
 SECTION: Final = qn("w:sectPr")
+CONTENTS: Final = "TOC"
 # The fields that stay as they are until a person has Word bring them up to date.
 _BY_REQUEST: Final = {
-    "TOC": "a table of contents",
+    CONTENTS: "a list of captions",
     "INDEX": "an index",
     "TOA": "a table of authorities",
     **dict.fromkeys(("REF", "PAGEREF", "NOTEREF"), "cross references"),
@@ -114,6 +116,23 @@ class Styles:
         found = (value([one], "w:name") for one in self.sources(paragraph)[1:])
         return [name.lower() for name in found if name]
 
+    def one(self, number: str | None) -> Element | None:
+        """Return a style by what the file calls it."""
+        return self._by_id.get(number)
+
+    def id_of(self, name: str) -> str | None:
+        """Return what the file calls a style that a person knows by this name.
+
+        A field has the name in the language of the person. The file has it in English
+        for the styles of Word, and the id is made of the name.
+        """
+        for number, one in self._by_id.items():
+            names = (value([one], "w:name") or "", value([one], "w:aliases") or "")
+            if name.lower() in ",".join(names).lower().split(","):
+                return number
+        plain = re.sub(r"[^a-z0-9]", "", name, flags=re.IGNORECASE).lower()
+        return next((one for one in self._by_id if one and one.lower() == plain), None)
+
 
 class Numbering:
     """The rules by which Word counts lists."""
@@ -163,6 +182,14 @@ class Numbering:
                 kind = one
         levels = () if kind is None else kind.iterchildren(qn("w:lvl"))
         return next((one for one in levels if one.get(_LEVEL) == str(level)), None)
+
+    def begins_anew(self, number: str, level: int) -> str | None:
+        """Return with what a list begins that does not go on from others."""
+        own = self._rules.get(number)
+        for one in () if own is None else own.iterchildren(qn("w:lvlOverride")):
+            if one.get(_LEVEL) == str(level):
+                return value([one], "w:startOverride")
+        return None
 
     def form(self, number: str, level: int) -> str | None:
         """Return how a level of a list is counted, such as "bullet" or "decimal"."""
@@ -230,6 +257,14 @@ class OpenedDocument:
         spans = (one for one in self.fields if one.begins <= number <= one.ends)
         return next((one for one in spans if one.begins < one.ends), None)
 
+    def is_in_contents(self, text: Text) -> bool:
+        """Say whether a paragraph belongs to a table of contents."""
+        number = next((one.number for one in self.blocks if text in one.texts), 0)
+        return any(
+            one.name == CONTENTS and one.begins <= number <= one.ends
+            for one in self.fields
+        )
+
     def text_width(self, after: int) -> Length:
         """Return how wide the text is behind a block, in the section of that place."""
         # Behind the last text of a section one is still in it. An empty paragraph has
@@ -258,6 +293,10 @@ class OpenedDocument:
             for one in self.fields
             # A table of contents refers to pages. That is no remark of its own.
             if not any(around.name in _BY_REQUEST for around in one.inside)
+            # What there is to say about a table of contents says its own module.
+            and not (
+                one.name == CONTENTS and switches_of(one.instruction).takes_headings
+            )
         )
         if fields := list(dict.fromkeys(name for name in names if name)):
             yield (
@@ -332,7 +371,7 @@ class OpenedDocument:
         block.is_numbered = form not in (None, "bullet", "none")
         if not text.raw:
             block.kind, block.is_numbered = "empty", False
-        elif level := _heading(self.styles.sources(text.element)):
+        elif level := level_of(self.styles.sources(text.element)):
             block.kind, block.level = "heading", level
         elif names and names[0] in ("title", "subtitle", "caption"):
             block.kind = names[0]
@@ -423,7 +462,7 @@ def roots_of(document: WordDocument, kind: str) -> list[Element]:
     return [part.element for part in parts_of(document, kind)]
 
 
-def _heading(sources: Sequence[Element]) -> int | None:
+def level_of(sources: Sequence[Element]) -> int | None:
     """Return the level of a heading, or ``None`` for plain text."""
     for source in sources:
         level = value([source], "w:pPr/w:outlineLvl")

@@ -226,12 +226,19 @@ class Plan:
                 left.setdefault(why, []).append(one)
             else:
                 changed.setdefault(one.text, []).extend(edits)
-        others = [f"{why}: {names_of(places)}" for why, places in left.items()]
         if not changed:
+            others = [f"{why}: {names_of(places)}" for why, places in left.items()]
             raise CannotChangeError(
                 f'"{short(words)}" stands {"; ".join(others)}. The program leaves that'
                 " alone."
             )
+        # An entry of a table of contents goes along with its heading.
+        in_contents = self._opened.is_in_contents
+        others = [
+            f"{why}: {names_of(places)}"
+            for why, found in left.items()
+            if (places := [one for one in found if not in_contents(one.text)])
+        ]
         self._say_places(number, list(changed.items()))
         self.said += [f"   Left alone {one}." for one in others]
 

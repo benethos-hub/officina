@@ -20,7 +20,12 @@ _FIRST_WORDS_BESIDE: Final = 300
 _LEFT, _ABOVE = "←", "↑"
 
 
-def shown(opened: OpenedDocument, name: str, part: tuple[int, int] | None) -> str:
+def shown(
+    opened: OpenedDocument,
+    name: str,
+    part: tuple[int, int] | None,
+    remarks: Iterable[str] = (),
+) -> str:
     """List the blocks of a document, as whole as the output allows."""
     count = len(opened.blocks)
     if part is not None:
@@ -29,7 +34,7 @@ def shown(opened: OpenedDocument, name: str, part: tuple[int, int] | None) -> st
             raise CannotChangeError(f"{name} has the blocks 1 to {count}.")
         lines = list(_listed(opened, opened.blocks[first - 1 : last], whole=True))
         return _fitting(f"The blocks {first} to {last} of {count} in {name}:", lines)
-    beside = [*_beside(opened), *opened.remarks()]
+    beside = [*_beside(opened), *remarks, *opened.remarks()]
     ways = (
         (_listed(opened, opened.blocks, whole=True), "Their texts are shown whole."),
         (

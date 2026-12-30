@@ -100,10 +100,11 @@ Look at the files of the project before you decide. Which file you write to depe
 - Only what you add is Markdown. `with`, `text` and the rows of a table are plain, and they take the format of what they replace.
 - Change the words that differ and leave the rest. A whole new text for a paragraph is needed only when most of it is new.
 - List the blocks again before you change the new document once more.
+- A table of contents goes along by itself. When you add, remove or reword a heading, the program does the same with its entry. Do not set an entry by hand, also when your task asks for one. The program says what it did, or why it left the table alone.
 
 ### What to tell the person
 
-Say in your answer which document you changed, where, and the name under which you saved it. Pass on what the program says about the whole document: that a table of contents has to be brought up to date, that Word records changes there, that it is protected or signed. Name each place that it left alone.
+Say in your answer which document you changed, where, and the name under which you saved it. Pass on what the program says about the whole document: that the pages in a table of contents are those from before, that Word records changes there, that it is protected or signed. Name each place that it left alone.
 
 ## What makes a document good
 
@@ -117,7 +118,7 @@ Say in your answer which document you changed, where, and the name under which y
 ## What the programs cannot do
 
 - Neither makes a table of contents, a footnote or a letterhead.
-- A table of contents that is there stays as it is, also when your task asks for an entry in it. A person brings it up to date in Word, with a click into it and the key F9. Say so in your answer.
+- Neither counts pages. The pages in a table of contents that is there are those from before the change. Word counts them when a person marks the whole text and presses F9. Say so in your answer.
 - Nothing in the container draws the pages of a document, so do not look for such a program. Say in your answer that nobody has seen how the pages look, and that a person should look at them in Word.
 - A changed document keeps its columns, its margins and its headers. `replace` changes words in a header or a footnote that exists. A table gets no new column, and a picture is not exchanged.
 - What somebody changed while Word recorded it stays alone until a person accepts it. The same holds for comments and for what Word fills in by itself, such as a date.

@@ -11,7 +11,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 from word.looks import LOOK, look_with, put_in
-from word.opened import SECTION, OpenedDocument
+from word.opened import CONTENTS, SECTION, OpenedDocument
 from word.reader import PARAGRAPH, TABLE
 from word.texts import LINK, Element
 
@@ -194,19 +194,24 @@ def take_out(element: Element, top: Element) -> None:
 def lost_references(opened: OpenedDocument, gone: Collection[int]) -> list[int]:
     """Return the blocks that point to a place in a block that goes.
 
-    A table of contents does so too. It finds its headings anew.
+    A table of contents does so too. Its entries go along with their headings.
     """
     places: dict[bool, set[str]] = {True: set(), False: set()}
     for block in opened.blocks:
         for mark in block.element.iter(qn("w:bookmarkStart")):
             places[block.number in gone].add(mark.get(qn("w:name")))
-    lost = {one for one in places[True] - places[False] if not one.startswith("_Toc")}
+    lost = places[True] - places[False]
     found = set()
     for one in opened.fields:
         words = one.instruction.split()
         if one.name in _POINTERS and lost.intersection(words[1:2]):
             found.add(one.begins)
+    for one in opened.fields:
+        if one.name == CONTENTS:
+            found.difference_update(range(one.begins, one.ends + 1))
     for block in opened.blocks:
+        if block.texts and opened.is_in_contents(block.texts[0]):
+            continue
         if any(one.get(qn("w:anchor")) in lost for one in block.element.iter(LINK)):
             found.add(block.number)
     return sorted(found.difference(gone))

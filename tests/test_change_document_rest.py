@@ -140,7 +140,7 @@ def test_a_text_that_word_makes_goes_as_a_whole(word: Word) -> None:
     document.add_paragraph("Behind")
     done = word.change(document, {"replace": "Behind", "with": "After"})
     assert done.code == 0, done.err
-    assert "The document has a table of contents." in done.out
+    assert "The pages in the table of contents are those from before." in done.out
     assert word.blocks()[:4] == [
         "1 text: In front",
         "2-4 text that Word makes by itself (TOC)",
@@ -176,13 +176,13 @@ def test_references_inside_of_a_table_of_contents_are_no_remark(word: Word) -> N
     add(document, *field(" HYPERLINK b ", run("Risks "), *of_page), end)
     document.add_paragraph("Behind")
     done = word.change(document, {"replace": "Behind", "with": "After"})
-    assert "The document has a table of contents. The program" in done.out
+    assert "The document has" not in done.out
     # What a condition shows is one, and so is a reference outside.
     inner = field(" REF a ", run("4"))
     for parts in (of_page, field(" IF 1 = 1 ", *inner), [_simple(" NOTEREF a ")]):
         add(document, *parts)
         done = word.change(document, {"replace": "Behind", "with": "After"})
-        assert "a table of contents, cross references. The program" in done.out
+        assert "The document has cross references. The program" in done.out
         document.paragraphs[-1]._p.getparent().remove(document.paragraphs[-1]._p)
 
 
