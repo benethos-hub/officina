@@ -81,8 +81,6 @@ not. The section on skills says more.
 `scripts/write_openapi.py` writes it anew. The models of the API are in the module
 `benethos_officina_common.api`, because the Python client uses them too.
 
-The name of the package is a placeholder.
-
 ## A turn that does not begin or does not end
 
 A worker that is gone leaves a turn open. The next worker then begins another one. An

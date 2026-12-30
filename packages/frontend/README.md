@@ -498,5 +498,4 @@ that nobody sees is written out. All other texts of agents are shown as they are
 The colours follow the system until a person picks light or dark in the menu at the
 foot of the bar. The browser keeps that choice.
 
-The name of the folder is a placeholder. It is not a Python package and not
-a member of the Python workspace.
+This folder is not a Python package and not a member of the Python workspace.

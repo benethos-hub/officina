@@ -37,5 +37,3 @@ digital projects. The [README of the repository](../../README.md) describes it.
 file holds. A briefing carries the type of an agent, so `messaging` imports
 `descriptions` and not the other way round. Both use `messages` and `texts`.
 The test `tests/test_folders.py` holds these directions.
-
-The name of the package is a placeholder.

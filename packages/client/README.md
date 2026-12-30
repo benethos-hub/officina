@@ -88,5 +88,3 @@ The answers are the models of the modules `api`, `lists`, `points` and `projects
 package `benethos_officina_common`. The client does
 not follow a run live. For that the server has a WebSocket, which the web
 interface uses.
-
-The name of the package is a placeholder.

@@ -1272,15 +1272,21 @@ is enough.
   a root daemon, which matters where a worker starts containers itself.
 - **Idea.** The packages are laid out so that they can be published,
   and publishing itself waits.
+- **Proposed 2026-12-30** for the time on GitHub. The packages `common`,
+  `server`, `client` and `worker` go to PyPI. The server and the worker
+  are images as well. The image of the server holds the pages of the web
+  interface, and the package `frontend` is not published by itself.
 
 ## 15. Repository and quality rules
 
 - **Decided.** The repository holds several packages, with folders of
   their own for containers and documentation, and with quality rules
-  and a set-up for all of them. The package names are not final.
+  and a set-up for all of them.
 - **Decided.** The repository starts with five packages: what all
-  share, the server, a Python client of the server, the agents, and
-  the web interface. This cut is provisional.
+  share, the server, a Python client of the server, the worker that
+  runs the agents, and the web interface. This cut is provisional.
+- **Decided 2026-12-30.** The names follow one pattern.
+  [CLAUDE.md](../CLAUDE.md) holds it.
 - **Decided 2026-12-29.** The client package is the Python client of
   the HTTP API of the server. It holds nothing else. The worker's
   side of the connection over NATS is part of the worker package.

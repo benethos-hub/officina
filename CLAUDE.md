@@ -173,8 +173,9 @@ of the user interface and the command line.
   the variable `OFFICINA_CONTAINER_TESTS`. It names the image that
   the folder `containers/commands` describes. They need a container
   runtime on the machine that runs them.
-- The folder `trial-repository` holds a script that makes a small
-  repository. Tests and runs of agents that change files use it.
+- The folder `trial-repository` holds a script that makes one of two
+  small repositories. Tests and runs of agents that change files use
+  them.
 - The folder `config` holds the agent types, the workflows and the
   checks for commands, each as a file.
 - The web interface has checks of its own, run in `packages/frontend`:

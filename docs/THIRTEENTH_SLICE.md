@@ -323,6 +323,11 @@ The numbers for a PDF are from the documentation of Anthropic, read on
 - The links and the folders stay a part of the project. One of them can
   be added, changed and removed by itself. So a page that a person has
   open does not undo what the coordinator did in between.
+- The files of one side come in pages of at most 100. The server finds
+  them by words of the name, and a result by the title of its thread
+  too. It filters by kind, and it sorts by time or by name. With each
+  page it says how many files the side has and how many of them each
+  kind would show.
 
 ### The web interface
 
@@ -354,9 +359,25 @@ The numbers for a PDF are from the documentation of Anthropic, read on
   finds a link by its address too. The words stay when a person goes on
   to another part. Where nothing fits, the page says what fits in the
   other two and leads there.
+- The bar above the files of both pages has a filter by kind, with the
+  number of each, and an order: the newest first, or by name. Links and
+  folders have the search alone, since a project has at most 20 of each.
 - A file without a preview has a button for its download in its row.
 - The page of a thread and the console still show what their runs
   saved, now as cards.
+
+### Lists that can get long
+
+- One building block shows every such list: the threads, the entries of
+  the memory, the notes of the coordinator, the files of both pages and
+  the talk of the console.
+- It shows 20 rows at first. A line at the end says how much of the list
+  stands there, as in "20 of 57", and a button brings 20 more. Another
+  filter begins anew.
+- When something new comes in at the top, as many more rows are read. So
+  no row goes away that a person has in sight.
+- In the talk of the console the older runs come in above. What a person
+  reads stays where it is.
 
 ### The card of a file
 

@@ -658,5 +658,3 @@ The modules lie in nine folders.
 A new tool is a function in a module of `tools` and a line in `tools/table`. Its
 name also goes into the shared contract, in `benethos_officina_common.descriptions.agent_types`, so
 that the server accepts a type that names it.
-
-The name of the package is a placeholder.
