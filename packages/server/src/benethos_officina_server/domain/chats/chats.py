@@ -10,6 +10,12 @@ from benethos_officina_common.states import ChatAge, RunState
 from benethos_officina_common.texts import cut_name
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.chats.moving import (
+    ChatAtWorkError,
+    ProjectForChat,
+    hold_project,
+    move_chat,
+)
 from benethos_officina_server.domain.runs.first_agents import (
     add_run,
     chat_partner,
@@ -28,10 +34,18 @@ from benethos_officina_server.shared.chats import (
     ListedChat,
     WantedChats,
 )
-from benethos_officina_server.shared.records import NewRun, RunOfThread
+from benethos_officina_server.shared.records import NewRun, RunOfThread, Thread
 
 # The layers above take this from here and not from the data.
-__all__ = ["Chat", "ChatPage", "Chats", "ListedChat", "UnknownChatError"]
+__all__ = [
+    "Chat",
+    "ChatAtWorkError",
+    "ChatPage",
+    "Chats",
+    "ListedChat",
+    "ProjectForChat",
+    "UnknownChatError",
+]
 
 
 class UnknownChatError(Exception):
@@ -115,6 +129,21 @@ class Chats:
             chat = _known(await data.chats.one(chat_id), chat_id)
         self._tell(chat_id)
         return chat
+
+    async def move(self, chat_id: UUID, to: UUID | ProjectForChat) -> Thread:
+        """Take a chat into a project, where it is a thread from now on.
+
+        There is no way back. Raise ``UnknownChatError``, and what ``hold_project`` and
+        ``move_chat`` raise.
+        """
+        async with self._database.transaction() as data:
+            project_id = await hold_project(data, to)
+            chat = _known(await data.chats.lock(chat_id), chat_id)
+            thread = await move_chat(data, chat, project_id)
+        if isinstance(to, ProjectForChat):
+            self._live.put(Change("project", project_id=project_id))
+        self._live.put(Change("thread", thread_id=chat_id, project_id=project_id))
+        return thread
 
     async def _enter(
         self, data: Transaction, chat: Chat, text: str

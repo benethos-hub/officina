@@ -18,7 +18,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.tables import projects, threads
-from benethos_officina_server.shared.records import NewThread, Thread
+from benethos_officina_server.shared.records import FromChat, NewThread, Thread
 from benethos_officina_server.shared.results import StoredResult
 
 
@@ -60,16 +60,31 @@ class ThreadTable:
         that each need several threads of a project never wait for each other then.
         The line of a chat is held in the same way. It has no project.
         """
+        if not await self._lock_project_of(thread_id):
+            # The savepoint lets the thread go again when it is no chat any more.
+            async with self._connection.begin_nested() as attempt:
+                await self._lock_row(thread_id)
+                if await self.one(thread_id) is None:
+                    return None
+                await attempt.rollback()
+            await self._lock_project_of(thread_id)
+        await self._lock_row(thread_id)
+        return await self.one(thread_id)
+
+    async def _lock_project_of(self, thread_id: UUID) -> bool:
+        """Say whether a thread has a project, which is held then."""
         project_id = select(threads.c.project_id).where(threads.c.id == thread_id)
-        await self._connection.execute(
+        rows = await self._connection.execute(
             select(projects.c.id)
             .where(projects.c.id == project_id.scalar_subquery())
             .with_for_update()
         )
+        return rows.one_or_none() is not None
+
+    async def _lock_row(self, thread_id: UUID) -> None:
         await self._connection.execute(
             select(threads.c.id).where(threads.c.id == thread_id).with_for_update()
         )
-        return await self.one(thread_id)
 
     async def close(self, thread_id: UUID) -> None:
         await self._change(thread_id, state=ThreadState.CLOSED)
@@ -144,8 +159,11 @@ def thread_of(row: Row[*tuple[Any, ...]]) -> Thread:
         **{
             name: row._mapping[name]
             for name in threads.c.keys()
-            if not name.startswith("result_")
+            if not name.startswith(("result_", "from_chat_"))
         },
+        "from_chat": None
+        if row.from_chat_at is None
+        else FromChat(after_run=row.from_chat_run, moved_at=row.from_chat_at),
         "result": _result_of(row),
         "kind": ThreadKind(row.kind),
         "opened_by": Author(row.opened_by),

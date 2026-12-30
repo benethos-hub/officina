@@ -19,6 +19,7 @@ from benethos_officina_server.domain.runs.first_agents import (
     coordinator_of,
     first_agent,
     first_type,
+    reads_earlier_runs,
 )
 from benethos_officina_server.domain.runs.line import begin_waiting, place_for_text
 from benethos_officina_server.shared.records import NewRun, NewThread, Project, Thread
@@ -71,8 +72,8 @@ async def open_thread(
     Without a short form it gets one from its title. Raise ``ShortTakenError`` when
     the short form is not free, and ``ProjectArchivedError``.
     """
-    await _refuse_archived(data, project_id)
-    taken = {one.short for one in await data.threads.of_project(project_id)}
+    await refuse_archived(data, project_id)
+    taken = await _taken_in(data, project_id)
     if short in taken:
         raise ShortTakenError(short)
     new = NewThread(
@@ -97,10 +98,13 @@ async def enter_run(
     when a type is named for a run of the console, ``ProjectArchivedError``, and what
     ``first_type`` and ``first_agent`` raise.
     """
-    await _refuse_archived(data, thread.project_id)
+    await refuse_archived(data, thread.project_id)
     run_id = uuid4()
     project = await data.projects.one(thread.project_id)
+    line = await data.runs.of_thread(thread.id)
     kind = _type(catalog, thread, project, task.kind)
+    if line and thread.kind == ThreadKind.WORK:
+        kind = reads_earlier_runs(kind)
     root = first_agent(catalog, run_id, task.text, kind, project)
     if thread.state == ThreadState.CLOSED:
         raise ThreadClosedError(str(thread.id))
@@ -112,7 +116,7 @@ async def enter_run(
     if thread.kind == ThreadKind.CONSOLE:
         place = await place_for_text(data, thread.id)
     else:
-        place = len(await data.runs.of_thread(thread.id)) + 1
+        place = len(line) + 1
     run = NewRun(
         id=run_id,
         task=task.text,
@@ -125,7 +129,8 @@ async def enter_run(
     return run_id, await begin_waiting(data, thread.project_id)
 
 
-async def _refuse_archived(data: Transaction, project_id: UUID) -> None:
+async def refuse_archived(data: Transaction, project_id: UUID) -> None:
+    """Raise ``ProjectArchivedError`` when a project is in the archive."""
     project = await data.projects.one(project_id)
     if project is not None and project.archived_at is not None:
         raise ProjectArchivedError(str(project_id))
@@ -155,6 +160,15 @@ def _type(
     if name is not None:
         raise ConsoleError("The project names the agent of its console.")
     return coordinator_of(catalog, project)
+
+
+async def free_short_form(data: Transaction, project_id: UUID, title: str) -> str:
+    """Return a short form for a title that is free in a locked project."""
+    return _short_form(title, await _taken_in(data, project_id))
+
+
+async def _taken_in(data: Transaction, project_id: UUID) -> set[str]:
+    return {one.short for one in await data.threads.of_project(project_id)}
 
 
 def _short_form(title: str, taken: set[str]) -> str:

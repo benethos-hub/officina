@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from benethos_officina_client import Client, RefusedError, ServerAwayError
-from benethos_officina_common.api import Thread
+from benethos_officina_common.api import ProjectForChat, Thread
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.messaging.events import AgentStarted as Reported
@@ -356,7 +356,17 @@ async def _use_the_chats(client: Client) -> dict[str, str]:
     assert (await client.chats(after=chat.id)).chats == []
     hits = await client.search("animals")
     assert [one.id for one in hits.chats.hits] == [chat.id]
-    return {str(chat.id): "{chat_id}"}
+    for run in reversed(runs):
+        await client.stop_run(run.id)
+    moved = await client.move_chat(chat.id, ProjectForChat(name="zoo"))
+    assert (moved.id, moved.short) == (chat.id, "animals")
+    other = await client.begin_chat("Count goats")
+    await client.stop_run(other.runs[0].id)
+    thread = await client.move_chat(other.id, moved.project_id)
+    assert thread.project_id == moved.project_id
+    stopped = [one.id for one in (*runs, *other.runs)]
+    ids = {str(one): "{chat_id}" for one in (chat.id, other.id)}
+    return ids | {str(one): "{run_id}" for one in stopped}
 
 
 async def _use_a_project(client: Client) -> dict[str, str]:

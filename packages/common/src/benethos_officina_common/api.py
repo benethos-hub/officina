@@ -7,10 +7,16 @@ types from the description that the server makes of them.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Final, Literal
+from typing import Annotated, Final, Literal, Self
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 
 from benethos_officina_common.messaging.events import Number
 from benethos_officina_common.messaging.signs import Phase
@@ -47,6 +53,14 @@ MAX_CHAT_TITLE: Final = 80
 GivenText = Annotated[BoundedText, Field(min_length=1), AfterValidator(_not_blank)]
 
 
+class FromChat(BaseModel):
+    """Where a thread stopped being a chat."""
+
+    # The place of the last run that belonged to the chat.
+    after_run: int
+    moved_at: datetime
+
+
 class Thread(BaseModel):
     """Runs towards one aim, one after another."""
 
@@ -67,6 +81,8 @@ class Thread(BaseModel):
     # Missing while the thread is open, or when it was closed before this was kept.
     result: ResultOfThread | None
     opened_at: datetime
+    # Missing for a thread that was opened in its project.
+    from_chat: FromChat | None = None
 
 
 class ThreadEnd(BaseModel):
@@ -186,6 +202,31 @@ class TextForChat(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: GivenText
+
+
+class ProjectForChat(BaseModel):
+    """A project that is entered together with the chat that goes into it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: PlainName
+    # Asks for a repository that the system makes.
+    makes_repository: bool = False
+
+
+class MoveOfChat(BaseModel):
+    """Names the project that a chat goes into. It is one that is there or a new one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    project_id: UUID | None = None
+    new_project: ProjectForChat | None = None
+
+    @model_validator(mode="after")
+    def _names_one(self) -> Self:
+        if (self.project_id is None) == (self.new_project is None):
+            raise ValueError("Name either a project or a new one.")
+        return self
 
 
 class ChatChange(BaseModel):

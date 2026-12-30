@@ -2469,6 +2469,63 @@
         }
       }
     },
+    "/api/chats/{chat_id}/move": {
+      "post": {
+        "summary": "Move Chat",
+        "description": "Take a chat into a project. It is a thread there, with the same id.\n\nThere is no way back. The server refuses it while a run of the chat works or\nwaits.",
+        "operationId": "move_chat_api_chats__chat_id__move_post",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveOfChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown chat or project"
+          },
+          "409": {
+            "description": "The chat cannot go into this project now"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chats/{chat_id}/runs": {
       "post": {
         "summary": "Write Into Chat",
@@ -6805,6 +6862,26 @@
         "title": "FoundPage",
         "description": "A page that a search of the web returned."
       },
+      "FromChat": {
+        "properties": {
+          "after_run": {
+            "type": "integer",
+            "title": "After Run"
+          },
+          "moved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Moved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after_run",
+          "moved_at"
+        ],
+        "title": "FromChat",
+        "description": "Where a thread stopped being a chat."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -7564,6 +7641,36 @@
           "thinking_tokens"
         ],
         "title": "ModelRespondedData"
+      },
+      "MoveOfChat": {
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "new_project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectForChat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MoveOfChat",
+        "description": "Names the project that a chat goes into. It is one that is there or a new one."
       },
       "NamedProject": {
         "properties": {
@@ -9881,6 +9988,28 @@
         "title": "ProjectFolder",
         "description": "A folder at the workers that the agents of a project read."
       },
+      "ProjectForChat": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Name"
+          },
+          "makes_repository": {
+            "type": "boolean",
+            "title": "Makes Repository",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ProjectForChat",
+        "description": "A project that is entered together with the chat that goes into it."
+      },
       "ProjectHit": {
         "properties": {
           "id": {
@@ -11487,6 +11616,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Opened At"
+          },
+          "from_chat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FromChat"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -11695,6 +11834,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Opened At"
+          },
+          "from_chat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FromChat"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "standing": {
             "$ref": "#/components/schemas/ThreadStanding"

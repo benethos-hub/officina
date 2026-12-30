@@ -74,6 +74,22 @@ class ChatTable:
             update(threads).where(threads.c.id == chat_id).values(title=title)
         )
 
+    async def move(
+        self, chat_id: UUID, project_id: UUID, short: str, after_run: int
+    ) -> None:
+        """Make a chat a thread of a project. Its id, title and runs stay."""
+        await self._connection.execute(
+            update(threads)
+            .where(threads.c.id == chat_id)
+            .values(
+                project_id=project_id,
+                short=short,
+                kind=ThreadKind.WORK,
+                from_chat_run=after_run,
+                from_chat_at=func.clock_timestamp(),
+            )
+        )
+
     async def page(
         self, wanted: WantedChats, after: UUID | None, most: int
     ) -> list[ListedChat]:

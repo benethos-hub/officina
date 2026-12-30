@@ -65,6 +65,13 @@ def coordinator_of(catalog: Catalog, project: Project) -> AgentType:
     )
 
 
+def reads_earlier_runs(kind: AgentType) -> AgentType:
+    """Return a type with the tool that reads an earlier run of the same thread."""
+    if "read_run" in kind.tools:
+        return kind
+    return kind.model_copy(update={"tools": (*kind.tools, "read_run")})
+
+
 # What the agent of a chat can use of the tools that its type names. It changes nothing.
 _FOR_A_CHAT: Final[frozenset[Tool]] = frozenset({"search_web", "read_page"})
 

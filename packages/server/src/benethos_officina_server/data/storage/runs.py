@@ -247,6 +247,8 @@ class RunTable:
                 ),
             )
             .where(runs.c.thread_id == thread_id, runs.c.place < place)
+            # One that folded a chat did nothing that a later run has to know.
+            .where(runs.c.folds_to.is_(None))
             .where(agents.c.parent_id.is_(None), agents.c.turn > 0)
             .order_by(runs.c.place)
         )

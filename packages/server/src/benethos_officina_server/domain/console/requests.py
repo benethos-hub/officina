@@ -9,6 +9,7 @@ from benethos_officina_common.messaging.console import (
     AskConsole,
     ChangeInstructions,
     ConsoleAnswer,
+    ReadRun,
     SummarizeConversation,
     SummarizeRun,
 )
@@ -89,6 +90,9 @@ class Console:
         if run is not None and isinstance(call.request, SummarizeConversation):
             if await _is_of_chat(data, run):
                 return await self._fold_chat(data, run, call.request)
+        if run is not None and isinstance(call.request, ReadRun):
+            if await _reads_in_thread(data, agent, run):
+                return await _read_in_thread(data, run, call.request)
         project = await _project_of(data, agent, run, call)
         if run is None or project is None:
             reason = "Only the coordinator in the console of a project can do this."
@@ -143,6 +147,26 @@ class Console:
             self._live.put(change)
         if outcome.project_id is not None:
             self._live.put(Change("project", project_id=outcome.project_id))
+
+
+async def _reads_in_thread(data: Transaction, agent: Agent, run: Run) -> bool:
+    """Say whether an agent is the first one of a run in a thread and has the tool."""
+    if agent.parent_id is not None or "read_run" not in agent.type.tools:
+        return False
+    if run.thread_id is None:
+        return False
+    thread = await data.threads.one(run.thread_id)
+    return thread is not None and thread.kind == ThreadKind.WORK
+
+
+async def _read_in_thread(
+    data: Transaction, run: Run, request: ReadRun
+) -> tuple[ConsoleAnswer, Outcome]:
+    try:
+        outcome = await read_run(data, run, request, in_console=False)
+    except NotDoneError as error:
+        return NotAllowed(reason=str(error)), Outcome("")
+    return done(outcome.text), outcome
 
 
 async def _is_of_chat(data: Transaction, run: Run) -> bool:

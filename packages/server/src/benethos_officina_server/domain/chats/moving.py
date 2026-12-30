@@ -1,0 +1,59 @@
+"""Take a chat into a project. It becomes a thread there, with the runs that it has."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from benethos_officina_server.data.storage.database import Transaction
+from benethos_officina_server.domain.projects.opening import (
+    free_short_form,
+    known,
+    refuse_archived,
+)
+from benethos_officina_server.domain.projects.projects import (
+    UnknownProjectError,
+    add_project,
+)
+from benethos_officina_server.domain.runs.line import ENDS
+from benethos_officina_server.shared.chats import Chat
+from benethos_officina_server.shared.records import Thread
+
+
+class ChatAtWorkError(Exception):
+    """A run of the chat works or waits."""
+
+
+@dataclass(frozen=True)
+class ProjectForChat:
+    """A project that is entered together with its first thread."""
+
+    name: str
+    makes_repository: bool = False
+
+
+async def hold_project(data: Transaction, to: UUID | ProjectForChat) -> UUID:
+    """Return the project that a chat goes into, held until the end.
+
+    That is done before the chat is held, as everywhere. Raise ``UnknownProjectError``,
+    ``ProjectArchivedError``, or ``NameTakenError`` for a new one.
+    """
+    if isinstance(to, ProjectForChat):
+        return await add_project(data, to.name, makes_repository=to.makes_repository)
+    if await data.projects.lock(to) is None:
+        raise UnknownProjectError(str(to))
+    await refuse_archived(data, to)
+    return to
+
+
+async def move_chat(data: Transaction, chat: Chat, project_id: UUID) -> Thread:
+    """Make a thread of a chat. Both the chat and the project are held.
+
+    Raise ``ChatAtWorkError`` while a run of the chat works or waits.
+    """
+    line = await data.runs.of_thread(chat.id)
+    if any(run.state not in ENDS for run in line):
+        raise ChatAtWorkError(str(chat.id))
+    short = await free_short_form(data, project_id, chat.title)
+    await data.chats.move(chat.id, project_id, short, after_run=len(line))
+    return known(await data.threads.one(chat.id), chat.id)

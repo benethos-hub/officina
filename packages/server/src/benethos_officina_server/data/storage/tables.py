@@ -115,6 +115,9 @@ threads = Table(
     # why. It has no foreign key, since the runs refer to the threads.
     Column("held_by", Uuid),
     Column("held_for", Text),
+    # When it left the chats for its project, and its last run until then.
+    Column("from_chat_at", DateTime(timezone=True)),
+    Column("from_chat_run", BigInteger),
     # How many runs of a console notices began since the last text of a person.
     Column("notice_runs", BigInteger, nullable=False),
     # Its branch with a lasting name, once a run has left work there.

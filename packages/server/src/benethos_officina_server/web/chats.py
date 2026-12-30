@@ -10,18 +10,37 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import AwareDatetime
 
-from benethos_officina_common.api import Chat, ChatChange, Run, TextForChat
+from benethos_officina_common.api import (
+    Chat,
+    ChatChange,
+    MoveOfChat,
+    Run,
+    TextForChat,
+    Thread,
+)
 from benethos_officina_common.lists import ChatPage, ChatsInPage
 from benethos_officina_common.states import ChatAge
 from benethos_officina_common.texts import Name
-from benethos_officina_server.domain.chats.chats import Chats, UnknownChatError
+from benethos_officina_server.domain.chats.chats import (
+    ChatAtWorkError,
+    Chats,
+    ProjectForChat,
+    UnknownChatError,
+)
+from benethos_officina_server.domain.projects.opening import ProjectArchivedError
+from benethos_officina_server.domain.projects.projects import (
+    NameTakenError,
+    UnknownProjectError,
+)
 from benethos_officina_server.domain.runs.reading import Reader
 from benethos_officina_server.web.answers import (
     chat_page_sent,
     chat_sent,
     run_sent,
+    thread_sent,
 )
 from benethos_officina_server.web.origin import refuse_other_sites
+from benethos_officina_server.web.projects import unknown_project
 
 _CHANGES = [Depends(refuse_other_sites)]
 _UNKNOWN: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown chat"}}
@@ -69,6 +88,23 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
             return chat_sent(chat, await chats.runs(chat_id))
 
     @app.post(
+        "/api/chats/{chat_id}/move",
+        dependencies=_CHANGES,
+        responses={
+            404: {"description": "Unknown chat or project"},
+            409: {"description": "The chat cannot go into this project now"},
+        },
+    )
+    async def move_chat(chat_id: UUID, move: MoveOfChat) -> Thread:
+        """Take a chat into a project. It is a thread there, with the same id.
+
+        There is no way back. The server refuses it while a run of the chat works or
+        waits.
+        """
+        with _refuse_unknown(), _refuse_move():
+            return thread_sent(await chats.move(chat_id, _goal_of(move)))
+
+    @app.post(
         "/api/chats/{chat_id}/runs",
         status_code=201,
         dependencies=_CHANGES,
@@ -79,6 +115,31 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         with _refuse_unknown():
             run_id = await chats.write(chat_id, new.text)
         return run_sent(await reader.run(run_id))
+
+
+def _goal_of(move: MoveOfChat) -> UUID | ProjectForChat:
+    new = move.new_project
+    if new is not None:
+        return ProjectForChat(new.name, new.makes_repository)
+    if move.project_id is None:  # pragma: no cover
+        raise ValueError("The contract asks for one of the two.")
+    return move.project_id
+
+
+@contextmanager
+def _refuse_move() -> Iterator[None]:
+    try:
+        yield
+    except UnknownProjectError:
+        raise unknown_project() from None
+    except ProjectArchivedError:
+        raise HTTPException(409, "The project is archived. It takes no chat.") from None
+    except NameTakenError as error:
+        raise HTTPException(409, f"Another project has the name {error}.") from None
+    except ChatAtWorkError:
+        raise HTTPException(
+            409, "A run of the chat works or waits. Wait for its answer or stop it."
+        ) from None
 
 
 @contextmanager

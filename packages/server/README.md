@@ -38,7 +38,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/chats` | begin a chat, write the next text into it, and put together what was said before | `runs` |
+| `domain/chats` | begin a chat, write the next text into it, put together what was said before, and take it into a project | `projects`, `runs` |
 | `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. Change the links, the folders, the instructions and the files of the project when a person asked for it. What the coordinator gets at the start of a run | `memory`, `projects`, `runs`, `tree` |
 | `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
@@ -430,6 +430,7 @@ of the kind `chat`, and it is the only thread without a project.
 | `GET /api/chats/{id}` | returns a chat with all its runs, the oldest first |
 | `PATCH /api/chats/{id}` | gives a chat another title |
 | `POST /api/chats/{id}/runs` | enters the next text |
+| `POST /api/chats/{id}/move` | takes the chat into a project |
 
 - `age` filters the list by the newest text: `today`, `week` or `older`. A week is the last
   seven days, today included. The answer counts what each filter would show under the title
@@ -440,6 +441,21 @@ of the kind `chat`, and it is the only thread without a project.
   the front again, so a reader that goes through all pages can miss it there.
 - For the requests of threads a chat does not exist. The search finds it by its title, in a
   group of its own.
+
+A chat goes on in a project when a person moves it there. It is a thread of the project from
+then on, with the same id, the same title and all its runs. There is no way back.
+
+- The request names a project with `project_id`, or a new one with `new_project`. A new one
+  has a name, and `makes_repository` asks for a repository that the system makes. The project
+  and the move are one step, so none stays behind when the chat cannot go.
+- The server refuses it with 409 while a run of the chat works or waits, for a project in the
+  archive and for a name that another project has.
+- The thread gets a short form from the title that is free in the project. `from_chat` says
+  after which run it left the chats, and when.
+- The agents of the next run get the instructions, the repository and the memory of the
+  project. The first one gets the record of the thread as in every thread. The record says that
+  the thread began as a chat. When the chat was folded, its summary takes the place of the runs
+  that it sums up. It has up to 6,000 characters of its own.
 
 ## The files of a project
 

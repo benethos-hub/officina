@@ -59,6 +59,8 @@ MAX_STEP: Final = 700_000
 # In characters. The instructions of a project go to an agent with every turn.
 MAX_INSTRUCTIONS: Final = 4_000
 MAX_RECORD: Final = 6_000
+# So much more a record can hold when its thread began as a chat that was summed up.
+MAX_CHAT_SUMMARY: Final = 6_000
 
 Instructions = Annotated[BoundedText, Field(max_length=MAX_INSTRUCTIONS)]
 
@@ -271,7 +273,9 @@ class Briefing(Message):
     instructions: Instructions | None
     # What the earlier runs of the thread were asked and answered. The first agent
     # of a run gets it.
-    record: Annotated[BoundedText, Field(max_length=MAX_RECORD)] | None
+    record: (
+        Annotated[BoundedText, Field(max_length=MAX_RECORD + MAX_CHAT_SUMMARY)] | None
+    )
     # The branch with a lasting name that gets the work of the run, when its thread
     # has one.
     thread_branch: BranchName | None

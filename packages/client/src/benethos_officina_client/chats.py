@@ -5,8 +5,16 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from benethos_officina_client.connection import Connection, body_of
-from benethos_officina_common.api import Chat, ChatChange, Run, TextForChat
+from benethos_officina_client.connection import Connection, body_of, sent
+from benethos_officina_common.api import (
+    Chat,
+    ChatChange,
+    MoveOfChat,
+    ProjectForChat,
+    Run,
+    TextForChat,
+    Thread,
+)
 from benethos_officina_common.lists import ChatPage
 from benethos_officina_common.states import ChatAge
 
@@ -56,3 +64,16 @@ class ChatRequests(Connection):
         body = body_of(TextForChat, text=text)
         answer = await self._ask("POST", f"/api/chats/{chat_id}/runs", body)
         return Run.model_validate_json(answer)
+
+    async def move_chat(self, chat_id: UUID, to: UUID | ProjectForChat) -> Thread:
+        """Take a chat into a project that is there, or into a new one.
+
+        It is a thread there, with the same id. There is no way back.
+        """
+        if isinstance(to, ProjectForChat):
+            move = MoveOfChat(new_project=to)
+        else:
+            move = MoveOfChat(project_id=to)
+        path = f"/api/chats/{chat_id}/move"
+        answer = await self._ask("POST", path, sent(move))
+        return Thread.model_validate_json(answer)

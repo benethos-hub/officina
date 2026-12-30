@@ -732,6 +732,29 @@ export interface paths {
         patch: operations["rename_chat_api_chats__chat_id__patch"];
         trace?: never;
     };
+    "/api/chats/{chat_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Chat
+         * @description Take a chat into a project. It is a thread there, with the same id.
+         *
+         *     There is no way back. The server refuses it while a run of the chat works or
+         *     waits.
+         */
+        post: operations["move_chat_api_chats__chat_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats/{chat_id}/runs": {
         parameters: {
             query?: never;
@@ -2505,6 +2528,19 @@ export interface components {
             /** Address */
             address: string;
         };
+        /**
+         * FromChat
+         * @description Where a thread stopped being a chat.
+         */
+        FromChat: {
+            /** After Run */
+            after_run: number;
+            /**
+             * Moved At
+             * Format: date-time
+             */
+            moved_at: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2854,6 +2890,15 @@ export interface components {
             context_window?: number | null;
             /** Compacts At */
             compacts_at?: number | null;
+        };
+        /**
+         * MoveOfChat
+         * @description Names the project that a chat goes into. It is one that is there or a new one.
+         */
+        MoveOfChat: {
+            /** Project Id */
+            project_id?: string | null;
+            new_project?: components["schemas"]["ProjectForChat"] | null;
         };
         /** NamedProject */
         NamedProject: {
@@ -3686,6 +3731,19 @@ export interface components {
             name: string;
         };
         /**
+         * ProjectForChat
+         * @description A project that is entered together with the chat that goes into it.
+         */
+        ProjectForChat: {
+            /** Name */
+            name: string;
+            /**
+             * Makes Repository
+             * @default false
+             */
+            makes_repository: boolean;
+        };
+        /**
          * ProjectHit
          * @description A project that the search found.
          */
@@ -4252,6 +4310,7 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            from_chat?: components["schemas"]["FromChat"] | null;
         };
         /**
          * ThreadBranchData
@@ -4346,6 +4405,7 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            from_chat?: components["schemas"]["FromChat"] | null;
             standing: components["schemas"]["ThreadStanding"];
             /** Runs */
             runs: number;
@@ -6658,6 +6718,55 @@ export interface operations {
             };
             /** @description Unknown chat */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_chat_api_chats__chat_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOfChat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Unknown chat or project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The chat cannot go into this project now */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
