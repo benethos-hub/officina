@@ -1,0 +1,219 @@
+"""The points that agents keep, and what a worker asks of the memory.
+
+A point is a record with a kind and a limit. It lies at one level: with an agent, with a
+thread or with a project. An agent writes at its own level alone, and the server decides
+by its place in the tree and by its type what it reads.
+
+The server answers at once, so no such call ends a turn. A call that is made again gets
+the answer of the first one and does nothing a second time.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated, Final, Literal, Self
+from uuid import UUID
+
+from pydantic import Field, model_validator
+
+from agent_xt_common.messages import Message
+from agent_xt_common.messaging.tree import TreeCall
+from agent_xt_common.texts import MAX_NAME, BoundedText, Name
+
+# In characters.
+MAX_POINT: Final = 600
+MAX_NOTE_POINT: Final = 4_000
+MAX_REASON: Final = 400
+# What a point rests on: so many pieces, each with the length of a name.
+MAX_EVIDENCE: Final = 5
+MAX_POINTS_AT_ONCE: Final = 20
+
+
+class PointKind(StrEnum):
+    DECISION = "decision"
+    FACT = "fact"
+    CONVENTION = "convention"
+    WARNING = "warning"
+    QUESTION = "question"
+    # Something is wrong or missing. It has an outcome.
+    FINDING = "finding"
+    # What an agent writes for itself. It is not offered to the level above.
+    NOTE = "note"
+
+
+class FindingOutcome(StrEnum):
+    """What became of a finding. The one who got it says so."""
+
+    OPEN = "open"
+    SETTLED = "settled"
+    # It was no fault, or it stays as it is.
+    DROPPED = "dropped"
+
+
+class Evidence(Message):
+    """One thing that a point rests on."""
+
+    sort: Literal["file", "commit", "run", "words"]
+    # The path of the file, the commit, the run, or what somebody said.
+    text: Annotated[Name, Field(min_length=1)]
+
+
+# The number of a point. It is unique at the server.
+PointNumber = Annotated[int, Field(ge=1, le=2**63 - 1)]
+PointNumbers = Annotated[
+    tuple[PointNumber, ...], Field(min_length=1, max_length=MAX_POINTS_AT_ONCE)
+]
+PointText = Annotated[BoundedText, Field(min_length=1, max_length=MAX_NOTE_POINT)]
+Reason = Annotated[BoundedText, Field(max_length=MAX_REASON)]
+GivenReason = Annotated[Reason, Field(min_length=1)]
+AllEvidence = Annotated[tuple[Evidence, ...], Field(max_length=MAX_EVIDENCE)]
+
+
+def most_characters(kind: PointKind) -> int:
+    """Return how long the text of a point may be."""
+    return MAX_NOTE_POINT if kind == PointKind.NOTE else MAX_POINT
+
+
+class MarkPoint(Message):
+    """Adds a point to the memory of the agent."""
+
+    kind: Literal["mark_point"] = "mark_point"
+    point_kind: PointKind
+    text: PointText
+    # Why it matters.
+    reason: Reason
+    evidence: AllEvidence
+    # A point of a level above that is wrong. It loses its place when this one gets to
+    # its level.
+    corrects: PointNumber | None
+
+    @model_validator(mode="after")
+    def _has_no_more_than_its_kind_takes(self) -> Self:
+        if len(self.text) > most_characters(self.point_kind):
+            raise ValueError(f"the text has more than {MAX_POINT} characters")
+        return self
+
+
+class ChangePoint(Message):
+    """Words a point of the agent anew. What is missing stays as it is."""
+
+    kind: Literal["change_point"] = "change_point"
+    point: PointNumber
+    text: PointText | None
+    reason: Reason | None
+    evidence: AllEvidence | None
+
+
+class TakeBackPoint(Message):
+    """Takes a point of the agent back. It stays stored."""
+
+    kind: Literal["take_back_point"] = "take_back_point"
+    point: PointNumber
+    reason: Reason
+
+
+class SearchMemory(Message):
+    """Looks for words in what the agent may read."""
+
+    kind: Literal["search_memory"] = "search_memory"
+    words: Annotated[Name, Field(min_length=1, max_length=MAX_NAME)]
+
+
+class ListPoints(Message):
+    """Asks for the points of one level, the newest first."""
+
+    kind: Literal["list_points"] = "list_points"
+    # "tree" stands for the agents between this one and the first one of the run.
+    level: Literal["own", "tree", "thread", "project"]
+    point_kind: PointKind | None
+    # Goes on behind this point of the list before.
+    after: PointNumber | None
+
+
+class ReadPoint(Message):
+    """Asks for one point whole. A reference leads from it to the one below."""
+
+    kind: Literal["read_point"] = "read_point"
+    point: PointNumber
+
+
+class ReadChild(Message):
+    """Asks for the points of an agent that this one spawned."""
+
+    kind: Literal["read_child"] = "read_child"
+    child: UUID
+    after: PointNumber | None
+
+
+class TakeInPoint(Message):
+    """Takes a point from the level below into the own one, or into the project."""
+
+    kind: Literal["take_in_point"] = "take_in_point"
+    point: PointNumber
+    # A shorter wording. Without one the words stay.
+    text: PointText | None
+    reason: Reason
+    # The entry that it replaces.
+    replaces: PointNumber | None
+
+
+class LeavePoints(Message):
+    """Leaves points from the level below where they are."""
+
+    kind: Literal["leave_points"] = "leave_points"
+    points: PointNumbers
+    reason: GivenReason
+
+
+class SetOutcome(Message):
+    """Says what became of a finding that the agent took in."""
+
+    kind: Literal["set_outcome"] = "set_outcome"
+    point: PointNumber
+    outcome: FindingOutcome
+    reason: Reason
+
+
+class MarkOutOfDate(Message):
+    """The coordinator says that an entry of the project does not hold any more."""
+
+    kind: Literal["mark_out_of_date"] = "mark_out_of_date"
+    point: PointNumber
+    reason: GivenReason
+
+
+class AskAboutPoint(Message):
+    """The coordinator leaves the decision on an offered point to a person."""
+
+    kind: Literal["ask_about_point"] = "ask_about_point"
+    point: PointNumber
+    # Why it is unsure.
+    text: GivenReason
+    # What the point speaks against: an entry, the instructions, or neither.
+    against: PointNumber | None
+    against_instructions: bool
+
+
+MemoryRequest = Annotated[
+    MarkPoint
+    | ChangePoint
+    | TakeBackPoint
+    | SearchMemory
+    | ListPoints
+    | ReadPoint
+    | ReadChild
+    | TakeInPoint
+    | LeavePoints
+    | SetOutcome
+    | MarkOutOfDate
+    | AskAboutPoint,
+    Field(discriminator="kind"),
+]
+
+
+class AskMemory(TreeCall):
+    """An agent asks something of the memory. ``ConsoleAnswer`` is the form of what
+    comes back.
+    """
+
+    request: MemoryRequest

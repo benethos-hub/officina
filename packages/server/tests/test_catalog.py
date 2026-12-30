@@ -64,6 +64,7 @@ def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
         model="default",
         tools=("read_file", "list_folder"),
         spawns=(),
+        memory="all",
         # A line in the body does not end it.
         instructions="Read what the task needs.\n\n---",
     )
@@ -72,6 +73,26 @@ def test_a_type_is_read_with_its_fields_and_its_body(folder: Path) -> None:
     assert (lead.tools, lead.spawns) == ((), ("reader", "lead"))
     assert catalog.root.name == "dispatcher"
     assert catalog.type("writer") is None
+
+
+@pytest.mark.parametrize(
+    ("fields", "memory"),
+    [
+        (["tools: [read_file]"], "all"),
+        # What such an agent read could leave the system.
+        (["tools: [read_file, search_web]"], "own"),
+        (["tools: [read_page]"], "own"),
+        (["tools: [read_page]", "memory: parent"], "parent"),
+        (["memory: none"], "none"),
+    ],
+)
+def test_a_type_says_how_far_its_agents_read(
+    fields: list[str], memory: str, folder: Path
+) -> None:
+    _write(folder, "other.md", *HEAD, *fields)
+    kind = read_catalog(folder).type("other")
+    assert kind is not None
+    assert kind.memory == memory
 
 
 HEAD = ["name: other", "description: Another one.", "model: default"]

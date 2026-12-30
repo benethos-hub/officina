@@ -54,6 +54,13 @@ projects = Table(
     # Who confirms a result, and who answers a question of a thread.
     Column("results", Text, nullable=False),
     Column("questions", Text, nullable=False),
+    # Who decides what enters its memory.
+    Column("memory", Text, nullable=False),
+    # The most characters of the pinned entries, and of the points of a thread that
+    # come with a task. Then the size at which its archives count as full, in bytes.
+    Column("pinned_size", BigInteger, nullable=False),
+    Column("thread_points_size", BigInteger, nullable=False),
+    Column("archive_size", BigInteger, nullable=False),
     # Where its files lie: at the server or on a disk.
     Column("files_at", Text, nullable=False),
     Column("folders", JSONB, nullable=False),

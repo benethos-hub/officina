@@ -8,13 +8,16 @@ from __future__ import annotations
 
 from collections.abc import Callable, Container, Sequence
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agent_xt_common.descriptions.agent_types import (
     CHANGING_TOOLS,
+    OUTSIDE_TOOLS,
     AgentType,
     Effort,
+    MemoryReach,
     Place,
     Tool,
 )
@@ -50,6 +53,7 @@ class _TypeHead(BaseModel):
     network: bool = False
     remote: bool = False
     checks: str | None = None
+    memory: MemoryReach | None = None
 
 
 class _CheckHead(BaseModel):
@@ -198,7 +202,11 @@ def _refuse_unguarded_tools(file: str, kind: AgentType, checks: Container[str]) 
 
 def _type(described: Description) -> AgentType:
     head = _TypeHead.model_validate(described.head)
-    return AgentType(**dict(head), instructions=described.body)
+    # What an agent read could leave the system with its next question.
+    outside = any(tool in OUTSIDE_TOOLS for tool in head.tools) or head.remote
+    memory = head.memory or ("own" if outside else "all")
+    fields: dict[str, Any] = dict(head) | {"memory": memory}
+    return AgentType(**fields, instructions=described.body)
 
 
 def _workflow(described: Description) -> Workflow:

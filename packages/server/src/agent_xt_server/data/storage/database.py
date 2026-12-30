@@ -18,6 +18,7 @@ from agent_xt_server.data.storage.console import (
 from agent_xt_server.data.storage.conversations import ConversationTable
 from agent_xt_server.data.storage.credentials import CredentialTable
 from agent_xt_server.data.storage.files import FileTable
+from agent_xt_server.data.storage.memory import PointTable
 from agent_xt_server.data.storage.messages import PersonMessageTable
 from agent_xt_server.data.storage.project_lists import ProjectListTable
 from agent_xt_server.data.storage.projects import ProjectTable
@@ -50,6 +51,7 @@ class Transaction:
         self.notices = NoticeTable(connection)
         self.notes = NoteTable(connection)
         self.answered = AnsweredTable(connection)
+        self.points = PointTable(connection)
         self.conversations = ConversationTable(connection)
 
 

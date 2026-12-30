@@ -106,7 +106,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
         connection.execute(
             "TRUNCATE projects, credentials, files, file_parts, threads, runs, agents,"
             " steps, tasks, calls, person_messages, notices, notes,"
-            " answered_requests, events"
+            " answered_requests, events, points, point_changes"
         )
     database = Database(tables)
     yield database

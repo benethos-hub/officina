@@ -161,6 +161,66 @@ class NoticeReason(StrEnum):
     STAYED_OUT = "stayed_out"
 
 
+class PointLevel(StrEnum):
+    """Whose memory a point belongs to."""
+
+    AGENT = "agent"
+    THREAD = "thread"
+    PROJECT = "project"
+
+
+class PointState(StrEnum):
+    """Whether a point holds. Only one that is in use is read by those below."""
+
+    IN_USE = "in_use"
+    # The agent that marked it took it back.
+    TAKEN_BACK = "taken_back"
+    # Another one took its place, or somebody said that it does not hold any more.
+    OUT_OF_DATE = "out_of_date"
+    # These three are for the memory of a project. Nobody decided on it yet.
+    OFFERED = "offered"
+    # It does not help later work.
+    LEFT_OUT = "left_out"
+    # A person wants no agent to read it.
+    BLOCKED = "blocked"
+
+
+class PointAuthor(StrEnum):
+    """Who did something with a point."""
+
+    AGENT = "agent"
+    COORDINATOR = "coordinator"
+    PERSON = "person"
+    # Fixed code, at the end of a run or when a thread comes to rest.
+    SERVER = "server"
+
+
+class PointChange(StrEnum):
+    """What was done with a point."""
+
+    # How it came to its level: marked by its agent, written by a person, taken in from
+    # below, handed on by a run to its thread, or offered to the project.
+    MARKED = "marked"
+    WRITTEN = "written"
+    TAKEN_IN = "taken_in"
+    HANDED_ON = "handed_on"
+    OFFERED = "offered"
+    # What became of it there.
+    REWORDED = "reworded"
+    TAKEN_BACK = "taken_back"
+    LEFT = "left"
+    OUTCOME_SET = "outcome_set"
+    PUT_TO_USE = "put_to_use"
+    LEFT_OUT = "left_out"
+    REPLACED = "replaced"
+    BLOCKED = "blocked"
+    PINNED = "pinned"
+    UNPINNED = "unpinned"
+    ASKED = "asked"
+    UNDONE = "undone"
+    ORIGINAL_REMOVED = "original_removed"
+
+
 class AgentState(StrEnum):
     # A task for its next turn lies ready for a worker.
     READY = "ready"
