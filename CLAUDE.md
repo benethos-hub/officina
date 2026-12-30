@@ -567,6 +567,10 @@ Decided 2026-12-28, unless a section names another date.
   a person asks for it. No other setting is added for now.
 - A removed file of a project can be brought back for 30 days. That
   is built as a step of its own.
+- An agent sees the pages of a PDF as pictures, so that a scan or a
+  page that is a picture can be read. It is built after the
+  compacting. This changes the decision above by which nothing
+  draws how a PDF looks. For a Word document that stays put off.
 
 ## Not decided
 
