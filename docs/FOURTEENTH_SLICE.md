@@ -283,6 +283,8 @@ work.
 | What stays out | what somebody could expect and does not get |
 | What is open | each question with a proposal, and what would be different with another answer |
 
+- It writes in the language of the task. The names of the parts stand in
+  that language too.
 - It asks the level above at once only when it cannot tell what the goal
   is. All other questions go into the file. So a person answers them
   together, and no run waits for that.
