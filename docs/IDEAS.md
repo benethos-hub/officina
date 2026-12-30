@@ -1148,6 +1148,16 @@ the CNCF in November 2026 and is licensed under Apache 2.0.
   A mapping in the configuration says which model stands behind a name
   and how it is reached: through the gateway, directly at a provider,
   or at a local endpoint. One module turns a name into a model.
+- **Idea, 2026-12-30.** The model in the file of a type is a proposal
+  alone. The agent that spawns another one chooses its model, by the
+  task that it hands on. The same goes for the effort. A type can name
+  `low`, `medium`, `high`, `xhigh` or `max` today, and that would be a
+  proposal too. To be thought through:
+  - What limits the choice, so that no agent takes the most expensive
+    model without need. A type can list what it allows, and a project
+    can set a limit.
+  - Not every worker knows every model, and not every model takes every
+    level.
 - **Idea.** Another gateway is a changed line of that mapping. No
   gateway means that every entry points to a provider directly.
 - **Idea, direction given 2026-12-29.** A request to a model
