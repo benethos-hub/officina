@@ -490,6 +490,8 @@ async def test_an_agent_hears_that_its_project_has_no_repository(
     works = lacks and place != "none"
     has_parts = not lacks and place != "none"
     assert ("The part temp is for work in between" in instructions) == has_parts
+    # An agent took such a branch for one that is gone, and the memory kept that.
+    assert ("does not list every branch" in instructions) == has_parts
     assert ("with the agent above you" in instructions) == (
         not lacks and place == "parent"
     )
