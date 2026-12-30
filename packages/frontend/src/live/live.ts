@@ -1,5 +1,7 @@
 // A WebSocket to the server that is joined again after it was lost.
 
+import { onSignInNeeded, onSignedIn, signInNeeded } from "../api/ask";
+
 export interface Handlers {
   /** The connection stands. A promise that fails counts as a lost connection. */
   opened: (signal: AbortSignal) => Promise<void> | void;
@@ -13,12 +15,14 @@ const FIRST_WAIT = 500;
 const LONGEST_WAIT = 10_000;
 // The codes from 4000 on are chosen by the server of Officina.
 const OWN_CODES = 4000;
+/** The session of the connection ended. It is joined again after a new sign-in. */
+const NO_SESSION = 4401;
 
 /**
  * Connect and stay connected until the returned function is called.
  *
  * `path` is asked before each attempt, so that it can name the last known
- * position.
+ * position. While a person has to sign in, nothing is joined.
  */
 export function connect(path: () => string, handlers: Handlers): () => void {
   let wait = FIRST_WAIT;
@@ -26,6 +30,7 @@ export function connect(path: () => string, handlers: Handlers): () => void {
   let socket: WebSocket | undefined;
   let attempt = new AbortController();
   let ended = false;
+  let paused = false;
 
   function join() {
     const current = new WebSocket(address(path()));
@@ -47,8 +52,12 @@ export function connect(path: () => string, handlers: Handlers): () => void {
       handlers.message(JSON.parse(message.data));
     };
     current.onclose = (closed) => {
+      if (ended || paused) return;
       attempt.abort();
-      if (ended) return;
+      if (closed.code === NO_SESSION) {
+        signInNeeded();
+        return;
+      }
       if (closed.code >= OWN_CODES) {
         handlers.refused?.(closed.code);
         return;
@@ -59,12 +68,31 @@ export function connect(path: () => string, handlers: Handlers): () => void {
     };
   }
 
-  join();
-  return () => {
-    ended = true;
+  function leave() {
     clearTimeout(timer);
     attempt.abort();
     socket?.close();
+  }
+
+  const endNeeded = onSignInNeeded(() => {
+    if (paused) return;
+    paused = true;
+    leave();
+    handlers.lost();
+  });
+  const endSignedIn = onSignedIn(() => {
+    if (!paused) return;
+    paused = false;
+    wait = FIRST_WAIT;
+    join();
+  });
+
+  join();
+  return () => {
+    ended = true;
+    endNeeded();
+    endSignedIn();
+    leave();
   };
 }
 

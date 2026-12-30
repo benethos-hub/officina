@@ -4,6 +4,9 @@
 export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
+  // The users of the server and the record of their sign-ins.
+  | { name: "users" | "sign-ins" }
+  | { name: "user"; id: string }
   // The pages of a project are known by the id of the project.
   | {
       name: "console" | "instructions" | "skills" | "results" | "settings";
@@ -36,6 +39,8 @@ const LISTS = new Map<string, Page>([
   ["waiting", { name: "waiting" }],
   ["working", { name: "working" }],
   ["runs", { name: "runs" }],
+  ["users", { name: "users" }],
+  ["sign-ins", { name: "sign-ins" }],
 ]);
 // A project opens with its console. The console had an address of its own once.
 const SINGLE = new Map<string, Single>([
@@ -43,6 +48,7 @@ const SINGLE = new Map<string, Single>([
   ["consoles", "console"],
   ["threads", "thread"],
   ["runs", "run"],
+  ["users", "user"],
 ]);
 const OF_PROJECT = new Map<string, Single>([
   ["threads", "threads"],
@@ -62,7 +68,7 @@ const OF_PROJECT = new Map<string, Single>([
 /** Return the page that an address names. The empty one names the first page. */
 export function pageOf(hash: string): Page {
   const [, folder = "", id, part, within] =
-    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+|\d+))?(?:\/([\w-]+))?$/.exec(hash) ?? [];
+    /^#?\/?([a-z-]*)(?:\/([\w-]+))?(?:\/([a-z]+|\d+))?(?:\/([\w-]+))?$/.exec(hash) ?? [];
   if (folder === "" && id === undefined) {
     return { name: hash.length > 2 ? "unknown" : "overview" };
   }
@@ -113,6 +119,13 @@ export const NEW_PROJECT = "#/overview/new";
 export const WAITING = "#/waiting";
 export const WORKING = "#/working";
 export const RUNS = "#/runs";
+export const USERS = "#/users";
+export const SIGN_INS = "#/sign-ins";
+
+/** The page of one user, for an administrator. */
+export function userAddress(id: string): string {
+  return `${USERS}/${id}`;
+}
 
 /** The first page of a project, which is its console. */
 export function projectAddress(id: string): string {

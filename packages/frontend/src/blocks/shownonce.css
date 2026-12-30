@@ -1,0 +1,27 @@
+/* A value that is shown once, with the button that copies it */
+.shownonce {
+  margin: 8px 0;
+}
+
+.shownonce > .value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 7px 7px 12px;
+  border-radius: 8px;
+  background: var(--code);
+}
+
+/* A click marks all of it, for whoever copies it by hand. */
+.shownonce code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* The line has its height before it says something, so nothing moves. */
+.shownonce > .hint {
+  min-height: 1.5em;
+  margin: 4px 0 0;
+}

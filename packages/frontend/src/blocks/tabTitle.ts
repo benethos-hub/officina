@@ -8,14 +8,16 @@ interface Shown {
   name: string;
   /** The part whose waiting things count, as a project. Null counts all. */
   within: string | null;
+  /** The name of what hides the page, as the end of a session. The tab says that alone. */
+  above: string | null;
 }
 
-const NOTHING: Shown = { name: "", within: null };
+const NOTHING: Shown = { name: "", within: null, above: null };
 let shown = NOTHING;
 const listeners = new Set<() => void>();
 
-function show(next: Shown) {
-  shown = next;
+function show(next: Partial<Shown>) {
+  shown = { ...shown, ...next };
   for (const listener of listeners) listener();
 }
 
@@ -42,9 +44,19 @@ export function useTabName(name: string, within: string | null = null) {
   useEffect(() => {
     show({ name, within });
     return () => {
-      show(NOTHING);
+      show({ name: "", within: null });
     };
   }, [name, within]);
+}
+
+/** Name what hides the page. The tab then says nothing of the page and what waits there. */
+export function useTabNameAbove(name: string) {
+  useEffect(() => {
+    show({ above: name });
+    return () => {
+      show({ above: null });
+    };
+  }, [name]);
 }
 
 /**
@@ -53,9 +65,10 @@ export function useTabName(name: string, within: string | null = null) {
  * `count` says how much waits for a person within a part, and in all for null.
  */
 export function useTabTitle(count: (within: string | null) => number) {
-  const { name, within } = useSyncExternalStore(listen, () => shown);
-  const waiting = count(within);
+  const { name, within, above } = useSyncExternalStore(listen, () => shown);
+  const waiting = above === null ? count(within) : 0;
+  const title = titleOf(above ?? name, waiting);
   useEffect(() => {
-    document.title = titleOf(name, waiting);
-  }, [name, waiting]);
+    document.title = title;
+  }, [title]);
 }

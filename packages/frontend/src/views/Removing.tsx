@@ -10,11 +10,14 @@ interface Props {
   remove: () => Promise<void>;
   /** It stays. */
   keep: () => void;
+  /** The words of the button that leaves all as it is. */
+  stay?: string;
   small?: boolean;
 }
 
 /** The question before something goes. It opens below the button that asks for it. */
-export function Removing({ question, button, remove, keep, small = false }: Props) {
+export function Removing(props: Props) {
+  const { question, button, remove, keep, stay = "Keep it", small = false } = props;
   const { sending, failed, send } = useSending();
   return (
     <div className="asking">
@@ -31,7 +34,7 @@ export function Removing({ question, button, remove, keep, small = false }: Prop
           {button}
         </Button>
         <Button small={small} onClick={keep}>
-          Keep it
+          {stay}
         </Button>
       </Buttons>
       {failed !== null && <p role="alert">{failed}</p>}

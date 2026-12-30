@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { ask } from "../api/ask";
+
 export interface Beginning {
   text: string;
   /** That is all of it. */
@@ -17,7 +19,7 @@ export async function readBeginning(
   most: number,
   signal: AbortSignal,
 ): Promise<Beginning | null> {
-  const answer = await fetch(address, { signal });
+  const answer = await ask(address, { signal });
   if (!answer.ok || answer.body === null) return null;
   const reader = answer.body.getReader();
   // A character can lie in two parts, so one decoder reads them all.

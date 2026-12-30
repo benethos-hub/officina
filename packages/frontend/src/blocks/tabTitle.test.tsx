@@ -1,7 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { titleOf, useTabName, useTabTitle } from "./tabTitle";
+import { titleOf, useTabName, useTabNameAbove, useTabTitle } from "./tabTitle";
 
 afterEach(cleanup);
 
@@ -41,4 +41,23 @@ test("a page names itself in the tab and counts what waits in its part", () => {
   expect(document.title).toBe("trains - Officina");
   rerender(<Frame />);
   expect(document.title).toBe("(3) Officina");
+});
+
+function Hiding() {
+  useTabNameAbove("Your session ended");
+  return null;
+}
+
+test("the tab says nothing of a page that something hides", () => {
+  const parking = <Named name="parking" within="parking" />;
+  const { rerender } = render(<Frame>{parking}</Frame>);
+  rerender(
+    <Frame>
+      {parking}
+      <Hiding />
+    </Frame>,
+  );
+  expect(document.title).toBe("Your session ended - Officina");
+  rerender(<Frame>{parking}</Frame>);
+  expect(document.title).toBe("(1) parking - Officina");
 });
