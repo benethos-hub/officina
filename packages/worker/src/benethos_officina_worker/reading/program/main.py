@@ -17,11 +17,11 @@ from benethos_officina_worker.reading.program.answers import (
     Refused,
     RefusedError,
 )
+from benethos_officina_worker.reading.program.kinds import is_picture
 
 # How large the parts of a document may be together when they are unpacked.
 MOST_UNPACKED: Final = 200_000_000
 
-_PICTURES: Final = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a")
 _ARCHIVE: Final = b"PK\x03\x04"
 # In this file a document names the kinds of its parts.
 _PARTS: Final = "[Content_Types].xml"
@@ -61,16 +61,12 @@ def _prepared(content: bytes) -> tuple[Answer, bytes]:
 
     Each library is loaded when it is needed. Without one the others still work.
     """
-    if content.startswith(_PICTURES) or _is_webp(content):
+    if is_picture(content):
         from benethos_officina_worker.reading.program import pictures
 
         return pictures.prepared(content)
     answer, text = _document(content)
     return answer, text.encode()
-
-
-def _is_webp(content: bytes) -> bool:
-    return content.startswith(b"RIFF") and content[8:12] == b"WEBP"
 
 
 def _document(content: bytes) -> tuple[Document, str]:

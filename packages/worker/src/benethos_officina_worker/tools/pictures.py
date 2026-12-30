@@ -1,4 +1,4 @@
-"""The pictures of a project that an agent gets to see."""
+"""The pictures that an agent gets to see."""
 
 from __future__ import annotations
 
@@ -15,12 +15,17 @@ from benethos_officina_worker.reading.reader import BY_COMMAND, MOST_PICTURES
 class Origin:
     """What a picture was made from. A stored step holds this and not the picture."""
 
+    # The name of a file of the project. Of any other file it is the path, as the agent
+    # gave it.
     file: str
-    version: int
+    # Missing for a file that is not kept in versions.
+    version: int | None
     # Of the file. When one is removed, a new one can take its name and its version.
     file_checksum: str
     # Of what the model got.
     checksum: str
+    # The place in which the path begins, when the agent named one.
+    place: str | None = None
 
 
 @dataclass
@@ -45,16 +50,13 @@ class Pictures:
         self.count += 1
 
 
-def picture_of(
-    name: str, version: int, content: bytes, kind: str, data: bytes
-) -> BinaryImage:
+def picture_of(origin: Origin, kind: str, data: bytes) -> BinaryImage:
     """Return a picture for a model. It names the file that it was made from."""
-    origin = Origin(name, version, checksum_of(content), checksum_of(data))
     return BinaryImage(data, media_type=kind, vendor_metadata=asdict(origin))
 
 
 def origin_of(item: object) -> Origin | None:
-    """Return the file that a picture was made from, if it is one of a project."""
+    """Return the file that a picture was made from, if a tool made it."""
     if not isinstance(item, BinaryImage) or not item.vendor_metadata:
         return None
     try:

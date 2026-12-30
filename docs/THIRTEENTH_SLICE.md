@@ -124,8 +124,6 @@ From earlier decisions:
 - To keep a copy in step with the file in the repository.
 - The look of a Word document, an Excel table and of slides on the
   page. That takes a program that draws their pages.
-- A picture in the repository or in the workplace of an agent. An
-  agent saves it as a result first and reads that.
 - The slides of an office program, and the text in a scan.
 - A search in what a file holds.
 
@@ -231,6 +229,10 @@ From earlier decisions:
 
 - `read_project_file` returns a picture itself, as PNG, JPEG, GIF or
   WebP, when the model of the agent can see.
+- `read_file` does the same with a picture in the workplace, in the
+  repository or in a folder of the project. So an agent looks at a
+  chart that it just made without saving it first. This was added
+  right after the slice.
 - The settings of a worker say for each model whether it can see. For
   a Claude model that is on. For any other it is off until the entry
   says so, since a request with a picture fails at a model that takes
@@ -249,19 +251,21 @@ From earlier decisions:
   of the project stays as it is.
 - The tool says how large the picture is and how large the agent sees
   it. When small print matters, an agent with a workplace can cut out
-  a part and save it as a result.
+  a part and look at that.
 - One agent gets at most 20 pictures. Beyond that the tool says so.
 - A stored step does not hold the picture. It names the file, the
-  version, a checksum of the file and one of what the model got. After
-  a file was removed, a new one can have its name and its version. The
-  checksum of the file tells them apart. When the agent goes on
-  in a later turn, the worker prepares the picture again. The same
+  version, a checksum of the file and one of what the model got. A
+  file in the workplace has a path and no version. After a file was
+  removed, a new one can have its name and its version. The checksum
+  of the file tells them apart. When the agent goes on in a later
+  turn, the worker prepares the picture again. The same
   program makes the same picture from the same version. After a change
   of the image for commands the picture can differ. A newer Claude
   model then loses its earlier thinking once, as in
   [section 6](#6-what-an-agent-is-told).
 - When the file was removed in between, or when another one has its
-  name, a sentence stands in its place.
+  name, a sentence stands in its place. A chart that a command drew
+  anew is such another file.
 - A picture stays in the history of the agent. It counts again in each
   further request. The cache of the provider lowers the price of that.
 - The timeline names the picture and its size. It does not hold it.
@@ -503,9 +507,7 @@ differently.
    person and folders when a person asks for it. That is an idea of
    2026-12-30. A change is a new version. A file that is removed is
    gone, so a way to bring one back would belong to it.
-2. Whether an agent looks at a picture in its workplace or in the
-   repository without saving it first.
-3. Whether a model gets the pages of a scan as pictures.
+2. Whether a model gets the pages of a scan as pictures.
 
 ## 14. What the build showed
 

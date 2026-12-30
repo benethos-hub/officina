@@ -1,9 +1,13 @@
-"""An agent sees a picture of its project, and it sees it again in a later turn."""
+"""An agent sees a picture, and it sees it again in a later turn.
+
+The picture is a file of the project, or it lies in the workplace of the agent.
+"""
 
 from __future__ import annotations
 
 from base64 import b64encode
 from collections.abc import Callable
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -25,7 +29,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.events import Event, ToolReturned
-from benethos_officina_common.messaging.turns import Briefing, Step
+from benethos_officina_common.messaging.turns import Briefing, Step, Workplace
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
@@ -38,21 +42,25 @@ from benethos_officina_worker.tools.surroundings import FileContent, Surrounding
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.turn import work_turn
-from benethos_officina_worker.turns.workplace import PlaceOfAgent
+from benethos_officina_worker.turns.workplace import PlaceOfAgent, WorkplaceOfAgent
 
 LOOKS = AgentType(
     name="looks",
     description="Looks at pictures.",
     model="small",
-    tools=("read_project_file",),
+    tools=("read_project_file", "read_file"),
     spawns=(),
     instructions="Look.",
 )
 ABOUT = (
     "[sign.png, version 1, is a picture of 3000 x 300 pixels. You get it with"
     " 2576 x 258 pixels. When small print matters, an agent with a workplace can cut"
-    " out a part and save it as a file of the project.]"
+    " out a part and look at that.]"
 )
+RUN = uuid4()
+# The calls for a file of the project and for one in the workplace.
+SIGN = ToolCallPart("read_project_file", {"name": "sign.png"})
+CHART = ToolCallPart("read_file", {"path": "../temp/chart.png"})
 
 
 def _sign(colour: str) -> bytes:
@@ -64,13 +72,17 @@ def _sign(colour: str) -> bytes:
 class Project:
     """A project with files, and one agent whose turns go to one worker after another.
 
-    The model of the test asks for the files that ``asks`` names, one list with each of
-    its answers. Then it is done. ``got`` is what it has got when it was asked last.
+    The model of the test makes the calls in ``asks``, one list with each of its
+    answers. Then it is done. ``got`` is what it has got when it was asked last.
     """
 
-    def __init__(self, opened_here: Any) -> None:
+    def __init__(self, opened_here: Any, folder: Path) -> None:
         self.files: dict[str, bytes] = {"sign.png": _sign("red")}
-        self.asks = [["sign.png"]]
+        self.copies = Copies(Repositories(Path()), folder)
+        self.workplace = Workplace(owner=uuid4(), has_copy=False, origin=None)
+        temp = self.copies.open(RUN, self.workplace, new=True).temp
+        self.chart = temp / "chart.png"
+        self.asks = [[SIGN]]
         self.got: list[Any] = []
         self.steps: list[Step] = []
         self.events: list[Event] = []
@@ -93,11 +105,10 @@ class Project:
         number = sum(isinstance(one, ModelResponse) for one in messages)
         if number == len(self.asks):
             return ModelResponse([TextPart("done")])
-        calls = [
-            ToolCallPart("read_project_file", {"name": one})
-            for one in self.asks[number]
-        ]
-        return ModelResponse(calls)
+        # Each call has an id of its own.
+        return ModelResponse(
+            [replace(one, tool_call_id=uuid4().hex) for one in self.asks[number]]
+        )
 
     async def turn(self, *, lost_before: int | None = None) -> list[Any]:
         """Return what the model got. The worker can be lost before a step is stored."""
@@ -142,9 +153,10 @@ class Project:
             briefing,
             Conversation(list(self.steps), store),
             PlaceOfAgent(
-                Copies(Repositories(Path()), None),
-                uuid4(),
+                self.copies,
+                RUN,
                 Tree(no_server, agent_id, number),
+                WorkplaceOfAgent(self.workplace, own=True, new=False),
                 files=files,
                 reader=reader,
                 has_files=False,
@@ -155,8 +167,10 @@ class Project:
 
 
 @pytest.fixture
-def project(opened_here: Any, monkeypatch: pytest.MonkeyPatch) -> Project:
-    project = Project(opened_here)
+def project(
+    opened_here: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Project:
+    project = Project(opened_here, tmp_path)
     monkeypatch.setattr(
         "benethos_officina_worker.turns.turn.sees", lambda model: project.sees
     )
@@ -231,6 +245,41 @@ async def test_a_sentence_stands_in_the_place_of_a_picture_that_is_gone(
     assert await project.turn() == [ABOUT, f"[A picture stood here. {reason}]"]
 
 
+async def test_an_agent_sees_a_picture_of_its_workplace_again(project: Project) -> None:
+    project.chart.write_bytes(_sign("red"))
+    project.asks = [[CHART]]
+    before = await _lost(project)
+    about, picture = before
+    assert about == ABOUT.replace("sign.png, version 1,", "../temp/chart.png")
+    assert isinstance(picture, BinaryImage)
+    assert await project.turn() == before
+    stored = b"".join(step.message for step in project.steps)
+    assert b64encode(picture.data)[:40] not in stored
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (None, "There is no file ../temp/chart.png."),
+        (_sign("blue"), "Another file has the name ../temp/chart.png now."),
+        (b"a text", "Another file has the name ../temp/chart.png now."),
+    ],
+)
+async def test_a_picture_that_a_command_changed_is_not_shown_again(
+    content: bytes | None, reason: str, project: Project
+) -> None:
+    project.chart.write_bytes(_sign("red"))
+    # Both kinds stand side by side in one answer.
+    project.asks = [[CHART, SIGN]]
+    before = await _lost(project)
+    if content is None:
+        project.chart.unlink()
+    else:
+        project.chart.write_bytes(content)
+    said = f"[A picture stood here. {reason}]"
+    assert await project.turn() == [before[0], said, *before[2:]]
+
+
 async def test_another_image_for_commands_can_make_another_picture(
     project: Project,
     monkeypatch: pytest.MonkeyPatch,
@@ -271,7 +320,8 @@ async def test_a_credential_is_struck_from_the_text_on_a_picture() -> None:
 
 
 async def test_an_agent_gets_a_limited_number_of_pictures(project: Project) -> None:
-    project.asks = [["sign.png"] * (MOST_PICTURES + 1), ["sign.png"]]
+    project.chart.write_bytes(_sign("red"))
+    project.asks = [[SIGN] * MOST_PICTURES + [CHART], [SIGN]]
     # The calls of one answer are made at the same time.
     got = await _lost(project)
     assert sum(isinstance(one, BinaryImage) for one in got) == MOST_PICTURES

@@ -5,16 +5,19 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Iterable, Iterator
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from io import StringIO, TextIOWrapper
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from stat import S_ISDIR, S_ISREG
-from typing import TextIO
+from typing import BinaryIO, TextIO
 
 from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.messages import BinaryImage
 
 from benethos_officina_common.messaging.console import Papers
+from benethos_officina_common.messaging.files import MAX_FILE
 from benethos_officina_common.texts import MAX_TEXT
+from benethos_officina_worker.reading.program.kinds import is_picture
 from benethos_officina_worker.shared.below import (
     Entry,
     NotPlainError,
@@ -26,8 +29,10 @@ from benethos_officina_worker.shared.below import (
 )
 from benethos_officina_worker.shared.folders import FolderError
 from benethos_officina_worker.shared.parts import PartGoneError, Place
+from benethos_officina_worker.tools.opening import opened_picture, shown
 from benethos_officina_worker.tools.parts import numbered_part
-from benethos_officina_worker.tools.surroundings import Context
+from benethos_officina_worker.tools.pictures import Origin, checksum_of
+from benethos_officina_worker.tools.surroundings import Context, Surroundings
 
 # The most names in the list of one folder.
 MAX_ENTRIES = 500
@@ -49,17 +54,25 @@ class FileMissingError(FileRefusedError):
     """There is no such file."""
 
 
+class NoTextError(FileRefusedError):
+    """A file is no text in UTF-8."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{path} is no text in UTF-8.")
+
+
 async def read_file(
     context: Context,
     path: str,
     first_line: int = 1,
     most_lines: int | None = None,
     place: str | None = None,
-) -> str:
-    """Read a text file, whole or in parts.
+) -> str | list[str | BinaryImage]:
+    """Read a text file, whole or in parts, or look at a picture.
 
-    Each line begins with its number and a tab. One answer holds a limited number
-    of characters. When the file goes on, the end of the answer says at which line.
+    Each line of a text begins with its number and a tab. One answer holds a limited
+    number of characters. When the file goes on, the end of the answer says at which
+    line.
 
     Args:
         path: The path of the file, relative to the working directory or to the place.
@@ -68,17 +81,44 @@ async def read_file(
         place: The part of your workplace or the folder of the project in which the
             path begins. Without it that is the working directory.
     """
+    around = context.deps
     try:
-        directory = await _directory_to_read(context, place, path)
+        directory = await _directory_to_read(around, place, path)
         # A large file takes a while. The worker does other things meanwhile.
         return await asyncio.to_thread(
-            read_text,
-            directory,
-            path,
-            first_line,
-            most_lines,
-            papers=context.deps.papers,
+            read_text, directory, path, first_line, most_lines, papers=around.papers
         )
+    except NoTextError:
+        return await _picture(around, path, place)
+    except FileRefusedError as error:
+        raise ToolFailed(str(error)) from None
+
+
+async def _picture(
+    around: Surroundings, path: str, place: str | None
+) -> list[str | BinaryImage]:
+    """Show a file that is no text, or raise ``ToolFailed`` when it is no picture."""
+    content = await content_at(around, path, place)
+    if not is_picture(content):
+        raise ToolFailed(str(NoTextError(path)))
+    if len(content) > MAX_FILE:
+        most = MAX_FILE // 1_000_000
+        raise ToolFailed(
+            f"{path} has more than {most} megabytes. No larger picture is shown."
+        )
+    picture, data = await opened_picture(around, path, content)
+    origin = Origin(path, None, checksum_of(content), checksum_of(data), place)
+    return shown(around, picture, data, origin)
+
+
+async def content_at(around: Surroundings, path: str, place: str | None) -> bytes:
+    """Return what a file holds that an agent may read, or raise ``ToolFailed``.
+
+    Of a larger file it is one byte more than ``MAX_FILE``.
+    """
+    try:
+        directory = await _directory_to_read(around, place, path)
+        return await asyncio.to_thread(_content_of, directory, path, around.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
 
@@ -97,7 +137,7 @@ async def list_folder(
             path begins. Without it that is the working directory.
     """
     try:
-        directory = await _directory_to_read(context, place, path)
+        directory = await _directory_to_read(context.deps, place, path)
         return names_in(directory, path, context.deps.papers)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
@@ -111,9 +151,11 @@ def directory_of(context: Context, place: Place | None, path: str = "") -> Path:
         raise FileRefusedError(str(error)) from None
 
 
-async def _directory_to_read(context: Context, place: str | None, path: str) -> Path:
+async def _directory_to_read(
+    around: Surroundings, place: str | None, path: str
+) -> Path:
     try:
-        return await context.deps.directory_to_read(place, path)
+        return await around.directory_to_read(place, path)
     except (PartGoneError, FolderError) as error:
         raise FileRefusedError(str(error)) from None
 
@@ -130,17 +172,30 @@ def read_text(
 
     With ``papers`` nothing else is read than these files and folders.
     """
-    file = inside(directory, path)
-    if not _is_below(file, _roots(directory, papers)):
-        raise FileRefusedError(_NO_PAPER.format(path=path))
     try:
         with (
-            open_to_read(root_of(directory), file) as opened,
+            _to_read(directory, path, papers) as opened,
             TextIOWrapper(opened, encoding="utf-8") as text,
         ):
             return numbered_text(_lines(text), path, first_line, most_lines)
     except UnicodeDecodeError:
-        raise FileRefusedError(f"{path} is no text in UTF-8.") from None
+        raise NoTextError(path) from None
+
+
+def _content_of(directory: Path, path: str, papers: Papers | None) -> bytes:
+    with _to_read(directory, path, papers) as opened:
+        return opened.read(MAX_FILE + 1)
+
+
+@contextmanager
+def _to_read(directory: Path, path: str, papers: Papers | None) -> Iterator[BinaryIO]:
+    """Open a file that an agent may read, or raise ``FileRefusedError``."""
+    file = inside(directory, path)
+    if not _is_below(file, _roots(directory, papers)):
+        raise FileRefusedError(_NO_PAPER.format(path=path))
+    try:
+        with open_to_read(root_of(directory), file) as opened:
+            yield opened
     except OSError as error:
         raise refusal(error, path) from None
 

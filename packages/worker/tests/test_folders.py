@@ -125,7 +125,7 @@ def test_an_import_against_the_folders_is_found(
 def test_the_program_that_opens_files_and_the_worker_stay_apart() -> None:
     """It runs in a container, which has the libraries and no part of the worker."""
     place = f"{PACKAGE}.reading.program"
-    shared = f"{place}.answers"
+    shared = (f"{place}.answers.", f"{place}.kinds.")
     for file in SOURCE.rglob("*.py"):
         names = {
             f"{node.module}.{alias.name}"
@@ -141,7 +141,7 @@ def test_the_program_that_opens_files_and_the_worker_stay_apart() -> None:
             ), file
         else:
             of_it = {name for name in own if name.startswith(f"{place}.")}
-            assert all(name.startswith(f"{shared}.") for name in of_it), file
+            assert all(name.startswith(shared) for name in of_it), file
 
 
 def test_the_table_has_every_tool_of_the_contract() -> None:
