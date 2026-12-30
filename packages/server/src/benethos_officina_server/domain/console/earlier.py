@@ -62,15 +62,23 @@ async def _events(data: Transaction, run: Run) -> list[Event]:
 def write_run(run: Run, notices: Sequence[Notice], events: Sequence[Event]) -> str:
     """Write what a run was asked, what happened in it and what it left."""
     parts = [f"Run {run.place}, {run.state}."]
-    if run.entered_by != Author.SERVER:
+    if run.entered_by != Author.SERVER and run.folds_to is None:
         parts.append(f"A person wrote:\n{run.task}")
     if run.folds_to is not None:
-        parts.append(f"You folded the summaries of the runs up to {run.folds_to}.")
+        parts.append(_fold(run))
     parts += [write_notice(one) for one in notices]
     parts += [text for one in events if (text := _in_words(one)) is not None]
     if run.summary is not None:
         parts.append(f"Your summary of it:\n{run.summary}")
     return "\n\n".join(parts)
+
+
+def _fold(run: Run) -> str:
+    told = f"You folded the summaries of the runs up to {run.folds_to}."
+    if run.entered_by == Author.SERVER:
+        return told
+    told = f"A person asked you to sum up the conversation. {told}"
+    return told if run.keep is None else f"{told}\nIt had to keep:\n{run.keep}"
 
 
 def _in_words(event: Event) -> str | None:

@@ -78,7 +78,8 @@ async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
     if run.thread_id is not None and run.place is not None:
         line = await data.runs.of_thread(run.thread_id)
         texts += [
-            one.task
+            # The server wrote the task of a run that folds.
+            one.task if one.folds_to is None else one.keep
             for one in line
             if one.entered_by == Author.PERSON and (one.place or 0) <= run.place
         ]

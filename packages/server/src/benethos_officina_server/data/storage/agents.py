@@ -161,6 +161,21 @@ class StepTable:
         )
         return number or 0
 
+    async def has_worked(self, agent_id: UUID) -> bool:
+        """Say whether an agent did something since its beginning or its newest mark.
+
+        The history begins with one message that is no answer. A mark is one too.
+        """
+        mark = await self.newest_mark(agent_id)
+        count = await self._connection.scalar(
+            select(func.count()).where(
+                steps.c.agent_id == agent_id,
+                steps.c.number > mark,
+                steps.c.sort == "message",
+            )
+        )
+        return (count or 0) > (0 if mark else 1)
+
     async def after(
         self, agent_id: UUID, number: int, *, limit: int, max_bytes: int
     ) -> list[Step]:

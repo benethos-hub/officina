@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
@@ -304,6 +304,79 @@ async def test_a_fold_that_fails_leaves_every_summary(
     assert len(await talk.runs()) == 5
     await talk.answer("Whole 5.", FOUR)
     assert [one.folds_to for one in await talk.runs()][3:] == [2, None, 3]
+
+
+async def _fold_path(threads: Threads, console: UUID) -> str:
+    return f"/api/projects/{(await threads.one(console)).project_id}/console/fold"
+
+
+async def test_a_person_has_the_conversation_summed_up_between_two_runs(
+    talk: Talk, api: AsyncClient, threads: Threads, console: UUID
+) -> None:
+    path = await _fold_path(threads, console)
+    empty = await api.post(path, json={})
+    assert empty.status_code == 409
+    assert "no run that is not summed up" in empty.json()["detail"]
+    await talk.say("Say 1.")
+    at_work = await api.post(path, json={})
+    assert at_work.status_code == 409
+    assert "works or waits" in at_work.json()["detail"]
+    await talk.answer("Whole 1.", ONE)
+    # The summaries are short, so none folds by itself.
+    assert len(await talk.runs()) == 1
+    entered = await api.post(path, json={"keep": "The prices."})
+    assert entered.status_code == 201
+    assert entered.json()["entered_by"] == "person"
+    told = await talk.fold()
+    assert (told.folds, told.place) == (True, 2)
+    assert told.conversation == f"Run 1, finished. Its summary:\n{ONE}"
+    fold = (await talk.runs())[-1]
+    assert (fold.folds_to, fold.keep) == (1, "The prices.")
+    assert fold.task.startswith("A person asks you to sum up the conversation.")
+    assert fold.task.endswith("keep this:\nThe prices.")
+    (_, shown) = (await api.get(f"/api/threads/{fold.thread_id}/runs")).json()
+    assert shown["keep"] == "The prices."
+    await talk.ask(SummarizeConversation(text="One."), "short")
+    await talk.answer("Written.")
+    # It is not followed by another one, and nothing is left to sum up.
+    assert len(await talk.runs()) == 2
+    assert (await api.post(path, json={})).status_code == 409
+    carried = await talk.say("Go on.")
+    assert carried is not None
+    assert carried.startswith("The conversation so far, in your words:\nOne.")
+    # A run reads the wish as the words of the person, and not the task around them.
+    read = await talk.ask(ReadRun(run=2), "read")
+    assert isinstance(read, Done)
+    assert "A person asked you to sum up the conversation" in read.text
+    assert "The prices." in read.text
+    assert "A person wrote:" not in read.text
+
+
+async def test_a_fold_that_a_person_asks_for_frees_a_line_that_is_held(
+    talk: Talk, api: AsyncClient, threads: Threads, console: UUID
+) -> None:
+    await talk.say("Say 1.")
+    await talk.family.fail(talk.family.root)
+    assert (await threads.one(console)).held
+    path = await _fold_path(threads, console)
+    assert (await api.post(path, json={})).status_code == 201
+    assert not (await threads.one(console)).held
+    assert (await talk.fold()).folds
+
+
+async def test_a_fold_is_refused_without_a_project_that_is_in_use(
+    api: AsyncClient, threads: Threads, console: UUID
+) -> None:
+    unknown = f"/api/projects/{uuid4()}/console/fold"
+    assert (await api.post(unknown, json={})).status_code == 404
+    path = await _fold_path(threads, console)
+    archive = path.replace("console/fold", "archive")
+    assert (await api.post(archive)).is_success
+    refused = await api.post(path, json={})
+    assert (refused.status_code, refused.json()["detail"]) == (
+        409,
+        "The project is archived.",
+    )
 
 
 @SMALL

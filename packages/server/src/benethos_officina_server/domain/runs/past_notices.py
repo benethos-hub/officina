@@ -12,7 +12,7 @@ from uuid import UUID
 
 from benethos_officina_common.states import AgentState, NoticeReason, RunState
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.runs.ending import return_messages
+from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.shared.records import Notice, Run
 
 _OF_A_HELD_LINE = frozenset({NoticeReason.FAILED, NoticeReason.STOPPED})
@@ -43,7 +43,8 @@ async def end_without_news(data: Transaction, project_id: UUID, run: Run) -> boo
     if await data.points.news_for(project_id, run.id):
         return False
     root, *_ = await data.agents.of_run(run.id)
-    await data.agents.change(replace(root, state=AgentState.STOPPED))
-    await return_messages(data, root)
+    root = replace(root, state=AgentState.STOPPED)
+    await data.agents.change(root)
+    await return_what_waits(data, root)
     await data.runs.set_state(run.id, RunState.STOPPED)
     return True

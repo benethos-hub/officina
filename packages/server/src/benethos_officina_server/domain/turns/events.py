@@ -17,7 +17,7 @@ from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.console.folding import fold_when_long
 from benethos_officina_server.domain.runs.closing import close_copies
-from benethos_officina_server.domain.runs.ending import return_messages
+from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.domain.runs.line import Effect, pass_on
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.notices import tell_of_question
@@ -105,7 +105,7 @@ async def store_event(
     if not after.turn_open:
         await data.tasks.end(agent.id)
         if is_at_end(after):
-            await return_messages(data, after)
+            await return_what_waits(data, after)
             await stop_below(data, after)
             task_added = await close_copies(data, run.id)
         task_added |= await after_turn(data, after, event)

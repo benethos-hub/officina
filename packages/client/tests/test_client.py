@@ -49,6 +49,7 @@ from benethos_officina_common.texts import cut_text
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -68,6 +69,7 @@ from benethos_officina_server.domain.system import System
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.domain.users.entrance import Entrance
@@ -138,6 +140,8 @@ class Server:
                 runs,
                 self._messages,
                 self._verdicts,
+                Wishes(database, live),
+                ConsoleByPerson(database, live, self._tasks, catalog),
                 PointStories(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live),
@@ -362,6 +366,8 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     await _use_files(client, project.id)
     await _use_folders_and_links(client, project.id)
     await _use_notes(client, project.id)
+    with pytest.raises(RefusedError, match="no run that is not summed up"):
+        await client.fold_console(project.id, "The prices.")
     thread = await client.open_thread(project.id, "Count cars")
     first, console = await client.threads(project.id)
     assert (first, console.kind) == (thread, "console")
@@ -446,6 +452,14 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     assert (await client.session()).state == "nobody"
 
 
+async def _write_and_ask_to_compact(client: Client, agent_id: UUID) -> None:
+    await client.write_to_agent(agent_id, "Look at b.txt.")
+    with pytest.raises(RefusedError, match="did nothing yet"):
+        await client.compact_history(agent_id, "The prices.")
+    with pytest.raises(RefusedError, match="No wish waits"):
+        await client.take_compaction_back(agent_id)
+
+
 async def test_the_client_has_a_method_for_each_request_of_the_api(
     client: Client, server: Server
 ) -> None:
@@ -494,7 +508,7 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (agent.commands, agent.state) == ([], AgentState.READY)
     with pytest.raises(RefusedError, match="No such command"):
         await client.decide_on_command(agent_id, command, "refuse")
-    await client.write_to_agent(agent_id, "Look at b.txt.")
+    await _write_and_ask_to_compact(client, agent_id)
     assert (await client.stop_run(run.id)).state == RunState.STOPPED
     with pytest.raises(RefusedError, match="at its end"):
         await client.write_to_agent(agent_id, "Look at c.txt.")

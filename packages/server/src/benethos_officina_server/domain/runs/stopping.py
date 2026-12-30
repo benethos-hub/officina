@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from uuid import UUID
 
 from benethos_officina_server.data.storage.database import Transaction
-from benethos_officina_server.domain.runs.ending import return_messages
+from benethos_officina_server.domain.runs.ending import return_what_waits
 from benethos_officina_server.domain.runs.states import is_at_end, stopped
 from benethos_officina_server.shared.records import Agent
 
@@ -29,6 +29,7 @@ async def stop_all(data: Transaction, agents: Iterable[Agent]) -> None:
     """Stop those that are not at an end. They get no further turn."""
     for one in agents:
         if not is_at_end(one):
-            await data.agents.change(stopped(one))
+            after = stopped(one)
+            await data.agents.change(after)
             await data.tasks.end(one.id)
-            await return_messages(data, one)
+            await return_what_waits(data, after)

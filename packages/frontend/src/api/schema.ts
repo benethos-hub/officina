@@ -683,6 +683,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/console/fold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fold Conversation
+         * @description Enter a run that sums up the conversation of the console between two runs.
+         *
+         *     It does so also when the summaries of the runs are short.
+         */
+        post: operations["fold_conversation_api_projects__project_id__console_fold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/overview/projects": {
         parameters: {
             query?: never;
@@ -1217,6 +1239,32 @@ export interface paths {
          */
         post: operations["decide_on_command_api_agents__agent_id__verdict_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/{agent_id}/compaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compact History
+         * @description Ask an agent to compact its history before its next request.
+         *
+         *     A second wish takes the place of the first. It wakes no agent that waits.
+         */
+        post: operations["compact_history_api_agents__agent_id__compaction_post"];
+        /**
+         * Take Compaction Back
+         * @description Take a wish back that the agent has not begun with.
+         */
+        delete: operations["take_compaction_back_api_agents__agent_id__compaction_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2138,6 +2186,8 @@ export interface components {
              * Format: date-time
              */
             time: string;
+            /** Begun */
+            begun: boolean;
         };
         /**
          * Configuration
@@ -2697,6 +2747,14 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * NewCompaction
+         * @description A person asks an agent to compact its history.
+         */
+        NewCompaction: {
+            /** Keep */
+            keep?: string | null;
         };
         /**
          * NewCredential
@@ -3815,6 +3873,8 @@ export interface components {
             folds_to: number | null;
             /** Conversation */
             conversation: string | null;
+            /** Keep */
+            keep: string | null;
             /** Messages Not Taken */
             messages_not_taken: string[];
             /** Notices */
@@ -6344,6 +6404,55 @@ export interface operations {
             };
         };
     };
+    fold_conversation_api_projects__project_id__console_fold_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCompaction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A run works or waits, or nothing is left to sum up */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_standing_projects_api_overview_projects_get: {
         parameters: {
             query?: {
@@ -7433,6 +7542,96 @@ export interface operations {
                 content?: never;
             };
             /** @description No such command waits for a person */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compact_history_api_agents__agent_id__compaction_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCompaction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown agent */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is nothing to compact */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_compaction_back_api_agents__agent_id__compaction_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown agent */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No wish waits, or the agent has begun with it */
             409: {
                 headers: {
                     [name: string]: unknown;

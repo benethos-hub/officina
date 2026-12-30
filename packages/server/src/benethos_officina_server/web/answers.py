@@ -136,7 +136,9 @@ def agent_sent(agent: reading.Agent) -> api.Agent:
         context_window=agent.context_window,
         compacts_at=agent.compacts_at,
         compaction_wish=agent.wish
-        and api.CompactionWish(keep=agent.wish.keep, time=agent.wish.time),
+        and api.CompactionWish(
+            keep=agent.wish.keep, time=agent.wish.time, begun=agent.wish_begun
+        ),
         question=agent.question,
         commands=[_command(one) for one in agent.commands],
         messages=[

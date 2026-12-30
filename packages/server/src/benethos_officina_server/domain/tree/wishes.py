@@ -1,0 +1,76 @@
+"""A person asks an agent to compact its history."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from benethos_officina_common.messaging.turns import CompactionWish
+from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.runs.live import Live
+from benethos_officina_server.domain.runs.states import is_at_end
+from benethos_officina_server.domain.tree.messages import UnknownReceiverError
+from benethos_officina_server.shared.records import Agent
+
+
+class WishRefusedError(Exception):
+    """The agent cannot do this now. The text says why."""
+
+
+class Wishes:
+    """Keeps what a person asked an agent for until the agent does it.
+
+    The agent begins with it before its next request. A wish wakes nobody.
+    """
+
+    def __init__(self, database: Database, live: Live) -> None:
+        self._database = database
+        self._live = live
+
+    async def ask(self, agent_id: UUID, keep: str | None) -> None:
+        """Ask an agent to compact its history. A second wish replaces the first.
+
+        ``keep`` says what the summary has to hold. Raise ``UnknownReceiverError`` or
+        ``WishRefusedError``.
+        """
+        async with self._database.transaction() as data:
+            agent = await _locked(data, agent_id)
+            if is_at_end(agent):
+                raise WishRefusedError("The agent is at its end.")
+            run = await data.runs.one(agent.run_id)
+            if run is not None and run.folds_to is not None:
+                raise WishRefusedError(
+                    "The agent folds the conversation of the console. Its history is"
+                    " not compacted."
+                )
+            if not await data.steps.has_worked(agent_id):
+                raise WishRefusedError(
+                    "The agent did nothing yet since its beginning or since its history"
+                    " was compacted."
+                )
+            wish = CompactionWish(id=uuid4(), keep=keep, time=datetime.now(UTC))
+            await data.agents.change(replace(agent, wish=wish, wish_begun=False))
+        await self._live.tell(agent.run_id, run_changed=False)
+
+    async def take_back(self, agent_id: UUID) -> None:
+        """Take a wish back. Raise ``UnknownReceiverError`` or ``WishRefusedError``."""
+        async with self._database.transaction() as data:
+            agent = await _locked(data, agent_id)
+            if agent.wish is None:
+                raise WishRefusedError("No wish waits at the agent.")
+            if agent.wish_begun:
+                raise WishRefusedError("The agent has begun to compact its history.")
+            await data.agents.change(replace(agent, wish=None))
+        await self._live.tell(agent.run_id, run_changed=False)
+
+
+async def _locked(data: Transaction, agent_id: UUID) -> Agent:
+    """Lock the run of an agent and then the agent."""
+    run_id = await data.agents.run_of(agent_id)
+    if run_id is not None:
+        await data.runs.lock(run_id)
+        agent = await data.agents.lock(agent_id)
+        if agent is not None:
+            return agent
+    raise UnknownReceiverError(str(agent_id))

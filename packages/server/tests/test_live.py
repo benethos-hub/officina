@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.tree import Answer
 from benethos_officina_common.messaging.turns import BeginTurn, Task
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
+from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -37,6 +38,7 @@ from benethos_officina_server.domain.runs.runs import Runs
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import Messages
 from benethos_officina_server.domain.tree.verdicts import Verdicts
+from benethos_officina_server.domain.tree.wishes import Wishes
 from benethos_officina_server.domain.turns.events import Events
 from benethos_officina_server.domain.turns.turns import Turns
 from benethos_officina_server.web.app import create_app
@@ -77,6 +79,8 @@ async def system(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
+    wishes: Wishes,
+    tasks: Tasks,
     live: Live,
     events: Events,
     database: Database,
@@ -97,6 +101,8 @@ async def system(
         runs,
         messages,
         verdicts,
+        wishes,
+        ConsoleByPerson(database, live, tasks, catalog),
         PointStories(database),
         PointQuestions(database),
         MemoryByPerson(database, live),
