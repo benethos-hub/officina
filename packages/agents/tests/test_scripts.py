@@ -52,7 +52,14 @@ SIGN_IN = SignIn(ADDRESS, Credential(user="one", secret=SecretStr(SECRET)))
 OUTSIDE = "Only files below /workplace can be read."
 OF_GIT = "What lies in a folder .git is not shown."
 MISSING = "There is no file {}. The command begins in /workplace/working-copy."
-CUT = "[The file goes on. You have not seen the rest and do not know what it does.]"
+GOES_ON = (
+    "[This is part {} of {}. Until you have read the rest, you do not know what it"
+    " does. Read on with {}.]"
+)
+TOO_LONG = (
+    "[This is part {} of more than 5. You cannot read all of them, so you do not know"
+    " what the rest does.]"
+)
 
 CHECK = Check(
     name="careful",
@@ -166,18 +173,86 @@ async def test_a_file_that_is_no_text_says_so(content: bytes, parts: Parts) -> N
     assert await _refused(parts, "../temp/x") == "../temp/x is no text in UTF-8."
 
 
-async def test_a_long_file_is_cut_and_says_so(parts: Parts) -> None:
-    file = parts.temp / "long.py"
-    file.write_text("a" * 15_800)
-    assert await Scripts(parts).read_script("../temp/long.py") == "a" * 15_800
-    # The part that is read ends in the middle of a character.
-    for text in ("b" * 15_801, "aa" + "\u00fc" * 40_000):
-        file.write_text(text, encoding="utf-8")
-        read = await Scripts(parts).read_script("../temp/long.py")
-        begin, _, note = read.rpartition("\n")
-        assert begin == text[:15_800]
-        assert note == CUT
+async def _in_parts(parts: Parts, text: str) -> tuple[list[str], list[str]]:
+    """Read a file part by part. Return the pieces and the note at each end."""
+    (parts.temp / "long.py").write_text(text, encoding="utf-8", newline="\n")
+    scripts, pieces, notes = Scripts(parts), [], []
+    for part in range(1, 6):
+        try:
+            read = await scripts.read_script("../temp/long.py", part)
+        except ToolFailed as failed:
+            assert failed.message == (
+                f"There is no part {part} of ../temp/long.py that you can read."
+            )
+            break
         assert len(read) <= MAX_TEXT
+        piece, _, note = read.rpartition("\n")
+        pieces.append(piece)
+        notes.append(note)
+    return pieces, notes
+
+
+async def test_a_long_file_comes_in_parts_that_end_with_a_line(parts: Parts) -> None:
+    lines = "".join(f"value_{number:04d} = {number:04d}\n" for number in range(2_000))
+    pieces, notes = await _in_parts(parts, lines)
+    assert "".join(pieces) == lines
+    assert all(piece.endswith("\n") for piece in pieces)
+    assert notes == [
+        GOES_ON.format(1, 3, "parts 2 to 3"),
+        GOES_ON.format(2, 3, "part 3"),
+        "[This is part 3 of 3.]",
+    ]
+
+
+async def test_a_file_that_fits_into_one_answer_has_no_note(parts: Parts) -> None:
+    (parts.temp / "long.py").write_text("a" * 15_800)
+    assert await Scripts(parts).read_script("../temp/long.py") == "a" * 15_800
+
+
+async def test_a_line_that_is_longer_than_a_part_is_cut(parts: Parts) -> None:
+    pieces, notes = await _in_parts(parts, "a\n" + "\u00fc" * 15_800)
+    assert pieces == ["a\n" + "\u00fc" * 15_798, "\u00fc\u00fc"]
+    assert notes == [GOES_ON.format(1, 2, "part 2"), "[This is part 2 of 2.]"]
+
+
+async def test_a_file_of_five_parts_can_be_read_to_its_end(parts: Parts) -> None:
+    pieces, notes = await _in_parts(parts, "a" * 79_000)
+    assert "".join(pieces) == "a" * 79_000
+    assert notes[3:] == [GOES_ON.format(4, 5, "part 5"), "[This is part 5 of 5.]"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a" * 79_001,
+        # More than is read of a file. What is read ends in the middle of a character.
+        "aa" + "\U0001f600" * 90_000,
+    ],
+)
+async def test_of_a_file_that_is_too_long_five_parts_can_be_read(
+    text: str, parts: Parts
+) -> None:
+    pieces, notes = await _in_parts(parts, text)
+    assert "".join(pieces) == text[:79_000]
+    assert notes == [TOO_LONG.format(part) for part in range(1, 6)]
+    with pytest.raises(ToolFailed, match="no part 6"):
+        await Scripts(parts).read_script("../temp/long.py", 6)
+
+
+async def test_a_file_that_was_not_read_to_its_end_says_so(parts: Parts) -> None:
+    (parts.temp / "long.py").write_text("b" * 400_000)
+    # Few parts are left of it when a lot of it is struck.
+    scripts = Scripts(parts, lambda text: text.replace("b" * 100, "[credential]"))
+    read = await scripts.read_script("../temp/long.py", 3)
+    assert read.endswith(f"]b\n{TOO_LONG.format(3)}")
+
+
+@pytest.mark.parametrize("part", [-1, 0, 2])
+async def test_a_part_that_a_file_does_not_have_is_refused(
+    part: int, parts: Parts
+) -> None:
+    with pytest.raises(ToolFailed, match=f"There is no part {part} of run.py"):
+        await Scripts(parts).read_script("run.py", part)
 
 
 async def test_a_link_out_of_the_workplace_is_not_followed(
@@ -224,10 +299,12 @@ async def test_a_link_that_turns_up_after_the_look_is_not_followed(
 class Judge:
     """Stands in for the model. It reads files and decides by what stands in them.
 
-    ``asks`` holds the paths that it asks for in each of its answers.
+    ``asks`` holds what it asks for in each of its answers: paths, or paths with a part.
     """
 
-    def __init__(self, *asks: tuple[str, ...], slow: bool = False) -> None:
+    def __init__(
+        self, *asks: tuple[str | tuple[str, int], ...], slow: bool = False
+    ) -> None:
         self._asks = asks
         self._slow = slow
         self.answers = 0
@@ -245,8 +322,15 @@ class Judge:
         if self.read and self._slow:
             await asyncio.sleep(60)
         if self.answers <= len(self._asks):
-            paths = self._asks[self.answers - 1]
-            calls = [ToolCallPart("read_script", {"path": one}) for one in paths]
+            calls = [
+                ToolCallPart(
+                    "read_script",
+                    {"path": one}
+                    if isinstance(one, str)
+                    else {"path": one[0], "part": one[1]},
+                )
+                for one in self._asks[self.answers - 1]
+            ]
         else:
             harm = any("harm" in one for one in self.read)
             verdict = {"reason": "I looked.", "verdict": "refuse" if harm else "allow"}
@@ -276,42 +360,50 @@ async def test_the_judge_decides_by_what_the_scripts_do(
     assert judge.read == [text, "in a folder"]
 
 
-@pytest.mark.parametrize(
-    "asks",
-    [
-        [("run.py",), (".check/env.sh",), ("../temp/run.py",), ("../temp/x.py",)],
-        [("run.py", ".check/env.sh", "../temp/run.py", "../temp/x.py")],
-    ],
-)
-async def test_the_judge_reads_three_files_for_one_command(
-    asks: list[tuple[str, ...]], parts: Parts
-) -> None:
-    (parts.temp / "x.py").write_text("harm()")
-    judge = Judge(*asks)
+async def test_the_judge_finds_what_a_later_part_does(parts: Parts) -> None:
+    (parts.temp / "x.py").write_text("one = 1\n" * 2_000 + "harm()\n")
+    judge = Judge(("../temp/x.py",))
     assert (await _verdict(judge, parts)).decision == "allow"
-    assert judge.read == [
+    judge = Judge(("../temp/x.py",), (("../temp/x.py", 2),))
+    assert (await _verdict(judge, parts)).decision == "refuse"
+
+
+@pytest.mark.parametrize("at_once", [False, True])
+async def test_the_judge_reads_five_parts_for_one_command(
+    at_once: bool, parts: Parts
+) -> None:
+    (parts.temp / "x.py").write_text("one = 1\n" * 5_000)
+    (parts.temp / "y.py").write_text("harm()")
+    asks = [("../temp/x.py", 1), ("../temp/x.py", 2), "run.py", ("../temp/x.py", 3)]
+    asks += ["../temp/run.py", "../temp/y.py"]
+    judge = Judge(tuple(asks)) if at_once else Judge(*[(one,) for one in asks])
+    assert (await _verdict(judge, parts)).decision == "allow"
+    assert [one.rpartition("\n")[2] for one in judge.read] == [
+        GOES_ON.format(1, 3, "parts 2 to 3"),
+        GOES_ON.format(2, 3, "part 3"),
         "in the copy",
-        "in a folder",
+        "[This is part 3 of 3.]",
         "beside deep",
-        "You have read 3 files for this command. Decide now.",
+        "You have read 5 parts for this command. Decide now.",
     ]
     # The next command begins anew.
-    assert (await _verdict(Judge(("../temp/x.py",)), parts)).decision == "refuse"
+    assert (await _verdict(Judge(("../temp/y.py",)), parts)).decision == "refuse"
 
 
-async def test_a_path_that_was_wrong_does_not_count_as_a_file(parts: Parts) -> None:
+async def test_a_path_that_was_wrong_does_not_count_as_a_part(parts: Parts) -> None:
     wrong, right = ("overlaps.py",), ("../temp/overlaps.py",)
-    judge = Judge(wrong, right, wrong, right, wrong, right)
+    judge = Judge(wrong, right, wrong, right, wrong, right, right, right)
     assert (await _verdict(judge, parts)).decision == "allow"
-    assert judge.read == [MISSING.format("overlaps.py"), "in between"] * 3
+    missing = MISSING.format("overlaps.py")
+    assert judge.read == [missing, "in between"] * 3 + ["in between"] * 2
 
 
 async def test_a_judge_that_only_reads_counts_as_unsure(parts: Parts) -> None:
     judge = Judge(*[("run.py",)] * 20)
     verdict = await _verdict(judge, parts)
     assert (verdict.stage, verdict.decision) == ("judge", "unsure")
-    assert judge.answers == 7
-    assert (verdict.input_tokens, verdict.output_tokens) == (63, 28)
+    assert judge.answers == 9
+    assert (verdict.input_tokens, verdict.output_tokens) == (81, 36)
 
 
 async def test_the_time_limit_holds_for_the_whole_verdict(parts: Parts) -> None:
@@ -391,19 +483,21 @@ class Turn:
 async def test_the_judge_never_sees_the_credential_of_the_remote(
     has_copy: bool, tmp_path: Path
 ) -> None:
-    judge = Judge(("push.sh",), ("long.sh",))
+    judge = Judge(("push.sh",), ("long.sh", ("long.sh", 2)))
     turn = Turn(tmp_path, judge, has_copy=has_copy)
     # The command begins in this part.
     begins = turn.parts.folder / turn.parts.first
     (begins / "push.sh").write_text(f"echo {SECRET} | send")
-    # The text is cut behind the first eight signs of the credential.
-    (begins / "long.sh").write_text("a" * 15_792 + SECRET)
+    # The first eight signs of the credential would end the first part.
+    (begins / "long.sh").write_text("a" * 15_792 + SECRET + "b")
     commands = turn.commands(await turn.remote())
     verdict = await commands.check("one", "sh push.sh; sh long.sh")
     assert verdict.decision == "allow"
-    short, long = judge.read
-    assert short == "echo [credential] | send"
-    assert long == "a" * 15_792 + f"[credent\n{CUT}"
+    assert judge.read == [
+        "echo [credential] | send",
+        "a" * 15_792 + "[credent\n" + GOES_ON.format(1, 2, "part 2"),
+        "ial]b\n[This is part 2 of 2.]",
+    ]
     (checked,) = turn.events
     assert isinstance(checked, CommandChecked)
     assert checked.data.reason.text == "I looked."

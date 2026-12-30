@@ -299,9 +299,10 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   person allows or refuses the command through the API of the server. Otherwise
   such a command is refused.
 - The judge can read text files of the workplace, such as a script that the command runs.
-  It reads three for one command, with at most 16,000 characters of each. A longer one is
-  cut and says so. It gets nothing from a folder `.git`, and the credential for the remote
-  is struck out.
+  A long file comes in parts of at most 16,000 characters, and the end of each says how
+  many there are. The judge can read five parts for one command. That is enough for a
+  script of about 1,000 lines and a second one that it loads. It gets nothing from a
+  folder `.git`, and the credential for the remote is struck out.
 - The judge does not see everything. A script can load another one. What an earlier command
   left running can change a file after the judge has read it. A text can mislead the judge.
   The container stays the border.

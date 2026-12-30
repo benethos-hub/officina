@@ -18,14 +18,13 @@ from agent_xt_agents.shared.containers import INSIDE
 from agent_xt_agents.shared.parts import Parts, is_of_git
 from agent_xt_common.texts import MAX_TEXT
 
-# So many files the judge reads for one command.
-MOST_FILES = 3
+# So many parts of files the judge reads for one command. They hold a script of about
+# 1,000 lines and a second one that it loads.
+MOST_PARTS = 5
 # The room for the text in one answer. The rest is for the note at its end.
 _ROOM = MAX_TEXT - 200
-# The judge reads this last. A harmless beginning says nothing about the rest.
-_CUT = "[The file goes on. You have not seen the rest and do not know what it does.]"
 # UTF-8 has at most four bytes for a character.
-_MOST_BYTES = 4 * MAX_TEXT
+_MOST_BYTES = 4 * MOST_PARTS * MAX_TEXT
 
 
 class Scripts:
@@ -35,34 +34,49 @@ class Scripts:
     """
 
     def __init__(
-        self, parts: Parts, strike: Callable[[str], str] | None = None
+        self, workplace: Parts, strike: Callable[[str], str] | None = None
     ) -> None:
-        self._parts = parts
+        self._workplace = workplace
         self._strike = strike
-        self._left = MOST_FILES
+        self._left = MOST_PARTS
 
-    async def read_script(self, path: str) -> str:
+    async def read_script(self, path: str, part: int = 1) -> str:
         """Read a text file in the workplace of the agent, such as a script.
+
+        A long file comes in parts. The end of a part says how many there are.
 
         Args:
             path: The path as the command would use it. A relative one counts from the
                 folder in which the command begins.
+            part: The part of a long file to read, counted from 1.
         """
         if not self._left:
             raise ToolFailed(
-                f"You have read {MOST_FILES} files for this command. Decide now."
+                f"You have read {MOST_PARTS} parts for this command. Decide now."
             )
-        # A model can ask for several files at the same time.
+        # A model can ask for several parts at the same time.
         self._left -= 1
         try:
-            return await asyncio.to_thread(self._text_of, path)
+            return await asyncio.to_thread(self._part_of, path, part)
         except ToolFailed:
-            # Only a file that it got to see counts.
+            # Only what it got to see counts.
             self._left += 1
             raise
 
-    def _text_of(self, path: str) -> str:
-        root = root_of(self._parts.folder)
+    def _part_of(self, path: str, part: int) -> str:
+        text, whole = self._text_of(path)
+        parts = _divided(text)
+        # Nobody knows how many parts a file has that was not read to its end.
+        count = len(parts) if whole else MOST_PARTS + 1
+        if not 1 <= part <= min(len(parts), MOST_PARTS):
+            raise ToolFailed(f"There is no part {part} of {path} that you can read.")
+        if count == 1:
+            return text or "The file is empty."
+        return f"{parts[part - 1]}\n{_note(part, count)}"
+
+    def _text_of(self, path: str) -> tuple[str, bool]:
+        """Return the text of a file, and whether that is all of it."""
+        root = root_of(self._workplace.folder)
         file = self._place_of(root, path)
         try:
             with open_to_read(root, file) as opened:
@@ -80,16 +94,15 @@ class Scripts:
         if text is None:
             raise ToolFailed(f"{path} is no text in UTF-8.")
         if self._strike is not None:
-            # This comes before the cut. A short piece of a credential is not found.
+            # A short piece of a credential is not found. So this comes before the text
+            # is divided.
             text = self._strike(text)
-        if not whole or len(text) > _ROOM:
-            return f"{text[:_ROOM]}\n{_CUT}"
-        return text or "The file is empty."
+        return text, whole
 
     @property
     def _begins_at(self) -> PurePosixPath:
         """The folder in the container where a command begins."""
-        return PurePosixPath(INSIDE, self._parts.first)
+        return PurePosixPath(INSIDE, self._workplace.first)
 
     def _place_of(self, root: Path, path: str) -> Path:
         """Return where a file lies, or refuse one that the judge does not read."""
@@ -105,6 +118,33 @@ class Scripts:
         if is_of_git(place):
             raise ToolFailed("What lies in a folder .git is not shown.")
         return file
+
+
+def _divided(text: str) -> list[str]:
+    """Return the parts of a text. They end with a line where that is possible."""
+    parts = []
+    while len(text) > _ROOM:
+        # A part is never short. Otherwise a few long lines would use up all parts.
+        end = text.rfind("\n", _ROOM // 2, _ROOM) + 1 or _ROOM
+        parts.append(text[:end])
+        text = text[end:]
+    return [*parts, text]
+
+
+def _note(part: int, count: int) -> str:
+    """Return the end of a part. It is the last thing that the judge reads."""
+    if count > MOST_PARTS:
+        return (
+            f"[This is part {part} of more than {MOST_PARTS}. You cannot read all of"
+            " them, so you do not know what the rest does.]"
+        )
+    if part == count:
+        return f"[This is part {part} of {count}.]"
+    rest = f"part {count}" if part + 1 == count else f"parts {part + 1} to {count}"
+    return (
+        f"[This is part {part} of {count}. Until you have read the rest, you do not"
+        f" know what it does. Read on with {rest}.]"
+    )
 
 
 def _decoded(data: bytes, *, whole: bool) -> str | None:
