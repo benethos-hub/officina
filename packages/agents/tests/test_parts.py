@@ -14,7 +14,7 @@ from agent_xt_agents.copies.copies import Copies
 from agent_xt_agents.copies.errors import CopyError
 from agent_xt_agents.copies.origin import SETTINGS
 from agent_xt_agents.copies.repositories import Repositories
-from agent_xt_agents.shared.parts import CACHE, PartGoneError, Parts
+from agent_xt_agents.shared.parts import CACHE, PartGoneError, Parts, is_of_git
 from agent_xt_common.messaging.turns import Workplace
 
 RUN = uuid4()
@@ -189,3 +189,23 @@ def test_a_copy_that_is_given_up_loses_the_credential_and_nothing_outside(
     if sys.platform != "win32":
         assert (outside / SETTINGS).exists()
     assert (kept / "working-copy" / ".git" / SETTINGS).exists() == linked
+
+
+@pytest.mark.parametrize(
+    ("path", "of_git"),
+    [
+        (".git", True),
+        ("folder/.git/config", True),
+        # Names that Windows or macOS take for the same folder.
+        (".GIT/config", True),
+        (".git./config", True),
+        (".git /config", True),
+        (".git::$INDEX_ALLOCATION/config", True),
+        (".gitignore", False),
+        (".github/workflows/tests.yml", False),
+        ("parking.git/config", False),
+        ("git/config", False),
+    ],
+)
+def test_a_path_of_git_is_known_in_every_spelling(path: str, of_git: bool) -> None:
+    assert is_of_git(Path(path)) is of_git

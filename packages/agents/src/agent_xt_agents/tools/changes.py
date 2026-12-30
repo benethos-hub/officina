@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic_ai.exceptions import ToolFailed
 
 from agent_xt_agents.shared.below import open_to_read, root_of, write
-from agent_xt_agents.shared.parts import TEMP, Place
+from agent_xt_agents.shared.parts import TEMP, Place, is_of_git
 from agent_xt_agents.tools.files import (
     FileRefusedError,
     directory_of,
@@ -125,10 +125,8 @@ def _file_to_change(directory: Path, path: str) -> Path:
         raise FileRefusedError("Your workplace is closed.")
     file = inside(directory, path)
     # Git runs what some files there name.
-    for part in file.relative_to(root_of(directory)).parts:
-        # Windows takes some other spellings for the same name.
-        if part.split(":")[0].rstrip(". ").casefold() == ".git":
-            raise FileRefusedError("The folder .git belongs to Git. Leave it alone.")
+    if is_of_git(file.relative_to(root_of(directory))):
+        raise FileRefusedError("The folder .git belongs to Git. Leave it alone.")
     return file
 
 

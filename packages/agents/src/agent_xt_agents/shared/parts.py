@@ -43,6 +43,13 @@ def part_in(path: str) -> Place | None:
     return None
 
 
+def is_of_git(path: Path) -> bool:
+    """Say whether a path leads to a folder ``.git`` or into one."""
+    # Windows takes some other spellings for the same name.
+    names = (part.split(":")[0].rstrip(". ").casefold() for part in path.parts)
+    return ".git" in names
+
+
 class Parts:
     """The parts of the workplace that lies in ``folder``.
 
