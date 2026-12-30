@@ -451,10 +451,11 @@ the findings of the first round with their outcome.
   it writes the new summary. It looks first at what the project has.
   Its points are only offered, since it can ask nobody. The next run
   of the console decides on them.
-- The notes of the coordinator stay beside the memory. They hold what
-  it plans and what it agreed on with the person. No other agent reads
-  them. What the agents of every later thread have to know belongs in
-  the memory. The page says so at the notes.
+- The notes of the coordinator stay beside the memory for now. They
+  hold what it plans and what it agreed on with the person. No other
+  agent reads them. What the agents of every later thread have to know
+  belongs in the memory. The page says so at the notes. Section 12
+  proposes to bring both together.
 - A person can use an entry again that is out of date. The one that
   took its place is then out of date itself, and the pin goes back.
   The person can also say that both hold.
@@ -778,11 +779,33 @@ differently.
 32. An entry says when the result of its thread is not part of the
     project.
 33. A point that stays undecided is not told again and again.
-34. The notes of the coordinator stay. They hold its plan, and the
-    memory holds what all have to know. A run that sums up a talk
-    offers points and puts none to use.
+34. The notes of the coordinator stay for now. They hold its plan,
+    and the memory holds what all have to know. Section 12 proposes
+    another way. A run that sums up a talk offers points and puts
+    none to use.
 
 ## 12. Open points
 
-None at the moment. The points that were open are settled in
-section 1, each for now.
+The points that were open before are settled in section 1, each for
+now. One came up on 2026-12-30.
+
+**Whether the notes of the coordinator become a part of the memory.**
+Both are texts that an agent keeps. They differ in who reads them. The
+notes of every other agent are points of the memory already, of the
+kind note. The coordinator alone has a second store beside it. It is
+older than the memory. Two stores mean two places in the web
+interface, two sets of tools and a difference that has to be explained.
+
+Proposal: one store.
+
+- A note of the coordinator is a point of the kind note at the level
+  of its console. Only the coordinator and a person read it.
+- The page of the memory shows these notes in a part of their own,
+  marked as private. The console names them and leads there.
+- A person can make an entry out of a note, so that every agent finds
+  it. The coordinator can do the same.
+- The four tools for notes fall away. The coordinator uses the tools
+  for points, as every other agent does. The list of its notes still
+  comes with each of its runs.
+- A note may be as long as today, up to 8,000 characters. The notes
+  that exist are taken over with their names as their first lines.
