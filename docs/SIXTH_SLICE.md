@@ -456,8 +456,8 @@ against a real model was made the same day,
 with the cheapest Claude model for the agent and for the search.
 The agent searched once and read one page. The run took 12
 seconds. The gateway counted about 1.3 US cents for it, of that
-about 1.2 cents for the search. These figures are reported by the
-session that built it.
+about 1.2 cents for the search. These figures were not checked a
+second time.
 
 Known limits of the search:
 

@@ -382,8 +382,8 @@ differently.
 ## 12. What the trial found
 
 A trial of 2026-12-29 ran the parts this design relies on, with
-stand-in models and without product code. Its findings are
-reported by the session that made it.
+stand-in models and without product code. Its findings were not
+checked a second time.
 
 - A run that the server begins works. The end of a run in a work
   thread entered a notice into the line of the console in the same
@@ -452,9 +452,9 @@ Found while building:
 - A text of a person waited behind a notice that was in the line
   already. A step after the slice lets the text go first.
 
-One run against a real model was made on 2026-12-29. Its figures are
-reported by the session that built the slice. The coordinator used
-the strong model and every other agent the cheapest one.
+One run against a real model was made on 2026-12-29. Its figures were
+not checked a second time. The coordinator used the strong model and
+every other agent the cheapest one.
 
 - The goal had two parts: a missing function and a short document.
   The coordinator opened a thread for each. Both worked side by

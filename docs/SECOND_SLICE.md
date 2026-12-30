@@ -391,8 +391,8 @@ New in the HTTP API:
 
 ## 12. Choices of this design
 
-These points were not decided by the user. They hold for this slice
-and are open for the project.
+These points are choices of this design and no decisions of the
+project. They hold for this slice and are open beyond it.
 
 1. The top layer has two folders, one for HTTP and one for the
    messages of the workers. Messaging is part of the bottom layer.
