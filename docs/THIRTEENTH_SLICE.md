@@ -523,9 +523,9 @@ It showed these weak places:
   was to delete the file in the repository as well. The person had not
   asked for that. The text of its type says now that the two are
   separate.
-- An agent wrote a script and ran it. The judge does not see the text
+- An agent wrote a script and ran it. The judge did not see the text
   of a script, so it was unsure, and a person was asked about an
-  ordinary step.
+  ordinary step. The judge reads such a script now.
 - The coordinator could not tell who had stopped a run. Only a person
   can. The notice says so now.
 - A new run does not have the pictures of the one before it. In ten

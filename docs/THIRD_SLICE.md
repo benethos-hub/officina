@@ -247,12 +247,15 @@ The type of an agent says where its agent works. The field is
 
 ### The judge
 
-- The judge is a request to a model. It gets instructions and no
-  tools. It answers in a fixed form, and code acts on the answer.
+- The judge is a model with instructions and one tool. The tool
+  reads a text file of the workplace, such as a script that the
+  command runs. A long file comes in parts, and the judge can read
+  five parts for one command. It got the tool on 2026-12-30.
+- It answers in a fixed form, and code acts on the answer.
 - It sees the command, the task of the agent, and the name, the
   description and the network setting of its type. It does not see
   the conversation or the instructions of the type.
-- It gets one attempt and 60 seconds.
+- It gets 60 seconds for all of it, the reading included.
 - The worker makes the request through the gateway. Its tokens are
   reported like those of the agent.
 - The documentation of the framework calls such a check a filter and
@@ -435,9 +438,10 @@ The dispatcher may spawn the engineer.
 - A command with a network can send what is in the copy to any host.
 - The output of a command and the content of a file stand in events
   and steps. They can carry a secret.
-- The judge reads a command that the model wrote. A text in the
-  repository can lead the model to a command that deceives the
-  judge.
+- The judge reads a command that the model wrote, and scripts. A
+  text in the repository can lead the model to a command that
+  deceives the judge. A script can speak to the judge, load
+  another one, or change after the judge has read it.
 - A file that Git keeps outside the repository for its size is a
   placeholder in a copy.
 - The first image holds the tools of one kind of project. A
@@ -462,8 +466,8 @@ project.
 5. No check stands before a file tool.
 6. The network of a command is on or off for a type.
 7. The check runs at the worker, before the command starts.
-8. The judge is a request to a model with a file of instructions. It
-   is no agent of the tree.
+8. The judge is a model with a file of instructions and one tool that
+   reads. It is no agent of the tree.
 9. A check is a description file of its own, and a type refers to it
    by name.
 10. A rule of `allow` holds for each part of a joined command. Any
