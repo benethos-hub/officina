@@ -1,6 +1,6 @@
 ---
 name: change-in-parts
-description: Makes a change that has several parts which can be built apart from each other. Builders work on them side by side, and the whole is reviewed once.
+description: Makes a change that has several large parts which can be built apart from each other. Builders work on them side by side, and the whole is reviewed once.
 lead: engineer
 ---
 
@@ -9,15 +9,18 @@ Work in seven stages.
 1. **Look.** Read what the task is about and find out how the tests are run. Run them
    once, so that you know what failed before your change. Note the name of the last
    commit. Then look for parts that can be built without each other. When there are none,
-   or when each of them is only a few lines, make the whole change yourself with its
-   tests. Commit it and go on with stage 6.
+   or when each of them is small, such as one more request or command, make the whole
+   change yourself with its tests. Commit it and go on with stage 6. When your task asks
+   for parts, build it in parts also when they are small.
 2. **Prepare.** Write yourself what several parts need in common, such as a function that
    others call, a new module or a dependency. Run the tests and commit. A builder begins
    with your last commit and sees nothing that you did not commit.
 3. **Cut.** Cut the rest into packages. Give no file to two packages where that is
    possible. A package that needs the work of another one comes in the next round.
 4. **Hand out.** Spawn one `builder` for each package. Spawn at most three of them, and
-   all in the same answer, so that they work at the same time. Write into each task:
+   all in the same answer, so that they work at the same time. No builder sees the task of
+   another one. Begin each task with its own package, and write what all of them share
+   behind it. So this is the order in each task:
    - what is to be built, with everything that your own task says about it
    - which files belong to the package
    - what it uses of the other packages and what it offers them, with the names

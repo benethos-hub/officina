@@ -155,12 +155,13 @@ dispatcher       dispatcher               dispatcher
 | Workflow | Lead | For what |
 |---|---|---|
 | `change-in-a-repository` | engineer | one change that belongs together, as today |
-| `change-in-parts` | engineer | a change with parts that can be built apart from each other |
+| `change-in-parts` | engineer | a change with large parts that can be built apart from each other |
 | `change-with-a-design` | architect | a change where it is not clear which parts there are or what they offer each other |
 
 - The dispatcher picks one from the task. When it is unsure, it takes
-  the small one. An engineer in the way with parts can still find that
-  the parts hang together, and then does the work alone.
+  the small one. When the task names a workflow, it takes that one.
+- An engineer in the way with parts can still find that the parts hang
+  together or are small, and then does the work alone.
 - The third way uses all four levels of a tree. A builder can so spawn
   nobody and has no adviser. It asks the engineer.
 
@@ -252,9 +253,9 @@ In the way with parts the engineer works in this order:
   too.
 - Three builders at once need three free workers. With fewer of them
   the others wait. All workers of one pool run on one machine.
-- More agents cost more tokens. Whether the way with parts is faster
-  or better than one engineer is not known. The trial of this slice
-  compares both on one task.
+- More agents cost more tokens. The way with parts saves time only when
+  the packages are large, as the trial in
+  [section 11](#11-the-parts-and-their-order) says.
 - Packages can fit each other in every line and still not work
   together. The tests and the review find that or do not.
 - A small model can cut a change badly. The integration then costs
@@ -279,8 +280,31 @@ Parts 2 and 4 are files in the folder `config`. The server needs no new
 rule for them.
 
 Parts 1, 2 and 4 are built. Tests with a stand-in for the model go the
-whole way in parts and the one over four levels. The two trials with a
-model are open.
+whole way in parts and the one over four levels. The trial with a design
+is open.
+
+**Part 3, tried on 2026-12-30.** One run of each way with Claude Haiku
+5.5. The task was three new functions for a small service: season
+tickets, how many cars there were in each hour, and an export. Both
+results passed all 23 points of a hidden check.
+
+| | One engineer | In parts |
+|---|---|---|
+| Time | 387 seconds | 398 seconds |
+| Cost | 0.067 dollars | 0.098 dollars |
+| Tokens that the models read, most of them from the cache | 1.65 million | 2.34 million |
+| Tokens that they wrote | 51,000 | 72,000 |
+
+- In parts, what all share took 83 seconds, the three builders 85 and
+  the package-integrator 83. It solved three conflicts, all of them
+  rightly. Nobody had to be asked about a merge.
+- So by these numbers the way with parts saves time only when a package
+  takes clearly longer than a minute and a half. It costs more in every
+  case, since each builder reads the same files again.
+- The engineer wrote three tasks that ended before the package of their
+  builder. All three builders asked, and each had its package 14 seconds
+  later.
+- One run of each does not say how much the numbers vary.
 
 ## 12. Choices of this design
 
@@ -323,11 +347,13 @@ These came while it was built:
 13. Every agent that gets a task can read the files of the project that
     the task names. That holds for the reviewer, the builder and the
     package-integrator.
-14. The architect names the way in which the engineer builds: in parts,
-    or as one change when the parts hang together.
+14. The architect names the way in which the engineer builds: in parts
+    when they are large and can be built apart, or else as one change.
 15. What the comparison with the design finds is built once more by a
     second engineer. After that the architect answers with what is
     still open.
+16. Only large parts are built side by side, and the task of a builder
+    begins with its own package. Both follow from the trial.
 
 ## 13. Open points
 

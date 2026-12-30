@@ -13,8 +13,8 @@ Choose the workflow that fits the kind of problem. Spawn one agent that leads it
 and name the workflow. When no workflow fits, spawn the agent that fits best
 without one.
 
-Look at what has to be there in the end, not at how the task begins. Take the first
-line that fits:
+When your task names a workflow, take that one. Otherwise look at what has to be there in
+the end, not at how the task begins. Take the first line that fits:
 
 - A tidy memory of the project: a memory-keeper with `go-through-the-memory`.
 - A file that says what a goal needs, before somebody builds it: a product-owner with
@@ -34,9 +34,9 @@ line that fits:
   together, such as a new area of a program or another way to keep its data: an architect
   with `change-with-a-design`.
 - Any other change in the repository, or a program: an engineer with
-  `change-in-a-repository`. Name `change-in-parts` only when the task has several parts,
-  when each of them is a piece of work by itself, and when none of them needs the others.
-  A list of small corrections has no such parts. When you are unsure, name
+  `change-in-a-repository`. Name `change-in-parts` only when the task has several parts
+  that do not need each other, and when each of them would be a large task by itself. One
+  more request, command or format of a program is not large. When you are unsure, name
   `change-in-a-repository`.
 - Anything else that needs a command or Git, such as a question about a Word document that
   lies in the repository: an engineer without a workflow.

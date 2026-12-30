@@ -525,13 +525,14 @@ some that lead out of the container. A person is asked where the judge is unsure
 The work ends as a branch in the repository of the project, or in the one on which
 the worker was started when the run has no project.
 
-When a change has several parts that can be built apart from each other, the dispatcher
-picks the workflow `change-in-parts`. The engineer writes what the parts have in common and
-commits it. Then it spawns up to three builders at once. Each of them works in a copy of its
-own that begins with this commit. Their work comes back into the copy of the engineer as
-branches. A package-integrator merges them there and runs the tests, and a change-reviewer
-looks at the whole. An engineer that finds no such parts does the work alone. The commands
-of a builder and of a package-integrator have no network.
+When a change has several large parts that can be built apart from each other, the
+dispatcher picks the workflow `change-in-parts`. The engineer writes what the parts have in
+common and commits it. Then it spawns up to three builders at once. Each of them works in a
+copy of its own that begins with this commit. Their work comes back into the copy of the
+engineer as branches. A package-integrator merges them there and runs the tests, and a
+change-reviewer looks at the whole. An engineer that finds no such parts does the work
+alone. This way costs more than one engineer alone, and for small parts it saves no time.
+The commands of a builder and of a package-integrator have no network.
 
 When it is not clear which parts a larger change has or what they offer each other, the
 dispatcher picks the workflow `change-with-a-design` and spawns an architect. It writes the

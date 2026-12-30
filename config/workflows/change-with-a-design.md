@@ -26,7 +26,7 @@ Work in six stages.
    what the design decides for later work with `mark_point`, before you spawn the engineer.
 4. **Hand on.** Spawn one `engineer`. Give it the whole task and the design, or the path of
    its file. Name the workflow `change-in-parts` when the parts can be built apart from each
-   other, and `change-in-a-repository` when they hang together.
+   other and each of them is large. Otherwise name `change-in-a-repository`.
 5. **Compare.** Merge the branch of the engineer with `git merge --no-edit` and its name.
    Read the change and go through the restrictions one after the other. When one is not
    met or a part is missing, spawn an engineer once more and give it that alone. Its copy

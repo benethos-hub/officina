@@ -45,6 +45,7 @@ def test_the_dispatcher_knows_each_way_for_a_change(catalog: Catalog) -> None:
     text = " ".join(catalog.root.instructions.split())
     for name in ("change-in-a-repository", "change-in-parts", "change-with-a-design"):
         assert f"`{name}`" in text
+    assert "When your task names a workflow, take that one." in text
     # In doubt it takes the small one.
     assert "When you are unsure, name `change-in-a-repository`." in text
 
