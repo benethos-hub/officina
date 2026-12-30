@@ -7,6 +7,7 @@ import { useMe } from "../live/me";
 import { useUser } from "../live/session";
 import { OVERVIEW } from "./address";
 import { OwnPassword } from "./OwnPassword";
+import { OwnSecondFactor } from "./OwnSecondFactor";
 import { OwnSessions } from "./OwnSessions";
 import { OwnText } from "./OwnText";
 import { OwnTokens } from "./OwnTokens";
@@ -54,6 +55,7 @@ function Profile({ name, administrator }: { name: string; administrator: boolean
         </Card>
         {me?.text !== undefined && <OwnText text={me.text} changed={changed} />}
         <OwnPassword setAt={me?.password_set_at ?? null} changed={changed} />
+        <OwnSecondFactor stand={stand} changed={changed} />
         <OwnSessions stand={stand} changed={changed} />
         <OwnTokens stand={stand} changed={changed} />
       </Section>

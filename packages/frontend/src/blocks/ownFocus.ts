@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 const FIELDS = "input, select, textarea";
+const SENDS = "button[type=submit]";
 
 /**
  * Take the focus into a part that a person opened, and give it back when the part is
- * gone. The first field of the part takes it, or the part itself when it has none. The
- * part comes into sight as a whole, with the buttons at its end.
+ * gone. The first field of the part takes it. Without a field the button that sends it does,
+ * and else the part itself. The part comes into sight as a whole, with the buttons at its end.
  *
  * What this gives is the `ref` of the part. A part without a field needs a `tabIndex`
  * of -1. With `opened` as false nothing happens, for a part that is always there.
@@ -20,7 +21,8 @@ export function useOwnFocus<Part extends HTMLElement>(
     const { current } = part;
     if (!opened || current === null) return undefined;
     const around = current.closest("li, section");
-    (current.querySelector<HTMLElement>(FIELDS) ?? current).focus({ preventScroll: true });
+    const first = current.querySelector<HTMLElement>(FIELDS) ?? current.querySelector<HTMLElement>(SENDS);
+    (first ?? current).focus({ preventScroll: true });
     current.scrollIntoView({ block: "nearest" });
     return () => {
       // In development React also runs this for a part that stays.

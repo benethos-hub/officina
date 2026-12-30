@@ -175,6 +175,20 @@ test("a token is shown once and stays nowhere", async () => {
   expect(left.join()).not.toContain(SECRET);
 });
 
+test("a token that ended says so", async () => {
+  const later = new Date(Date.now() + 86_400_000).toISOString();
+  give({
+    tokens: [
+      { id: "t2", name: "new", ends: later, last_used: null },
+      { id: "t1", name: "old", ends: TIME, last_used: null },
+    ],
+  });
+  await open();
+  const rows = within(screen.getByRole("list", { name: "Your tokens" }));
+  const said = rows.getAllByRole("listitem").map((row) => row.textContent.slice(0, 9));
+  expect(said).toEqual(["newEnds ", "oldEnded "].map((one) => expect.stringContaining(one) as string));
+});
+
 test("a token is removed after a question", async () => {
   give({ tokens: [{ id: "t1", name: "editor", ends: TIME, last_used: TIME }] });
   await open();

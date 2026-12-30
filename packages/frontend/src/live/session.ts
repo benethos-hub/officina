@@ -49,7 +49,7 @@ export function useEntry(): Entry {
 
   const goOn = useCallback(
     (standing: Standing) => {
-      if (standing.at === "first_password" || standing.at === "out") {
+      if (standing.at !== "in" && standing.at !== "open") {
         setAsked(standing);
         return;
       }

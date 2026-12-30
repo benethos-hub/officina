@@ -71,7 +71,7 @@ function TokenEntry({ token, changed }: { token: Token; changed: () => void }) {
       title={token.name}
       about={
         <>
-          Ends <Time value={token.ends} />
+          {isOver(token) ? "Ended" : "Ends"} <Time value={token.ends} />
           {token.last_used === null ? (
             ", not used yet"
           ) : (
@@ -96,7 +96,11 @@ function TokenEntry({ token, changed }: { token: Token; changed: () => void }) {
     >
       {asking ? (
         <Removing
-          question={`Remove the token ${token.name}? A program that uses it no longer gets in.`}
+          question={
+            isOver(token)
+              ? `Remove the token ${token.name} from the list? It lets nobody in already.`
+              : `Remove the token ${token.name}? A program that uses it no longer gets in.`
+          }
           button="Remove the token"
           remove={async () => {
             await removeToken(token.id);
@@ -109,6 +113,11 @@ function TokenEntry({ token, changed }: { token: Token; changed: () => void }) {
       ) : undefined}
     </Entry>
   );
+}
+
+/** The list holds a token also after its end. */
+function isOver({ ends }: Token): boolean {
+  return Date.parse(ends) <= Date.now();
 }
 
 const ENDS = [
