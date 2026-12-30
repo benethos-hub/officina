@@ -33,8 +33,7 @@ export function SkillsCard({ project }: { project: Project }) {
       title="Skills"
       tools={
         !changing &&
-        canChoose &&
-        project.archived_at == null && (
+        canChoose && (
           <Button
             small
             onClick={() => {

@@ -67,6 +67,48 @@ test("a form is sent with its button, and the page does not load anew", () => {
   expect(send).toHaveBeenCalledOnce();
 });
 
+test("a form that a person opened comes into sight as a whole", () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const fields = <Input label="Name" value="" change={vi.fn()} />;
+  render(
+    <Form label="Always there" send={vi.fn()} alwaysThere>
+      {fields}
+    </Form>,
+  );
+  expect(scroll).not.toHaveBeenCalled();
+  render(
+    <Form label="Opened" send={vi.fn()}>
+      {fields}
+    </Form>,
+  );
+  expect(scroll.mock.contexts).toEqual([screen.getByRole("form", { name: "Opened" })]);
+  expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+  expect(document.activeElement).toBe(screen.getAllByLabelText("Name")[1]);
+  scroll.mockRestore();
+});
+
+test("what a form says of a refusal comes into sight, once for each refusal", () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const saying = (refusal: string | null, name = "") => (
+    <Form label="A new project" send={vi.fn()} alwaysThere>
+      <Input label="Name" value={name} change={vi.fn()} />
+      {refusal !== null && <p role="alert">{refusal}</p>}
+    </Form>
+  );
+  const { rerender } = render(saying(null));
+  expect(scroll).not.toHaveBeenCalled();
+  rerender(saying("The name is taken."));
+  expect(scroll.mock.contexts).toEqual([screen.getByRole("alert")]);
+  expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+  // Whoever goes on writing is not moved.
+  rerender(saying("The name is taken.", "p"));
+  expect(scroll).toHaveBeenCalledOnce();
+  rerender(saying(null, "parking"));
+  rerender(saying("The name is taken too.", "parking"));
+  expect(scroll).toHaveBeenCalledTimes(2);
+  scroll.mockRestore();
+});
+
 test("a field for a file tells which file a person picked", () => {
   const pick = vi.fn();
   render(

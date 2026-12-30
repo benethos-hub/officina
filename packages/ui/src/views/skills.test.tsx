@@ -251,10 +251,11 @@ test("without any skill the card says where one is put", async () => {
   expect(boxes()).toEqual([["slides", true]]);
 });
 
-test("an archived project shows its skills and changes nothing", async () => {
+test("the skills of an archived project can be changed, as its other settings", async () => {
   await open([LETTER], { archived_at: "2026-01-03T03:04:05Z", skills: ["letter"] });
   expect(lines()).toEqual(["letterWrites a letter.on"]);
-  expect(card().queryByRole("button")).toBeNull();
+  await press("Change");
+  expect(boxes()).toEqual([["letter", true]]);
 });
 
 test("a server that knows no skills gets no card for them", async () => {
