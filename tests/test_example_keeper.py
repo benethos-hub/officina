@@ -52,3 +52,12 @@ def test_a_keeper_reads_the_repository_and_leaves_nothing_in_it(
     check = catalog.check_of(keeper)
     assert check is not None
     assert (check.name, check.person) == ("review", False)
+
+
+def test_a_keeper_asks_only_what_the_files_leave_open(catalog: Catalog) -> None:
+    workflow = catalog.workflow("go-through-the-memory")
+    assert workflow is not None
+    text = " ".join(workflow.instructions.split())
+    # Two entries that speak against each other are no question by themselves.
+    assert "Look into the files and the history before you ask." in text
+    assert "Only what they leave open is a question." in text
