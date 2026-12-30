@@ -4,7 +4,7 @@ import type { Point } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Area, Form, Input, Select } from "../blocks/Form";
 import { MAX_POINT, MAX_REASON } from "../live/memory";
-import { IN_MEMORY, KINDS } from "./kinds";
+import { KINDS, kindsToPick } from "./kinds";
 import "./memory.css";
 
 /** The words of a person, and why they decide so. */
@@ -28,6 +28,7 @@ export function OwnWords({ point, follows, busy, keep, cancel }: Props) {
   const [kind, setKind] = useState(point.kind);
   const [text, setText] = useState(point.text);
   const [reason, setReason] = useState("");
+  const kinds = kindsToPick(point.kind);
   return (
     <Form
       label="The entry in your words"
@@ -41,9 +42,9 @@ export function OwnWords({ point, follows, busy, keep, cancel }: Props) {
         hint={KINDS[kind].means}
         value={kind}
         change={(value) => {
-          setKind(IN_MEMORY.find((one) => one === value) ?? point.kind);
+          setKind(kinds.find((one) => one === value) ?? point.kind);
         }}
-        choices={IN_MEMORY.map((one) => [one, KINDS[one].name] as const)}
+        choices={kinds.map((one) => [one, KINDS[one].name] as const)}
       />
       <Area
         label="What the agents should know"

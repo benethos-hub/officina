@@ -51,15 +51,23 @@ export const KINDS: Record<Point["kind"], Words> = {
   },
 };
 
-/** The kinds that an entry of a project can have. A note stays with its agent. */
+/**
+ * The kinds that an entry of a project gets. A note stays with its agent. An open question
+ * is in use no more, but a stored point can be one.
+ */
 export const IN_MEMORY = [
   "decision",
   "convention",
   "fact",
   "warning",
-  "question",
   "finding",
 ] as const satisfies Point["kind"][];
+
+/** The kinds to choose from. The one that is there already stays among them. */
+export function kindsToPick<Kind extends Point["kind"]>(there: Kind | null) {
+  const kinds: (Kind | (typeof IN_MEMORY)[number])[] = [...IN_MEMORY];
+  return there === null || kinds.includes(there) ? kinds : [...kinds, there];
+}
 
 /** The kind in front of a point. A pointer on it gets to know what it means. */
 export function KindOf({ kind }: { kind: Point["kind"] }) {

@@ -188,6 +188,22 @@ test("a person changes the words of an entry", async () => {
   expect(sent()).toEqual([["POST /api/points/7/undo", {}]]);
 });
 
+test("an entry keeps a kind that no form offers any more", async () => {
+  await open([anEntry(7, { kind: "question" })]);
+  await unfold("point 7");
+  await press("Change");
+  const form = within(page().getByRole("form", { name: "Change the entry" }));
+  const kind = form.getByLabelText<HTMLSelectElement>("Kind");
+  expect(kind.value).toBe("question");
+  fireEvent.change(kind, { target: { value: "fact" } });
+  fireEvent.change(kind, { target: { value: "question" } });
+  fill("What the agents should know", "Who pays at night?");
+  sent();
+  await press("Keep the words");
+  const words = { kind: "question", text: "Who pays at night?", reason: "" };
+  expect(sent()).toEqual([["PATCH /api/points/7", words]]);
+});
+
 test("a person blocks an entry and takes the block off", async () => {
   await open([anEntry(7)]);
   await unfold("point 7");
