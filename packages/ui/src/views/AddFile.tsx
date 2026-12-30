@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import type { ProjectFile } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
-import { Card } from "../blocks/Card";
 import { FilePick, Form, Input } from "../blocks/Form";
 import { MAX_ALL, MAX_FILE, saveFile, sideOf } from "../live/files";
 import { MAX_NAME, fittingName, whyNot } from "./fileName";
@@ -13,7 +12,8 @@ interface Props {
   projectId: string;
   /** The files that the project has on both sides, since a name stands there once. */
   files: ProjectFile[];
-  done: () => void;
+  /** Close the form. */
+  close: () => void;
 }
 
 /**
@@ -22,7 +22,7 @@ interface Props {
  * The name and the size are checked before the file is sent. The limit for all
  * files together is known to the server alone, which says when it is reached.
  */
-export function AddFile({ projectId, files, done }: Props) {
+export function AddFile({ projectId, files, close }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const { sending, failed, send } = useSending();
@@ -41,44 +41,40 @@ export function AddFile({ projectId, files, done }: Props) {
     if (file === null || tooLarge !== null || wrong !== null) return;
     void send(async () => {
       await saveFile(projectId, name, file, "attachments");
-      done();
+      close();
     });
   }
 
   return (
-    <div className="alone">
-      <Card title="Add a file">
-        <Form label="Add a file" send={save}>
-          <FilePick
-            label="File"
-            pick={pick}
-            hint={`A file has at most ${saySize(MAX_FILE)}. All versions of all files of a project have at most ${saySize(MAX_ALL)} together.`}
-          />
-          {file !== null && (
-            <Input
-              label="Name in the project"
-              value={name}
-              change={setName}
-              maxLength={MAX_NAME}
-              hint={hintOf(file.name, name, before)}
-            />
-          )}
-          {tooLarge !== null && <p role="alert">{tooLarge}</p>}
-          {wrong !== null && <p role="alert">{wrong}</p>}
-          <Buttons>
-            <Button
-              look="main"
-              type="submit"
-              disabled={sending || file === null || tooLarge !== null || wrong !== null}
-            >
-              {sending ? "Saving" : "Save the file"}
-            </Button>
-            <Button onClick={done}>Cancel</Button>
-          </Buttons>
-          {failed !== null && <p role="alert">{failed}</p>}
-        </Form>
-      </Card>
-    </div>
+    <Form label="A new file" send={save}>
+      <FilePick
+        label="File"
+        pick={pick}
+        hint={`A file has at most ${saySize(MAX_FILE)}. All versions of all files of a project have at most ${saySize(MAX_ALL)} together.`}
+      />
+      {file !== null && (
+        <Input
+          label="Name in the project"
+          value={name}
+          change={setName}
+          maxLength={MAX_NAME}
+          hint={hintOf(file.name, name, before)}
+        />
+      )}
+      {tooLarge !== null && <p role="alert">{tooLarge}</p>}
+      {wrong !== null && <p role="alert">{wrong}</p>}
+      <Buttons>
+        <Button
+          look="main"
+          type="submit"
+          disabled={sending || file === null || tooLarge !== null || wrong !== null}
+        >
+          {sending ? "Saving" : "Save the file"}
+        </Button>
+        <Button onClick={close}>Cancel</Button>
+      </Buttons>
+      {failed !== null && <p role="alert">{failed}</p>}
+    </Form>
   );
 }
 

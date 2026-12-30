@@ -14,7 +14,7 @@ import { countInMemory, useWaiting } from "../live/waiting";
 import {
   OF_CONTEXT,
   OVERVIEW,
-  filesAddress,
+  attachmentsAddress,
   instructionsAddress,
   memoryAddress,
   projectAddress,
@@ -37,7 +37,7 @@ const NAMES = {
   results: "Results",
   settings: "Settings",
   memory: "Memory",
-  files: "Files",
+  attachments: "Attachments",
   instructions: "Instructions",
   skills: "Skills",
 } satisfies Record<Open | "context", string>;
@@ -50,7 +50,7 @@ const ADDRESSES = {
   results: resultsAddress,
   settings: settingsAddress,
   memory: memoryAddress,
-  files: filesAddress,
+  attachments: attachmentsAddress,
   instructions: instructionsAddress,
   skills: skillsAddress,
 } satisfies Record<Open | "context", (projectId: string) => string>;
@@ -116,10 +116,11 @@ interface ContextTabsProps {
 }
 
 /** The pages with what the agents are given, each with how much of it there is. */
-function ContextTabs({ project: { id, name, skills }, open, mark }: ContextTabsProps) {
+function ContextTabs({ project, open, mark }: ContextTabsProps) {
+  const { id, name, skills } = project;
   const counts: Partial<Record<PageOfContext, number | null>> = {
     memory: useCountInUse(id),
-    files: useCountOfAttachments(id),
+    attachments: useCountOfAttachments(project),
     skills: useCountOfSkills(skills),
   };
   return (

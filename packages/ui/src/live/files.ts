@@ -1,7 +1,7 @@
 // The files of a project.
 
 import { post, postBytes } from "../api/post";
-import type { FileSide, ProjectFile } from "../api/types";
+import type { FileSide, Project, ProjectFile } from "../api/types";
 import { useLoaded } from "./loaded";
 
 /** The most bytes of one file, by the contract of the server. */
@@ -27,10 +27,16 @@ export function useFiles(projectId: string): ProjectFile[] | null {
   return useFilesAt(projectId, pathOf(projectId));
 }
 
-/** How many files a person gave the project, or null before the first load. */
-export function useCountOfAttachments(projectId: string): number | null {
-  const files = useFilesAt(projectId, pathOf(projectId), true);
-  return files?.filter((file) => sideOf(file) === "attachments").length ?? null;
+/**
+ * How many files of a person, links and folders a project has, or null before the first
+ * load of the files.
+ */
+export function useCountOfAttachments(project: Project): number | null {
+  const { id, links = [], folders = [] } = project;
+  const files = useFilesAt(id, pathOf(id), true);
+  if (files === null) return null;
+  const attached = files.filter((file) => sideOf(file) === "attachments");
+  return attached.length + links.length + folders.length;
 }
 
 /** Every version of one file, the newest first, or null before the first load. */

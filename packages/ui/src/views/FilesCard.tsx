@@ -7,7 +7,7 @@ import { Form, Select } from "../blocks/Form";
 import { Link } from "../blocks/Link";
 import { sideOf, useFiles } from "../live/files";
 import { changeProject } from "../live/projects";
-import { filesAddress, resultsAddress } from "./address";
+import { attachmentsAddress, resultsAddress } from "./address";
 import { ON_PLACES, PLACES } from "./filePlace";
 import { useSending } from "./sending";
 
@@ -69,7 +69,7 @@ function OnPages({ id, files }: { id: string; files: ProjectFile[] }) {
   const results = files.length - attached;
   return (
     <>
-      {attached > 0 && <Link href={filesAddress(id)}>{attached} in Attachments</Link>}
+      {attached > 0 && <Link href={attachmentsAddress(id)}>{attached} in Attachments</Link>}
       {attached > 0 && results > 0 && ", "}
       {results > 0 && <Link href={resultsAddress(id)}>{results} in Results</Link>}
     </>

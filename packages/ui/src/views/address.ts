@@ -6,7 +6,7 @@ export type Page =
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
   | {
-      name: "console" | "files" | "instructions" | "skills" | "results" | "settings";
+      name: "console" | "attachments" | "instructions" | "skills" | "results" | "settings";
       id: string;
     }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
@@ -19,7 +19,7 @@ export type Page =
   | { name: "threads"; id: string; outside?: boolean };
 
 /** The pages with what the agents of a project are given, in the order of their tabs. */
-export const OF_CONTEXT = ["memory", "files", "instructions", "skills"] as const;
+export const OF_CONTEXT = ["memory", "attachments", "instructions", "skills"] as const;
 
 type Single = Extract<Page, { id: string }>["name"];
 
@@ -44,7 +44,9 @@ const OF_PROJECT = new Map<string, Single>([
   // What the agents are given begins with the memory.
   ["context", "memory"],
   ["memory", "memory"],
-  ["files", "files"],
+  ["attachments", "attachments"],
+  // The files of both sides had one page once.
+  ["files", "attachments"],
   ["instructions", "instructions"],
   ["skills", "skills"],
   ["results", "results"],
@@ -137,8 +139,8 @@ export function entriesFrom(projectId: string, threadId: string): string {
   return `${memoryAddress(projectId)}/${threadId}`;
 }
 
-export function filesAddress(projectId: string): string {
-  return `#/projects/${projectId}/files`;
+export function attachmentsAddress(projectId: string): string {
+  return `#/projects/${projectId}/attachments`;
 }
 
 export function instructionsAddress(projectId: string): string {
