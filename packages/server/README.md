@@ -363,6 +363,10 @@ an agent saves is a result. The server keeps both in PostgreSQL.
   person means a result that is not there.
 - No agent changes an attachment. A worker that saves under the name of one is refused,
   also when a person was faster between two parts of its file.
+- A result can be a copy of a file in the repository. The field `copy_of` of a version
+  holds the path there. An agent saved it from its working copy then. The two do not
+  follow each other. What a person saves has no path, and neither has a text that an agent
+  wrote.
 - A file has at most 20 megabytes. All versions of all files of a project have at most
   1000 megabytes together.
 - A file is handed out as a download of plain bytes, whatever is in it. So no browser

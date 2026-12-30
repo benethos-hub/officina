@@ -179,7 +179,12 @@ class Files:
                 return NotAllowed(reason=_ON_DISK)
             run_id = await data.agents.run_of(request.agent_id)
             new = NewFile(
-                request.file_id, project.id, request.name, request.size, run_id
+                request.file_id,
+                project.id,
+                request.name,
+                request.size,
+                run_id,
+                request.copy_of,
             )
             file = await data.files.one(new.id)
             is_saved = file is not None and file.version is not None
@@ -215,7 +220,14 @@ class Files:
             if project.files_at == FilePlace.SERVER:
                 return NotAllowed(reason="The server keeps the files of this project.")
             run_id = await data.agents.run_of(request.agent_id)
-            new = NewFile(uuid4(), project.id, request.name, request.size, run_id)
+            new = NewFile(
+                uuid4(),
+                project.id,
+                request.name,
+                request.size,
+                run_id,
+                request.copy_of,
+            )
             known = await data.files.version(project.id, new.name, None)
             if known is None and request.version > 1:
                 # A person put the versions before it into the folder.
@@ -329,11 +341,12 @@ async def _refuse_too_much(data: Transaction, new: NewFile) -> None:
 
 
 def _is_same(file: StoredFile, new: NewFile) -> bool:
-    return (file.project_id, file.name, file.size, file.run_id) == (
+    return (file.project_id, file.name, file.size, file.run_id, file.copy_of) == (
         new.project_id,
         new.name,
         new.size,
         new.run_id,
+        new.copy_of,
     )
 
 
@@ -352,4 +365,5 @@ def _told(file: StoredFile) -> ProjectFile:
         saved_at=file.saved_at,
         thread=file.thread,
         by_coordinator=file.by_coordinator,
+        copy_of=file.copy_of,
     )

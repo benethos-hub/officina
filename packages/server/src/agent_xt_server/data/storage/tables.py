@@ -371,6 +371,8 @@ files = Table(
     Column("size", BigInteger, nullable=False),
     # The run whose agent saved it. Without one a person did.
     Column("run_id", Uuid, ForeignKey("runs.id", name="files_run")),
+    # The path in the repository of what an agent copied from there.
+    Column("copy_of", Text),
     # Until all parts are there it says when the first one came.
     Column(
         "saved_at",

@@ -20,6 +20,8 @@ class NewFile:
     size: int
     # The run whose agent saves it. Without one a person does.
     run_id: UUID | None
+    # The path in the repository, when an agent saves a copy of a file there.
+    copy_of: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -40,12 +40,24 @@ WORK: tuple[tuple[Call, ...], ...] = (
     ),
     (("write_file", {"path": "notes.md", "text": "two", "place": "temp"}),),
 )
+# Git leaves the second file of the first agent out.
+COPYING: tuple[tuple[Call, ...], ...] = (
+    (
+        ("write_file", {"path": "docs/Über uns.md", "text": "one"}),
+        ("save_result", {"path": "docs/Über uns.md", "name": "about.md"}),
+        ("write_file", {"path": ".gitignore", "text": "out/"}),
+        ("write_file", {"path": "out/table.csv", "text": "1"}),
+        ("save_result", {"path": "out/table.csv"}),
+    ),
+    (("list_project_files", {}),),
+)
 
 
 class Agent:
     """A stand-in for the model. It makes one call after another."""
 
-    def __init__(self) -> None:
+    def __init__(self, work: tuple[tuple[Call, ...], ...] = WORK) -> None:
+        self._work = work
         self.prompts: list[list[str]] = []
         self.returned: list[str] = []
 
@@ -61,7 +73,7 @@ class Agent:
         if isinstance(last, ToolReturnPart):
             self.returned.append(str(last.content))
         done = sum(isinstance(one, ModelResponse) for one in messages)
-        calls = WORK[int(prompts[0].splitlines()[-1])]
+        calls = self._work[int(prompts[0].splitlines()[-1])]
         if done < len(calls):
             return ModelResponse([ToolCallPart(*calls[done])])
         if done == len(calls):
@@ -122,3 +134,37 @@ async def test_a_saved_file_reaches_the_next_run(
     project = (await api.get("/api/projects")).json()[0]["id"]
     content = await api.get(f"/api/projects/{project}/files/fees.csv/content")
     assert content.status_code == (200 if place == "server" else 409)
+
+
+@pytest.mark.parametrize("place", ["server", "disk"])
+async def test_a_file_of_the_repository_is_saved_as_a_copy(
+    place: str,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    tmp_path: Path,
+) -> None:
+    for folder in ("copies", "files"):
+        (tmp_path / folder).mkdir()
+    line = await open_line(
+        name="fees", repository=trial_repository.name, files_at=place
+    )
+    agent = Agent(COPYING)
+    for number in range(len(COPYING)):
+        await line.enter(str(number), "engineer")
+    async with run_worker(
+        agent,
+        trial_repository.parent,
+        tmp_path / "copies",
+        repositories=trial_repository.parent,
+        disk=Disk(tmp_path / "files"),
+    ):
+        assert await line.ended() == ["finished"] * 2
+    first, _ = await line.runs()
+    assert {one["name"]: one["copy_of"] for one in first["files"]} == {
+        "about.md": "docs/Über uns.md",
+        "table.csv": None,
+    }
+    copied, other = agent.returned[-1].splitlines()
+    assert copied.endswith("Count, a copy of docs/Über uns.md in the repository)")
+    assert other.endswith("by the thread Count)")

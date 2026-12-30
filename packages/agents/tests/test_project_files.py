@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 from uuid import uuid4
 
 import docx
@@ -27,7 +28,9 @@ from agent_xt_agents.tools.encodings import decoded
 from agent_xt_agents.tools.surroundings import (
     FileContent,
     FileInList,
+    NewVersion,
     OutdatedError,
+    ProjectFiles,
     Surroundings,
 )
 from agent_xt_agents.turns.files import FilesAtDisk, FilesAtServer
@@ -59,6 +62,8 @@ class Kept:
         self.files: dict[str, list[bytes]] = {}
         # What others save while the agent works, each before a save of the agent.
         self.others: list[bytes] = []
+        # Of which file in the repository the newest version of each one is a copy.
+        self.copies: dict[str, str | None] = {}
 
     async def newest(self) -> tuple[list[FileInList], int]:
         found = [
@@ -73,15 +78,14 @@ class Kept:
         found = version or len(self.files[name])
         return FileContent(name, found, self.files[name][found - 1])
 
-    async def save(
-        self, name: str, content: bytes, made_from: int | None = None
-    ) -> int:
+    async def save(self, new: NewVersion) -> int:
         if self.others:
-            self.files[name].append(self.others.pop(0))
-        if made_from not in (None, len(self.files.get(name, []))):
-            raise OutdatedError(name)
-        self.files.setdefault(name, []).append(content)
-        return len(self.files[name])
+            self.files[new.name].append(self.others.pop(0))
+        if new.made_from not in (None, len(self.files.get(new.name, []))):
+            raise OutdatedError(new.name)
+        self.files.setdefault(new.name, []).append(new.content)
+        self.copies[new.name] = new.copy_of
+        return len(self.files[new.name])
 
 
 @dataclass
@@ -292,6 +296,51 @@ async def test_a_file_goes_from_the_workplace_to_the_project_and_back(
     assert (parts.temp / "fees.xlsx").read_bytes() == b"\x00\xff"
 
 
+async def test_a_result_names_its_place_in_the_repository(
+    context: Any, kept: Kept, parts: Parts
+) -> None:
+    asked: list[tuple[str, int]] = []
+
+    def in_repository(path: str, size: int) -> bool:
+        asked.append((path, size))
+        return not path.startswith("out/")
+
+    context.deps = replace(context.deps, in_repository=in_repository)
+    long = "/".join(["folder"] * 40)
+    for name in ("docs/Übersicht.md", "out/table.csv", f"{long}/deep.md"):
+        file = parts.working_copy / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(b"four")
+    (parts.temp / "notes.md").write_bytes(b"four")
+    save = tools.save_result
+    await save(context, "docs/../docs/Übersicht.md", "overview.md")
+    await save(context, "../working-copy/docs/Übersicht.md", "same.md", "working-copy")
+    # Git leaves it out, or it lies beside the copy.
+    await save(context, "out/table.csv")
+    await save(context, "notes.md", place="temp")
+    await save(context, "../temp/notes.md", "again.md")
+    # The end of a very long path is cut off. It still counts as a copy.
+    await save(context, f"{long}/deep.md")
+    assert kept.copies.pop("deep.md") == f"{long[:199]}…"
+    assert kept.copies == {
+        "overview.md": "docs/Übersicht.md",
+        "same.md": "docs/Übersicht.md",
+        "table.csv": None,
+        "notes.md": None,
+        "again.md": None,
+    }
+    assert asked == [
+        *([("docs/Übersicht.md", 4)] * 2),
+        ("out/table.csv", 4),
+        (f"{long}/deep.md", 4),
+    ]
+    # Nobody can say it without a working copy, and a text comes from no file.
+    context.deps = replace(context.deps, in_repository=None)
+    await save(context, "docs/Übersicht.md", "overview.md")
+    await tools.save_text(context, "same.md", "words")
+    assert (kept.copies["overview.md"], kept.copies["same.md"]) == (None, None)
+
+
 @pytest.mark.parametrize(
     ("call", "said"),
     [
@@ -428,6 +477,7 @@ class Server:
         self.asked: list[tuple[int | None, int]] = []
         self._refuses = refuses
         self.version = 1
+        self.copy_of: str | None = None
 
     async def save_part(
         self, request: SavePart
@@ -437,12 +487,14 @@ class Server:
         if request.made_from not in (None, self.version):
             return Outdated()
         self.parts.append(request.content)
+        self.copy_of = request.copy_of
         whole = sum(map(len, self.parts)) == request.size
         return FileSaved(version=self.version) if whole else PartKept()
 
     async def report_file(self, request: ReportFile) -> FileSaved | NotAllowed:
         if self._refuses is not None:
             return NotAllowed(reason=self._refuses)
+        self.copy_of = request.copy_of
         return FileSaved(version=request.version)
 
     async def list_files(self, request: ListFiles) -> FilesListed | NotAllowed:
@@ -466,13 +518,14 @@ class Server:
             saved_at=WHEN,
             thread="Count",
             by_coordinator=True,
+            copy_of=self.copy_of,
         )
 
 
 async def test_a_file_travels_to_the_server_and_back_in_parts() -> None:
     server = Server()
     files = FilesAtServer(server, uuid4(), 1)
-    assert await files.save("a.bin", LARGE) == 1
+    assert await files.save(NewVersion("a.bin", LARGE)) == 1
     assert len(server.parts) == 3
     assert (await files.read("a.bin", None)).content == LARGE
     # What follows belongs to the version that the first part had.
@@ -492,22 +545,40 @@ async def test_a_newer_version_is_told_at_both_places(tmp_path: Path) -> None:
     server = Server()
     at_server = FilesAtServer(server, uuid4(), 1)
     at_disk = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), at_server)
-    await at_server.save("a.md", b"a", made_from=1)
+    await at_server.save(NewVersion("a.md", b"a", made_from=1))
     server.version = 2
     with pytest.raises(OutdatedError):
-        await at_server.save("a.md", b"a", made_from=1)
+        await at_server.save(NewVersion("a.md", b"a", made_from=1))
     # On a disk a person can put a file there, which nobody reports.
-    assert await at_disk.save("a.md", b"one") == 1
-    assert await at_disk.save("a.md", b"two", made_from=1) == 2
+    assert await at_disk.save(NewVersion("a.md", b"one")) == 1
+    assert await at_disk.save(NewVersion("a.md", b"two", made_from=1)) == 2
     for made_from in (1, 3):
         with pytest.raises(OutdatedError):
-            await at_disk.save("a.md", b"three", made_from=made_from)
+            await at_disk.save(NewVersion("a.md", b"three", made_from))
     (tmp_path / "parking" / "a (3).md").write_text("three")
     with pytest.raises(OutdatedError):
-        await at_disk.save("a.md", b"four", made_from=2)
+        await at_disk.save(NewVersion("a.md", b"four", made_from=2))
     assert (await at_disk.read("a.md", None)).content == b"three"
     names = {one.name for one in (tmp_path / "parking").iterdir()}
     assert names == {"a.md", "a (2).md", "a (3).md"}
+
+
+@pytest.mark.parametrize("place", ["server", "disk"])
+async def test_an_agent_is_told_what_is_a_copy(place: str, tmp_path: Path) -> None:
+    server = Server()
+    files: ProjectFiles = FilesAtServer(server, uuid4(), 1)
+    if place == "disk":
+        listed = FilesAtServer(server, uuid4(), 1)
+        files = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), listed)
+    around: Any = Mock(deps=Surroundings(None, Mock(), files=files))
+    await files.save(NewVersion("a.bin", b"", copy_of="docs/a.bin"))
+    first, *_ = (await tools.list_project_files(around)).splitlines()
+    assert first.endswith("by the coordinator, a copy of docs/a.bin in the repository)")
+    # The next version can be no copy.
+    await files.save(NewVersion("a.bin", b""))
+    server.version = 2
+    first, *_ = (await tools.list_project_files(around)).splitlines()
+    assert first.endswith("by the coordinator)")
 
 
 async def test_an_agent_hears_what_the_server_refuses(tmp_path: Path) -> None:
@@ -516,7 +587,7 @@ async def test_an_agent_hears_what_the_server_refuses(tmp_path: Path) -> None:
     at_disk = FilesAtDisk(Disk(tmp_path), "parking", uuid4(), at_server)
     for files in (at_server, at_disk):
         with pytest.raises(ToolFailed, match="too much"):
-            await files.save("a.bin", b"a")
+            await files.save(NewVersion("a.bin", b"a"))
         with pytest.raises(ToolFailed, match="too much"):
             await files.newest()
     with pytest.raises(ToolFailed, match="too much"):
@@ -531,7 +602,7 @@ async def test_a_server_that_never_confirms_the_whole_file_is_an_error() -> None
     server = Server()
     server.parts = [b"more than was sent"]
     with pytest.raises(ServerConnectionError):
-        await FilesAtServer(server, uuid4(), 1).save("a.bin", b"a")
+        await FilesAtServer(server, uuid4(), 1).save(NewVersion("a.bin", b"a"))
 
 
 async def test_the_disk_says_what_it_has_and_the_server_from_whom(
@@ -541,7 +612,7 @@ async def test_the_disk_says_what_it_has_and_the_server_from_whom(
     files = FilesAtDisk(
         Disk(tmp_path), "parking", project_id, FilesAtServer(Server(), uuid4(), 1)
     )
-    assert await files.save("a.bin", b"a") == 1
+    assert await files.save(NewVersion("a.bin", b"a")) == 1
     (tmp_path / "parking" / "paper.txt").write_text("words")
     found, left_out = await files.newest()
     assert [(one.name, one.thread, one.by_coordinator) for one in found] == [

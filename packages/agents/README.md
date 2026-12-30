@@ -65,6 +65,10 @@ An agent reads and saves the files of its project with tools. The README of the 
 - `save_result` takes a file from the workplace. It follows no link out of it, and it takes
   nothing from the folder `.git`. A file that holds the credential for the remote as it
   is, is refused. One that hides it, such as a packed file, is not recognized.
+- A file of the working copy is saved with its path in the repository, so that everybody
+  sees that it is a copy. Git says whether the file gets into the repository. One that Git
+  ignores does not, nor one above the limit for a commit, nor one from the part `temp`.
+  Such a file is saved without a path. So is one of which Git can say nothing.
 - A worker that does not reach the files of a project says so to the agent.
 - `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
   UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name

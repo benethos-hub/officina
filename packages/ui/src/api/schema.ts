@@ -2850,6 +2850,8 @@ export interface components {
             thread: string | null;
             /** By Coordinator */
             by_coordinator: boolean;
+            /** Copy Of */
+            copy_of: string | null;
         };
         /**
          * ProjectFilter

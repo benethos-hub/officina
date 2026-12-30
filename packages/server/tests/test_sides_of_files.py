@@ -17,6 +17,7 @@ from agent_xt_common.messaging.files import (
     ListFiles,
     Outdated,
     PartKept,
+    ProjectFile,
     ReportFile,
     SavePart,
 )
@@ -55,7 +56,7 @@ class Agent:
         self.files = files
         self.id = id
 
-    def parts(self, name: str, content: bytes, made_from: int | None) -> list[SavePart]:
+    def parts(self, name: str, content: bytes, **more: Any) -> list[SavePart]:
         file_id = uuid4()
         return [
             SavePart(
@@ -66,25 +67,29 @@ class Agent:
                 size=len(content),
                 number=start // FILE_PART + 1,
                 content=content[start : start + FILE_PART],
-                made_from=made_from,
+                **more,
             )
             for start in range(0, len(content), FILE_PART)
         ]
 
-    async def save(self, name: str, made_from: int | None = None) -> Any:
-        return await self.files.save_part(self.parts(name, b"a", made_from)[0])
+    async def save(self, name: str, **more: Any) -> Any:
+        return await self.files.save_part(self.parts(name, b"a", **more)[0])
 
-    async def report(self, name: str, version: int) -> Any:
+    async def report(self, name: str, version: int, **more: Any) -> Any:
         report = ReportFile(
-            agent_id=self.id, turn=1, name=name, version=version, size=5
+            agent_id=self.id, turn=1, name=name, version=version, size=5, **more
         )
         return await self.files.report_file(report)
 
-    async def sees(self) -> dict[str, str]:
-        """Return the files that a worker is told of, each with its side."""
+    async def told(self) -> dict[str, ProjectFile]:
+        """Return the files that a worker is told of."""
         told = await self.files.list_files(ListFiles(agent_id=self.id, turn=1))
         assert isinstance(told, FilesListed)
-        return {one.name: one.belongs_to for one in told.files}
+        return {one.name: one for one in told.files}
+
+    async def sees(self) -> dict[str, str]:
+        """Return the side of each file that a worker is told of."""
+        return {name: one.belongs_to for name, one in (await self.told()).items()}
 
 
 @pytest.fixture
@@ -114,8 +119,11 @@ class Person:
 
     async def sides(self, name: str) -> list[str]:
         """Return the side of each version of a file."""
-        versions = (await self._api.get(f"{self.url}/{name}")).json()
-        return [one["belongs_to"] for one in versions]
+        return [one["belongs_to"] for one in await self.versions(name)]
+
+    async def versions(self, name: str) -> list[dict[str, Any]]:
+        """Return the versions of a file, the newest first."""
+        return list((await self._api.get(f"{self.url}/{name}")).json())
 
 
 @pytest.fixture
@@ -185,7 +193,7 @@ async def test_no_agent_saves_under_the_name_of_an_attachment(
 async def test_a_person_can_be_faster_than_a_file_in_parts(
     person: Person, agent: Agent
 ) -> None:
-    first, second, last = agent.parts("report.pdf", b"a" * FILE_PART * 3, None)
+    first, second, last = agent.parts("report.pdf", b"a" * FILE_PART * 3)
     assert await agent.files.save_part(first) == PartKept()
     # Nobody has the name yet.
     assert (await person.save("report.pdf")).status_code == 201
@@ -243,3 +251,43 @@ async def test_the_server_knows_an_attachment_on_a_disk_by_its_number(
         refused = await person.save(name, side)
         assert refused.status_code == 409
         assert "lie on a disk of the workers" in refused.json()["detail"]
+
+
+async def test_a_version_says_of_which_file_it_is_a_copy(
+    person: Person, agent: Agent
+) -> None:
+    path = "docs/Über uns.md"
+    await agent.save("about.md", copy_of=path)
+    assert (await agent.told())["about.md"].copy_of == path
+    # A person has no file of the repository, and neither has an agent that wrote one.
+    await person.save("about.md", "results")
+    await agent.save("about.md", copy_of="docs/about.md")
+    await agent.save("report.md")
+    assert (await agent.told())["report.md"].copy_of is None
+    copied = [one["copy_of"] for one in await person.versions("about.md")]
+    assert copied == ["docs/about.md", None, path]
+
+
+async def test_the_parts_of_a_copy_belong_together(
+    person: Person, agent: Agent
+) -> None:
+    first, last = agent.parts("about.md", b"a" * FILE_PART * 2, copy_of="about.md")
+    assert await agent.files.save_part(first) == PartKept()
+    other = last.model_copy(update={"copy_of": "README.md"})
+    refused = NotAllowed(reason="The server does not know this file.")
+    assert await agent.files.save_part(other) == refused
+    assert await agent.files.save_part(last) == FileSaved(version=1)
+    (saved,) = await person.versions("about.md")
+    assert saved["copy_of"] == "about.md"
+
+
+async def test_the_list_of_a_disk_knows_a_copy(
+    person: Person, agent: Agent, project: Project, projects: Projects
+) -> None:
+    await projects.change(project.id, files_at=FilePlace.DISK)
+    # A report that comes again changes nothing.
+    for _ in range(2):
+        await agent.report("about.md", 1, copy_of="docs/about.md")
+    await agent.report("about.md", 2)
+    copied = [one["copy_of"] for one in await person.versions("about.md")]
+    assert copied == [None, "docs/about.md"]
