@@ -140,6 +140,13 @@ pre {
   overflow-wrap: anywhere;
 }
 
+/* A font for code can draw "--" or "->" as one sign. Whoever decides on a command has to see
+   each character. */
+pre,
+code {
+  font-variant-ligatures: none;
+}
+
 /* What went wrong */
 [role="alert"] {
   color: var(--bad);
