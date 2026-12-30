@@ -134,7 +134,7 @@ Directions given that are not decided:
    the writer.
 2. A goal can begin with a file that says what is needed and how one sees
    that it is done. The result is compared with that file.
-3. The memory of a project is looked through when somebody asks for it.
+3. The memory of a project is looked through when a person asks for it.
    The coordinator decides on it as before.
 4. The dispatcher and the coordinator learn when to take which way.
 
@@ -333,6 +333,10 @@ each other and looks into the repository where an entry speaks of it.
   ask a person.
 - Its answer lists what it offers, what should be marked as out of date,
   what it could not settle, and how far it got.
+- The coordinator asks a person about a point that speaks against an
+  entry. One run of the keeper can offer several of them. The coordinator
+  puts them into one question with their numbers, and not one after the
+  other.
 
 **Who decides.** The points go the way of every point: to the dispatcher,
 to the thread, and from there to the project as an offer. The coordinator
@@ -340,8 +344,8 @@ takes one in or leaves it. It marks the entries on the list as out of
 date when it agrees. Nothing is deleted, and a person can undo what the
 coordinator decided.
 
-**When.** The coordinator or a person asks for it. Nothing starts it by
-itself.
+**When.** A person asks for it. The coordinator can propose it. For a
+start neither the coordinator nor anything else begins it unasked.
 
 **Passing on what is new** needs no agent of its own. A new thread gets
 the pinned entries, and its agents search the others. When a new entry
@@ -352,10 +356,8 @@ has a tool for that.
 
 **What it costs.** By the prices in the file of the gateway one opinion
 of `anthropic/sonnet` costs about one cent, with 1,700 tokens in and 800
-out. One of `hetzner/glm-5.3` costs about a quarter of that. This is
-calculated and not measured. So how often somebody asks matters more than
-which model answers. The files stay as they are until the cost is
-settled.
+out. This is calculated and not measured. So it matters how often somebody
+asks. The files stay as they are until the cost is settled.
 
 **Who may ask.** The architect and the engineer. What they decide binds
 others. A builder below an architect stands on the last level of the tree
@@ -373,7 +375,8 @@ that. For this reason the three types of this design ask no adviser.
 The agent spawns two advisers in one answer. They do not see each other. A
 type names one model, and a call of `spawn_agent` cannot name another. So
 a second type is needed, `second-adviser`. Its model comes from another
-family, since models of one family tend to err alike.
+family, since models of one family tend to err alike. Which model that is
+is open, and without one there is no round.
 
 **The question** is a problem that makes sense without the project. It
 says what is to be decided, what holds, which ways there are and what
@@ -471,15 +474,20 @@ question on with `ask_above`, in the same words. Do not answer it by yourself.
 **The coordinator** gets these lines, each in the section that it fits:
 
 ```
-- When it is not clear what a goal needs, have that written down first. Give a thread the
-  task to write down what is needed. It saves a file and names what is open, with a
-  proposal for each. Settle that with the person. Then name the file in every task that
-  builds on it.
+- For a small goal write into the task how one sees that it is done. That is enough.
+- When a goal is large and nobody has settled what it needs, have that written down first.
+  Give a thread the task to write down what is needed. It saves a file and names what is
+  open, with a proposal for each. Settle that with the person. Then name the file in every
+  task that builds on it.
 - When a file says what was needed, give the same thread the task to compare its work with
   that file, before you confirm the result.
 - When entries speak against each other, or when many came in since somebody read all of
-  them, give a thread the task to go through the memory. It offers points, and its answer
-  lists entries that you can mark as out of date.
+  them, propose to the person that a thread goes through the memory. Begin it only when the
+  person wants it. It offers points, and its answer lists entries that you can mark as out
+  of date.
+- Put all points of such a thread that speak against an entry into one question to the
+  person, with `ask_above`. Give each a number, and say what the entry says and what would
+  take its place. Then decide on each as the person says.
 - When a new entry matters to a thread that works, tell it with `message_thread`.
 - Have a release prepared only when the person asks for one. It gets a thread of its own,
   after the threads that belong to it are confirmed. The person sets the tag and publishes.
@@ -607,7 +615,8 @@ differently.
 7. The comparison is a run of its own and no stage of a change. Whoever
    built something does not say whether it is enough.
 8. The coordinator is the one that leads the project and decides on the
-   memory. The keeper prepares that decision with a cheaper model.
+   memory. The keeper prepares that decision with a cheaper model, and it
+   begins only when a person wants that.
 9. A release is led by the engineer. It changes files, runs the tests and
    commits, as every change does.
 10. One adviser for a question, and two from two families for a choice
@@ -619,17 +628,17 @@ differently.
 
 ## 16. Open points
 
-1. Whether the architect and the engineer may ask advisers, and with which
-   models. The proposal is yes, with `anthropic/sonnet` and
-   `hetzner/glm-5.3`. That is one more exception from the cheapest Claude
-   model.
+1. Whether the architect and the engineer may ask the adviser, with
+   `anthropic/sonnet`. The proposal is yes. That is one more exception
+   from the cheapest Claude model. Which model the second adviser gets is
+   open too.
 2. Whether the product owner gets the network for its commands, so that it
    can add what the tests of a project need. The proposal is to wait for
    the first trial. It would be the same state for trials with the same
    risk as with the engineer.
 3. Whether the coordinator decides by itself on a point that corrects an
-   entry when a file of the repository shows it. Today it asks a person
-   then. One run through a memory can bring many such questions at once.
+   entry when a file of the repository shows it. Until that is settled it
+   asks a person, with one question for all points of a run.
 4. Whether the coordinator can name the type or the workflow when it opens
    a thread or adds a task. Then the product owner, the keeper or an
    architect is the first agent of its run. That saves one agent and one
@@ -638,8 +647,8 @@ differently.
    the architect.
 5. Whether a file with requirements goes into the repository when nothing
    says so. The proposal is no.
-6. Whether something starts the keeper by itself, such as a number of new
-   entries. The proposal is no, for a start.
+6. Whether the keeper begins unasked at some point: by the coordinator, or
+   after a number of new entries. The proposal is no, for a start.
 7. Whether a person can put a question to the advisers directly.
 8. Which skill the writer gets next. A project plan is the first
    candidate.
