@@ -781,13 +781,19 @@ documentation calls each of them a filter, not a security boundary.
     Today these are packages of Node and images of containers.
   - What has to stay as it is stands in the files of the project or in
     its memory. The answer of a person on that goes into the memory.
+  - A larger step, such as a new major version, stands with a number in
+    the answer. A person hands it back to the thread as its next task.
   **Proposed** for the review:
-  - A new type reviews a repository. It has a copy of its own, runs the
-    checks of the project and spawns readers, one for each angle. It
-    reads every finding in the code itself, and it changes nothing.
+  - A new type leads the review. It has a copy of its own, runs the
+    checks of the project and spawns agents of a second new type, one
+    for each angle. It reads every finding in the code itself, and
+    nobody changes anything.
   - Its list is saved as a result of the project. There the coordinator
     and the threads read it.
-  - Its questions for a person go up in one round, with `ask_above`.
+  - The run waits for nobody. What a person has to decide stands with
+    numbers in the list and in the answer, and the coordinator puts it
+    to the person in one go. A check of its own refuses a command that
+    is unsure, where the check of the engineer asks a person.
   **Open:** which model reviews, and whether its commands may reach the
   network. The tests of a project need its packages.
 - **Idea, 2026-12-30.** A third skill works through the list of a
