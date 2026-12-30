@@ -353,10 +353,23 @@ the findings of the first round with their outcome.
 ### How a point gets in
 
 - When a thread comes to rest, its points that were not offered yet
-  are offered to the project.
+  are offered to the project. A finding that was dropped is not
+  offered. It matters in its thread alone.
+- When a point loses its place in its thread before anybody decided
+  on its offer, that offer is out of date too.
 - The coordinator gets them with the notice of that thread. It
   takes each one in or drops it, with a reason. It also marks an
   entry of the memory as out of date when a new point replaces it.
+- A notice holds at most 8,000 characters of offered points. The
+  coordinator lists the rest with a tool. In a project that sends no
+  notices the points come with the next run of its console. No run
+  is started for them.
+- An agent that did not decide on every point is reminded once, and
+  so is the coordinator. What it leaves open even then stays
+  offered. Later runs of the console are told how many such points
+  there are, and not the points again.
+- The first decision on a point holds. Whoever comes later is told
+  what was decided and by whom.
 - An offer names the entry that it touches. That is the entry that
   the point corrects. Or it is the entry that was made from another
   point of the thread, whose place the new point took there.
@@ -388,12 +401,20 @@ the findings of the first round with their outcome.
   instructions back.
 - A person can also write an entry by hand, change one and block
   one.
+- The coordinator can mark a point itself. That is meant for what a
+  person said in the console and what every later thread has to know.
+  Such a point does not stay in the console. It goes into the project
+  at the end of the run, since the coordinator decides there anyway.
+  Where a person decides on every point, it is offered. When the
+  coordinator itself decides something that binds all later work, it
+  asks a person first, as it does for the decision of another agent.
 - A person can use an entry again that is out of date. The one that
   took its place is then out of date itself, and the pin goes back.
   The person can also say that both hold.
 - A point that says word for word the same as a blocked entry is
-  blocked as well. The server compares them. So the coordinator
-  does not read what a person blocked.
+  blocked as well. The server compares them. Spaces, line breaks and
+  capital letters make no difference. So the coordinator does not
+  read what a person blocked.
 
 ### How an agent reads it
 
@@ -407,6 +428,14 @@ the findings of the first round with their outcome.
   get them.
 - An entry is shown with its kind and its origin and is marked as
   information.
+- An entry can speak of work that an agent does not find in its copy
+  of the repository. So it says when the result of its thread is not
+  brought in yet, or was given up. The server looks that up each time
+  an entry is read.
+- Whoever gives up the result of a thread learns which entries in
+  use came from it. The coordinator gets them with the answer of its
+  tool, and a person sees them on the page. Nothing changes by
+  itself, since what was found can hold all the same.
 
 ### Memory and instructions
 
@@ -645,7 +674,13 @@ differently.
 28. A project begins with all skills that its types may use.
 29. The limits of a skill and of the list of skills, and what the
     first skill does.
-30. A settled finding is not handed up.
+30. A settled finding is not handed up, and a dropped one stays in
+    its thread.
+31. What the coordinator marks itself goes into the project at the
+    end of its run.
+32. An entry says when the result of its thread is not part of the
+    project.
+33. A point that stays undecided is not told again and again.
 
 ## 12. Open points
 

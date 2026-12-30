@@ -296,7 +296,8 @@ came last counts: a request for a compaction, a mark or a failure.
   compaction there is the fold of the talk. The same control asks for
   it, with the same field. The server then enters the run that folds,
   also when the summaries are short. It needs one that was not folded
-  yet.
+  yet. That run carries who asked for it and the words on what to
+  keep, and its mark shows both.
 - A mark is not memory. It belongs to the history of one agent and
   nobody else reads it. What others need goes into the memory, in
   step 1 of a compaction or at any time before.
