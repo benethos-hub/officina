@@ -101,21 +101,29 @@ function About({ project }: { project: Project }) {
   );
 }
 
+const BROUGHT =
+  "The words of the entry stand at the end. The entry stays in the memory as it is.";
+
 /** What every agent of the project is told, with a way to change it. */
 function Instructions({ project }: { project: Project }) {
   // A person can bring the words of an entry of the memory along.
+  const [brought, setBrought] = useState(() => givenToInstructions(project.id));
   const [draft, setDraft] = useState<string | null>(() => {
-    const words = givenToInstructions(project.id);
-    if (words === null) return null;
-    return project.instructions === "" ? words : `${project.instructions}\n\n${words}`;
+    if (brought === null) return null;
+    return project.instructions === "" ? brought : `${project.instructions}\n\n${brought}`;
   });
   const { sending, failed, send } = useSending();
   useEffect(() => forgetGiven, []);
 
+  function close() {
+    setDraft(null);
+    setBrought(null);
+  }
+
   function keep() {
     void send(async () => {
       await changeProject(project.id, { instructions: draft ?? "" });
-      setDraft(null);
+      close();
     });
   }
 
@@ -147,18 +155,14 @@ function Instructions({ project }: { project: Project }) {
             change={setDraft}
             rows={10}
             maxLength={MAX_INSTRUCTIONS}
+            atEnd={brought !== null}
+            hint={brought === null ? undefined : BROUGHT}
           />
           <Buttons>
             <Button look="main" type="submit" disabled={sending}>
               Keep
             </Button>
-            <Button
-              onClick={() => {
-                setDraft(null);
-              }}
-            >
-              Cancel
-            </Button>
+            <Button onClick={close}>Cancel</Button>
           </Buttons>
           {failed !== null && <p role="alert">{failed}</p>}
         </Form>

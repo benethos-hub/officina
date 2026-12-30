@@ -362,9 +362,16 @@ test("the words of an entry go into the instructions", async () => {
   expect(window.location.hash).toBe("#/projects/parking/settings");
   const field = page().getByRole<HTMLTextAreaElement>("textbox", { name: "Instructions" });
   expect(field.value).toBe("Speak German.\n\npoint 7");
+  // A long text would hide what is new, so its end is in sight.
+  expect(field.selectionStart).toBe(field.value.length);
+  const BROUGHT = /The words of the entry stand at the end\. The entry stays in the memory/;
+  expect(page().getByText(BROUGHT)).toBeTruthy();
   // It is offered once. Nothing was sent so far.
   await press("Cancel");
   expect(server.sent).toHaveLength(0);
+  await press("Edit");
+  expect(page().queryByText(BROUGHT)).toBeNull();
+  await press("Cancel");
   window.location.hash = "#/projects/parking/memory";
   await settle();
   window.location.hash = "#/projects/parking/settings";
