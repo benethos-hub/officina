@@ -1250,6 +1250,17 @@ Accepted as a direction, not decided in detail.
       first had written, with the small model and with the strong
       one. An agent with a working copy and commands was not tried
       on the new way.
+  - **Read on 2026-12-30** in the documentation of Anthropic. The
+    three Claude models in use tie their thinking to what came
+    before it: the instructions, the tools and every earlier
+    message. When one of these changes, the two larger models refuse
+    a request that sends that thinking back. The small one can
+    refuse it. The code of the framework asks once more without that
+    thinking then. Whether this works through the gateway is not
+    tried. A history that is compacted must not keep an answer with
+    its thinking behind a summary of our own. The ninth slice was
+    changed for that. An agent that gets other instructions between
+    two turns loses its thinking too.
 - **Idea, 2026-12-29.** An agent knows the time and how long
   something took. Today the server stores a time for every event, run,
   thread and note, and the page shows them. No model gets one. An
@@ -1443,6 +1454,11 @@ Read on 2026-12-28.
   <https://forgejo.org/faq/>,
   <https://forgejo.org/docs/latest/user/api-usage/>,
   <https://forgejo.org/docs/latest/user/token-scope/>
+- Anthropic, what thinking is tied to, read on 2026-12-30:
+  <https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks>
+- Anthropic, compacting a history, read on 2026-12-30:
+  <https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand>,
+  <https://platform.claude.com/docs/en/build-with-claude/compaction-thinking-blocks>
 - Read on 2026-12-29. `AGENTS.md`, an open format for a file of
   instructions for agents in a repository, who keeps it, which
   tools read it and which file counts in a folder:

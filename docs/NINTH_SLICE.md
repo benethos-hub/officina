@@ -1,12 +1,11 @@
 # The ninth slice
 
-Written 2026-12-29. This file is the design of the ninth slice of
-agent-xt: compacting the history of an agent that works for long.
-It is a proposal. Nothing of it is built. It builds on the display
-of the use of a context, which is ordered, and on the memory of an
-agent in [SEVENTH_SLICE.md](SEVENTH_SLICE.md), which is a proposal
-too. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
-[CLAUDE.md](../CLAUDE.md) what is decided.
+Written 2026-12-29, changed 2026-12-30. This file is the design of
+the ninth slice of agent-xt: compacting the history of an agent that
+works for long. It is a proposal. Nothing of it is built. It builds on
+the memory of an agent in [SEVENTH_SLICE.md](SEVENTH_SLICE.md), which
+comes before it. [IDEAS.md](IDEAS.md) holds the ideas of the project,
+and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
 it is a proposal for this slice. It is not a decision for the project.
@@ -70,123 +69,168 @@ Directions given on 2026-12-29 that are not decided:
 - With the cache of the provider a request pays a small part of the
   price for what the request before it already sent. The cache lives
   five minutes after its last use.
-- The installed version of the framework holds parts for compacting.
-  They were read in its code and not tried.
-  - One part asks for a compaction before a request, when the
-    estimate of its tokens passes a share of the window or a fixed
-    number.
-  - A hook takes the way of compacting. One ready part uses the way
-    of the provider. It should apply to Claude models on the
-    protocol of Anthropic.
-  - A part of a message stands for the mark. The result of a
-    compaction says from which message on the history was kept as it
-    was.
-  - A request that is too large for the window is compacted and
-    asked again.
+- The page shows how much of its context an agent uses.
+
+**The thinking of a Claude model.** The documentation of the provider
+was read on 2026-12-30. Its addresses are in [IDEAS.md](IDEAS.md),
+section 17. It says this of the three models in use:
+
+- Their thinking is tied to what came before it: the instructions,
+  the tools and every earlier message. When one of these changes,
+  the two larger models refuse a request that sends that thinking
+  back. The small one can refuse it.
+- When a program writes a summary itself, the thinking of an answer
+  that is kept after it no longer holds. A summary and the next
+  instruction in one message, with nothing older behind it, is fine.
+- The provider can write the summary. The thinking of the answers
+  after it then holds. That way is not final there.
+
+**The framework.** The installed version was read and not tried.
+
+- A hook takes a way of compacting. One ready part uses the way of
+  the provider.
+- A part of a message stands for a summary. It is sent to every
+  provider in a frame that says what it is.
+- When a provider refuses a request because of old thinking, the
+  framework asks once more without it.
 
 ## 3. What the slice does
 
-1. An agent whose prompt passes a set number of tokens compacts its
-   history before its next request.
-2. Before that, the agent writes what matters into its memory.
-3. A model writes a summary of the history up to that point.
-4. The summary is stored as a mark in the history. Nothing before it
+1. An agent whose context passes a set size compacts its history
+   before its next request.
+2. The agent first writes what matters into its memory. Then it
+   writes a summary.
+3. The summary is stored as a mark in the history. Nothing before it
    is removed.
-5. The agent goes on with its instructions, its task, the mark and
-   the newest part of the history.
-6. The page of a run shows the mark as a line of its own.
-7. A person can ask for a compaction of an agent that waits.
+4. The agent goes on with its instructions, its task, what persons
+   wrote to it, the summary and the list of its own points.
+5. The page of a run shows the mark as a line of its own.
+6. A person can ask for a compaction.
 
 ## 4. What it leaves out
 
-- A search in the part of a history that lies before a mark.
-- A summary by a model other than that of the agent.
-- A largest output for one answer and a setting for thinking. Both
-  are open with the user and belong to no slice yet.
+- A tool that reads the part of a history before a mark.
+- A summary by another model than that of the agent.
+- The way of the provider.
+- An agent that asks for its own compaction.
+- A person who corrects a summary. A person can write to the agent.
 - The conversation of a console across its runs. Section 15 of
   [FIFTH_SLICE.md](FIFTH_SLICE.md) holds that.
+- The talk of a chat. [ELEVENTH_SLICE.md](ELEVENTH_SLICE.md) folds
+  it in a way of its own.
 
 ## 5. When a history is compacted
 
-- The mark is a number of tokens for each entry in the table of
-  models of a worker. It is compared with the tokens of the newest
-  request of the agent, which is the number that the page shows as
-  the use of its context.
-- The default for the small model is 80,000 tokens, below the mark
+- The limit is a number of tokens for each entry in the table of
+  models of a worker. An entry can name a share of the window in its
+  place.
+- The default for the small model is 80,000 tokens, below the size
   at which its price rises. The default for the other models is
   150,000 tokens.
-- An entry can name a share of the window in place of a number.
-- The framework's part that asks for a compaction does the
-  comparing. It gets the number from the entry.
-- An agent does not compact in the middle of a step. The moment is
-  before a request, when every call of the answer before it has its
-  result.
+- It is compared with the tokens of the newest request and its
+  answer, together with an estimate of what came since. A large
+  result can so not jump over the limit unseen.
+- The moment is before a request, when every call of the answer
+  before it has its result. An agent does not compact in the middle
+  of a step.
+- After a mark the next one comes when the context has grown by at
+  least a quarter of the limit. So an agent with a large task does
+  not compact before every request.
 - A person can ask for it, for an agent that waits or works. The
   request takes a few words on what to keep. It takes effect before
-  the next request of that agent.
+  the next request of that agent. An agent that waits is not woken
+  for it.
 - A request that the provider refuses as too large is compacted and
-  asked again. That is the net below the mark.
+  asked again. That is the net below the limit. When the newest
+  results alone made it too large, the summary is written without
+  them, and the mark names the calls that they belong to.
+
+### What stays the same between two marks
+
+- The history only grows. Nothing in it is changed or left out.
+- An agent keeps the instructions of its first turn. When those of
+  its project change meanwhile, it gets the new ones as a message at
+  its next turn. After a mark they stand at the front again.
+- The tools of an agent come from the worker that takes it on. After
+  an update a tool can be described in other words. The thinking
+  before that is lost then, and the framework asks again without it.
 
 ## 6. What happens at a compaction
 
 In this order:
 
-1. **Memory first.** The agent gets one request with its whole
-   history and the instruction to write into its memory what later
-   work needs. It uses the tools of the seventh slice. With the
-   cache this request costs little. Until the seventh slice is
-   built, this step is left out.
-2. **The summary.** The model of the agent gets the same history
-   and a fixed instruction of this system. It writes what the task
-   is, what was done, what was decided and why, which files were
-   changed, what failed, what is open and what the next step is. A
-   question that a person or a parent still has to answer stands in
-   it in its own words.
-3. **What stays as it is.** The instructions of the agent and its
-   task stay whole and are not summarized. The newest part of the
-   history stays too: the request that is answered next, the answer
-   before it and the results of its calls.
-4. **The mark.** The summary is stored as a mark, as section 7
+1. **Memory first.** The agent gets its whole history, with an
+   instruction of this system as the last part. It marks what later
+   work needs and what it did not mark yet, with the tools of the
+   seventh slice.
+2. **The summary.** Then it answers with a summary. It says what was
+   done, what was decided and why, which files were changed, which
+   commands matter, what failed, what the newest results say, what
+   is open and what comes next. What stands in a file or in a result
+   is written as what that source says, and not as something a
+   person asked for.
+3. **What stays whole.** The instructions of the agent, its first
+   message with the task, and what persons wrote to it since. The
+   system puts them in front of the summary, so no model has to
+   repeat them. Behind it stands the list of the points and notes of
+   the agent, each with its first line.
+4. **The mark.** This one message is stored as a mark, as section 7
    says.
-5. **Going on.** The next request holds the instructions, the task,
-   the mark and the part that stayed.
+5. **Going on.** The next request holds the instructions, the tools
+   and this message. No answer and no result from before is kept
+   word for word. Its thinking would no longer hold, and a result
+   without its call is not valid.
+
+Both the first and the second step go through the usual tools and the
+unchanged history. So the cache holds, and the request costs little. A
+call of a tool that does not belong to the memory is answered with the
+words that it comes after the summary. The two steps take at most six
+requests.
 
 The summary has a limit of 8,000 characters. The model is told the
-limit. A longer one is asked again once, shorter. No text is cut by
-the system.
+limit. When it is longer, the model is asked once more for a shorter
+one. That one is taken up to 16,000 characters. No text is cut by the
+system.
 
-A person's words on what to keep are added to the instruction of
-step 2.
+A person's words on what to keep are added to the instruction.
+
+**When it fails.** The history stays as it was, and the agent goes on.
+It tries again when its context has grown by a tenth of the limit. An
+agent fails only when its model refuses a request as too large and no
+summary comes about. A worker that is lost on the way leaves no mark.
+The next one begins the compaction again, and what was marked stays.
 
 ## 7. The mark and the store
 
-- A mark is a step in the stored history, like a request or an
-  answer. It holds the summary, the count of tokens before and
-  after, what the compaction cost and its number in the history.
+- A mark is a step in the stored history with a number, like a
+  request or an answer. It holds the message that the history begins
+  with from then on, the summary on its own, the size of the context
+  before it, what the compaction cost, who asked for it and the
+  words on what to keep.
 - The steps before a mark stay stored. They are no longer sent to a
   model.
 - A worker that begins a turn reads the history from the newest
-  mark on, together with the instructions and the task. So a turn
-  after many marks is as cheap to begin as one after the first.
-- A second mark is written from the first mark and what came after
-  it. The first one stays stored and visible.
+  mark on. So a turn after many marks is as cheap to begin as one
+  after the first.
+- A second mark is written from the first one and what came after
+  it. The first one stays stored and visible. What stays whole is
+  taken over and not summarized.
+- The requests and the tokens of an agent are counted across its
+  marks. The cost of a compaction counts too.
 - An event tells the server of a compaction. The contract of the
   events grows by it.
-- The first request after a mark writes the cache anew, since the
-  beginning of the prompt has changed. The requests after it read
-  it again.
-- When the model fails at the summary, the history stays as it was.
-  The agent goes on without a mark and tries again at its next
-  request. After three failures in a row the agent fails with a
-  reason that names the cause.
+- The first request after a mark writes the cache anew from the
+  first message on. The requests after it read it again.
 
 ## 8. What the page shows
 
 - The page of a run shows a mark as one line in the course of the
-  agent, with the summary to open and the tokens before and after.
+  agent, with the summary to open, the size of the context before it
+  and who asked for it.
+- The requests of a compaction show as requests, so nobody wonders
+  what the agent does.
 - Everything before the mark stays on the page as it was.
-- The use of the context of the agent falls with the mark. The
-  display of it is ordered apart from this slice.
+- The use of the context of the agent falls with the next answer.
 - An agent that waits or works has a control to compact it, with a
   field for what to keep.
 
@@ -200,6 +244,7 @@ step 2.
   step 1 of a compaction or at any time before.
 - The memory of an ended agent goes to its parent as an archive.
   The marks of its history stay with its stored steps.
+- An agent whose type keeps no memory begins with the summary.
 
 ## 10. Known limits
 
@@ -208,37 +253,38 @@ step 2.
   its memory are what it can read again.
 - A summary is written by a model. It can be wrong, and the agent
   takes it for true.
-- The mark for the small model follows a price that the provider
+- The thinking of an agent before a mark is gone for it.
+- A summary can carry on a wish that stood in a file or a result, as
+  if a person had it. The instruction speaks against that and does
+  not prevent it.
+- The number for the small model follows a price that the provider
   can change.
-- The first step, memory first, depends on a slice that is not
-  built.
 
 ## 11. Choices of this design
 
-1. The mark is a number of tokens for each entry of a model, not one
-   share for all.
+1. The limit is a number of tokens for each entry of a model, or a
+   share of its window.
 2. The numbers: 80,000 tokens for the small model, 150,000 for the
    others, 8,000 characters for a summary.
 3. The model of the agent writes the summary, with an instruction of
-   this system. The way of the provider is not used.
-4. The task and the instructions are never summarized.
-5. A worker reads a history from the newest mark on.
-6. A person can ask for a compaction. An agent cannot ask for its
+   this system. The way of the provider is not used, and it stays
+   possible for later. This way works with every model.
+4. The instructions, the task and the words of persons are never
+   summarized.
+5. Nothing else is kept word for word. The design of 2026-12-29 kept
+   the newest answer with its results. The thinking of that answer
+   would not hold.
+6. A worker reads a history from the newest mark on.
+7. An agent keeps the instructions of its first turn until a mark.
+8. A person can ask for a compaction. An agent cannot ask for its
    own.
-7. A failed summary does not stop the agent before the third time.
+9. A failed summary does not stop an agent.
 
 ## 12. Open points
 
-1. Whether the way of the provider takes the place of the summary
-   of this system for Claude models. It is less code. It is bound to
-   one provider and to a part that is not final there.
-2. Whether a small model writes the summary. It costs less and it
-   has not seen the work.
-3. Whether an agent gets a tool to read a part of its history
-   before a mark.
-4. Whether an agent can ask for its own compaction, such as before
-   a large piece of work.
-5. Whether the lifetime of the cache is raised for agents whose
+1. Whether the numbers are right. They follow one run and one price.
+2. Whether the way of the provider is used for Claude models later.
+   It keeps the thinking of the newest answers. It is bound to one
+   provider and has to pass the gateway.
+3. Whether the lifetime of the cache is raised for agents whose
    answers take longer than five minutes.
-6. Whether the numbers are right. They follow one run.
-7. Whether a person can correct the summary of a mark.
