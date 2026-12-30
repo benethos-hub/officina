@@ -564,6 +564,11 @@ away as soon as that is so for all.
 | `GET /api/me/tokens` | lists the tokens of the own user, also those that ended |
 | `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
 | `DELETE /api/me/tokens/{id}` | ends a token at once |
+| `GET /api/me` | reads the own user. A token reaches it too. |
+| `PATCH /api/me` | changes `text`, which is for the own agents and has up to 10,000 characters. No agent gets it so far. |
+| `GET /api/me/sessions` | lists where the own user is signed in |
+| `DELETE /api/me/sessions/{id}`, or without an id | ends one, or all but the one that asks |
+| `GET /api/me/sign-ins` | reads the own part of the record |
 | `PUT /api/me/password` | takes a new password of 15 to 256 characters. `proof` holds the one until now. |
 
 - After a one-time password the state is `password_due`. Nothing else opens before a new

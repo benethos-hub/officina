@@ -32,6 +32,10 @@ class SignInRefusedError(Exception):
     """The name or the password does not hold. It never says which of the two."""
 
 
+class UnknownSessionError(LookupError):
+    """The user has no session with this id."""
+
+
 class PasswordRefusedError(Exception):
     """A new password cannot be taken. The text says why to a person."""
 
@@ -179,6 +183,37 @@ class Sessions:
             session = await data.sessions.with_secret(_hash(secret))
             if session is not None:
                 await data.sessions.end(session.id)
+
+    async def of_user(self, user_id: UUID) -> list[Session]:
+        """Return the sessions of a user that count, the last one used first."""
+        now = datetime.now(UTC)
+        async with self._database.transaction() as data:
+            found = await data.sessions.of_user(user_id)
+        return [one for one in found if not self._has_ended(one, now)]
+
+    async def end_one(self, user_id: UUID, session_id: UUID, address: str) -> None:
+        """End a session of a user, or raise ``UnknownSessionError``."""
+        async with self._database.transaction() as data:
+            if session_id not in {
+                one.id for one in await data.sessions.of_user(user_id)
+            }:
+                raise UnknownSessionError(str(session_id))
+            await data.sessions.end(session_id)
+            await note(data, Happened.SESSIONS_ENDED, address, user_id)
+
+    async def end_others(self, signed_in: SignedIn, address: str) -> None:
+        """End every session of a user but the one that asks."""
+        user_id = signed_in.user.id
+        async with self._database.transaction() as data:
+            others = [
+                one.id
+                for one in await data.sessions.of_user(user_id)
+                if one.id != signed_in.session_id
+            ]
+            for one in others:
+                await data.sessions.end(one)
+            if others:
+                await note(data, Happened.SESSIONS_ENDED, address, user_id)
 
     async def change_password(
         self, signed_in: SignedIn, given: Given, new: str, browser: str

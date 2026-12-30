@@ -40,6 +40,8 @@ users = Table(
         server_default=func.now(),
     ),
     Column("last_sign_in_at", DateTime(timezone=True)),
+    # What the agents of the user are to be told.
+    Column("text", Text, nullable=False, server_default=""),
 )
 
 sessions = Table(

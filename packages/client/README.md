@@ -47,6 +47,9 @@ The class `Client` has one method for each request of the API:
 | `sign_in`, `sign_out` | begin a session with a name and a password, and end it |
 | `change_password` | chooses a new password for the own user |
 | `tokens`, `make_token`, `remove_token` | read the tokens of the own user, make one for a program and end one |
+| `own_user`, `write_own_text` | read the own user, and change the text for the own agents |
+| `own_sessions`, `end_own_session`, `end_other_sessions` | read where the own user is signed in, and end it there |
+| `own_sign_ins` | reads what happened to the own user |
 | `users`, `make_user` | read every user, and make one with a one-time password |
 | `rename_user`, `mark_administrator`, `switch_user` | change the name of a user, the mark, or whether they can sign in |
 | `give_one_time_password` | gives another user a one-time password |

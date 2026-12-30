@@ -1,10 +1,13 @@
-"""Make users and give them one-time passwords, for the commands of the server."""
+"""Make users and give them one-time passwords, for the commands of the server.
+
+The text that a user writes for their own agents is here as well.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from benethos_officina_common.users import Happened
 from benethos_officina_server.data.storage.database import Database
@@ -60,6 +63,16 @@ class Users:
                 raise UserRefusedError(TAKEN)
             await note(data, Happened.USER_MADE, AT_THE_SERVER, user.id)
         return made
+
+    async def text_of(self, user_id: UUID) -> str:
+        """Return what the agents of a user are to be told. No agent gets it so far."""
+        async with self._database.transaction() as data:
+            return await data.users.text_of(user_id) or ""
+
+    async def write_text(self, user_id: UUID, text: str) -> None:
+        """Store what the agents of a user are to be told."""
+        async with self._database.transaction() as data:
+            await data.users.write_text(user_id, text)
 
     async def give_one_time_password(self, name: str) -> OneTimePassword:
         """Put a one-time password in place of the password of a user.

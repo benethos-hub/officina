@@ -175,6 +175,19 @@ class UserTable:
             )
         )
 
+    async def text_of(self, user_id: UUID) -> str | None:
+        """Return what the agents of a user are to be told."""
+        found: str | None = await self._connection.scalar(
+            select(users.c.text).where(users.c.id == user_id)
+        )
+        return found
+
+    async def write_text(self, user_id: UUID, text: str) -> None:
+        """Store what the agents of a user are to be told."""
+        await self._connection.execute(
+            update(users).where(users.c.id == user_id).values(text=text)
+        )
+
     async def signed_in(self, user_id: UUID, time: datetime) -> None:
         await self._connection.execute(
             update(users).where(users.c.id == user_id).values(last_sign_in_at=time)

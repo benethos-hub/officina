@@ -1033,6 +1033,205 @@
         }
       }
     },
+    "/api/me": {
+      "get": {
+        "summary": "Read Own User",
+        "description": "Read the own user. A program with a token learns here whose it is.",
+        "operationId": "read_own_user_api_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change Own User",
+        "description": "Change the text for the own agents.",
+        "operationId": "change_own_user_api_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnUserChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/sessions": {
+      "get": {
+        "summary": "List Own Sessions",
+        "description": "List where the own user is signed in, the one that was used last first.",
+        "operationId": "list_own_sessions_api_me_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSessionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      },
+      "delete": {
+        "summary": "End Other Sessions",
+        "description": "End every session of the own user but this one.",
+        "operationId": "end_other_sessions_api_me_sessions_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          }
+        }
+      }
+    },
+    "/api/me/sessions/{session_id}": {
+      "delete": {
+        "summary": "End Own Session",
+        "description": "End a session of the own user.",
+        "operationId": "end_own_session_api_me_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "404": {
+            "description": "Unknown session"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/sign-ins": {
+      "get": {
+        "summary": "Read Own Sign Ins",
+        "description": "Read what happened to the own user, the newest first.\n\n`after` is the number of an entry. Those that are older than it follow.",
+        "operationId": "read_own_sign_ins_api_me_sign_ins_get",
+        "parameters": [
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Most"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects": {
       "get": {
         "summary": "List Projects",
@@ -8546,6 +8745,119 @@
         ],
         "title": "OpenPoint",
         "description": "A point that a person decides on."
+      },
+      "OwnSession": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "browser": {
+            "type": "string",
+            "title": "Browser"
+          },
+          "began": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Began"
+          },
+          "last_used": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Used"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "browser",
+          "began",
+          "last_used",
+          "own"
+        ],
+        "title": "OwnSession",
+        "description": "A place where the own user is signed in."
+      },
+      "OwnSessionList": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/OwnSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "title": "OwnSessionList",
+        "description": "The sessions of the own user, the one that was used last first."
+      },
+      "OwnUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "administrator": {
+            "type": "boolean",
+            "title": "Administrator"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "password_set_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Set At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "administrator",
+          "text",
+          "password_set_at"
+        ],
+        "title": "OwnUser",
+        "description": "The own user."
+      },
+      "OwnUserChange": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "OwnUserChange",
+        "description": "What users change of themselves."
       },
       "PasswordChange": {
         "properties": {

@@ -440,11 +440,26 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     await client.remove_token(token.id)
     ids[str(token.id)] = "{token_id}"
     await _manage_the_users(client, first, ids)
+    await _keep_the_own_user(client, ids)
     session = await client.change_password(second, first)
     assert session == await client.session()
     assert session.user is not None and session.user.name == "Ada"
     await client.sign_out()
     assert (await client.session()).state == "nobody"
+
+
+async def _keep_the_own_user(client: Client, ids: dict[str, str]) -> None:
+    assert (await client.write_own_text("Answer in short.")).name == "Ada"
+    assert (await client.own_user()).text == "Answer in short."
+    await client.end_other_sessions()
+    (session,) = (await client.own_sessions()).sessions
+    assert session.own
+    unknown = uuid4()
+    with pytest.raises(RefusedError, match="no session"):
+        await client.end_own_session(unknown)
+    ids[str(unknown)] = "{session_id}"
+    newest = (await client.own_sign_ins(most=1)).entries[0]
+    assert (await client.own_sign_ins(after=newest.number)).entries
 
 
 async def _manage_the_users(client: Client, own: str, ids: dict[str, str]) -> None:

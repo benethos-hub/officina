@@ -1,4 +1,4 @@
-"""The requests that are about the sign-in."""
+"""The requests that are about the sign-in and the own user."""
 
 from __future__ import annotations
 
@@ -8,8 +8,12 @@ from benethos_officina_client.connection import Connection, body_of
 from benethos_officina_common.users import (
     MadeToken,
     NewToken,
+    OwnSessionList,
+    OwnUser,
+    OwnUserChange,
     PasswordChange,
     Session,
+    SignInPage,
     SignInWithPassword,
     TokenList,
 )
@@ -40,6 +44,38 @@ class SignInRequests(Connection):
         body = body_of(PasswordChange, new_password=new, **proof)
         answer = await self._ask("PUT", "/api/me/password", body)
         return Session.model_validate_json(answer)
+
+    async def own_user(self) -> OwnUser:
+        """Return the own user. A program with a token learns here whose it is."""
+        return OwnUser.model_validate_json(await self._ask("GET", "/api/me"))
+
+    async def write_own_text(self, text: str) -> OwnUser:
+        """Change what the own agents are to be told."""
+        body = body_of(OwnUserChange, text=text)
+        return OwnUser.model_validate_json(await self._ask("PATCH", "/api/me", body))
+
+    async def own_sessions(self) -> OwnSessionList:
+        """Return where the own user is signed in."""
+        answer = await self._ask("GET", "/api/me/sessions")
+        return OwnSessionList.model_validate_json(answer)
+
+    async def end_own_session(self, session_id: UUID) -> None:
+        await self._ask("DELETE", f"/api/me/sessions/{session_id}")
+
+    async def end_other_sessions(self) -> None:
+        """End every session of the own user but the one of this client."""
+        await self._ask("DELETE", "/api/me/sessions")
+
+    async def own_sign_ins(
+        self, most: int = 50, after: int | None = None
+    ) -> SignInPage:
+        """Return what happened to the own user, the newest first.
+
+        ``after`` is the number of an entry. Those that are older than it follow.
+        """
+        query = {"most": most} if after is None else {"most": most, "after": after}
+        answer = await self._ask("GET", "/api/me/sign-ins", **query)
+        return SignInPage.model_validate_json(answer)
 
     async def tokens(self) -> TokenList:
         """Return the tokens of the own user, also those that ended."""

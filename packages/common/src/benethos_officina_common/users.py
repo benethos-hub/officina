@@ -16,7 +16,7 @@ from pydantic import (
     model_validator,
 )
 
-from benethos_officina_common.texts import Name
+from benethos_officina_common.texts import BoundedText, Name
 
 # The name of a user or of a token, as somebody typed it.
 GivenName = Annotated[Name, Field(min_length=1)]
@@ -129,6 +129,45 @@ class Session(BaseModel):
     users_exist: bool
     # Whether the other paths ask for a user. This goes away when all of them do.
     required: bool
+
+
+MAX_OWN_TEXT = 10_000
+OwnText = Annotated[BoundedText, Field(max_length=MAX_OWN_TEXT)]
+
+
+class OwnUser(SignedInUser):
+    """The own user."""
+
+    # What the own agents are to be told. No agent gets it so far.
+    text: str
+    # Missing with a password that somebody else gave.
+    password_set_at: datetime | None
+
+
+class OwnUserChange(BaseModel):
+    """What users change of themselves."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: OwnText
+
+
+class OwnSession(BaseModel):
+    """A place where the own user is signed in."""
+
+    id: UUID
+    # What the browser says of itself. It can be empty.
+    browser: str
+    began: datetime
+    last_used: datetime
+    # The request came with this one.
+    own: bool
+
+
+class OwnSessionList(BaseModel):
+    """The sessions of the own user, the one that was used last first."""
+
+    sessions: list[OwnSession]
 
 
 class Account(SignedInUser):
