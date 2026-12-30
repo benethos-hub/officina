@@ -119,6 +119,24 @@ test("the story of an entry of the project has the steps that somebody decided",
   expect(told(original).filter(([what]) => what === "handed_on")).toEqual([["handed_on", 2]]);
 });
 
+test("what a decision did in the project and in the thread is told once", () => {
+  const blocked = step("blocked", 9, { by: "person", agent: null });
+  const undone = step("undone", 10, { by: "person", agent: null });
+  const ofThread = aPoint(2, { level: "thread", steps: [step("marked", 5), blocked, undone] });
+  const entry = aPoint(3, {
+    level: "project",
+    made_from: 2,
+    steps: [step("put_to_use", 8, { by: "coordinator", agent: null }), blocked, undone],
+  });
+  const story = storyOf(entry, known(ofThread, entry));
+  expect(story.map((one) => [one.step.what, one.point.id])).toEqual([
+    ["marked", 2],
+    ["put_to_use", 3],
+    ["blocked", 3],
+    ["undone", 3],
+  ]);
+});
+
 test("an agent says what it handed up", () => {
   const [top, worker] = agents as [(typeof agents)[0], (typeof agents)[0]];
   const own = { agent: by("worker"), above: "undecided" as const };

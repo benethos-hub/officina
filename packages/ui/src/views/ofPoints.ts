@@ -90,8 +90,6 @@ export interface StepOfStory {
   words: string | null;
 }
 
-/** These are noted at two points: at the one that was there, and at the new one. */
-const AT_BOTH = new Set<PointStep["what"]>(["taken_in", "handed_on"]);
 /** On the way to the project the server moves a point by itself. Nobody decides it. */
 const MOVES = new Set<PointStep["what"]>(["handed_on", "offered"]);
 
@@ -101,20 +99,22 @@ const MOVES = new Set<PointStep["what"]>(["handed_on", "offered"]);
  */
 export function storyOf(point: Point, known: Known): StepOfStory[] {
   const line = [...below(point, known), point, ...above(point, known)];
-  const taken = new Set(line.map((one) => one.steps[0]?.decision));
+  // One decision can be noted at several of them: when a point is taken in, and when an
+  // entry loses its place in the project and in its thread. The newest one tells it.
+  const tells = new Map(line.flatMap((one) => one.steps.map((step) => [keyOf(step), one])));
   return line
     .flatMap((one) => one.steps.map((step, index) => ({ step, point: one, index })))
-    // The newer point has the words.
-    .filter(
-      ({ step, index }) =>
-        index === 0 || !AT_BOTH.has(step.what) || !taken.has(step.decision),
-    )
+    .filter(({ step, point: one }) => tells.get(keyOf(step)) === one)
     .filter(({ step }) => point.level !== "project" || !MOVES.has(step.what))
     .map(({ step, point: one, index }) => {
       const words = newWords(one, index, known);
       return { step, point: one, words: words === point.text ? null : words };
     })
     .sort((one, other) => Date.parse(one.step.time) - Date.parse(other.step.time));
+}
+
+function keyOf({ decision, what }: PointStep): string {
+  return `${decision} ${what}`;
 }
 
 /** What a point was made from, the first one first. */
