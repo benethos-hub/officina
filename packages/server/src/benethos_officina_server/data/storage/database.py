@@ -27,6 +27,7 @@ from benethos_officina_server.data.storage.memory import PointTable
 from benethos_officina_server.data.storage.messages import PersonMessageTable
 from benethos_officina_server.data.storage.project_lists import ProjectListTable
 from benethos_officina_server.data.storage.projects import ProjectTable
+from benethos_officina_server.data.storage.removed_files import RemovedFileTable
 from benethos_officina_server.data.storage.runs import EventTable, RunTable
 from benethos_officina_server.data.storage.search import SearchTable
 from benethos_officina_server.data.storage.settings_for_all import (
@@ -44,6 +45,7 @@ class Transaction:
     def __init__(self, connection: AsyncConnection) -> None:
         self.projects = ProjectTable(connection)
         self.project_lists = ProjectListTable(connection)
+        self.removed_files = RemovedFileTable(connection)
         self.settings_for_all = SettingsForAllTable(connection)
         self.credentials = CredentialTable(connection)
         self.files = FileTable(connection)

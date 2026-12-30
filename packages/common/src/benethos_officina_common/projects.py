@@ -19,6 +19,7 @@ from benethos_officina_common.texts import (
     BranchName,
     CredentialSecret,
     CredentialUser,
+    FileName,
     FolderName,
     FolderNames,
     GivenId,
@@ -176,6 +177,15 @@ class ProjectFolder(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: FolderName
+
+
+class FileReturn(BaseModel):
+    """What a person gives to bring a removed file back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Needed when another file has its name by now. Its versions all get it.
+    name: FileName | None = None
 
 
 class ProjectReturn(BaseModel):

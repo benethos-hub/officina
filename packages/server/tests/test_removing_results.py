@@ -80,7 +80,8 @@ async def test_a_person_asks_for_a_result_to_go(files: Files, coordinator: Any) 
     await coordinator.begin("Please remove REPORT.md.")
     assert await files.remove("old-report.md") == NOT_NAMED
     assert await files.remove() == (
-        "The result report.md is removed. Its 3 versions are gone."
+        "The result report.md is removed. It had 3 versions. A person can bring it back"
+        " for 30 days."
     )
     assert await files.left() == {"old-report.md": ("results", 1)}
     assert await files.remove() == "The project has no file report.md."
@@ -91,8 +92,8 @@ async def test_the_file_in_the_repository_stays(files: Files, coordinator: Any) 
     await coordinator.begin("about.md can go.")
     # The page of the console shows what follows the first sentence.
     assert await files.remove("about.md") == (
-        "The result about.md is removed. It had one version. The file docs/about.md in"
-        " the repository stays as it is."
+        "The result about.md is removed. It had one version. A person can bring it back"
+        " for 30 days. The file docs/about.md in the repository stays as it is."
     )
     assert await files.left() == {}
 

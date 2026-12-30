@@ -82,8 +82,9 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         except FilesStayError:
             raise HTTPException(
                 409,
-                "The project has files already. Remove them before its files lie at"
-                " another place.",
+                "The project has files already. Removed ones count as long as they are"
+                " kept. Delete all of them for good before its files lie at another"
+                " place.",
             ) from None
 
 

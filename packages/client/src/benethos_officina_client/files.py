@@ -1,0 +1,145 @@
+"""The requests that are about the files of a project."""
+
+from __future__ import annotations
+
+from urllib.parse import quote
+from uuid import UUID
+
+from pydantic import TypeAdapter
+
+from benethos_officina_client.connection import Connection, body_of
+from benethos_officina_common.lists import FilePage, RemovedFilePage
+from benethos_officina_common.messaging.files import FileGroup, FileSide
+from benethos_officina_common.projects import FileReturn, ProjectFile
+from benethos_officina_common.states import FileOrder
+
+_FILES = TypeAdapter(list[ProjectFile])
+
+
+class FileRequests(Connection):
+    """Reads, saves and removes the files of a project."""
+
+    async def files(self, project_id: UUID) -> list[ProjectFile]:
+        """Return the newest version of each file, in the order of their names."""
+        path = f"/api/projects/{project_id}/files"
+        return _FILES.validate_json(await self._ask("GET", path))
+
+    async def attachments(
+        self,
+        project_id: UUID,
+        *,
+        text: str = "",
+        group: FileGroup | None = None,
+        order: FileOrder = FileOrder.NEWEST,
+        skip: int = 0,
+        most: int = 20,
+    ) -> FilePage:
+        """Return attachments of a project, each one in its newest version.
+
+        Each word of ``text`` stands in the name. ``skip`` files are passed over.
+        """
+        path = f"/api/projects/{project_id}/attachments"
+        return await self._page_of_files(path, text, group, order, skip, most)
+
+    async def results(
+        self,
+        project_id: UUID,
+        *,
+        text: str = "",
+        group: FileGroup | None = None,
+        order: FileOrder = FileOrder.NEWEST,
+        skip: int = 0,
+        most: int = 20,
+    ) -> FilePage:
+        """Return results of a project, each one in its newest version.
+
+        Each word of ``text`` stands in the name, or in the title of the thread that
+        saved this version. ``skip`` files are passed over.
+        """
+        path = f"/api/projects/{project_id}/results"
+        return await self._page_of_files(path, text, group, order, skip, most)
+
+    async def _page_of_files(
+        self,
+        path: str,
+        text: str,
+        group: FileGroup | None,
+        order: FileOrder,
+        skip: int,
+        most: int,
+    ) -> FilePage:
+        query: dict[str, str | int] = {"text": text, "order": order.value}
+        query |= {"skip": skip, "most": most}
+        query |= {} if group is None else {"group": group.value}
+        return FilePage.model_validate_json(await self._ask("GET", path, None, **query))
+
+    async def save_file(
+        self,
+        project_id: UUID,
+        name: str,
+        content: bytes,
+        side: FileSide = FileSide.ATTACHMENTS,
+    ) -> ProjectFile:
+        """Save a file. A name that exists gets a new version.
+
+        A new name is an attachment. A result of an agent gets a new version when
+        ``side`` says so.
+        """
+        path = _file(project_id, name)
+        kind = "application/octet-stream"
+        return ProjectFile.model_validate_json(
+            await self._send("POST", path, content, kind, {"belongs_to": side})
+        )
+
+    async def versions_of_file(self, project_id: UUID, name: str) -> list[ProjectFile]:
+        """Return the versions of a file, the newest first."""
+        return _FILES.validate_json(await self._ask("GET", _file(project_id, name)))
+
+    async def load_file(
+        self, project_id: UUID, name: str, version: int | None = None
+    ) -> bytes:
+        """Return the content of a file, of the newest version unless one is named."""
+        query = {} if version is None else {"version": version}
+        return await self._ask("GET", f"{_file(project_id, name)}/content", **query)
+
+    async def remove_file(self, project_id: UUID, name: str) -> None:
+        """Remove a file with all its versions. For some time it can come back."""
+        await self._ask("DELETE", _file(project_id, name))
+
+    async def removed_files(
+        self,
+        project_id: UUID,
+        side: FileSide | None = None,
+        *,
+        text: str = "",
+        skip: int = 0,
+        most: int = 20,
+    ) -> RemovedFilePage:
+        """Return the removed files that can come back, the one removed last first.
+
+        Without ``side`` they are those of both. Each word of ``text`` stands in the
+        name. ``skip`` files are passed over.
+        """
+        query: dict[str, str | int] = {"text": text, "skip": skip, "most": most}
+        query |= {} if side is None else {"belongs_to": side.value}
+        path = f"/api/projects/{project_id}/removed-files"
+        return RemovedFilePage.model_validate_json(
+            await self._ask("GET", path, None, **query)
+        )
+
+    async def bring_file_back(
+        self, project_id: UUID, removed_id: UUID, name: str | None = None
+    ) -> ProjectFile:
+        """Bring a removed file back. It needs a ``name`` when its own is taken."""
+        path = f"/api/projects/{project_id}/removed-files/{removed_id}/bring-back"
+        body = body_of(FileReturn, name=name)
+        return ProjectFile.model_validate_json(await self._ask("POST", path, body))
+
+    async def delete_file_for_good(self, project_id: UUID, removed_id: UUID) -> None:
+        """Delete a removed file. Nobody can bring it back then."""
+        path = f"/api/projects/{project_id}/removed-files/{removed_id}"
+        await self._ask("DELETE", path)
+
+
+def _file(project_id: UUID, name: str) -> str:
+    return f"/api/projects/{project_id}/files/{quote(name, safe='')}"

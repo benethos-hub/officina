@@ -15,6 +15,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.download import described, pack
 from benethos_officina_server.domain.projects.files import Files, UnknownFileError
 from benethos_officina_server.domain.projects.projects import Project, Projects
+from benethos_officina_server.domain.projects.removed_files import RemovedFiles
 from benethos_officina_server.domain.projects.threads import Threads
 from benethos_officina_server.shared.files import NewFile
 
@@ -113,14 +114,30 @@ async def test_what_cannot_be_downloaded(api: AsyncClient, projects: Projects) -
     assert "on a disk of the workers" in refused.json()["detail"]
 
 
-async def test_an_archive_that_broke_off_is_no_archive(
+async def test_a_file_that_is_removed_meanwhile_is_still_packed(
     project: Project, files: Files
+) -> None:
+    for name in ("a.txt", "b.txt"):
+        await files.save(project.id, name, b"a")
+    pieces = pack(project, await files.of_project(project.id), files)
+    received = [await anext(pieces)]
+    await files.remove(project.id, "b.txt")
+    async for piece in pieces:
+        received.append(piece)
+    with ZipFile(BytesIO(b"".join(received))) as archive:
+        assert archive.read("attachments/b.txt") == b"a"
+
+
+async def test_an_archive_that_broke_off_is_no_archive(
+    project: Project, files: Files, removed_files: RemovedFiles
 ) -> None:
     for name in ("a.txt", "b.txt"):
         await files.save(project.id, name, b"a")
     pieces = pack(project, await files.of_project(project.id), files)
     received = [await anext(pieces), await anext(pieces)]
     await files.remove(project.id, "b.txt")
+    [gone] = (await removed_files.page(project.id)).files
+    await removed_files.delete(project.id, gone.id)
     with pytest.raises(UnknownFileError):
         async for piece in pieces:
             received.append(piece)

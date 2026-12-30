@@ -40,7 +40,7 @@ def choose(
 ) -> ChosenFiles:
     """Return at most so many of the files that are wanted, behind the first ones."""
     words = wanted.text.casefold().split()
-    found = [one for one in files if _holds(one, words)]
+    found = [one for one in files if hold(words, one.name, one.thread)]
     # Files that were saved at the same moment stay in the order of the names.
     found.sort(key=lambda one: (one.name.casefold(), one.name))
     if wanted.order == FileOrder.NEWEST:
@@ -54,6 +54,10 @@ def choose(
     )
 
 
-def _holds(file: StoredFile, words: Collection[str]) -> bool:
-    whole = f"{file.name}\n{file.thread or ''}".casefold()
+def hold(words: Collection[str], name: str, thread: str | None = None) -> bool:
+    """Say whether each word stands in a name or in the title of a thread.
+
+    The words are in lower case.
+    """
+    whole = f"{name}\n{thread or ''}".casefold()
     return all(word in whole for word in words)
