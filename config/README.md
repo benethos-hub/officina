@@ -93,7 +93,7 @@ These tools are for the coordinator. The server answers each of them at once.
 | `message_thread` | writes to the agent that is at work in a thread |
 | `answer_thread` | answers the question with which a thread waits |
 | `release_thread` | lets the line of a held thread go on |
-| `close_thread` | closes a thread |
+| `close_thread` | closes a thread and says whether its result is confirmed |
 | `list_notes` | lists the notes of the coordinator with the first line of each |
 | `read_note` | returns a note |
 | `write_note` | writes a note, in place of one with the same name |
@@ -104,6 +104,11 @@ A project with a repository can name papers, which are files and folders there. 
 coordinator reads them with `read_file` and `list_folder`, when its type names these
 tools, and nothing else of the repository. It reads the state at the branch that the
 project names. What a thread changed there it sees once that work is in the branch.
+
+The coordinator is told what kind of repository the project has: none, one that the
+system made, or one that a person named. It learns the address of the remote or that
+there is none, the branch at which new threads start, and whether a confirmed result
+moves that branch.
 
 Every run of the console gets the summaries of the runs before it, the newest answer of
 the coordinator whole, the threads of the project with their state and the list of the
