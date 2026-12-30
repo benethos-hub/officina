@@ -4,6 +4,7 @@ import { Link } from "../blocks/Link";
 import { useSoFar } from "../blocks/LongList";
 import { Section, Sheet } from "../blocks/Page";
 import { countOf, useFilePage } from "../live/files";
+import { useComesBack } from "../live/removedFiles";
 import { AddFile } from "./AddFile";
 import { AttachedPart } from "./AttachedPart";
 import type { Shared } from "./AttachedPart";
@@ -19,6 +20,7 @@ export function AttachedFiles({ shared }: { shared: Shared }) {
   const filter = { ...picked, text: words.trim() };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
   const { data: page, unknown } = useFilePage(projectId, "attachments", filter, soFar.most);
+  const comesBack = useComesBack(projectId);
   return (
     <AttachedPart
       part="files"
@@ -32,7 +34,13 @@ export function AttachedFiles({ shared }: { shared: Shared }) {
       below={<RemovedFiles projectId={projectId} side="attachments" onDisk={false} />}
     >
       {(page?.files ?? []).map((file) => (
-        <FileEntry key={file.name} projectId={projectId} file={file} onDisk={false} />
+        <FileEntry
+          key={file.name}
+          projectId={projectId}
+          file={file}
+          onDisk={false}
+          comesBack={comesBack}
+        />
       ))}
     </AttachedPart>
   );

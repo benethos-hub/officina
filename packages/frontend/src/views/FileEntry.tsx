@@ -26,10 +26,15 @@ interface Props {
   onDisk: boolean;
 }
 
+interface EntryProps extends Props {
+  /** A removed file can come back for some days. */
+  comesBack: boolean;
+}
+
 type Open = "adding" | "versions" | "removing" | null;
 
 /** One file in a list of a project, with its preview, its versions and the way to remove it. */
-export function FileEntry({ projectId, file, onDisk }: Props) {
+export function FileEntry({ projectId, file, onDisk, comesBack }: EntryProps) {
   const [open, setOpen] = useState<Open>(null);
   // The version that a person looks at in a window.
   const [shown, setShown] = useState<ProjectFile | null>(null);
@@ -96,12 +101,7 @@ export function FileEntry({ projectId, file, onDisk }: Props) {
         <Versions projectId={projectId} name={file.name} onDisk={onDisk} show={setShown} />
       ) : open === "removing" ? (
         <Removing
-          question={
-            onDisk
-              ? `Take ${file.name} out of the list? The file stays on the disk. It can come back to the list for ${String(DAYS_TO_COME_BACK)} days.`
-              : `Remove ${file.name}${wordsOnVersions(file.version)}? You can bring it back for ${String(DAYS_TO_COME_BACK)} days.` +
-                sayWhatStays(file)
-          }
+          question={questionOn(file, onDisk, comesBack)}
           button={onDisk ? "Take it out" : "Remove the file"}
           remove={() => removeFile(projectId, file.name)}
           keep={close}
@@ -265,4 +265,15 @@ function Versions({ projectId, name, onDisk, show }: VersionsProps) {
 /** A file goes with all its versions. */
 function wordsOnVersions(newest: number): string {
   return newest > 1 ? ` with all its ${String(newest)} versions` : "";
+}
+
+/** The question before a file goes, with what a person can do about it later. */
+function questionOn(file: ProjectFile, onDisk: boolean, comesBack: boolean): string {
+  const days = `for ${String(DAYS_TO_COME_BACK)} days.`;
+  if (onDisk) {
+    const back = comesBack ? ` It can come back to the list ${days}` : "";
+    return `Take ${file.name} out of the list? The file stays on the disk.${back}`;
+  }
+  const back = comesBack ? `You can bring it back ${days}` : "Nobody can take that back.";
+  return `Remove ${file.name}${wordsOnVersions(file.version)}? ${back}${sayWhatStays(file)}`;
 }

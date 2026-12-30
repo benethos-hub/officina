@@ -328,16 +328,16 @@ test("a result is removed after a question, with all its versions", async () => 
   await press("Remove fees.csv");
   expect(
     entry("fees.csv").getByText(
-      "Remove fees.csv with all its 3 versions? You can bring it back for 30 days.",
+      "Remove fees.csv with all its 3 versions? Nobody can take that back.",
     ),
   ).toBeTruthy();
   await press("Keep it");
-  expect(page().queryByText(/You can bring it back for 30 days/)).toBeNull();
+  expect(page().queryByText(/Nobody can take that back/)).toBeNull();
   expect(server.sent).toEqual([]);
 
   await press("Remove notes.md");
   expect(
-    entry("notes.md").getByText("Remove notes.md? You can bring it back for 30 days."),
+    entry("notes.md").getByText("Remove notes.md? Nobody can take that back."),
   ).toBeTruthy();
   await press("Remove the file");
   expect(server.sent).toEqual([
@@ -369,7 +369,7 @@ test("a copy names its file in the repository, and what a person does stays here
   await press("Remove ABOUT.md");
   expect(
     about.getByText(
-      `Remove ABOUT.md with all its 2 versions? You can bring it back for 30 days. ${stays}`,
+      `Remove ABOUT.md with all its 2 versions? Nobody can take that back. ${stays}`,
     ),
   ).toBeTruthy();
 
@@ -417,7 +417,7 @@ test("results on a disk are listed, and the server hands none out", async () => 
 
   await press("Remove fees.csv");
   expect(
-    page().getByText("Take fees.csv out of the list? The file stays on the disk. It can come back to the list for 30 days."),
+    page().getByText("Take fees.csv out of the list? The file stays on the disk."),
   ).toBeTruthy();
   await press("Take it out");
   expect(server.sent).toEqual([

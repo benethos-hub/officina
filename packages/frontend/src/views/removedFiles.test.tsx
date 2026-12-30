@@ -72,6 +72,34 @@ test("a server without the list shows the page without it", async () => {
   expect(screen.queryByText("Removed files")).toBeNull();
 });
 
+test.each([
+  [true, "server", "Remove plan.md? You can bring it back for 30 days."],
+  [false, "server", "Remove plan.md? Nobody can take that back."],
+  [
+    true,
+    "disk",
+    "Take plan.md out of the list? The file stays on the disk. It can come back to the list for 30 days.",
+  ],
+  [false, "disk", "Take plan.md out of the list? The file stays on the disk."],
+] as const)("a server that keeps removed files: %s, files at the %s", async (keeps, at, said) => {
+  if (keeps) {
+    give([]);
+    server.gives.set(REMOVED, { files: [], more: false, total: 0 });
+  }
+  await open({ files_at: at });
+  await press("Remove plan.md");
+  expect(screen.getByText(said)).toBeDefined();
+});
+
+test("an attachment says the same before it goes", async () => {
+  server.gives.set(REMOVED, { files: [], more: false, total: 0 });
+  await open({}, "attachments");
+  server.giveFiles("parking", [aFile("fees.csv")]);
+  await tell({ what: "project", project_id: "parking" });
+  await press("Remove fees.csv");
+  expect(screen.getByText("Remove fees.csv? You can bring it back for 30 days.")).toBeDefined();
+});
+
 test("a removed file comes back with one press, and the list follows", async () => {
   give([aRemoved("fees.csv", { versions: 3 }), aRemoved("signs.csv")]);
   await open();
