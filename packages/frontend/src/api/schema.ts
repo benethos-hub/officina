@@ -141,6 +141,8 @@ export interface paths {
          * Begin Session
          * @description Sign in. The answer sets a cookie that a script cannot read.
          *
+         *     With `second_factor_due` the user shows the second factor next.
+         *
          *     A name that nobody has, a wrong password, a user who is switched off and a
          *     one-time password that does not hold any more get the same answer.
          */
@@ -150,6 +152,29 @@ export interface paths {
          * @description Sign out. It is no error when nobody is signed in.
          */
         delete: operations["end_session_api_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Second Factor
+         * @description Take the second step of a sign-in, with one of the ways that it named.
+         *
+         *     The sign-in ends after five minutes or five wrong tries. With 429 another way
+         *     can still be open, since codes of an app alone make the user wait.
+         */
+        post: operations["show_second_factor_api_session_second_factor_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -336,6 +361,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{user_id}/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take Second Factor
+         * @description Take every second factor of another user away. Their sessions end.
+         *
+         *     Their password lets them in alone then.
+         */
+        delete: operations["take_second_factor_api_users__user_id__second_factor_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sign-ins": {
         parameters: {
             query?: never;
@@ -443,6 +490,112 @@ export interface paths {
         get: operations["read_own_sign_ins_api_me_sign_ins_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Second Factor
+         * @description Read what the own user has as a second factor.
+         */
+        get: operations["read_second_factor_api_me_second_factor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/second-factor/apps/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin App
+         * @description Begin to add an app that shows codes. No later answer holds its secret.
+         *
+         *     The app is stored with its first code, within 15 minutes.
+         */
+        post: operations["begin_app_api_me_second_factor_apps_begin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/second-factor/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add App
+         * @description Add the app that was begun. The other sessions of the user end.
+         *
+         *     With the first second factor come recovery codes. No later answer holds them.
+         */
+        post: operations["add_app_api_me_second_factor_apps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/second-factor/apps/{app_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove App
+         * @description Remove an app. The other sessions of the user end.
+         *
+         *     The recovery codes go with the last second factor.
+         */
+        delete: operations["remove_app_api_me_second_factor_apps__app_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/second-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Recovery Codes
+         * @description Make recovery codes in place of the old ones. No later answer holds them.
+         */
+        post: operations["make_recovery_codes_api_me_second_factor_recovery_codes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2520,6 +2673,26 @@ export interface components {
             text: string;
         };
         /**
+         * Factor
+         * @description A second factor of the own user.
+         */
+        Factor: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Added
+             * Format: date-time
+             */
+            added: string;
+            /** Last Used */
+            last_used: string | null;
+        };
+        /**
          * Failure
          * @description Why the first agent of a run failed.
          */
@@ -2589,6 +2762,19 @@ export interface components {
          */
         FindingOutcome: "open" | "settled" | "dropped";
         /**
+         * FirstCode
+         * @description The first code of an app that is being added. The app is stored with it.
+         */
+        FirstCode: {
+            /** Name */
+            name: string;
+            /**
+             * Code
+             * Format: password
+             */
+            code: string;
+        };
+        /**
          * Found
          * @description What the search found, one group for each kind of thing.
          */
@@ -2616,7 +2802,7 @@ export interface components {
          * @description What can happen to a user.
          * @enum {string}
          */
-        Happened: "signed_in" | "refused" | "password_changed" | "one_time_password_given" | "token_made" | "token_removed" | "user_made" | "renamed" | "made_administrator" | "mark_taken" | "switched_off" | "switched_on" | "sessions_ended" | "tokens_ended" | "user_removed";
+        Happened: "signed_in" | "refused" | "password_changed" | "one_time_password_given" | "factor_added" | "factor_removed" | "factors_taken_away" | "recovery_code_used" | "recovery_codes_made" | "token_made" | "token_removed" | "user_made" | "renamed" | "made_administrator" | "mark_taken" | "switched_off" | "switched_on" | "sessions_ended" | "tokens_ended" | "user_removed";
         /**
          * HeldFor
          * @description Why the runs of a line wait until somebody lets it go on.
@@ -3000,6 +3186,16 @@ export interface components {
             name: string | null;
         };
         /**
+         * NewApp
+         * @description What an app needs to show codes. No other answer holds it.
+         */
+        NewApp: {
+            /** Secret */
+            secret: string;
+            /** Picture */
+            picture: string;
+        };
+        /**
          * NewCredential
          * @description What a person gives so that workers can sign in at the remote of a project.
          */
@@ -3326,6 +3522,18 @@ export interface components {
             steps: components["schemas"]["PointStep"][];
             /** Entries */
             entries: components["schemas"]["Point"][];
+        };
+        /**
+         * OwnSecondFactor
+         * @description What the own user has as a second factor.
+         */
+        OwnSecondFactor: {
+            /** Apps */
+            apps: components["schemas"]["Factor"][];
+            /** Recovery Codes Left */
+            recovery_codes_left: number;
+            /** Possible */
+            possible: boolean;
         };
         /**
          * OwnSession
@@ -4066,8 +4274,14 @@ export interface components {
         /**
          * Proof
          * @description Shows once more who asks, for a request whose effect outlasts the session.
+         *
+         *     A user with a second factor shows that too.
          */
         Proof: {
+            /** Code */
+            code?: string | null;
+            /** Recovery Code */
+            recovery_code?: string | null;
             /**
              * Password
              * Format: password
@@ -4080,6 +4294,16 @@ export interface components {
          */
         ProofOfAsker: {
             proof: components["schemas"]["Proof"];
+        };
+        /**
+         * RecoveryCodes
+         * @description Codes that each stand in for the second factor once. No other answer holds them.
+         *
+         *     They are missing when the user has some already.
+         */
+        RecoveryCodes: {
+            /** Codes */
+            codes: string[] | null;
         };
         /**
          * RefusedSkill
@@ -4229,6 +4453,16 @@ export interface components {
          */
         RunState: "waiting" | "opened" | "running" | "finished" | "failed" | "stopped";
         /**
+         * SecondStep
+         * @description The second step of a sign-in.
+         */
+        SecondStep: {
+            /** Code */
+            code?: string | null;
+            /** Recovery Code */
+            recovery_code?: string | null;
+        };
+        /**
          * SeenWorker
          * @description A worker that sent a sign a short time ago.
          */
@@ -4279,15 +4513,18 @@ export interface components {
          * Session
          * @description Who is signed in.
          *
+         *     With ``second_factor_due`` the password was right, and the second step is missing.
          *     With ``password_due`` the user came with a one-time password. Nothing else opens
-         *     before there is a new one.
+         *     before the one or the other.
          */
         Session: {
             /**
              * State
              * @enum {string}
              */
-            state: "nobody" | "password_due" | "signed_in";
+            state: "nobody" | "second_factor_due" | "password_due" | "signed_in";
+            /** Ways */
+            ways: components["schemas"]["Way"][];
             user: components["schemas"]["SignedInUser"] | null;
             /** Users Exist */
             users_exist: boolean;
@@ -4939,6 +5176,12 @@ export interface components {
              */
             time: string;
         };
+        /**
+         * Way
+         * @description A way to show the second factor.
+         * @enum {string}
+         */
+        Way: "code" | "recovery_code";
         /** WebSearched */
         WebSearched: {
             /** Position */
@@ -5342,6 +5585,60 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    show_second_factor_api_session_second_factor_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondStep"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description No sign-in waits for a second factor any more */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The second factor is wrong */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5951,6 +6248,74 @@ export interface operations {
             };
         };
     };
+    take_second_factor_api_users__user_id__second_factor_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofOfAsker"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an administrator does this, or the proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or it is the own user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     read_sign_ins_api_sign_ins_get: {
         parameters: {
             query?: {
@@ -6196,6 +6561,270 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    read_second_factor_api_me_second_factor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnSecondFactor"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    begin_app_api_me_second_factor_apps_begin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofOfAsker"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewApp"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It cannot be added. The answer says why. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_app_api_me_second_factor_apps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirstCode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The code is wrong */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It cannot be added. The answer says why. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_app_api_me_second_factor_apps__app_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofOfAsker"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    make_recovery_codes_api_me_second_factor_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofOfAsker"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Nobody is signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It cannot be added. The answer says why. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many wrong tries. `Retry-After` holds the seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

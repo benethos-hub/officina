@@ -44,6 +44,7 @@ from benethos_officina_server.web.clearing import add_clearing_routes
 from benethos_officina_server.web.credentials import add_credential_routes
 from benethos_officina_server.web.download import add_download_routes
 from benethos_officina_server.web.entries import add_entry_routes
+from benethos_officina_server.web.factors import add_factor_routes
 from benethos_officina_server.web.files import add_file_routes
 from benethos_officina_server.web.folders_and_links import add_folder_and_link_routes
 from benethos_officina_server.web.lists import add_list_routes
@@ -164,6 +165,7 @@ def create_app(
     add_token_routes(app, sign_in.entrance.tokens)
     add_user_routes(app, sign_in.entrance)
     add_own_user_routes(app, sign_in.entrance)
+    add_factor_routes(app, sign_in.entrance.factors)
     add_project_routes(app, projects)
     add_archive_routes(app, projects)
     add_credential_routes(app, credentials)
@@ -204,5 +206,5 @@ def describe() -> dict[str, Any]:
         cast(SkillLists, None),
         cast(System, None),
         Live(reader),
-        SignIn(Entrance(cast(Any, None), SessionLimits()), "", required=True),
+        SignIn(Entrance(cast(Any, None), SessionLimits(), None), "", required=True),
     ).openapi()

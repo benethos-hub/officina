@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import secrets
+from base64 import b32decode
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
+from time import time
 from uuid import UUID, uuid4
 from zipfile import ZipFile
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives.hashes import SHA1
+from cryptography.hazmat.primitives.twofactor.totp import TOTP
+from pydantic import SecretStr
 
 from benethos_officina_client import Client, RefusedError, ServerAwayError
 from benethos_officina_common.api import Thread
@@ -46,6 +51,7 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_common.stored_events import AgentStarted
 from benethos_officina_common.texts import cut_text
+from benethos_officina_common.users import Proof
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
@@ -123,7 +129,7 @@ class Server:
         )
         runs = Runs(database, live, self._tasks, catalog)
         limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-        entrance = Entrance(database, limits)
+        entrance = Entrance(database, limits, Seal(secrets.token_bytes(32)))
         self.users = entrance.users
         self._app = httpx.ASGITransport(
             app=create_app(
@@ -428,9 +434,10 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     assert (await client.sign_in("Ada", made.password)).state == "password_due"
     first, second = "a password of my own", "another one of my own"
     assert (await client.change_password(first)).state == "signed_in"
+    own = Proof(password=SecretStr(first))
     # A request that changes something goes through with a session.
     await client.start_run("a task")
-    made_token = await client.make_token("a trial", 30, first)
+    made_token = await client.make_token("a trial", 30, own)
     async with Client(
         transport=httpx.MockTransport(server.answer), token=made_token.value
     ) as program:
@@ -439,9 +446,10 @@ async def _sign_in(client: Client, server: Server, ids: dict[str, str]) -> None:
     assert (token.id, token.name) == (made_token.token.id, "a trial")
     await client.remove_token(token.id)
     ids[str(token.id)] = "{token_id}"
-    await _manage_the_users(client, first, ids)
+    await _manage_the_users(client, own, ids)
     await _keep_the_own_user(client, ids)
-    session = await client.change_password(second, first)
+    await _use_a_second_factor(client, own, ids)
+    session = await client.change_password(second, own)
     assert session == await client.session()
     assert session.user is not None and session.user.name == "Ada"
     await client.sign_out()
@@ -462,7 +470,7 @@ async def _keep_the_own_user(client: Client, ids: dict[str, str]) -> None:
     assert (await client.own_sign_ins(after=newest.number)).entries
 
 
-async def _manage_the_users(client: Client, own: str, ids: dict[str, str]) -> None:
+async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> None:
     """Make a user, change everything about them and remove them."""
     made = await client.make_user("Bo", own)
     user = made.user
@@ -475,12 +483,37 @@ async def _manage_the_users(client: Client, own: str, ids: dict[str, str]) -> No
     assert given.password != made.password
     assert (await client.switch_user(user.id, off=True)).state == "switched_off"
     await client.end_sessions_of(user.id)
+    await client.take_second_factor_of(user.id, own)
     await client.end_tokens_of(user.id)
     await client.remove_user(user.id, own)
     newest = await client.sign_ins(most=1, user_id=user.id)
     assert (newest.older, newest.entries[0].kind) == (True, "user_removed")
     after = await client.sign_ins(after=newest.entries[0].number)
     assert after.entries[0].kind == "tokens_ended"
+
+
+async def _use_a_second_factor(client: Client, own: Proof, ids: dict[str, str]) -> None:
+    """Add an app, sign in with a recovery code and remove the app."""
+    begun = await client.begin_app(own)
+    maker = TOTP(b32decode(begun.secret), 6, SHA1(), 30)
+    codes = (await client.add_app("a phone", maker.generate(time()).decode())).codes
+    assert codes is not None
+    (app,) = (await client.second_factor()).apps
+    ids[str(app.id)] = "{app_id}"
+    password = own.password.get_secret_value()
+    begun_only = await client.sign_in("Ada", password)
+    assert (begun_only.state, begun_only.ways) == (
+        "second_factor_due",
+        ["code", "recovery_code"],
+    )
+    done = await client.show_second_factor(recovery_code=codes[0])
+    assert done.state == "signed_in"
+    more = own.model_copy(update={"recovery_code": SecretStr(codes[1])})
+    made = (await client.make_recovery_codes(more)).codes
+    assert made is not None and len(made) == 10
+    last = own.model_copy(update={"recovery_code": SecretStr(made[0])})
+    await client.remove_app(app.id, last)
+    assert (await client.second_factor()).apps == []
 
 
 async def test_the_client_has_a_method_for_each_request_of_the_api(

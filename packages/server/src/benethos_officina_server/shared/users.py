@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
@@ -73,3 +73,16 @@ class SignInEntry:
     address: str
     # The name of a token or of a device.
     about: str | None
+
+
+@dataclass(frozen=True)
+class CodeApp:
+    """An app of a user that shows codes. Its secret is sealed."""
+
+    id: UUID
+    name: str
+    secret: bytes = field(repr=False)
+    # The step of time whose code was used last.
+    last_step: int
+    added_at: datetime
+    used_at: datetime | None

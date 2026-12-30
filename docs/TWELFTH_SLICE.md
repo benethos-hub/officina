@@ -202,7 +202,8 @@ without an end.
   for a minute. After each five more the wait is twice as long, up to a
   day. A right sign-in does not shorten it, since whoever tries codes
   knows the password already. A passkey and a recovery code work
-  meanwhile.
+  meanwhile. The count goes back by five for each day without a wrong
+  code, and a new password of the user ends it.
 
 ## 8. The second factor
 
@@ -240,7 +241,7 @@ that works.
 - The server draws the picture for the app from the secret. It asks no
   service for that.
 - An administrator can take the second factor of another user away
-  and cannot add one.
+  and cannot add one. That ends the sessions of the user.
 
 ## 9. Sessions
 

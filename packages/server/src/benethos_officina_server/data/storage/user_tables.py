@@ -74,6 +74,36 @@ tokens = Table(
     Index("tokens_user_id", "user_id"),
 )
 
+# The apps of the users that show codes.
+apps = Table(
+    "apps",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("user_id", Uuid, ForeignKey("users.id", name="apps_user"), nullable=False),
+    Column("name", Text, nullable=False),
+    # Sealed with the key of the server.
+    Column("secret", LargeBinary, nullable=False),
+    # The step of time whose code was used last. None counts twice.
+    Column("last_step", BigInteger, nullable=False),
+    Column("added_at", DateTime(timezone=True), nullable=False),
+    Column("used_at", DateTime(timezone=True)),
+    Index("apps_user_id", "user_id"),
+)
+
+# Each stands once in place of a second factor. One that was used is removed.
+recovery_codes = Table(
+    "recovery_codes",
+    metadata,
+    Column(
+        "user_id",
+        Uuid,
+        ForeignKey("users.id", name="recovery_codes_user"),
+        primary_key=True,
+    ),
+    # Made with the key of the server.
+    Column("code_hash", LargeBinary, primary_key=True),
+)
+
 # What happened to the users. An entry outlasts the user it is about, so none of the two
 # ids has to exist.
 sign_ins = Table(

@@ -175,6 +175,10 @@ def test_the_password_of_a_user_goes_alone_to_the_standard_output(
         assert "Ada" in said.err
         passwords.append(password)
     assert passwords[0] != passwords[1]
+    # Taking the second factor away prints none.
+    assert main(["users", "reset-second-factor", "ada"]) == 0
+    said = capsys.readouterr()
+    assert (said.out, said.err) == ("", "Ada has no second factor any more.\n")
 
 
 @pytest.mark.parametrize(
@@ -183,6 +187,7 @@ def test_the_password_of_a_user_goes_alone_to_the_standard_output(
         ("create-admin", "ada", "There is a user with this name already."),
         ("create-admin", " ", "A user needs a name."),
         ("set-password", "Bob", "There is no user with this name."),
+        ("reset-second-factor", "Bob", "There is no user with this name."),
     ],
 )
 def test_a_user_that_is_refused_gives_one_plain_sentence(

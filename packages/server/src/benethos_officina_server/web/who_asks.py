@@ -17,12 +17,15 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
 from benethos_officina_server.domain.users.entrance import Entrance
-from benethos_officina_server.domain.users.sessions import SignedIn
+from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.domain.users.tokens import TokenRefusedError
 from benethos_officina_server.web.origin import is_own_page, names_own_page
 
 # The paths of the sign-in itself.
-OPEN = frozenset((method, "/api/session") for method in ("GET", "POST", "DELETE"))
+OPEN = frozenset(
+    {(method, "/api/session") for method in ("GET", "POST", "DELETE")}
+    | {("POST", "/api/session/second-factor")}
+)
 # What works before a one-time password was changed.
 _WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}
 # What is about the users, with everything below it. A program with a token does not

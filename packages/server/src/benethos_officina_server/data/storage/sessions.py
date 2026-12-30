@@ -78,11 +78,13 @@ class SessionTable:
             delete(sessions).where(sessions.c.id == session_id)
         )
 
-    async def end_of_user(self, user_id: UUID) -> None:
-        """End every session of a user."""
-        await self._connection.execute(
-            delete(sessions).where(sessions.c.user_id == user_id)
-        )
+    async def end_of_user(self, user_id: UUID, but: UUID | None = None) -> int:
+        """End every session of a user, maybe but one. Return how many ended."""
+        ended = delete(sessions).where(sessions.c.user_id == user_id)
+        if but is not None:
+            ended = ended.where(sessions.c.id != but)
+        rows = await self._connection.execute(ended.returning(sessions.c.id))
+        return len(rows.all())
 
     async def end_old(self, begun_before: datetime, used_before: datetime) -> None:
         """Remove the sessions that began, or were used last, before a time.

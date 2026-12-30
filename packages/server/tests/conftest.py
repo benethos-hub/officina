@@ -143,7 +143,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
             "TRUNCATE projects, credentials, files, file_parts, threads, runs, agents,"
             " steps, tasks, calls, person_messages, notices,"
             " answered_requests, events, points, point_changes, users, sessions,"
-            " tokens, sign_ins"
+            " tokens, sign_ins, apps, recovery_codes"
         )
     database = Database(tables)
     yield database
@@ -693,7 +693,7 @@ def system_of_api(database: Database, catalog: Catalog, workers: Workers) -> Sys
 def entrance(database: Database) -> Entrance:
     """The users, with the counts of the wrong tries of this test alone."""
     limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-    return Entrance(database, limits)
+    return Entrance(database, limits, Seal(secrets.token_bytes(32)))
 
 
 @pytest.fixture

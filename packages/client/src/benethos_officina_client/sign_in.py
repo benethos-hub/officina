@@ -12,6 +12,7 @@ from benethos_officina_common.users import (
     OwnUser,
     OwnUserChange,
     PasswordChange,
+    Proof,
     Session,
     SignInPage,
     SignInWithPassword,
@@ -27,7 +28,7 @@ class SignInRequests(Connection):
         return Session.model_validate_json(await self._ask("GET", "/api/session"))
 
     async def sign_in(self, name: str, password: str) -> Session:
-        """Sign in. With a one-time password a new one has to be chosen next."""
+        """Sign in. A second factor, or a new password, can be due next."""
         body = body_of(SignInWithPassword, name=name, password=password)
         answer = await self._ask("POST", "/api/session", body)
         return Session.model_validate_json(answer)
@@ -35,13 +36,13 @@ class SignInRequests(Connection):
     async def sign_out(self) -> None:
         await self._ask("DELETE", "/api/session")
 
-    async def change_password(self, new: str, until_now: str | None = None) -> Session:
+    async def change_password(self, new: str, proof: Proof | None = None) -> Session:
         """Choose a new password. All other sessions of the user end.
 
-        ``until_now`` is not needed after a sign-in with a one-time password.
+        ``proof`` is not needed after a sign-in with a one-time password.
         """
-        proof = {} if until_now is None else {"proof": {"password": until_now}}
-        body = body_of(PasswordChange, new_password=new, **proof)
+        given = {} if proof is None else {"proof": proof}
+        body = body_of(PasswordChange, new_password=new, **given)
         answer = await self._ask("PUT", "/api/me/password", body)
         return Session.model_validate_json(answer)
 
@@ -81,9 +82,9 @@ class SignInRequests(Connection):
         """Return the tokens of the own user, also those that ended."""
         return TokenList.model_validate_json(await self._ask("GET", "/api/me/tokens"))
 
-    async def make_token(self, name: str, days: int, password: str) -> MadeToken:
+    async def make_token(self, name: str, days: int, proof: Proof) -> MadeToken:
         """Make a token for a program. No later answer holds its value."""
-        body = body_of(NewToken, name=name, days=days, proof={"password": password})
+        body = body_of(NewToken, name=name, days=days, proof=proof)
         answer = await self._ask("POST", "/api/me/tokens", body)
         return MadeToken.model_validate_json(answer)
 

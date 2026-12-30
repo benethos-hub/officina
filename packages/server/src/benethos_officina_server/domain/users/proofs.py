@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.users.brakes import Brakes
+from benethos_officina_server.domain.users.factors import Factors, Second
 from benethos_officina_server.domain.users.names import name_key
 from benethos_officina_server.domain.users.passwords import Passwords
 from benethos_officina_server.domain.users.record import note_refused
@@ -18,6 +19,11 @@ from benethos_officina_server.shared.users import User
 class ProofRefusedError(Exception):
     """A proof does not hold. It never says which part of it was wrong."""
 
+    def __init__(self, *, with_a_factor: bool = False) -> None:
+        super().__init__()
+        # Whether the user has a second factor, which the proof holds too then.
+        self.with_a_factor = with_a_factor
+
 
 @dataclass(frozen=True)
 class Given:
@@ -25,17 +31,26 @@ class Given:
 
     address: str
     password: str | None = field(default=None, repr=False)
+    second: Second | None = None
 
 
 class Proofs:
-    """Checks a proof. A wrong one counts like a wrong sign-in."""
+    """Checks a proof: the password, and the second factor of a user who has one.
+
+    A wrong one counts like a wrong sign-in.
+    """
 
     def __init__(
-        self, database: Database, passwords: Passwords, brakes: Brakes
+        self,
+        database: Database,
+        passwords: Passwords,
+        brakes: Brakes,
+        factors: Factors,
     ) -> None:
         self._database = database
         self._passwords = passwords
         self._brakes = brakes
+        self._factors = factors
 
     async def check(self, user: User, given: Given) -> str:
         """Return the hash of the password that was right.
@@ -46,15 +61,21 @@ class Proofs:
         with self._brakes.trying(given.address, key) as this_try:
             async with self._database.transaction() as data:
                 stored = await data.users.password_of(key)
+                needs_a_factor = await self._factors.has(data, user.id)
             if (
                 stored is not None
                 and given.password is not None
                 and await self._passwords.matches(given.password, stored)
+                # Only a right password uses up a code.
+                and (not needs_a_factor or await self._takes_factor(user, given))
             ):
                 this_try.right = True
                 return stored
         await note_refused(self._database, key, given.address)
-        raise ProofRefusedError
+        raise ProofRefusedError(with_a_factor=needs_a_factor)
+
+    async def _takes_factor(self, user: User, given: Given) -> bool:
+        return await self._factors.takes(user.id, given.second, given.address)
 
     async def still_holds(self, data: Transaction, user: User, stored: str) -> None:
         """Hold back other writers of a user whose proof was right a moment ago.

@@ -533,15 +533,16 @@ start. The README of the folder `config` says what a skill is.
 
 ## The users
 
-A user has a name, a password and maybe the mark of an administrator. Two commands work
+A user has a name, a password and maybe the mark of an administrator. Three commands work
 on the machine of the server:
 
 | Command | What it does |
 |---|---|
 | `benethos-officina-server users create-admin NAME` | makes an administrator |
 | `benethos-officina-server users set-password NAME` | puts a new password in place of the one of a user |
+| `benethos-officina-server users reset-second-factor NAME` | takes every second factor of a user away and ends their sessions |
 
-- Both print a one-time password. It is the only thing on the standard output, and it is
+- The first two print a one-time password. It is the only thing on the standard output, and it is
   shown once. It holds for one sign-in and for seven days.
 - A name has up to 60 characters. Upper and lower case make no second name, and neither
   does another way to store the same letter.
@@ -560,6 +561,7 @@ away as soon as that is so for all.
 |---|---|
 | `GET /api/session` | says who is signed in, whether there is any user, and whether the other paths ask for one. It always answers. |
 | `POST /api/session` | takes a name and a password and sets a cookie |
+| `POST /api/session/second-factor` | takes the second step of a sign-in: `code` or `recovery_code` |
 | `DELETE /api/session` | signs out |
 | `GET /api/me/tokens` | lists the tokens of the own user, also those that ended |
 | `POST /api/me/tokens` | makes a token that ends after 1 to 365 days. It needs `proof`. |
@@ -571,6 +573,9 @@ away as soon as that is so for all.
 | `GET /api/me/sign-ins` | reads the own part of the record |
 | `PUT /api/me/password` | takes a new password of 15 to 256 characters. `proof` holds the one until now. |
 
+- With a second factor the state after the password is `second_factor_due`, and `ways`
+  names what the user can show. Nothing else opens before. The sign-in ends after five
+  minutes or five wrong tries, and the answer is 401 then.
 - After a one-time password the state is `password_due`. Nothing else opens before a new
   password was chosen, and `proof` is left out for it. The one-time password is used up by
   then. Whoever closes the browser before choosing needs another one.
@@ -609,6 +614,32 @@ away as soon as that is so for all.
 - The name of the cookie holds the port of the server, since a browser does not keep the
   cookies of two ports apart.
 
+### The second factor
+
+A user can have up to ten apps that show codes, as RFC 6238 describes them.
+
+| Request | What it does |
+|---|---|
+| `GET /api/me/second-factor` | reads the apps, how many recovery codes are left, and whether the server can keep a second factor |
+| `POST /api/me/second-factor/apps/begin` | makes a secret for an app and a picture of it. It needs `proof`. |
+| `POST /api/me/second-factor/apps` | stores the app under a `name` with its first `code`, within 15 minutes and in the same session |
+| `DELETE /api/me/second-factor/apps/{id}` | removes an app. It needs `proof`. |
+| `POST /api/me/second-factor/recovery-codes` | makes new recovery codes. It needs `proof`. |
+
+- The key for credentials seals the secret of an app. Without `OFFICINA_SERVER_CREDENTIALS_KEY_FILE`
+  nobody can add an app. When the key is lost, a user with an app cannot sign in before
+  the command took the second factor away.
+- With the first app come ten recovery codes. Each stands in for the second factor once.
+  The database holds a hash of each that nobody can check without the key. They go with
+  the last app.
+- A code counts once, and so do the one before and the one after the current one.
+- A `proof` of a user with a second factor holds the password and `code` or
+  `recovery_code`. A wrong password uses neither of them up.
+- Five wrong codes let the user wait for a minute, and each further five twice as long, up
+  to a day. A recovery code works meanwhile. A new password of the user ends the wait.
+- Adding or removing an app ends the other sessions of the user.
+- The answers that show a secret, a picture or recovery codes show them once.
+
 ### Managing the users
 
 An administrator does this. Everybody else gets 403, and so does a token.
@@ -619,6 +650,7 @@ An administrator does this. Everybody else gets 403, and so does a token.
 | `POST /api/users` | makes a user. It needs `proof`. |
 | `PATCH /api/users/{id}` | changes one thing: `name`, `administrator` with `proof`, or `switched_off` |
 | `POST /api/users/{id}/password` | gives a one-time password. It needs `proof`. |
+| `DELETE /api/users/{id}/second-factor` | takes every second factor away and ends the sessions. It needs `proof`. |
 | `DELETE /api/users/{id}/sessions` and `/tokens` | ends all of them |
 | `DELETE /api/users/{id}` | removes a user for good. It needs `proof`. |
 | `GET /api/sign-ins` | reads the record, of all users or of the one in `user` |

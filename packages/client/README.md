@@ -47,16 +47,23 @@ The class `Client` has one method for each request of the API:
 | `sign_in`, `sign_out` | begin a session with a name and a password, and end it |
 | `change_password` | chooses a new password for the own user |
 | `tokens`, `make_token`, `remove_token` | read the tokens of the own user, make one for a program and end one |
+| `show_second_factor` | takes the second step of a sign-in |
+| `second_factor` | reads what the own user has as a second factor |
+| `begin_app`, `add_app`, `remove_app` | add an app that shows codes, and remove one |
+| `make_recovery_codes` | makes recovery codes in place of the old ones |
 | `own_user`, `write_own_text` | read the own user, and change the text for the own agents |
 | `own_sessions`, `end_own_session`, `end_other_sessions` | read where the own user is signed in, and end it there |
 | `own_sign_ins` | reads what happened to the own user |
 | `users`, `make_user` | read every user, and make one with a one-time password |
 | `rename_user`, `mark_administrator`, `switch_user` | change the name of a user, the mark, or whether they can sign in |
 | `give_one_time_password` | gives another user a one-time password |
+| `take_second_factor_of` | takes every second factor of another user away |
 | `end_sessions_of`, `end_tokens_of`, `remove_user` | end what lets another user in, or remove them |
 | `sign_ins` | reads the record of what happened to the users |
 
-Those about other users need the session of an administrator.
+Those about other users need the session of an administrator. What outlasts a session takes
+a `Proof` with the password, and with a `code` or a `recovery_code` for a user who has a
+second factor.
 
 A program takes a token of a user, as in `Client(address, token=value)`. It needs no
 session then.

@@ -17,7 +17,7 @@ from benethos_officina_server.domain.users.accounts import (
 )
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.record import RecordPage
-from benethos_officina_server.domain.users.sessions import SignedIn
+from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.domain.users.users import UserRefusedError
 from benethos_officina_server.shared.users import Named
 from benethos_officina_server.web.asking import (
@@ -118,6 +118,20 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
         with _refuse():
             await accounts.end_tokens(asks.user, given_with(request, None), user_id)
 
+    @app.delete(
+        _ONE + "/second-factor", status_code=204, responses=_ABOUT_ONE | TOO_MANY
+    )
+    async def take_second_factor(
+        user_id: UUID, proof: sent.ProofOfAsker, request: Request, asks: Managing
+    ) -> None:
+        """Take every second factor of another user away. Their sessions end.
+
+        Their password lets them in alone then.
+        """
+        with _refuse():
+            given = given_with(request, proof.proof)
+            await accounts.take_factors(asks.user, given, user_id)
+
     @app.get("/api/sign-ins", responses=_NOT_ALLOWED)
     async def read_sign_ins(
         asks: ReadingAll,
@@ -174,7 +188,7 @@ def _sent(account: Account) -> sent.Account:
         last_sign_in=user.last_sign_in_at,
         sessions=account.sessions,
         tokens=list(account.tokens),
-        second_factors=[],
+        second_factors=list(account.factors),
     )
 
 

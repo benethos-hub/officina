@@ -11,6 +11,7 @@ from benethos_officina_common.users import (
     MadeUser,
     NewUser,
     OneTimePassword,
+    Proof,
     ProofOfAsker,
     SignInPage,
     UserChange,
@@ -20,7 +21,8 @@ from benethos_officina_common.users import (
 class AccountRequests(Connection):
     """Manages the users. It needs the session of an administrator.
 
-    ``password`` is that of the administrator who asks.
+    ``proof`` is that of the administrator who asks: the password, and a second factor
+    when there is one.
     """
 
     async def users(self) -> AccountList:
@@ -28,10 +30,9 @@ class AccountRequests(Connection):
         return AccountList.model_validate_json(await self._ask("GET", "/api/users"))
 
     async def make_user(
-        self, name: str, password: str, *, administrator: bool = False
+        self, name: str, proof: Proof, *, administrator: bool = False
     ) -> MadeUser:
         """Make a user with a one-time password. No later answer holds it."""
-        proof = {"password": password}
         body = body_of(NewUser, name=name, administrator=administrator, proof=proof)
         answer = await self._ask("POST", "/api/users", body)
         return MadeUser.model_validate_json(answer)
@@ -40,10 +41,9 @@ class AccountRequests(Connection):
         return await self._change(user_id, body_of(UserChange, name=name))
 
     async def mark_administrator(
-        self, user_id: UUID, password: str, *, administrator: bool
+        self, user_id: UUID, proof: Proof, *, administrator: bool
     ) -> Account:
         """Give another user the mark of an administrator, or take it."""
-        proof = {"password": password}
         body = body_of(UserChange, administrator=administrator, proof=proof)
         return await self._change(user_id, body)
 
@@ -56,10 +56,10 @@ class AccountRequests(Connection):
         return Account.model_validate_json(answer)
 
     async def give_one_time_password(
-        self, user_id: UUID, password: str
+        self, user_id: UUID, proof: Proof
     ) -> OneTimePassword:
         """Give another user a one-time password. No later answer holds it."""
-        body = body_of(ProofOfAsker, proof={"password": password})
+        body = body_of(ProofOfAsker, proof=proof)
         answer = await self._ask("POST", f"/api/users/{user_id}/password", body)
         return OneTimePassword.model_validate_json(answer)
 
@@ -71,9 +71,14 @@ class AccountRequests(Connection):
         """End every token of another user."""
         await self._ask("DELETE", f"/api/users/{user_id}/tokens")
 
-    async def remove_user(self, user_id: UUID, password: str) -> None:
+    async def take_second_factor_of(self, user_id: UUID, proof: Proof) -> None:
+        """Take every second factor of another user away. Their sessions end."""
+        body = body_of(ProofOfAsker, proof=proof)
+        await self._ask("DELETE", f"/api/users/{user_id}/second-factor", body)
+
+    async def remove_user(self, user_id: UUID, proof: Proof) -> None:
         """Remove another user. What they did stays. Nothing brings the user back."""
-        body = body_of(ProofOfAsker, proof={"password": password})
+        body = body_of(ProofOfAsker, proof=proof)
         await self._ask("DELETE", f"/api/users/{user_id}", body)
 
     async def sign_ins(

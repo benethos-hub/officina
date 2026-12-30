@@ -94,6 +94,20 @@ class Users:
             await note(data, Happened.ONE_TIME_PASSWORD_GIVEN, AT_THE_SERVER, user.id)
         return OneTimePassword(user.name, given.password, given.holds_until)
 
+    async def reset_second_factor(self, name: str) -> str:
+        """Take every second factor of a user away, and return the name of the user.
+
+        The sessions of the user end. Raise ``UserRefusedError`` when there is none.
+        """
+        async with self._database.transaction() as data:
+            user = await data.users.lock(name_key(name))
+            if user is None:
+                raise UserRefusedError("There is no user with this name.")
+            await data.factors.remove_all(user.id)
+            await data.sessions.end_of_user(user.id)
+            await note(data, Happened.FACTORS_TAKEN_AWAY, AT_THE_SERVER, user.id)
+        return user.name
+
 
 def one_time(name: str) -> OneTimePassword:
     """Return a new one-time password for a user."""

@@ -170,7 +170,7 @@ async def _serve(
             SkillLists(database, catalog),
             System(database, catalog, workers, queue),
             live,
-            _sign_in(settings, database),
+            _sign_in(settings, database, seal),
             host=settings.host,
         )
         web = _WebServer(
@@ -219,13 +219,13 @@ async def _serve(
             stop.set()
 
 
-def _sign_in(settings: Settings, database: Database) -> SignIn:
+def _sign_in(settings: Settings, database: Database, seal: Seal | None) -> SignIn:
     limits = SessionLimits(
         unused=timedelta(hours=settings.session_unused_hours),
         whole=timedelta(hours=settings.session_hours),
     )
     return SignIn(
-        Entrance(database, limits),
+        Entrance(database, limits, seal),
         cookie=f"officina_session_{settings.port}",
         required=settings.sign_in_required,
     )

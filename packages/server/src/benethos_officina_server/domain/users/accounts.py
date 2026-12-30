@@ -43,6 +43,8 @@ class Account:
     sessions: int = 0
     # The names of the tokens that did not end yet.
     tokens: tuple[str, ...] = ()
+    # The names of the second factors.
+    factors: tuple[str, ...] = ()
 
 
 class Accounts:
@@ -74,8 +76,14 @@ class Accounts:
     async def _read(self, data: Transaction, users: list[User]) -> list[Account]:
         sessions = await self._sessions.count_by_user(data)
         tokens = await data.tokens.names_by_user(datetime.now(UTC))
+        factors = await data.factors.names_by_user()
         return [
-            Account(one, sessions.get(one.id, 0), tuple(tokens.get(one.id, ())))
+            Account(
+                one,
+                sessions.get(one.id, 0),
+                tuple(tokens.get(one.id, ())),
+                tuple(factors.get(one.id, ())),
+            )
             for one in users
         ]
 
@@ -186,6 +194,18 @@ class Accounts:
             await data.tokens.end_of_user(user_id)
             await note(data, Happened.TOKENS_ENDED, given.address, user_id, by=by.id)
 
+    async def take_factors(self, by: User, given: Given, user_id: UUID) -> None:
+        """Take every second factor of another user away. Their sessions end."""
+        _refuse_the_own(by, user_id)
+        stored = await self._proofs.check(by, given)
+        async with self._managing(by) as data:
+            await self._proofs.still_holds(data, by, stored)
+            await _locked(data, user_id)
+            await data.factors.remove_all(user_id)
+            await data.sessions.end_of_user(user_id)
+            kind = Happened.FACTORS_TAKEN_AWAY
+            await note(data, kind, given.address, user_id, by=by.id)
+
     async def remove(self, by: User, given: Given, user_id: UUID) -> None:
         """Remove another user. What they did stays, and names nobody any more.
 
@@ -197,6 +217,7 @@ class Accounts:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
             await _end_all(data, user_id)
+            await data.factors.remove_all(user_id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
 

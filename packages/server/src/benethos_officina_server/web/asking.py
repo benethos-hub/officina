@@ -8,12 +8,13 @@ from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
 
-from benethos_officina_common.users import Proof
+from benethos_officina_common.users import Proof, SecondFactor
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
+from benethos_officina_server.domain.users.factors import Second
 from benethos_officina_server.domain.users.names import NameRefusedError
 from benethos_officina_server.domain.users.proofs import Given, ProofRefusedError
 from benethos_officina_server.domain.users.rights import Act, NotAllowedError, may
-from benethos_officina_server.domain.users.sessions import SignedIn
+from benethos_officina_server.domain.users.signed_in import SignedIn
 from benethos_officina_server.web.who_asks import address_of
 
 NOBODY: dict[int | str, dict[str, Any]] = {401: {"description": "Nobody is signed in"}}
@@ -58,8 +59,21 @@ ReadingAll = Annotated[SignedIn, Depends(_who_may(Act.READ_EVERY_SIGN_IN))]
 
 def given_with(request: Request, proof: Proof | None) -> Given:
     """Return what a request brings to show who it is."""
-    password = None if proof is None else proof.password.get_secret_value()
-    return Given(address_of(request), password)
+    if proof is None:
+        return Given(address_of(request))
+    password = proof.password.get_secret_value()
+    return Given(address_of(request), password, second_in(proof))
+
+
+def second_in(sent: SecondFactor) -> Second:
+    """Return the second factor that a request holds, if any."""
+    code, recovery_code = sent.code, sent.recovery_code
+    return Second(
+        code=None if code is None else code.get_secret_value(),
+        recovery_code=(
+            None if recovery_code is None else recovery_code.get_secret_value()
+        ),
+    )
 
 
 @contextmanager
@@ -67,8 +81,9 @@ def refuse_what_does_not_hold() -> Iterator[None]:
     """Answer a proof, a name or an act that is refused."""
     try:
         yield
-    except ProofRefusedError:
-        raise HTTPException(403, "The password is wrong.") from None
+    except ProofRefusedError as error:
+        parts = "password or the second factor" if error.with_a_factor else "password"
+        raise HTTPException(403, f"The {parts} is wrong.") from None
     except NotAllowedError:
         raise HTTPException(403, _NOT_ALLOWED) from None
     except NameRefusedError as error:
