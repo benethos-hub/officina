@@ -1,7 +1,8 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import type {
   InputHTMLAttributes,
   ReactNode,
+  RefObject,
   SubmitEvent,
   TextareaHTMLAttributes,
 } from "react";
@@ -26,6 +27,7 @@ interface FormProps {
  */
 export function Form({ label, send, alwaysThere = false, children }: FormProps) {
   const own = useOwnFocus<HTMLFormElement>(!alwaysThere);
+  useAlertInSight(own);
 
   function submit(submitted: SubmitEvent) {
     submitted.preventDefault();
@@ -43,6 +45,16 @@ export function Form({ label, send, alwaysThere = false, children }: FormProps) 
       {children}
     </form>
   );
+}
+
+/** Bring into sight what the form says of a refusal. It can stand below the window. */
+function useAlertInSight(form: RefObject<HTMLFormElement | null>) {
+  const last = useRef<Element | null>(null);
+  useEffect(() => {
+    const alert = form.current?.querySelector("[role=alert]") ?? null;
+    if (alert !== last.current) alert?.scrollIntoView({ block: "nearest" });
+    last.current = alert;
+  });
 }
 
 interface Named {
