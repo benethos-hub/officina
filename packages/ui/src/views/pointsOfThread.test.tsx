@@ -209,6 +209,17 @@ test("a link to one of the older points shows them all", async () => {
   expect(page().queryByRole("button", { name: /older|fewer/ })).toBeNull();
 });
 
+test("the points wait for what stands above them", async () => {
+  server.gives.delete("/api/projects/parking");
+  await open([left(20, 1)], "#/threads/cars/20");
+  expect(rows("Points for later")).toHaveLength(0);
+  server.gives.set("/api/projects/parking", aProject("parking"));
+  await tell({ what: "project", project_id: "parking" });
+  // The row that the link leads to comes into sight now, and nothing moves it any more.
+  const [row] = rows("Points for later");
+  expect(document.activeElement).toBe(row?.querySelector("summary"));
+});
+
 test("the button says how many of the older findings are open", async () => {
   const settled = many(9, { kind: "finding", outcome: "settled" });
   await open([

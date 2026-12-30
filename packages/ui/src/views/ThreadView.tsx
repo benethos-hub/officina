@@ -139,7 +139,8 @@ function Known({ thread, point }: { thread: Thread; point: number | undefined })
           {project !== null && runs !== null && (
             <ThreadResult thread={thread} project={project} runs={runs} />
           )}
-          {points !== null && (
+          {/* What came in above it would push a point that a link leads to out of sight. */}
+          {project !== null && runs !== null && points !== null && (
             <PointsOfThread points={points} open={thread.state === "open"} led={point} />
           )}
           {runs !== null && runs.length > 0 && (
