@@ -181,6 +181,16 @@ class RemoveFolder(Message):
     name: FolderName
 
 
+class ChangeInstructions(Message):
+    """Changes the instructions that every agent of the project gets."""
+
+    kind: Literal["change_instructions"] = "change_instructions"
+    # What takes the place of the passage. An empty text removes it.
+    new: BoundedText
+    # It stands there exactly once. Without one the new text comes at the end.
+    passage: _GivenText | None = None
+
+
 class RemoveAttachment(Message):
     """Removes a file among the attachments, with all its versions."""
 
@@ -229,6 +239,7 @@ ConsoleRequest = Annotated[
     | RemoveLink
     | AddFolder
     | RemoveFolder
+    | ChangeInstructions
     | RemoveAttachment
     | RemoveResult
     | SummarizeRun

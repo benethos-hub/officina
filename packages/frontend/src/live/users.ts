@@ -14,16 +14,16 @@ export function useAccounts(stand: number): Loaded<{ users: Account[] }> {
   return useLoaded<{ users: Account[] }>(USERS_PATH, never, { stand });
 }
 
-/** The newest entries of the record: of one user, or of all. */
-export function useSignIns(
-  userId: string | undefined,
-  most: number,
-  stand: number,
-): Loaded<SignInPage> {
+/** Whose entries: those of all, the own ones, or those of the user with an id. */
+export type Whose = "all" | "own" | { id: string };
+
+/** The newest entries of the record. Only an administrator gets more than the own ones. */
+export function useSignIns(of: Whose, most: number, stand: number): Loaded<SignInPage> {
   const asked = new URLSearchParams();
-  if (userId !== undefined) asked.set("user", userId);
+  if (typeof of === "object") asked.set("user", of.id);
   asked.set("most", String(most));
-  return useLoaded<SignInPage>(`/api/sign-ins?${asked.toString()}`, never, {
+  const record = of === "own" ? "/api/me/sign-ins" : "/api/sign-ins";
+  return useLoaded<SignInPage>(`${record}?${asked.toString()}`, never, {
     stand,
     read: readSomeSignIns,
   });

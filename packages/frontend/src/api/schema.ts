@@ -1191,6 +1191,9 @@ export interface components {
             context_tokens: number | null;
             /** Context Window */
             context_window: number | null;
+            /** Compacts At */
+            compacts_at: number | null;
+            compaction_wish: components["schemas"]["CompactionWish"] | null;
             /** Question */
             question: string | null;
             /** Commands */
@@ -1206,6 +1209,81 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** AgentCompacted */
+        AgentCompacted: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent_compacted";
+            data: components["schemas"]["AgentCompactedData"];
+        };
+        /**
+         * AgentCompactedData
+         * @description What stands in the place of the history of an agent from now on.
+         */
+        AgentCompactedData: {
+            /** Context Tokens */
+            context_tokens: number;
+            /**
+             * Asked By
+             * @enum {string}
+             */
+            asked_by: "limit" | "person" | "too_large";
+            /** Keep */
+            keep: string | null;
+            summary: components["schemas"]["Text"];
+            /** Messages */
+            messages: string[];
+            /** Answers */
+            answers: string[];
+            /** Points */
+            points: number[];
+            /** Skills */
+            skills: string[];
+            /** Left Out */
+            left_out: string[];
+            /** Requests */
+            requests: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
         };
         /** AgentFailed */
         AgentFailed: {
@@ -1444,7 +1522,7 @@ export interface components {
             /** Effort */
             effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
             /** Tools */
-            tools: ("read_file" | "list_folder" | "write_file" | "change_file" | "run_command" | "search_web" | "read_page" | "list_threads" | "open_thread" | "add_task" | "read_thread" | "message_thread" | "answer_thread" | "release_thread" | "close_thread" | "write_note" | "read_run" | "add_link" | "remove_link" | "add_folder" | "remove_folder" | "save_attachment" | "remove_attachment" | "remove_result" | "list_project_files" | "read_project_file" | "save_text" | "change_project_file" | "save_result" | "fetch_project_file" | "write_in_temp" | "mark_point" | "change_point" | "take_back_point" | "search_memory" | "list_points" | "read_point" | "read_child" | "take_in_point" | "leave_points" | "set_outcome" | "mark_out_of_date" | "ask_about_point")[];
+            tools: ("read_file" | "list_folder" | "write_file" | "change_file" | "run_command" | "search_web" | "read_page" | "list_threads" | "open_thread" | "add_task" | "read_thread" | "message_thread" | "answer_thread" | "release_thread" | "close_thread" | "write_note" | "read_run" | "add_link" | "remove_link" | "add_folder" | "remove_folder" | "change_instructions" | "save_attachment" | "remove_attachment" | "remove_result" | "list_project_files" | "read_project_file" | "save_text" | "change_project_file" | "save_result" | "fetch_project_file" | "write_in_temp" | "mark_point" | "change_point" | "take_back_point" | "search_memory" | "list_points" | "read_point" | "read_child" | "take_in_point" | "leave_points" | "set_outcome" | "mark_out_of_date" | "ask_about_point")[];
             /** Spawns */
             spawns: string[];
             /**
@@ -1885,6 +1963,120 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /** CompactionFailed */
+        CompactionFailed: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "compaction_failed";
+            data: components["schemas"]["CompactionFailedData"];
+        };
+        /**
+         * CompactionFailedData
+         * @description Why a history stays as it is.
+         */
+        CompactionFailedData: {
+            reason: components["schemas"]["Text"];
+            /**
+             * Asked By
+             * @enum {string}
+             */
+            asked_by: "limit" | "person" | "too_large";
+            /** Next At */
+            next_at: number | null;
+        };
+        /** CompactionNotDone */
+        CompactionNotDone: {
+            /** Position */
+            position: number;
+            /**
+             * Contract
+             * @default 6
+             * @constant
+             */
+            contract: 6;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Turn */
+            turn: number;
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "compaction_not_done";
+            data: components["schemas"]["CompactionNotDoneData"];
+        };
+        /** CompactionNotDoneData */
+        CompactionNotDoneData: {
+            /** Keep */
+            keep: string | null;
+        };
+        /**
+         * CompactionWish
+         * @description A person asked an agent to compact its history.
+         */
+        CompactionWish: {
+            /** Keep */
+            keep: string | null;
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+        };
         /**
          * Configuration
          * @description What the server read from its files when it started.
@@ -1983,7 +2175,7 @@ export interface components {
          * Event
          * @description An event of the contract and its position on the server.
          */
-        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchLeft"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
+        Event: components["schemas"]["AgentStarted"] | components["schemas"]["AgentWentOn"] | components["schemas"]["ModelRequested"] | components["schemas"]["ModelResponded"] | components["schemas"]["ToolCalled"] | components["schemas"]["ToolReturned"] | components["schemas"]["CommandChecked"] | components["schemas"]["WebSearched"] | components["schemas"]["SkillLoadEnded"] | components["schemas"]["BranchStored"] | components["schemas"]["BranchLeft"] | components["schemas"]["BranchPushed"] | components["schemas"]["CopyKept"] | components["schemas"]["MessageTaken"] | components["schemas"]["MessageNotTaken"] | components["schemas"]["AgentCompacted"] | components["schemas"]["CompactionFailed"] | components["schemas"]["CompactionNotDone"] | components["schemas"]["AgentReminded"] | components["schemas"]["AgentWaits"] | components["schemas"]["AgentFinished"] | components["schemas"]["AgentFailed"];
         /**
          * Evidence
          * @description One thing that a point rests on.
@@ -2359,6 +2551,8 @@ export interface components {
         ModelRequestedData: {
             /** Request */
             request: number;
+            /** Purpose */
+            purpose?: ("points" | "summary" | "shorter_summary") | null;
         };
         /** ModelResponded */
         ModelResponded: {
@@ -2420,6 +2614,8 @@ export interface components {
             thinking_tokens: number | null;
             /** Context Window */
             context_window?: number | null;
+            /** Compacts At */
+            compacts_at?: number | null;
         };
         /** NamedProject */
         NamedProject: {

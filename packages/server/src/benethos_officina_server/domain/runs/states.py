@@ -49,6 +49,7 @@ def agent_after(agent: Agent, event: Event) -> Agent:
                 _with_tokens(agent, data),
                 context_tokens=data.input_tokens,
                 context_window=data.context_window,
+                compacts_at=data.compacts_at,
             )
         case CommandChecked(data=data) | WebSearched(data=data):
             return _with_tokens(agent, data)

@@ -11,7 +11,7 @@ export function SignInsView() {
         <Sheet slim>
           <Section title="Sign-ins" bare>
             <p className="hint onpage">An entry is removed after 90 days.</p>
-            <SignIns />
+            <SignIns of="all" />
           </Section>
         </Sheet>
       </Page>

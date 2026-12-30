@@ -12,8 +12,12 @@ from pydantic import ValidationError
 
 from benethos_officina_common.messages import ContractError
 from benethos_officina_common.messaging.events import (
+    MAX_CALLS_NAMED,
+    MAX_KEEP,
     MAX_PAGES,
     MAX_QUERIES,
+    AgentCompacted,
+    AgentCompactedData,
     AgentFailed,
     AgentFailedData,
     AgentFinished,
@@ -32,6 +36,10 @@ from benethos_officina_common.messaging.events import (
     BranchStoredData,
     CommandChecked,
     CommandCheckedData,
+    CompactionFailed,
+    CompactionFailedData,
+    CompactionNotDone,
+    CompactionNotDoneData,
     Event,
     FoundPage,
     MessageNotTaken,
@@ -87,7 +95,9 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
             data=AgentStartedData(agent=name, model=name, task=cut, record=cut),
         ),
         AgentWentOn(**_frame(), data=AgentWentOnData(reason="worker_lost")),
-        ModelRequested(**_frame(), data=ModelRequestedData(request=1)),
+        ModelRequested(
+            **_frame(), data=ModelRequestedData(request=1, purpose="points")
+        ),
         ModelResponded(
             **_frame(),
             data=ModelRespondedData(
@@ -172,6 +182,29 @@ def _events(text: str = "text", name: str = "name", names: int = 1) -> list[Even
                 result=cut, requests=1, input_tokens=2, output_tokens=3
             ),
         ),
+        AgentCompacted(
+            **_frame(),
+            data=AgentCompactedData(
+                context_tokens=9,
+                asked_by="person",
+                keep=text[:MAX_KEEP],
+                summary=cut,
+                messages=(uuid4(),) * names,
+                answers=(name,) * min(names, MAX_CALLS_NAMED),
+                points=(1,) * names,
+                skills=("one-skill",) * names,
+                left_out=(name,) * min(names, MAX_CALLS_NAMED),
+                requests=2,
+                input_tokens=20,
+                cache_read_tokens=18,
+                output_tokens=3,
+            ),
+        ),
+        CompactionFailed(
+            **_frame(),
+            data=CompactionFailedData(reason=cut, asked_by="limit", next_at=99),
+        ),
+        CompactionNotDone(**_frame(), data=CompactionNotDoneData(keep=None)),
         AgentFailed(**_frame(), data=AgentFailedData(error=name, message=cut)),
     ]
 

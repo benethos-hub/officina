@@ -34,6 +34,7 @@ from benethos_officina_common.descriptions.agent_types import Effort
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_worker.models import (
     ModelNameError,
+    compact_at,
     effort_for,
     marked,
     model_for,
@@ -624,6 +625,53 @@ def test_the_size_of_a_context_is_known_or_named_and_not_guessed(
 ) -> None:
     model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
     assert _watched(model).context_window == window
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize(
+    ("entry", "size"),
+    [
+        (CLAUDE, 80_000),
+        (CLAUDE | {"model": "claude-opus-5-6"}, 150_000),
+        ({"way": "direct", "name": "anthropic:claude-haiku-5-5", "key": "k"}, 80_000),
+        (CLAUDE | {"compact_at": 20_000}, 20_000),
+        (CLAUDE | {"compact_at": "25%"}, 250_000),
+        ({"way": "gateway", "name": "nobody-knows-it"}, 150_000),
+        # A number of its own is taken as it is, and any other stays below the window.
+        ({"way": "gateway", "name": "m", "context_window": 32_000}, 22_400),
+        (
+            {"way": "gateway", "name": "m", "context_window": 32_000}
+            | {"compact_at": 30_000},
+            30_000,
+        ),
+        (
+            {"way": "gateway", "name": "m", "context_window": 32_000}
+            | {"compact_at": "50%"},
+            16_000,
+        ),
+    ],
+)
+def test_a_history_is_compacted_at_a_size_that_fits_the_model(
+    entry: dict[str, Any], size: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
+    assert compact_at(_watched(model)) == size
+
+
+@pytest.mark.usefixtures("secret")
+def test_a_share_needs_a_window_that_is_known(monkeypatch: pytest.MonkeyPatch) -> None:
+    entry = {"way": "gateway", "name": "nobody-knows-it", "compact_at": "60%"}
+    with pytest.raises(ModelNameError, match="context_window"):
+        model_for("one", _settings(monkeypatch, **entry))
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize("size", [0, 4_999, "5%", "100%", "60", "0%"])
+def test_a_size_that_makes_no_sense_is_refused(
+    size: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(ValidationError):
+        _settings(monkeypatch, way="gateway", name="m", compact_at=size)
 
 
 @pytest.mark.usefixtures("secret")

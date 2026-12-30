@@ -26,6 +26,7 @@ from benethos_officina_common.messaging.outcomes import Outcome
 from benethos_officina_common.texts import (
     MAX_NAMES,
     AnyBranch,
+    BoundedText,
     GivenId,
     Name,
     Names,
@@ -102,8 +103,25 @@ class AgentWaitsData(_Part):
     calls: Annotated[tuple[WaitingCall, ...], Field(min_length=1, max_length=MAX_NAMES)]
 
 
+# What a person asks a summary to keep, in characters.
+MAX_KEEP: Final = 1_000
+# The most calls that an event of a compaction names in one field. The others are left
+# out, since an id can be long.
+MAX_CALLS_NAMED: Final = 20
+Keep = Annotated[BoundedText, Field(min_length=1, max_length=MAX_KEEP)]
+_CallIds = Annotated[tuple[GivenId, ...], Field(max_length=MAX_CALLS_NAMED)]
+# What a request of a compaction is for. In the first ones the agent keeps in the memory
+# what matters. Then it writes the summary, and a shorter one when that was too long.
+CompactionPurpose = Literal["points", "summary", "shorter_summary"]
+# Why a history is compacted. The model refused it as too large in the last case.
+CompactionCause = Literal["limit", "person", "too_large"]
+
+
 class ModelRequestedData(_Part):
     request: Number
+    # Missing when the request does not belong to a compaction, and in events from
+    # before there were any.
+    purpose: CompactionPurpose | None = None
 
 
 class ModelRespondedData(_Part):
@@ -120,6 +138,9 @@ class ModelRespondedData(_Part):
     # What the context of the model holds at most. The input tokens above fill it.
     # Missing when the worker does not know it, and in events from before it was sent.
     context_window: Count | None = None
+    # The size of the context at which the history of this agent is compacted next.
+    # Missing when that never happens, and in events from before it was sent.
+    compacts_at: Count | None = None
 
 
 class ToolCalledData(_Part):
@@ -249,6 +270,45 @@ class SkillLoadEndedData(_Part):
     missing: MissingNeeds | None
 
 
+class AgentCompactedData(_Part):
+    """What stands in the place of the history of an agent from now on."""
+
+    # The size of the context before it. The next answer says the new one.
+    context_tokens: Count
+    asked_by: CompactionCause
+    # What a person asked to keep.
+    keep: Keep | None
+    summary: Text
+    # What stays word for word beside the instructions and the task: the messages of
+    # persons, and the calls that asked the level above, each with its answer.
+    messages: Annotated[tuple[UUID, ...], Field(max_length=MAX_NAMES)]
+    answers: _CallIds
+    # The points that the agent is told of, and the skills that it had loaded.
+    points: Annotated[tuple[Number, ...], Field(max_length=MAX_NAMES)]
+    skills: Annotated[tuple[SkillName, ...], Field(max_length=MAX_NAMES)]
+    # The calls whose results were too large for the one that wrote the summary.
+    left_out: _CallIds
+    # What the compaction used. The tokens from the cache are a part of the input.
+    requests: Count
+    input_tokens: Count
+    cache_read_tokens: Count
+    output_tokens: Count
+
+
+class CompactionFailedData(_Part):
+    """Why a history stays as it is."""
+
+    reason: Text
+    asked_by: CompactionCause
+    # The size of the context at which it is tried again.
+    next_at: Count | None
+
+
+class CompactionNotDoneData(_Part):
+    # What the person asked to keep.
+    keep: Keep | None
+
+
 class AgentRemindedData(_Part):
     # What the agent was told, with the names of the files.
     text: Text
@@ -353,6 +413,23 @@ class MessageNotTaken(EventFrame):
     data: PersonMessageData
 
 
+class AgentCompacted(EventFrame):
+    kind: Literal["agent_compacted"] = "agent_compacted"
+    data: AgentCompactedData
+
+
+class CompactionFailed(EventFrame):
+    kind: Literal["compaction_failed"] = "compaction_failed"
+    data: CompactionFailedData
+
+
+class CompactionNotDone(EventFrame):
+    """The agent came to its end before it did what a person asked for."""
+
+    kind: Literal["compaction_not_done"] = "compaction_not_done"
+    data: CompactionNotDoneData
+
+
 class AgentReminded(EventFrame):
     """The next request to the model tells the agent of what would be lost."""
 
@@ -391,6 +468,9 @@ Event = Annotated[
     | CopyKept
     | MessageTaken
     | MessageNotTaken
+    | AgentCompacted
+    | CompactionFailed
+    | CompactionNotDone
     | AgentReminded
     | AgentWaits
     | AgentFinished

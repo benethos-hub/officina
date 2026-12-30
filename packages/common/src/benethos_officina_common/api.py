@@ -246,6 +246,14 @@ class WaitingMessage(BaseModel):
     time: datetime
 
 
+class CompactionWish(BaseModel):
+    """A person asked an agent to compact its history."""
+
+    # What the summary has to keep, in the words of the person.
+    keep: str | None
+    time: datetime
+
+
 class Agent(BaseModel):
     id: UUID
     # The agent that spawned it. The root of a run has none.
@@ -263,6 +271,11 @@ class Agent(BaseModel):
     # its model holds. The second one can be unknown.
     context_tokens: int | None
     context_window: int | None
+    # The size at which its history is compacted next. Missing when that never happens
+    # or nobody said it yet.
+    compacts_at: int | None
+    # What a person asked for and the agent did not do yet.
+    compaction_wish: CompactionWish | None
     # What it asks the level above, until the answer is there. The question of
     # a root waits for a person.
     question: str | None

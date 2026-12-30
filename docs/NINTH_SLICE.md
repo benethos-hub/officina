@@ -2,9 +2,8 @@
 
 Written 2026-12-29, changed 2026-12-30. This file is the design of
 the ninth slice of Officina: compacting the history of an agent that
-works for long. It is a proposal. Nothing of it is built. It builds on
-the memory of an agent in [SEVENTH_SLICE.md](SEVENTH_SLICE.md), which
-comes before it. [IDEAS.md](IDEAS.md) holds the ideas of the project,
+works for long. It is being built. It builds on the memory of an
+agent in [SEVENTH_SLICE.md](SEVENTH_SLICE.md), which comes before it. [IDEAS.md](IDEAS.md) holds the ideas of the project,
 and [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
@@ -108,6 +107,30 @@ largest model. Each time it was one short talk with thinking in it.
 - When the change stood behind the talk, the earlier thinking still
   counted, and both models followed the change.
 
+**A compaction, tried on 2026-12-30** through the gateway, with the
+small Claude model and with an open model, `qwen4-35b`. An agent read
+eight files, about 44,000 tokens. Then it got the two instructions of
+[section 6](#6-what-happens-at-a-compaction), and it went on behind
+its summary. Each case ran once.
+
+- At least 96 % of the input of a compaction came from the cache.
+- Both models used the tools of the memory alone. Their summaries had
+  2,600 to 3,300 characters and held every number that was asked for.
+- With both instructions in one message neither model marked a point.
+  With two messages both did.
+- Every answer behind a summary was right. The open model looked at a
+  few lines again. The small Claude model read all files again, since
+  its task said to read them all.
+- A second trial said in plainer words that what the summary calls done
+  is done. Then neither model read a file again, with a mark after five
+  files and with one after all eight. The next request sent 5,600 tokens
+  with the small Claude model, where the one before the mark had sent
+  46,600. With the open model it was 4,500 after 46,800.
+- An agent that can end by a tool alone wrote its summary in words, and
+  the cache held. That was tried with the small Claude model alone.
+- The way of the provider passed the gateway. A readable summary came
+  back, together with the newest answer and its results.
+
 **The framework.** The installed version was read and not tried.
 
 - A hook takes a way of compacting. One ready part uses the way of
@@ -154,7 +177,8 @@ largest model. Each time it was one short talk with thinking in it.
   place.
 - The default for the small model is 80,000 tokens, below the size
   at which its price rises. The default for the other models is
-  150,000 tokens.
+  150,000 tokens. A default is at most 70 % of a context window that
+  is known. A share needs a window that is known.
 - It is compared with the tokens of the newest request and its
   answer, together with an estimate of what came since. A large
   result can so not jump over the limit unseen. A picture counts there
@@ -264,6 +288,10 @@ came last counts: a request for a compaction, a mark or a failure.
 
 ## 7. The mark and the store
 
+- A stored step says what it is: a message of the conversation, a
+  message that belongs to a compaction, or a mark. The server knows no
+  more of it. A worker that reads a history leaves out what belongs to
+  a compaction without a mark behind it.
 - A mark is a step in the stored history with a number, like a
   request or an answer. It holds the message that the history begins
   with from then on, the summary on its own, the size of the context
@@ -294,8 +322,11 @@ came last counts: a request for a compaction, a mark or a failure.
   taken over and not summarized.
 - The requests and the tokens of an agent are counted across its
   marks. The cost of a compaction counts too.
-- An event tells the server of a compaction. The contract of the
-  events grows by it.
+- An event tells the server of a compaction, another one that it
+  failed, and a third one that an agent ended before a wish was met.
+  The first names the messages of persons, the answers from above, the
+  points and the skills that the agent goes on with. It names at most
+  20 calls in one list.
 - A request to a model says what it is for when it belongs to a
   compaction: the points, the summary or a shorter summary. So the
   page can say what the agent does, and it does not show the summary
@@ -406,7 +437,8 @@ came last counts: a request for a compaction, a mark or a failure.
 
 1. Whether the numbers are right. They follow one run and one price.
 2. Whether the way of the provider is used for Claude models later.
-   It keeps the thinking of the newest answers. It is bound to one
-   provider and has to pass the gateway.
+   It keeps the thinking of the newest answers, and it passes the
+   gateway. It is bound to one provider and to a form that is not
+   final there.
 3. Whether the lifetime of the cache is raised for agents whose
    answers take longer than five minutes.

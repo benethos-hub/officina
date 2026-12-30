@@ -177,7 +177,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "from_memory": {"text": "Pinned: Red.", "cut": False},
             "attachments": None,
         },
-        {"request": 1},
+        {"request": 1, "purpose": None},
         {
             "text": {"text": "I look.", "cut": False},
             "tools": ("read_file",),
@@ -188,6 +188,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "cache_write_tokens": 3,
             "thinking_tokens": 4,
             "context_window": 9_000,
+            "compacts_at": None,
         },
         {
             "call_id": "call-1",
@@ -200,7 +201,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "succeeded": True,
             "result": {"text": "1\tthree words here", "cut": False},
         },
-        {"request": 2},
+        {"request": 2, "purpose": None},
         {
             "text": {"text": "Done.", "cut": False},
             "tools": (),
@@ -211,6 +212,7 @@ async def test_a_run_with_one_tool_call_gives_its_events_in_order(
             "cache_write_tokens": 0,
             "thinking_tokens": 0,
             "context_window": 9_000,
+            "compacts_at": None,
         },
         {
             "result": {"text": "Done.", "cut": False},

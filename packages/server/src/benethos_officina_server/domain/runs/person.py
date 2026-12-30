@@ -1,8 +1,8 @@
 """What a person had to do with a run of a console.
 
 The coordinator may change some things only when a person asks for it. The server reads
-from what is stored whether one took part, and which addresses and names of files stood
-before that person.
+from what is stored whether one took part, and which addresses, names of files and
+other words stood before that person.
 """
 
 from __future__ import annotations
@@ -34,6 +34,9 @@ class Person:
     took_part: bool
     # What the person wrote, and what of the coordinator the person has read.
     texts: tuple[str, ...]
+    # Those of them that belong to this run: what the person wrote in it, the questions
+    # that were answered in it, and the answer that its task replies to.
+    of_this_run: tuple[str, ...] = ()
 
     def saw(self, address: str) -> bool:
         """Say whether an address stands in one of the texts, and not a part of one."""
@@ -51,14 +54,27 @@ class Person:
         )
         return any(word.search(text) for text in self.texts)
 
+    def read(self, words: str) -> bool:
+        """Say whether these words stand in a text of this run, one behind the other.
+
+        White space, capital letters, a full stop at the end and the marks of Markdown
+        at the start of a line make no difference.
+        """
+        wanted = _words(words).rstrip(".")
+        if not wanted:
+            return False
+        whole = re.compile(rf"(?<!\w){re.escape(wanted)}(?!\w)")
+        return any(whole.search(_words(text)) for text in self.of_this_run)
+
 
 async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
     """Return what a person had to do with a run. ``agent_id`` is its coordinator."""
     wrote = await data.person_messages.taken(agent_id)
     answered = await data.calls.answered(agent_id)
     took_part = run.entered_by == Author.PERSON or bool(wrote or answered)
-    texts: list[str | None] = [*wrote]
-    texts += [text for call in answered for text in (call.question, call.result)]
+    now: list[str | None] = [*wrote]
+    now += [text for call in answered for text in (call.question, call.result)]
+    texts: list[str | None] = []
     if run.thread_id is not None and run.place is not None:
         line = await data.runs.of_thread(run.thread_id)
         texts += [
@@ -68,7 +84,24 @@ async def person_in(data: Transaction, run: Run, agent_id: UUID) -> Person:
         ]
         newest = await data.conversations.newest_answered(run.thread_id, run.place)
         texts.append(None if newest is None else newest.answer)
-    return Person(took_part, tuple(text for text in texts if text))
+        if run.entered_by == Author.PERSON:
+            # The task can be a yes to what the coordinator asked at the end.
+            now += [run.task, None if newest is None else newest.answer]
+    return Person(took_part, _given(texts + now), _given(now))
+
+
+def _given(texts: list[str | None]) -> tuple[str, ...]:
+    return tuple(text for text in texts if text)
+
+
+# A quotation, a heading and an entry of a list.
+_MARKS = re.compile(
+    r"^[ \t]*(?:>[ \t]*)*(?:(?:#{1,6}|[-*+]|\d+[.)])[ \t]+)?", re.MULTILINE
+)
+
+
+def _words(text: str) -> str:
+    return " ".join(_MARKS.sub("", text).split()).casefold()
 
 
 # What stands around an address in a text and is no part of one.

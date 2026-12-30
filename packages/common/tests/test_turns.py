@@ -79,6 +79,7 @@ from benethos_officina_common.messaging.turns import (
     BringIn,
     BroughtIn,
     CloseCopy,
+    CompactionWish,
     CopyClosed,
     FindPage,
     GiveTurnBack,
@@ -123,6 +124,7 @@ BRING_IN = BringIn(
 )
 # Every byte once, since a step is not looked into.
 STEP = Step(number=1, message=bytes(range(256)))
+WISH = CompactionWish(id=uuid4(), keep="The prices.", time=datetime.now(UTC))
 READER = AgentType(
     name="reader",
     description="Reads files.",
@@ -248,6 +250,13 @@ REFUSED = Refused(reason="Not at the moment.")
         BroughtIn(task=uuid4(), state="brought_in", branch="main"),
         BroughtIn(task=uuid4(), state="failed", branch=None),
         AddStep(agent_id=uuid4(), turn=1, step=STEP, takes=()),
+        AddStep(
+            agent_id=uuid4(),
+            turn=1,
+            step=Step(number=2, sort="compaction", message=b"1"),
+            takes=(),
+            meets=WISH.id,
+        ),
         ReadSteps(agent_id=uuid4(), after=0),
         FindPage(agent_id=uuid4(), turn=1, address="https://pages.example/one"),
         SPAWN,
@@ -273,10 +282,14 @@ def test_a_task_and_a_request_survive_the_way_to_bytes_and_back(
         (ADD_STEP_ANSWER, StepStored(messages=())),
         (ADD_STEP_ANSWER, TurnOver()),
         (ADD_STEP_ANSWER, REFUSED),
-        (ADD_STEP_ANSWER, StepStored(messages=(MESSAGE,))),
+        (ADD_STEP_ANSWER, StepStored(messages=(MESSAGE,), wish=WISH)),
         (START_FOUND_ANSWER, StartKept(commit=COMMIT)),
         (START_FOUND_ANSWER, TurnOver()),
         (READ_STEPS_ANSWER, StepsPage(steps=(STEP,))),
+        (
+            READ_STEPS_ANSWER,
+            StepsPage(steps=(Step(number=4, sort="mark", message=b"{}"),)),
+        ),
         (READ_STEPS_ANSWER, StepsPage(steps=())),
         (READ_STEPS_ANSWER, REFUSED),
         (COPY_CLOSED_ANSWER, Noted()),

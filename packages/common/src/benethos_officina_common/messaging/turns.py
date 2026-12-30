@@ -29,6 +29,7 @@ from benethos_officina_common.messaging.events import (
     Commit,
     CopyKeptData,
     Count,
+    Keep,
     Number,
     UtcTime,
     WentOn,
@@ -192,10 +193,26 @@ class PersonMessage(Message):
 PersonMessages = Annotated[tuple[PersonMessage, ...], Field(max_length=MAX_NAMES)]
 
 
+class CompactionWish(Message):
+    """A person asks an agent to compact its history before its next request."""
+
+    id: UUID
+    # What the summary has to keep, in the words of the person.
+    keep: Keep | None
+    time: UtcTime
+
+
+# A mark is what the history of an agent begins with once it was compacted. The messages
+# of the compaction itself stand before it. They belong to no mark when it failed or its
+# worker was lost.
+StepSort = Literal["message", "compaction", "mark"]
+
+
 class Step(Message):
-    """One message of the conversation. The first one has the number 1."""
+    """One message of the conversation, or a mark. The first one has the number 1."""
 
     number: Number
+    sort: StepSort = "message"
     message: Annotated[bytes, Field(min_length=1, max_length=MAX_STEP)]
 
 
@@ -273,6 +290,8 @@ class Briefing(Message):
     # The numbers of the last stored step and event of the agent.
     last_step: Count
     last_seq: Count
+    # The number of the newest mark. The history begins with it. It is 0 without one.
+    newest_mark: Count = 0
     # A task that is not reported as in progress for this many seconds goes
     # to another worker.
     confirm_within: Annotated[float, Field(gt=0)]
@@ -296,6 +315,8 @@ class Briefing(Message):
     ends: Ends | None = None
     # What waits to be put before the next request to the model.
     messages: PersonMessages
+    # Asked for by a person and not met yet.
+    wish: CompactionWish | None = None
 
 
 class NothingToDo(Message):
@@ -378,12 +399,17 @@ class AddStep(Message):
     # The ids of the messages of a person that the step holds. They are handed out
     # until a step names them.
     takes: Annotated[tuple[UUID, ...], Field(max_length=MAX_NAMES)]
+    # The wish of a person that the compaction meets which begins with this step. From
+    # then on nobody takes it back.
+    meets: UUID | None = None
 
 
 class StepStored(Message):
     outcome: Literal["stored"] = "stored"
     # What waits to be put before the next request to the model.
     messages: PersonMessages
+    # Asked for by a person and not met yet.
+    wish: CompactionWish | None = None
 
 
 class ReadSteps(Message):
