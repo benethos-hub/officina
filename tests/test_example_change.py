@@ -43,7 +43,7 @@ def test_the_dispatcher_knows_each_way_for_a_change(catalog: Catalog) -> None:
     for name in ("change-in-a-repository", "change-in-parts"):
         assert f"`{name}`" in text
     # In doubt it takes the small one.
-    assert "When you are unsure, take the first one." in text
+    assert "When you are unsure, name `change-in-a-repository`." in text
 
 
 def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:

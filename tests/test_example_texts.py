@@ -1,4 +1,4 @@
-"""What the texts of the example tell an agent to use, that agent has."""
+"""What the texts say of the types of the example is true of them."""
 
 from __future__ import annotations
 
@@ -13,7 +13,9 @@ from benethos_officina_common.descriptions.agent_types import AgentType, Tool
 from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_worker.commands.check import by_rules
 
-CONFIG = Path(__file__).resolve().parent.parent / "config"
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = ROOT / "config"
+ON_THE_MEMORY = ROOT / "packages/frontend/src/views/AboutMemory.tsx"
 # No file names these among its tools. They come with what else stands in its head.
 SPAWNING = {"spawn_agent", "answer_agent"}
 LOADING = {"load_skill", "read_skill_file"}
@@ -87,3 +89,24 @@ def test_a_workflow_spawns_what_its_lead_may_spawn(catalog: Catalog) -> None:
     for name, kind, text in _texts(catalog):
         # The dispatcher spawns one agent of any type.
         assert _to_spawn(text) - {"agent"} <= set(kind.spawns), name
+
+
+def test_the_dispatcher_has_a_line_for_each_way(catalog: Catalog) -> None:
+    root = catalog.root
+    text = " ".join(root.instructions.split())
+    leads = {one.name: one.lead for one in catalog.workflows_led_by(root.spawns)}
+    pairs = re.findall(r"\ban? ([a-z-]+) with `([a-z-]+)`", text)
+    assert pairs == [(leads[way], way) for _, way in pairs]
+    assert leads.keys() <= set(re.findall(r"`([a-z-]+)`", text))
+    # Also the types that lead no workflow.
+    assert set(root.spawns) == set(re.findall(r"\ban? ([a-z-]+) with(?:out)?\b", text))
+
+
+def test_the_page_on_the_memory_names_who_does_not_read_all(catalog: Catalog) -> None:
+    page = " ".join(ON_THE_MEMORY.read_text(encoding="utf-8").split())
+    few = page.split("<dt>None of it</dt>")[1].split(". ")[0]
+    named = re.findall(r"\bthe ([a-z-]+)", few)
+    reach = {one.name: one.memory for one in catalog.types if one.memory != "all"}
+    assert sorted(named) == sorted(reach)
+    # "The first three see what the agent above them holds."
+    assert [reach[name] for name in named] == ["parent"] * 3 + ["own", "none"]

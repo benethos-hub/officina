@@ -292,6 +292,9 @@ def test_the_files_of_the_repository_can_be_read() -> None:
         ("researcher", ("reader", "reviewer", "web-researcher")),
         ("engineer", ("change-reviewer", "builder", "package-integrator")),
         ("repository-reviewer", ("part-reviewer",)),
+        ("writer", ("reviewer", "web-researcher")),
+        ("product-owner", ()),
+        ("memory-keeper", ()),
     }
 
 

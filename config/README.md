@@ -443,8 +443,8 @@ one that exists without touching the rest of it. The skill `refresh-dependencies
 the packages of a project up to date, tests them and lists what needs a decision. Its
 program asks public sources for the newest versions and for known vulnerabilities. It
 sends them the names and versions of public packages and nothing else. The skill `review`
-reviews a repository and makes a list of what to change. It has no program. The type
-`engineer` may use every skill.
+reviews a repository and makes a list of what to change. It has no program. The types
+`engineer`, `builder`, `package-integrator` and `writer` may use every skill.
 
 ## Checks
 
@@ -495,6 +495,11 @@ An agent that may spawn the lead of a workflow sees the workflow and can name it
 when it spawns. The agent that leads gets the text. Nothing checks that it
 follows it.
 
+The text of the dispatcher has a line for each way. It says what has to be there in the
+end, which type to spawn and which workflow to name. The dispatcher runs with a small
+model, and the lines settle it where two descriptions could both fit. For a workflow of your
+own write such a line, and enter its lead in the field `spawns` of the dispatcher.
+
 ## The example
 
 The files here are an example. The dispatcher picks the workflow
@@ -541,6 +546,34 @@ The model of the repository-reviewer has the logical name `sonnet`, and that of 
 part-reviewers is `default`. Enter what stands behind `sonnet` in the settings of every
 worker, in the variable `OFFICINA_WORKER_MODELS`. Without the entry the
 repository-reviewer fails before it asks a model, and the dispatcher gets the reason.
+
+For a file that a person opens the dispatcher picks the workflow `make-a-document` and
+spawns a writer. That can be a Word document, a table, a chart or a plan. The writer makes
+it in a workplace of its own, with a skill when one fits, and saves it to the files of the
+project. Then a reviewer compares the file with what it was made from. The writer changes
+no document of the repository. An engineer does that, as with every other change. The check
+`careful` stands before the commands of a writer.
+
+What a goal needs can be written down before somebody builds it. The dispatcher picks the
+workflow `write-requirements` and spawns a product-owner. That one saves a file with
+numbered needs. Each says how one sees that it is met. What is open stands there too, with a
+proposal for each question. When the work is done, the workflow
+`compare-with-requirements` goes through the numbers and says which ones are met. A need
+that is not met becomes a finding, and the next run of the thread gets it.
+
+The workflow `go-through-the-memory` keeps the memory of a project in order. A
+memory-keeper reads the entries against each other and against the repository. It changes
+none of them. It offers points, and its answer lists the entries that are out of date. The
+coordinator or a person decides on both.
+
+To prepare a new version the dispatcher picks the workflow `prepare-a-release`. The engineer
+collects what changed since the last version, writes the list and the number, and runs the
+tests. A change-reviewer compares the list with the history. The text of the workflow leaves
+the tag and the publication to a person.
+
+The writer, the product-owner and the memory-keeper have a copy of the repository to read
+from. What changes in it comes into no branch, and their commands have no network. The check
+`review` stands before the commands of the last two.
 
 The server itself uses the workflow `bring-together`, and only by this name. It starts an
 agent of the type `lead` when the confirmed result of a thread and the branch that threads
