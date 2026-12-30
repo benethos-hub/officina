@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Agent, Point, PointStep } from "../api/types";
+import { Fold } from "../blocks/Fold";
 import { Link } from "../blocks/Link";
 import { Story, StoryStep } from "../blocks/Story";
 import { newestDecision } from "../live/memory";
@@ -8,6 +9,7 @@ import { pointAddress, pointOfThread, runAddress } from "./address";
 import { showHidden } from "./hidden";
 import { sayAbove, storyOf } from "./ofPoints";
 import type { Known, StepOfStory } from "./ofPoints";
+import { isLong, withLines } from "./TextOfRun";
 import { Time } from "./Time";
 
 const DONE: Record<Exclude<PointStep["what"], "handed_on">, string> = {
@@ -68,12 +70,19 @@ export function StoryOf({ point, known, agent, undo }: Props) {
           when={<Time value={one.step.time} />}
           tools={one.step === newestDecision(point) && undo}
         >
-          {one.words !== null && <p className="quoted">{showHidden(one.words)}</p>}
+          {one.words !== null && <Words point={point} words={one.words} />}
           {one.step.reason !== "" && <p className="because">{showHidden(one.step.reason)}</p>}
         </StoryStep>
       ))}
     </Story>
   );
+}
+
+/** The words of an earlier time. Those of a note can be long, and it can have many of them. */
+function Words({ point: { kind }, words }: { point: Point; words: string }) {
+  const quoted = <p className="quoted">{showHidden(words)}</p>;
+  if (kind !== "note" || !isLong(words)) return quoted;
+  return <Fold summary={withLines("The words", words)}>{quoted}</Fold>;
 }
 
 interface WhoProps {

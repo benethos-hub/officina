@@ -42,13 +42,6 @@ export type NewCredential = Pick<Schemas["NewCredential"], "secret"> &
 export type ProjectChange = Partial<Schemas["ProjectChange"]>;
 /** Who decides on a matter of a project. */
 export type Mode = Schemas["Mode"];
-/** A note as it was before the notes became points. The page follows in the next step. */
-export interface Note {
-  name: string;
-  text: string;
-  written_by: "person" | "coordinator";
-  written_at: string;
-}
 export type Notice = Schemas["Notice"];
 /** The page can be newer than the server. What a server left out counts as null. */
 export type Run = Omit<Schemas["Run"], "purpose"> &

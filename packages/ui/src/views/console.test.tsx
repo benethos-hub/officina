@@ -35,6 +35,7 @@ import {
   tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
+import { aNote } from "./fakeEntries";
 import { whoHas, whoLets } from "./whoHas";
 
 const CONSOLE = {
@@ -867,84 +868,33 @@ test("without such a thread, or where nothing moves, nothing is said of them", a
   expect(server.asked).not.toContain(OUTSIDE);
 });
 
-const NOTE = {
-  name: "goals",
-  text: "Count cars.",
-  written_by: "coordinator",
-  written_at: "2026-01-02T03:04:05Z",
-};
 const NOTES = "/api/projects/parking/notes";
 
-test("the notes say who reads them, and what has its place in the memory", async () => {
+test("the notes stand beside the talk by their first lines, and lead to the memory", async () => {
+  server.gives.set(NOTES, [aNote(57, "Goals\nCount the cars."), aNote(58, "Ask first.")]);
   await open();
   const notes = within(page().getByRole("region", { name: "Notes of the coordinator" }));
-  expect(notes.getByText(/^Only the coordinator reads them\./)).toBeTruthy();
-  const way = notes.getByRole("link", { name: "the memory" });
-  expect(way.getAttribute("href")).toBe("#/projects/parking/memory");
-});
-
-test("a person changes and removes a note of the coordinator", async () => {
-  server.gives.set(NOTES, [NOTE]);
-  await open();
-  expect(page().getByText(/By the coordinator/)).toBeTruthy();
-  const note = () => page().getByText("goals").closest("details");
-  expect(note()?.open).toBe(false);
-  await press("Change goals");
-  expect(field("Text of the note").value).toBe("Count cars.");
-  fill("Text of the note", "Count bikes.");
-  await press("Keep");
-  server.gives.set(NOTES, [
-    { ...NOTE, text: "Count bikes.", written_by: "person" },
+  const ways = () =>
+    notes.getAllByRole("link").map((one) => [one.textContent, one.getAttribute("href")]);
+  expect(ways()).toEqual([
+    ["Goals", "#/projects/parking/memory/57"],
+    ["Ask first.", "#/projects/parking/memory/58"],
+    ["All of them in the memory", "#/projects/parking/memory/notes"],
   ]);
-  await tell({ what: "thread", thread_id: "talk", project_id: "parking" });
-  expect(page().getByText("Count bikes.")).toBeTruthy();
-  expect(page().getByText(/By a person/)).toBeTruthy();
-  // It stays open where it was changed.
-  expect(note()?.open).toBe(true);
-  await press("Remove goals");
-  expect(page().getByText("Remove the note goals? Nobody can take that back.")).toBeTruthy();
-  await press("Keep it");
-  expect(page().queryByText(/Nobody can take that back/)).toBeNull();
-  expect(server.sent).toHaveLength(1);
-  await press("Remove goals");
-  await press("Remove the note");
-  expect(server.sent).toEqual([
-    { method: "PUT", path: `${NOTES}/goals`, body: { text: "Count bikes." } },
-    { method: "DELETE", path: `${NOTES}/goals`, body: undefined },
-  ]);
-});
+  expect(notes.queryByRole("button")).toBeNull();
+  // The server tells of a change as of one of the memory.
+  server.gives.set(NOTES, []);
+  await tell({ what: "memory", project_id: "parking" });
+  expect(notes.getByText("None yet.")).toBeTruthy();
+  expect(ways()).toEqual([["Write one in the memory", "#/projects/parking/memory/notes"]]);
 
-test("a new note does not write over one of the same name", async () => {
-  server.gives.set(NOTES, [NOTE]);
+  // In an archived project nobody writes one.
+  cleanup();
+  const archived = aProject("parking", { archived_at: "2026-01-03T03:04:05Z" });
+  server.gives.set("/api/projects/parking", archived);
   await open();
-  await press("New note");
-  fill("Name of the note", "goals");
-  fill("Text of the note", "Count bikes.");
-  expect(page().getByText(/A note of this name exists/)).toBeTruthy();
-  const keep = page().getByRole("button", { name: "Keep" });
-  expect(keep).toHaveProperty("disabled", true);
-  fireEvent.submit(page().getByRole("form", { name: "A new note" }));
-  await settle();
-  expect(server.sent).toEqual([]);
-
-  fill("Name of the note", "goals-two");
-  expect(page().queryByText(/A note of this name exists/)).toBeNull();
-  expect(keep).toHaveProperty("disabled", false);
-});
-
-test("a person writes a new note, and a refusal keeps the text", async () => {
-  await open();
-  expect(page().getByText("None yet.")).toBeTruthy();
-  await press("New note");
-  fill("Name of the note", "rates");
-  fill("Text of the note", "Six euros.");
-  const detail = "There is no room for another note.";
-  server.answers.set(`${NOTES}/rates`, { status: 409, body: { detail } });
-  await press("Keep");
-  expect(page().getByRole("alert").textContent).toBe(detail);
-  expect(field("Text of the note").value).toBe("Six euros.");
-  await press("Cancel");
-  expect(page().queryByLabelText("Text of the note")).toBeNull();
+  const box = page().getByRole("region", { name: "Notes of the coordinator" });
+  expect(box.textContent).toBe("Notes of the coordinatorNone yet.");
 });
 
 test("the console is reached from the project, the bar and its thread", async () => {

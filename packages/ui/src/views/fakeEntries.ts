@@ -43,3 +43,26 @@ export function anEntry(id: number, changes: Partial<Point> = {}): Point {
     ...changes,
   });
 }
+
+const COORDINATOR = {
+  id: "coordinator",
+  type: "coordinator",
+  run_id: "talk-1",
+  place: 1,
+  thread_id: "talk",
+  thread: "Console",
+};
+
+/** A note that the coordinator of a project wrote in the first run of its console. */
+export function aNote(id: number, text: string, changes: Partial<Point> = {}): Point {
+  return aPoint(id, {
+    level: "thread",
+    thread_id: "talk",
+    agent: null,
+    found_by: COORDINATOR,
+    kind: "note",
+    text,
+    steps: [step("written", "coordinator", 10, { run_id: "talk-1" })],
+    ...changes,
+  });
+}

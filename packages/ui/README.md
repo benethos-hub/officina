@@ -50,7 +50,7 @@ change its width.
 | working now | `#/working` | the runs of all projects that work now or begin next |
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
-| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. `#/projects/<id>/memory/<number>` shows the entry of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. |
+| the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
 | the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
 | the settings of a project | `#/projects/<id>/settings` | its description, its instructions, its coordinator, what of its memory goes along with a task and how much is kept, its repository, the folders and the links that its agents read, the place of its files and its archive. `#/projects/<id>/settings/memory` shows the card of the memory. |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
@@ -250,11 +250,27 @@ place: at an address with the number of a point, in the timeline of a run, and w
 point names another one. A run that goes on loses nothing, so the timeline says it only of
 a run at its end.
 
-In an archived project nobody changes the memory, so its entries have no buttons. The same
-holds at a server of an earlier version.
+In an archived project nobody changes the memory, so its entries and its notes have no
+buttons. The same holds at a server of an earlier version.
 
 A memory without an entry says how something gets there. A server that is older than the
 page knows no memory, and the page says that too.
+
+## The notes of the coordinator
+
+The coordinator of a project keeps notes for its later runs. A note is a point of the memory
+that only the coordinator and a person read. Nobody releases it. The page of the memory shows
+the notes in use below the entries, each by its first line with who changed it last. A person
+writes one there, changes one and removes one. A note that was removed comes back with the
+button beside what was done last, or later with the button on its own page.
+
+The server gives all notes in use at once. It leaves them out of its search and of the
+numbers beside the filters. So the page itself looks for the words of the search in them.
+It hides them when a person picks a kind or another state.
+
+`views/NotesInMemory.tsx` holds this part, and `views/OneNote.tsx` one note in it. The
+address of a note has the form of that of an entry. The console names the notes beside the
+talk, and each name leads to the page of that note.
 
 ## The points on which a person decides
 

@@ -3,6 +3,7 @@ import { None, Page, Section, Sheet } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Unfolds } from "../blocks/Unfold";
 import { usePinnedCharacters } from "../live/memory";
+import { isNote } from "../live/notes";
 import { usePoint } from "../live/points";
 import { usePointsWaiting } from "../live/waiting";
 import { OVERVIEW, memoryAddress, projectAddress } from "./address";
@@ -10,6 +11,7 @@ import { EntryChip, waitsForPerson } from "./EntryChip";
 import { LastAct } from "./LastAct";
 import { MemoryEntry } from "./MemoryEntry";
 import { isOfConsole } from "./ofPoints";
+import { OneNote } from "./OneNote";
 import { OnPoints } from "./OnPoints";
 import { nameOf } from "./WaitingEntry";
 
@@ -19,18 +21,17 @@ interface Props {
 }
 
 /**
- * The page of one entry, to which a link leads. It stays there whatever a person does with
- * it. In the lists of the memory it would go to another one.
+ * The page of one entry or of one note, to which a link leads. It stays there whatever a
+ * person does with it. In the lists of the memory it would go to another one, or away.
  */
 export function OneEntry({ project, number }: Props) {
   const { data: point, unknown } = usePoint(number, project.id);
   const pinned = usePinnedCharacters(project.id);
-  const isHere = point?.level === "project" && point.project_id === project.id;
+  const isHere =
+    point?.project_id === project.id && (point.level === "project" || isNote(point));
   const entry = isHere ? point : null;
   if (!unknown && (point === null || (isHere && pinned === null))) return null;
-  // What was taken in is an entry. Before that it is a point.
-  const isPoint = entry?.state === "offered" || entry?.state === "left_out";
-  const title = `${isPoint ? "Point" : "Entry"} ${String(number)}`;
+  const title = `${entry === null ? "Entry" : nameOfEntry(entry)} ${String(number)}`;
   return (
     <Page>
       <PageHead
@@ -48,15 +49,38 @@ export function OneEntry({ project, number }: Props) {
       </PageHead>
       <Sheet slim>
         <LastAct />
-        <Section title="The entry" bare>
+        <Section title={entry !== null && isNote(entry) ? "The note" : "The entry"} bare>
           {entry === null ? (
             <None>The memory of this project has no entry with this number.</None>
+          ) : isNote(entry) ? (
+            <KnownNote note={entry} project={project} />
           ) : (
             <Known entry={entry} project={project} pinned={pinned ?? 0} />
           )}
         </Section>
       </Sheet>
     </Page>
+  );
+}
+
+/** What was taken in is an entry. Before that it is a point. */
+function nameOfEntry(entry: Point): string {
+  if (isNote(entry)) return "Note";
+  return entry.state === "offered" || entry.state === "left_out" ? "Point" : "Entry";
+}
+
+function KnownNote({ note, project }: { note: Point; project: Project }) {
+  return (
+    <>
+      <p className="hint onpage">
+        {note.state === "in_use"
+          ? "Only the coordinator and you read it. It keeps it for its later runs."
+          : "It was taken back. The coordinator does not get it any more."}
+      </p>
+      <Unfolds label="The note">
+        <OneNote note={note} project={project} open />
+      </Unfolds>
+    </>
   );
 }
 

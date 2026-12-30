@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import {
   Beside,
@@ -49,6 +49,22 @@ test("a part can count beside its title, or show no title", () => {
   const bare = screen.getByRole("region", { name: "What waits for you" });
   expect(within(bare).queryByRole("heading")).toBeNull();
   expect(within(bare).getByText("Nothing waits for you.").className).toBe("none");
+});
+
+test("a part that a link leads to is in sight and has the focus", () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const { rerender } = render(<Section title="Notes">None yet.</Section>);
+  const part = screen.getByRole("region", { name: "Notes" });
+  expect(scroll).not.toHaveBeenCalled();
+  expect(part.hasAttribute("tabindex")).toBe(false);
+  rerender(
+    <Section title="Notes" led>
+      None yet.
+    </Section>,
+  );
+  expect(scroll.mock.contexts).toEqual([part]);
+  expect(document.activeElement).toBe(part);
+  scroll.mockRestore();
 });
 
 test("the columns beside a history are named", () => {

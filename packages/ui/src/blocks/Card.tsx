@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import "./card.css";
+import { useLed } from "./led";
 
 interface Props {
   title: string;
@@ -16,12 +16,7 @@ interface Props {
 
 /** A card under a title of its own, as one part of the settings. */
 export function Card({ title, tools, dashed = false, led = false, children }: Props) {
-  const card = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!led) return;
-    card.current?.focus({ preventScroll: true });
-    card.current?.scrollIntoView({ block: "start" });
-  }, [led]);
+  const card = useLed<HTMLElement>(led);
   return (
     <section
       ref={card}
