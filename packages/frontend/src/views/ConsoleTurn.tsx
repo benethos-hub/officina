@@ -3,6 +3,7 @@ import { Chip } from "../blocks/Chip";
 import type { Look } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Said } from "../blocks/History";
+import { HistoryMark } from "../blocks/HistoryMark";
 import { Link } from "../blocks/Link";
 import { LongText } from "../blocks/LongText";
 import { useStoredEvents } from "../live/acts";
@@ -98,11 +99,34 @@ interface FoldingProps {
   project: Project;
 }
 
-/** A run that folds the summaries of older ones into the summary of the conversation. */
+/**
+ * A run that folds the summaries of older ones into the summary of the conversation. Once
+ * that is written it is a mark across the talk, as a compaction is in the history of an
+ * agent. For a person both are the same thing.
+ */
 function Folding({ run, name, to, project }: FoldingProps) {
   const runs = `the runs up to ${String(to)}`;
   const written = run.state === "finished" ? run.conversation : null;
   const atWork = run.state === "opened" || run.state === "running";
+  if (written != null) {
+    return (
+      <article className="turn" aria-label={name}>
+        <HistoryMark
+          title={`The coordinator summed up ${runs}`}
+          about={<Time value={run.opened_at} />}
+        >
+          <p className="hint">
+            What stands above is still here. The coordinator knows it from this summary.
+          </p>
+          <p className="quoted">{written}</p>
+          <Offered runId={run.id} project={project} />
+          <p className="meta">
+            <Link href={runAddress(run.id)}>{name}</Link> wrote it.
+          </p>
+        </HistoryMark>
+      </article>
+    );
+  }
   return (
     <article className="turn" aria-label={name}>
       <div className="card pad outcome">
@@ -110,17 +134,12 @@ function Folding({ run, name, to, project }: FoldingProps) {
           <RunChip state={run.state} />
           <Link href={runAddress(run.id)}>{name}</Link>
           <small>
-            {atWork && `The coordinator sums up ${runs}.`}
-            {!atWork && written != null && `The coordinator summed up ${runs}.`}
-            {!atWork && written == null && `It did not sum up ${runs}. It tries again.`}
+            {atWork
+              ? `The coordinator sums up ${runs}.`
+              : `It did not sum up ${runs}. It tries again.`}
           </small>
         </div>
         {run.state === "running" && <Progress runId={run.id} takesMessages={false} />}
-        {written != null && (
-          <Fold summary="The conversation so far">
-            <p className="quoted">{written}</p>
-          </Fold>
-        )}
         {!atWork && <Offered runId={run.id} project={project} />}
         {run.failure !== null && <WhyFailed failure={run.failure} />}
       </div>

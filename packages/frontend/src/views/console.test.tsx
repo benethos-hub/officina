@@ -264,7 +264,7 @@ test("the summary of a run can be opened, and a missing one changes nothing", as
   }
 });
 
-test("a fold is one line with the summary of the conversation", async () => {
+test("a fold is a mark across the talk with the summary of the conversation", async () => {
   const fold = {
     entered_by: "server",
     folds_to: 2,
@@ -283,10 +283,11 @@ test("a fold is one line with the summary of the conversation", async () => {
     aRunOf("talk", 5, { ...fold, state: "running" }),
   ]);
   await open();
-  expect(
-    turn(3).getByText("The coordinator summed up the runs up to 2."),
-  ).toBeTruthy();
-  expect(turn(3).getByText(conversation).closest("details")).toBeTruthy();
+  const mark = turn(3).getByText("The coordinator summed up the runs up to 2").closest("details");
+  expect(mark?.className).toBe("historymark");
+  expect(mark?.open).toBe(false);
+  expect(turn(3).getByText(conversation).closest("details")).toBe(mark);
+  expect(turn(3).getByRole("link", { name: "Run 3" }).getAttribute("href")).toBe("#/runs/talk-3");
   expect(
     turn(4).getByText(/^It did not sum up the runs up to 2\./),
   ).toBeTruthy();
