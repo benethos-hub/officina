@@ -182,6 +182,9 @@ class MemoryByPerson:
             if entry.state == PointState.BLOCKED:
                 raise PointRefusedError(f"Point {number} is blocked already.")
             await block(data, Decision(by=PointAuthor.PERSON, reason=reason), entry)
+            if entry.for_person and entry.question is not None:
+                # The next run of the console hears that its question is settled.
+                await data.points.tell([entry.id], None)
         self._tell(entry)
 
     async def use_again(

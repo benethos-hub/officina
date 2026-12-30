@@ -29,6 +29,8 @@ _IN_A_LIST = 600
 # The most characters of the entries of a thread that is given up, and of each one.
 _ENTRIES = 8_000
 _OF_AN_ENTRY = 300
+# The most characters of a point on which a person decided, without the reason.
+_OF_A_VERDICT = 1_500
 _STATES = {
     PointState.TAKEN_BACK: "It was taken back.",
     PointState.OUT_OF_DATE: "It is out of date.",
@@ -147,15 +149,19 @@ def _about_its_place(corrected: Sequence[Point]) -> str:
 def write_verdicts(points: Sequence[Point], reasons: Mapping[int, str]) -> list[str]:
     """Write what a person decided on points that the coordinator asked about.
 
-    ``reasons`` holds why, by the number of the point.
+    ``reasons`` holds why, by the number of the point. Of a point that the person
+    blocked the coordinator gets no words. Each line has a limit, so that one fits.
     """
     said = {**_STATES, PointState.IN_USE: "It is in the memory now."}
     lines = []
     for one in points:
-        line = f"{with_reason(one)} {said[one.state]}"
+        if one.state == PointState.BLOCKED:
+            lines.append(f"- {one.id} stays out of the memory.")
+            continue
+        end = f" {said[one.state]}"
         if reason := reasons.get(one.id):
-            line += f" The reason: {in_one_line(reason)}"
-        lines.append(line)
+            end += f" The reason: {in_one_line(reason)}"
+        lines.append(_begin_of(with_reason(one), _OF_A_VERDICT) + end)
     return lines
 
 
@@ -171,12 +177,21 @@ def as_many(heading: str, lines: Sequence[str], size: int, how: str) -> str:
 
     The last line says how many are missing, and ``how`` to read them.
     """
-    text = heading
+    fits = how_many_fit(heading, lines, size)
+    text = "\n".join([heading, *lines[:fits]])
+    if fits == len(lines):
+        return text
+    return f"{text}\n{len(lines) - fits} more are left out here. {how}"
+
+
+def how_many_fit(heading: str, lines: Sequence[str], size: int) -> int:
+    """Say how many lines fit into a size below a heading."""
+    size -= len(heading)
     for number, line in enumerate(lines):
-        if len(text) + len(line) + 1 > size:
-            return f"{text}\n{len(lines) - number} more are left out here. {how}"
-        text += f"\n{line}"
-    return text
+        size -= len(line) + 1
+        if size < 0:
+            return number
+    return len(lines)
 
 
 def _begin_of(line: str, size: int) -> str:
