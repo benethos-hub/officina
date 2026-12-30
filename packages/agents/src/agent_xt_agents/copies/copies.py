@@ -13,6 +13,7 @@ from agent_xt_agents.copies.branches import (
     CommitGoneError,
     branch_of,
     clone,
+    comes_along,
     commit_the_rest,
     give_branch,
     move_branch,
@@ -227,6 +228,19 @@ class Copies:
             raise CopyError("The workplace is closed.")
         return folder
 
+    def in_repository(self, workplace: Workplace, path: str, size: int) -> bool:
+        """Say whether a file of a copy is in the repository or gets there at the end.
+
+        ``path`` begins at the top of the copy. A file above the limit does not get
+        there. When Git cannot say it, the answer is no.
+        """
+        if self._largest_file is not None and size > self._largest_file:
+            return False
+        try:
+            return comes_along(self._at_work(workplace.owner), path)
+        except (CopyError, GitError, PartGoneError):
+            return False
+
     def store(self, run_id: UUID, workplace: Workplace) -> BranchStoredData | None:
         """Take the work in a copy into the repository that the copy came from.
 
@@ -385,21 +399,25 @@ class Copies:
         """Return the repository that a copy is made from, or raise ``CopyError``."""
         if workplace.origin is None:
             return OnMachine(self._repositories.of(self._source))
-        folder = self._of(workplace.origin)
-        if self._containers is not None:
-            # Another agent can run a command in it at the same time.
-            folder, contained = self._for_commands(workplace.origin), True
-        else:
-            try:
-                contained = self._note(workplace.origin).container
-            except (OSError, ValueError):
-                contained = False
         try:
-            return self._repository(workplace.origin, folder, contained=contained)
+            return self._at_work(workplace.origin)
         except PartGoneError:
             raise CopyError(
                 "The working copy of the agent above is not on this machine."
             ) from None
+
+    def _at_work(self, owner: UUID) -> Repository:
+        """Return a copy in which a command can run at the same time.
+
+        Raise ``CopyError``, or ``PartGoneError`` when there is none.
+        """
+        if self._containers is not None:
+            return self._repository(owner, self._for_commands(owner), contained=True)
+        try:
+            contained = self._note(owner).container
+        except (OSError, ValueError):
+            contained = False
+        return self._repository(owner, self._of(owner), contained=contained)
 
     def _repository(self, owner: UUID, folder: Path, *, contained: bool) -> Repository:
         """Return the copy in a workplace. Raise ``PartGoneError`` without one."""

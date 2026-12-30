@@ -157,6 +157,7 @@ export function aFile(name: string, changes: Partial<ProjectFile> = {}): Project
     thread_id: null,
     thread: null,
     by_coordinator: false,
+    copy_of: null,
     ...changes,
   };
 }

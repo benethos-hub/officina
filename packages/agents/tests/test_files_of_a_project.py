@@ -58,6 +58,7 @@ ENGINEER: list[Call | None] = [
     ("read_project_file", {"name": "fees.xlsx"}),
     ("run_command", {"command": "head -c 11000000 /dev/zero > scan.bin"}),
     ("write_file", {"path": "notes.md", "text": "How it was made."}),
+    ("save_result", {"path": "notes.md"}),
     None,
     ("save_result", {"path": "scan.bin"}),
 ]
@@ -177,8 +178,13 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
         assert await line.ended() == ["finished", "finished"], team.said
 
     first, second = await line.runs()
-    saved = [one["name"] for one in first["files"]]
-    assert saved == ["fees.xlsx", "sign.png", "scan.bin"]
+    # The table and the picture lay beside the copy, and no commit takes the last one.
+    assert [(one["name"], one["copy_of"]) for one in first["files"]] == [
+        ("fees.xlsx", None),
+        ("sign.png", None),
+        ("notes.md", "notes.md"),
+        ("scan.bin", None),
+    ]
     assert [one["name"] for one in second["files"]] == ["report.md"]
     assert "saved 20" in team.said[0]
     assert "by a person" in team.said[0]
@@ -192,6 +198,7 @@ async def test_a_paper_becomes_a_result_that_a_person_takes_out(
     listed = team.said[-2]
     assert "fees.xlsx (version 1" in listed
     assert "by the thread Count" in listed
+    assert "a copy of notes.md in the repository" in listed
 
     # It was reminded of the file that no commit takes, and saved it then.
     (reminded,) = [

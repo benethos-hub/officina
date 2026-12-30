@@ -26,7 +26,7 @@ export function Acts({ run, ...rest }: Props) {
   if (run.state === "opened" || run.state === "running") {
     return <OfRunAtWork runId={run.id} {...rest} />;
   }
-  return <OfRunAtEnd runId={run.id} offers={run.state !== "finished"} {...rest} />;
+  return <OfRunAtEnd runId={run.id} state={run.state} {...rest} />;
 }
 
 interface OfRunProps extends Omit<Props, "run"> {
@@ -39,8 +39,12 @@ function OfRunAtWork(props: OfRunProps) {
   return <Both events={useTimeline(props.runId).events} {...props} />;
 }
 
-function OfRunAtEnd(props: OfRunProps) {
-  return <Both events={useStoredEvents(props.runId) ?? []} {...props} />;
+function OfRunAtEnd({ state, ...rest }: OfRunProps & { state: RunOfThread["state"] }) {
+  const events = useStoredEvents(rest.runId);
+  if (state === "stopped" && events?.length === 0) {
+    return <p className="meta">It ended before it began, so the coordinator did not read this.</p>;
+  }
+  return <Both events={events ?? []} offers={state !== "finished"} {...rest} />;
 }
 
 /** What it did with threads and notes, and below that what it did with points. */
@@ -69,6 +73,7 @@ const WORDS: Record<Act["did"], [Look, string]> = {
   add_link: ["idle", "link added"],
   changed_link: ["idle", "link changed"],
   remove_link: ["idle", "link removed"],
+  remove_result: ["idle", "result removed"],
   save_text: ["idle", "file saved"],
   change_project_file: ["idle", "file changed"],
   ask_above: ["wait", "asked you"],
@@ -118,6 +123,7 @@ function One({ act, thread, project }: OneProps) {
           Its address before was {showHidden(act.before)}
         </p>
       )}
+      {act.gone !== null && <p className="because">{showHidden(act.gone)}</p>}
       {act.reason !== "" && <p className="because">{showHidden(act.reason)}</p>}
       {act.refused !== null && <p className="hint">{act.refused}</p>}
       {act.text !== null && (

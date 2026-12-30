@@ -259,6 +259,15 @@ test("a person writes the entry in other words", async () => {
   expect(said()).toBe("Written. Fact: Prices alone have tenths of a cent.");
 });
 
+test("a point keeps a kind that no form offers any more", async () => {
+  await open(asked(offered(7, [], { kind: "question" })));
+  await press("I write the entry myself");
+  const form = within(page().getByRole("form", { name: "The entry in your words" }));
+  expect(form.getByLabelText<HTMLSelectElement>("Kind").value).toBe("question");
+  await press("Write the entry");
+  expect(server.sent.at(-1)?.body).toMatchObject({ kind: "question", text: "point 7" });
+});
+
 test("a person changes the instructions that a point speaks against", async () => {
   const instructions = "A report goes out as a PDF.";
   const point = offered(7, [], { text: "The report has to be a spreadsheet." });

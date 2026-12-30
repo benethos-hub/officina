@@ -2,7 +2,7 @@
 
 The console of a project is a thread of its own kind. The agent that works there
 asks for something outside its own tree: the other threads of the project, its
-earlier runs, and the settings that it may change when a person asks for it.
+earlier runs, and what it may change in the project when a person asks for it.
 
 The server answers at once, so no such call ends a turn. A call that is made
 again gets the answer of the first one and does nothing a second time.
@@ -22,6 +22,7 @@ from agent_xt_common.texts import (
     MAX_MESSAGE,
     MAX_TEXT,
     BoundedText,
+    FileName,
     LongText,
     Name,
     PaperPath,
@@ -167,6 +168,13 @@ class RemoveLink(Message):
     name: RepositoryName
 
 
+class RemoveResult(Message):
+    """Removes a file that an agent saved, with all its versions."""
+
+    kind: Literal["remove_result"] = "remove_result"
+    name: FileName
+
+
 class SummarizeRun(Message):
     """Leaves a summary of the run for the later ones. A second one replaces it.
 
@@ -199,6 +207,7 @@ ConsoleRequest = Annotated[
     | ReadRun
     | AddLink
     | RemoveLink
+    | RemoveResult
     | SummarizeRun
     | SummarizeConversation,
     Field(discriminator="kind"),

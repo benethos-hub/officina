@@ -6,6 +6,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from functools import partial
 from uuid import UUID
 
 from agent_xt_agents.copies.copies import Copies
@@ -121,10 +122,14 @@ class PlaceOfAgent:
         )
         if self._remote is not None:
             await self._remote.begin()
+        in_repository = None
+        if one.workplace.has_copy:
+            in_repository = partial(self._copies.in_repository, one.workplace)
         return Surroundings(
             parts,
             self._tree,
             commands=self._commands,
+            in_repository=in_repository,
             web=self._web,
             files=self._files,
             folders=self._folders,

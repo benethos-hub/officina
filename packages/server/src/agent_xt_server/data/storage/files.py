@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.states import ThreadKind
 from agent_xt_server.data.storage.tables import file_parts, files, runs, threads
-from agent_xt_server.shared.records import NewFile, StoredFile
+from agent_xt_server.shared.files import NewFile, StoredFile
 
 _FIRST = files.alias()
 # Whether a person saved the first version of a name. It has no run then. The versions

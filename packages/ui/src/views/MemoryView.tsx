@@ -22,7 +22,7 @@ import { AboutMemory } from "./AboutMemory";
 import { memoryAddress, threadAddress } from "./address";
 import { EntriesInUse } from "./EntriesInUse";
 import { EntryForm } from "./EntryForm";
-import { IN_MEMORY, KINDS } from "./kinds";
+import { KINDS, kindsToPick } from "./kinds";
 import { LastAct } from "./LastAct";
 import { LimitsOfMemory } from "./LimitsOfMemory";
 import "./memory.css";
@@ -194,7 +194,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
             label="Kind"
             choices={[
               { value: "all", label: "All kinds" },
-              ...IN_MEMORY.map((value) => ({
+              ...kindsToPick(first.by_kind.question > 0 ? "question" : kind).map((value) => ({
                 value,
                 label: KINDS[value].name,
                 count: first.by_kind[value],

@@ -32,6 +32,7 @@ Tool = Literal[
     "read_run",
     "add_link",
     "remove_link",
+    "remove_result",
     "list_project_files",
     "read_project_file",
     "save_text",
@@ -92,6 +93,7 @@ CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
         "read_run",
         "add_link",
         "remove_link",
+        "remove_result",
     }
 )
 # Those that reach outside of the system. An agent with one of them reads nothing above

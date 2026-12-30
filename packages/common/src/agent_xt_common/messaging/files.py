@@ -16,7 +16,7 @@ from agent_xt_common.messages import Message, Refused, TurnOver
 from agent_xt_common.messaging.events import Count, Number
 from agent_xt_common.messaging.links import ProjectLinks
 from agent_xt_common.messaging.tree import NotAllowed
-from agent_xt_common.texts import BoundedText, FileName, FolderNames
+from agent_xt_common.texts import BoundedText, FileName, FolderNames, Name
 
 # In bytes.
 MAX_FILE: Final = 20_000_000
@@ -25,6 +25,9 @@ MAX_FILE: Final = 20_000_000
 FILE_PART: Final = 500_000
 
 FileSize = Annotated[int, Field(ge=0, le=MAX_FILE)]
+# Where a file lies in the repository, from its top and with "/" between the parts. The
+# end of a very long path is cut off. So it is there to be read, and it opens nothing.
+PathOfCopy = Annotated[Name, Field(min_length=1)]
 
 
 class FileSide(StrEnum):
@@ -98,21 +101,34 @@ class ProjectFile(Message):
     thread: BoundedText | None
     # The thread is the console of the project then.
     by_coordinator: bool
+    # The file in the repository, when an agent saved a copy of it. Neither follows the
+    # other.
+    copy_of: PathOfCopy | None
 
 
-class SavePart(Message):
+class _FileOfAgent(Message):
+    """What a worker says about a file that an agent saves."""
+
+    agent_id: UUID
+    turn: Number
+    name: FileName
+    # Of the whole file.
+    size: FileSize
+    # Whether it lay in the workplace of the agent. Otherwise the agent gave the text
+    # itself, which cannot take the place of a copy.
+    from_workplace: bool = False
+    # The file in the repository, when this is a copy of one.
+    copy_of: PathOfCopy | None = None
+
+
+class SavePart(_FileOfAgent):
     """A worker hands over a part of a file that an agent saves.
 
     The parts of a file come in their order. With the last one the file is saved.
     """
 
-    agent_id: UUID
-    turn: Number
     # The worker chooses it anew for each file that it saves.
     file_id: UUID
-    name: FileName
-    # Of the whole file.
-    size: FileSize
     number: Number
     content: bytes
     # The version that this one was made from. It has to be the newest one still.
@@ -132,15 +148,11 @@ class PartKept(Message):
     outcome: Literal["kept"] = "kept"
 
 
-class ReportFile(Message):
+class ReportFile(_FileOfAgent):
     """A worker saved a file on the disk with the files of a project."""
 
-    agent_id: UUID
-    turn: Number
-    name: FileName
     # The disk says which one it is. A report that comes again changes nothing.
     version: Number
-    size: FileSize
 
 
 class FileSaved(Message):

@@ -159,6 +159,37 @@ async def test_an_agent_reads_why_a_large_file_is_not_committed(place: Place) ->
     assert "large.bin" not in files.split()
 
 
+async def test_git_in_the_container_names_what_is_in_the_repository(
+    place: Place,
+) -> None:
+    copy, _ = place.copy()
+    # Git runs in a container from the first question on, also before any command.
+    assert place.copies.in_repository(copy, "README.md", 5)
+    # A command can change the settings of Git, so Git runs where the command ran.
+    await place.works(
+        copy,
+        "mkdir -p docs out && echo words | tee 'docs/Über uns [1].md' > out/table.csv"
+        " && echo out/ > .gitignore"
+        " && git config core.excludesFile /workplace/temp/more"
+        " && echo '*.log' > ../temp/more && echo words > run.log",
+    )
+    found = {
+        name: place.copies.in_repository(copy, name, 5)
+        for name in ("docs/Über uns [1].md", "out/table.csv", "run.log", "gone.md")
+    }
+    assert found == {
+        "docs/Über uns [1].md": True,
+        "out/table.csv": False,
+        "run.log": False,
+        "gone.md": False,
+    }
+    stored = place.copies.store(RUN, copy)
+    assert stored is not None
+    changed = _git(place.source, "ls-tree", "-r", "-z", "--name-only", stored.branch)
+    assert "docs/Über uns [1].md" in changed.split("\0")
+    assert not {"out/table.csv", "run.log"} & set(changed.split("\0"))
+
+
 async def test_a_command_begins_in_the_part_for_work_when_there_is_no_copy(
     place: Place,
 ) -> None:

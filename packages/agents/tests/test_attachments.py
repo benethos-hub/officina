@@ -184,6 +184,7 @@ def _listed(*names: str) -> FilesListed:
                 saved_at=WHEN,
                 thread="Count",
                 by_coordinator=False,
+                copy_of=None,
             )
             for name in names
         ),

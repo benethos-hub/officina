@@ -177,13 +177,15 @@ const each: [string, Event, string[]][] = [
         task: text("Read it."),
         record: text("Run 1 found a.txt."),
         from_memory: text("- 20, decision: Keep whole cents."),
+        attachments: text("- Files: fees.csv (text/csv, 2 kB)."),
       },
     },
     [
       "reader",
       "small",
       // In the order in which the model reads it.
-      "Read it.What came with it from the memory- 20, decision: Keep whole cents." +
+      "Read it.What it was told about the attachments- Files: fees.csv (text/csv, 2 kB)." +
+        "What came with it from the memory- 20, decision: Keep whole cents." +
         "What it was told about earlier runsRun 1 found a.txt.",
     ],
   ],
@@ -368,7 +370,7 @@ test.each(each)(
 );
 
 test.each([
-  ["that got nothing from the memory", { from_memory: null }],
+  ["that was told nothing else", { from_memory: null, attachments: null }],
   ["of an earlier version of the server", {}],
 ])("the start of an agent %s shows its task alone", (_, fields) => {
   const data = { agent: "reader", model: "small", task: text("Read it."), record: null };

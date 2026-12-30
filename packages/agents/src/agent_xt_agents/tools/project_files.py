@@ -11,6 +11,7 @@ from pydantic_ai.messages import BinaryImage
 
 from agent_xt_agents.reading.program.answers import Document, Picture, Refused
 from agent_xt_agents.reading.reader import BY_COMMAND, SENTENCES
+from agent_xt_agents.shared.below import root_of
 from agent_xt_agents.shared.containers import ContainerError
 from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, Place
 from agent_xt_agents.tools.changes import content_of, put, refuse_without_workplace
@@ -19,6 +20,7 @@ from agent_xt_agents.tools.files import (
     FileMissingError,
     FileRefusedError,
     directory_of,
+    inside,
     piece_of_text,
 )
 from agent_xt_agents.tools.passages import encoded, replace_passage
@@ -28,13 +30,14 @@ from agent_xt_agents.tools.surroundings import (
     FileContent,
     FileInList,
     Listed,
+    NewVersion,
     OutdatedError,
     ProjectFiles,
     Surroundings,
 )
 from agent_xt_agents.tools.texts import refuse_unfit
 from agent_xt_common.messaging.files import MAX_FILE, FileSide, can_be_text, kind_of
-from agent_xt_common.texts import MAX_FILE_NAME, MAX_TEXT, is_file_name
+from agent_xt_common.texts import MAX_FILE_NAME, MAX_TEXT, cut_name, is_file_name
 
 # The room for the names in one answer. The rest is for the note at its end.
 _ROOM: Final = MAX_TEXT - 300
@@ -149,7 +152,7 @@ async def save_text(context: Context, name: str, text: str) -> str:
         content = encoded(text)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
-    return await _save(context, name, content)
+    return await _save(context, NewVersion(name, content))
 
 
 async def change_project_file(
@@ -177,7 +180,7 @@ async def change_project_file(
         if len(content) > MAX_FILE:
             raise ToolFailed(f"{name} would be larger than {_MOST}. It is not changed.")
         try:
-            return await _save(context, name, content, made_from=file.version)
+            return await _save(context, NewVersion(name, content, file.version))
         except OutdatedError:
             # Somebody saved the file meanwhile. That change must not get lost.
             continue
@@ -204,9 +207,11 @@ async def save_result(
     try:
         directory = directory_of(context, place, path)
         content = await asyncio.to_thread(_content_of, directory, path)
+        copy_of = await _in_repository(context, directory, path, len(content))
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
-    return await _save(context, name, content)
+    new = NewVersion(name, content, from_workplace=True, copy_of=copy_of)
+    return await _save(context, new)
 
 
 async def fetch_project_file(
@@ -299,23 +304,38 @@ def files_of(around: Surroundings) -> ProjectFiles:
     return around.files
 
 
-async def _save(
-    context: Context, name: str, content: bytes, made_from: int | None = None
-) -> str:
+async def _save(context: Context, new: NewVersion) -> str:
     strike = context.deps.strike
     # One character for each byte, so that a file of any kind can be looked at.
-    if strike is not None and strike(seen := content.decode("latin-1")) != seen:
+    if strike is not None and strike(seen := new.content.decode("latin-1")) != seen:
         raise ToolFailed(
             "The file holds the credential for the remote. It is not saved."
         )
-    version = await files_of(context.deps).save(name, content, made_from)
-    return f"{name} was saved to the files of the project as version {version}."
+    version = await files_of(context.deps).save(new)
+    return f"{new.name} was saved to the files of the project as version {version}."
+
+
+async def _in_repository(
+    context: Context, directory: Path, path: str, size: int
+) -> str | None:
+    """Return where a file of the workplace lies in the repository.
+
+    Return ``None`` when it does not get there, as all that lies in the part temp.
+    """
+    in_repository = context.deps.in_repository
+    if in_repository is None or directory.name != WORKING_COPY:
+        return None
+    place = inside(directory, path).relative_to(root_of(directory)).as_posix()
+    gets_there = await asyncio.to_thread(in_repository, place, size)
+    return cut_name(place) if gets_there else None
 
 
 def _line(file: FileInList) -> str:
     origin = "a person" if file.thread is None else f"the thread {file.thread}"
     if file.by_coordinator:
         origin = "the coordinator"
+    if file.copy_of is not None:
+        origin += f", a copy of {file.copy_of} in the repository"
     return (
         f"{file.name} (version {file.version}, {file.size} bytes, {kind_of(file.name)},"
         f" saved {file.saved_at:%Y-%m-%d} by {origin})"

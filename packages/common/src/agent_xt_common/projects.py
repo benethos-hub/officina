@@ -207,6 +207,9 @@ class ProjectFile(BaseModel):
     thread: str | None
     # The thread is the console of the project then, and the run is one of it.
     by_coordinator: bool
+    # The path in the repository when an agent saved a file of its working copy. Neither
+    # follows the other.
+    copy_of: str | None
 
 
 class NewCredential(BaseModel):

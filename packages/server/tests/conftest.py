@@ -26,7 +26,15 @@ from agent_xt_common.descriptions.agent_types import (
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.console import ConsoleAnswer, ConsoleBriefing, Done
+from agent_xt_common.messaging.console import (
+    AddLink,
+    AskConsole,
+    ConsoleAnswer,
+    ConsoleBriefing,
+    ConsoleRequest,
+    Done,
+    RemoveLink,
+)
 from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
@@ -107,6 +115,7 @@ from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.skills import SkillsOfAgents
 from agent_xt_server.domain.turns.turns import Turns
 from agent_xt_server.shared.memory import Change, NewPoint, Point
+from agent_xt_server.shared.records import LinkFields
 from agent_xt_server.web.app import create_app
 
 MakeEvent = Callable[..., Event]
@@ -1043,3 +1052,96 @@ async def project(
 ) -> Memories:
     project_id = (await threads.one(console)).project_id
     return Memories(database, threads, work, marking_of, console, project_id)
+
+
+class Coordinator:
+    """The agent in the console of a project, moved by hand."""
+
+    def __init__(
+        self,
+        console: Console,
+        messages: Messages,
+        threads: Threads,
+        projects: Projects,
+        project: Any,
+    ) -> None:
+        self._console = console
+        self._messages = messages
+        self._threads = threads
+        self._projects = projects
+        self._project = project
+        self._step = 20
+        self.family: Any = None
+
+    async def begin(self, task: str = "Look around.") -> None:
+        """Begin a run that a person entered with a text."""
+        run_id = await self._threads.enter(self._project.console, task)
+        self.family = await self._project.work(run_id)
+
+    async def begin_by_notice(self) -> None:
+        """Begin the run that the server entered, since a thread came to rest."""
+        run, _ = await self._project.brief()
+        self.family = run.family
+
+    @property
+    def id(self) -> UUID:
+        return UUID(str(self.family.root))
+
+    def call(self, request: ConsoleRequest) -> AskConsole:
+        self._step += 2
+        return AskConsole(
+            agent_id=self.id,
+            turn=self.family.turn_of(self.id),
+            step=self._step,
+            call_id="a",
+            request=request,
+        )
+
+    async def send(self, call: AskConsole) -> str:
+        answer = await self._console.ask(call)
+        assert isinstance(answer, Done | NotAllowed)
+        return answer.text if isinstance(answer, Done) else answer.reason
+
+    async def add(
+        self, address: str = "https://docs.example/parking", name: str = "docs"
+    ) -> str:
+        """Add a link."""
+        return await self.send(self.call(AddLink(name=name, address=address)))
+
+    async def remove(self, name: str = "docs") -> str:
+        """Remove a link."""
+        return await self.send(self.call(RemoveLink(name=name)))
+
+    async def gets(self, text: str) -> None:
+        """Let a person write to the coordinator, which takes the text."""
+        await self._messages.write(self.id, text)
+        async with self._project.database.transaction() as data:
+            waits = await data.person_messages.waiting(self.id)
+            await data.person_messages.end(self.id, [one.id for one in waits], "taken")
+
+    async def asks(self, question: str, answer: str) -> None:
+        """Let the coordinator ask a person, who answers. Its next turn begins."""
+        await self.family.ask(self.id, question)
+        await self.family.wait("ask")
+        await self._messages.send_as_person(Answer(to=self.id, text=answer))
+        await self.family.begin(self.id)
+
+    async def links(self) -> list[LinkFields]:
+        return list((await self._projects.one(self._project.project_id)).links)
+
+    async def has(self, *links: LinkFields, folders: tuple[str, ...] = ()) -> None:
+        """Store links and folders of the project, in place of those before."""
+        fields = {"links": list(links), "folders": list(folders)}
+        async with self._project.database.transaction() as data:
+            await data.projects.change(self._project.project_id, fields)
+
+
+@pytest.fixture
+def coordinator(
+    console_requests: Console,
+    messages: Messages,
+    threads: Threads,
+    projects: Projects,
+    project: Any,
+) -> Coordinator:
+    return Coordinator(console_requests, messages, threads, projects, project)

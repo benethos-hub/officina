@@ -6,6 +6,7 @@ import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
 import { sideOf, useFiles } from "../live/files";
 import { useProject } from "../live/projects";
+import { sayCopies } from "./copies";
 import { FileEntry } from "./FileEntry";
 import { ProjectHead } from "./ProjectHead";
 import { Unknown } from "./Unknown";
@@ -34,6 +35,7 @@ export function ResultsView({ projectId }: { projectId: string }) {
             {onDisk
               ? "Agents save here what they made. The files lie on a disk of the workers, in the folder of the project below their folder for files. You open them there."
               : "Agents save here what they made. You can give a file a new version, for example one with corrections."}
+            {sayCopies(results ?? [])}
           </p>
           {shown.length > 0 ? (
             <Rows label="Results">
