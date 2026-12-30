@@ -71,7 +71,10 @@ function Known({ project, console, threads }: KnownProps) {
         <History label="The talk with the coordinator">
           {runs === null && <None>The talk is loading.</None>}
           {runs?.length === 0 && (
-            <None>Nothing was said yet. Tell the coordinator a goal.</None>
+            <None>
+              Nothing was said yet.
+              {project.archived_at == null && " Tell the coordinator a goal."}
+            </None>
           )}
           {runs !== null && runs.length > shown && (
             <p className="older">

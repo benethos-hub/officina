@@ -735,6 +735,12 @@ test("the console of an archived project shows the talk and takes no text", asyn
   expect(turn(1).queryByRole("button")).toBeNull();
   expect(page().getByText("The project is archived. It takes no task.")).toBeTruthy();
   expect(page().getByText("archived").className).toBe("chip idle");
+
+  // Without a talk nobody is asked for a goal, since no text can be entered.
+  cleanup();
+  give([]);
+  await open();
+  expect(page().getByText("Nothing was said yet.")).toBeTruthy();
 });
 
 test("a project that the server does not know is said", async () => {
