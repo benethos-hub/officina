@@ -117,7 +117,8 @@ together.
 
 The server enters runs of its own into a thread to bring its result in. The history
 names them and folds their task, which is written for the agent. What they leave is not
-shown as work of the thread.
+shown as work of the thread. Of every other long task the first lines stand there, and a
+line below them opens the whole of it.
 
 The console lists the threads whose work the server did not bring into the start of the
 project, so that nobody takes that work for lost or for brought in. It shows five of them
@@ -149,8 +150,8 @@ way from a point that was taken in to its original, and back. A point of the fir
 leads to the one that the thread got from it. The row that a link leads to is open, has the
 focus and stands in sight as a whole.
 
-The start of an agent holds, folded, what came with its task from the memory, as the model
-got it.
+The start of an agent holds its task, a long one with its first lines. What came with the
+task from the memory stands folded below it, as the model got it.
 
 The timeline says in words what an agent did with the memory, and the filter "Points"
 shows these entries alone. A call that was refused is shown as the call of any other tool.
@@ -295,7 +296,7 @@ the project has no files. With a disk the page of the files shows the list alone
 takes no file and hands none out. A removal takes a file out of the list and leaves it
 on the disk.
 
-The page of a thread shows at each run the versions that its agents saved.
+The pages of a thread and of a console show at each run the versions that it saved.
 
 The button with the plus at the field for a text is switched off. A file cannot be
 attached to a text yet.
@@ -335,20 +336,28 @@ page could not tell a removed point from one that is still on its way.
 The console shows the newest 20 runs until a person asks for older ones. It loads the
 events of each run that it shows, to say what the coordinator did there. The console
 and the page of a thread stay at their end while they grow, until a person scrolls up.
-In a narrow window the page scrolls as a whole, and the field is its end then.
+What a person opens there stays in sight from its beginning. In a narrow window the page
+scrolls as a whole, and the field is its end then.
 What waits for a person there stands above the field for the next text. The console
 says there how far the coordinator is with it, when it can deal with it too. In the
 field the Enter key sends, and Shift with Enter makes a new line.
 
 The page of a run folds the arguments and the result of a tool that are longer
-than 6 lines or 400 characters. A call that failed is shown open.
+than 6 lines or 400 characters. A call that failed is shown open. The arguments of the
+tools that agents use most stand there one by one: a command as a command, a path as a
+path, the new text of a change below the old one. Of a long command and a long task the
+first lines are shown. `views/Called.tsx` names these tools. An argument that it does not
+know stands below the others as name and value. The arguments of all other tools are shown
+as the JSON that they are, and so is what was cut off. What the check said about a command
+stands with its call. A result that says no more than that is left out.
 
 The answers on the pages of a console and of a thread are shown as Markdown, with the
 library `react-markdown` and its extension `remark-gfm` for tables. HTML in an answer
 is shown as text. A picture is not loaded, since the browser would then ask an address
 that a model chose. Its address is shown in its place. Only an address that begins with
-`http` or `https` becomes a link. It opens in a new tab. All other texts of agents are
-shown as they are.
+`http` or `https` becomes a link. It opens in a new tab. The timeline of a run shows the
+result of an agent like that, and what a model says between its calls. There a character
+that nobody sees is written out. All other texts of agents are shown as they are.
 
 The colours follow the system until a person picks light or dark in the menu at the
 foot of the bar. The browser keeps that choice.

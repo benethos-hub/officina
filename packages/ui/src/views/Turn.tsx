@@ -4,6 +4,7 @@ import { Chip } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Said } from "../blocks/History";
 import { Link } from "../blocks/Link";
+import { LongText } from "../blocks/LongText";
 import { takeOut } from "../live/threads";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
@@ -12,6 +13,7 @@ import { Progress } from "./Progress";
 import { RunChip } from "./RunChip";
 import { SavedFiles } from "./SavedFiles";
 import { useSending } from "./sending";
+import { withLines } from "./TextOfRun";
 import { Time } from "./Time";
 import "./turn.css";
 
@@ -43,7 +45,7 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
         }
       >
         {run.purpose == null ? (
-          run.task
+          <LongText text={run.task} whole={withLines("The whole task", run.task)} />
         ) : (
           <ToBringIn purpose={run.purpose} task={run.task} />
         )}

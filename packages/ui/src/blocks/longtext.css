@@ -1,0 +1,29 @@
+/* A long text: its first lines, and in their place the whole of it once it is open */
+.longtext {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.longtext > .first {
+  margin-bottom: 4px;
+}
+
+.longtext > p.first {
+  margin-top: 0;
+}
+
+.longtext > .first > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.longtext:has(> .fold[open]) > .first {
+  display: none;
+}
+
+/* The words stay at the edge at which they stood. */
+.longtext .folded {
+  margin-left: 0;
+}

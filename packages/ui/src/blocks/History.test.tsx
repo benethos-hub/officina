@@ -43,6 +43,56 @@ test("a history stays at its end until a person scrolls up", () => {
   expect(FakeGrowth.all).toEqual([]);
 });
 
+test("what a person opens stays in sight from its beginning", () => {
+  render(
+    <Talk>
+      <History label="Talk">
+        <details>
+          <summary>Result</summary>
+          <p>7 passed</p>
+        </details>
+      </History>
+    </Talk>,
+  );
+  const history = screen.getByRole("log", { name: "Talk" });
+  const part = screen.getByRole("group");
+  vi.spyOn(history, "clientHeight", "get").mockReturnValue(300);
+  const size = vi.spyOn(history, "scrollHeight", "get");
+  const box = vi.spyOn(part, "getBoundingClientRect");
+  // The part begins 400 below the top of the history. What follows it is new.
+  const grow = (height: number, more = 0) => {
+    box.mockImplementation(() => ({ top: 400 - history.scrollTop, height }) as DOMRect);
+    size.mockReturnValue(400 + height + more);
+    FakeGrowth.grow();
+    return history.scrollTop;
+  };
+  expect(grow(20)).toBe(120);
+  fireEvent.click(screen.getByText("Result"));
+  // A short one is shown whole. The history is still at its end.
+  expect(grow(80)).toBe(180);
+  // What it holds can come later. Its beginning does not go beyond the top.
+  expect(grow(900)).toBe(388);
+  expect(grow(900, 200)).toBe(388);
+  // Back at the end the history follows again, also when the part gets higher.
+  history.scrollTop = 1200;
+  fireEvent.scroll(history);
+  expect(grow(900, 300)).toBe(1300);
+  expect(grow(1000, 300)).toBe(1400);
+  // A browser can hold what stands below the part. Then the part goes up instead.
+  fireEvent.click(screen.getByText("Result"));
+  expect(grow(20)).toBe(120);
+  fireEvent.click(screen.getByText("Result"));
+  history.scrollTop = 1000;
+  expect(grow(900)).toBe(388);
+  history.scrollTop = 200;
+  fireEvent.scroll(history);
+  fireEvent.click(screen.getByText("Result"));
+  expect(grow(20)).toBe(200);
+  fireEvent.click(screen.getByText("Result"));
+  history.scrollTop = 1080;
+  expect(grow(900)).toBe(200);
+});
+
 test("in a narrow window the page stays at the field below the history", () => {
   const { container } = render(
     <Columns>

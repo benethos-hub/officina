@@ -331,7 +331,7 @@ const each: [string, Event, string[]][] = [
   [
     "tool_called",
     called(1, "a"),
-    ["Tool read_file", '{"path":"a.txt"}', "Waiting for the result."],
+    ["Tool read_file", "a.txt", "Waiting for the result."],
   ],
   [
     "tool_returned",
@@ -376,6 +376,21 @@ test.each([
   expect(shown()[0]).toMatch(/Read it\.$/);
 });
 
+test("the start of an agent shows the first lines of a long task", () => {
+  const task = Array.from({ length: 12 }, (_, line) => `line ${String(line + 1)}`).join("\n");
+  show({
+    ...frame(1),
+    kind: "agent_started",
+    data: { agent: "reader", model: "small", task: { text: task, cut: true }, record: null },
+  });
+  const quoted = document.querySelector(".event > .quoted");
+  expect(quoted?.querySelector(".first")?.textContent).not.toContain("line 7");
+  expect(quoted?.querySelector("summary")?.textContent).toBe("The whole task, 12 lines");
+  expect(quoted?.querySelector(".folded")?.textContent).toBe(task);
+  // That its end is missing is said without a click.
+  expect(quoted?.nextElementSibling?.className).toBe("cut");
+});
+
 test.each<[Outcome, string]>([
   [
     { kind: "joining", start_is_in: true, tests: "passed" },
@@ -404,7 +419,7 @@ test.each<[Outcome, string]>([
 
 test("the arguments of a call show the characters that nobody sees", () => {
   show(called(1, "a", '{"command":"ls \u202e# x"}'));
-  expect(shown()[0]).toContain('{"command":"ls \\u{202e}# x"}');
+  expect(shown()[0]).toContain("ls \\u{202e}# x");
 });
 
 test("the state of the agent is shown and follows its changes", () => {
@@ -475,6 +490,39 @@ test("the check of a command is shown with its call", () => {
   expect(shown()[1]).toContain("The rules allowed the command.A rule allows it: ls .*");
   expect(shown()[1]).toContain("three words");
   expect(shown()[1]).not.toContain("Tokens");
+});
+
+test("a refused command is told once", () => {
+  const refused = (position: number, verdict: "refuse" | "unsure", result: string): Event[] => {
+    const call_id = `call-${String(position)}`;
+    const reason = text("A rule refuses it: git push.*");
+    const none = { input_tokens: 0, output_tokens: 0 };
+    return [
+      called(position, call_id),
+      {
+        ...frame(position + 1),
+        kind: "command_checked",
+        data: { call_id, stage: "rules", verdict, reason, ...none },
+      },
+      {
+        ...frame(position + 2),
+        kind: "tool_returned",
+        data: { call_id, tool: "read_file", succeeded: false, result: text(result) },
+      },
+    ];
+  };
+  const said = "The command was refused and did not run. A rule refuses it: git push.*";
+  show(
+    ...refused(1, "refuse", said),
+    ...refused(4, "refuse", `${said} Ask a person.`),
+    ...refused(7, "unsure", said),
+  );
+  const [once, more, unsure] = shown();
+  expect(once).toMatch(/The rules refused the command\.A rule refuses it: git push\.\*$/);
+  // What the result says beyond the check stays.
+  expect(more).toContain("The call failed");
+  expect(more).toContain("Ask a person.");
+  expect(unsure).toContain("The call failed");
 });
 
 test("a lost connection is joined again after the last position", () => {

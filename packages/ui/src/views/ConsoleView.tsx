@@ -63,7 +63,7 @@ interface KnownProps {
 }
 
 function Known({ project, console, threads }: KnownProps) {
-  const runs = useRunsOfThread(console.id);
+  const runs = useRunsOfThread(console.id, project.id);
   const { waiting } = useWaitingIn(project.id);
   const [shown, setShown] = useState(NEWEST);
   const [text, setText] = useState("");

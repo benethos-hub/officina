@@ -19,6 +19,7 @@ import type {
 } from "../api/types";
 import {
   FakeServer,
+  aFile,
   aHeldLine,
   aPoint,
   aPointQuestion,
@@ -446,6 +447,30 @@ test("what a fold marked is only offered, and so is that of a run that failed", 
   server.gives.set("/api/projects/parking", aProject("parking", { memory: "manual" }));
   await tell({ what: "project", project_id: "parking" });
   expect(fold.querySelector(".hint")?.textContent).toBe("You decide on what it offered.");
+});
+
+test("a turn shows the files that the coordinator saved, as they come", async () => {
+  give([aRunOf("talk", 1, { state: "running" })]);
+  await open();
+  expect(turn(1).queryByText(/^Saved/)).toBeNull();
+  const plan = aFile("plan.md", { version: 2, size: 999, run_id: "talk-1", thread_id: "talk" });
+  server.gives.set(LINE, [aRunOf("talk", 1, { state: "running", files: [plan] })]);
+  await tell({ what: "project", project_id: "parking" });
+  expect(turn(1).getByText("Saved in the files of the project")).toBeTruthy();
+  const files = within(turn(1).getByRole("list", { name: "Files of run 1" }));
+  expect(files.getByRole("listitem").textContent).toBe("plan.mdversion 2, 999 bytes");
+  expect(files.getByRole("link").getAttribute("href")).toBe(
+    "/api/projects/parking/files/plan.md/content?version=2",
+  );
+});
+
+test("the files of the coordinator are no download when they lie on a disk", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
+  const files = [aFile("plan.md")];
+  give([aRunOf("talk", 1, { state: "finished", answer: "Done.", files })]);
+  await open();
+  expect(turn(1).getByText("Saved on the disk of the project")).toBeTruthy();
+  expect(turn(1).queryByRole("link", { name: "plan.md" })).toBeNull();
 });
 
 test("a coordinator at work shows its acts as they come and takes a message", async () => {

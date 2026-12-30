@@ -157,11 +157,13 @@ test("the result of an agent stands in the timeline once, and formatted", async 
   const result = "**Done.** All tests pass.\n\n- `fees.py`";
   follow(anAgent("a", null), started("task one"), answered(2, result));
   // The agent goes on or ends here. Nobody knows yet, so it is an answer like any other.
-  expect(entry("The model answered")?.querySelector("pre")?.textContent).toBe(result);
+  const said = page().getByText("Done.");
+  expect(said.tagName).toBe("STRONG");
+  expect(said.closest(".event")).toBe(entry("The model answered"));
 
   follow(finished(3, result));
   const answer = entry("The model answered");
-  expect(answer?.querySelector("pre")).toBeNull();
+  expect(answer?.querySelector(".formatted")).toBeNull();
   expect(answer?.textContent).toContain("This is the result of the agent.");
   expect(answer?.textContent).toContain(`${(1200).toLocaleString()} in, 80 out`);
   const end = entry("The agent finished");
@@ -182,11 +184,28 @@ test("an answer that is not the result keeps its text, and a cut result says so"
     answered(3, "", ["end_run"]),
     finished(4, "The fees are right.", true),
   );
-  expect(page().getByText("I read the code first.").tagName).toBe("PRE");
+  expect(page().getByText("I read the code first.").tagName).toBe("P");
   expect(page().queryByText(/This is the result of the agent/)).toBeNull();
   const end = entry("The agent finished");
   expect(end?.textContent).toContain("The fees are right.");
   expect(end?.textContent).toContain("The end of this text was cut off.");
+});
+
+test("what a model says between its calls is formatted by the rules of an answer", async () => {
+  server.gives.set("/api/runs/one", aRun("one", { state: "running" }));
+  await open();
+  const said =
+    "I read `fees.py` and [the rates](https://example.org/rates).\n\n" +
+    "![A chart](https://example.org/a.png) <b>12\u202e</b>";
+  follow(anAgent("a", null), started("task one"), answered(2, said, ["read_file"]));
+  const words = entry("The model answered")?.querySelector(".formatted");
+  expect(words?.querySelector("code")?.textContent).toBe("fees.py");
+  expect(words?.querySelector("a")?.getAttribute("href")).toBe("https://example.org/rates");
+  expect(words?.querySelector("img, b")).toBeNull();
+  // What nobody sees is written out, as everywhere in the timeline.
+  expect(words?.textContent).toContain(
+    "A chart (https://example.org/a.png) <b>12\\u{202e}</b>",
+  );
 });
 
 test("a run that the server does not know is said", async () => {

@@ -3,16 +3,18 @@ import type { ReactNode } from "react";
 
 import type { Event } from "../api/types";
 import { Fold } from "../blocks/Fold";
+import { LongText } from "../blocks/LongText";
 import type { CommandChecked, SkillLoadEnded, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer, sayTokens } from "./answers";
+import { Called } from "./Called";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
 import { sayMemoryCall } from "./memoryCalls";
 import type { Known } from "./ofPoints";
 import { sayOutcome } from "./outcome";
 import { Lacked, sayLoaded, saySkillCall } from "./skillCalls";
-import { Block, Cut, Result } from "./TextOfRun";
+import { Block, Cut, Result, withLines } from "./TextOfRun";
 import { Time } from "./Time";
 
 interface Props {
@@ -89,12 +91,19 @@ function describe({
   handed = null,
 }: Props): { title: string; body: ReactNode } {
   switch (event.kind) {
-    case "agent_started":
+    case "agent_started": {
+      const { task } = event.data;
       return {
         title: `Agent ${event.data.agent} started with the model ${event.data.model}`,
         body: (
           <>
-            <Block text={event.data.task} />
+            <div className="quoted">
+              <LongText
+                text={showHidden(task.text)}
+                whole={withLines("The whole task", task.text)}
+              />
+            </div>
+            {task.cut && <Cut />}
             {/* In the order in which the model reads them. An old event lacks the first. */}
             {event.data.from_memory != null && (
               <Fold summary="What came with it from the memory">
@@ -109,6 +118,7 @@ function describe({
           </>
         ),
       };
+    }
     case "agent_went_on":
       return {
         title: "The agent goes on",
@@ -126,7 +136,10 @@ function describe({
           <>
             {isResult && <p>This is the result of the agent. It stands below.</p>}
             {!isResult && event.data.text.text !== "" && (
-              <Block text={event.data.text} />
+              <>
+                <Formatted text={showHidden(event.data.text.text)} />
+                {event.data.text.cut && <Cut />}
+              </>
             )}
             {event.data.tools.length > 0 && (
               <p>
@@ -149,11 +162,9 @@ function describe({
         title: `Tool ${event.data.tool}`,
         body: (
           <>
-            {event.data.arguments.text !== "{}" && (
-              <Block text={event.data.arguments} hidden fold="What it was called with" />
-            )}
+            <Called call={event} />
             {check !== undefined && <Check event={check} />}
-            {result !== undefined && <Result event={result} />}
+            {result !== undefined && !isSaid(check, result) && <Result event={result} />}
             {result === undefined && last && (
               <p className="waiting">Waiting for the result.</p>
             )}
@@ -297,6 +308,16 @@ function OnItsWay({ agentId }: { agentId: string }) {
       {answer === null ? "Waiting for the answer." : sayAnswer(answer)}
     </p>
   );
+}
+
+/**
+ * Whether the check of a refused command says all that the result says. A command that the
+ * judge was unsure about can be refused too, and then the result alone says so.
+ */
+function isSaid(check: CommandChecked | undefined, { data }: ToolReturned): boolean {
+  if (check?.data.verdict !== "refuse" || data.succeeded) return false;
+  const reason = check.data.reason.text;
+  return data.result.text === `The command was refused and did not run. ${reason}`;
 }
 
 function Check({ event }: { event: CommandChecked }) {
