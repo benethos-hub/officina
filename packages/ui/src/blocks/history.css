@@ -65,7 +65,8 @@
   overflow: auto;
 }
 
-.pinned > * {
+/* Its place counts more than the margin that a note or a list brings along. */
+.talk > .pinned > * {
   width: min(var(--col), calc(100cqw - 56px));
   margin: 0 0 8px max(28px, calc((100cqw - var(--col)) / 2));
 }

@@ -45,7 +45,9 @@ export function TextField(props: Props) {
     if (current === null) return;
     // The height of the text is known only once the field is free to shrink.
     current.style.height = "auto";
-    current.style.height = `${String(current.scrollHeight)}px`;
+    // Inside a card the field has a frame, which is no part of its text.
+    const frame = current.offsetHeight - current.clientHeight;
+    current.style.height = `${String(current.scrollHeight + frame)}px`;
   }, [text]);
 
   function submit(submitted: SubmitEvent) {

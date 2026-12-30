@@ -88,6 +88,15 @@ test("the field grows with its text", () => {
   expect(field().style.height).toBe("54px");
 });
 
+test("a frame around the text needs room too, or a scroll bar shows", () => {
+  render(<Field inCard />);
+  vi.spyOn(field(), "scrollHeight", "get").mockReturnValue(33);
+  vi.spyOn(field(), "clientHeight", "get").mockReturnValue(33);
+  vi.spyOn(field(), "offsetHeight", "get").mockReturnValue(35);
+  write("one");
+  expect(field().style.height).toBe("35px");
+});
+
 test("the field names its keys, its limit and its further buttons", () => {
   const { container } = render(<Field />);
   expect(container.querySelector(".hint")?.textContent).toBe(
