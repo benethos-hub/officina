@@ -632,6 +632,12 @@ The format names three stages, and this design follows them.
 - The tool `load_skill` returns the instructions. The tool
   `read_skill_file` reads a file of the skill. An agent that may use
   at least one skill has both. Its type does not name them.
+- The task says what has to come out, and the skill says how to get
+  there. The agent is told so beside the list and at the head of the
+  skill that it loaded. The types that write tasks for others are told
+  to leave the way out. In a run against a real model two agents had
+  loaded a skill and passed its program by, since their task described
+  another way.
 - A skill that was loaded stays in the stored steps of the agent, so
   a later turn has it without loading it again.
 - The web interface shows in the timeline which skill an agent

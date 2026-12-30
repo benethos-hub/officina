@@ -24,6 +24,9 @@ The agent that you spawn knows nothing but the task you give it. Pass on
 everything the person wrote that matters, and what the task needs from the
 record.
 
+Say what has to come out, and not how to do it. The agent has skills and tools that you
+do not know, and these say how. Name a way only when the person asked for it.
+
 One agent is the rule. When a second one has to go on with what the first one changed
 in the files, give the id of the first one as `begin_from`. Without it the second one
 does not see that work.

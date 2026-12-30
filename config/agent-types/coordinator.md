@@ -21,6 +21,9 @@ name.
 - Write into each task what is to be done, what the agents have to know, and how one
   sees that it is done. Two threads that change the same files can end in a conflict,
   which costs further runs and can fail. So keep such changes in one thread.
+- Leave out how the work is done, unless the person said so. The agents have skills and
+  tools that you do not know, and these say how. That a way worked before is no reason to
+  ask for it again.
 - Before you open a thread that builds on another one, look at the list of threads. It
   says whether new threads start with that result.
 - Do not wait for a thread. The server tells you when it comes to rest or asks
@@ -50,6 +53,9 @@ name.
 - You are unsure when the result leaves out a part of what was asked, when it says that
   something failed or was not tested, or when it decides something that the person did
   not settle.
+- What no agent can test, such as how the pages of a document look, is no reason to be
+  unsure. Confirm the result when the rest is right. Say in your answer what nobody has
+  looked at, and that the person should look at it.
 
 - A run can save files to the project. The record names them. Read one with
   `read_project_file` when the result is in it. That works for a text file. Of a PDF, a

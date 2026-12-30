@@ -393,7 +393,8 @@ address, and it cannot give an address of its own.
 A skill says how one kind of work is done well. An agent loads it when its task needs
 such work. A skill has the format of Agent Skills, so one that was written for another
 agent system can be put here as it is. Its text counts as instructions. Read a skill from
-somebody else before you put it here, with its programs.
+somebody else before you put it here, with its programs. An agent is told to work in the
+way of the skill, also when its task or a point of the memory describes another way.
 
 A skill is a folder below `skills` with a file `SKILL.md`. That file begins with a head
 between two lines of three dashes, and the instructions follow. The folder can hold more

@@ -144,7 +144,9 @@ async def test_a_skill_comes_with_its_instructions_and_names_its_files(
     context: Any,
 ) -> None:
     assert (await tools.load_skill(context, "letter")).split("\n\n") == [
-        "These are the instructions of the skill letter.",
+        "These are the instructions of the skill letter. Your task says what has to"
+        " come out, and the skill says how to get there. Keep to it also when the task"
+        " or a point of the memory describes another way.",
         "The skill says where it works: Needs paper.",
         "Be kind.",
         "Its other files, which read_skill_file reads:\n"
