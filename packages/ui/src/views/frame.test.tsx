@@ -70,8 +70,10 @@ test("each address leads to one page", () => {
   expect(pageOf(entryAddress("a", 7))).toEqual({ name: "memory", id: "a", entry: 7 });
   expect(pageOf(entriesFrom("a", "1-b"))).toEqual({ name: "memory", id: "a", from: "1-b" });
   expect(pageOf(notesAddress("a"))).toEqual({ name: "memory", id: "a", notes: true });
+  expect(pageOf("#/projects/a/attachments")).toEqual({ name: "attachments", id: "a" });
   expect(pageOf("#/projects/a/instructions")).toEqual({ name: "instructions", id: "a" });
   expect(pageOf("#/projects/a/skills")).toEqual({ name: "skills", id: "a" });
+  expect(pageOf("#/projects/a/results")).toEqual({ name: "results", id: "a" });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
   // The memory had a card in the settings once.
   expect(pageOf("#/projects/a/settings/memory")).toEqual({ name: "memory", id: "a" });
@@ -79,7 +81,7 @@ test("each address leads to one page", () => {
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
   const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];
   const long = "#/projects/a/memory/12345678901234567890";
-  const deep = ["#/projects/a/3", "#/projects/a/files/3", "#/projects/a/memory/3/4", long];
+  const deep = ["#/projects/a/3", "#/projects/a/attachments/3", "#/projects/a/memory/3/4", long];
   const cards = ["#/projects/a/settings/other", "#/threads/a/settings/memory"];
   const others = [...wrong, "#/projects/a/other", "#/threads/a/settings", ...deep, ...cards];
   for (const address of others) {
@@ -93,6 +95,8 @@ test("an address of before the rework still leads to its page", () => {
   expect(pageOf("#/projects")).toEqual({ name: "overview" });
   expect(pageOf("#/consoles/a")).toEqual({ name: "console", id: "a" });
   expect(isSamePage("#/consoles/a", "#/projects/a")).toBe(true);
+  expect(pageOf("#/projects/a/files")).toEqual({ name: "attachments", id: "a" });
+  expect(isSamePage("#/projects/a/files", "#/projects/a/attachments")).toBe(true);
   expect(isSamePage("#/projects/a", "#/projects/b")).toBe(false);
   expect(isSamePage("#/projects/a", "#/projects/a/threads")).toBe(false);
   // The list of threads stays the same page with another pick.
@@ -174,12 +178,13 @@ test("the bar belongs to one project, also on a page above the projects", async 
     ["Console", "#/projects/parking"],
     ["Threads", "#/projects/parking/threads"],
     ["Context", "#/projects/parking/memory"],
+    ["Results", "#/projects/parking/results"],
     ["Settings", "#/projects/parking/settings"],
   ]);
   const settings = project.getByRole("link", { name: "Settings" });
   expect(settings.getAttribute("aria-current")).toBe("page");
   await go("#/waiting");
-  expect(links(project)).toHaveLength(4);
+  expect(links(project)).toHaveLength(5);
   expect(project.getByTitle("Change the project").textContent).toContain("parking");
   expect(settings.getAttribute("aria-current")).toBeNull();
   // The browser keeps it.
@@ -195,23 +200,34 @@ function row(name: string) {
     .map((tab) => `${tab.textContent}${tab.getAttribute("aria-current") === null ? "" : "*"}`);
 }
 
+/** The first row of the pages of a project while nothing waits, with one that is open. */
+function firstRow(open: string) {
+  const pages = ["Console", "Threads", "Context", "Results", "Settings"];
+  return pages.map((one) => (one === open ? `${one}*` : one));
+}
+
 test("the pages with what the agents are given stand in a second row", async () => {
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set("/api/projects/parking", aProject("parking"));
-  server.gives.set("/api/projects/parking/files", [aFile("fees.csv"), aFile("plan.md")]);
+  // What an agent saved is none of it.
+  server.gives.set("/api/projects/parking/files", [
+    aFile("fees.csv"),
+    aFile("plan.md"),
+    aFile("report.docx", { run_id: "r" }),
+  ]);
   const inUse = "/api/projects/parking/points?state=in_use&most=1";
   server.gives.set(inUse, aPointPage([aPoint(1), aPoint(2), aPoint(3)]));
-  await open("#/projects/parking/files");
-  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context*", "Settings"]);
-  expect(row("Context of parking")).toEqual(["Memory 3", "Files 2*", "Instructions", "Skills"]);
+  await open("#/projects/parking/attachments");
+  expect(row("Pages of parking")).toEqual(firstRow("Context"));
+  expect(row("Context of parking")).toEqual(["Memory 3", "Attachments 2*", "Instructions", "Skills"]);
   // The bar shows nothing of the second row.
   const context = bar().getByRole("link", { name: "Context" });
   expect(context.getAttribute("aria-current")).toBe("page");
   await go("#/projects/parking/context");
-  expect(row("Context of parking")).toEqual(["Memory 3*", "Files 2", "Instructions", "Skills"]);
+  expect(row("Context of parking")).toEqual(["Memory 3*", "Attachments 2", "Instructions", "Skills"]);
   expect(context.getAttribute("aria-current")).toBe("page");
   await go("#/projects/parking/settings");
-  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context", "Settings*"]);
+  expect(row("Pages of parking")).toEqual(firstRow("Settings"));
   expect(page().queryByRole("navigation", { name: "Context of parking" })).toBeNull();
   expect(context.getAttribute("aria-current")).toBeNull();
 });
@@ -229,9 +245,10 @@ test("a mark shows the way to what waits in the memory", async () => {
   ]);
   // A question of an agent waits in the console and in its thread.
   server.gives.set("/api/waiting", [aQuestion("a", inParking)]);
-  await open("#/projects/parking/files");
-  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context 2*", "Settings"]);
-  expect(row("Context of parking")).toEqual(["Memory 2", "Files*", "Instructions", "Skills"]);
+  await open("#/projects/parking/attachments");
+  const pages = ["Console", "Threads", "Context 2*", "Results", "Settings"];
+  expect(row("Pages of parking")).toEqual(pages);
+  expect(row("Context of parking")).toEqual(["Memory 2", "Attachments*", "Instructions", "Skills"]);
   const marks = screen.getAllByText("2").map((one) => [one.className, one.closest("a")?.title]);
   expect(marks).toEqual([
     ["count wait", "Context of the project, 2 wait for you"],
@@ -382,10 +399,10 @@ test("the title of a page takes the focus when a person comes from another one",
   expect(document.activeElement).toBe(title());
 
   // The pages of a project have one title. What is read aloud tells them apart.
-  await go("#/projects/parking/files");
+  await go("#/projects/parking/attachments");
   expect(document.activeElement).toBe(title());
   expect(title().textContent).toBe("parking");
-  expect(title().getAttribute("aria-label")).toBe("Files of parking");
+  expect(title().getAttribute("aria-label")).toBe("Attachments of parking");
 
   // A form that is open from the start has its first field.
   await go(NEW_PROJECT);
@@ -395,7 +412,7 @@ test("the title of a page takes the focus when a person comes from another one",
 test("a page that loads for long leaves the focus where a person went", async () => {
   await open("#/waiting");
   // The page finds no project at first.
-  await go("#/projects/parking/files");
+  await go("#/projects/parking/attachments");
   fireEvent.click(screen.getByTitle("Search"));
   const search = screen.getByRole("searchbox", { name: "Search" });
   expect(document.activeElement).toBe(search);

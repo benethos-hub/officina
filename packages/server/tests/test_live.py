@@ -25,6 +25,7 @@ from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
 from agent_xt_server.domain.projects.credentials import Credentials
 from agent_xt_server.domain.projects.files import Files
+from agent_xt_server.domain.projects.folders_and_links import FoldersAndLinks
 from agent_xt_server.domain.projects.listing import Lists
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.results import Results
@@ -68,6 +69,7 @@ async def system(
     projects: Projects,
     credentials: Credentials,
     files: Files,
+    folders_and_links: FoldersAndLinks,
     threads: Threads,
     results: Results,
     lists: Lists,
@@ -85,6 +87,7 @@ async def system(
         projects,
         credentials,
         files,
+        folders_and_links,
         threads,
         results,
         lists,

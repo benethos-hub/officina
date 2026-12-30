@@ -24,11 +24,13 @@ type OfMemory = "memory" | "pinned_size" | "thread_points_size" | "archive_size"
 export type ProjectLink = Schemas["ProjectLink"];
 /**
  * One version of a file of a project. A server of an earlier version does not say that the
- * coordinator saved it.
+ * coordinator saved it, nor whether it is an attachment or a result.
  */
 export type ProjectFile = Omit<Schemas["ProjectFile"], LaterInFile> &
   Partial<Pick<Schemas["ProjectFile"], LaterInFile>>;
-type LaterInFile = "by_coordinator";
+type LaterInFile = "by_coordinator" | "belongs_to";
+/** Where a file belongs: to what a person gave the project or to what agents made. */
+export type FileSide = Schemas["FileSide"];
 /** Where the files of a project lie. */
 export type FilePlace = Schemas["FilePlace"];
 /** The projects with how each one stands, and how many each filter would show. */

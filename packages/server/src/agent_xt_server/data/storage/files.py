@@ -16,6 +16,17 @@ from agent_xt_common.states import ThreadKind
 from agent_xt_server.data.storage.tables import file_parts, files, runs, threads
 from agent_xt_server.shared.records import NewFile, StoredFile
 
+_FIRST = files.alias()
+# Whether a person saved the first version of a name. It has no run then. The versions
+# of a name are removed together, so the first one is there.
+_BEGUN_BY_PERSON = (
+    select(_FIRST.c.run_id.is_(None))
+    .where(_FIRST.c.project_id == files.c.project_id, _FIRST.c.name == files.c.name)
+    .where(_FIRST.c.version.is_not(None))
+    .order_by(_FIRST.c.version)
+    .limit(1)
+    .scalar_subquery()
+)
 _FILES = (
     select(
         files,
@@ -23,6 +34,10 @@ _FILES = (
         threads.c.title.label("thread"),
         # A file of a person has no thread.
         threads.c.kind.is_not_distinct_from(ThreadKind.CONSOLE).label("by_coordinator"),
+        # A file whose parts follow can be the first one of its name.
+        func.coalesce(_BEGUN_BY_PERSON, files.c.run_id.is_(None)).label(
+            "begun_by_person"
+        ),
     )
     .outerjoin(runs, runs.c.id == files.c.run_id)
     .outerjoin(threads, threads.c.id == runs.c.thread_id)

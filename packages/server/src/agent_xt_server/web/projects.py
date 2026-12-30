@@ -70,7 +70,7 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     )
     async def change_project(project_id: UUID, change: ProjectChange) -> Project:
         """Change a project. A field that is left out stays as it is."""
-        # A part of a field, such as a link, goes in whole, with what it leaves out.
+        # A field goes in whole, also with what a part of it leaves out.
         fields = cast(ProjectFields, change.model_dump(include=change.model_fields_set))
         try:
             with refuse_unknown_type(), _refuse_remote():

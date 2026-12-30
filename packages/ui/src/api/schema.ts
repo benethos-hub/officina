@@ -270,6 +270,9 @@ export interface paths {
         /**
          * Save File
          * @description Save the body as a file. A name that exists gets a new version.
+         *
+         *     `belongs_to` says where the person means to save it. A new file is an
+         *     attachment. A result can only get a new version.
          */
         post: operations["save_file_api_projects__project_id__files__name__post"];
         /**
@@ -297,6 +300,87 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Folder
+         * @description Name one more folder at the workers that the agents read.
+         */
+        post: operations["add_folder_api_projects__project_id__folders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/folders/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Folder
+         * @description Take a folder away from the agents. It stays at the workers.
+         */
+        delete: operations["remove_folder_api_projects__project_id__folders__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Link
+         * @description Name one more page that the agents read.
+         */
+        post: operations["add_link_api_projects__project_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/links/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Link
+         * @description Change a link. Its name can be a new one, and it keeps its place.
+         */
+        put: operations["change_link_api_projects__project_id__links__name__put"];
+        post?: never;
+        /** Remove Link */
+        delete: operations["remove_link_api_projects__project_id__links__name__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1633,6 +1717,12 @@ export interface components {
          */
         FilePlace: "server" | "disk";
         /**
+         * FileSide
+         * @description Where a file of a project belongs. Its first version decides for all of them.
+         * @enum {string}
+         */
+        FileSide: "attachments" | "results";
+        /**
          * FindingOutcome
          * @description What became of a finding. The one who got it says so.
          * @enum {string}
@@ -2651,6 +2741,9 @@ export interface components {
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
+         *
+         *     A folder and a link are added and removed one by one, each with its own request. A
+         *     whole list would undo what somebody else changed meanwhile.
          */
         ProjectChange: {
             /**
@@ -2720,16 +2813,6 @@ export interface components {
             /** @default server */
             files_at: components["schemas"]["FilePlace"];
             /**
-             * Folders
-             * @default []
-             */
-            folders: string[];
-            /**
-             * Links
-             * @default []
-             */
-            links: components["schemas"]["ProjectLink"][];
-            /**
              * Skills
              * @default all
              */
@@ -2748,6 +2831,7 @@ export interface components {
             size: number;
             /** Kind */
             kind: string;
+            belongs_to: components["schemas"]["FileSide"];
             /**
              * Saved At
              * Format: date-time
@@ -2768,6 +2852,14 @@ export interface components {
          * @enum {string}
          */
         ProjectFilter: "needs_person" | "working" | "at_rest" | "archived";
+        /**
+         * ProjectFolder
+         * @description A folder at the workers that the agents of a project read.
+         */
+        ProjectFolder: {
+            /** Name */
+            name: string;
+        };
         /**
          * ProjectHit
          * @description A project that the search found.
@@ -4347,7 +4439,9 @@ export interface operations {
     };
     save_file_api_projects__project_id__files__name__post: {
         parameters: {
-            query?: never;
+            query?: {
+                belongs_to?: components["schemas"]["FileSide"];
+            };
             header?: never;
             path: {
                 project_id: string;
@@ -4370,14 +4464,14 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectFile"];
                 };
             };
-            /** @description Unknown project */
+            /** @description Unknown project, or no result has this name */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description The files of the project are too large together */
+            /** @description The name belongs to the other side, the files are too large together, or they lie on a disk of the workers */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4471,6 +4565,228 @@ export interface operations {
             };
             /** @description The files lie on a disk of the workers */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_folder_api_projects__project_id__folders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectFolder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectFolder"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or the project has the most it can have */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_folder_api_projects__project_id__folders__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown project or folder */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_link_api_projects__project_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLink"];
+                };
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or the project has the most it can have */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_link_api_projects__project_id__links__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLink"];
+                };
+            };
+            /** @description Unknown project or link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name is taken, or the project has the most it can have */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_link_api_projects__project_id__links__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown project or link */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

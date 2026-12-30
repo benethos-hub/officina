@@ -54,7 +54,7 @@ interface EntryProps {
   title: ReactNode;
   /** A line below the title. */
   about?: ReactNode;
-  /** A size or a time, before the tools. */
+  /** A size, a time or a mark, before the tools. */
   when?: ReactNode;
   /** What can be done with it: small buttons and links. */
   tools?: ReactNode;

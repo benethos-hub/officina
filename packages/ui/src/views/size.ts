@@ -1,3 +1,5 @@
+import { MAX_FILE } from "../live/files";
+
 /**
  * Say a size in bytes in words. The units count in thousands, as the limits of
  * the server do.
@@ -9,6 +11,12 @@ export function saySize(bytes: number): string {
   if (bytes < 999_500) return `${inUnits(bytes / 1_000)} kB`;
   if (bytes < 999_500_000) return `${inUnits(bytes / 1_000_000)} MB`;
   return `${inUnits(bytes / 1_000_000_000)} GB`;
+}
+
+/** Say why the server would refuse a file of this size, or null when it takes it. */
+export function whyTooLarge(bytes: number): string | null {
+  if (bytes <= MAX_FILE) return null;
+  return `The file has ${saySize(bytes)}. A file has at most ${saySize(MAX_FILE)}.`;
 }
 
 /** One digit behind the point while the number is small, unless it is a nought. */

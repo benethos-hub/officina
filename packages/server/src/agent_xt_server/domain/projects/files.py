@@ -16,6 +16,7 @@ from agent_xt_common.messages import TurnOver
 from agent_xt_common.messaging.files import (
     FILE_PART,
     FileSaved,
+    FileSide,
     FilesListed,
     ListFiles,
     Outdated,
@@ -49,6 +50,21 @@ _ON_DISK: Final = (
     "The files of this project lie on a disk of the workers. The server keeps their"
     " list alone."
 )
+# What an agent is told that saves under the name of an attachment.
+_OF_A_PERSON: Final = (
+    "A person gave the project this file, and no agent changes it. Save yours under"
+    " another name."
+)
+# What a person is told whose file has a name of the other side.
+_ON_OTHER_SIDE: Final = {
+    FileSide.ATTACHMENTS: (
+        "An attachment has this name. Give it a new version on the page Attachments."
+    ),
+    FileSide.RESULTS: (
+        "A result has this name. Give the attachment another name, or give the result"
+        " a new version on the page Results."
+    ),
+}
 
 
 class UnknownFileError(Exception):
@@ -69,10 +85,18 @@ class Files:
         self._database = database
         self._live = live
 
-    async def save(self, project_id: UUID, name: str, content: bytes) -> StoredFile:
+    async def save(
+        self,
+        project_id: UUID,
+        name: str,
+        content: bytes,
+        side: FileSide = FileSide.ATTACHMENTS,
+    ) -> StoredFile:
         """Save a file that a person gives, as the next version of its name.
 
-        Raise ``UnknownProjectError`` or ``FileRefusedError``.
+        A new name is an attachment. A result can only get a new version from a person.
+        Raise ``UnknownProjectError`` or ``FileRefusedError``, and ``UnknownFileError``
+        when no result has the name.
         """
         new = NewFile(uuid4(), project_id, name, len(content), run_id=None)
         async with self._database.transaction() as data:
@@ -80,6 +104,7 @@ class Files:
             if project is None:
                 raise UnknownProjectError(str(project_id))
             _refuse_disk(project)
+            await _refuse_other_side(data, new, side)
             await _begin(data, new)
             for number in range(1, parts_of(new.size) + 1):
                 part = content[(number - 1) * FILE_PART : number * FILE_PART]
@@ -157,8 +182,11 @@ class Files:
             )
             file = await data.files.one(new.id)
             is_saved = file is not None and file.version is not None
-            if not is_saved and not await _is_newest(data, new, request.made_from):
-                return Outdated()
+            if not is_saved:
+                # Somebody can save one of this name between two parts.
+                refusal = await _why_not(data, new, request.made_from)
+                if refusal is not None:
+                    return refusal
             if file is None and request.number == 1:
                 try:
                     await _begin(data, new)
@@ -187,6 +215,10 @@ class Files:
                 return NotAllowed(reason="The server keeps the files of this project.")
             run_id = await data.agents.run_of(request.agent_id)
             new = NewFile(uuid4(), project.id, request.name, request.size, run_id)
+            known = await data.files.version(project.id, new.name, None)
+            if known is None and request.version > 1:
+                # A person put the versions before it into the folder.
+                return NotAllowed(reason=_OF_A_PERSON)
             try:
                 await _refuse_too_much(data, new)
             except FileRefusedError as error:
@@ -260,12 +292,25 @@ async def _begin(data: Transaction, new: NewFile) -> None:
     await data.files.begin(new)
 
 
-async def _is_newest(data: Transaction, new: NewFile, version: int | None) -> bool:
-    """Say whether a new file is made from the newest version, or from none."""
-    if version is None:
-        return True
+async def _refuse_other_side(data: Transaction, new: NewFile, side: FileSide) -> None:
+    """Refuse a file of a person for a side to which its name does not belong."""
     newest = await data.files.version(new.project_id, new.name, None)
-    return newest is not None and newest.version == version
+    if newest is None and side == FileSide.RESULTS:
+        raise UnknownFileError(new.name)
+    if newest is not None and newest.belongs_to != side:
+        raise FileRefusedError(_ON_OTHER_SIDE[newest.belongs_to])
+
+
+async def _why_not(
+    data: Transaction, new: NewFile, made_from: int | None
+) -> NotAllowed | Outdated | None:
+    """Say why an agent cannot save a file, or return ``None``."""
+    newest = await data.files.version(new.project_id, new.name, None)
+    if newest is not None and newest.belongs_to == FileSide.ATTACHMENTS:
+        return NotAllowed(reason=_OF_A_PERSON)
+    if made_from is None or (newest is not None and newest.version == made_from):
+        return None
+    return Outdated()
 
 
 def _refuse_disk(project: Project) -> None:
@@ -302,6 +347,7 @@ def _told(file: StoredFile) -> ProjectFile:
         name=file.name,
         version=file.version or 1,
         size=file.size,
+        belongs_to=file.belongs_to,
         saved_at=file.saved_at,
         thread=file.thread,
         by_coordinator=file.by_coordinator,

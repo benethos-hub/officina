@@ -821,7 +821,7 @@
     "/api/projects/{project_id}/files/{name}": {
       "post": {
         "summary": "Save File",
-        "description": "Save the body as a file. A name that exists gets a new version.",
+        "description": "Save the body as a file. A name that exists gets a new version.\n\n`belongs_to` says where the person means to save it. A new file is an\nattachment. A result can only get a new version.",
         "operationId": "save_file_api_projects__project_id__files__name__post",
         "parameters": [
           {
@@ -844,6 +844,15 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$",
               "title": "Name"
             }
+          },
+          {
+            "name": "belongs_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/FileSide",
+              "default": "attachments"
+            }
           }
         ],
         "responses": {
@@ -858,10 +867,10 @@
             }
           },
           "404": {
-            "description": "Unknown project"
+            "description": "Unknown project, or no result has this name"
           },
           "409": {
-            "description": "The files of the project are too large together"
+            "description": "The name belongs to the other side, the files are too large together, or they lie on a disk of the workers"
           },
           "413": {
             "description": "The file is too large"
@@ -1055,6 +1064,275 @@
           },
           "409": {
             "description": "The files lie on a disk of the workers"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/folders": {
+      "post": {
+        "summary": "Add Folder",
+        "description": "Name one more folder at the workers that the agents read.",
+        "operationId": "add_folder_api_projects__project_id__folders_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectFolder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectFolder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "The name is taken, or the project has the most it can have"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/folders/{name}": {
+      "delete": {
+        "summary": "Remove Folder",
+        "description": "Take a folder away from the agents. It stays at the workers.",
+        "operationId": "remove_folder_api_projects__project_id__folders__name__delete",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown project or folder"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/links": {
+      "post": {
+        "summary": "Add Link",
+        "description": "Name one more page that the agents read.",
+        "operationId": "add_link_api_projects__project_id__links_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLink"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project"
+          },
+          "409": {
+            "description": "The name is taken, or the project has the most it can have"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/links/{name}": {
+      "put": {
+        "summary": "Change Link",
+        "description": "Change a link. Its name can be a new one, and it keeps its place.",
+        "operationId": "change_link_api_projects__project_id__links__name__put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLink"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown project or link"
+          },
+          "409": {
+            "description": "The name is taken, or the project has the most it can have"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Link",
+        "operationId": "remove_link_api_projects__project_id__links__name__delete",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown project or link"
           },
           "422": {
             "description": "Validation Error",
@@ -4506,6 +4784,15 @@
         "title": "FilePlace",
         "description": "Where the files of a project lie."
       },
+      "FileSide": {
+        "type": "string",
+        "enum": [
+          "attachments",
+          "results"
+        ],
+        "title": "FileSide",
+        "description": "Where a file of a project belongs. Its first version decides for all of them."
+      },
       "FindingOutcome": {
         "type": "string",
         "enum": [
@@ -7313,26 +7600,6 @@
             "$ref": "#/components/schemas/FilePlace",
             "default": "server"
           },
-          "folders": {
-            "items": {
-              "type": "string",
-              "maxLength": 100,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "title": "Folders",
-            "default": []
-          },
-          "links": {
-            "items": {
-              "$ref": "#/components/schemas/ProjectLink"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "title": "Links",
-            "default": []
-          },
           "skills": {
             "anyOf": [
               {
@@ -7356,7 +7623,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ProjectChange",
-        "description": "What a person changes in a project. A field that is left out stays."
+        "description": "What a person changes in a project. A field that is left out stays.\n\nA folder and a link are added and removed one by one, each with its own request. A\nwhole list would undo what somebody else changed meanwhile."
       },
       "ProjectFile": {
         "properties": {
@@ -7375,6 +7642,9 @@
           "kind": {
             "type": "string",
             "title": "Kind"
+          },
+          "belongs_to": {
+            "$ref": "#/components/schemas/FileSide"
           },
           "saved_at": {
             "type": "string",
@@ -7427,6 +7697,7 @@
           "version",
           "size",
           "kind",
+          "belongs_to",
           "saved_at",
           "run_id",
           "thread_id",
@@ -7446,6 +7717,23 @@
         ],
         "title": "ProjectFilter",
         "description": "Which projects a list holds. One can need a person and work at once."
+      },
+      "ProjectFolder": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ProjectFolder",
+        "description": "A folder at the workers that the agents of a project read."
       },
       "ProjectHit": {
         "properties": {

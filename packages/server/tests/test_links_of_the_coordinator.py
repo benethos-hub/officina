@@ -153,7 +153,7 @@ async def test_a_link_may_leave_out_whether_it_leads_inside(
     """A run of the console begins with it, however it was stored."""
     link: Any = {"name": "docs", "address": DOCS}
     url = f"/api/projects/{project.project_id}"
-    assert (await api.patch(url, json={"links": [link]})).status_code == 200
+    assert (await api.post(f"{url}/links", json=link)).status_code == 201
     assert await coordinator.links() == [_link()]
     _, console = await project.brief()
     assert f"these links to pages: docs ({DOCS})." in console.overview

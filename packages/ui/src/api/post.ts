@@ -29,10 +29,17 @@ export async function postBytes(path: string, body: Blob): Promise<Response> {
   return answer;
 }
 
+/** What a server says to a path or a method that it does not have. Its own words are others. */
+const NO_SUCH_REQUEST = ["Not Found", "Method Not Allowed"];
+
 /** The server gives a sentence, or a list when a field is wrong. */
 async function reasonOf(answer: Response): Promise<string> {
   const said = (await answer.json().catch(() => null)) as { detail?: unknown } | null;
-  if (typeof said?.detail === "string") return said.detail;
+  if (typeof said?.detail === "string") {
+    return NO_SUCH_REQUEST.includes(said.detail)
+      ? "The server does not know this request. It can be older than this page."
+      : said.detail;
+  }
   if (answer.status === 422) return wrongField(said?.detail);
   if (answer.status === 413) return "The server takes no file of this size.";
   return `The server answered ${String(answer.status)}.`;

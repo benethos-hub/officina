@@ -62,6 +62,19 @@ test("a refusal says the sentence of the server", async () => {
   );
 });
 
+test("a request that the server does not have is said to be too new for it", async () => {
+  const older = "The server does not know this request. It can be older than this page.";
+  answerWith(404, { detail: "Not Found" });
+  expect(await reason(post("/api/projects/p/links", {}))).toBe(older);
+  answerWith(405, { detail: "Method Not Allowed" });
+  expect(await reason(post("/api/projects/p/links/a", {}, "PUT"))).toBe(older);
+  // The server has the request and knows no such project.
+  answerWith(404, { detail: "There is no project with this id." });
+  expect(await reason(post("/api/projects/p/links", {}))).toBe(
+    "There is no project with this id.",
+  );
+});
+
 test("a refused field is named with what the server says about it", async () => {
   answerWith(422, {
     detail: [

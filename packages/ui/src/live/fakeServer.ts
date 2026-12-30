@@ -147,6 +147,7 @@ export function aFile(name: string, changes: Partial<ProjectFile> = {}): Project
     size: 2_340,
     kind: "text/csv",
     saved_at: "2026-01-02T03:04:05Z",
+    belongs_to: changes.run_id == null ? "attachments" : "results",
     run_id: null,
     thread_id: null,
     thread: null,
