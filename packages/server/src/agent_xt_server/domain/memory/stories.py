@@ -18,6 +18,7 @@ from agent_xt_server.domain.memory.listing import (
 )
 from agent_xt_server.domain.points.handing_on import goes_up
 from agent_xt_server.domain.points.lines import of_entry, origin_in
+from agent_xt_server.domain.points.offering import entries_that_go
 from agent_xt_server.domain.points.pins import characters, pinned_in
 from agent_xt_server.domain.runs.reading import UnknownRunError
 from agent_xt_server.domain.runs.states import is_at_end
@@ -54,10 +55,22 @@ class Story:
     # What the level above did with it, when the point was handed up.
     above: DoneAbove | None
     taken_in_as: int | None
+    # The points whose place it took.
+    took_place_of: tuple[int, ...]
     # Whether the work that an entry of a project speaks of is not there.
     work_missing: WorkMissing | None
     # What an entry of a project counts when it is pinned.
     characters: int | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class WholeStory:
+    """A point with what it was made from, down to the first one."""
+
+    story: Story
+    originals: tuple[Story, ...]
+    # The entries whose place it takes when a person puts it to use.
+    entries: tuple[Story, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -119,21 +132,24 @@ class PointStories:
             stories=tuple(stories), chosen=chosen, pinned_characters=pinned
         )
 
-    async def one(self, number: int) -> list[Story]:
-        """Return a point and behind it what it was made from, down to the first one.
-
-        Raises ``UnknownPointError``.
-        """
+    async def one(self, number: int) -> WholeStory:
+        """Return a point with its originals. Raise ``UnknownPointError``."""
         async with self._database.transaction() as data:
             point = await data.points.one(number)
             if point is None:
                 raise UnknownPointError(str(number))
+            entries = await entries_that_go(data, point)
             chain = [point]
             # A point is made from an older one, so this comes to an end.
             while point is not None and point.made_from is not None:
                 point = await data.points.one(point.made_from)
                 chain += [] if point is None else [point]
-            return await stories_of(data, chain)
+            first, *originals = await stories_of(data, chain)
+            return WholeStory(
+                story=first,
+                originals=tuple(originals),
+                entries=tuple(await stories_of(data, entries)),
+            )
 
 
 async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
@@ -142,6 +158,7 @@ async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
     of_point: dict[int, list[Change]] = {}
     for change in changes:
         of_point.setdefault(change.point_id, []).append(change)
+    took = await data.points.took_place_of(numbers)
     # Of several the newest one counts.
     made = {one.made_from: one.id for one in await data.points.made_from(numbers)}
     ids = {one.agent_id for one in points} | {one.found_by for one in points}
@@ -163,6 +180,7 @@ async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:
                 agents=origins,
                 above=_above(point, mine, owner),
                 taken_in_as=made.get(point.id),
+                took_place_of=tuple(took.get(point.id, ())),
                 work_missing=_work_missing(point, origins),
                 characters=_characters(point, origins),
             )

@@ -227,15 +227,17 @@ single one to a person.
 | `POST /api/points/{number}/decision` | takes an offered point in or leaves it out |
 | `PATCH /api/points/{number}` | changes the words, the kind or the pin of an entry in use |
 | `POST /api/points/{number}/block` | keeps a point from every agent |
-| `POST /api/points/{number}/use-again` | puts an entry back to use that is out of date |
+| `POST /api/points/{number}/use-again` | puts a point to use that is out of date or was left out |
 | `POST /api/points/{number}/undo` | takes the newest decision on a point back |
 
 - The list takes `state`, `kind`, `pinned`, `thread_id` and `text`. `by_state` and
   `by_kind` count under the other filters of the request.
 - The first decision on an offered point holds. A later one gets the status 409 and reads
   what was decided, by whom and why.
-- `entries` of a point that waits for a person holds the entries whose place it takes.
-  They are out of date after `take`, unless `both_hold` is set.
+- `entries` holds the entries whose place a point takes when a person puts it to use. They
+  are out of date after `take` or `use-again`, unless `both_hold` is set. A point that
+  waits for a person has it, and so has the answer for a single point.
+- `took_place_of` holds the numbers of the points of its level whose place a point took.
 - What is blocked or out of date in the project is so in its thread too.
 - An undo takes back everything that the decision did. It is refused when one of the
   points changed once more since. A point that is offered again waits for a person. An

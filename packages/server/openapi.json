@@ -2495,7 +2495,7 @@
     "/api/points/{number}/use-again": {
       "post": {
         "summary": "Use Entry Again",
-        "description": "Put an entry back to use that is out of date.\n\nThe one that has its place now is out of date then, unless both hold.",
+        "description": "Put a point to use that is out of date or was left out.\n\nIts `entries` are out of date then, unless both hold.",
         "operationId": "use_entry_again_api_points__number__use_again_post",
         "parameters": [
           {
@@ -2535,7 +2535,7 @@
             "description": "Unknown point"
           },
           "409": {
-            "description": "It is not out of date"
+            "description": "It is not out of date and was not left out"
           },
           "422": {
             "description": "Validation Error",
@@ -5726,6 +5726,13 @@
             ],
             "title": "Replaced By"
           },
+          "took_place_of": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Took Place Of"
+          },
           "above": {
             "anyOf": [
               {
@@ -5856,6 +5863,7 @@
           "made_from",
           "corrects",
           "replaced_by",
+          "took_place_of",
           "above",
           "taken_in_as",
           "pinned",
@@ -6014,6 +6022,13 @@
             ],
             "title": "Replaced By"
           },
+          "took_place_of": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Took Place Of"
+          },
           "above": {
             "anyOf": [
               {
@@ -6137,6 +6152,7 @@
           "made_from",
           "corrects",
           "replaced_by",
+          "took_place_of",
           "above",
           "taken_in_as",
           "pinned",
@@ -6415,7 +6431,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PointReturn",
-        "description": "How an entry comes back to use that is out of date."
+        "description": "How a point gets to use that is out of date or was left out."
       },
       "PointState": {
         "type": "string",
@@ -6621,6 +6637,13 @@
             ],
             "title": "Replaced By"
           },
+          "took_place_of": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Took Place Of"
+          },
           "above": {
             "anyOf": [
               {
@@ -6731,6 +6754,13 @@
             },
             "type": "array",
             "title": "Originals"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "title": "Entries"
           }
         },
         "type": "object",
@@ -6751,6 +6781,7 @@
           "made_from",
           "corrects",
           "replaced_by",
+          "took_place_of",
           "above",
           "taken_in_as",
           "pinned",
@@ -6763,7 +6794,8 @@
           "original_removed",
           "created_at",
           "steps",
-          "originals"
+          "originals",
+          "entries"
         ],
         "title": "PointWithOriginals",
         "description": "One point and what it was made from, down to the first one."

@@ -162,6 +162,22 @@ async def entries_to_replace(data: Transaction, offered: Point) -> list[Point]:
     return list(in_use.values()) or [line[0] for line in lines if line]
 
 
+async def entries_that_go(data: Transaction, point: Point) -> list[Point]:
+    """Return the entries whose place a point takes when a person puts it to use.
+
+    That is one that was offered, left out or out of date. For every other one nothing
+    comes back.
+    """
+    if point.level != PointLevel.PROJECT or point.project_id is None:
+        return []
+    if point.state in (PointState.OFFERED, PointState.LEFT_OUT):
+        return await entries_to_replace(data, point)
+    if point.state != PointState.OUT_OF_DATE:
+        return []
+    line = await standing_for(data, point.id, point.project_id)
+    return [one for one in line[-1:] if one.state == PointState.IN_USE]
+
+
 @dataclass(frozen=True)
 class _Offer:
     """A point that is to be entered, and the entry whose place it takes."""

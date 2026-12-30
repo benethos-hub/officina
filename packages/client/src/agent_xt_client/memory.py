@@ -126,9 +126,9 @@ class MemoryRequests(Connection):
     async def use_entry_again(
         self, number: int, reason: str = "", *, both_hold: bool = False
     ) -> Point:
-        """Put an entry back to use that is out of date.
+        """Put a point to use that is out of date or was left out.
 
-        The one that has its place now is out of date then, unless both hold.
+        Its ``entries`` are out of date then, unless both hold.
         """
         body = body_of(PointReturn, reason=reason, both_hold=both_hold)
         answer = await self._ask("POST", f"/api/points/{number}/use-again", body)

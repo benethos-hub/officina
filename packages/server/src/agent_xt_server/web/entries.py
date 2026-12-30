@@ -38,8 +38,7 @@ def add_entry_routes(
     """Add the requests that change the memory of a project, and what waits there."""
 
     async def one(number: int) -> Point:
-        first, *_ = await stories.one(number)
-        return Point(**point_fields(first))
+        return Point(**point_fields((await stories.one(number)).story))
 
     @app.get("/api/waiting/points")
     async def list_point_questions(project: UUID | None = None) -> list[PointQuestion]:
@@ -121,12 +120,15 @@ def add_entry_routes(
     @app.post(
         "/api/points/{number}/use-again",
         dependencies=_CHANGES,
-        responses={404: _UNKNOWN, 409: {"description": "It is not out of date"}},
+        responses={
+            404: _UNKNOWN,
+            409: {"description": "It is not out of date and was not left out"},
+        },
     )
     async def use_entry_again(number: PointId, how: PointReturn) -> Point:
-        """Put an entry back to use that is out of date.
+        """Put a point to use that is out of date or was left out.
 
-        The one that has its place now is out of date then, unless both hold.
+        Its `entries` are out of date then, unless both hold.
         """
         with refuse_with_reason():
             await memory.use_again(number, how.reason, both_hold=how.both_hold)

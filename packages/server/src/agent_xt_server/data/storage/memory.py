@@ -178,6 +178,23 @@ class PointTable:
         """Return the points that were made from one of these, one level above it."""
         return await self._of(points.c.made_from.in_(numbers))
 
+    async def took_place_of(self, numbers: Collection[int]) -> dict[int, list[int]]:
+        """Return whose place these points took, by their numbers, the oldest first.
+
+        The point of a thread that lost its place with its entry is not among them.
+        """
+        newer = points.alias()
+        rows = await self._connection.execute(
+            select(points.c.id, points.c.replaced_by)
+            .join(newer, newer.c.id == points.c.replaced_by)
+            .where(newer.c.id.in_(numbers), newer.c.level == points.c.level)
+            .order_by(points.c.id)
+        )
+        found: dict[int, list[int]] = {}
+        for row in rows:
+            found.setdefault(row.replaced_by, []).append(row.id)
+        return found
+
     async def decided_by(self, agent_id: UUID, numbers: Collection[int]) -> set[int]:
         """Return on which of these points an agent decided: took it in or left it."""
         rows = await self._connection.execute(

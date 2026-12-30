@@ -131,11 +131,14 @@ def add_point_routes(
     async def read_point(number: PointId) -> PointWithOriginals:
         """Read one point and what it was made from, down to the first one."""
         try:
-            first, *others = await stories.one(number)
+            whole = await stories.one(number)
         except UnknownPointError:
             raise HTTPException(404, "There is no point with this number.") from None
-        originals = [Point(**point_fields(one)) for one in others]
-        return PointWithOriginals(**point_fields(first), originals=originals)
+        return PointWithOriginals(
+            **point_fields(whole.story),
+            originals=[Point(**point_fields(one)) for one in whole.originals],
+            entries=[Point(**point_fields(one)) for one in whole.entries],
+        )
 
 
 def _page(page: StoryPage) -> PointPage:
@@ -161,6 +164,7 @@ def point_fields(story: Story) -> dict[str, Any]:
         "found_by": _agent(story.agents, point.found_by),
         "above": story.above,
         "taken_in_as": story.taken_in_as,
+        "took_place_of": list(story.took_place_of),
         "work_missing": story.work_missing,
         "characters": story.characters,
         "steps": [_step(story.agents, one) for one in story.changes],

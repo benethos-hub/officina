@@ -716,9 +716,9 @@ export interface paths {
         put?: never;
         /**
          * Use Entry Again
-         * @description Put an entry back to use that is out of date.
+         * @description Put a point to use that is out of date or was left out.
          *
-         *     The one that has its place now is out of date then, unless both hold.
+         *     Its `entries` are out of date then, unless both hold.
          */
         post: operations["use_entry_again_api_points__number__use_again_post"];
         delete?: never;
@@ -2194,6 +2194,8 @@ export interface components {
             corrects: number | null;
             /** Replaced By */
             replaced_by: number | null;
+            /** Took Place Of */
+            took_place_of: number[];
             /** Above */
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
@@ -2267,6 +2269,8 @@ export interface components {
             corrects: number | null;
             /** Replaced By */
             replaced_by: number | null;
+            /** Took Place Of */
+            took_place_of: number[];
             /** Above */
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
@@ -2400,7 +2404,7 @@ export interface components {
         };
         /**
          * PointReturn
-         * @description How an entry comes back to use that is out of date.
+         * @description How a point gets to use that is out of date or was left out.
          */
         PointReturn: {
             /**
@@ -2476,6 +2480,8 @@ export interface components {
             corrects: number | null;
             /** Replaced By */
             replaced_by: number | null;
+            /** Took Place Of */
+            took_place_of: number[];
             /** Above */
             above: ("taken_in" | "left" | "undecided" | "handed_on") | null;
             /** Taken In As */
@@ -2505,6 +2511,8 @@ export interface components {
             steps: components["schemas"]["PointStep"][];
             /** Originals */
             originals: components["schemas"]["Point"][];
+            /** Entries */
+            entries: components["schemas"]["Point"][];
         };
         /** PointsByKind */
         PointsByKind: {
@@ -5297,7 +5305,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description It is not out of date */
+            /** @description It is not out of date and was not left out */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -22,7 +22,7 @@ from agent_xt_server.domain.points.decisions import (
     put_to_use,
     set_fields,
 )
-from agent_xt_server.domain.points.offering import entries_to_replace, standing_for
+from agent_xt_server.domain.points.offering import entries_that_go, entries_to_replace
 from agent_xt_server.domain.points.pins import characters_over
 from agent_xt_server.domain.points.undoing import NothingToUndoError, undo
 from agent_xt_server.domain.runs.live import Change, Live
@@ -187,21 +187,19 @@ class MemoryByPerson:
     async def use_again(
         self, number: int, reason: str = "", *, both_hold: bool = False
     ) -> None:
-        """Put an entry back to use that is out of date.
+        """Put a point to use that is out of date or was left out.
 
-        The one that has its place now loses it, unless both hold.
+        The entries that go for it lose their place, unless both hold.
         """
         refuse_secrets([reason])
         async with self._database.transaction() as data:
             entry = await _of_project(data, number)
-            if entry.state != PointState.OUT_OF_DATE or entry.project_id is None:
-                raise PointRefusedError(f"Point {number} is not out of date.")
-            line = await standing_for(data, number, entry.project_id)
-            replaced = [
-                one
-                for one in line[-1:]
-                if not both_hold and one.state == PointState.IN_USE
-            ]
+            if entry.state not in (PointState.OUT_OF_DATE, PointState.LEFT_OUT):
+                raise PointRefusedError(
+                    f"Point {number} is not out of date and was not left out."
+                )
+            found = [] if both_hold else await entries_that_go(data, entry)
+            replaced = [one for one in found if one.state == PointState.IN_USE]
             decision = Decision(by=PointAuthor.PERSON, reason=reason)
             await _bring_back_in_its_thread(data, decision, entry)
             await put_to_use(data, decision, entry, replaces=replaced)

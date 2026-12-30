@@ -276,6 +276,7 @@ export function aPoint(
     against: null,
     against_instructions: false,
     original_removed: false,
+    took_place_of: [],
     created_at: "2026-01-02T03:04:05Z",
     steps: [
       {

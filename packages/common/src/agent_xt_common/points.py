@@ -87,6 +87,8 @@ class Point(BaseModel):
     corrects: int | None
     # The point that took its place.
     replaced_by: int | None
+    # The points of its level whose place it took, the oldest first.
+    took_place_of: list[int]
     # What the level above did with it. It is missing when the point was not handed up:
     # its agent still works, its run has no thread, or the point is a note, a settled
     # finding or not in use.
@@ -239,9 +241,9 @@ class PointReason(BaseModel):
 
 
 class PointReturn(PointReason):
-    """How an entry comes back to use that is out of date."""
+    """How a point gets to use that is out of date or was left out."""
 
-    # Without it the entry that has its place now is out of date then.
+    # Without it the entries that lose their place to it are out of date then.
     both_hold: bool = False
 
 
@@ -296,3 +298,7 @@ class PointWithOriginals(Point):
 
     # The nearest comes first.
     originals: list[Point]
+    # The entries that lose their place when a person takes this point in or uses it
+    # again, unless both hold. When none of those that a point speaks of is in use any
+    # more, they come as they are, and it replaces nothing.
+    entries: list[Point]
