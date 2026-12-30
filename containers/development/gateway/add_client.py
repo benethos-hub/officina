@@ -10,18 +10,29 @@ import urllib.request
 from pathlib import Path
 
 SECRETS = Path("/run/secrets")
-MODELS = [
-    "anthropic/haiku",
-    "anthropic/sonnet",
-    "anthropic/opus",
-    "anthropic/fable",
-    "hetzner/glm-5.3",
-    "hetzner/glm-5.3-flash",
-    "hetzner/bienenelfe-1",
-    "hetzner/qwen4-35b",
-    "hetzner/bge-m3",
-]
-RIGHTS = {"models": MODELS, "allowed_routes": ["llm_api_routes"]}
+RIGHTS = {
+    "models": [
+        "anthropic/haiku",
+        "anthropic/sonnet",
+        "anthropic/opus",
+        "anthropic/fable",
+        "hetzner/glm-5.3",
+        "hetzner/glm-5.3-flash",
+        "hetzner/bienenelfe-1",
+        "hetzner/qwen4-35b",
+        "hetzner/bge-m3",
+    ],
+    # The ways to ask a model. The group of all such ways in LiteLLM has one for a
+    # batch at the provider too. LiteLLM does not look for the models in there.
+    "allowed_routes": [
+        "/v1/messages",
+        "/chat/completions",
+        "/v1/chat/completions",
+        "/embeddings",
+        "/v1/embeddings",
+        "/v1/models",
+    ],
+}
 
 
 def ask(path: str, content: dict[str, object]) -> None:
