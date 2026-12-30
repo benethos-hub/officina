@@ -2,7 +2,8 @@
 
 The folder `agent-types` holds one Markdown file for each type of agent, the
 folder `checks` one for each check, and the folder `workflows` one for each
-workflow. The folder `checks` may be missing. The server reads the files at its
+workflow. The file `memory.md` holds what agents are told about the memory. It and the
+folder `checks` may be missing. The server reads the files at its
 start.
 After a change it has to be started again. An agent that is under way keeps what
 it began with.
@@ -236,6 +237,16 @@ question. The example says otherwise for the engineer, the reader and the resear
 | `take_in_point` | takes a point of such an agent into the own memory, also in shorter words |
 | `leave_points` | leaves points of such agents where they are, with a reason |
 | `set_outcome` | says what became of a finding of such an agent: open, settled or dropped |
+
+The file `memory.md` tells the agents how to use it. Each part goes to the types that it
+fits, behind the text of the type and before the instructions of the project.
+
+| Part | Which types get it |
+|---|---|
+| the body of the file | each type that gets one of the others |
+| `reads` | those with the tool `search_memory` |
+| `marks` | those with the tool `mark_point` |
+| `spawns` | those with the tool `take_in_point` |
 
 - An agent hands its points up once, when it ends. Its notes stay with it. What the agent
   above takes in becomes a point of its own and names the one that it was made from. What

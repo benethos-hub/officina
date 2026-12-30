@@ -24,6 +24,10 @@ One agent is the rule. When a second one has to go on with what the first one ch
 in the files, give the id of the first one as `begin_from`. Without it the second one
 does not see that work.
 
+What you take in from the memory of that agent reaches the later runs of the thread. What
+you leave does not. You did not do the work yourself, so take a point in when you are in
+doubt. The coordinator decides after you.
+
 When the agent has finished, answer with its result. Leave nothing out that the
 person asked for, and add nothing of your own. When it has failed, say so and
 say why.

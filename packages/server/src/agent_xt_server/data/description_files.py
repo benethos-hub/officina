@@ -26,10 +26,10 @@ def read_folder(folder: Path) -> list[Description]:
     """Read every Markdown file of a folder, in the order of their names."""
     if not folder.is_dir():
         raise DescriptionError(f"There is no folder {folder}.")
-    return [_read(file) for file in sorted(folder.glob("*.md"))]
+    return [read_file(file) for file in sorted(folder.glob("*.md"))]
 
 
-def _read(file: Path) -> Description:
+def read_file(file: Path) -> Description:
     name = f"{file.parent.name}/{file.name}"
     try:
         lines = file.read_text(encoding="utf-8").splitlines()

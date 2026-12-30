@@ -74,6 +74,8 @@ async def test_the_points_of_a_child_come_beside_its_answer(
     assert isinstance(briefing, Briefing)
     assert briefing.results is not None
     (result,) = briefing.results.results
+    # The test catalog has no text on the memory.
+    assert briefing.memory is None
     assert result.text == "The answer."
     assert result.points is not None
     heading, line = result.points.splitlines()

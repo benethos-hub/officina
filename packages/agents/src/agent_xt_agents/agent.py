@@ -357,6 +357,10 @@ def _about_places(briefing: Briefing) -> list[str]:
 
 def _instructions(briefing: Briefing) -> str:
     parts = [briefing.type.instructions]
+    # An agent that folds the conversation has none of the tools for the memory.
+    folds = briefing.console is not None and briefing.console.folds
+    if briefing.memory is not None and not folds:
+        parts.append(briefing.memory)
     if briefing.instructions is not None:
         parts.append(f"This holds in the whole project:\n\n{briefing.instructions}")
     if briefing.console is not None:

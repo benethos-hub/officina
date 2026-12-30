@@ -226,6 +226,8 @@ class Briefing(Message):
     # Why the agent goes on. A first turn has no reason.
     went_on: WentOn | None
     type: AgentType
+    # What an agent of this type is told about the memory.
+    memory: Annotated[BoundedText, Field(min_length=1)] | None = None
     task: Annotated[BoundedText, Field(min_length=1)]
     # The project of the run, when it has one.
     project_id: UUID | None

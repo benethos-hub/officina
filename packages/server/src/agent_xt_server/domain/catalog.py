@@ -25,9 +25,11 @@ from agent_xt_common.descriptions.agent_types import (
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.turns import TypeChoice, WorkflowChoice
+from agent_xt_common.texts import MAX_TEXT
 from agent_xt_server.data.description_files import (
     Description,
     DescriptionError,
+    read_file,
     read_folder,
 )
 
@@ -81,6 +83,35 @@ class _WorkflowHead(BaseModel):
     reviewer: str | None = None
 
 
+class MemoryTexts(BaseModel):
+    """What an agent is told about the memory. Each part goes to the types that it fits.
+
+    The first three are the fields in the head of the file, and the last is its body.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    reads: str = ""
+    marks: str = ""
+    spawns: str = ""
+    every: str = ""
+
+    def of(self, kind: AgentType) -> str | None:
+        """Return the text for a type, or ``None`` for one without a memory."""
+        parts = [
+            text.strip()
+            for tool, text in (
+                ("search_memory", self.reads),
+                ("mark_point", self.marks),
+                ("take_in_point", self.spawns),
+            )
+            if tool in kind.tools and text.strip()
+        ]
+        if kind.memory == "none" or not parts:
+            return None
+        return "\n\n".join([self.every.strip(), *parts]).strip()
+
+
 class Catalog:
     """The agent types, the workflows and the checks by their names."""
 
@@ -89,10 +120,12 @@ class Catalog:
         types: Sequence[AgentType],
         workflows: Sequence[Workflow] = (),
         checks: Sequence[Check] = (),
+        memory: MemoryTexts | None = None,
     ) -> None:
         self._types = {one.name: one for one in types}
         self._workflows = {one.name: one for one in workflows}
         self._checks = {one.name: one for one in checks}
+        self._memory = memory or MemoryTexts()
 
     @property
     def root(self) -> AgentType:
@@ -107,6 +140,10 @@ class Catalog:
     def check_of(self, kind: AgentType) -> Check | None:
         """Return what the commands of an agent of a type have to pass."""
         return None if kind.checks is None else self._checks[kind.checks]
+
+    def memory_text(self, kind: AgentType) -> str | None:
+        """Return what an agent of a type is told about the memory."""
+        return self._memory.of(kind)
 
     def choices(self, names: Sequence[str]) -> tuple[TypeChoice, ...]:
         """Describe types to an agent that chooses one of them."""
@@ -151,7 +188,27 @@ def read_catalog(folder: Path) -> Catalog:
         [kind for _, kind in types.values()],
         [workflow for _, workflow in workflows.values()],
         [check for _, check in checks.values()],
+        _memory_texts(folder / "memory.md", [kind for _, kind in types.values()]),
     )
+
+
+def _memory_texts(file: Path, types: Sequence[AgentType]) -> MemoryTexts:
+    """Read what agents are told about the memory. The file may be missing."""
+    if not file.exists():
+        return MemoryTexts()
+    described = read_file(file)
+    try:
+        # The body has no name in the head.
+        texts = MemoryTexts.model_validate(described.head | {"every": described.body})
+    except ValidationError as error:
+        raise DescriptionError(_about(described, error)) from None
+    longest = max((len(texts.of(kind) or "") for kind in types), default=0)
+    if longest > MAX_TEXT:
+        raise DescriptionError(
+            f"The file {described.file} has more than {MAX_TEXT} characters for one"
+            " type."
+        )
+    return texts
 
 
 def _by_name[Described: AgentType | Workflow | Check](

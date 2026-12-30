@@ -245,11 +245,14 @@ async def test_the_instructions_of_the_project_follow_those_of_the_type(
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse([TextPart(str(info.instructions))])
 
-    briefing = _briefing(instructions="Write English.", spawns=HELPER)
+    briefing = _briefing(
+        memory="The memory.", instructions="Write English.", spawns=HELPER
+    )
     agent = build_agent(briefing, FunctionModel(answer))
     result = await agent.run("a task", deps=_around(tmp_path))
     assert str(result.output).startswith(
         "Read what the task needs.\n\n"
+        "The memory.\n\n"
         "This holds in the whole project:\n\nWrite English.\n\n"
         "You can spawn agents"
     )

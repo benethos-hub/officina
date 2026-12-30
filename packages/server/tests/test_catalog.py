@@ -6,7 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from agent_xt_common.descriptions.agent_types import CONSOLE_TOOLS, AgentType
+from agent_xt_common.descriptions.agent_types import (
+    CONSOLE_TOOLS,
+    MEMORY_TOOLS,
+    AgentType,
+)
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_server.domain.catalog import DescriptionError, read_catalog
@@ -359,3 +363,45 @@ def test_the_types_of_the_example_read_as_far_as_the_design_says() -> None:
         assert kind is not None
         for tool in ("read_child", "take_in_point", "leave_points", "set_outcome"):
             assert (tool in kind.tools) == bool(kind.spawns)
+
+
+def test_each_type_is_told_of_the_memory_what_fits_it(folder: Path) -> None:
+    text = "---\nreads: |\n  Look.\nmarks: Mark.\nspawns: Decide.\n---\nThe memory.\n"
+    (folder / "memory.md").write_text(text, encoding="utf-8")
+    _write(folder, "marks.md", "name: marks", *HEAD[1:], "tools: [mark_point]")
+    tools = "tools: [mark_point, search_memory, take_in_point]"
+    _write(folder, "leads.md", "name: leads", *HEAD[1:], tools)
+    catalog = read_catalog(folder)
+    told = {
+        name: catalog.memory_text(kind)
+        for name in ("marks", "leads", "reader")
+        if (kind := catalog.type(name)) is not None
+    }
+    assert told == {
+        "marks": "The memory.\n\nMark.",
+        "leads": "The memory.\n\nLook.\n\nMark.\n\nDecide.",
+        # It has a memory and no tool for it.
+        "reader": None,
+    }
+
+
+def test_a_text_on_the_memory_that_is_wrong_stops_the_start(folder: Path) -> None:
+    file = folder / "memory.md"
+    file.write_text("---\nwrites: So.\n---\nThe memory.\n", encoding="utf-8")
+    with pytest.raises(DescriptionError, match=r"The field writes of the file"):
+        read_catalog(folder)
+    file.write_text(f"---\nmarks: {'a' * 16_000}\n---\nSo.\n", encoding="utf-8")
+    _write(folder, "other.md", *HEAD, "tools: [mark_point]")
+    with pytest.raises(DescriptionError, match="characters for one type"):
+        read_catalog(folder)
+
+
+def test_the_example_tells_each_type_only_of_tools_that_it_has() -> None:
+    catalog = read_catalog(SHIPPED)
+    for file in (SHIPPED / "agent-types").glob("*.md"):
+        kind = catalog.type(file.stem)
+        assert kind is not None
+        text = catalog.memory_text(kind) or ""
+        assert bool(text) == bool(MEMORY_TOOLS & set(kind.tools))
+        named = {tool for tool in MEMORY_TOOLS if f"`{tool}`" in text}
+        assert named <= set(kind.tools)

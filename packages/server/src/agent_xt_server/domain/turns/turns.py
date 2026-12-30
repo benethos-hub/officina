@@ -215,6 +215,7 @@ class Turns:
                 "turn": agent.turn,
                 "went_on": agent.went_on,
                 "type": agent.type,
+                "memory": self._catalog.memory_text(agent.type),
                 "task": agent.task,
                 "project_id": project and project.id,
                 "instructions": (project and project.instructions) or None,
