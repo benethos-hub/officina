@@ -51,8 +51,9 @@ export function App() {
           Go to the page
         </WayPast>
         <SideBar page={page} />
-        {/* The key begins each page anew, at its top. */}
-        <main key={address}>{show(page)}</main>
+        {/* The key begins each page anew, at its top. From one point of a run to
+            another its page stays. */}
+        <main key={page.name === "run" ? page.id : address}>{show(page)}</main>
       </div>
     </ChangesProvider>
   );
@@ -96,7 +97,7 @@ function show(page: Page) {
     case "runs":
       return <RunList />;
     case "run":
-      return <RunView runId={page.id} />;
+      return <RunView runId={page.id} point={page.point} />;
     default:
       return <NoPage />;
   }

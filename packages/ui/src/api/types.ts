@@ -71,6 +71,10 @@ export type ThreadStanding = Schemas["ThreadStanding"];
 export type WaitingForPerson = Schemas["WaitingForPerson"];
 /** A thread or a console whose line is held while runs wait in it. */
 export type HeldLine = Schemas["HeldLine"];
+/** A point of the memory with everything that was done with it. */
+export type Point = Schemas["Point"];
+/** One thing that was done with a point. */
+export type PointStep = Schemas["PointStep"];
 
 /** Sent by the live connection of a run alone, which OpenAPI does not describe. */
 export interface AgentChanged {

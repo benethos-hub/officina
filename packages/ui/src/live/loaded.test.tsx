@@ -50,6 +50,23 @@ test("many changes during a load bring one more load", async () => {
   expect(server.asked).toHaveLength(3);
 });
 
+test("a page that learns of a change itself has it loaded again", async () => {
+  const { result, rerender } = renderHook(
+    ({ stand }) => useLoaded<unknown>("/api/runs?alone=true", () => false, stand),
+    { wrapper: ChangesProvider, initialProps: { stand: 0 } },
+  );
+  rerender({ stand: 1 });
+  await join();
+  expect(server.asked).toHaveLength(1);
+  server.gives.set("/api/runs?alone=true", [aRun("a")]);
+  // Many of them during one load bring one more load.
+  for (const stand of [2, 3, 4]) rerender({ stand });
+  expect(result.current.data).toEqual([]);
+  await settle();
+  expect(result.current.data).toEqual([aRun("a")]);
+  expect(server.asked).toHaveLength(3);
+});
+
 test("after a lost connection it is loaded again, and the old one stays till then", async () => {
   const { result } = load();
   await join();

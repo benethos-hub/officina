@@ -1,0 +1,58 @@
+/* Why something is as it is, below what it explains */
+.because {
+  margin: 2px 0 0;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+/* A short remark behind a text */
+.aside {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* Points in a list without a frame, each with its kind in front */
+.given {
+  display: grid;
+  gap: 5px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.given > li {
+  overflow-wrap: anywhere;
+}
+
+.given .kind {
+  margin-right: 4px;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* What a point rests on, in one sentence or each in a line of its own */
+.piece + .piece::before {
+  content: ", ";
+}
+
+.unfolded .piece {
+  display: block;
+}
+
+.unfolded .piece::before {
+  content: none;
+}
+
+/* A note stands whole above the rest, and what was done with a point below it. */
+.unfolded > .quoted {
+  margin: 2px 0 10px;
+}
+
+.unfolded > .facts + .story {
+  margin-top: 10px;
+}
+
+.tight .unfolded > .facts + .story {
+  margin-top: 4px;
+}

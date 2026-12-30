@@ -6,11 +6,12 @@ import { History, Said } from "../blocks/History";
 import { None, Tools } from "../blocks/Page";
 import { answersAtEnd, pairChecks, pairResults } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
-import { nameAgents } from "./AgentTree";
 import { hasEnded } from "./atWork";
 import { EventView } from "./EventView";
-import { FILTERS, passes } from "./filters";
+import { FILTERS, isMemoryCall, passes } from "./filters";
 import type { Filter } from "./filters";
+import { sayHanded } from "./ofPoints";
+import type { Known } from "./ofPoints";
 import { inParts } from "./parts";
 import { Time } from "./Time";
 
@@ -18,16 +19,18 @@ interface Props {
   timeline: Followed;
   /** Null before the server said what the run is. */
   run: Run | null;
+  /** The memory of its agents, and their names. */
+  known: Known;
   picked: Agent | undefined;
   pick: (id: string) => void;
 }
 
 /** The events of a run under its filters. The newest stands at the end. */
 export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
-  const { run, picked, pick } = rest;
+  const { run, known, picked, pick } = rest;
   const [filter, setFilter] = useState<Filter>("all");
   const [alone, setAlone] = useState(false);
-  const names = nameAgents(agents);
+  const { names } = known;
   const results = pairResults(events);
   const checks = pairChecks(events);
   // A result and the check of a command are shown with their call.
@@ -37,6 +40,11 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
   const atEnd = answersAtEnd(events);
   const newest = new Map(events.map((event) => [event.agent_id, event.position]));
   const ended = new Set(agents.filter(hasEnded).map((agent) => agent.id));
+
+  function handedBy(id: string) {
+    const agent = agents.find((one) => one.id === id);
+    return agent === undefined ? null : sayHanded(agent, known);
+  }
 
   function isShown(event: Event) {
     if (paired.has(event.position) || !passes(event, filter)) return false;
@@ -91,6 +99,8 @@ export function Timeline({ timeline: { events, agents }, ...rest }: Props) {
                       !ended.has(event.agent_id)
                     }
                     isResult={atEnd.has(event.position)}
+                    known={isMemoryCall(event) ? known : undefined}
+                    handed={event.kind === "agent_finished" ? handedBy(event.agent_id) : null}
                   />
                 ))}
               </ol>

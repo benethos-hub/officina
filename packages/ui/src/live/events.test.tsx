@@ -247,7 +247,7 @@ const each: [string, Event, string[]][] = [
       kind: "agent_reminded",
       data: { text: text("You have not saved these files:\n- temp: fees.csv") },
     },
-    ["reminded the agent of files", "- temp: fees.csv"],
+    ["The system reminded the agent before it ended", "- temp: fees.csv"],
   ],
   [
     "branch_stored",

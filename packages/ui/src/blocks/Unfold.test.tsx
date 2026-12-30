@@ -32,6 +32,28 @@ test("a row shows its parts in one line and the rest below it", () => {
   expect(open?.querySelector("summary")?.textContent).toBe("A row without a name");
 });
 
+test("a row that a link led to is open and has the focus", () => {
+  function List({ led }: { led: string }) {
+    return (
+      <Unfolds label="Points">
+        {["one", "two"].map((name) => (
+          <Unfold key={name} text={name} led={name === led}>
+            more
+          </Unfold>
+        ))}
+      </Unfolds>
+    );
+  }
+  const { rerender } = render(<List led="two" />);
+  const rows = screen.getAllByRole<HTMLDetailsElement>("group");
+  const isOpen = () => rows.map((row) => row.open);
+  expect(isOpen()).toEqual([false, true]);
+  expect(document.activeElement?.textContent).toBe("two");
+  rerender(<List led="one" />);
+  expect(isOpen()).toEqual([true, false]);
+  expect(document.activeElement?.textContent).toBe("one");
+});
+
 test("a list beside a history is no card", () => {
   render(
     <Unfolds label="Points" tight>

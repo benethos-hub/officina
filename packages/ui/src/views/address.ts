@@ -5,7 +5,9 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files" | "settings" | "thread" | "run"; id: string }
+  | { name: "console" | "files" | "settings" | "thread"; id: string }
+  // `point` is the number of one of its points, which is open then.
+  | { name: "run"; id: string; point?: number }
   // `outside` begins with the threads whose results were not brought in.
   | { name: "threads"; id: string; outside?: boolean };
 
@@ -36,12 +38,13 @@ const OF_PROJECT = new Map<string, Single>([
 /** Return the page that an address names. The empty one names the first page. */
 export function pageOf(hash: string): Page {
   const [, folder = "", id, part] =
-    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+))?$/.exec(hash) ?? [];
+    /^#?\/?([a-z]*)(?:\/([\w-]+))?(?:\/([a-z]+|\d+))?$/.exec(hash) ?? [];
   if (folder === "" && id === undefined) {
     return { name: hash.length > 2 ? "unknown" : "overview" };
   }
   if (id === undefined) return LISTS.get(folder) ?? { name: "unknown" };
   if (hash === NEW_PROJECT) return { name: "entering" };
+  if (folder === "runs" && Number(part) > 0) return { name: "run", id, point: Number(part) };
   const name =
     part === undefined
       ? SINGLE.get(folder)
@@ -93,4 +96,9 @@ export function threadAddress(id: string): string {
 
 export function runAddress(id: string): string {
   return `#/runs/${id}`;
+}
+
+/** The page of a run with one of its points open. */
+export function pointAddress(runId: string, number: number): string {
+  return `${runAddress(runId)}/${String(number)}`;
 }

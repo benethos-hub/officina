@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { Agent, Run } from "../api/types";
 import { Chip } from "../blocks/Chip";
@@ -8,11 +8,13 @@ import { PageHead } from "../blocks/PageHead";
 import type { Step } from "../blocks/PageHead";
 import { useTimeline } from "../live/events";
 import type { Timeline as Followed } from "../live/events";
+import { usePointsOfRun } from "../live/points";
 import { useRun } from "../live/runs";
 import {
   OVERVIEW,
   RUNS,
   projectAddress,
+  runAddress,
   threadAddress,
   threadsAddress,
 } from "./address";
@@ -25,7 +27,9 @@ import { CommandsOf } from "./CommandsOf";
 import { Commit } from "./Commit";
 import { Connection } from "./Connection";
 import { MessageField } from "./MessageField";
+import { knownOf } from "./ofPoints";
 import { OnTheWay } from "./OnTheWay";
+import { PointsOf } from "./PointsOf";
 import { Question } from "./Question";
 import { RunChip } from "./RunChip";
 import "./run.css";
@@ -40,16 +44,34 @@ const WHO: Record<Run["entered_by"], string> = {
   server: "the server",
 };
 
+interface Props {
+  runId: string;
+  /** The number of a point that a link led to. It stands open at its agent. */
+  point?: number | undefined;
+}
+
 /** One run: its agents, a timeline that grows, and the agent that is picked. */
-export function RunView({ runId }: { runId: string }) {
+export function RunView({ runId, point }: Props) {
   const timeline = useTimeline(runId);
   const { agents, unknown } = timeline;
   const run = useRun(runId);
+  const points = usePointsOfRun(runId, timeline.events);
+  // A long timeline draws anew what gets another one.
+  const known = useMemo(() => knownOf(points, agents), [points, agents]);
   useProjectOfPage(run?.project_id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);
+  const withPoint = point === undefined ? undefined : known.points.get(point)?.agent?.id;
   // Until a person picks one it is the agent that works.
-  const picked = agents.find((agent) => agent.id === chosen) ?? atWork(agents)[0] ?? root;
+  const picked =
+    agents.find((agent) => agent.id === (withPoint ?? chosen)) ?? atWork(agents)[0] ?? root;
+
+  function pick(id: string) {
+    setChosen(id);
+    // The address names a point of another agent. It would lead nowhere a second time.
+    if (point !== undefined && id !== withPoint) window.location.replace(runAddress(runId));
+  }
+
   if (unknown) return <Unknown what="run" />;
   return (
     <Page>
@@ -69,7 +91,13 @@ export function RunView({ runId }: { runId: string }) {
       </PageHead>
       <Columns three>
         <Talk>
-          <Timeline timeline={timeline} run={run} picked={picked} pick={setChosen} />
+          <Timeline
+            timeline={timeline}
+            run={run}
+            known={known}
+            picked={picked}
+            pick={pick}
+          />
           <Waiting timeline={timeline} picked={picked} />
           <Field picked={picked} agents={agents} />
         </Talk>
@@ -78,11 +106,12 @@ export function RunView({ runId }: { runId: string }) {
             <Beside label="The agents of the run" left>
               <section aria-label="Agents">
                 <h2>Agents</h2>
-                <AgentTree agents={agents} picked={picked.id} pick={setChosen} />
+                <AgentTree agents={agents} picked={picked.id} pick={pick} />
               </section>
             </Beside>
             <Beside label="The agent that is picked">
-              <AgentCard agent={picked} name={nameAgents(agents).get(picked.id) ?? ""} />
+              <AgentCard agent={picked} name={known.names.get(picked.id) ?? ""} />
+              <PointsOf agent={picked} agents={agents} known={known} led={point} />
               <CommandsOf
                 events={timeline.events.filter((event) => event.agent_id === picked.id)}
               />

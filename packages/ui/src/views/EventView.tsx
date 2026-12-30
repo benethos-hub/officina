@@ -1,14 +1,17 @@
 import { memo } from "react";
 import type { ReactNode } from "react";
 
-import type { Event, Text } from "../api/types";
+import type { Event } from "../api/types";
 import { Fold } from "../blocks/Fold";
 import type { CommandChecked, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer } from "./answers";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
+import { sayMemoryCall } from "./memoryCalls";
+import type { Known } from "./ofPoints";
 import { sayOutcome } from "./outcome";
+import { Block, Cut, Result } from "./TextOfRun";
 import { Time } from "./Time";
 
 interface Props {
@@ -23,6 +26,10 @@ interface Props {
   last: boolean;
   /** The text of this answer is the result of the agent. The event at its end has it. */
   isResult?: boolean;
+  /** The memory of the run, for a call that has to do with it. */
+  known?: Known | undefined;
+  /** What the agent handed to the one above it at its end. */
+  handed?: string | null;
 }
 
 const THREAD_BRANCH = {
@@ -74,6 +81,8 @@ function describe({
   check,
   last,
   isResult = false,
+  known,
+  handed = null,
 }: Props): { title: string; body: ReactNode } {
   switch (event.kind) {
     case "agent_started":
@@ -119,8 +128,12 @@ function describe({
           </>
         ),
       };
-    case "tool_called":
-      return {
+    case "tool_called": {
+      const said =
+        known === undefined || result === undefined
+          ? null
+          : sayMemoryCall(event, result, known);
+      return said ?? {
         title: `Tool ${event.data.tool}`,
         body: (
           <>
@@ -133,6 +146,7 @@ function describe({
           </>
         ),
       };
+    }
     case "tool_returned":
       return {
         title: `Result of the tool ${event.data.tool}`,
@@ -214,7 +228,7 @@ function describe({
       };
     case "agent_reminded":
       return {
-        title: "The system reminded the agent of files that do not last",
+        title: "The system reminded the agent before it ended",
         body: <Block text={event.data.text} />,
       };
     case "agent_waits":
@@ -242,6 +256,7 @@ function describe({
               <Formatted text={event.data.result.text} />
               {event.data.result.cut && <Cut />}
             </div>
+            {handed !== null && <p>{handed}</p>}
             <p>Requests to the model: {event.data.requests}</p>
             <Tokens data={event.data} />
           </>
@@ -283,37 +298,6 @@ function Reason({ event }: { event: CommandChecked }) {
   );
 }
 
-function Result({ event }: { event: ToolReturned }) {
-  const { succeeded, result } = event.data;
-  const words = succeeded ? "Result" : "The call failed";
-  if (isLong(result.text)) {
-    // What went wrong is shown without a click.
-    return (
-      <Fold summary={`${words}, ${sayLines(result.text)}`} open={!succeeded}>
-        <Block text={result} />
-      </Fold>
-    );
-  }
-  return (
-    <div className="result">
-      <p>{words}</p>
-      <Block text={result} />
-    </div>
-  );
-}
-
-/** From here on a text is folded: more lines or more characters than these. */
-const LONG = { lines: 6, characters: 400 };
-
-function isLong(text: string): boolean {
-  return text.length > LONG.characters || text.split("\n").length > LONG.lines;
-}
-
-function sayLines(text: string): string {
-  const lines = text.trimEnd().split("\n").length;
-  return lines === 1 ? "1 line" : `${String(lines)} lines`;
-}
-
 function Tokens({
   data,
 }: {
@@ -324,28 +308,4 @@ function Tokens({
       Tokens: {data.input_tokens} in, {data.output_tokens} out
     </p>
   );
-}
-
-interface BlockProps {
-  text: Text;
-  /** Show the characters that nobody sees. */
-  hidden?: boolean;
-  /** The words under which a long text is folded. Without them it is shown whole. */
-  fold?: string;
-}
-
-/** A text of a run, as it is. It says when its end is missing. */
-function Block({ text, hidden = false, fold }: BlockProps) {
-  const shown = (
-    <>
-      <pre>{hidden ? showHidden(text.text) : text.text}</pre>
-      {text.cut && <Cut />}
-    </>
-  );
-  if (fold === undefined || !isLong(text.text)) return shown;
-  return <Fold summary={fold}>{shown}</Fold>;
-}
-
-function Cut() {
-  return <p className="cut">The end of this text was cut off.</p>;
 }

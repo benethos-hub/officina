@@ -13,7 +13,7 @@ import {
   tell,
 } from "../live/fakeServer";
 import { FakeSocket } from "../live/fakeSocket";
-import { NEW_PROJECT, isSamePage, pageOf } from "./address";
+import { NEW_PROJECT, isSamePage, pageOf, pointAddress } from "./address";
 
 let server: FakeServer;
 
@@ -45,6 +45,7 @@ function page() {
 
 test("each address leads to one page", () => {
   expect(pageOf("#/runs/a-1")).toEqual({ name: "run", id: "a-1" });
+  expect(pageOf(pointAddress("a-1", 31))).toEqual({ name: "run", id: "a-1", point: 31 });
   expect(pageOf("#/threads/a")).toEqual({ name: "thread", id: "a" });
   expect(pageOf("#/projects/a")).toEqual({ name: "console", id: "a" });
   expect(pageOf("#/projects/a/threads")).toEqual({ name: "threads", id: "a", outside: false });
@@ -52,8 +53,8 @@ test("each address leads to one page", () => {
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
   expect(pageOf("#/overview")).toEqual({ name: "overview" });
   expect(pageOf("#/waiting")).toEqual({ name: "waiting" });
-  const wrong = ["#/other", "#/runs/a/b", "#/waiting/a", "#/runs/<a>", "#/threads"];
-  for (const address of [...wrong, "#/projects/a/other", "#/threads/a/settings"]) {
+  const wrong = ["#/other", "#/runs/a/b", "#/runs/a/0", "#/waiting/a", "#/runs/<a>", "#/threads"];
+  for (const address of [...wrong, "#/projects/a/other", "#/threads/a/settings", "#/threads/a/3"]) {
     expect(pageOf(address)).toEqual({ name: "unknown" });
   }
   expect(pageOf("")).toEqual({ name: "overview" });
