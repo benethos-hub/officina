@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { StateOfServer, WorkerSeen } from "../api/ahead";
+import type { SeenWorker, ServerState } from "../api/types";
 import { App } from "../App";
 import { FakeServer, join } from "../live/fakeServer";
 import { ALL_SETTINGS } from "./address";
@@ -19,7 +19,7 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-function aWorker(id: string, changes: Partial<WorkerSeen> = {}): WorkerSeen {
+function aWorker(id: string, changes: Partial<SeenWorker> = {}): SeenWorker {
   return {
     id,
     can: ["commands", "repository"],
@@ -30,8 +30,8 @@ function aWorker(id: string, changes: Partial<WorkerSeen> = {}): WorkerSeen {
   };
 }
 
-async function open(changes: Partial<StateOfServer> = {}) {
-  const state: StateOfServer = {
+async function open(changes: Partial<ServerState> = {}) {
+  const state: ServerState = {
     started_at: "2026-01-02T02:00:00Z",
     database_revision: "0047",
     newest_revision: "0047",

@@ -33,12 +33,25 @@ const CONFIG: ConfigRead = {
       network: true,
       remote: false,
       checks: "careful",
-      memory: null,
-      skills: [],
+      memory: "all",
+      skills: ["word-document"],
       talks_to_person: false,
       instructions: "You change files.\nRun the tests.",
     },
-    { name: "adviser", description: "Answers one question.", model: "sonnet", instructions: "" },
+    {
+      name: "adviser",
+      description: "Answers one question.",
+      model: "sonnet",
+      tools: [],
+      spawns: [],
+      workplace: "none",
+      keeps_work: true,
+      network: false,
+      remote: false,
+      memory: "none",
+      skills: "all",
+      instructions: "",
+    },
   ],
   workflows: [
     {
@@ -100,22 +113,22 @@ test("the page lists the types of agents with what their files say", async () =>
     "Model: default",
     "Tools: read_file, run_command",
     "May spawn: adviser",
-    "Workplace: own, and its work is kept",
+    "Workplace: one of its own",
     "Commands: checked by careful, with the network",
-    "Memory: as usual",
-    "Skills: none",
+    "Reads in the memory: its own points and those of every level above it",
+    "Skills: word-document",
     "Talks to a person: no",
   ]);
   expect(row.getByText(/You change files/).className).toBe("written");
-  // A file that leaves a field out gets its usual words.
+  // A server that does not say whether a type talks to a person leaves that line away.
   expect(factsOf("adviser").facts).toEqual([
     "Model: sonnet",
     "Tools: none",
     "May spawn: none",
     "Workplace: none",
     "Commands: not checked by a file, without the network",
-    "Memory: as usual",
-    "Skills: none",
+    "Reads in the memory: nothing, and it keeps no points",
+    "Skills: all",
   ]);
   expect(part().getByText(/They are changed in their files and not here/)).toBeTruthy();
 });

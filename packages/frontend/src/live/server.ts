@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import type { ConfigRead, StateOfServer } from "../api/ahead";
+import type { ConfigRead } from "../api/ahead";
+import type { ServerState } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 
@@ -13,7 +14,7 @@ const EVERY = 30_000;
  * The state of the server. It tells no change of it, so the page asks again from time to
  * time.
  */
-export function useStateOfServer(): Loaded<StateOfServer> {
+export function useStateOfServer(): Loaded<ServerState> {
   const [stand, setStand] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -23,7 +24,7 @@ export function useStateOfServer(): Loaded<StateOfServer> {
       clearInterval(timer);
     };
   }, []);
-  return useLoaded<StateOfServer>("/api/state", nothing, { stand });
+  return useLoaded<ServerState>("/api/state", nothing, { stand });
 }
 
 function nothing(): boolean {

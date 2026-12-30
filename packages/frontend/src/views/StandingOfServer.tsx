@@ -1,15 +1,15 @@
-import type { StateOfServer } from "../api/ahead";
+import type { ServerState } from "../api/types";
 import { Fact, Facts } from "../blocks/Card";
 import "../blocks/card.css";
 import { Chip } from "../blocks/Chip";
 import { Time } from "./Time";
 
 /** How the server stands. It names no key, no address and no path. */
-export function StandingOfServer({ state }: { state: StateOfServer }) {
+export function StandingOfServer({ state }: { state: ServerState }) {
   const { database_revision: revision, newest_revision: newest } = state;
   return (
     <div className="card pad">
-      <Facts>
+      <Facts stacks>
         <Fact name="Database">
           {revision === newest ? (
             <>
@@ -47,7 +47,7 @@ export function StandingOfServer({ state }: { state: StateOfServer }) {
   );
 }
 
-function sayTasks({ tasks_waiting: waiting, tasks_at_work: atWork }: StateOfServer): string {
+function sayTasks({ tasks_waiting: waiting, tasks_at_work: atWork }: ServerState): string {
   if (waiting === null || atWork === null) return "not known while NATS does not answer";
   const wait = waiting === 0 ? "none waits" : waiting === 1 ? "1 waits" : `${String(waiting)} wait`;
   const work = atWork === 0 ? "none is" : atWork === 1 ? "1 is" : `${String(atWork)} are`;

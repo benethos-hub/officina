@@ -488,6 +488,11 @@ test("a turn shows the files that the coordinator saved, as they come", async ()
   expect(turn(1).getByRole("link", { name: "Download plan.zip" }).getAttribute("href")).toBe(
     "/api/projects/parking/files/plan.zip/content?version=2",
   );
+  // An attachment that it saved stands among its acts and gets no card.
+  const rules = aFile("rules.md", { ...plan, name: "rules.md", belongs_to: "attachments" });
+  server.gives.set(LINE, [aRunOf("talk", 1, { state: "running", files: [plan, rules] })]);
+  await tell({ what: "project", project_id: "parking" });
+  expect(filesOf(1)).toEqual(["plan.zip"]);
 });
 
 test("a turn shows the files of the threads that it was told of", async () => {
@@ -519,7 +524,7 @@ test("a turn shows the files of the threads that it was told of", async () => {
 
 test("the files of the coordinator are no download when they lie on a disk", async () => {
   server.gives.set("/api/projects/parking", aProject("parking", { files_at: "disk" }));
-  const files = [aFile("plan.md")];
+  const files = [aFile("plan.md", { run_id: "talk-1" })];
   give([aRunOf("talk", 1, { state: "finished", answer: "Done.", files })]);
   await open();
   expect(turn(1).getByText(/on the disk of the project$/)).toBeTruthy();

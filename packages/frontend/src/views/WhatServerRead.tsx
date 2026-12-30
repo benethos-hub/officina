@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { AgentTypeRead, CheckRead, WorkflowRead } from "../api/ahead";
-import type { SkillList } from "../api/types";
+import type { AgentTypeRead } from "../api/ahead";
+import type { Check, SkillList, Workflow } from "../api/types";
 import { Fact, Facts, Written } from "../blocks/Card";
 import { Picks } from "../blocks/Filters";
 import { Fold } from "../blocks/Fold";
@@ -92,15 +92,29 @@ function One({ name, description, facts, instructions }: OneProps) {
   return (
     <Entry title={<b>{name}</b>} about={description}>
       <Fold summary={`What the file of ${name} says`}>
-        <Facts>{facts}</Facts>
+        <Facts stacks>{facts}</Facts>
         {instructions !== "" && <Written>{instructions}</Written>}
       </Fold>
     </Entry>
   );
 }
 
+/** Where an agent of a type works. */
+const WORKS: Record<AgentTypeRead["workplace"], string> = {
+  own: "one of its own",
+  parent: "the one of the agent that spawned it",
+  none: "none",
+};
+
+/** How far an agent of a type reads in the memory. */
+const READS: Record<AgentTypeRead["memory"], string> = {
+  all: "its own points and those of every level above it",
+  parent: "its own points and those of the agent that spawned it",
+  own: "its own points alone",
+  none: "nothing, and it keeps no points",
+};
+
 function OneType({ type }: { type: AgentTypeRead }) {
-  const { tools = [], spawns = [], skills = [] } = type;
   return (
     <One
       name={type.name}
@@ -112,19 +126,19 @@ function OneType({ type }: { type: AgentTypeRead }) {
             {type.model}
             {type.effort != null && `, with the effort ${type.effort}`}
           </Fact>
-          <Fact name="Tools">{listed(tools)}</Fact>
-          <Fact name="May spawn">{listed(spawns)}</Fact>
+          <Fact name="Tools">{listed(type.tools)}</Fact>
+          <Fact name="May spawn">{listed(type.spawns)}</Fact>
           <Fact name="Workplace">
-            {type.workplace ?? "none"}
-            {type.keeps_work === true && ", and its work is kept"}
+            {WORKS[type.workplace]}
+            {type.workplace === "own" && !type.keeps_work && ", and its work does not count"}
           </Fact>
           <Fact name="Commands">
             {type.checks == null ? "not checked by a file" : `checked by ${type.checks}`}
-            {type.network === true ? ", with the network" : ", without the network"}
-            {type.remote === true && ", with the remote of the project"}
+            {type.network ? ", with the network" : ", without the network"}
+            {type.remote && ", with the remote of the project"}
           </Fact>
-          <Fact name="Memory">{type.memory ?? "as usual"}</Fact>
-          <Fact name="Skills">{listed(skills)}</Fact>
+          <Fact name="Reads in the memory">{READS[type.memory]}</Fact>
+          <Fact name="Skills">{type.skills === "all" ? "all" : listed(type.skills)}</Fact>
           {type.talks_to_person !== undefined && (
             <Fact name="Talks to a person">{type.talks_to_person ? "yes" : "no"}</Fact>
           )}
@@ -134,7 +148,7 @@ function OneType({ type }: { type: AgentTypeRead }) {
   );
 }
 
-function OneWorkflow({ workflow }: { workflow: WorkflowRead }) {
+function OneWorkflow({ workflow }: { workflow: Workflow }) {
   return (
     <One
       name={workflow.name}
@@ -142,7 +156,7 @@ function OneWorkflow({ workflow }: { workflow: WorkflowRead }) {
       instructions={workflow.instructions}
       facts={
         <>
-          <Fact name="Led by">{workflow.lead ?? "no type"}</Fact>
+          <Fact name="Led by">{workflow.lead}</Fact>
           <Fact name="Reviewed by">{workflow.reviewer ?? "no type"}</Fact>
         </>
       }
@@ -150,8 +164,7 @@ function OneWorkflow({ workflow }: { workflow: WorkflowRead }) {
   );
 }
 
-function OneCheck({ check }: { check: CheckRead }) {
-  const { allow = [], refuse = [] } = check;
+function OneCheck({ check }: { check: Check }) {
   return (
     <One
       name={check.name}
@@ -159,15 +172,15 @@ function OneCheck({ check }: { check: CheckRead }) {
       instructions={check.instructions}
       facts={
         <>
-          <Fact name="Judge">{check.judge ?? "none"}</Fact>
+          <Fact name="Judge">{check.judge}</Fact>
           <Fact name="A person">
-            {check.person === true ? "is asked when the judge is unsure" : "is not asked"}
+            {check.person ? "is asked when the judge is unsure" : "is not asked"}
           </Fact>
           <Fact name="Runs at once" wide>
-            <Rules rules={allow} />
+            <Rules rules={check.allow} />
           </Fact>
           <Fact name="Never runs" wide>
-            <Rules rules={refuse} />
+            <Rules rules={check.refuse} />
           </Fact>
         </>
       }

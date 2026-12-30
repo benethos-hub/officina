@@ -1,9 +1,16 @@
-// The forms of what the server is to give for the settings for all projects, its own
-// state, the chats and the files at a text. The description of the API does not hold them yet. The pages
+// The forms of what the server is to give for the settings for all projects, the chats
+// and the files at a text. The description of the API does not hold them yet. The pages
 // are built on these forms first. When the description holds them, the types come from
 // schema.ts as the others do, and this file goes.
 
-import type { Found, Mode, RunOfThread, Thread } from "./types";
+import type {
+  AgentType,
+  Configuration,
+  Found,
+  Mode,
+  RunOfThread,
+  Thread,
+} from "./types";
 
 /** The values with which the form of a new project begins, named as a project names them. */
 export interface ValuesOfNewProject {
@@ -97,89 +104,13 @@ export type ThreadFromChat = Thread & {
   from_chat?: { after_run: number; moved_at: string } | null;
 };
 
-/** What a worker can do, as it says it in its sign. */
-export type Ability = "search" | "commands" | "disk" | "repository" | "folder";
+/** A type says whether its agents talk to a person. The server does not hand that out yet. */
+export type AgentTypeRead = AgentType & { talks_to_person?: boolean };
 
-/** A worker that gave a sign of late. It has no name, since that would name a machine. */
-export interface WorkerSeen {
-  id: string;
-  can: Ability[];
-  /** The logical names of its models. */
-  models: string[];
-  first_seen_at: string;
-  last_seen_at: string;
-}
-
-/** Something that a project or a type needs and no worker has. */
-export interface Missing {
-  ability: Ability | "model";
-  /** The logical name of the model, or the name of the repository or the folder. */
-  name: string | null;
-  /** The types of agents that need it. */
-  types: string[];
-  projects: { id: string; name: string }[];
-}
-
-/** How the server stands, and the workers that it heard of. */
-export interface StateOfServer {
-  started_at: string;
-  /** The revision of the database. It differs from the newest one before a migration. */
-  database_revision: string | null;
-  newest_revision: string;
-  nats_answers: boolean;
-  /** Null while NATS does not answer. */
-  tasks_waiting: number | null;
-  tasks_at_work: number | null;
-  workers: WorkerSeen[];
-  /** Null right after a start, while a worker may not have been heard yet. */
-  missing: Missing[] | null;
-}
-
-/** A type of agents as the server read it from its file. */
-export interface AgentTypeRead {
-  name: string;
-  description: string;
-  model: string;
-  effort?: string | null;
-  tools?: string[];
-  spawns?: string[];
-  workplace?: string | null;
-  keeps_work?: boolean;
-  network?: boolean;
-  remote?: boolean;
-  checks?: string | null;
-  memory?: string | null;
-  skills?: string[];
-  talks_to_person?: boolean;
-  instructions: string;
-}
-
-export interface WorkflowRead {
-  name: string;
-  description: string;
-  lead?: string | null;
-  reviewer?: string | null;
-  instructions: string;
-}
-
-/** A check for commands: what runs at once, what never runs, and who judges the rest. */
-export interface CheckRead {
-  name: string;
-  description: string;
-  allow?: string[];
-  refuse?: string[];
-  judge?: string | null;
-  /** A person is asked when the judge is unsure. */
-  person?: boolean;
-  instructions: string;
-}
-
-/** The files of the folder with the configuration, as the server read them at its start. */
-export interface ConfigRead {
+/** What the server read from its files, with what a type says beyond the contract. */
+export type ConfigRead = Omit<Configuration, "agent_types"> & {
   agent_types: AgentTypeRead[];
-  workflows: WorkflowRead[];
-  checks: CheckRead[];
-}
+};
 
 /** What a search found, with the chats whose titles fit. A server without chats names none. */
 export type FoundWithChats = Found & {

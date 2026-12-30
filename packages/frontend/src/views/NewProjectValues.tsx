@@ -54,7 +54,7 @@ export function NewProjectValues({ values, keep }: Props) {
 function Shown({ values }: { values: ValuesOfNewProject }) {
   const threads = values.threads_at_work;
   return (
-    <Facts>
+    <Facts stacks>
       <Fact name="Results">confirmed by {WHO[values.results]}</Fact>
       <Fact name="Questions">answered by {WHO[values.questions]}</Fact>
       <Fact name="Points">

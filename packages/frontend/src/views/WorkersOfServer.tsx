@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 
-import type { Ability, Missing, StateOfServer, WorkerSeen } from "../api/ahead";
+import type { Ability, Missing, SeenWorker, ServerState } from "../api/types";
 import "../blocks/card.css";
 import { Link } from "../blocks/Link";
 import { Entry, Rows } from "../blocks/Rows";
@@ -9,8 +9,8 @@ import { projectAddress } from "./address";
 import { Time } from "./Time";
 import "./turn.css";
 
-/** What a worker does with an ability, in words. */
-const CAN: Record<Ability, string> = {
+/** What a worker does with an ability, in words. Its models stand in a list of their own. */
+const CAN: Record<Exclude<Ability, "model">, string> = {
   search: "searches the web",
   commands: "runs commands",
   disk: "reaches the files of projects on a disk",
@@ -19,7 +19,7 @@ const CAN: Record<Ability, string> = {
 };
 
 /** The workers that gave a sign of late, and what a project or a type needs of them in vain. */
-export function WorkersOfServer({ state }: { state: StateOfServer }) {
+export function WorkersOfServer({ state }: { state: ServerState }) {
   const { workers, missing } = state;
   return (
     <>
@@ -54,8 +54,9 @@ export function WorkersOfServer({ state }: { state: StateOfServer }) {
   );
 }
 
-function OneWorker({ worker }: { worker: WorkerSeen }) {
-  const { can, models } = worker;
+function OneWorker({ worker }: { worker: SeenWorker }) {
+  const { models } = worker;
+  const can = worker.can.filter((one) => one !== "model");
   return (
     <Entry
       title={<b>Worker {worker.id}</b>}
@@ -80,7 +81,7 @@ function OneWorker({ worker }: { worker: WorkerSeen }) {
 }
 
 /** What is missing, as a sentence. */
-const LACKS: Record<Missing["ability"], (name: string) => string> = {
+const LACKS: Record<Ability, (name: string) => string> = {
   search: () => "No worker searches the web.",
   commands: () => "No worker runs commands.",
   disk: () => "No worker reaches the files of projects on a disk.",
