@@ -482,6 +482,10 @@ Decided 2026-12-28, unless a section names another date.
 - Two skills for coding are taken in. One refreshes what a project
   depends on, and one reviews a repository. Both exist for other
   agent systems and are adapted to this one.
+- The agent that leads the review of a repository is a second
+  exception from the cheapest Claude model. For a start it uses the
+  one above it, Claude Sonnet 5.6. The agents that it spawns use the
+  cheapest one. Trials are to stay cheap.
 - The project is named Officina for now. A Python package has the name
   `benethos_officina_<package>` in the code. On PyPI, as a command and
   as an image the name is `benethos-officina-<package>`. A setting
