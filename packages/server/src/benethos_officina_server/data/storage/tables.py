@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
     func,
     text,
 )
@@ -171,6 +172,8 @@ runs = Table(
     # A run that folds the summaries of a console up to this place into the summary of
     # the conversation, and that summary.
     Column("folds_to", BigInteger),
+    # What a person who asked for it wants to keep.
+    Column("keep", Text),
     # What a run is for that the server entered to bring a result in.
     Column("purpose", Text),
     Column("conversation", Text),
@@ -221,6 +224,13 @@ agents = Table(
     # The tokens of its newest request, and how many the context of its model holds.
     Column("context_tokens", BigInteger),
     Column("context_window", BigInteger),
+    # The size at which its history is compacted next.
+    Column("compacts_at", BigInteger),
+    # A person asked to compact it: when, what to keep, and whether it has begun.
+    Column("wish_id", Uuid),
+    Column("wish_keep", Text),
+    Column("wish_time", DateTime(timezone=True)),
+    Column("wish_begun", Boolean, nullable=False, server_default=false()),
     # What it asks the level above, until the answer is there.
     Column("question", Text),
     # The branch with the work that it did in a copy of its own, and its last commit.
@@ -246,6 +256,8 @@ steps = Table(
     Column("turn", BigInteger, nullable=False),
     # The server does not look inside.
     Column("message", LargeBinary, nullable=False),
+    # Whether it belongs to a compaction or is the mark that one left.
+    Column("sort", Text, nullable=False, server_default="message"),
 )
 
 tasks = Table(

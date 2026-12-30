@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_common.descriptions.workflows import Workflow
-from benethos_officina_common.messaging.turns import Step, Workplace
+from benethos_officina_common.messaging.turns import CompactionWish, Step, Workplace
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.tables import (
     agents,
@@ -108,6 +108,11 @@ class AgentTable:
                 output_tokens=agent.output_tokens,
                 context_tokens=agent.context_tokens,
                 context_window=agent.context_window,
+                compacts_at=agent.compacts_at,
+                wish_id=agent.wish and agent.wish.id,
+                wish_keep=agent.wish and agent.wish.keep,
+                wish_time=agent.wish and agent.wish.time,
+                wish_begun=agent.wish_begun,
                 question=agent.question,
                 branch=agent.branch,
                 commit=agent.commit,
@@ -124,7 +129,11 @@ class StepTable:
     async def add(self, agent_id: UUID, turn: int, step: Step) -> None:
         await self._connection.execute(
             insert(steps).values(
-                agent_id=agent_id, turn=turn, number=step.number, message=step.message
+                agent_id=agent_id,
+                turn=turn,
+                number=step.number,
+                sort=step.sort,
+                message=step.message,
             )
         )
 
@@ -143,6 +152,15 @@ class StepTable:
         )
         return number or 0
 
+    async def newest_mark(self, agent_id: UUID) -> int:
+        """Return the number of the newest mark in the history of an agent, or 0."""
+        number: int | None = await self._connection.scalar(
+            select(func.max(steps.c.number)).where(
+                steps.c.agent_id == agent_id, steps.c.sort == "mark"
+            )
+        )
+        return number or 0
+
     async def after(
         self, agent_id: UUID, number: int, *, limit: int, max_bytes: int
     ) -> list[Step]:
@@ -153,6 +171,7 @@ class StepTable:
         sizes = (
             select(
                 steps.c.number,
+                steps.c.sort,
                 steps.c.message,
                 func.sum(func.length(steps.c.message))
                 .over(order_by=steps.c.number)
@@ -163,7 +182,7 @@ class StepTable:
             .subquery()
         )
         rows = await self._connection.execute(
-            select(sizes.c.number, sizes.c.message)
+            select(sizes.c.number, sizes.c.sort, sizes.c.message)
             .where(or_(sizes.c.size <= max_bytes, sizes.c.row == 1))
             .where(sizes.c.row <= limit)
             .order_by(sizes.c.number)
@@ -290,6 +309,9 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
         output_tokens=row.output_tokens,
         context_tokens=row.context_tokens,
         context_window=row.context_window,
+        compacts_at=row.compacts_at,
+        wish=_wish(row),
+        wish_begun=row.wish_begun,
         question=row.question,
         branch=row.branch,
         commit=row.commit,
@@ -297,7 +319,13 @@ def _agent(row: Row[*tuple[Any, ...]]) -> Agent:
 
 
 def _step(row: Row[*tuple[Any, ...]]) -> Step:
-    return Step(number=row.number, message=row.message)
+    return Step(number=row.number, sort=row.sort, message=row.message)
+
+
+def _wish(row: Row[*tuple[Any, ...]]) -> CompactionWish | None:
+    if row.wish_id is None:
+        return None
+    return CompactionWish(id=row.wish_id, keep=row.wish_keep, time=row.wish_time)
 
 
 def _task(row: Row[*tuple[Any, ...]]) -> StoredTask:

@@ -70,7 +70,8 @@ export type RunState = Schemas["RunState"];
 /** What a server leaves out that is older than the page counts as null. */
 export type Agent = Omit<Schemas["Agent"], Context> &
   Partial<Pick<Schemas["Agent"], Context>>;
-type Context = "context_tokens" | "context_window";
+type Context =
+  "context_tokens" | "context_window" | "compacts_at" | "compaction_wish";
 export type Event = Schemas["Event"];
 export type Text = Schemas["Text"];
 /** A server of an earlier version says nothing on the result of a thread. */

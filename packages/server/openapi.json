@@ -3523,6 +3523,27 @@
             ],
             "title": "Context Window"
           },
+          "compacts_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compacts At"
+          },
+          "compaction_wish": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompactionWish"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "question": {
             "anyOf": [
               {
@@ -3593,6 +3614,8 @@
           "output_tokens",
           "context_tokens",
           "context_window",
+          "compacts_at",
+          "compaction_wish",
           "question",
           "commands",
           "messages",
@@ -3601,6 +3624,203 @@
           "created_at"
         ],
         "title": "Agent"
+      },
+      "AgentCompacted": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "agent_compacted",
+            "title": "Kind",
+            "default": "agent_compacted"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AgentCompactedData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "AgentCompacted"
+      },
+      "AgentCompactedData": {
+        "properties": {
+          "context_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Context Tokens"
+          },
+          "asked_by": {
+            "type": "string",
+            "enum": [
+              "limit",
+              "person",
+              "too_large"
+            ],
+            "title": "Asked By"
+          },
+          "keep": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "messages": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Messages"
+          },
+          "answers": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Answers"
+          },
+          "points": {
+            "items": {
+              "type": "integer",
+              "maximum": 9007199254740991.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Points"
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Skills"
+          },
+          "left_out": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Left Out"
+          },
+          "requests": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Requests"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Input Tokens"
+          },
+          "cache_read_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Cache Read Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Output Tokens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context_tokens",
+          "asked_by",
+          "keep",
+          "summary",
+          "messages",
+          "answers",
+          "points",
+          "skills",
+          "left_out",
+          "requests",
+          "input_tokens",
+          "cache_read_tokens",
+          "output_tokens"
+        ],
+        "title": "AgentCompactedData",
+        "description": "What stands in the place of the history of an agent from now on."
       },
       "AgentFailed": {
         "properties": {
@@ -4835,6 +5055,234 @@
         "title": "CommandCheckedData",
         "description": "What a stage of the check said about a command."
       },
+      "CompactionFailed": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "compaction_failed",
+            "title": "Kind",
+            "default": "compaction_failed"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CompactionFailedData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "CompactionFailed"
+      },
+      "CompactionFailedData": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "asked_by": {
+            "type": "string",
+            "enum": [
+              "limit",
+              "person",
+              "too_large"
+            ],
+            "title": "Asked By"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "asked_by",
+          "next_at"
+        ],
+        "title": "CompactionFailedData",
+        "description": "Why a history stays as it is."
+      },
+      "CompactionNotDone": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "contract": {
+            "type": "integer",
+            "const": 6,
+            "title": "Contract",
+            "default": 6
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "turn": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Turn"
+          },
+          "seq": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "const": "compaction_not_done",
+            "title": "Kind",
+            "default": "compaction_not_done"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CompactionNotDoneData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "contract",
+          "id",
+          "run_id",
+          "agent_id",
+          "turn",
+          "seq",
+          "time",
+          "kind",
+          "data"
+        ],
+        "title": "CompactionNotDone"
+      },
+      "CompactionNotDoneData": {
+        "properties": {
+          "keep": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "keep"
+        ],
+        "title": "CompactionNotDoneData"
+      },
+      "CompactionWish": {
+        "properties": {
+          "keep": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep",
+          "time"
+        ],
+        "title": "CompactionWish",
+        "description": "A person asked an agent to compact its history."
+      },
       "CopyKept": {
         "properties": {
           "position": {
@@ -5014,6 +5462,15 @@
             "$ref": "#/components/schemas/MessageNotTaken"
           },
           {
+            "$ref": "#/components/schemas/AgentCompacted"
+          },
+          {
+            "$ref": "#/components/schemas/CompactionFailed"
+          },
+          {
+            "$ref": "#/components/schemas/CompactionNotDone"
+          },
+          {
             "$ref": "#/components/schemas/AgentReminded"
           },
           {
@@ -5031,6 +5488,7 @@
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
+            "agent_compacted": "#/components/schemas/AgentCompacted",
             "agent_failed": "#/components/schemas/AgentFailed",
             "agent_finished": "#/components/schemas/AgentFinished",
             "agent_reminded": "#/components/schemas/AgentReminded",
@@ -5041,6 +5499,8 @@
             "branch_pushed": "#/components/schemas/BranchPushed",
             "branch_stored": "#/components/schemas/BranchStored",
             "command_checked": "#/components/schemas/CommandChecked",
+            "compaction_failed": "#/components/schemas/CompactionFailed",
+            "compaction_not_done": "#/components/schemas/CompactionNotDone",
             "copy_kept": "#/components/schemas/CopyKept",
             "message_not_taken": "#/components/schemas/MessageNotTaken",
             "message_taken": "#/components/schemas/MessageTaken",
@@ -5750,6 +6210,22 @@
             "maximum": 9007199254740991.0,
             "minimum": 1.0,
             "title": "Request"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "points",
+                  "summary",
+                  "shorter_summary"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
           }
         },
         "additionalProperties": false,
@@ -5910,6 +6386,19 @@
               }
             ],
             "title": "Context Window"
+          },
+          "compacts_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compacts At"
           }
         },
         "additionalProperties": false,

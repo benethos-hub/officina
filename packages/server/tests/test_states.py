@@ -62,6 +62,9 @@ AGENT = Agent(
     output_tokens=1,
     context_tokens=9,
     context_window=None,
+    compacts_at=None,
+    wish=None,
+    wish_begun=False,
     question=None,
     workflow=None,
     check=None,
@@ -93,6 +96,7 @@ RESPONDED = ModelResponded(
         cache_write_tokens=1,
         thinking_tokens=1,
         context_window=100,
+        compacts_at=80,
     ),
 )
 WAITS = AgentWaits(
@@ -121,7 +125,7 @@ def test_a_stored_branch_stays_with_its_agent() -> None:
 def test_an_answer_of_the_model_adds_its_tokens() -> None:
     after = agent_after(AGENT, RESPONDED)
     # The context holds what the newest request sent, not the sum.
-    context = {"context_tokens": 5, "context_window": 100}
+    context = {"context_tokens": 5, "context_window": 100, "compacts_at": 80}
     assert after == replace(AGENT, input_tokens=15, output_tokens=3, **context)
 
 
