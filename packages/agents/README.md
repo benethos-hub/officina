@@ -265,9 +265,9 @@ runs in a container of [Docker](https://docs.docker.com/engine/). The variable
   person allows or refuses the command through the API of the server. Otherwise
   such a command is refused.
 - A workplace has one container. It sees the workplace as its only folder, at
-  `/workplace`, and has no network. A command begins in the copy, or in `temp` when there
-  is none. The file system is read-only apart from the workplace and `/tmp`. The container gets no variable and no
-  file of the worker.
+  `/workplace`, and has no network. A command begins in the copy, or in `temp` when
+  there is none. The file system is read-only apart from the workplace and `/tmp`. The
+  container gets no variable and no file of the worker.
 - For a type with `network: true` the workplace gets a second container with a network
   of its own. It can reach the internet, but no other container of an agent.
   Whether it reaches the local network of the machine was not tried.

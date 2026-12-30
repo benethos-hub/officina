@@ -141,11 +141,11 @@ The second file holds the way to NATS and its password. It comes last, so
 its values replace the examples in `.env`. The worker takes tasks from the
 server until it is stopped with Ctrl+C.
 
-A run starts in the web interface. The entry "Runs" in the bar at the side
-leads to the page "Runs without a project". Enter a task there, such as "Read
-IDEAS.md and say what this project is about." The page of the run shows its agents as a tree, their events, and the agent that
-is picked. A field below the events sends a message to that agent. The button
-"Stop the run" stops every agent of the run. A request to a model that is
+A run starts in the web interface. The entry "Runs" in the bar at the side leads to the
+page "Runs without a project". Enter a task there, such as "Read IDEAS.md and say what
+this project is about." The page of the run shows its agents as a tree, their events,
+and the agent that is picked. A field below the events sends a message to that agent.
+The button "Stop the run" stops every agent of the run. A request to a model that is
 under way still ends and is paid for.
 
 A run of the example uses several agents, and each of them asks the model
@@ -214,10 +214,10 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 
 `--workdir` still names the folder for runs without a project.
 
-1. Enter a project with the button "New project" on the overview, the first page
-   of the web interface. Give it a name, and `parking` as its repository. With "Each thread gets a branch with a lasting name"
-   one branch grows with every run of a thread. Without it each run leaves a branch
-   of its own.
+1. Enter a project with the button "New project" on the overview, the first page of the
+   web interface. Give it a name, and `parking` as its repository. With "Each thread
+   gets a branch with a lasting name" one branch grows with every run of a thread.
+   Without it each run leaves a branch of its own.
 2. Open a thread with the button "New thread" on the page "Threads" of the
    project. The instructions on its page "Settings" go to every agent of the
    project.
@@ -237,8 +237,8 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
   folder, which is removed when the agent ends. Its answer lasts, and what it saved to
   the files of the project.
 - A project can also name a remote, with the address of its repository at a Git server.
-  A run then starts at what the remote has. The page "Settings" of the project
-  takes the credential for it. The engineer of the example pushes a branch when the task says so.
+  A run then starts at what the remote has. The page "Settings" of the project takes the
+  credential for it. The engineer of the example pushes a branch when the task says so.
 - A run starts at what is committed. The branch lies in the repository of the
   project. The worker does not push it.
 
@@ -253,6 +253,20 @@ uv run --env-file .env --env-file containers/development/server/secrets/worker.e
 - **Links.** The settings name pages that its agents read, each under a name.
 - **The archive.** A project can be put away with all that it holds. It takes no task
   until it is taken back.
+
+None of this needs a repository. This starts a worker for files that lie at
+the server and for folders. The page "Settings" of a project can then name `handbook`:
+
+```
+mkdir -p ~/folders/handbook
+uv run --env-file .env --env-file containers/development/server/secrets/worker.env agent-xt-agents work --workdir ~/parking --repositories ~/repositories --copies ~/copies --folders ~/folders
+```
+
+With a file `stays.csv` on the page "Files" and the rules for a report in that folder, a
+goal can say "Make a table and a chart of stays.csv by the rules in the folder handbook,
+and save both to the files of the project". The image for commands holds the libraries for
+that. An agent that hands a task on is told the names of the folders and links, and which
+type of agent reads them.
 
 The [README of the agents](packages/agents/README.md) describes the options, and the
 [README of the server](packages/server/README.md) the limits of files, folders and links.
@@ -302,11 +316,13 @@ The [README of the folder config](config/README.md) names the tools of the coord
 
 ### What an agent can see
 
-An agent can read every file below the folder after `--workdir`. In a project it
-reads what is committed in the repository, at the commit where the run starts.
-What it reads goes to the model and to the server. Do not name a folder or a
-repository that holds passwords or keys. The root of this repository is one, once `.env` and the
-folders named `secrets` are there.
+An agent can read every file below the folder after `--workdir`. In a project it reads
+what is committed in the repository, at the commit where the run starts. It also reads
+the files of the project, the folders and the links that the settings name, when its
+type has the tools for them. What it reads goes to the model and to the server.
+Do not name a folder or a repository that holds passwords or keys, and add no such file.
+The root of this repository is one, once `.env` and the folders named `secrets` are
+there.
 
 The server has no login. It listens on the loopback address only.
 
@@ -370,10 +386,11 @@ pages. This happens only when `AGENT_XT_WORKER_SEARCH_MODEL` is set.
 
 The [README of the agents](packages/agents/README.md) names the limits.
 
-A command of an agent reaches no network, unless its type has the field
-`network` with the value `true`. Of the types of the example `engineer`, `integrator` and
+A command of an agent reaches no network, unless its type has the field `network` with
+the value `true`. Of the types of the example `engineer`, `integrator` and
 `integration-reviewer` have it, so that they can add the packages of a project. This
-holds in a project without a repository too. Such a command can send the content of the workplace out.
+holds in a project without a repository too. Such a command can send the content of the
+workplace out.
 
 Installing with uv and npm reaches the registries of their packages. Building the
 image for commands reaches the registries of its base images, the package
@@ -399,7 +416,8 @@ turns each group on:
 | `AGENT_XT_CONTAINER_TESTS` | Docker on Linux and the image for commands | [containers/commands](containers/commands/README.md) |
 
 The tests of a whole change in a repository and of a thread with several tasks need
-PostgreSQL, NATS and the image. The test of a coordinator that leads two threads needs the first two.
+PostgreSQL, NATS and the image. The test of a coordinator that leads two threads needs
+the first two.
 
 The web interface has checks of its own. They run in `packages/ui`:
 

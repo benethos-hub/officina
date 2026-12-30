@@ -12,9 +12,9 @@ Docker is required. Build the image from the root of the repository:
 sh containers/commands/build.sh
 ```
 
-The build reaches the registries of the two base images, the package servers of
-Debian and the package index of Python. Both base images are pinned by their digest. The version of Git is the one
-that Debian offers at the time of the build.
+The build reaches the registries of the two base images, the package servers of Debian
+and the package index of Python. Both base images are pinned by their digest. The
+version of Git is the one that Debian offers at the time of the build.
 
 The image does not run as root. It holds no credential.
 

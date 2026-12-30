@@ -11,6 +11,10 @@ agent-xt is a system of AI agents that work together on IT projects. The
 | `messaging/turns` | the task for a worker, the requests of a turn and their answers |
 | `messaging/tree` | what an agent asks of the others in its tree, and what comes back |
 | `messaging/console` | what the coordinator of a project gets, what it asks of the server, and what comes back |
+| `messaging/credentials` | the request of a worker for the credential of a remote |
+| `messaging/files` | the requests of a worker for the files of a project |
+| `messaging/links` | the links that a project names for its agents |
+| `messaging/outcomes` | how an agent says that it brought a result in or checked one |
 | `messaging/signs` | the sign that a worker sends while a model answers |
 | `messaging/subjects` | the subjects of NATS that a worker and the server use |
 | `descriptions/agent_types` | what makes an agent of a type |

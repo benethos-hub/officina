@@ -45,7 +45,8 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 The modules beside these folders are for all of them: in `domain` the
 `catalog` of the types, checks and workflows, the `tasks` for the workers, the
-`copies` in which agents work and what shortens `texts`, in `data`
+`copies` in which agents work, `bringing_in` for the result of a thread and what
+shortens `texts`, in `data`
 the reading of the `description_files` and the `sealing` of what is stored
 encrypted.
 

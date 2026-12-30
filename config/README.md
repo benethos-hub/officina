@@ -49,9 +49,10 @@ type. An agent that hands work on has to pass on what matters from the record,
 since the agents below it do not get it.
 
 In a project without a repository an agent whose type names a workplace works in an
-empty folder, with its tools for files and its commands. An agent without a workplace gets
-no tool for files there, unless the project names folders. The folder is removed when its agent ends, so only the answer
-lasts and what the agent saved to the files of the project. Every agent is told so, the coordinator too. The tools for the web stay.
+empty folder, with its tools for files and its commands. An agent without a workplace
+gets no tool for files there, unless the project names folders. The folder is removed
+when its agent ends, so only the answer lasts and what the agent saved to the files of
+the project. Every agent is told so, the coordinator too. The tools for the web stay.
 
 A person can write to any agent that is not at its end. The text reaches the model
 with its next request, in the role of the user.
@@ -186,9 +187,10 @@ says how a worker gets one.
 
 ### A search of the web
 
-The type `web-researcher` searches the web with the tool `search_web` and reads
-pages that a search returned with `read_page`. That tool reads the links of a project too. It has no tool for files, so no text of a file reaches a question by that way. A question leaves the
-system. It goes to the provider of the model that searches.
+The type `web-researcher` searches the web with the tool `search_web` and reads pages
+that a search returned with `read_page`. That tool reads the links of a project too. It
+has no tool that reads a file, so no text of a file reaches a question by that way. A
+question leaves the system. It goes to the provider of the model that searches.
 
 A worker searches only when its variable `AGENT_XT_WORKER_SEARCH_MODEL` names a
 model. Without it every search fails, and the agent that asked gets the reason. The
