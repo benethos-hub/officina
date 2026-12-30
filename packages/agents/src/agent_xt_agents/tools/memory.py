@@ -5,12 +5,15 @@ The server keeps the points. It decides what an agent may do with one.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
+from copy import deepcopy
+from dataclasses import replace
 from typing import Literal
 
 from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.tools import ToolDefinition, ToolPrepareFunc
 
-from agent_xt_agents.tools.surroundings import Context
+from agent_xt_agents.tools.surroundings import Context, Surroundings
 from agent_xt_agents.tools.texts import refuse_unfit
 from agent_xt_agents.tools.tree import id_of
 from agent_xt_common.messaging.memory import (
@@ -61,6 +64,17 @@ async def mark_point(
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "mark_point", **fields
     )
+
+
+def take_kinds(kinds: Collection[MarkedKind]) -> ToolPrepareFunc[Surroundings]:
+    """Return what leaves the kinds that are not in use out of ``mark_point``."""
+
+    async def prepare(context: Context, tool: ToolDefinition) -> ToolDefinition:
+        schema = deepcopy(tool.parameters_json_schema)
+        schema["properties"]["kind"]["enum"] = [str(one) for one in kinds]
+        return replace(tool, parameters_json_schema=schema)
+
+    return prepare
 
 
 async def change_point(

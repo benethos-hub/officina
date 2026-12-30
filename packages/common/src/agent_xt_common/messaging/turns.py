@@ -29,6 +29,7 @@ from agent_xt_common.messaging.events import (
     WentOn,
 )
 from agent_xt_common.messaging.links import ProjectLinks
+from agent_xt_common.messaging.memory import MarkedKind
 from agent_xt_common.messaging.outcomes import Ends
 from agent_xt_common.messaging.skills import SkillInList
 from agent_xt_common.messaging.tree import CallResults
@@ -234,6 +235,8 @@ class Briefing(Message):
     system: Annotated[BoundedText, Field(min_length=1)] | None = None
     # What an agent of this type is told about the memory.
     memory: Annotated[BoundedText, Field(min_length=1)] | None = None
+    # The kinds of points that are in use. Empty when the agent marks none.
+    point_kinds: tuple[MarkedKind, ...] = ()
     task: Annotated[BoundedText, Field(min_length=1)]
     # What comes with it from the levels of the memory above the agent. Missing once the
     # first step is stored.

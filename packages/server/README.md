@@ -387,6 +387,9 @@ an agent saves is a result. The server keeps both in PostgreSQL.
 - Each run of a thread says what it saved. When the console hears that a thread has ended,
   the notice says what the thread saved since the end before. A run that another one follows
   in the line ends without a notice, so its files come with the next one.
+- A notice that a line is held can wait behind a run of the console. When the line goes on
+  before the notice is read, the coordinator is not told of it any more. A run that has
+  nothing else to tell ends as `stopped` without a request to a model.
 - The setting `files_at` of a project says where its files lie. With `disk` they lie in a
   folder of the workers, and the server keeps the list of what agents saved there. Then it
   takes no file and hands none out. `DELETE` takes a file out of the list and leaves it on

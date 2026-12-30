@@ -740,6 +740,30 @@ async def test_a_type_that_only_reads_writes_into_temp_alone(tmp_path: Path) -> 
         await write_in_temp(context, "a.txt", "a")
 
 
+@pytest.mark.parametrize(
+    ("in_use", "offered"),
+    [
+        (("fact", "warning"), ["fact", "warning"]),
+        # A server of an earlier version names none.
+        ((), ["decision", "fact", "convention", "warning", "question", "finding"]),
+    ],
+)
+async def test_an_agent_marks_points_of_the_kinds_in_use(
+    in_use: tuple[str, ...], offered: list[str]
+) -> None:
+    found: list[Any] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        tools = {one.name: one for one in info.function_tools}
+        schema = tools["mark_point"].parameters_json_schema
+        found.append(schema["properties"]["kind"]["enum"])
+        return ModelResponse([TextPart("Done.")])
+
+    briefing = _briefing("mark_point", point_kinds=in_use)
+    await build_agent(briefing, FunctionModel(answer)).run("Go.", deps=_around(Path()))
+    assert found == [offered]
+
+
 async def test_an_agent_that_may_use_a_skill_gets_the_tools_for_it() -> None:
     skills = (
         SkillInList(name="letter", description="Writes a letter."),

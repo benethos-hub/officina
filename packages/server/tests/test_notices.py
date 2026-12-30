@@ -150,6 +150,51 @@ async def test_notices_that_wait_together_become_one_run(
     assert (last.state, [one.about for one in last.notices]) == (WAITING, [late])
 
 
+async def _stop_while_the_console_works(
+    yard: Yard, threads: Threads, runs: Runs
+) -> None:
+    await threads.enter(yard.console, "Plan it.")
+    await runs.stop(await threads.enter(yard.thread, "Count."))
+
+
+async def test_a_notice_of_a_line_that_goes_on_begins_no_run(
+    yard: Yard, threads: Threads, runs: Runs
+) -> None:
+    await _stop_while_the_console_works(yard, threads, runs)
+    await threads.go_on(yard.thread)
+    assert await yard.states() == [OPENED, WAITING]
+    await yard.coordinate()
+    *_, past = await yard.told()
+    assert (past.state, len(past.notices)) == (RunState.STOPPED, 1)
+    # It counts as none that notices began, and the next one begins.
+    assert (await threads.one(yard.console)).notice_runs == 0
+    await yard.do()
+    assert await yard.states() == [FINISHED, RunState.STOPPED, OPENED]
+
+
+async def test_a_notice_of_a_line_that_is_held_begins_its_run(
+    yard: Yard, threads: Threads, runs: Runs
+) -> None:
+    await _stop_while_the_console_works(yard, threads, runs)
+    await yard.coordinate()
+    assert await yard.states() == [FINISHED, OPENED]
+
+
+async def test_a_run_leaves_out_the_notice_of_a_line_that_goes_on(
+    yard: Yard, threads: Threads, runs: Runs, work: Work
+) -> None:
+    await _stop_while_the_console_works(yard, threads, runs)
+    await threads.go_on(yard.thread)
+    await yard.do(answer="There are 12.")
+    await yard.coordinate()
+    *_, told = await yard.told()
+    assert (told.state, len(told.notices)) == (OPENED, 2)
+    family = await work(told.id)
+    briefing = await family.begin(family.root)
+    assert "There are 12." in briefing.console.notices
+    assert "was stopped" not in briefing.console.notices
+
+
 async def test_a_question_reaches_the_console_unless_a_person_answers_all(
     yard: Yard, threads: Threads, projects: Projects, work: Work
 ) -> None:

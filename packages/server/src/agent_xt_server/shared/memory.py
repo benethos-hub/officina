@@ -18,6 +18,12 @@ from agent_xt_common.states import (
 # The result of a thread is not brought in yet, or the thread was given up.
 WorkMissing = Literal["not_in", "given_up"]
 
+# The kinds that an agent marks unless the settings say otherwise. A note has a request
+# of its own. A question that stays open is a kind that can be switched on.
+KINDS_IN_USE = tuple(
+    one for one in PointKind if one not in (PointKind.NOTE, PointKind.QUESTION)
+)
+
 
 @dataclass(frozen=True, kw_only=True)
 class NewPoint:
