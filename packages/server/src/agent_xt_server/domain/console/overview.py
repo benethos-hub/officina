@@ -18,7 +18,8 @@ from agent_xt_server.domain.projects.record import write_record
 from agent_xt_server.domain.runs.line import ENDS
 from agent_xt_server.domain.runs.results import WORDS
 from agent_xt_server.domain.texts import shortened
-from agent_xt_server.shared.records import Project, Run, Thread, WaitingForPerson
+from agent_xt_server.shared.records import Project, Run, Thread
+from agent_xt_server.shared.waiting import WaitingForPerson
 
 # How much of a question stands in a list.
 _QUESTION = 200

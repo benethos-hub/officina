@@ -11,11 +11,35 @@ from pydantic import BaseModel, Field
 from agent_xt_common.api import Project, Thread
 from agent_xt_common.states import (
     Author,
+    HeldFor,
     ProjectFilter,
     RunState,
+    ThreadKind,
     ThreadStanding,
     ThreadState,
 )
+
+
+class HeldLine(BaseModel):
+    """The line of a thread that is held while runs wait in it.
+
+    It goes on when somebody lets it.
+    """
+
+    thread_id: UUID
+    thread: str
+    # It can be the console of its project.
+    kind: ThreadKind
+    project_id: UUID
+    project: str
+    # The run behind which the others wait, its place, its state and why it holds them.
+    held_by: UUID
+    place: int
+    state: RunState
+    held_for: HeldFor
+    # How many runs wait in the line, and since when the first of them is held up.
+    in_line: int
+    since: datetime
 
 
 class ProjectInList(Project):
@@ -23,9 +47,11 @@ class ProjectInList(Project):
 
     # The first filter that it fits. What needs a person comes first.
     standing: ProjectFilter
-    # How many questions and commands wait for a person, and in how many threads.
+    # How many questions and commands wait for a person, how many lines are held while
+    # runs wait in them, and in how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
+    lines_waiting: int
     threads_waiting: int
     # How many runs are at work, and in how many threads. The console is one too.
     runs_working: int

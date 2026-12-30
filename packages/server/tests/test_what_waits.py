@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -105,3 +106,65 @@ async def test_the_question_of_a_child_waits_for_the_agent_above(
     await family.ask(child)
     await family.wait("ask", agent_id=child)
     assert await _list(api) == []
+
+
+async def _lines(api: AsyncClient, **query: str) -> list[dict[str, Any]]:
+    answer = await api.get("/api/waiting/lines", params=query)
+    assert answer.status_code == 200
+    return list(answer.json())
+
+
+async def test_a_line_that_is_held_waits_when_a_run_is_behind_it(
+    api: AsyncClient, projects: Projects, threads: Threads, runs: Runs, work: Work
+) -> None:
+    project = await projects.enter("parking", "Parking")
+    other = await projects.enter("trains", None)
+    thread = await threads.open(project.id, "Count cars", None)
+    first = await threads.enter(thread.id, "Count.", "engineer")
+    await threads.enter(thread.id, "Write it down.", "engineer")
+    family = await work(first)
+    # A run that waits for its turn is held up by nobody.
+    assert await _lines(api) == []
+    await family.fail(family.root)
+    (line,) = await _lines(api)
+    since = datetime.fromisoformat(line.pop("since"))
+    (stored,) = [one for one in await threads.runs(thread.id) if one.id == first]
+    assert since > stored.opened_at
+    assert line == {
+        "thread_id": str(thread.id),
+        "thread": "Count cars",
+        "kind": "work",
+        "project_id": str(project.id),
+        "project": "parking",
+        "held_by": str(first),
+        "place": 1,
+        "state": "failed",
+        "held_for": "failure",
+        "in_line": 1,
+    }
+    # Another run behind it does not change since when.
+    await threads.enter(thread.id, "Read it.", "engineer")
+    (line,) = await _lines(api, project=str(project.id))
+    assert (line["in_line"], datetime.fromisoformat(line["since"])) == (2, since)
+    assert await _lines(api, project=str(other.id)) == []
+    # No agent waits, so the other list stays empty.
+    assert await _list(api) == []
+
+    await threads.go_on(thread.id)
+    assert await _lines(api) == []
+
+
+async def test_a_line_that_is_held_with_nothing_behind_it_waits_for_nobody(
+    api: AsyncClient, projects: Projects, threads: Threads, runs: Runs, work: Work
+) -> None:
+    project = await projects.enter("parking", None)
+    thread = await threads.open(project.id, "Count cars", None)
+    first = await work(await threads.enter(thread.id, "Count.", "engineer"))
+    await runs.stop(first.run_id)
+    assert await _lines(api) == []
+    # Whoever comes later waits from then on.
+    second = await threads.enter(thread.id, "Again.", "engineer")
+    (line,) = await _lines(api)
+    assert (line["state"], line["in_line"]) == ("stopped", 1)
+    entered = {one.id: one.opened_at for one in await threads.runs(thread.id)}
+    assert datetime.fromisoformat(line["since"]) == entered[second]

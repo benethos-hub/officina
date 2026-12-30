@@ -12,7 +12,14 @@ import pytest
 from agent_xt_common.messaging.console import MAX_NOTICES, Mode
 from agent_xt_common.messaging.tree import Answer
 from agent_xt_common.messaging.turns import Briefing
-from agent_xt_common.states import Author, HeldFor, NoticeReason, RunState
+from agent_xt_common.states import (
+    Author,
+    HeldFor,
+    NoticeReason,
+    RunState,
+    ThreadKind,
+)
+from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.console.briefing import write_notices
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Notice, RunOfThread, Threads
@@ -235,7 +242,7 @@ async def test_a_text_of_a_person_goes_before_the_notices_that_wait(
 
 
 async def test_a_console_is_held_after_too_many_notices(
-    yard: Yard, threads: Threads
+    yard: Yard, threads: Threads, database: Database
 ) -> None:
     await _use_up(yard)
     assert not (await threads.one(yard.console)).held
@@ -244,6 +251,9 @@ async def test_a_console_is_held_after_too_many_notices(
     *_, before, last = await yard.told()
     assert (held.held_by, held.held_for) == (before.id, HeldFor.NOTICES)
     assert last.state == WAITING
+    async with database.transaction() as data:
+        (line,) = await data.waiting.held_lines()
+    assert (line.kind, line.held_for) == (ThreadKind.CONSOLE, HeldFor.NOTICES)
     # What comes now joins the run that waits.
     await yard.do()
     assert len((await yard.told())[-1].notices) == 2

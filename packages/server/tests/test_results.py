@@ -139,7 +139,8 @@ async def test_a_result_is_not_taken_while_a_run_works(
     await threads.enter(thread, "a", "engineer")
     url = f"/api/threads/{thread}"
     answer = await yard.api.post(f"{url}/close", json={"take_result": True})
-    assert answer.status_code == 409
+    reason = "A run of the thread works or waits, so its result is not final."
+    assert (answer.status_code, answer.json()["detail"]) == (409, reason)
     assert (await yard.api.get(url)).json()["state"] == "open"
     # It can be given up.
     assert await yard.close(thread, take=False) == _result("not_asked")
@@ -149,8 +150,9 @@ async def test_a_result_is_not_taken_while_a_run_works(
 async def test_an_open_thread_has_no_result_to_bring_in(yard: Any) -> None:
     thread = await yard.thread("Count")
     await yard.run(thread, ONE)
-    path = f"/api/threads/{thread}/bring-in"
-    assert (await yard.api.post(path)).status_code == 409
+    answer = await yard.api.post(f"/api/threads/{thread}/bring-in")
+    reason = "The thread is open. Close it to bring its result in."
+    assert (answer.status_code, answer.json()["detail"]) == (409, reason)
 
 
 @pytest.mark.parametrize(

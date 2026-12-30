@@ -126,6 +126,15 @@ async def test_each_thread_says_how_it_stands(
     assert _titles(await page(state="closed")) == ["closed"]
     assert len(_titles(await page(state="open"))) == 7
 
+    # A line that is held waits for somebody once a run is behind it.
+    await threads.enter(ids["stopped"], "another task", "engineer")
+    waiting = await page(state="waiting")
+    assert _titles(waiting) == ["stopped", "confirms", "asks"]
+    assert waiting["threads"][0]["standing"] == "held"
+    assert waiting["by_state"]["waiting"] == 3
+    await runs.take_out((await threads.runs(ids["stopped"]))[-1].id)
+    assert _titles(await page(state="waiting")) == ["confirms", "asks"]
+
     await threads.go_on(ids["fails"])
     await threads.go_on(ids["stopped"])
     stands = {one["title"]: one["standing"] for one in (await page())["threads"]}

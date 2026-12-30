@@ -27,6 +27,10 @@ class ThreadAtWorkError(Exception):
     """A run of the thread works or waits, so its result is not final."""
 
 
+class ThreadOpenError(Exception):
+    """The thread is open and has no result yet."""
+
+
 class StartStaysError(Exception):
     """The project does not move the branch that its threads start from."""
 
@@ -89,8 +93,8 @@ class Results:
 
         The thread is closed, or open again since its result stayed out. It is closed
         then. A result that is on its way or brought in stays as it is. Raise
-        ``UnknownThreadError``, ``ConsoleError``, ``ThreadAtWorkError``,
-        ``StartStaysError`` or ``ProjectArchivedError``.
+        ``UnknownThreadError``, ``ConsoleError``, ``ThreadOpenError``,
+        ``ThreadAtWorkError``, ``StartStaysError`` or ``ProjectArchivedError``.
         """
         async with self._database.transaction() as data:
             thread = known(await data.threads.lock(thread_id), thread_id)
@@ -104,7 +108,7 @@ class Results:
             effect = Effect()
             if thread.result is None or thread.result.state not in _DONE:
                 if thread.state == ThreadState.OPEN and thread.result is None:
-                    raise ThreadAtWorkError(thread.short)
+                    raise ThreadOpenError(thread.short)
                 await _refuse_at_work(data, thread)
                 await data.threads.close(thread_id)
                 await data.threads.ask_result(thread_id, ResultState.WAITING)

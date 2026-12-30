@@ -101,6 +101,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waiting/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Held Lines
+         * @description List every thread whose line is held while runs wait in it.
+         *
+         *     A person or the coordinator of the project lets it go on. No agent waits there.
+         *     `project` leaves those of a project.
+         */
+        get: operations["list_held_lines_api_waiting_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -1255,6 +1278,45 @@ export interface components {
          */
         HeldFor: "failure" | "notices";
         /**
+         * HeldLine
+         * @description The line of a thread that is held while runs wait in it.
+         *
+         *     It goes on when somebody lets it.
+         */
+        HeldLine: {
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Thread */
+            thread: string;
+            kind: components["schemas"]["ThreadKind"];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project */
+            project: string;
+            /**
+             * Held By
+             * Format: uuid
+             */
+            held_by: string;
+            /** Place */
+            place: number;
+            state: components["schemas"]["RunState"];
+            held_for: components["schemas"]["HeldFor"];
+            /** In Line */
+            in_line: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+        };
+        /**
          * Joined
          * @description An agent brought the start and a result together, or gave up.
          */
@@ -1922,6 +1984,8 @@ export interface components {
             questions_waiting: number;
             /** Commands Waiting */
             commands_waiting: number;
+            /** Lines Waiting */
+            lines_waiting: number;
             /** Threads Waiting */
             threads_waiting: number;
             /** Runs Working */
@@ -2811,6 +2875,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaitingForPerson"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_held_lines_api_waiting_lines_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldLine"][];
                 };
             };
             /** @description Validation Error */

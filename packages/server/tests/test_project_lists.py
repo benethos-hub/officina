@@ -41,9 +41,10 @@ async def test_each_project_says_how_it_stands(
     work: Work,
 ) -> None:
     ids = {
-        # A coordinator would take a question as its next task and work at it.
-        name: (await projects.enter(name, questions="manual")).id
-        for name in ("asks", "works", "rests", "ended", "kept")
+        # A coordinator would take a question or the end of a run as its next task and
+        # work at it.
+        name: (await projects.enter(name, questions="manual", notices=False)).id
+        for name in ("asks", "works", "rests", "ended", "kept", "held", "stops")
     }
     await projects.archive(ids["kept"])
 
@@ -62,13 +63,29 @@ async def test_each_project_says_how_it_stands(
     await threads.enter((await threads.of_project(ids["works"]))[0].id, "another")
     ended = await begin("ended")
     await ended.finish(ended.root)
+    # The first has a run behind the one that failed, and the second has none.
+    for name in ("held", "stops"):
+        failed = await begin(name)
+        if name == "held":
+            thread, _ = await threads.of_project(ids[name])
+            await threads.enter(thread.id, "another", "engineer")
+        await failed.fail(failed.root)
 
     whole = await listed()
-    assert _names(whole) == ["asks", "ended", "rests", "works"]
+    assert _names(whole) == ["asks", "ended", "held", "rests", "stops", "works"]
     found = {one["name"]: one for one in whole["projects"]}
     stands = {name: one["standing"] for name, one in found.items()}
     assert stands["asks"] == "needs_person"
     assert (stands["works"], stands["rests"]) == ("working", "at_rest")
+    assert (stands["held"], stands["stops"]) == ("needs_person", "at_rest")
+    counts = (
+        "questions_waiting",
+        "commands_waiting",
+        "lines_waiting",
+        "threads_waiting",
+    )
+    assert [found["held"][one] for one in counts] == [0, 0, 1, 1]
+    assert [found["stops"][one] for one in counts] == [0, 0, 0, 0]
     one = found["asks"]
     assert (
         one["questions_waiting"],
@@ -84,7 +101,7 @@ async def test_each_project_says_how_it_stands(
     plain = (await api.get("/api/projects")).json()
     assert [one | found[one["name"]] for one in plain] == whole["projects"]
 
-    assert _names(await listed(state="needs_person")) == ["asks"]
+    assert _names(await listed(state="needs_person")) == ["asks", "held"]
     assert "asks" in _names(await listed(state="working"))
     assert "rests" in _names(await listed(state="at_rest"))
     (kept,) = (await listed(state="archived"))["projects"]

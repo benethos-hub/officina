@@ -99,9 +99,10 @@ The name of the package is a placeholder.
 
 `GET /api/overview/projects` lists projects with how each one stands.
 
-- A project needs a person when a question or a command waits for one. It works when a run
-  is at work, and it is at rest when neither holds. One that needs a person can work too.
-  Its `standing` names the first of them.
+- A project needs a person when a question or a command waits for one, or when the line of
+  a thread is held while runs wait in it. It works when a run is at work, and it is at rest
+  when neither holds. One that needs a person can work too. Its `standing` names the first
+  of them.
 - `state` is `needs_person`, `working`, `at_rest` or `archived`. Without it the list holds
   all projects that are not in the archive.
 - `text` is a part of the name or of the description.
@@ -177,6 +178,17 @@ with the work of the thread, not with what the agents made of it.
 | `refused` | the second agent found something wrong |
 | `unsure` | the second agent could not say |
 | `moved_again` | the branch moved again during each of two attempts |
+## What waits for a person
+
+| Path | What it lists |
+|---|---|
+| `GET /api/waiting` | the questions and the commands of the agents |
+| `GET /api/waiting/lines` | the threads whose line is held while at least one run waits in it, with the run that holds it, why, how many runs wait and since when |
+
+Both begin with what waits longest, and both take a `project`. The live connection of the
+lists sends one change, `waiting`, for both. The line of a console counts too, also when it
+is held since too many runs began with notices. A line that is held with no run behind it
+is in no list, since it holds nobody up.
 
 ## Threads in pages
 
@@ -185,7 +197,8 @@ the one that was opened last first.
 
 - `state` is `open`, `closed`, `working`, `waiting` or `outside`. A thread can fit more than
   one of them.
-- `waiting` leaves the threads in which a question or a command waits for a person.
+- `waiting` leaves the threads in which a question or a command waits for a person, and
+  those whose line is held while runs wait in it. The `standing` of the latter is `held`.
 - `outside` leaves the threads whose work new threads do not start with, and that nobody is
   bringing in. That is a closed thread that left a commit, unless its result is brought in
   or on its way. An open one is there when its result stayed out. Only a project that moves

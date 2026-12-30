@@ -18,7 +18,11 @@ from agent_xt_common.api import (
     ThreadEnd,
 )
 from agent_xt_server.domain.projects.projects import UnknownProjectError
-from agent_xt_server.domain.projects.results import Results, StartStaysError
+from agent_xt_server.domain.projects.results import (
+    Results,
+    StartStaysError,
+    ThreadOpenError,
+)
 from agent_xt_server.domain.projects.threads import (
     ConsoleError,
     ProjectArchivedError,
@@ -149,7 +153,11 @@ def _refuse() -> Iterator[None]:
         raise HTTPException(409, "The thread is closed.") from None
     except ThreadAtWorkError:
         raise HTTPException(
-            409, "The thread is open, or a run of it works or waits."
+            409, "A run of the thread works or waits, so its result is not final."
+        ) from None
+    except ThreadOpenError:
+        raise HTTPException(
+            409, "The thread is open. Close it to bring its result in."
         ) from None
     except StartStaysError:
         raise HTTPException(

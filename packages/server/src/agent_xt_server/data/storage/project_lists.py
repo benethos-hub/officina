@@ -4,14 +4,24 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from sqlalchemy import ColumnElement, Subquery, and_, func, not_, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Subquery,
+    and_,
+    func,
+    not_,
+    null,
+    or_,
+    select,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from agent_xt_common.states import ProjectFilter, RunState
 from agent_xt_server.data.storage.outside import threads_outside
 from agent_xt_server.data.storage.projects import PROJECTS, project_of
 from agent_xt_server.data.storage.tables import runs, threads
-from agent_xt_server.data.storage.waiting import every_waiting
+from agent_xt_server.data.storage.waiting import every_held_line, every_waiting
 from agent_xt_server.shared.records import ListedProject, WantedProjects
 
 
@@ -35,6 +45,7 @@ class ProjectListTable:
                 questions_waiting=row.questions_waiting,
                 commands_waiting=row.commands_waiting,
                 threads_waiting=row.threads_waiting,
+                lines_waiting=row.lines_waiting,
                 runs_working=row.runs_working,
                 threads_working=row.threads_working,
                 threads_outside=row.threads_outside,
@@ -70,13 +81,28 @@ def _counted(text: str) -> Subquery:
         .group_by(threads.c.project_id)
         .subquery()
     )
-    waits = every_waiting()
+    asks, held = every_waiting(), every_held_line()
+    nothing = (
+        null().cast(one.type).label(one.name)
+        for one in (asks.c.question, asks.c.command)
+    )
+    waits = union_all(
+        select(
+            asks.c.project_id,
+            asks.c.thread_id,
+            asks.c.question,
+            asks.c.command,
+            null().cast(held.c.held_for.type).label("held_for"),
+        ),
+        select(held.c.project_id, held.c.thread_id, *nothing, held.c.held_for),
+    ).subquery()
     of_waits = (
         select(
             waits.c.project_id,
             func.count(waits.c.question).label("questions_waiting"),
             func.count(waits.c.command).label("commands_waiting"),
             func.count(waits.c.thread_id.distinct()).label("threads_waiting"),
+            func.count(waits.c.held_for).label("lines_waiting"),
         )
         .group_by(waits.c.project_id)
         .subquery()
@@ -91,6 +117,7 @@ def _counted(text: str) -> Subquery:
         of_waits.c.questions_waiting,
         of_waits.c.commands_waiting,
         of_waits.c.threads_waiting,
+        of_waits.c.lines_waiting,
         of_runs.c.runs_working,
         of_runs.c.threads_working,
         of_outside.c.threads_outside,
@@ -117,7 +144,8 @@ def _counted(text: str) -> Subquery:
 
 def _in_state(every: Subquery, state: ProjectFilter | None) -> ColumnElement[bool]:
     live = every.c.archived_at.is_(None)
-    waits = every.c.questions_waiting + every.c.commands_waiting > 0
+    # A line that is held is one of a thread that waits.
+    waits = every.c.threads_waiting > 0
     works = every.c.runs_working > 0
     match state:
         case None:

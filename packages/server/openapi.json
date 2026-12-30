@@ -326,6 +326,58 @@
         }
       }
     },
+    "/api/waiting/lines": {
+      "get": {
+        "summary": "List Held Lines",
+        "description": "List every thread whose line is held while runs wait in it.\n\nA person or the coordinator of the project lets it go on. No agent waits there.\n`project` leaves those of a project.",
+        "operationId": "list_held_lines_api_waiting_lines_get",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HeldLine"
+                  },
+                  "title": "Response List Held Lines Api Waiting Lines Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects": {
       "get": {
         "summary": "List Projects",
@@ -3446,6 +3498,71 @@
         "title": "HeldFor",
         "description": "Why the runs of a line wait until somebody lets it go on."
       },
+      "HeldLine": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Thread Id"
+          },
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ThreadKind"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "held_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Held By"
+          },
+          "place": {
+            "type": "integer",
+            "title": "Place"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RunState"
+          },
+          "held_for": {
+            "$ref": "#/components/schemas/HeldFor"
+          },
+          "in_line": {
+            "type": "integer",
+            "title": "In Line"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "thread",
+          "kind",
+          "project_id",
+          "project",
+          "held_by",
+          "place",
+          "state",
+          "held_for",
+          "in_line",
+          "since"
+        ],
+        "title": "HeldLine",
+        "description": "The line of a thread that is held while runs wait in it.\n\nIt goes on when somebody lets it."
+      },
       "Joined": {
         "properties": {
           "kind": {
@@ -4940,6 +5057,10 @@
             "type": "integer",
             "title": "Commands Waiting"
           },
+          "lines_waiting": {
+            "type": "integer",
+            "title": "Lines Waiting"
+          },
           "threads_waiting": {
             "type": "integer",
             "title": "Threads Waiting"
@@ -4997,6 +5118,7 @@
           "standing",
           "questions_waiting",
           "commands_waiting",
+          "lines_waiting",
           "threads_waiting",
           "runs_working",
           "threads_working",

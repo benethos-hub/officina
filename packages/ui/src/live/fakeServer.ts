@@ -3,6 +3,7 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
+import type { components } from "../api/schema";
 import type {
   Agent,
   Change,
@@ -19,6 +20,8 @@ import type {
 } from "../api/types";
 import { FakeSocket, installFakeSocket } from "./fakeSocket";
 
+type HeldLine = components["schemas"]["HeldLine"];
+
 interface Sent {
   method: string;
   path: string;
@@ -34,6 +37,7 @@ export class FakeServer {
     ["/api/runs?at_work=true", []],
     ["/api/runs?alone=true", []],
     ["/api/waiting", []],
+    ["/api/waiting/lines", []],
   ]);
   /** The answers to the requests that change something, by their path. */
   readonly answers = new Map<string, { status: number; body?: unknown }>();
@@ -175,6 +179,7 @@ export function aProjectInList(
     standing: "at_rest",
     questions_waiting: 0,
     commands_waiting: 0,
+    lines_waiting: 0,
     threads_waiting: 0,
     runs_working: 0,
     threads_working: 0,
@@ -220,6 +225,24 @@ export function aQuestion(
     thread: null,
     project_id: null,
     project: null,
+    ...changes,
+  };
+}
+
+/** A line that is held while a run waits in it. */
+export function aHeldLine(threadId: string, changes: Partial<HeldLine> = {}): HeldLine {
+  return {
+    thread_id: threadId,
+    thread: `thread ${threadId}`,
+    kind: "work",
+    project_id: "parking",
+    project: "parking",
+    held_by: `run of ${threadId}`,
+    place: 1,
+    state: "failed",
+    held_for: "failure",
+    in_line: 1,
+    since: "2026-01-02T03:04:05Z",
     ...changes,
   };
 }

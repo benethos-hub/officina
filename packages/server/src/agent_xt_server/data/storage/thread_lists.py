@@ -174,7 +174,8 @@ def _in_state(every: Subquery, state: ThreadFilter | None) -> ColumnElement[bool
         case ThreadFilter.WORKING:
             return every.c.at_work > 0
         case ThreadFilter.WAITING:
-            return every.c.questions_waiting + every.c.commands_waiting > 0
+            asks = every.c.questions_waiting + every.c.commands_waiting > 0
+            return or_(asks, and_(every.c.held_by.is_not(None), every.c.in_line > 0))
         case ThreadFilter.OUTSIDE:
             return every.c.outside
         case ThreadFilter.OPEN | ThreadFilter.CLOSED:
