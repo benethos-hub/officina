@@ -1,0 +1,522 @@
+"""An agent whose history has become long goes on with a summary of it."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from pydantic_ai.exceptions import (
+    ModelContextWindowExceededError,
+    ModelHTTPError,
+)
+from pydantic_ai.messages import (
+    BinaryImage,
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.usage import RequestUsage
+
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_common.messaging.beginnings import (
+    AnsweredQuestion,
+    BeginAnew,
+    NewBeginning,
+)
+from benethos_officina_common.messaging.console import Done
+from benethos_officina_common.messaging.events import (
+    AgentCompacted,
+    AgentCompactedData,
+    CompactionFailed,
+    Event,
+    ModelRequested,
+    ModelResponded,
+)
+from benethos_officina_common.messaging.memory import AskMemory
+from benethos_officina_common.messaging.turns import (
+    Briefing,
+    CompactionWish,
+    PersonMessage,
+    Step,
+    StepStored,
+)
+from benethos_officina_worker.agent import build_agent
+from benethos_officina_worker.copies.copies import Copies
+from benethos_officina_worker.copies.repositories import Repositories
+from benethos_officina_worker.reading.program import pictures
+from benethos_officina_worker.shared.errors import ServerConnectionError
+from benethos_officina_worker.tools.calls import Tree
+from benethos_officina_worker.turns import compacting
+from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
+from benethos_officina_worker.turns.beginning import beginning_for
+from benethos_officina_worker.turns.conversation import Conversation, Messages
+from benethos_officina_worker.turns.reporting import Reporter
+from benethos_officina_worker.turns.size import (
+    MOST_FIELDS,
+    next_size,
+    size_of,
+    without_newest_results,
+)
+from benethos_officina_worker.turns.turn import work_turn
+from benethos_officina_worker.turns.workplace import PlaceOfAgent
+
+LIMIT = 1_000
+TOO_LARGE = ModelHTTPError.for_category(
+    ModelContextWindowExceededError, status_code=400, model_name="small"
+)
+TIME = datetime(2026, 12, 28, 9, tzinfo=UTC)
+POINT = {
+    "kind": "fact",
+    "text": "The fee is rounded up.",
+    "reason": "Two tests depend on it.",
+    "evidence": [{"sort": "file", "text": "fees.py:12"}],
+}
+READER = AgentType(
+    name="reader",
+    description="Reads files.",
+    model="small",
+    tools=("read_file", "mark_point"),
+    spawns=(),
+    instructions="Read what the task needs.",
+    memory="all",
+)
+
+
+def _said(text: str, tokens: int = 10) -> ModelResponse:
+    return ModelResponse([TextPart(text)], usage=RequestUsage(input_tokens=tokens))
+
+
+def _calls(tool: str, tokens: int = 10, **given: Any) -> ModelResponse:
+    call = ToolCallPart(tool, given, tool_call_id=uuid4().hex)
+    return ModelResponse([call], usage=RequestUsage(input_tokens=tokens))
+
+
+def _reads(tokens: int) -> ModelResponse:
+    return _calls("read_file", tokens, path="a.txt")
+
+
+class Server:
+    """Keeps the steps and events of one agent and answers for its model."""
+
+    def __init__(self, *answers: ModelResponse | Exception) -> None:
+        self.answers = list(answers)
+        self.steps: list[Step] = []
+        self.events: list[Event] = []
+        self.asked: list[tuple[list[ModelMessage], AgentInfo]] = []
+        self.memory: list[AskMemory] = []
+        self.new = NewBeginning(
+            today="Monday, 2026-12-28 (UTC)",
+            from_memory=None,
+            console=None,
+            messages=(),
+            answers=(),
+            left_out=0,
+        )
+        self.waiting: Messages = ()
+        self.wish: CompactionWish | None = None
+        self.met: list[UUID] = []
+        self.away = False
+
+    def _answer(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        self.asked.append((list(messages), info))
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    async def ask_memory(self, request: AskMemory) -> Done:
+        self.memory.append(request)
+        return Done(text="Point 1 is marked.")
+
+    async def begin_anew(self, request: BeginAnew) -> NewBeginning:
+        if self.away:
+            raise ServerConnectionError("gone")
+        return self.new
+
+    async def _store(
+        self, step: Step, takes: Messages, meets: UUID | None
+    ) -> StepStored:
+        assert step.number == len(self.steps) + 1
+        self.steps.append(step)
+        if meets is not None:
+            self.met.append(meets)
+            self.wish = None
+        return StepStored(messages=self.waiting, wish=self.wish)
+
+    async def _report(self, event: Event) -> None:
+        self.events.append(event)
+
+    async def turn(self, folder: Path, **fields: Any) -> list[Event]:
+        """Work through a turn and return its events."""
+        marks = [one.number for one in self.steps if one.sort == "mark"]
+        newest = marks[-1] if marks else 0
+        given = {
+            "turn": 1,
+            "went_on": None,
+            "type": READER,
+            "task": "Read a.txt.",
+            "project_id": None,
+            "instructions": None,
+            "record": None,
+            "thread_branch": None,
+            "lacks_repository": False,
+            "last_step": len(self.steps),
+            "newest_mark": newest,
+            "last_seq": len(self.events),
+            "confirm_within": 30,
+            "max_requests": 50,
+            "spawns": (),
+            "workflows": (),
+            "workflow": None,
+            "check": None,
+            "results": None,
+            "console": None,
+            "messages": (),
+            "wish": self.wish,
+        }
+        briefing = Briefing(**given | fields)
+        before, agent_id = len(self.events), uuid4()
+        server: Any = self
+        attachments = AttachmentsOfAgent(briefing, server, agent_id, None)
+        await work_turn(
+            lambda briefing: build_agent(briefing, FunctionModel(self._answer)),
+            briefing,
+            Conversation(
+                self.steps[max(newest - 1, 0) :],
+                self._store,
+                briefing.messages,
+                briefing.wish,
+            ),
+            PlaceOfAgent(
+                Copies(Repositories(folder), None),
+                uuid4(),
+                Tree(server, agent_id, briefing.turn),
+            ),
+            Reporter(uuid4(), agent_id, briefing.turn, before, self._report),
+            None,
+            beginning_for(briefing, server, agent_id, attachments),
+        )
+        return self.events[before:]
+
+    def compacted(self) -> AgentCompactedData:
+        (event,) = (one for one in self.events if isinstance(one, AgentCompacted))
+        return event.data
+
+    def failed(self) -> CompactionFailed:
+        (event,) = (one for one in self.events if isinstance(one, CompactionFailed))
+        return event
+
+    def last_said(self, number: int) -> str:
+        """Return the last text that a request had."""
+        message = self.asked[number][0][-1]
+        assert isinstance(message, ModelRequest)
+        return str(message.parts[-1].content)
+
+    @property
+    def purposes(self) -> list[str | None]:
+        asked = [one for one in self.events if isinstance(one, ModelRequested)]
+        assert [one.data.request for one in asked] == list(range(1, len(asked) + 1))
+        return [one.data.purpose for one in asked]
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    (tmp_path / "a.txt").write_text("words")
+    return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(compacting, "compact_at", lambda _: LIMIT)
+
+
+async def test_an_agent_goes_on_with_its_summary(folder: Path) -> None:
+    server = Server(
+        _reads(LIMIT),
+        _calls("mark_point", 1_100, **POINT),
+        _said("done", 1_200),
+        _said("It says words.", 1_300),
+        _said("The answer.", 400),
+    )
+    events = await server.turn(folder)
+    sorts = [one.sort for one in server.steps]
+    # The request with the result is a part of the history that the summary is of.
+    assert sorts == ["message"] * 3 + ["compaction"] * 6 + ["mark", "message"]
+    assert server.purposes == [None, "points", "points", "summary", None]
+    history, asked = server.asked[0][0], server.asked[1][0]
+    assert asked[0].parts == history[0].parts
+    assert "Mark now with the tools" in server.last_said(1)
+    assert "Write the summary now" in server.last_said(3)
+    (begin,) = server.asked[4][0]
+    (part,) = begin.parts
+    text = str(part.content)
+    assert text.startswith("Today is Monday, 2026-12-28 (UTC).")
+    assert "This is your task:\n\nRead a.txt." in text
+    assert "\n\n> It says words.\n\n" in text
+    assert text.endswith("Go on where the summary ends.")
+    kinds = [one.kind for one in events]
+    assert kinds.index("agent_compacted") < kinds.index("agent_finished")
+    data = server.compacted()
+    assert data.context_tokens > LIMIT
+    assert (data.asked_by, data.keep) == ("limit", None)
+    assert data.summary.text == "It says words."
+    assert (data.requests, data.input_tokens) == (3, 3_600)
+    # The next one waits until the history has grown.
+    sizes = [one.data.compacts_at for one in events if isinstance(one, ModelResponded)]
+    assert sizes == [LIMIT] * 5
+    finished: Any = events[-1].data
+    assert (finished.requests, finished.input_tokens) == (5, 5_000)
+    # The point belongs to the answer that marked it.
+    (call,) = server.memory
+    assert (call.step, server.steps[call.step - 1].sort) == (5, "compaction")
+
+
+async def test_a_later_turn_begins_with_the_mark(folder: Path) -> None:
+    server = Server(_reads(LIMIT), _said("done"), _said("It says words."))
+    server.answers.append(_said("The answer."))
+    await server.turn(folder)
+    server.steps.pop()
+    server.answers = [_said("Another answer.")]
+    server.asked.clear()
+    (*_, finished) = await server.turn(folder, went_on="worker_lost", turn=2)
+    assert finished.kind == "agent_finished"
+    ((messages, _),) = server.asked
+    assert len(messages) == 1
+
+
+async def test_a_worker_that_is_lost_on_the_way_leaves_no_mark(folder: Path) -> None:
+    server = Server(_reads(LIMIT), _said("done"))
+    server.away = True
+    with pytest.raises(ServerConnectionError):
+        await server.turn(folder)
+    assert [one.sort for one in server.steps][-1] == "compaction"
+    # The next one begins it again. What was said in between is not in the history.
+    server.away, server.answers = False, [_said("done"), _said("Words."), _said("End.")]
+    server.asked.clear()
+    await server.turn(folder, went_on="worker_lost", turn=2)
+    assert len(server.asked[0][0]) == 3
+    assert server.compacted().summary.text == "Words."
+
+
+async def test_what_persons_and_others_said_stays_whole(folder: Path) -> None:
+    server = Server(_reads(LIMIT), _said("done"), _said("Words."), _said("End."))
+    message = PersonMessage(id=uuid4(), text="Look at b.txt.\nThen stop.", time=TIME)
+    server.new = NewBeginning(
+        today="Monday",
+        from_memory="- 7, fact: Cars.",
+        console=None,
+        messages=(message,),
+        answers=(AnsweredQuestion(call_id="q", question="Which?", answer="Both."),),
+        left_out=3,
+        own_points="- 9, fact: Mine.",
+        numbers=(9,),
+        undecided="- 8, fact: From below.",
+    )
+    await server.turn(folder)
+    assert "3 of the oldest" in server.last_said(2)
+    text = server.last_said(3)
+    for one in (
+        "> - 7, fact: Cars.",
+        "2026-12-28 09:00 UTC: Look at b.txt.\nThen stop.",
+        "Your question: Which?\nThe answer: Both.",
+        "- 9, fact: Mine.",
+        "- 8, fact: From below.",
+    ):
+        assert one in text
+    data = server.compacted()
+    assert (data.messages, data.answers, data.points) == ((message.id,), ("q",), (9,))
+
+
+async def test_a_wish_of_a_person_comes_before_the_limit(folder: Path) -> None:
+    server = Server(_reads(5), _said("done"), _said("Words."), _said("End."))
+    server.wish = CompactionWish(id=uuid4(), keep="The prices.", time=TIME)
+    wish = server.wish
+    await server.turn(folder)
+    # The first request comes before it, since there is nothing to compact yet.
+    assert server.purposes == [None, "points", "summary", None]
+    assert server.last_said(2).endswith("keep this in it:\nThe prices.")
+    assert set(server.met) == {wish.id}
+    data = server.compacted()
+    assert (data.asked_by, data.keep) == ("person", "The prices.")
+
+
+async def test_other_tools_wait_until_after_the_summary(folder: Path) -> None:
+    server = Server(
+        _reads(LIMIT), _reads(5), _said("done"), _said("Words."), _said("End.")
+    )
+    await server.turn(folder)
+    messages = server.asked[2][0]
+    (result,) = messages[-1].parts
+    assert isinstance(result, ToolReturnPart)
+    assert result.outcome == "failed"
+    assert "Nothing was done" in str(result.content)
+    assert server.compacted().requests == 3
+
+
+async def test_no_summary_comes_when_an_agent_calls_tools_alone(folder: Path) -> None:
+    server = Server(_reads(LIMIT), *[_reads(5) for _ in range(6)], _said("End."))
+    (*_, finished) = await server.turn(folder)
+    assert finished.kind == "agent_finished"
+    assert server.purposes == [None, *["points"] * 4, *["summary"] * 2, None]
+    failed = server.failed().data
+    assert failed.reason.text == "The model wrote no summary."
+    assert failed.next_at is not None
+    assert failed.next_at > LIMIT + LIMIT // 10
+    # The history is as it was, without what was said on the way.
+    assert len(server.asked[-1][0]) == 3
+
+
+async def test_after_a_failure_the_history_grows_before_the_next_try(
+    folder: Path,
+) -> None:
+    server = Server(_reads(LIMIT), _said("done"), _said(""), _reads(1_010))
+    server.answers += [_reads(1_200), _said("done"), _said("Words."), _said("End.")]
+    await server.turn(folder)
+    assert server.purposes == [
+        None,
+        "points",
+        "summary",
+        None,
+        None,
+        "points",
+        "summary",
+        None,
+    ]
+    assert server.compacted().summary.text == "Words."
+
+
+@pytest.mark.parametrize(
+    ("sizes", "taken"),
+    [((8_001, 7_000), 7_000), ((8_001, 16_000), 16_000), ((20_000, 16_001), None)],
+)
+async def test_a_summary_that_is_too_long_is_asked_for_once_more(
+    sizes: tuple[int, int], taken: int | None, folder: Path
+) -> None:
+    server = Server(_reads(LIMIT), _said("done"))
+    server.answers += [*(_said("a" * size) for size in sizes), _said("End.")]
+    await server.turn(folder)
+    assert server.purposes == [None, "points", "summary", "shorter_summary", None]
+    assert "Your summary has" in server.last_said(3)
+    if taken is None:
+        assert "16,001 characters" in server.failed().data.reason.text
+        return
+    text = server.last_said(4)
+    assert f"> {'a' * taken}\n" in text
+
+
+async def test_an_agent_without_a_memory_writes_its_summary_at_once(
+    folder: Path,
+) -> None:
+    kind = READER.model_copy(update={"tools": ("read_file",), "memory": "none"})
+    server = Server(_reads(LIMIT), _said("Words."), _said("End."))
+    await server.turn(folder, type=kind)
+    assert server.purposes == [None, "summary", None]
+    assert "Your history has become long" in server.last_said(1)
+
+
+async def test_an_agent_that_ends_by_a_tool_can_write_a_summary(folder: Path) -> None:
+    server = Server(_reads(LIMIT), _said("done"), _said("Words."))
+    server.answers.append(_calls("end_check", verdict="yes", reason="It fits."))
+    await server.turn(folder, ends="check")
+    allowed = [info.allow_text_output for _, info in server.asked]
+    assert allowed == [False, True, True, False]
+    # The tools stay the same, so that the cache of the provider holds.
+    tools = [[one.name for one in info.output_tools] for _, info in server.asked]
+    assert tools == [["end_check"]] * 4
+
+
+async def test_the_requests_of_a_compaction_do_not_use_up_those_of_a_turn(
+    folder: Path,
+) -> None:
+    server = Server(_reads(LIMIT), _said("done"), _said("Words."), _said("End."))
+    (*_, last) = await server.turn(folder, max_requests=2)
+    assert last.kind == "agent_finished"
+    server = Server(_reads(LIMIT), _said("done"), _said("Words."), _reads(5))
+    (*_, last) = await server.turn(folder, max_requests=2)
+    failed: Any = last.data
+    assert "request_limit of 2" in failed.message.text
+
+
+async def test_a_request_that_was_too_large_is_asked_again_without_its_results(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(compacting, "compact_at", lambda _: 100_000)
+    (folder / "a.txt").write_text("word " * 2_000)
+    server = Server(_reads(5), TOO_LARGE, _said("done"), _said("Words."), _said("End."))
+    (*_, finished) = await server.turn(folder)
+    assert finished.kind == "agent_finished"
+    # The request that was refused has no answer, so the next one has its number.
+    asked = [one for one in server.events if isinstance(one, ModelRequested)]
+    purposes = [(one.data.request, one.data.purpose) for one in asked]
+    assert purposes == [(1, None), (2, None), (2, "points"), (3, "summary"), (4, None)]
+    result = server.asked[2][0][2].parts[0]
+    assert isinstance(result, ToolReturnPart)
+    assert result.content == "[This result is too large. It is left out here.]"
+    assert '- read_file: {"path":"a.txt"}\n\nGo on' in server.last_said(4)
+    data = server.compacted()
+    assert (data.asked_by, len(data.left_out)) == ("too_large", 1)
+
+
+async def test_an_agent_fails_when_its_model_refuses_the_summary_too(
+    folder: Path,
+) -> None:
+    server = Server(_reads(5), TOO_LARGE, TOO_LARGE)
+    (*_, last) = await server.turn(folder)
+    assert last.kind == "agent_failed"
+    assert server.failed().data.asked_by == "too_large"
+    # There is nothing to compact before the first answer.
+    server = Server(TOO_LARGE)
+    (*_, last) = await server.turn(folder)
+    assert last.kind == "agent_failed"
+    assert not any(isinstance(one, CompactionFailed) for one in server.events)
+
+
+def test_a_small_result_stays_beside_a_large_one() -> None:
+    calls = [ToolCallPart("read_file", {"path": one}, one) for one in ("a", "b")]
+    small, large = (
+        ToolReturnPart("read_file", "a" * size, call.tool_call_id)
+        for call, size in zip(calls, (30, 9_000), strict=True)
+    )
+    history = [ModelRequest([]), ModelResponse(calls), ModelRequest([small, large])]
+    messages, left_out = without_newest_results(history)
+    assert left_out == [calls[1]]
+    assert messages[:2] == history[:2]
+    assert messages[2].parts[0] == small
+    assert messages[2].parts[1] != large
+    alone = [*history[:2], ModelRequest([small])]
+    assert without_newest_results(alone)[1] == [calls[0]]
+
+
+def test_the_next_size_keeps_a_distance() -> None:
+    assert next_size(1_000, None, None) == 1_000
+    assert next_size(1_000, 700, None) == 1_000
+    assert next_size(1_000, 900, None) == 1_150
+    assert next_size(1_000, 900, 1_150) == 1_250
+
+
+def test_the_size_counts_what_came_since_the_last_answer() -> None:
+    usage = RequestUsage(input_tokens=100, output_tokens=20)
+    answer = ModelResponse([TextPart("a" * 90)], usage=usage)
+    text = ModelRequest([UserPromptPart("a" * 90)])
+    assert size_of([]) == 0
+    assert size_of([text, answer]) == 120
+    assert size_of([text, answer, text]) == 150
+    picture = BinaryImage(b"a" * 90_000, media_type="image/png")
+    shown = ModelRequest([ToolReturnPart("read_file", ["a" * 30, picture], "1")])
+    assert 0 <= size_of([answer, shown]) - 120 - MOST_FIELDS - 10 < 5
+    assert pictures.MOST_FIELDS == MOST_FIELDS
+
+
+async def test_a_run_that_folds_begins_nothing_anew() -> None:
+    folds: Any = type("Folds", (), {"console": type("Console", (), {"folds": True})})
+    nobody: Callable[..., Any] | Any = None
+    assert beginning_for(folds, nobody, uuid4(), nobody) is None

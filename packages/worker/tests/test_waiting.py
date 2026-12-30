@@ -34,7 +34,12 @@ from benethos_officina_common.messaging.tree import (
     SendMessage,
     SpawnAgent,
 )
-from benethos_officina_common.messaging.turns import Briefing, Step, TypeChoice
+from benethos_officina_common.messaging.turns import (
+    Briefing,
+    Step,
+    StepStored,
+    TypeChoice,
+)
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
@@ -108,10 +113,12 @@ class Server:
         ]
         return ModelResponse([TextPart("done")])
 
-    async def _store(self, step: Step, takes: Messages) -> Messages:
+    async def _store(
+        self, step: Step, takes: Messages, meets: UUID | None = None
+    ) -> StepStored:
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return ()
+        return StepStored(messages=())
 
     async def _report(self, event: Event) -> None:
         self.events.append(event)

@@ -20,6 +20,11 @@ from benethos_officina_common.messages import (
     to_bytes,
 )
 from benethos_officina_common.messaging import subjects
+from benethos_officina_common.messaging.beginnings import (
+    BEGIN_ANEW_ANSWER,
+    BeginAnew,
+    NewBeginning,
+)
 from benethos_officina_common.messaging.console import CONSOLE_ANSWER, AskConsole, Done
 from benethos_officina_common.messaging.credentials import (
     CREDENTIAL_ANSWER,
@@ -78,10 +83,10 @@ from benethos_officina_common.messaging.turns import (
     FindPage,
     GiveTurnBack,
     NothingToDo,
-    PersonMessage,
     ReadSteps,
     StartFound,
     StepsPage,
+    StepStored,
 )
 from benethos_officina_worker.connection.errors import ServerAwayError, broken
 from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOverError
@@ -125,16 +130,24 @@ class Requests:
         subject = subjects.brought_in(self._prefix)
         _accepted(await self._ask(subject, request, BROUGHT_IN_ANSWER))
 
-    async def add_step(self, request: AddStep) -> tuple[PersonMessage, ...]:
+    async def add_step(self, request: AddStep) -> StepStored:
         """Store a step, or raise ``TurnOverError``.
 
-        Return what persons wrote to the agent and no step holds yet.
+        Return what persons want from the agent and no step holds yet.
         """
         subject = subjects.add_step(self._prefix)
         answer = _accepted(await self._ask(subject, request, ADD_STEP_ANSWER))
         if isinstance(answer, TurnOver):
             raise TurnOverError
-        return answer.messages
+        return answer
+
+    async def begin_anew(self, request: BeginAnew) -> NewBeginning:
+        """Ask what an agent begins with now, or raise ``TurnOverError``."""
+        subject = subjects.begin_anew(self._prefix)
+        answer = _accepted(await self._ask(subject, request, BEGIN_ANEW_ANSWER))
+        if isinstance(answer, TurnOver):
+            raise TurnOverError
+        return answer
 
     async def start_found(self, request: StartFound) -> str:
         """Say where a run starts and return the commit that the server keeps.

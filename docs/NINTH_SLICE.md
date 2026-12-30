@@ -230,7 +230,8 @@ In this order:
 1. **Memory first.** The agent gets its whole history, with an
    instruction of this system as the last part. It marks what later
    work needs and what it did not mark yet, with the tools of the
-   seventh slice.
+   seventh slice. A coordinator writes its notes. The other agents
+   keep none.
 2. **The summary.** Then it answers with a summary. It says what was
    done, what was decided and why, which files were changed, which
    commands matter, what failed, what the newest results say, what
@@ -249,10 +250,8 @@ In this order:
    talk of a console and its notices are the same then. What the
    memory has for the agent, which attachments its project has, how
    the threads stand and which points are offered is as it is now.
-   Behind the summary stand the points and notes of the agent, each
-   with its first line. Only the coordinator has the tool for notes
-   until then. This slice gives it to the types whose history is
-   compacted. Behind that stand the points of the agents below it on
+   Behind the summary stand the points of the agent, each with its
+   first line. Behind that stand the points of the agents below it on
    which it did not decide yet. Then come the names of the skills
    that it loaded, with the words that it can load one again.
 4. **The mark.** This one message is stored as a mark, as section 7

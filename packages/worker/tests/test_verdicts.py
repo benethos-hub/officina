@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai.messages import (
@@ -32,7 +32,7 @@ from benethos_officina_common.messaging.tree import (
     SendMessage,
     SpawnAgent,
 )
-from benethos_officina_common.messaging.turns import Briefing, Step
+from benethos_officina_common.messaging.turns import Briefing, Step, StepStored
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.commands.check import Verdict
 from benethos_officina_worker.copies.copies import Copies
@@ -123,9 +123,11 @@ class Turns:
         """Work through a turn that begins with verdicts and return its events."""
         events: list[Event] = []
 
-        async def store(step: Step, takes: Messages) -> Messages:
+        async def store(
+            step: Step, takes: Messages, meets: UUID | None = None
+        ) -> StepStored:
             self.steps.append(step)
-            return ()
+            return StepStored(messages=())
 
         async def report(event: Event) -> None:
             events.append(event)

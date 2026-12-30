@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
@@ -19,7 +20,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.usage import RequestUsage
 
-from benethos_officina_common.messaging.turns import Step, StepSort
+from benethos_officina_common.messaging.turns import Step, StepSort, StepStored
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.known import NOTE, Known
 from benethos_officina_worker.turns.marks import Mark, MarkError, mark_with
@@ -52,10 +53,12 @@ class Server:
         data = mark.model_dump_json().encode()
         self.steps.append(Step(number=len(self.steps) + 1, sort="mark", message=data))
 
-    async def _store(self, step: Step, takes: Messages) -> Messages:
+    async def _store(
+        self, step: Step, takes: Messages, meets: UUID | None = None
+    ) -> StepStored:
         assert step.number == len(self.steps) + 1
         self.steps.append(step)
-        return ()
+        return StepStored(messages=())
 
     def conversation(self) -> Conversation:
         marks = [one.number for one in self.steps if one.sort == "mark"]

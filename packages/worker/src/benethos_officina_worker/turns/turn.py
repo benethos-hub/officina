@@ -11,22 +11,25 @@ from collections.abc import Callable
 
 from pydantic_ai import (
     Agent,
+    AgentRun,
+    CallToolsNode,
     DeferredToolRequests,
     DeferredToolResults,
     ToolApproved,
     ToolDenied,
 )
-from pydantic_ai.exceptions import OutputTokenLimitExceeded
+from pydantic_ai.exceptions import (
+    ModelContextWindowExceededError,
+    OutputTokenLimitExceeded,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     OutputToolResultEvent,
-    ToolCallEvent,
-    ToolResultEvent,
     UserPromptPart,
 )
 from pydantic_ai.models import Model
-from pydantic_ai.usage import UsageLimits
+from pydantic_ai.usage import RunUsage, UsageLimits
 from pydantic_graph import End
 
 from benethos_officina_common.messaging.events import (
@@ -48,7 +51,6 @@ from benethos_officina_common.messaging.events import (
     ModelRequested,
     ModelRequestedData,
     ModelResponded,
-    ToolCalled,
     ToolReturned,
 )
 from benethos_officina_common.messaging.tree import CallResults
@@ -60,15 +62,16 @@ from benethos_officina_worker.shared.errors import ServerConnectionError, TurnOv
 from benethos_officina_worker.tools.calls import given_id, in_words
 from benethos_officina_worker.tools.ending import Ended
 from benethos_officina_worker.tools.surroundings import Surroundings
+from benethos_officina_worker.turns.beginning import AskBeginning
+from benethos_officina_worker.turns.compacting import Compacting
 from benethos_officina_worker.turns.conversation import Conversation
 from benethos_officina_worker.turns.known import reminder_in
 from benethos_officina_worker.turns.pictures import with_pictures
 from benethos_officina_worker.turns.reporting import (
     Reporter,
-    called,
     decided,
+    report_tool,
     responded,
-    returned,
     returned_later,
     waits,
     written,
@@ -86,10 +89,13 @@ async def work_turn(
     workplace: PlaceOfAgent,
     reporter: Reporter,
     attachments: str | None = None,
+    begin_anew: AskBeginning | None = None,
 ) -> None:
     """Let an agent go on from its last stored step until its turn ends.
 
     ``attachments`` is what it is told of what persons gave its project, when it begins.
+    ``begin_anew`` says what it begins with after its history was compacted. Without it
+    that never happens.
     It ends with a result, with a failure or with calls that wait.
     ``ServerConnectionError`` and ``TurnOverError`` mean that the turn did
     not end here.
@@ -106,8 +112,22 @@ async def work_turn(
                 agent = build(briefing)
                 await _take_up(agent, conversation, around)
                 begins_with = first_prompt(briefing, attachments)
+                compacting = Compacting(
+                    agent,
+                    briefing.type.tools,
+                    conversation,
+                    around,
+                    reporter,
+                    begin_anew,
+                )
                 output = await _run(
-                    agent, briefing, begins_with, conversation, around, reporter
+                    agent,
+                    briefing,
+                    begins_with,
+                    conversation,
+                    around,
+                    reporter,
+                    compacting,
                 )
             finally:
                 await workplace.close()
@@ -206,23 +226,50 @@ async def _run(
     conversation: Conversation,
     surroundings: Surroundings,
     reporter: Reporter,
+    compacting: Compacting,
 ) -> Output:
+    """Let an agent go on until its turn ends, over every new beginning."""
     if conversation.has_answered and conversation.prompts:
         # A person wrote something after the last answer, and the worker was lost.
         await _next_request(ModelRequest(parts=[]), conversation, reporter)
+    usage = RunUsage()
+    while True:
+        output = await _go_on(
+            agent,
+            briefing,
+            begins_with,
+            conversation,
+            surroundings,
+            reporter,
+            compacting,
+            usage,
+        )
+        if output is not None:
+            return output
+
+
+async def _go_on(
+    agent: RunnableAgent,
+    briefing: Briefing,
+    begins_with: str,
+    conversation: Conversation,
+    surroundings: Surroundings,
+    reporter: Reporter,
+    compacting: Compacting,
+    usage: RunUsage,
+) -> Output | None:
+    """Let an agent go on. Return ``None`` when its history begins anew."""
     before = list(conversation.messages)
     surroundings.tree.step = conversation.last_response
     results = await _results_for(conversation, briefing.results, reporter)
-    window = agent.model.context_window if isinstance(agent.model, Model) else None
-    given, decided_on = set[str](), set[str]()
-    if results is not None:
-        given, decided_on = set(results.calls), set(results.approvals)
     async with agent.iter(
         None if before else begins_with,
         message_history=before or None,
         deferred_tool_results=results,
         deps=surroundings,
         usage_limits=UsageLimits(request_limit=briefing.max_requests),
+        # The requests of a compaction do not count into it.
+        usage=usage,
     ) as run:
         node = run.next_node
         while not isinstance(node, End):
@@ -231,23 +278,26 @@ async def _run(
                 # request of its own when a person wrote something.
                 await _store_last_request(run.all_messages(), conversation)
                 node.request = await _next_request(node.request, conversation, reporter)
+                if await compacting.when_due():
+                    return None
                 number = conversation.requests + 1
                 await reporter.add(ModelRequested, ModelRequestedData(request=number))
-                node = await run.next(node)
+                try:
+                    node = await run.next(node)
+                except ModelContextWindowExceededError:
+                    if await compacting.after_refusal():
+                        return None
+                    raise
                 if Agent.is_call_tools_node(node):
                     await conversation.add(node.model_response)
                     surroundings.tree.step = conversation.last_response
-                    answered = responded(node.model_response, window)
+                    answered = responded(
+                        node.model_response, compacting.window, compacting.next_size
+                    )
                     await reporter.add(ModelResponded, answered)
                     _refuse_cut(conversation)
             elif Agent.is_call_tools_node(node):
-                ends = conversation.has_answered
-                async with node.stream(run.ctx) as steps:
-                    async for step in steps:
-                        # A tool starts when the next step is asked for.
-                        await _report_tool(step, given, decided_on, reporter)
-                        ends |= _is_result(step)
-                if ends:
+                if await _use_tools(run, node, conversation, reporter, results):
                     # The agent would end. It goes on when there is something to say.
                     run.enqueue(*await _to_say(briefing, conversation, surroundings))
                 node = await run.next(node)
@@ -260,6 +310,29 @@ async def _run(
         if isinstance(output, DeferredToolRequests):
             await _store_last_request(run.all_messages(), conversation)
     return output
+
+
+async def _use_tools(
+    run: AgentRun[Surroundings, Output],
+    node: CallToolsNode[Surroundings, Output],
+    conversation: Conversation,
+    reporter: Reporter,
+    results: DeferredToolResults | None,
+) -> bool:
+    """Report each call of an answer and its result. Say whether the agent would end.
+
+    ``results`` came with the turn. What is known of them was reported already.
+    """
+    given, decided_on = set[str](), set[str]()
+    if results is not None:
+        given, decided_on = set(results.calls), set(results.approvals)
+    ends = conversation.has_answered
+    async with node.stream(run.ctx) as steps:
+        async for step in steps:
+            # A tool starts when the next step is asked for.
+            await report_tool(step, reporter, given, decided_on)
+            ends |= _is_result(step)
+    return ends
 
 
 async def _to_say(
@@ -317,21 +390,6 @@ async def _next_request(
     for message in taken:
         await reporter.add(MessageTaken, written(message))
     return request
-
-
-async def _report_tool(
-    step: object, given: set[str], decided_on: set[str], reporter: Reporter
-) -> None:
-    """Report a call or its result, unless an earlier turn did so.
-
-    Of a call with a given result both are reported. Of a call on which a person
-    decided only the call is.
-    """
-    if isinstance(step, ToolCallEvent):
-        if step.part.tool_call_id not in given | decided_on:
-            await reporter.add(ToolCalled, called(step.part))
-    elif isinstance(step, ToolResultEvent) and step.part.tool_call_id not in given:
-        await reporter.add(ToolReturned, returned(step.part))
 
 
 async def _results_for(

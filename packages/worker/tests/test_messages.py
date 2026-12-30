@@ -32,7 +32,12 @@ from benethos_officina_common.messaging.console import (
     SummarizeRun,
 )
 from benethos_officina_common.messaging.events import AgentFinished, Event, MessageTaken
-from benethos_officina_common.messaging.turns import Briefing, PersonMessage, Step
+from benethos_officina_common.messaging.turns import (
+    Briefing,
+    PersonMessage,
+    Step,
+    StepStored,
+)
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
@@ -109,7 +114,9 @@ class Server:
         self.summaries.append(request.request.text)
         return Done(text="Done.")
 
-    async def _store(self, step: Step, takes: Messages) -> Messages:
+    async def _store(
+        self, step: Step, takes: Messages, meets: UUID | None = None
+    ) -> StepStored:
         assert step.number == len(self.steps) + 1
         assert set(takes) <= set(self.waiting)
         self.steps.append(step)
@@ -117,7 +124,7 @@ class Server:
         self.waiting = tuple(one for one in self.waiting if one not in takes) + new
         if step.number == self.lost_after:
             raise ServerConnectionError("gone")
-        return self.waiting
+        return StepStored(messages=self.waiting)
 
     async def _report(self, event: Event) -> None:
         self.events.append(event)

@@ -11,7 +11,7 @@ from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from PIL import Image
@@ -29,7 +29,12 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.messaging.events import Event, ToolReturned
-from benethos_officina_common.messaging.turns import Briefing, Step, Workplace
+from benethos_officina_common.messaging.turns import (
+    Briefing,
+    Step,
+    StepStored,
+    Workplace,
+)
 from benethos_officina_worker.agent import build_agent
 from benethos_officina_worker.copies.copies import Copies
 from benethos_officina_worker.copies.repositories import Repositories
@@ -113,11 +118,13 @@ class Project:
     async def turn(self, *, lost_before: int | None = None) -> list[Any]:
         """Return what the model got. The worker can be lost before a step is stored."""
 
-        async def store(step: Step, takes: Messages) -> Messages:
+        async def store(
+            step: Step, takes: Messages, meets: UUID | None = None
+        ) -> StepStored:
             if step.number == lost_before:
                 raise ServerConnectionError("gone")
             self.steps.append(step)
-            return ()
+            return StepStored(messages=())
 
         async def report(event: Event) -> None:
             self.events.append(event)

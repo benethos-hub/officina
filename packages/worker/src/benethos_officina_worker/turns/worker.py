@@ -24,6 +24,7 @@ from benethos_officina_common.messaging.turns import (
     RemoveReadingCopy,
     StartFound,
     Step,
+    StepStored,
     Task,
 )
 from benethos_officina_worker.agent import RunnableAgent, build_agent
@@ -40,6 +41,7 @@ from benethos_officina_worker.shared.folders import Folders
 from benethos_officina_worker.shared.marks import Marks
 from benethos_officina_worker.tools.calls import Tree
 from benethos_officina_worker.turns.attachments import AttachmentsOfAgent
+from benethos_officina_worker.turns.beginning import beginning_for
 from benethos_officina_worker.turns.closing import bring_result_in, close_copy
 from benethos_officina_worker.turns.commands import commands_for
 from benethos_officina_worker.turns.conversation import Conversation, Messages
@@ -226,13 +228,14 @@ class Worker:
             await taken.confirm()
 
     async def _work_turn(self, task: Task, briefing: Briefing) -> None:
-        async def store(step: Step, takes: Messages) -> Messages:
+        async def store(step: Step, takes: Messages, meets: UUID | None) -> StepStored:
             return await self._connection.add_step(
                 AddStep(
                     agent_id=task.agent_id,
                     turn=briefing.turn,
                     step=step,
                     takes=tuple(one.id for one in takes),
+                    meets=meets,
                 )
             )
 
@@ -256,7 +259,10 @@ class Worker:
             self._sign_interval,
         )
         conversation = Conversation(
-            await self._stored_steps(task, briefing), store, briefing.messages
+            await self._stored_steps(task, briefing),
+            store,
+            briefing.messages,
+            briefing.wish,
         )
         tree = Tree(self._connection, task.agent_id, briefing.turn)
         copies = self._copies.made_from(task.source)
@@ -332,7 +338,12 @@ class Worker:
             return build_agent(briefing, model, work_counts=counts)
 
         told = await attachments.told()
-        await work_turn(build, briefing, conversation, workplace, reporter, told)
+        begin_anew = beginning_for(
+            briefing, self._connection, task.agent_id, attachments
+        )
+        await work_turn(
+            build, briefing, conversation, workplace, reporter, told, begin_anew
+        )
 
     async def _stored_steps(self, task: Task, briefing: Briefing) -> list[Step]:
         """Return the steps from the newest mark on, or all when there is none."""

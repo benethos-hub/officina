@@ -7,14 +7,20 @@ it is given.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Set
 from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 from pydantic_ai import DeferredToolRequests
-from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import (
+    ModelResponse,
+    ToolCallEvent,
+    ToolCallPart,
+    ToolResultEvent,
+    ToolReturnPart,
+)
 
 from benethos_officina_common.messaging.events import (
     MAX_QUERIES,
@@ -25,7 +31,9 @@ from benethos_officina_common.messaging.events import (
     FoundPage,
     ModelRespondedData,
     PersonMessageData,
+    ToolCalled,
     ToolCalledData,
+    ToolReturned,
     ToolReturnedData,
     WaitingCall,
     WebSearchedData,
@@ -75,8 +83,14 @@ class Reporter:
         await self._report(cast(Event, kind(**fields)))
 
 
-def responded(response: ModelResponse, window: int | None) -> ModelRespondedData:
-    """Describe an answer. ``window`` is what the context of the model holds."""
+def responded(
+    response: ModelResponse, window: int | None, compacts_at: int | None
+) -> ModelRespondedData:
+    """Describe an answer.
+
+    ``window`` is what the context of the model holds, and ``compacts_at`` the size at
+    which the history is compacted next.
+    """
     tools, tools_cut = cut_names(call.tool_name for call in response.tool_calls)
     usage = response.usage
     return ModelRespondedData(
@@ -89,7 +103,26 @@ def responded(response: ModelResponse, window: int | None) -> ModelRespondedData
         cache_write_tokens=usage.cache_write_tokens,
         thinking_tokens=usage.output_reasoning_tokens,
         context_window=window,
+        compacts_at=compacts_at,
     )
+
+
+async def report_tool(
+    step: object,
+    reporter: Reporter,
+    given: Set[str] = frozenset(),
+    decided_on: Set[str] = frozenset(),
+) -> None:
+    """Report a call or its result, unless an earlier turn did so.
+
+    Of a call with a given result both are reported. Of a call on which a person
+    decided only the call is.
+    """
+    if isinstance(step, ToolCallEvent):
+        if step.part.tool_call_id not in given | decided_on:
+            await reporter.add(ToolCalled, called(step.part))
+    elif isinstance(step, ToolResultEvent) and step.part.tool_call_id not in given:
+        await reporter.add(ToolReturned, returned(step.part))
 
 
 def called(call: ToolCallPart) -> ToolCalledData:

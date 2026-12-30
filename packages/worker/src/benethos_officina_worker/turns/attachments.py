@@ -54,11 +54,14 @@ class AttachmentsOfAgent:
     async def told(self) -> str | None:
         """Return what the agent is told with its first message, if anything.
 
-        A later turn finds that in the first step. A run that folds needs nothing.
+        A later turn finds that in the first step.
         """
+        return None if self._briefing.last_step > 0 else await self.now()
+
+    async def now(self) -> str | None:
+        """Return what there is to tell the agent. A run that folds needs nothing."""
         briefing = self._briefing
-        folds = briefing.console is not None and briefing.console.folds
-        if briefing.last_step > 0 or folds:
+        if briefing.console is not None and briefing.console.folds:
             return None
         if not opens(briefing.type.tools) and not opened_below(briefing):
             return None
