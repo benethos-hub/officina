@@ -45,8 +45,21 @@ def test_a_product_owner_has_a_way_before_the_work_and_one_after_it(
     assert writes is not None
     assert "these four parts and no other one" in writes.instructions
     assert len(re.findall(r"(?m)^   - \*\*", writes.instructions)) == 4
+    # That a question gets an answer is no need of those who use the result.
+    text = " ".join(writes.instructions.split())
+    assert "and not of this file or of its questions" in text
     # It works alone, so it can stand below any agent that spawns.
     assert owner.spawns == ()
+
+
+def test_a_comparison_begins_with_one_of_three_words(catalog: Catalog) -> None:
+    compares = catalog.workflow(COMPARES)
+    assert compares is not None
+    first = re.findall(r'(?m)^   - "([a-z ]+)" when', compares.instructions)
+    assert first == ["not met", "not checked", "met"]
+    # A need that nobody could check has not failed.
+    text = " ".join(compares.instructions.split())
+    assert 'that does not make the work "not met"' in text
 
 
 def test_a_product_owner_changes_no_repository_and_asks_for_no_command(

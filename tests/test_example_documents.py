@@ -59,6 +59,13 @@ def test_a_writer_sees_how_a_new_file_is_named(writer: AgentType) -> None:
     assert is_file_name(example)
 
 
+def test_a_writer_looks_at_a_picture_before_it_saves_it(writer: AgentType) -> None:
+    """A chart that is wrong should not become a result first."""
+    assert {"read_file", "write_in_temp"} <= set(writer.tools)
+    text = " ".join(writer.instructions.split())
+    assert "Look at a picture before you save it, with `read_file`" in text
+
+
 def test_a_writer_has_the_tools_that_the_skill_for_word_names(
     writer: AgentType, skill: Skill
 ) -> None:

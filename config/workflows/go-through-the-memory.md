@@ -23,8 +23,9 @@ Work in four stages.
    - A fact or a warning does not hold any more. Mark a point with what holds now, and
      name the file or the commit that shows it. When nobody has to know anything in its
      place, the entry goes on your list.
-   - Two entries speak against each other. When the files or the history settle it, do the
-     same. Otherwise it is a question.
+   - Two entries speak against each other. Look into the files and the history before
+     you ask. When they show which one holds, the other one does not hold any more, and
+     you do the same as above. Only what they leave open is a question.
    - A decision or a convention, and the files do otherwise. It is a question.
    - An entry says what a look into the files shows at once, or what held for one task
      alone. It goes on your list.

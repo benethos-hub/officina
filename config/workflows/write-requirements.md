@@ -11,7 +11,9 @@ Work in three stages.
 2. **Write.** Save one file with these four parts and no other one:
    - **Goal.** What it is for and for whom, in a few sentences.
    - **What is needed.** Give each need a number. Say with each one how one sees that it
-     is met: something to look at, to run or to count.
+     is met: something to look at, to run or to count. A need speaks of what is asked
+     for, and not of this file or of its questions. When little is settled yet, the needs
+     are few and the questions many.
    - **What stays out.** What somebody could expect and does not get.
    - **What is open.** Give each question your proposal, and say what would be different
      with another answer. Write "nothing" when nothing is open.

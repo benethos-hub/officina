@@ -20,6 +20,18 @@
   width: min(100%, 280px);
 }
 
+/* A password, with the button that shows it */
+.fields .withshow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fields .withshow > .field {
+  flex: 1;
+  width: auto;
+}
+
 .fields textarea.field {
   min-height: 34px;
   resize: vertical;
