@@ -141,12 +141,13 @@ cuts none. When a run left no summary, its text and its answer stand in for it.
 
 When these texts pass 6,000 characters together, the server enters a run of the console
 that folds the oldest into the summary of the conversation. It does so when nothing
-waits in the console. In that run the coordinator first writes its notes and marks points
-for the memory of the project. These points are only offered, and its next run decides on
-them. Then it writes the summary, with at most 4,000 characters and the same quarter. The
-later runs get it in front of the summaries that stayed. Until then they get every summary. A fold that fails holds nothing up. It is
-tried again after the next run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and
-`AGENT_XT_SERVER_SUMMARY_OF_CONVERSATION` set other limits.
+waits in the console. In that run the coordinator first writes its notes and marks
+points for the memory of the project. These points are only offered, and its next run
+decides on them. Then it writes the summary, with at most 4,000 characters and the same
+quarter. The later runs get it in front of the summaries that stayed. Until then they
+get every summary. A fold that fails holds nothing up. It is tried again after the next
+run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and `AGENT_XT_SERVER_SUMMARY_OF_CONVERSATION`
+set other limits.
 
 What a run carries has at most 100,000 characters in all. When it would be more, the
 oldest runs are named and not told.
@@ -233,12 +234,14 @@ own for what helps only on the way, such as a script that it runs once.
 
 ### The memory
 
-An agent keeps points in a memory of its own at the server. A point is a decision, a fact,
-a convention, a warning, a question or a finding. The coordinator of a project also writes
-notes, which only it and a person read. The memory has three levels: an agent, a thread
-and a project. An agent writes into its own alone. When it ends, the agent that spawned
-it gets its points beside the answer and decides on each one. At the end of a run the points of its first agent go into the memory of the thread. A thread that comes to
-rest offers its points to the project, and the coordinator decides on each one.
+An agent keeps points in a memory of its own at the server. A point is a decision, a
+fact, a convention, a warning, a question or a finding. The coordinator of a project
+also writes notes, which only it and a person read. The memory has three levels: an
+agent, a thread and a project. An agent writes into its own alone. When it ends, the
+agent that spawned it gets its points beside the answer and decides on each one. At the
+end of a run the points of its first agent go into the memory of the thread. A thread
+that comes to rest offers its points to the project, and the coordinator decides on each
+one.
 
 | `memory` | What the agent reads |
 |---|---|
@@ -312,7 +315,7 @@ with them when its type names these tools:
 | Tool | What it does |
 |---|---|
 | `list_project_files` | lists the newest version of each file, with its size, its kind and who saved it |
-| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. |
+| `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
 | `change_project_file` | replaces one passage of a text file and saves it as a new version |

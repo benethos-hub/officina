@@ -40,6 +40,9 @@ class ModelEntry(BaseModel):
     ``efforts`` are the levels of effort that the model takes. The library knows them
     for a Claude model. ``effort`` is the level for a request that names none, or one
     that the model lacks. ``max_output`` is the most tokens of one answer.
+
+    ``sees`` says whether the model takes pictures. Without it a Claude model does and
+    any other does not.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -57,6 +60,7 @@ class ModelEntry(BaseModel):
     efforts: Annotated[tuple[Effort, ...], Field(min_length=1)] | None = None
     effort: Effort | None = None
     max_output: Annotated[int, Field(ge=1)] | None = None
+    sees: bool | None = None
 
 
 class Settings(BaseSettings):

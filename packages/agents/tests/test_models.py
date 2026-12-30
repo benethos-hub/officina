@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from base64 import b64encode
 from dataclasses import replace
 from typing import Any, get_args
 from uuid import UUID, uuid4
@@ -12,10 +13,14 @@ from pydantic import ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.direct import model_request
 from pydantic_ai.messages import (
+    BinaryImage,
     ModelMessage,
     ModelMessagesTypeAdapter,
     ModelRequest,
+    ModelResponse,
     ThinkingPart,
+    ToolCallPart,
+    ToolReturnPart,
 )
 from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.anthropic import (
@@ -32,6 +37,7 @@ from agent_xt_agents.models import (
     model_for,
     protocol_of,
     searcher_for,
+    sees,
     settings_for,
 )
 from agent_xt_agents.shared.caller import CALLER
@@ -618,6 +624,50 @@ def test_the_size_of_a_context_is_known_or_named_and_not_guessed(
 ) -> None:
     model = marked(model_for("one", _settings(monkeypatch, **entry)), MARKS)
     assert _watched(model).context_window == window
+
+
+@pytest.mark.usefixtures("secret")
+@pytest.mark.parametrize(
+    ("entry", "seen"),
+    [
+        (CLAUDE, True),
+        ({"way": "direct", "name": "anthropic:m", "key": "k"}, True),
+        (CLAUDE | {"sees": False}, False),
+        ({"way": "gateway", "name": "m"}, False),
+        ({"way": "direct", "name": "openai:m", "key": "k"}, False),
+        ({"way": "gateway", "name": "m", "sees": True}, True),
+    ],
+)
+def test_a_claude_model_sees_and_another_one_when_its_entry_says_so(
+    entry: dict[str, Any], seen: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = model_for("one", _settings(monkeypatch, **entry))
+    assert sees(_watched(marked(model, MARKS))) == seen
+
+
+@pytest.mark.usefixtures("through_gateway")
+@pytest.mark.parametrize(
+    "entry", [CLAUDE, {"way": "gateway", "name": "m", "sees": True}]
+)
+async def test_a_picture_goes_to_a_model_with_the_text_on_it(
+    entry: dict[str, Any], provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    file = {"file": "sign.png", "version": 1}
+    picture = BinaryImage(b"points", media_type="image/png", vendor_metadata=file)
+    result = ToolReturnPart("look", ["A text.", picture], tool_call_id="1")
+    talk = [
+        *QUESTION,
+        ModelResponse([ToolCallPart("look", {}, tool_call_id="1")]),
+        ModelRequest([result]),
+    ]
+    model = model_for("one", _settings(monkeypatch, **entry))
+    with override_allow_model_requests(True):
+        await model_request(model, talk)
+    [(_, _, body)] = provider.requests
+    sent = json.dumps(body["messages"])
+    assert "A text." in sent
+    assert b64encode(b"points").decode() in sent
+    assert "sign.png" not in sent
 
 
 @pytest.mark.parametrize("name", ["anthropic:m", "nobody:m", "openai:m"])

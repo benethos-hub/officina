@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
+from pydantic_ai.messages import BinaryImage
+
 from agent_xt_agents.tools.changes import change_file, write_file, write_in_temp
 from agent_xt_agents.tools.commands import run_command
 from agent_xt_agents.tools.files import list_folder, read_file
@@ -52,7 +54,8 @@ from agent_xt_agents.tools.web import read_page, search_web
 from agent_xt_common.descriptions.agent_types import Tool
 from agent_xt_common.messaging.turns import Briefing
 
-ToolFunction = Callable[..., Awaitable[str]]
+# A picture stands behind the text on it.
+ToolFunction = Callable[..., Awaitable[str | list[str | BinaryImage]]]
 
 _TOOLS: dict[Tool, ToolFunction] = {
     "read_file": read_file,

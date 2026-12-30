@@ -160,7 +160,7 @@ def test_a_file_behind_a_linked_folder_outside_is_refused(directory: Path) -> No
 
 def test_a_file_that_is_no_text_is_refused(directory: Path) -> None:
     (directory / "picture").write_bytes(b"\xff\xfe\x00")
-    with pytest.raises(FileRefusedError, match="no text file"):
+    with pytest.raises(FileRefusedError, match="no text in UTF-8"):
         read_text(directory, "picture")
 
 

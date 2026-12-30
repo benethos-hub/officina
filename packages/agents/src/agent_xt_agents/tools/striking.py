@@ -26,13 +26,17 @@ class Struck(WrapperToolset[Surroundings]):
         tool_args: dict[str, Any],
         ctx: RunContext[Surroundings],
         tool: ToolsetTool[Surroundings],
-    ) -> str:
+    ) -> object:
         strike = ctx.deps.strike
         try:
-            # Every tool of this package returns a text.
-            result = str(await super().call_tool(name, tool_args, ctx, tool))
+            result = await super().call_tool(name, tool_args, ctx, tool)
         except ToolFailed as error:
             if strike is None:
                 raise
             raise ToolFailed(strike(error.message)) from None
-        return result if strike is None else strike(result)
+        if strike is None:
+            return result
+        if isinstance(result, list):
+            # A picture stands behind its text. It was written anew from its points.
+            return [strike(one) if isinstance(one, str) else one for one in result]
+        return strike(str(result))

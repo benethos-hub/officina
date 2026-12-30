@@ -139,7 +139,7 @@ def read_text(
         ):
             return numbered_text(_lines(text), path, first_line, most_lines)
     except UnicodeDecodeError:
-        raise FileRefusedError(f"{path} is no text file.") from None
+        raise FileRefusedError(f"{path} is no text in UTF-8.") from None
     except OSError as error:
         raise refusal(error, path) from None
 
@@ -170,6 +170,10 @@ def piece_of(
         text = content.decode()
     except UnicodeDecodeError:
         return None
+    return piece_of_text(text, name, first_line, most_lines)
+
+
+def piece_of_text(text: str, name: str, first_line: int, most_lines: int | None) -> str:
     lines = (line.removesuffix("\n") for line in StringIO(text, newline=None))
     try:
         return numbered_text(lines, name, first_line, most_lines)

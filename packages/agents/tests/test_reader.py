@@ -24,7 +24,7 @@ from agent_xt_agents.reading.program.answers import (
     Refused,
 )
 from agent_xt_agents.reading.program.main import prepared
-from agent_xt_agents.reading.reader import SENTENCES, Reader
+from agent_xt_agents.reading.reader import MOST_PICTURES, SENTENCES, Reader
 from agent_xt_agents.shared import containers
 from agent_xt_agents.shared.containers import ContainerError, Containers
 
@@ -102,15 +102,25 @@ async def test_a_file_is_opened_once_and_not_beside_another_one() -> None:
     assert (fake.count, fake.most) == (3, 1)
 
 
-async def test_the_last_ten_files_are_kept() -> None:
+async def test_as_many_files_are_kept_as_an_agent_gets_pictures() -> None:
     fake = Answering(0, DOCUMENT)
     reader = Reader(fake)
-    for number in (*range(10), 0):
+    for number in (*range(MOST_PICTURES), 0):
         await reader.prepared(b"%d" % number)
-    assert fake.count == 10
-    for number in (10, 0):
+    assert fake.count == MOST_PICTURES
+    for number in (MOST_PICTURES, 0):
         await reader.prepared(b"%d" % number)
-    assert fake.count == 12
+    assert fake.count == MOST_PICTURES + 2
+
+
+async def test_a_file_that_is_kept_does_not_wait_for_another_one() -> None:
+    reader = Reader(Answering(0, DOCUMENT))
+    await reader.prepared(b"one")
+    other = asyncio.create_task(reader.prepared(b"two"))
+    await asyncio.sleep(0)
+    await reader.prepared(b"one")
+    assert not other.done()
+    await other
 
 
 async def test_a_file_that_was_refused_is_opened_again() -> None:

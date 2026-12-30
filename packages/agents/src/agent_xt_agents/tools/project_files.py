@@ -7,24 +7,29 @@ from pathlib import Path
 from typing import Final
 
 from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.messages import BinaryImage
 
-from agent_xt_agents.reading.program.answers import Document, Refused
+from agent_xt_agents.reading.program.answers import Document, Picture, Refused
 from agent_xt_agents.reading.reader import BY_COMMAND, SENTENCES
 from agent_xt_agents.shared.containers import ContainerError
 from agent_xt_agents.shared.parts import TEMP, WORKING_COPY, Place
 from agent_xt_agents.tools.changes import content_of, put, refuse_without_workplace
+from agent_xt_agents.tools.encodings import UTF_8, decoded
 from agent_xt_agents.tools.files import (
     FileMissingError,
     FileRefusedError,
     directory_of,
-    piece_of,
+    piece_of_text,
 )
 from agent_xt_agents.tools.passages import encoded, replace_passage
+from agent_xt_agents.tools.pictures import picture_of
 from agent_xt_agents.tools.surroundings import (
     Context,
+    FileContent,
     FileInList,
     OutdatedError,
     ProjectFiles,
+    Surroundings,
 )
 from agent_xt_agents.tools.texts import refuse_unfit
 from agent_xt_common.messaging.files import MAX_FILE, can_be_text, kind_of
@@ -48,7 +53,7 @@ async def list_project_files(context: Context) -> str:
     They are not the files of the repository. Of each file you see the newest version
     with its size, its kind and who saved it.
     """
-    found, left_out = await _files_of(context).newest()
+    found, left_out = await files_of(context.deps).newest()
     if not found:
         return "The project has no files."
     lines: list[str] = []
@@ -70,12 +75,13 @@ async def read_project_file(
     first_line: int = 1,
     most_lines: int | None = None,
     version: int | None = None,
-) -> str:
+) -> str | list[str | BinaryImage]:
     """Read a file of the project, whole or in parts.
 
-    Of a PDF, a Word document and an Excel table you get the text. Each line begins with
-    its number and a tab. One answer holds a limited number of characters. When the file
-    goes on, the end of the answer says at which line.
+    Of a PDF, a Word document and an Excel table you get the text. A picture is shown to
+    you. Each line of a text begins with its number and a tab. One answer holds a
+    limited number of characters. When the file goes on, the end of the answer says at
+    which line.
 
     Args:
         name: The name of the file, as the list of the files shows it.
@@ -84,15 +90,19 @@ async def read_project_file(
         version: The version to read. Without it that is the newest.
     """
     _refuse_version(version)
-    content = (await _files_of(context).read(name, version)).content
-    # A PDF can consist of plain characters alone.
-    if not content.startswith(b"%PDF-"):
-        piece = await asyncio.to_thread(piece_of, content, name, first_line, most_lines)
-        if piece is not None:
-            return piece
-    about, text = await _document(context, name, content)
-    piece = await asyncio.to_thread(piece_of, text, name, first_line, most_lines)
-    return f"{about}\n{piece}"
+    around = context.deps
+    file = await files_of(around).read(name, version)
+    found = await _plain_text(file)
+    if found is None:
+        answer, data = await opened(around, file)
+        if isinstance(answer, Picture):
+            around.pictures.take(name)
+            picture = picture_of(name, file.version, file.content, answer.kind, data)
+            return [_about_picture(file, answer), picture]
+        found = _about_document(answer), data.decode()
+    about, text = found
+    piece = await asyncio.to_thread(piece_of_text, text, name, first_line, most_lines)
+    return f"[{about}]\n{piece}" if about else piece
 
 
 async def save_text(context: Context, name: str, text: str) -> str:
@@ -131,7 +141,7 @@ async def change_project_file(
     """
     _refuse_no_text(name)
     for _ in range(_TRIES):
-        file = await _files_of(context).read(name, None)
+        file = await files_of(context.deps).read(name, None)
         try:
             text = replace_passage(file.content, name, passage, new)
             content = encoded(text)
@@ -185,7 +195,7 @@ async def fetch_project_file(
     """
     refuse_without_workplace(context)
     _refuse_version(version)
-    file = await _files_of(context).read(name, version)
+    file = await files_of(context.deps).read(name, version)
     try:
         directory = directory_of(context, TEMP)
         await asyncio.to_thread(put, directory, name, file.content)
@@ -197,30 +207,69 @@ async def fetch_project_file(
     )
 
 
-async def _document(context: Context, name: str, content: bytes) -> tuple[str, bytes]:
-    """Return what an agent is told about a document, and its text."""
-    if context.deps.reader is None:
+async def _plain_text(file: FileContent) -> tuple[str, str] | None:
+    """Return what an agent is told about a text, if anything, and the text.
+
+    Return ``None`` for a file that is no text.
+    """
+    # A PDF can consist of plain characters alone.
+    if file.content.startswith(b"%PDF-"):
+        return None
+    found = await asyncio.to_thread(decoded, file.content, file.name)
+    if found is None:
+        return None
+    text, encoding = found
+    if encoding == UTF_8:
+        return "", text
+    return f"This file is not in UTF-8. It was read as {encoding}.", text
+
+
+async def opened(
+    around: Surroundings, file: FileContent
+) -> tuple[Picture | Document, bytes]:
+    """Have a file opened that is no text, or raise ``ToolFailed`` with the reason."""
+    if around.reader is None:
         raise ToolFailed(
-            f"{name} is no text in UTF-8, and this worker cannot open other files."
+            f"{file.name} is no text in UTF-8, and this worker cannot open other files."
         )
     try:
-        answer, text = await context.deps.reader.prepared(content)
+        answer, data = await around.reader.prepared(file.content)
     except ContainerError as error:
-        raise ToolFailed(f"{name} could not be opened. {error}") from None
+        raise ToolFailed(f"{file.name} could not be opened. {error}") from None
     if isinstance(answer, Refused):
-        raise ToolFailed(f"{name} {SENTENCES[answer.reason]}")
-    if not isinstance(answer, Document):
-        raise ToolFailed(f"{name} is a picture. {BY_COMMAND}")
-    about = f"This is the text of a {_WHAT_IT_IS[answer.kind]}, without its layout."
-    if answer.cut:
+        raise ToolFailed(f"{file.name} {SENTENCES[answer.reason]}")
+    return answer, data
+
+
+def _about_document(document: Document) -> str:
+    about = f"This is the text of a {_WHAT_IT_IS[document.kind]}, without its layout."
+    if document.cut:
         about += f" The document is longer than this text. {BY_COMMAND}"
-    return f"[{about}]", text
+    return about
 
 
-def _files_of(context: Context) -> ProjectFiles:
-    if context.deps.files is None:
+def _about_picture(file: FileContent, picture: Picture) -> str:
+    """Say how large a picture is, and with what size a model gets it."""
+    width, height = picture.original
+    about = f"{file.name}, version {file.version}, is a picture of {width} x {height}"
+    about += " pixels."
+    if picture.turned:
+        about += " It was turned upright, as the camera had noted."
+    if picture.shown != picture.original:
+        width, height = picture.shown
+        about += (
+            f" You get it with {width} x {height} pixels. When small print matters, an"
+            " agent with a workplace can cut out a part and save it as a file of the"
+            " project."
+        )
+    return f"[{about}]"
+
+
+def files_of(around: Surroundings) -> ProjectFiles:
+    """Return the files of the project, or raise ``ToolFailed`` without them."""
+    if around.files is None:
         raise ToolFailed(_NO_FILES)
-    return context.deps.files
+    return around.files
 
 
 async def _save(
@@ -232,7 +281,7 @@ async def _save(
         raise ToolFailed(
             "The file holds the credential for the remote. It is not saved."
         )
-    version = await _files_of(context).save(name, content, made_from)
+    version = await files_of(context.deps).save(name, content, made_from)
     return f"{name} was saved to the files of the project as version {version}."
 
 
