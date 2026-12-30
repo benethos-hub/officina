@@ -66,8 +66,9 @@ def test_the_dispatcher_finds_the_way_to_a_review(
 def test_a_reviewer_changes_nothing(
     catalog: Catalog, lead: AgentType, part: AgentType, check: Check
 ) -> None:
-    # All of them read the copy of the one that leads.
+    # All of them read the copy of the one that leads. Nothing in it counts.
     assert (lead.workplace, part.workplace) == ("own", "parent")
+    assert not lead.keeps_work
     for kind in (lead, part):
         assert not {"write_file", "change_file"} & set(kind.tools)
         assert not kind.remote

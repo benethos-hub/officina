@@ -519,7 +519,8 @@ asked during a review.
 
 The commands of the repository-reviewer reach the network, so that it can add the packages
 that the checks of the project need. It does so before it spawns the part-reviewers. Their
-commands have no network and use what is installed in the workplace.
+commands have no network and use what is installed in the workplace. What a build or
+another command leaves in the copy does not count, so it comes into no branch.
 
 The model of the repository-reviewer has the logical name `sonnet`, and that of the
 part-reviewers is `default`. Enter what stands behind `sonnet` in the settings of every

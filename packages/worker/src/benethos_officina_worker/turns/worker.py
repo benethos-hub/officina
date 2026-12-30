@@ -327,7 +327,9 @@ class Worker:
 
         def build(briefing: Briefing) -> RunnableAgent:
             model = Watched(model_for(briefing.type.model), signs)
-            return build_agent(briefing, model)
+            place = task.workplace
+            counts = place is None or place.keeps_work
+            return build_agent(briefing, model, work_counts=counts)
 
         told = await attachments.told()
         await work_turn(build, briefing, conversation, workplace, reporter, told)
