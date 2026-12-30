@@ -168,7 +168,11 @@ Settled for this design on 2026-12-29, for now:
 ## 6. From a chat into a project
 
 - The page of a chat has the button "Continue in a project". A person
-  picks a project there or enters a new one.
+  picks a project there or enters a new one. A new one gets a name
+  there and the choice whether the system makes a repository for it.
+  Everything else comes from the settings of section 9. A project
+  with a repository that exists already is entered on its own page
+  first.
 - The chat becomes a thread of that project. It is moved and not
   copied. It leaves the list of the chats, and its old address leads
   to the thread.
@@ -177,7 +181,14 @@ Settled for this design on 2026-12-29, for now:
   it while a run of the chat works or waits, and for a project in the
   archive.
 - The files of the chat become files of the project. When a name is
-  taken there, the file gets a number behind its name.
+  taken there, the file gets a number behind its name. The texts of
+  the chat still say the old name. So the page and the record of the
+  thread name each file of a text as it is called now, with the old
+  name beside it.
+- A chat with files does not go into a project whose files lie on a
+  disk, since the server cannot write there. The form says so.
+- The thread shows where the chat ended: after which run, and when it
+  was taken into the project.
 - The next task goes to the agents of the project, with its
   instructions and its repository. The branch of the thread begins
   with the first work.
@@ -231,6 +242,8 @@ Settled for this design on 2026-12-29, for now:
   page of the files.
 - A project whose files lie on a disk takes no attachment, since the
   server cannot write there. The page says so.
+- The name of a file follows the rule for the files of a project. It
+  has an ending. So a `Makefile` cannot be attached.
 
 ### What an agent gets
 
@@ -301,7 +314,9 @@ The numbers for a PDF are from the same documentation:
 - A file comes with the plus at the field, by pasting it or by
   dropping it there. The button is drawn already and switched off.
 - Before the text is sent each file stands at the field as a card,
-  with its name, its size and a cross that takes it away.
+  with its name, its size and a cross that takes it away. The text
+  waits until every file is at the server. A file that is refused
+  holds the text until the person takes it away.
 - A pasted picture has no name. The page gives it one with the time,
   such as `picture-2026-12-30-0915.png`.
 - The page shows a picture small, at the field and in the talk. It
@@ -335,8 +350,8 @@ The settings hold the values with which the form of a new project
 begins: who confirms a result, who answers a question, the model of
 the coordinator, whether notices wake it, how many threads work at a
 time, and whether a thread gets a branch with a lasting name. A
-person can change each of them in the form. A project that exists
-keeps its own.
+person can change each of them in the form, where they stand folded. A
+project that exists keeps its own.
 
 ### What can be looked at
 
@@ -348,6 +363,9 @@ keeps its own.
   disk. The server keeps the newest sign in memory and drops it after
   90 seconds. Today a missing option shows only when an agent fails
   for it.
+- What no worker can do. The server compares the signs with its
+  projects and its types. It names what is missing and who needs it,
+  such as a project whose files no worker reaches.
 - The state of the server: the revision of the database, whether NATS
   answers, and how many tasks wait for a worker.
 - No key, no address of a provider and no path of a machine is shown.
@@ -367,19 +385,21 @@ keeps its own.
 | `GET /api/files/{id}/content`, `DELETE` | hands a file out, and removes one that waits |
 | `GET /api/settings`, `PUT` | the two texts and the values for a new project |
 | `GET /api/config` | the types, the workflows and the checks |
-| `GET /api/state` | the workers and the state of the server |
+| `GET /api/state` | the workers, what none of them can do, and the state of the server |
 
 - A text that takes files gets the field `attachments` with their
   ids. A text that is read says the name, the version, the kind and
   the size of each.
 - `GET /api/search` gets the group `chats`.
+- A thread that began as a chat says when it was taken into the
+  project and after which run.
 - The web interface gets three pages: the list of the chats, a chat,
   and the settings. The bar names the newest chats, and the overview
   lists them.
-- The draft `ui-draft/sidebar.html` shows the list and a chat. It
-  does not show the page of the settings, the cards of the files or
-  the form that takes a chat into a project. They need a draft before
-  they are built.
+- The draft `ui-draft/sidebar.html` shows the list and a chat. The
+  page of the settings, the cards of the files and the form that
+  takes a chat into a project were drawn on 2026-12-30, outside of
+  the repository.
 
 ## 11. The parts and their order
 
@@ -445,6 +465,9 @@ differently.
 12. A field in the file of a type says whether a person talks to it.
 13. The server keeps the signs of the workers in memory and in no
     table.
+14. The server works out what no worker can do, and not the page.
+15. A chat with files stays out of a project whose files lie on a
+    disk.
 
 ## 14. Open points
 
