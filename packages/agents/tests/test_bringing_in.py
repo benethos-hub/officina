@@ -38,9 +38,11 @@ Both = Callable[..., tuple[str, str]]
 
 @pytest.fixture
 def git(trial_repository: Path) -> Git:
+    author = ("-c", "user.name=A person", "-c", "user.email=person@example.org")
+
     def git(*arguments: str) -> str:
         done = subprocess.run(
-            ["git", *arguments],
+            ["git", *author, *arguments],
             cwd=trial_repository,
             check=True,
             capture_output=True,
