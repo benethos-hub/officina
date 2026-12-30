@@ -404,8 +404,9 @@ files, such as programs in `scripts`, texts in `references` and templates in `as
   command. An agent without a network does not get a skill that needs what the image for
   commands does not hold.
 
-The skill `word-document` makes a Word document from a text in Markdown. The type
-`engineer` may use every skill.
+The skill `word-document` makes a Word document from a text in Markdown, and it changes
+one that exists without touching the rest of it. The type `engineer` may use every
+skill.
 
 ## Checks
 

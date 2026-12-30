@@ -1,6 +1,7 @@
-"""The program of the skill word-document makes what its instructions promise.
+"""The programs of the skill word-document do what its instructions promise.
 
-It runs in the image for commands, which has the library that it needs.
+They run in the image for commands, which has the library that they need. The tests of
+all that can change in a document are in the files ``test_change_document*.py``.
 """
 
 from __future__ import annotations
@@ -57,7 +58,7 @@ print(json.dumps({
 
 
 class Program:
-    """Runs the program in a folder, without a network."""
+    """Runs the programs in a folder, without a network."""
 
     def __init__(self, image: str, folder: Path) -> None:
         self._image, self.folder = image, folder
@@ -69,6 +70,10 @@ class Program:
             (self.folder / "a.md").write_text(text, encoding="utf-8")
         program = "/skill/scripts/make_document.py"
         return self._run("python", "-B", program, "a.md", target, *options)
+
+    def change(self, *arguments: str) -> Any:
+        program = "/skill/scripts/change_document.py"
+        return self._run("python", "-B", program, *arguments)
 
     def read(self) -> Any:
         done = self._run("python", "-c", READ, "a.docx")
@@ -280,3 +285,40 @@ def test_the_program_says_why_it_makes_nothing(
 def test_a_character_that_a_file_cannot_hold_is_replaced(program: Program) -> None:
     assert program.make("a\x00b\x0bc").returncode == 0
     assert ["Normal", "a\ufffdb\ufffdc"] in program.read()["blocks"]
+
+
+def test_a_document_that_was_made_can_be_changed(program: Program) -> None:
+    text = (
+        "# Costs\n\nThe fee is **100 EUR**.\n\n| Day | Euro |\n|---|---|\n| 1 | 3 |\n"
+    )
+    assert program.make(text, target="old.docx").returncode == 0
+    listed = program.change("old.docx")
+    assert listed.stdout.splitlines() == [
+        "old.docx has 4 blocks. Their texts are shown whole.",
+        "1 heading 1: Costs",
+        "2 text: The fee is 100 EUR.",
+        "3 table, 2 rows, 2 columns:",
+        "    row 1: Day | Euro",
+        "    row 2: 1 | 3",
+        "4 empty",
+        "footer 1: 1",
+    ]
+    changes = [
+        {"replace": "100 EUR", "with": "120 EUR"},
+        {"table": 3, "after": 2, "add": [["2", "4"]]},
+        {"after": "Costs", "chapter": True, "add": "## Risks\n\n- None\n- `x`"},
+    ]
+    (program.folder / "changes.json").write_text(json.dumps(changes))
+    done = program.change("old.docx", "changes.json", "a.docx")
+    assert (done.returncode, done.stderr) == (0, "")
+    assert done.stdout.splitlines()[0] == "Made a.docx"
+    found = program.read()
+    assert found["tables"] == [[["Day", "Euro"], ["1", "3"], ["2", "4"]]]
+    assert ["Heading 2", "Risks"] in found["blocks"]
+    assert ["120 EUR", True, False, "Default Paragraph Font"] in found["runs"]
+    assert [one[:2] for one in found["lists"]] == [["None", 0], ["x", 0]]
+    (program.folder / "changes.json").write_text('[{"remove": 9}]')
+    done = program.change("old.docx", "changes.json", "b.docx")
+    assert (done.returncode, done.stdout) == (1, "")
+    assert "There is no block 9. The last one is 4." in done.stderr
+    assert not (program.folder / "b.docx").exists()

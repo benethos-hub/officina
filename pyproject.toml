@@ -55,6 +55,8 @@ testpaths = [
 ]
 # The packages have tests with the same file names.
 addopts = "--import-mode=importlib"
+# Where the tests of the repository find what several of them use.
+pythonpath = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # A file, socket or database left open fails the run.
@@ -79,7 +81,7 @@ fail_under = 80
 [tool.ruff]
 target-version = "py313"
 line-length = 88
-src = ["packages/*/src", "packages/*/tests"]
+src = ["packages/*/src", "packages/*/tests", "tests"]
 
 [tool.ruff.lint]
 select = [
