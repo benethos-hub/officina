@@ -5,11 +5,14 @@ Every secret here is made up while the test runs.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from agent_xt_server.domain.memory.forms_of_secrets import secret_in
 
 MIXED = "Ab1" * 14
+VALUE = MIXED[:9]
 DIGITS = "A1B2" * 5
 BASE32 = "ABCDEFGH" * 7
 
@@ -40,6 +43,14 @@ BASE32 = "ABCDEFGH" * 7
         (f"The password is {MIXED[:9]}.", "a password or a key"),
         (f"API_KEY={MIXED}", "a password or a key"),
         (f'"client_secret": "{MIXED}"', "a password or a key"),
+        (f"The password of the test database is {VALUE}", "a password or a key"),
+        (f"The password for ann is {VALUE}", "a password or a key"),
+        (f"The Token of git.example.org Is `{VALUE}`.", "a password or a key"),
+        (f"**Password:** {VALUE}", "a password or a key"),
+        (f"| password | {VALUE} |", "a password or a key"),
+        (f"psql --password {VALUE}", "a password or a key"),
+        (f"Das Passwort lautet {VALUE}", "a password or a key"),
+        (f"https://{MIXED}@git.example.org/a.git", "an address with a token"),
     ],
 )
 def test_the_form_of_a_secret_is_told(text: str, name: str) -> None:
@@ -58,7 +69,24 @@ def test_the_form_of_a_secret_is_told(text: str, name: str) -> None:
         "Commit 3f2a9c1d5e7b8a6f4c2d1e0f9a8b7c6d5e4f3a2b broke the test.",
         "The remote is https://git.example/team/yard.git.",
         "The basic idea of version2 is one table for each kind.",
+        "The password of the test database lies in the file settings.env",
+        "The token is valid for 3600 seconds",
+        "The password field is called login_password2",
+        "The token of a user is kept in the table sessions2.",
+        "The password has 12 characters. The test database is postgres16.",
+        "The remote is https://user@git.example/team/yard2.git.",
     ],
 )
 def test_an_ordinary_text_is_none(text: str) -> None:
     assert secret_in(text) is None
+
+
+@pytest.mark.parametrize(
+    "part",
+    ["password of ", "password is ", "token of the new test database of ann ", "a."],
+)
+def test_a_long_text_costs_little_time(part: str) -> None:
+    """A note has up to 8,000 characters. The limit leaves room for a slow machine."""
+    begun = time.process_time()
+    assert secret_in(part * (8_000 // len(part))) is None
+    assert time.process_time() - begun < 1
