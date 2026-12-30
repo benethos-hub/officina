@@ -86,7 +86,7 @@ function Known({ project, console, threads }: KnownProps) {
               run={run}
               threads={threads}
               asks={asking.has(run.id)}
-              offer={setText}
+              offer={project.archived_at == null ? setText : undefined}
             />
           ))}
         </History>

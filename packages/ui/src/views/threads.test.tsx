@@ -218,6 +218,12 @@ test("a message that came too late is offered as the next task", async () => {
   expect(server.sent).toEqual([]);
 });
 
+test("a closed thread offers no next task for a message that came too late", async () => {
+  await open([{ ...FIRST, messages_not_taken: ["Use euros."] }], { state: "closed" });
+  expect(turn(1).getByText("Use euros.")).toBeTruthy();
+  expect(page().queryByRole("button", { name: "Use it as the next task" })).toBeNull();
+});
+
 test("a thread can be closed and then takes no task", async () => {
   await open([FIRST]);
   await press("Close the thread");
@@ -511,6 +517,21 @@ test("what the server lets an agent make is not the work of the thread", async (
   expect(work.getByText("2222222")).toBeTruthy();
   expect(work.queryByText("3333333")).toBeNull();
   expect(work.getByText("agent-xt/first/agent")).toBeTruthy();
+});
+
+test("a run that the server entered says what it is for and folds its task", async () => {
+  giveMoving();
+  const runs = [FIRST, { ...JOINING, task: "Bring both together.", answer: "Both are in." }];
+  await open([...runs, aRunOf("cars", 3, { entered_by: "coordinator" })]);
+  const said = (place: number) =>
+    page().getByRole("article", { name: `Run ${String(place)}` }).querySelector(".said");
+  expect(said(1)?.querySelector("small")?.textContent).toMatch(/^Task 1, /);
+  expect(said(2)?.querySelector("small")?.textContent).toMatch(/^Task 2 from the server, /);
+  expect(said(3)?.querySelector("small")?.textContent).toMatch(/^Task 3 from the coordinator, /);
+  expect(turn(2).getByText(/^The server entered this run to bring the result/)).toBeTruthy();
+  const task = turn(2).getByText("Bring both together.");
+  expect(task.closest("details")?.open).toBe(false);
+  expect(turn(2).getByText("Both are in.")).toBeTruthy();
 });
 
 test("a result that stayed out says why, and the open thread asks again", async () => {

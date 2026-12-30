@@ -193,6 +193,26 @@ test("the talk shows who said something and what the coordinator answered", asyn
   expect(fees?.querySelector("details")).toBeNull();
 });
 
+test("a notice says what its text is", async () => {
+  const notices = (["finished", "asks", "stayed_out"] as const).map((reason) =>
+    aNotice({ reason, text: `text of ${reason}` }),
+  );
+  give([aRunOf("talk", 1, { state: "finished", entered_by: "server", notices })]);
+  await open();
+  const told = turn(1).getByRole("list", { name: "From the server" });
+  const items = within(told).getAllByRole("listitem");
+  expect(
+    items.map((item) => [
+      item.querySelector(".chip")?.textContent,
+      item.querySelector("summary")?.textContent,
+    ]),
+  ).toEqual([
+    ["finished", "Result"],
+    ["asks", "Question"],
+    ["not brought in", "Why"],
+  ]);
+});
+
 test("the summary of a run can be opened, and a missing one changes nothing", async () => {
   const summary = "The person wants to know the cars.";
   give([
@@ -617,10 +637,19 @@ test("a server that knows no archive leaves the console as it is", async () => {
 test("the console of an archived project shows the talk and takes no text", async () => {
   const archived = aProject("parking", { archived_at: "2026-01-03T03:04:05Z" });
   server.gives.set("/api/projects/parking", archived);
-  give([aRunOf("talk", 1, { state: "finished", answer: "Done." })]);
+  give([
+    aRunOf("talk", 1, {
+      state: "finished",
+      answer: "Done.",
+      messages_not_taken: ["Use euros."],
+    }),
+  ]);
   await open();
   expect(turn(1).getByText("Done.")).toBeTruthy();
   expect(page().queryByLabelText("To the coordinator")).toBeNull();
+  // There is no field that could take the message.
+  expect(turn(1).getByText("Use euros.")).toBeTruthy();
+  expect(turn(1).queryByRole("button")).toBeNull();
   expect(page().getByText("The project is archived. It takes no task.")).toBeTruthy();
   expect(page().getByText("archived").className).toBe("chip idle");
 });

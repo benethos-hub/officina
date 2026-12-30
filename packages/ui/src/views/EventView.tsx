@@ -6,6 +6,7 @@ import type { CommandChecked, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer } from "./answers";
 import { showHidden } from "./hidden";
+import { sayOutcome } from "./outcome";
 import { Time } from "./Time";
 
 interface Props {
@@ -224,6 +225,7 @@ function describe(
         title: "The agent finished",
         body: (
           <>
+            {event.data.outcome != null && <p>{sayOutcome(event.data.outcome)}</p>}
             <Block text={event.data.result} />
             <p>Requests to the model: {event.data.requests}</p>
             <Tokens data={event.data} />

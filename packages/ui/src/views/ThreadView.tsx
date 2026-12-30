@@ -43,6 +43,7 @@ function Known({ thread }: { thread: Thread }) {
   const asking = new Set(waiting.map((one) => one.run_id));
   const [task, setTask] = useState("");
   const [closing, setClosing] = useState(false);
+  const archived = project?.archived_at != null;
   const steps = [
     { label: "Overview", address: OVERVIEW },
     { label: project?.name ?? "Project", address: projectAddress(thread.project_id) },
@@ -84,7 +85,7 @@ function Known({ thread }: { thread: Thread }) {
                 asks={asking.has(run.id)}
                 ofThread={thread.branch}
                 filesOnDisk={project?.files_at === "disk"}
-                offer={setTask}
+                offer={thread.state === "open" && !archived ? setTask : undefined}
               />
             ))}
           </History>
@@ -111,7 +112,7 @@ function Known({ thread }: { thread: Thread }) {
               />
             </Pinned>
           )}
-          <Field thread={thread} archived={project?.archived_at != null}>
+          <Field thread={thread} archived={archived}>
             <NextTask thread={thread} task={task} setTask={setTask} />
           </Field>
         </Talk>

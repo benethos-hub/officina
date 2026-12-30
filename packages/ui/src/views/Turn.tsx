@@ -1,6 +1,7 @@
 import type { Failure, RunOfThread } from "../api/types";
 import { Button } from "../blocks/Button";
 import { Chip } from "../blocks/Chip";
+import { Fold } from "../blocks/Fold";
 import { Said } from "../blocks/History";
 import { Link } from "../blocks/Link";
 import { takeOut } from "../live/threads";
@@ -22,8 +23,8 @@ interface Props {
   ofThread: string | null;
   /** The files of the project lie on a disk of the workers, so none is handed out. */
   filesOnDisk: boolean;
-  /** Put a text into the field for the next task. */
-  offer: (task: string) => void;
+  /** Put a text into the field for the next task. Left out where there is no field. */
+  offer: ((task: string) => void) | undefined;
 }
 
 /** One run of a thread: what was asked for and what came of it. */
@@ -37,12 +38,11 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
         who={
           <>
             Task {run.place}
-            {run.entered_by === "coordinator" && " from the coordinator"},{" "}
-            <Time value={run.opened_at} />
+            {FROM[run.entered_by]}, <Time value={run.opened_at} />
           </>
         }
       >
-        {run.task}
+        {run.entered_by === "server" ? <ToBringIn task={run.task} /> : run.task}
       </Said>
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
@@ -84,6 +84,29 @@ export function Turn({ run, asks, ofThread, filesOnDisk, offer }: Props) {
   );
 }
 
+/** Who entered the task. A person needs no word for that. */
+const FROM: Record<RunOfThread["entered_by"], string> = {
+  person: "",
+  coordinator: " from the coordinator",
+  server: " from the server",
+};
+
+/**
+ * What a run is for that the server entered. Into a thread it enters runs only to
+ * bring its result in. The task is written for the agent, so it is folded.
+ */
+function ToBringIn({ task }: { task: string }) {
+  return (
+    <>
+      The server entered this run to bring the result of the thread together with the start
+      of the project.
+      <Fold summary="What the agent was told">
+        <p className="quoted">{task}</p>
+      </Fold>
+    </>
+  );
+}
+
 /** The first line of the card of a run: its state, the way to it and what can be done. */
 export function RunHead({ run, asks }: { run: RunOfThread; asks: boolean }) {
   return (
@@ -119,7 +142,7 @@ export function TakeOut({ runId }: { runId: string }) {
 
 interface TooLateProps {
   message: string;
-  offer: (task: string) => void;
+  offer: ((task: string) => void) | undefined;
 }
 
 /** A message that no agent took. It can become the next task. */
@@ -128,14 +151,16 @@ export function TooLate({ message, offer }: TooLateProps) {
     <div className="note">
       <p>This message came too late for the run.</p>
       <p className="quoted">{message}</p>
-      <Button
-        small
-        onClick={() => {
-          offer(message);
-        }}
-      >
-        Use it as the next task
-      </Button>
+      {offer !== undefined && (
+        <Button
+          small
+          onClick={() => {
+            offer(message);
+          }}
+        >
+          Use it as the next task
+        </Button>
+      )}
     </div>
   );
 }

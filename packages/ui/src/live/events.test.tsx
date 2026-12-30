@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Agent, Event, Text } from "../api/types";
+import type { Outcome } from "../views/outcome";
 import { RunView } from "../views/RunView";
 import { mergeAgent, mergeEvents, pairResults } from "./events";
 import { anAgent } from "./fakeServer";
@@ -336,6 +337,32 @@ test.each(each)(
     for (const part of parts) expect(item).toContain(part);
   },
 );
+
+test.each<[Outcome, string]>([
+  [
+    { kind: "joining", start_is_in: true, tests: "passed" },
+    "It brought the result of the thread and the start of the project together. The tests passed.",
+  ],
+  [
+    { kind: "joining", start_is_in: true, tests: "not_run" },
+    "There are tests, and they could not run.",
+  ],
+  [
+    { kind: "joining", start_is_in: false, tests: "none" },
+    "It could not bring the result of the thread and the start of the project together.",
+  ],
+  [{ kind: "check", verdict: "no" }, "It found something wrong in how both"],
+  [{ kind: "check", verdict: "unsure" }, "It could not say whether both"],
+])("the end of an agent says how it brought a result in: %j", (outcome, words) => {
+  show({
+    ...frame(1),
+    kind: "agent_finished",
+    data: { result: text("Done."), requests: 2, ...tokens, outcome },
+  });
+  expect(shown()[0]).toContain(words);
+  // The words of the agent stand below it.
+  expect(shown()[0]).toContain("Done.");
+});
 
 test("the arguments of a call show the characters that nobody sees", () => {
   show(called(1, "a", '{"command":"ls \u202e# x"}'));

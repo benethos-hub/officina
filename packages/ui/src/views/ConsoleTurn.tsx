@@ -19,8 +19,8 @@ interface Props {
   threads: Thread[];
   /** The coordinator waits for a person in this run. */
   asks: boolean;
-  /** Put a text into the field for the coordinator. */
-  offer: (text: string) => void;
+  /** Put a text into the field for the coordinator. Left out where there is no field. */
+  offer: ((text: string) => void) | undefined;
 }
 
 /** One run of the console: what was said to the coordinator and what it did. */
@@ -103,12 +103,13 @@ function Folding({ run, name, to }: FoldingProps) {
   );
 }
 
-const REASONS: Record<Notice["reason"], [Look, string]> = {
-  finished: ["ok", "finished"],
-  failed: ["bad", "failed"],
-  stopped: ["idle", "stopped"],
-  asks: ["wait", "asks"],
-  stayed_out: ["wait", "not brought in"],
+/** The state of a thread in a notice, and what its text is. */
+const REASONS: Record<Notice["reason"], [Look, string, string]> = {
+  finished: ["ok", "finished", "Result"],
+  failed: ["bad", "failed", "Result"],
+  stopped: ["idle", "stopped", "Result"],
+  asks: ["wait", "asks", "Question"],
+  stayed_out: ["wait", "not brought in", "Why"],
 };
 
 /** What the server told the coordinator about threads. */
@@ -116,7 +117,7 @@ function Notices({ notices }: { notices: Notice[] }) {
   return (
     <ul className="card told" aria-label="From the server">
       {notices.map((notice, index) => {
-        const [look, word] = REASONS[notice.reason];
+        const [look, word, what] = REASONS[notice.reason];
         return (
           <li key={index}>
             <span className="marks">
@@ -127,7 +128,7 @@ function Notices({ notices }: { notices: Notice[] }) {
               </small>
             </span>
             {notice.text !== "" && (
-              <Fold summary={notice.reason === "asks" ? "Question" : "Result"}>
+              <Fold summary={what}>
                 <p className="quoted">{notice.text}</p>
               </Fold>
             )}
