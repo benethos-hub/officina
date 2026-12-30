@@ -4,8 +4,9 @@ Written 2026-12-29, changed 2026-12-30. This file is the design of the
 tenth slice of Officina: the roles of a change in a repository. An
 architect says what is built. An engineer cuts the work into packages
 when that helps. Agents below it build the packages side by side, and
-one agent brings their work together. It is a proposal. Nothing of it
-is built. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
+one agent brings their work together. It is a proposal, and it is being
+built. [Section 11](#11-the-parts-and-their-order) says how far that
+is. [IDEAS.md](IDEAS.md) holds the ideas of the project, and
 [CLAUDE.md](../CLAUDE.md) what is decided.
 
 Only [section 1](#1-what-is-decided) lists decisions. Everything after
@@ -64,6 +65,8 @@ Directions given that are not decided:
 - The architect works with Git too, the remote included.
 
 ## 2. Where the system stands
+
+This is the state before the slice.
 
 - The type `engineer` changes the files itself. It works in a copy of
   its own and spawns a `change-reviewer`, which works in that copy.
@@ -274,6 +277,9 @@ Each part is of use without the ones behind it.
 Parts 2 and 4 are files in the folder `config`. The server needs no new
 rule for them.
 
+Parts 1 and 2 are built. For part 1 the page of a run names a branch
+that was not merged in one plain line so far.
+
 ## 12. Choices of this design
 
 This design made these choices on its own. Each can be made
@@ -297,6 +303,24 @@ differently.
 8. The name `builder`. A worker is already the process that runs
    agents.
 
+These came while it was built:
+
+9. The commands of the builder and of the package-integrator have no
+   network for now. [Section 13](#13-open-points) asks whether they
+   get one. The package-integrator works in the copy of the engineer
+   and uses the packages that the engineer added there.
+10. The work of an agent is stored first, and the branches from below
+    after it. So a branch that cannot be stored holds back nothing
+    else.
+11. The reminder names the branch of an agent that failed as well. The
+    agent above merges it or says in its answer why it stays out.
+12. No rule of the check lets the merges of the package-integrator
+    pass, so the judge looks at each one. A rule for them would let
+    more pass than today.
+13. Every agent that gets a task can read the files of the project that
+    the task names. That holds for the reviewer, the builder and the
+    package-integrator.
+
 ## 13. Open points
 
 1. Whether the engineer merges by itself when Git sees no conflict.
@@ -304,7 +328,9 @@ differently.
    agent speaks against it.
 2. Whether the builder and the architect get the network for their
    commands, as the engineer has it. The proposal is yes. It is the
-   same state for trials with the same risk.
+   same state for trials with the same risk. Without it a builder
+   cannot add the packages of a project. Tests that need one then run
+   in the copy of the engineer alone.
 3. Which model the architect gets. The decision names the cheapest one
    for all but the coordinator.
 4. Whether a person approves a design before the engineer begins. The

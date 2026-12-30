@@ -1,0 +1,88 @@
+"""The parts of the example that change a repository fit together."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from benethos_officina_common.descriptions.agent_types import AgentType
+from benethos_officina_server.domain.catalog import Catalog, read_catalog
+
+CONFIG = Path(__file__).resolve().parent.parent / "config"
+FILES = {"read_file", "list_folder", "write_file", "change_file", "write_in_temp"}
+
+
+@pytest.fixture(scope="module")
+def catalog() -> Catalog:
+    return read_catalog(CONFIG)
+
+
+def _type(catalog: Catalog, name: str) -> AgentType:
+    kind = catalog.type(name)
+    assert kind is not None
+    return kind
+
+
+def _text(catalog: Catalog, name: str) -> str:
+    workflow = catalog.workflow(name)
+    assert workflow is not None
+    return " ".join(workflow.instructions.split())
+
+
+def test_the_dispatcher_knows_each_way_for_a_change(catalog: Catalog) -> None:
+    ways = [one.name for one in catalog.workflows_led_by(["engineer"])]
+    assert ways == [
+        "change-in-a-repository",
+        "change-in-parts",
+        "prepare-a-release",
+        "refresh-dependencies",
+    ]
+    assert "engineer" in catalog.root.spawns
+    text = " ".join(catalog.root.instructions.split())
+    for name in ("change-in-a-repository", "change-in-parts"):
+        assert f"`{name}`" in text
+    # In doubt it takes the small one.
+    assert "When you are unsure, take the first one." in text
+
+
+def test_an_engineer_has_parts_built_and_brought_together(catalog: Catalog) -> None:
+    engineer = _type(catalog, "engineer")
+    assert engineer.spawns == ("change-reviewer", "builder", "package-integrator")
+    text = _text(catalog, "change-in-parts")
+    for name in engineer.spawns:
+        assert f"`{name}`" in text
+    # The small way needs none of the new ones.
+    small = _text(catalog, "change-in-a-repository")
+    assert "builder" not in small
+    assert "package-integrator" not in small
+
+
+def test_a_builder_works_alone_and_an_integrator_in_the_copy_above(
+    catalog: Catalog,
+) -> None:
+    engineer = _type(catalog, "engineer")
+    builder = _type(catalog, "builder")
+    integrator = _type(catalog, "package-integrator")
+    assert (builder.workplace, integrator.workplace) == ("own", "parent")
+    for kind in (builder, integrator):
+        assert kind.keeps_work
+        assert kind.spawns == ()
+        assert {*FILES, "run_command"} <= set(kind.tools) < set(engineer.tools)
+        # What lasts comes into the project through the engineer alone.
+        assert not {"save_result", "save_text", "change_project_file"} & set(kind.tools)
+        assert not kind.remote
+        assert (kind.checks, kind.skills) == (engineer.checks, engineer.skills)
+        assert kind.model == "default"
+
+
+def test_whoever_gets_a_task_can_read_the_files_that_it_names(catalog: Catalog) -> None:
+    # A task can name a file of the project. The one who searches the web knows none.
+    reads = {
+        one.name
+        for one in catalog.types
+        if {"list_project_files", "read_project_file"} <= set(one.tools)
+    }
+    for kind in catalog.types:
+        if kind.name in reads:
+            assert set(kind.spawns) - {"web-researcher"} <= reads, kind.name

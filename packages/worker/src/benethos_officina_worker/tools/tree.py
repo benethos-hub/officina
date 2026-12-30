@@ -28,7 +28,9 @@ async def spawn_agent(
         workflow: The name of the workflow that it is to lead, if any.
         begin_from: The id of an agent that has finished and changed files. The new
             agent then begins with that work. Without it, it begins with the files as
-            they were at the start and does not see the work of any other agent.
+            they were at the start and does not see the work of any other agent. Leave
+            it out when you have a copy of the files yourself. The new agent then begins
+            with what you committed last, or it works in your copy.
     """
     refuse_unfit("task", task)
     work_of = None if begin_from is None else id_of(begin_from)
