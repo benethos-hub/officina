@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -155,6 +156,65 @@ def test_migrate_builds_the_tables(
 ) -> None:
     monkeypatch.setenv(f"{PREFIX}DATABASE_URL", empty_postgres_url)
     assert main(["migrate"]) == 0
+
+
+def test_the_password_of_a_user_goes_alone_to_the_standard_output(
+    variables: dict[str, str],
+    database: Database,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    passwords = []
+    for act in ("create-admin", "set-password"):
+        assert main(["users", act, "Ada"]) == 0
+        said = capsys.readouterr()
+        password = said.out.strip()
+        assert said.out == f"{password}\n"
+        assert re.fullmatch("[a-z2-9]{5}(-[a-z2-9]{5}){3}", password)
+        assert password not in said.err + caplog.text
+        assert "Ada" in said.err
+        passwords.append(password)
+    assert passwords[0] != passwords[1]
+
+
+@pytest.mark.parametrize(
+    ("act", "name", "sentence"),
+    [
+        ("create-admin", "ada", "There is a user with this name already."),
+        ("create-admin", " ", "A user needs a name."),
+        ("set-password", "Bob", "There is no user with this name."),
+    ],
+)
+def test_a_user_that_is_refused_gives_one_plain_sentence(
+    act: str,
+    name: str,
+    sentence: str,
+    variables: dict[str, str],
+    database: Database,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["users", "create-admin", "Ada"]) == 0
+    capsys.readouterr()
+    assert main(["users", act, name]) == 1
+    assert capsys.readouterr() == ("", f"{sentence}\n")
+
+
+def test_a_database_without_users_is_named(
+    variables: dict[str, str],
+    empty_postgres_url: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    for address, sentence in (
+        (empty_postgres_url, "The command migrate makes it."),
+        ("postgresql://127.0.0.1:1/x", "The database cannot be reached."),
+    ):
+        monkeypatch.setenv(f"{PREFIX}DATABASE_URL", address)
+        assert main(["users", "create-admin", "Ada"]) == 1
+        said = capsys.readouterr()
+        assert said.out == ""
+        assert said.err.endswith(f"{sentence}\n")
+        assert len(said.err.splitlines()) == 1
 
 
 @pytest.mark.parametrize("command", ["serve", "migrate"])

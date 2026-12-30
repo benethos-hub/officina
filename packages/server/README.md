@@ -8,8 +8,9 @@ other programs reach it through an API.
 Officina is a system of AI agents that work together on IT projects and other
 digital projects. The [README of the repository](../../README.md) describes it.
 
-The command `benethos-officina-server` has two parts. `migrate` brings the database
-to the newest revision of the tables. `serve` starts the server.
+The command `benethos-officina-server` has three parts. `migrate` brings the database
+to the newest revision of the tables. `serve` starts the server. `users` makes a user or
+gives one a new password.
 
 The server has three layers. The top one has two folders, one for each side
 it faces.
@@ -44,6 +45,7 @@ Two layers have folders of their own. `web` and `intake` are flat.
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
 | `domain/tree` | spawn an agent, pass on a question, an answer, a message of a person or a verdict on a command, and what an agent waits for | `runs` |
 | `domain/turns` | begin a turn, store its steps and take its events in | `console`, `memory`, `projects`, `runs`, `tree` |
+| `domain/users` | make a user, give one a one-time password, hash a password and compare one | none |
 | `data/storage` | PostgreSQL: the tables with their revisions, the reads and the writes | none |
 | `data/messaging` | NATS: the connection, the stream of the events and the queue of the tasks | none |
 
@@ -528,6 +530,24 @@ start. The README of the folder `config` says what a skill is.
   the agent may not use gets the same answer as one that is not there.
 - An agent under way gets what the server read at its newest start. The setting of the
   project counts at once.
+
+## The users
+
+A user has a name, a password and maybe the mark of an administrator. The server has no
+sign-in yet, so nothing asks for a user. Two commands work on the machine of the server:
+
+| Command | What it does |
+|---|---|
+| `benethos-officina-server users create-admin NAME` | makes an administrator |
+| `benethos-officina-server users set-password NAME` | puts a new password in place of the one of a user |
+
+- Both print a one-time password. It is the only thing on the standard output, and it is
+  shown once. It is meant for one sign-in and holds for seven days.
+- A name has up to 60 characters. Upper and lower case make no second name, and neither
+  does another way to store the same letter.
+- The database holds a password as a hash made with Argon2id, with 64 MiB of memory and
+  two passes. The server works on two of them at a time at most.
+- A user who is switched off gets no password.
 
 ## The credential for a Git remote
 

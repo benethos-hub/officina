@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from sqlalchemy import text
+from sqlalchemy import inspect, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
-from benethos_officina_server.data.storage.address import with_driver
+from benethos_officina_server.data.storage.address import StorageError, with_driver
 from benethos_officina_server.data.storage.agents import (
     AgentTable,
     StepTable,
@@ -32,6 +33,8 @@ from benethos_officina_server.data.storage.search import SearchTable
 from benethos_officina_server.data.storage.skill_loads import SkillLoadTable
 from benethos_officina_server.data.storage.thread_lists import ThreadListTable
 from benethos_officina_server.data.storage.threads import ThreadTable
+from benethos_officina_server.data.storage.user_tables import users
+from benethos_officina_server.data.storage.users import UserTable
 from benethos_officina_server.data.storage.waiting import WaitingTable
 
 
@@ -60,6 +63,7 @@ class Transaction:
         self.archives = ArchiveTable(connection)
         self.conversations = ConversationTable(connection)
         self.skill_loads = SkillLoadTable(connection)
+        self.users = UserTable(connection)
 
 
 class Database:
@@ -86,6 +90,20 @@ class Database:
                 text("SELECT version_num FROM alembic_version")
             )
         return found
+
+    async def look_for_users(self) -> None:
+        """Raise ``StorageError`` when the table of the users cannot be reached."""
+        try:
+            async with self._engine.connect() as connection:
+                found = await connection.run_sync(
+                    lambda one: inspect(one).has_table(users.name)
+                )
+        except OperationalError:
+            raise StorageError("The database cannot be reached.") from None
+        if not found:
+            raise StorageError(
+                "The database has no table for users. The command migrate makes it."
+            )
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[Transaction]:

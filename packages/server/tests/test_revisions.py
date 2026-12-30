@@ -67,6 +67,7 @@ def test_an_empty_database_gets_the_tables(
         "steps",
         "tasks",
         "threads",
+        "users",
     }
     with engine.connect() as connection:
         difference = compare_metadata(
