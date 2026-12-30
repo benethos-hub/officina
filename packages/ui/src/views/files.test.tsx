@@ -130,7 +130,7 @@ test("a file of a person is saved under a name that the server takes", async () 
   expect(page().queryByRole("form", { name: "Add a file" })).toBeNull();
   await press("Add a file");
   const form = () => within(page().getByRole("form", { name: "Add a file" }));
-  expect(form().getByText(/at most 20 MB.*at most 1000 MB together/)).toBeTruthy();
+  expect(form().getByText(/at most 20 MB.*at most 1 GB together/)).toBeTruthy();
   // Nothing can be sent before a file is picked.
   expect(form().getByRole("button", { name: "Save the file" })).toHaveProperty(
     "disabled",
