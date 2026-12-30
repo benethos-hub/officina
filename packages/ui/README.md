@@ -316,9 +316,9 @@ three, so that a hit in another part is seen.
 
 A link is a page that the agents may read, under a name. An agent is told the names and not
 the addresses. The coordinator is told both, since it adds and removes a link when a person
-asks for it. A turn of the console says so then, with the address. The name of a link opens
-its page in a new tab, and the address stands below it. A mark at a link lets its address
-lead inside the network of the worker.
+asks for it. A turn of the console says so then, with the address, and the name leads to the
+links of the project. The name of a link opens its page in a new tab, and the address stands
+below it. A mark at a link lets its address lead inside the network of the worker.
 
 A folder lies at the workers, and the server knows its name alone. `views/linkRule.ts` and
 `views/folderNames.ts` hold the rules for a link and for a folder as the server has them.

@@ -977,7 +977,10 @@ test("a turn shows which links the coordinator added, changed and removed", asyn
     `not done: link addedx${old}No person asked for this in this run.`,
     "not done: link removedxThe project has no link x.",
   ]);
-  expect(acts.queryByRole("link")).toBeNull();
+  // What is there now leads to the links of the project. An address is a text alone.
+  const ways = acts.getAllByRole("link").map((one) => [one.textContent, one.getAttribute("href")]);
+  const way = ["docs", "#/projects/parking/attachments/links"];
+  expect(ways).toEqual([way, way, way]);
 });
 
 test("a run that ended before it began says that nobody read its notices", async () => {
