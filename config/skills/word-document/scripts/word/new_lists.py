@@ -6,6 +6,7 @@ from copy import deepcopy
 from itertools import takewhile
 from typing import Final
 
+from docx.enum.style import WD_STYLE_TYPE
 from docx.opc.constants import CONTENT_TYPE, RELATIONSHIP_TYPE
 from docx.opc.packuri import PackURI
 from docx.oxml import OxmlElement, parse_xml
@@ -16,10 +17,12 @@ from word.drafts import Draft, Item
 from word.lists import Lists
 from word.looks import LOOK, Look, look_of, look_with, put_in, setting
 from word.opened import Block, OpenedDocument
+from word.reader import value
 from word.texts import Element
 
 _NUMBER: Final = qn("w:numPr")
 _INDENT: Final = qn("w:ind")
+_OF_ITEMS: Final = "List Paragraph"
 # How far the items of our own lists stand in, for each level.
 _STEP: Final = 425
 _DEEPEST: Final = 8
@@ -99,18 +102,16 @@ class NewLists:
         """Return the look of an item, with its place in a list.
 
         It takes after the item that it shall look like, that it goes on from, or that
-        is the nearest one of its kind. When there is none, it gets a list of our own,
-        and the look of an item of the other kind or of the ``text`` around.
+        is the nearest one of its kind. When there is none, or when the list of that one
+        has no such level, it gets a list of our own.
         """
         level = min(item.level + self._deeper.get(block, self._without()), _DEEPEST)
         like = self._alike(item, level)
         number = None if like is None else self._number(like, item, level)
         if like is None or number is None:
             self._left = _STEP * (level + 1)
-            other = self._opened.nearest(self._after, _is_marked_by_hand)
-            look = text if other is None else look_of(other.texts[0])
             place = _place(self._number_of_ours(item, level), level)
-            return _with(look.without("ind"), place)
+            return _with(self._look_in_ours(like, text).without("ind"), place)
         look = look_of(like.texts[0])
         if like.level != level + 1:
             look = look.without("ind")
@@ -118,6 +119,23 @@ class NewLists:
         if self._opened.numbering.of(like.element) == (number, level):
             return look
         return _with(look, _place(number, level), *indent)
+
+    def _look_in_ours(self, like: Block | None, text: Look) -> Look:
+        """Return the look of an item in a list of our own.
+
+        It is that of an item of its kind, or of one of the other kind that a person
+        marked by hand. When there is neither, it is that of the ``text`` around, in the
+        style that Word has for an item.
+        """
+        other = like or self._opened.nearest(self._after, _is_marked_by_hand)
+        if other is not None:
+            return look_of(other.texts[0])
+        styles = self._opened.document.styles
+        plain = styles.default(WD_STYLE_TYPE.PARAGRAPH)
+        of_text = value([] if text.paragraph is None else [text.paragraph], "w:pStyle")
+        if _OF_ITEMS in styles and of_text in (None, plain and plain.style_id):
+            return _with(text, setting("w:pStyle", styles[_OF_ITEMS].style_id))
+        return text
 
     def look_below(self, text: Look) -> Look:
         """Return the look of a paragraph that goes on with the text of an item."""

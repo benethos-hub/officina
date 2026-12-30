@@ -25,6 +25,7 @@ from agent_xt_agents.tools.skills import load_skill
 from agent_xt_agents.tools.striking import Struck
 from agent_xt_agents.tools.surroundings import Surroundings
 from agent_xt_agents.tools.table import tools_for
+from agent_xt_agents.tools.versions import Noted
 from agent_xt_common.descriptions.agent_types import (
     CHANGING_TOOLS,
     CONSOLE_TOOLS,
@@ -61,7 +62,7 @@ def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
         output_type=_ends(briefing),
         instructions=_instructions(briefing),
         model_settings=_settings(briefing, model),
-        toolsets=[Struck(tools)],
+        toolsets=[Noted(Struck(tools))],
     )
 
 

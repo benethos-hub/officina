@@ -70,6 +70,8 @@ class Field:
     instruction: str = ""
     # Its result has begun.
     shows: bool = False
+    # The fields that it lies in, the outermost first.
+    inside: tuple[Field, ...] = ()
 
     @property
     def name(self) -> str:
@@ -209,7 +211,12 @@ class Reader:
         if element.tag in _TRACKED:
             return IN_CHANGE
         if element.tag == _SIMPLE_FIELD:
-            field = Field(self.block, self.block, element.get(qn("w:instr"), ""))
+            field = Field(
+                self.block,
+                self.block,
+                element.get(qn("w:instr"), ""),
+                inside=tuple(self._open),
+            )
             self.fields.append(field)
             return field.closed
         return IN_PROPERTY if _shows_property(element) else ""
@@ -223,7 +230,7 @@ class Reader:
         elif kind == "begin":
             if not self._open:
                 text.add("", element, run, "")
-            self._open.append(Field(self.block))
+            self._open.append(Field(self.block, inside=tuple(self._open)))
             self.fields.append(self._open[-1])
         elif self._open and kind == "separate":
             self._open[-1].shows = True

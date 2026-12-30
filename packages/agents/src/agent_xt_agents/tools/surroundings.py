@@ -186,6 +186,9 @@ class Surroundings:
     # containers.
     reader: Reader | None = None
     pictures: Pictures = field(default_factory=Pictures)
+    # The version of each file of the project that the agent knows as the newest one,
+    # over all its turns.
+    versions: dict[str, int] = field(default_factory=dict)
     # Missing when the run has no project.
     folders: Folders | None = None
     # The files and folders that a coordinator reads, and nothing else below the

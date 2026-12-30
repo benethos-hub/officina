@@ -54,6 +54,21 @@ COPYING: tuple[tuple[Call, ...], ...] = (
         ("list_project_files", {}),
     ),
 )
+# A person works on the file while the agent waits for an answer. It saves, looks and
+# saves again.
+OFFER = {"path": "offer.md", "place": "temp"}
+WAITING: tuple[tuple[Call, ...], ...] = (
+    (
+        ("write_file", {**OFFER, "text": "one"}),
+        ("save_result", OFFER),
+        ("ask_above", {"question": "Is it right?", "tried": "I wrote it."}),
+        ("save_result", OFFER),
+        ("fetch_project_file", {"name": "offer.md"}),
+        ("read_file", OFFER),
+        ("write_file", {**OFFER, "text": "by hand, two"}),
+        ("save_result", OFFER),
+    ),
+)
 
 
 class Agent:
@@ -179,3 +194,52 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
     assert copied.startswith("about.md (version 1, 3 bytes")
     assert copied.endswith("Count, a copy of docs/Über uns.md in the repository)")
     assert other.endswith("by the thread Count)")
+
+
+@pytest.mark.parametrize("place", ["server", "disk"])
+async def test_what_a_person_saved_meanwhile_is_not_lost(
+    place: str,
+    api: httpx.AsyncClient,
+    open_line: OpenLine,
+    run_worker: RunWorker,
+    trial_repository: Path,
+    tmp_path: Path,
+) -> None:
+    for folder in ("copies", "files"):
+        (tmp_path / folder).mkdir()
+    line = await open_line(
+        name="fees", repository=trial_repository.name, files_at=place
+    )
+    agent = Agent(WAITING)
+    await line.enter("0", "engineer")
+    (project,) = (await api.get("/api/projects")).json()
+    files = f"/api/projects/{project['id']}/files"
+    async with run_worker(
+        agent,
+        trial_repository.parent,
+        tmp_path / "copies",
+        repositories=trial_repository.parent,
+        disk=Disk(tmp_path / "files"),
+    ):
+        async with asyncio.timeout(30):
+            while not (waiting := (await api.get("/api/waiting")).json()):
+                await asyncio.sleep(0.02)
+        if place == "disk":
+            (folder_of_project,) = (tmp_path / "files").iterdir()
+            (folder_of_project / "offer (2).md").write_text("by hand")
+        else:
+            saved = await api.post(
+                f"{files}/offer.md?belongs_to=results", content=b"by hand"
+            )
+            assert saved.status_code == 201, saved.text
+        asks = f"/api/agents/{waiting[0]['agent_id']}/answer"
+        assert (await api.post(asks, json={"answer": "I changed it."})).is_success
+        assert await line.ended() == ["finished"]
+    # The agent knew its own version from the turn before.
+    _, _, answered, refused, _, read, _, saved_last = agent.returned
+    assert "I changed it." in answered
+    assert (
+        "You know version 1 of it. Meanwhile version 2 came from a person." in refused
+    )
+    assert read == "1\tby hand"
+    assert saved_last.endswith("as version 3.")

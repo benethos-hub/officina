@@ -386,7 +386,8 @@ an agent saves is a result. The server keeps both in PostgreSQL.
 - The kind of a file follows from the ending of its name. Nobody looks inside.
 - Each run of a thread says what it saved. When the console hears that a thread has ended,
   the notice says what the thread saved since the end before. A run that another one follows
-  in the line ends without a notice, so its files come with the next one.
+  in the line ends without a notice, so its files come with the next one. A file that was
+  removed is missing at both.
 - A notice that a line is held can wait behind a run of the console. When the line goes on
   before the notice is read, the coordinator is not told of it any more. A run that has
   nothing else to tell ends as `stopped` without a request to a model.
