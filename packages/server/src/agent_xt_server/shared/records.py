@@ -14,7 +14,6 @@ from agent_xt_common.descriptions.skills import AllowedSkills
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messaging.console import Mode
 from agent_xt_common.messaging.events import Event, WentOn
-from agent_xt_common.messaging.files import FileSide
 from agent_xt_common.messaging.turns import PersonMessage, Workplace
 from agent_xt_common.states import (
     AgentState,
@@ -29,6 +28,7 @@ from agent_xt_common.states import (
     ThreadKind,
     ThreadState,
 )
+from agent_xt_server.shared.files import StoredFile
 from agent_xt_server.shared.results import StoredResult
 
 
@@ -129,39 +129,6 @@ class WantedProjects:
     state: ProjectFilter | None = None
     # A part of the name or of the description. Small and large letters are the same.
     text: str = ""
-
-
-@dataclass(frozen=True)
-class NewFile:
-    """A file of a project whose parts are not all stored yet."""
-
-    id: UUID
-    project_id: UUID
-    name: str
-    # In bytes.
-    size: int
-    # The run whose agent saves it. Without one a person does.
-    run_id: UUID | None
-
-
-@dataclass(frozen=True, kw_only=True)
-class StoredFile(NewFile):
-    # Missing until all parts are there. The first version of a name is 1.
-    version: int | None
-    saved_at: datetime
-    # The thread of the run with its title, and the place of the run in it.
-    thread_id: UUID | None
-    thread: str | None
-    place: int | None
-    # Whether that is the console of the project.
-    by_coordinator: bool
-    # Whether a person saved the first version of its name.
-    begun_by_person: bool
-
-    @property
-    def belongs_to(self) -> FileSide:
-        """The first save of a name decides for all its versions."""
-        return FileSide.ATTACHMENTS if self.begun_by_person else FileSide.RESULTS
 
 
 @dataclass(frozen=True)

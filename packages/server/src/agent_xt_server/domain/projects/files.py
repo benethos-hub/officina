@@ -33,7 +33,8 @@ from agent_xt_common.states import FilePlace
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.projects.projects import UnknownProjectError
 from agent_xt_server.domain.runs.live import Change, Live
-from agent_xt_server.shared.records import NewFile, Project, StoredFile
+from agent_xt_server.shared.files import NewFile, StoredFile
+from agent_xt_server.shared.records import Project
 
 # The layers above take this from here and not from the data.
 __all__ = ["FileRefusedError", "Files", "StoredFile", "UnknownFileError"]

@@ -34,12 +34,8 @@ from agent_xt_server.domain.runs.line import (
 )
 from agent_xt_server.domain.runs.live import Change, Live
 from agent_xt_server.domain.tasks import Tasks
-from agent_xt_server.shared.records import (
-    Notice,
-    RunOfThread,
-    StoredFile,
-    Thread,
-)
+from agent_xt_server.shared.files import StoredFile
+from agent_xt_server.shared.records import Notice, RunOfThread, Thread
 
 # The layers above take this from here and not from the data.
 __all__ = [
