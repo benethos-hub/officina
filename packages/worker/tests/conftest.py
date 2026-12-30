@@ -752,6 +752,18 @@ class _Threads:
 
 
 @pytest.fixture
+async def containers(
+    api: httpx.AsyncClient, image_for_commands: str
+) -> AsyncIterator[Containers]:
+    """The containers for commands. None of them stays, however a test ends."""
+    containers = Containers(image_for_commands)
+    yield containers
+    for run in (await api.get("/api/runs")).json():
+        for agent in (await api.get(f"/api/runs/{run['id']}/agents")).json():
+            containers.remove(f"officina-{agent['id'].replace('-', '')}")
+
+
+@pytest.fixture
 def run_worker(worker_of_the_tests: None) -> RunWorker:
     """Run a worker beside the server, with a stand-in for its model.
 
