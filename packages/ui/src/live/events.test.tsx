@@ -376,6 +376,21 @@ test.each([
   expect(shown()[0]).toMatch(/Read it\.$/);
 });
 
+test("the start of an agent shows the first lines of a long task", () => {
+  const task = Array.from({ length: 12 }, (_, line) => `line ${String(line + 1)}`).join("\n");
+  show({
+    ...frame(1),
+    kind: "agent_started",
+    data: { agent: "reader", model: "small", task: { text: task, cut: true }, record: null },
+  });
+  const quoted = document.querySelector(".event > .quoted");
+  expect(quoted?.querySelector(".first")?.textContent).not.toContain("line 7");
+  expect(quoted?.querySelector("summary")?.textContent).toBe("The whole task, 12 lines");
+  expect(quoted?.querySelector(".folded")?.textContent).toBe(task);
+  // That its end is missing is said without a click.
+  expect(quoted?.nextElementSibling?.className).toBe("cut");
+});
+
 test.each<[Outcome, string]>([
   [
     { kind: "joining", start_is_in: true, tests: "passed" },

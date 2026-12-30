@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { Event } from "../api/types";
 import { Fold } from "../blocks/Fold";
+import { LongText } from "../blocks/LongText";
 import type { CommandChecked, SkillLoadEnded, ToolReturned } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { sayAnswer, sayTokens } from "./answers";
@@ -13,7 +14,7 @@ import { sayMemoryCall } from "./memoryCalls";
 import type { Known } from "./ofPoints";
 import { sayOutcome } from "./outcome";
 import { Lacked, sayLoaded, saySkillCall } from "./skillCalls";
-import { Block, Cut, Result } from "./TextOfRun";
+import { Block, Cut, Result, withLines } from "./TextOfRun";
 import { Time } from "./Time";
 
 interface Props {
@@ -90,12 +91,19 @@ function describe({
   handed = null,
 }: Props): { title: string; body: ReactNode } {
   switch (event.kind) {
-    case "agent_started":
+    case "agent_started": {
+      const { task } = event.data;
       return {
         title: `Agent ${event.data.agent} started with the model ${event.data.model}`,
         body: (
           <>
-            <Block text={event.data.task} />
+            <div className="quoted">
+              <LongText
+                text={showHidden(task.text)}
+                whole={withLines("The whole task", task.text)}
+              />
+            </div>
+            {task.cut && <Cut />}
             {/* In the order in which the model reads them. An old event lacks the first. */}
             {event.data.from_memory != null && (
               <Fold summary="What came with it from the memory">
@@ -110,6 +118,7 @@ function describe({
           </>
         ),
       };
+    }
     case "agent_went_on":
       return {
         title: "The agent goes on",
