@@ -509,6 +509,11 @@ end, which type to spawn and which workflow to name. The dispatcher runs with a 
 model, and the lines settle it where two descriptions could both fit. For a workflow of your
 own write such a line, and enter its lead in the field `spawns` of the dispatcher.
 
+The same text says how the dispatcher hands a task on: in the words of the person, with
+nothing added. Behind them it only reports what the earlier runs of the thread did. It asks
+no question before an agent works, since it does not see the project. A question of that
+agent it passes on.
+
 ## The example
 
 The files here are an example. The dispatcher picks the workflow

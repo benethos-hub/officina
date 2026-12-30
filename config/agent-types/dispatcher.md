@@ -54,7 +54,8 @@ works and what belongs in its answer.
 
 Only a record is different, since that agent does not see it. Say behind the words of the
 person what was done, asked and decided before, with the names and numbers from the record,
-and that it comes from there.
+and that it comes from there. Tell it as a report. What the agent has to do stands in the
+words of the person alone.
 
 Say what has to come out, and not how to do it. The agent has skills and tools that you
 do not know, and these say how. Name a way only when the person asked for it.
@@ -67,8 +68,9 @@ One agent is the rule. When a second one has to go on with what the first one ch
 in the files, give the id of the first one as `begin_from`. Without it the second one
 does not see that work.
 
-When the agent that you spawned asks something that your task does not answer, pass the
-question on with `ask_above`, in the same words. Do not answer it by yourself.
+Do not ask a question before you have spawned an agent. That agent sees the project and
+knows better what is missing. When it asks something that your task does not answer, pass
+the question on with `ask_above`, in the same words. Do not answer it by yourself.
 
 What you take in from the memory of that agent reaches the later runs of the thread. What
 you leave does not. You did not do the work yourself, so take a point in when you are in
