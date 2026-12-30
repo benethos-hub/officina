@@ -20,6 +20,7 @@ from agent_xt_server.domain.memory.errors import PointRefusedError
 from agent_xt_server.domain.memory.own import refuse_long_text, refuse_secrets
 from agent_xt_server.domain.memory.reading import is_open_offer
 from agent_xt_server.domain.memory.wording import (
+    as_many,
     write_offered,
     write_undecided,
     write_verdicts,
@@ -192,10 +193,10 @@ async def news_of_points(data: Transaction, project: Project, run: Run) -> str |
         origins = await data.points.origins(ids)
         corrected = {one.id: await _corrected(data, one) for one in offers}
         lines = write_offered(offers, origins, corrected)
-        parts.append(_as_many(_OFFERS, lines, _OFFERED))
+        parts.append(as_many(_OFFERS, lines, _OFFERED, _READ_THEM))
     if decided:
         lines = write_verdicts(decided, await last_reasons(data, decided))
-        parts.append(_as_many(_VERDICTS, lines, _DECIDED))
+        parts.append(as_many(_VERDICTS, lines, _DECIDED, _READ_THEM))
     if earlier:
         parts.append(
             f"Points from before that nobody decided on yet: {earlier}. list_points"
@@ -214,20 +215,8 @@ async def _corrected(data: Transaction, offer: Point) -> list[Point]:
 
 
 _OFFERS = "These points are offered to the memory of the project:"
+_READ_THEM = "list_points and read_point show them."
 _VERDICTS = "You asked a person about these points. The person decided:"
-
-
-def _as_many(heading: str, lines: list[str], size: int) -> str:
-    """Write as many lines as fit into a size, and say how many are missing."""
-    text = heading
-    for number, line in enumerate(lines):
-        if len(text) + len(line) + 1 > size:
-            return (
-                f"{text}\n{len(lines) - number} more are left out here. list_points and"
-                " read_point show them."
-            )
-        text += f"\n{line}"
-    return text
 
 
 async def entries_of(

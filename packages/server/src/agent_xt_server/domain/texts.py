@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from agent_xt_common.messaging.console import Done
+from agent_xt_common.texts import MAX_TEXT
+
 CUT = "\n[The end is missing. The text was too long.]"
 _GAP = "\n[The middle is missing. The text was too long.]\n"
 
@@ -9,6 +12,11 @@ _GAP = "\n[The middle is missing. The text was too long.]\n"
 def shortened(text: str, size: int) -> str:
     """Cut a text to a size. A cut text says so at its end."""
     return text if len(text) <= size else text[: size - len(CUT)] + CUT
+
+
+def done(text: str) -> Done:
+    """Answer an agent. A text that is too long is cut, so that the answer arrives."""
+    return Done(text=shortened(text, MAX_TEXT))
 
 
 def without_middle(text: str, size: int) -> str:

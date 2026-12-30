@@ -22,10 +22,16 @@ from agent_xt_common.messaging.memory import (
     SetOutcome,
     TakeInPoint,
 )
-from agent_xt_common.states import PointAuthor, PointLevel, PointState
+from agent_xt_common.states import (
+    PointAuthor,
+    PointLevel,
+    PointState,
+    ThreadState,
+)
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.requests import Console
+from agent_xt_server.domain.memory.wording import INFORMATION
 from agent_xt_server.domain.points.decisions import Decision, block
 from agent_xt_server.domain.projects.projects import Projects
 from agent_xt_server.domain.projects.threads import Threads
@@ -390,6 +396,46 @@ async def test_an_entry_says_that_its_work_is_not_there(
     assert isinstance(answer, Done)
     assert f"\n- {offer}, fact: The gate opens with a card." in answer.text
     assert "Its thread was given up" in await reader.told(ReadPoint(point=offer))
+
+
+async def test_a_thread_that_left_many_entries_can_be_given_up(
+    project: Any, console_requests: Console, threads: Threads
+) -> None:
+    thread_id = await project.thread()
+    await project.leave(thread_id, "One.")
+    async with project.database.transaction() as data:
+        (first,) = await data.points.of_project(project.project_id)
+        for number in range(40):
+            point = NewPoint(
+                level=PointLevel.PROJECT,
+                project_id=project.project_id,
+                kind=PointKind.FACT,
+                text=f"Gate {number}. " + "a" * 500,
+                found_by=first.found_by,
+            )
+            await data.points.add(point)
+    coordinator, _ = await project.coordinate()
+    short = (await threads.one(thread_id)).short
+    call = AskConsole(
+        agent_id=coordinator.root,
+        turn=2,
+        step=2,
+        call_id="c",
+        request=CloseThread(thread=short, take_result=False),
+    )
+    answer = await console_requests.ask(call)
+    assert isinstance(answer, Done)
+    assert (await threads.one(thread_id)).state == ThreadState.CLOSED
+    assert len(answer.text) < 9_000
+    said, *lines, last = answer.text.splitlines()
+    assert "Mark those as out of date" in said
+    assert lines[0] == INFORMATION
+    shown = [line for line in lines if line.startswith("- ")]
+    assert max(map(len, shown)) == 300
+    assert last == (
+        f"{40 - len(shown)} more are left out here. list_points lists them with the"
+        ' level "project".'
+    )
 
 
 async def test_a_person_reads_the_points_of_a_project(
