@@ -3,7 +3,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Project, ProjectFile } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aFile, aProject, join, settle, tell } from "../live/fakeServer";
+import {
+  FakeServer,
+  aFile,
+  aFilePage,
+  aProject,
+  join,
+  settle,
+  tell,
+} from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -237,17 +245,82 @@ test("a version that is refused says why, and one that is too large is not sent"
   expect(page().queryByRole("form")).toBeNull();
 });
 
-test("a field finds a result by its name", async () => {
-  await open([aResult("fees.csv"), aResult("Report.docx"), aResult("report-2.docx")]);
+/** What the server finds when it is asked for some of so many results. */
+function finds(asked: string, files: ProjectFile[], total: number) {
+  server.gives.set(`${PROJECT}/results?${asked}`, aFilePage(files, { total }));
+}
+
+/** The line below the list with its button. */
+function rest() {
+  return page().queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+}
+
+async function choose(what: string, value: string) {
+  fireEvent.change(page().getByRole("combobox", { name: what }), { target: { value } });
+  await settle();
+}
+
+test("the server finds a result by its name or by its thread", async () => {
+  const all = [aResult("fees.csv"), aResult("Report.docx"), aResult("report-2.docx")];
+  await open(all);
   const field = page().getByRole("searchbox", { name: "Find a result" });
-  fireEvent.change(field, { target: { value: " report" } });
+  const find = async (value: string) => {
+    fireEvent.change(field, { target: { value } });
+    await settle();
+  };
+  finds("text=report", all.slice(1), 3);
+  await find(" report");
   expect(names()).toEqual(["Report.docx", "report-2.docx"]);
-  // What stands beside the name is not searched.
-  fireEvent.change(field, { target: { value: "Rates" } });
+  finds("text=Rates", all, 3);
+  await find("Rates");
+  expect(names()).toHaveLength(3);
+  finds("text=signs", [], 3);
+  await find("signs");
   expect(page().queryByRole("list", { name: "Results" })).toBeNull();
   expect(page().getByText("No result fits.")).toBeTruthy();
-  fireEvent.change(field, { target: { value: "" } });
+  await find("");
   expect(names()).toHaveLength(3);
+});
+
+test("a person picks the kind of the results and their order", async () => {
+  const [report, fees] = [aResult("report.docx"), aResult("fees.csv")];
+  await open([report, fees]);
+  const kinds = page().getByRole<HTMLSelectElement>("combobox", { name: "Kind" });
+  expect([...kinds.options].map(({ textContent }) => textContent)).toEqual([
+    "All kinds (2)",
+    "Pictures (0)",
+    "Documents (1)",
+    "Tables (1)",
+    "Text and code (0)",
+    "Others (0)",
+  ]);
+  finds("order=name", [fees, report], 2);
+  await choose("Order", "name");
+  expect(names()).toEqual(["fees.csv", "report.docx"]);
+  finds("group=document&order=name", [report], 2);
+  await choose("Kind", "document");
+  expect(names()).toEqual(["report.docx"]);
+  finds("group=document", [report], 2);
+  await choose("Order", "newest");
+  await choose("Kind", "all");
+  expect(names()).toEqual(["report.docx", "fees.csv"]);
+});
+
+test("many results come in parts, and another kind begins anew", async () => {
+  const some = Array.from({ length: 57 }, (_, at) => aResult(`day-${String(57 - at)}.csv`));
+  await open(some);
+  expect(names()).toHaveLength(20);
+  expect(rest()).toBe("20 of 57Show more");
+  await press("Show more");
+  await press("Show more");
+  expect(names()).toHaveLength(57);
+  expect(rest()).toBeUndefined();
+  const { by_group } = aFilePage([...some, aResult("plan.png")]);
+  const page = aFilePage(some, { total: 58, by_group });
+  server.gives.set(`${PROJECT}/results?group=table`, page);
+  await choose("Kind", "table");
+  // The number is of those that fit.
+  expect(rest()).toBe("20 of 57Show more");
 });
 
 test("a result is removed after a question, with all its versions", async () => {
@@ -352,13 +425,16 @@ test("results on a disk are listed, and the server hands none out", async () => 
   ]);
 });
 
-test("a server that does not tell the sides apart leaves who saved the newest", async () => {
-  const older = [aFile("fees.csv"), aResult("report.docx")];
-  for (const one of older) {
-    delete one.belongs_to;
-    delete one.copy_of;
-  }
-  await open(older);
-  expect(names()).toEqual(["report.docx"]);
-  expect(page().queryByText(/copy|copies/)).toBeNull();
+test("a server that does not know the list yet is named", async () => {
+  await open([]);
+  cleanup();
+  server.gives.delete(`${PROJECT}/results`);
+  render(<App />);
+  await join();
+  expect(
+    page().getByText(
+      "The server is older than this page. The results stand here once it is as new.",
+    ),
+  ).toBeTruthy();
+  expect(page().queryByRole("searchbox")).toBeNull();
 });

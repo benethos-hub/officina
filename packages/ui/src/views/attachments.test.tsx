@@ -3,7 +3,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Project, ProjectFile } from "../api/types";
 import { App } from "../App";
-import { FakeServer, aFile, aProject, join, settle, tell } from "../live/fakeServer";
+import {
+  FakeServer,
+  aFile,
+  aFilePage,
+  aProject,
+  join,
+  settle,
+  tell,
+} from "../live/fakeServer";
 
 let server: FakeServer;
 
@@ -29,6 +37,11 @@ async function open(files: ProjectFile[], project: Partial<Project> = {}, addres
   window.location.hash = address;
   render(<App />);
   await join();
+}
+
+/** What the server finds when it is asked for some of so many files of a person. */
+function finds(asked: string, files: ProjectFile[], total: number) {
+  server.gives.set(`${PROJECT}/attachments?${asked}`, aFilePage(files, { total }));
 }
 
 function page() {
@@ -64,8 +77,20 @@ async function show(tab: string) {
 /** The words of the search, or nothing when there is none. */
 const search = () => page().queryByRole<HTMLInputElement>("searchbox");
 
-function find(value: string) {
+async function find(value: string) {
   fireEvent.change(page().getByRole("searchbox"), { target: { value } });
+  await settle();
+}
+
+/** The choices at the end of the bar, each with what it offers. */
+function choices() {
+  const all = page().queryAllByRole<HTMLSelectElement>("combobox");
+  return all.map((one) => [...one.options].map((option) => option.textContent));
+}
+
+async function choose(what: string, value: string) {
+  fireEvent.change(page().getByRole("combobox", { name: what }), { target: { value } });
+  await settle();
 }
 
 /** The line that stands in the place of the rows. */
@@ -164,12 +189,13 @@ test("the number at the tab counts files, links and folders", async () => {
 const PLAN = { name: "Plan-2026", address: "https://pages.example.org/", inside: false };
 
 test("each page finds in its own list, and the words go along to the next one", async () => {
+  finds("text=plan", [aFile("floor-plan.png")], 2);
   await open([aFile("fees.csv"), aFile("floor-plan.png")], {
     links: [DOCS, PLAN],
     folders: ["plans", "contracts"],
   });
   expect(search()?.getAttribute("aria-label")).toBe("Find a file");
-  find(" plan ");
+  await find(" plan ");
   expect(names("Files")).toEqual(["floor-plan.png"]);
   await show("Folders");
   expect(search()?.getAttribute("aria-label")).toBe("Find a folder");
@@ -179,7 +205,7 @@ test("each page finds in its own list, and the words go along to the next one", 
   expect(search()?.getAttribute("aria-label")).toBe("Find a link");
   expect(names("Links")).toEqual(["Plan-2026"]);
   // A link is found by its address too.
-  find("guide docs.example");
+  await find("guide docs.example");
   expect(names("Links")).toEqual(["docs"]);
   // The numbers at the tabs are those of all, whatever a person looks for.
   expect(tabs()).toEqual(["Files 2", "Links 2*", "Folders 2"]);
@@ -187,13 +213,17 @@ test("each page finds in its own list, and the words go along to the next one", 
 });
 
 test("an empty page says what fits on the other two and leads there", async () => {
-  await open([aFile("fees.csv"), aFile("plan.png")], {
+  const files = [aFile("fees.csv"), aFile("plan.png")];
+  for (const words of ["nothing", "docs", "example", "plann", "plan-2026"]) {
+    finds(`text=${words}`, [], 2);
+  }
+  finds("text=.", files, 2);
+  await open(files, {
     links: [DOCS, PLAN],
     folders: ["plans", "planning"],
   });
   const says = async (words: string) => {
-    find(words);
-    await settle();
+    await find(words);
     return none()?.textContent;
   };
   expect(await says("nothing")).toBe("No file fits.");
@@ -214,8 +244,9 @@ test("an empty page says what fits on the other two and leads there", async () =
 });
 
 test("a page that holds nothing says so, whatever a person looks for elsewhere", async () => {
+  finds("text=plans", [], 1);
   await open([aFile("fees.csv")], { folders: ["plans"] });
-  find("plans");
+  await find("plans");
   await show("Links");
   expect(none()?.textContent).toBe("No link yet.");
   expect(search()).toBeNull();
@@ -224,6 +255,7 @@ test("a page that holds nothing says so, whatever a person looks for elsewhere",
 });
 
 test("a search leaves a form that is open where it is, and another page closes it", async () => {
+  finds("text=fees", [aFile("fees.csv")], 1);
   await open([aFile("fees.csv")], { folders: ["plans"] }, `${ADDRESS}/folders`);
   await press("Add a folder");
   const button = page().getByRole("button", { name: "Add a folder" });
@@ -231,7 +263,7 @@ test("a search leaves a form that is open where it is, and another page closes i
   const field = () => page().queryByLabelText<HTMLInputElement>("Name");
   expect(document.activeElement).toBe(field());
   fireEvent.change(page().getByLabelText("Name"), { target: { value: "contracts" } });
-  find("fees");
+  await find("fees");
   expect(field()?.value).toBe("contracts");
   // The form stands in the place of the words that nothing fits.
   expect(none()).toBeNull();
@@ -242,6 +274,80 @@ test("a search leaves a form that is open where it is, and another page closes i
   expect(field()).toBeNull();
   await show("Folders");
   expect(field()).toBeNull();
+});
+
+test("a person picks the kind of the files and their order", async () => {
+  const [plan, fees, rules] = [aFile("plan.png"), aFile("fees.csv"), aFile("rules.docx")];
+  await open([plan, fees, rules], { links: [DOCS], folders: ["plans"] });
+  // The newest stand first, and the server needs no word for that.
+  expect(server.asked).toContain(`${PROJECT}/attachments`);
+  expect(choices()).toEqual([
+    [
+      "All kinds (3)",
+      "Pictures (1)",
+      "Documents (1)",
+      "Tables (1)",
+      "Text and code (0)",
+      "Others (0)",
+    ],
+    ["Newest first", "By name"],
+  ]);
+  finds("order=name", [fees, plan, rules], 3);
+  await choose("Order", "name");
+  expect(names("Files")).toEqual(["fees.csv", "plan.png", "rules.docx"]);
+  finds("group=picture&order=name", [plan], 3);
+  await choose("Kind", "picture");
+  expect(names("Files")).toEqual(["plan.png"]);
+  // Under words each kind counts what fits them.
+  finds("text=fees&group=picture&order=name", [], 3);
+  const { by_group } = aFilePage([fees]);
+  const path = `${PROJECT}/attachments?text=fees&group=picture&order=name`;
+  server.gives.set(path, aFilePage([], { total: 3, by_group }));
+  await find("fees");
+  expect(none()?.textContent).toBe("No file fits.");
+  expect(choices()[0]?.slice(0, 4)).toEqual([
+    "All kinds (1)",
+    "Pictures (0)",
+    "Documents (0)",
+    "Tables (1)",
+  ]);
+  expect(tabs()).toEqual(["Files 3*", "Links 1", "Folders 1"]);
+  // They belong to the files. The words go along alone, and the files begin anew.
+  await show("Links");
+  expect(choices()).toEqual([]);
+  finds("text=fees", [fees], 3);
+  await show("Files");
+  expect(search()?.value).toBe("fees");
+  expect(names("Files")).toEqual(["fees.csv"]);
+});
+
+test("a kind without a file says nothing of the other two pages", async () => {
+  await open([aFile("fees.csv")], { links: [DOCS], folders: ["plans"] });
+  finds("group=picture", [], 1);
+  await choose("Kind", "picture");
+  // Nobody looks for words, so nothing fits there either.
+  expect(none()?.textContent).toBe("No file fits.");
+});
+
+test("many files come in parts, and the tab says how many there are", async () => {
+  const some = (count: number, end = "csv") =>
+    Array.from({ length: count }, (_, at) => aFile(`fees-${String(count - at)}.${end}`));
+  const rest = () =>
+    page().queryByRole("button", { name: "Show more" })?.parentElement?.textContent;
+  await open(some(45));
+  expect(entries()).toHaveLength(20);
+  expect(rest()).toBe("20 of 45Show more");
+  expect(tabs()[0]).toBe("Files 45*");
+  await press("Show more");
+  expect(rest()).toBe("40 of 45Show more");
+  // A new one takes no other away.
+  server.giveFiles("parking", some(46));
+  await tell({ what: "project", project_id: "parking" });
+  expect(rest()).toBe("41 of 46Show more");
+  expect(names("Files").at(-1)).toBe("fees-6.csv");
+  finds("group=table", some(46), 46);
+  await choose("Kind", "table");
+  expect(rest()).toBe("20 of 46Show more");
 });
 
 test("a late answer to a form closes no form of another page", async () => {
@@ -420,8 +526,10 @@ test("a project with its files on a disk takes none, and the page says where the
   // Links and folders are there as in every project.
   await show("Links");
   expect(page().getByRole("button", { name: "Add a link" })).toBeTruthy();
-  find("fees");
+  await find("fees");
   expect(none()?.textContent).toBe("No link fits.");
+  // The server is not asked for them.
+  expect(server.asked.filter((path) => path.includes("text="))).toEqual([]);
 });
 
 test("a new version of a file goes to the files of a person", async () => {
@@ -493,4 +601,16 @@ test("a server that knows less than the page shows what it knows", async () => {
   expect(page().getByRole("button", { name: "Add a file" })).toBeTruthy();
   expect(entry("fees.csv").getByRole("link", { name: "fees.csv" })).toBeTruthy();
   expect(tabs()).toEqual(["Files 1*", "Links", "Folders"]);
+});
+
+test("a server that does not know the list yet is named", async () => {
+  await open([]);
+  cleanup();
+  server.gives.delete(`${PROJECT}/attachments`);
+  render(<App />);
+  await join();
+  expect(none()?.textContent).toBe(
+    "The server is older than this page. The files stand here once it is as new.",
+  );
+  expect(search()).toBeNull();
 });

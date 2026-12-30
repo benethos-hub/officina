@@ -314,11 +314,15 @@ Attachments are what a person gives a project for its agents: files, links and f
 of the three has a page of its own, with its list, its forms and what the server says to
 them. The button at the head of the page adds one. Results are the files that agents saved.
 
-A field on each page finds by name in what the page has loaded already, and a link by its
-address too. The words go along when a person goes from the files to the links or to the
-folders. The numbers at the tabs are those of all and do not follow the words. When nothing
-fits on one of the three pages, the line there says what fits on the other two and leads
-there.
+The files of each side come in parts, the newest first. A person finds one by its name, and
+a result by the title of its thread too. At the end of the bar a person picks one kind of file
+or the order of the names. The server filters and sorts them. Links and folders come with the
+project, at most 20 of each. The page itself finds one by its name, and a link by its address
+too.
+
+The words go along when a person goes from the files to the links or to the folders. The
+numbers at the tabs are those of all and do not follow the words. When nothing fits on one of
+the three pages, the line there says what fits on the other two and leads there.
 
 A link is a page that the agents may read, under a name. An agent is told the names and not
 the addresses. The coordinator is told both, since it adds and removes a link when a person
@@ -333,8 +337,8 @@ undo what the coordinator did meanwhile.
 
 A file belongs to one of two sides, and the first save of its name decides which. What a
 person gave the project is an attachment. What an agent saved is a result. Each side has a
-page of its own. The server lists both together and says at each file where it belongs.
-`sideOf` in `live/files.ts` reads that.
+page of its own, and the server lists it by itself. It also says at each file where that
+belongs. `sideOf` in `live/files.ts` reads that.
 
 A page lists the newest version of each file, with its size, its kind and its time. A result
 also says who saved it: a person, the coordinator in a run of the console, or the thread of
@@ -345,9 +349,9 @@ can show has a button for its download instead.
 A person adds a file with a form. The name of a file is one word with an ending, and
 `views/fileName.ts` holds that rule as the server has it. For a name with spaces or marks
 the form offers one that fits, and a person can change it. A name that a result has is
-refused, since a name stands once in a project. The form checks the name and the size
-before it sends. How much all files of a project hold together is known to the server
-alone, and the form shows what the server answers.
+refused, since a name stands once in a project. The form asks the server whether a file has
+the name. It checks the name and the size before it sends. How much all files of a project
+hold together is known to the server alone, and the form shows what the server answers.
 
 Each file has a form for its next version, on both pages. A result with a version of a
 person stays a result.
@@ -419,7 +423,8 @@ viewer. The Tab key leads out of it, back to the first button of the window.
 
 The server filters and counts. The overview asks it for the projects of one state
 and for a part of a name or description. The page of the threads asks for threads by
-state, by who opened them and by a part of the title.
+state, by who opened them and by a part of the title. The pages with files ask for one kind of
+file and for an order.
 
 A list that can get long shows 20 rows at first. The line at its end says how much of it
 stands there, as in "20 of 57", and a button brings 20 more. `blocks/LongList.tsx` is the one
