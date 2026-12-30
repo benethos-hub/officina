@@ -138,6 +138,8 @@ async def test_the_commands_of_one_answer_run_one_after_another() -> None:
         (Ended(2, ""), "exit code 2. It wrote nothing."),
         (Ended(124, "a", too_long=True), "ended after 300 seconds.\na"),
         (Ended(-9, "a", too_much=True), "was not read to the end.\na"),
+        (Ended(141, "a", too_long=True), "ended after 300 seconds.\na"),
+        (Ended(141, "a"), "What stands behind the pipe with `&&` did not run.\na"),
         (Ended(0, "a\x00b"), "0.\na\ufffdb"),
     ],
 )

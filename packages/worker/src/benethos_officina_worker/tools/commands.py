@@ -9,6 +9,8 @@ from benethos_officina_worker.tools.surroundings import Commands, Context
 
 # A longer command could not be shown as a whole to a person or to the judge.
 MAX_COMMAND = 8_000
+# The shell says this of a program that was ended because nobody read on.
+_NOBODY_READS = 141
 
 
 async def run_command(context: Context, command: str) -> str:
@@ -69,6 +71,13 @@ def in_words(ended: Ended, within: float) -> str:
         what = "The command wrote too much, so its output was not read to the end."
     elif ended.too_long:
         what = f"The command was ended after {within:g} seconds."
+    elif ended.code == _NOBODY_READS:
+        what = (
+            f"The command ended with exit code {ended.code}. A later part of a pipe,"
+            " such as `head`, stopped reading, and that ended the part before it early."
+            " That alone is no failure. What stands behind the pipe with `&&` did not"
+            " run."
+        )
     else:
         what = f"The command ended with exit code {ended.code}."
     output = ended.output.replace("\x00", "\ufffd").rstrip()

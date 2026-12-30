@@ -25,6 +25,7 @@ from benethos_officina_worker.shared.containers import (
     Ended,
 )
 from benethos_officina_worker.shared.parts import PartGoneError, Parts
+from benethos_officina_worker.tools.commands import in_words
 
 RUN = uuid4()
 
@@ -374,6 +375,14 @@ async def test_a_pipe_ends_with_the_code_of_the_part_that_failed(
 ) -> None:
     copy, _ = place.copy()
     assert (await place.run(copy, command)).code == code
+
+
+async def test_the_model_learns_why_a_pipe_ended_early(place: Place) -> None:
+    copy, _ = place.copy()
+    ended = await place.run(copy, "echo one; seq 100000 | head -1 && echo two")
+    told = in_words(ended, 300.0)
+    assert "exit code 141. A later part of a pipe, such as `head`" in told
+    assert told.endswith(" did not run.\none\n1")
 
 
 async def test_the_middle_of_a_long_output_is_left_out(place: Place) -> None:
