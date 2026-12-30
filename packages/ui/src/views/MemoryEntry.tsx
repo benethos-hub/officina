@@ -34,7 +34,8 @@ export function MemoryEntry({ open = false, ...props }: Props) {
     <Unfold
       name={<KindOf kind={entry.kind} />}
       text={showHidden(entry.text)}
-      about={<About entry={entry} />}
+      about={sayWhy(entry)}
+      from={<Origin point={entry} />}
       mark={
         entry.pinned && entry.characters !== null
           ? `${entry.characters.toLocaleString()} characters`
@@ -48,8 +49,8 @@ export function MemoryEntry({ open = false, ...props }: Props) {
   );
 }
 
-/** The line below an entry. One that lost its place or was not taken in says why. */
-function About({ entry }: { entry: Point }) {
+/** Why no agent reads an entry that lost its place, was left out or is blocked. */
+function sayWhy(entry: Point): string | undefined {
   const { state } = entry;
   const step = stepTo(entry);
   const reason = step === undefined ? "" : showHidden(step.reason);
@@ -63,7 +64,7 @@ function About({ entry }: { entry: Point }) {
     return `Blocked by ${by}${reason === "" ? "." : `: ${reason}`}`;
   }
   if (state === "left_out" && reason !== "") return `Left out: ${reason}`;
-  return <Origin point={entry} />;
+  return undefined;
 }
 
 /** What there is to know about an entry. What it was made from is loaded first. */

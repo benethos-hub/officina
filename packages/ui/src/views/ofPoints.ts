@@ -123,6 +123,24 @@ export interface StepOfStory {
 /** On the way to the project the server moves a point by itself. Nobody decides it. */
 const MOVES = new Set<PointStep["what"]>(["handed_on", "offered"]);
 
+/** What brings a point to its project. A clearing of the archive leaves it as it is too. */
+const NO_CHANGE = new Set<PointStep["what"]>([
+  ...MOVES,
+  "written",
+  "asked",
+  "original_removed",
+]);
+
+/**
+ * When a point of a project was last changed. Null when nothing happened after it was
+ * taken into the memory or left out.
+ */
+export function lastChange({ steps }: Point): string | null {
+  const [first, ...later] = steps.filter(({ what }) => !NO_CHANGE.has(what));
+  const isDecided = first?.what === "put_to_use" || first?.what === "left_out";
+  return (later.at(-1) ?? (isDecided ? undefined : first))?.time ?? null;
+}
+
 /**
  * Everything that was done with a point: to those that it was made from, to itself and
  * to those that were made from it.

@@ -8,7 +8,13 @@ afterEach(cleanup);
 test("a row shows its parts in one line and the rest below it", () => {
   render(
     <Unfolds label="Entries">
-      <Unfold name="Decision" text="Count in euros." about="By a person" mark="pinned">
+      <Unfold
+        name="Decision"
+        text="Count in euros."
+        about="By a person"
+        from="Since Monday"
+        mark="pinned"
+      >
         <p>Dollars were asked for once.</p>
       </Unfold>
       <Unfold text="A row without a name" open>
@@ -22,7 +28,9 @@ test("a row shows its parts in one line and the rest below it", () => {
   expect(closed?.className).toBe("unfold");
   const line = closed?.querySelector("summary");
   expect(line?.querySelector(".name")?.textContent).toBe("Decision");
-  expect(line?.querySelector(".text")?.textContent).toBe("Count in euros.By a person");
+  expect(line?.querySelector(".text")?.textContent).toBe(
+    "Count in euros.By a personSince Monday",
+  );
   expect(line?.querySelector(".mark")?.textContent).toBe("pinned");
   expect(closed?.querySelector(".unfolded")?.textContent).toBe(
     "Dollars were asked for once.",

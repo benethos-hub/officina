@@ -50,7 +50,7 @@ function rows() {
   return [...(list?.querySelectorAll<HTMLDetailsElement>("details") ?? [])];
 }
 
-/** What each row says before it is opened: its kind, its words and the line below. */
+/** What each row says before it is opened: its kind, its words and the lines below. */
 function lines() {
   return rows().map((row) => [
     row.querySelector("summary .name")?.textContent,
@@ -105,6 +105,22 @@ test("an entry says where it comes from and whether its work is in the project",
   expect(givenUp).toMatch(/It was given up, so its work is not part of the project\.$/);
   expect(ofConsole).toMatch(/^From the console, /);
   expect(ofPerson).toMatch(/^Written by a person, /);
+});
+
+test("an entry says when it was last changed, once something was", async () => {
+  const taken = [step("offered", "server", 10), step("put_to_use", "coordinator", 12)];
+  const pinned = step("pinned", "person", 40);
+  await open([
+    anEntry(9, { steps: taken }),
+    anEntry(8, { steps: [...taken, pinned] }),
+    anEntry(7, { steps: [...taken, pinned], work_missing: "not_in" }),
+  ]);
+  const [same, changed, missing] = lines().map((line) => line[2]);
+  expect(same).not.toContain("changed");
+  const day = new Date(pinned.time).toLocaleString();
+  expect(changed).toMatch(/^From the thread Monthly report, .*, changed /);
+  expect(changed?.endsWith(`, changed ${day}`)).toBe(true);
+  expect(missing?.endsWith(`${day}. Its result is not brought in yet.`)).toBe(true);
 });
 
 test("an entry opens to why it is there and how it got here", async () => {
@@ -209,6 +225,8 @@ test("what no agent reads says why", async () => {
     [step("offered", "server", 10), step("out_of_date", "server", 11)],
   );
   await press("Out of date 3");
+  // Below that stands where it comes from, as in every row.
+  expect(lines()[0]?.[3]).toMatch(/^From the thread Monthly report, .*, changed /);
   expect(why()).toEqual([
     "Out of date: another one took its place.",
     "Out of date: The city sends no list.",

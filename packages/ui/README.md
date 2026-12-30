@@ -195,10 +195,11 @@ point into the memory or leaves it out. The page of the memory shows the entries
 first. Filters lead to those that are offered, left out, out of date or blocked. The server
 filters them and says how many each filter would show.
 
-The line below an entry says where it comes from: a thread, the console or a person. It
-also says when the result of that thread is not brought in yet or was given up, since the
-entry can speak of work that nobody finds in the project. An entry that is not in use says
-why instead.
+The line below an entry says where it comes from and when: from a thread, the console or a
+person. It adds the time of the last change when something happened after the entry came
+into the memory. It also says when the result of that thread is not brought in yet or was
+given up, since the entry can speak of work that nobody finds in the project. An entry that
+is not in use says why in a line above that.
 
 An entry opens in its row, as a point of a run does. What it was made from is loaded when a
 person opens it. Its story begins with the agent that marked it. On its way up the server
