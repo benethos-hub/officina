@@ -218,8 +218,9 @@ project. The form there opens with them, and a person keeps the text or changes 
 
 A person also uses an entry again that is out of date, takes in a point that was left out,
 and decides on an offered one before the coordinator does. The row says before that which
-entries lose their place, or that none does. The server works that out, and the page does
-not follow the numbers of the entries by itself.
+entries lose their place, or that none does. That can also be an offer on which nobody
+decided yet, when the thread put it in the place of the point. The server works that out,
+and the page does not follow the numbers of the entries by itself.
 
 One entry has an address of its own. `views/OneEntry.tsx` shows it alone, so a link leads to
 it however old it is and whatever state it has. It stays there when a person does something

@@ -8,7 +8,7 @@ import { Written } from "../blocks/Card";
 import { Choice, Choices } from "../blocks/Choice";
 import { Area, Check, Form } from "../blocks/Form";
 import type { Step } from "../blocks/PageHead";
-import { decideOnPoint } from "../live/memory";
+import { decideOnPoint, losesPlace } from "../live/memory";
 import { MAX_INSTRUCTIONS, changeProject } from "../live/projects";
 import { useActing } from "./acting";
 import { Gone } from "./Gone";
@@ -18,6 +18,7 @@ import { OwnWords } from "./OwnWords";
 import { PointInCard } from "./PointInCard";
 import { sayPoint } from "./sayPoint";
 import { Time } from "./Time";
+import { WhatGoes } from "./WhatGoes";
 
 interface Props {
   question: PointQuestion;
@@ -42,6 +43,7 @@ export function AskedPoint({ question, point, way, short }: Props) {
   const [writing, setWriting] = useState(false);
   const { busy, failed, act } = useActing(question);
   const replaced = point.entries.filter((one) => one.state === "in_use");
+  const offers = offersOf(point);
 
   function decide(decision: PointDecision, done: string) {
     act(async () => {
@@ -97,7 +99,11 @@ export function AskedPoint({ question, point, way, short }: Props) {
           <OwnWords
             point={point}
             follows={
-              replaced.length === 0 ? "" : `, and ${takesPlaceOf(replaced.length, "takes")}`
+              replaced.length > 0
+                ? `, and ${takesPlaceOf(replaced.length, "takes")}`
+                : offers.length > 0
+                  ? `, and takes the place of ${offers.length === 1 ? "that one" : "those"}`
+                  : ""
             }
             busy={busy}
             keep={(words) => {
@@ -124,6 +130,11 @@ export function AskedPoint({ question, point, way, short }: Props) {
       {failed !== null && <p role="alert">{failed}</p>}
     </Ask>
   );
+}
+
+/** The offers that go too when a person takes the point in. That is rare. */
+function offersOf({ entries }: OpenPoint): Point[] {
+  return entries.filter((one) => one.state === "offered");
 }
 
 function takesPlaceOf(count: number, takes: string): string {
@@ -197,6 +208,7 @@ function Against(props: PartProps & { replaced: Point[] }) {
           }
         >
           <PointInCard point={point} short={short} />
+          <WhatGoes entries={offersOf(point)} />
           <Check
             label={isOne ? "The old one holds too" : "The old ones hold too"}
             checked={both}
@@ -208,10 +220,20 @@ function Against(props: PartProps & { replaced: Point[] }) {
   );
 }
 
-/** Nothing in the memory loses its place. A person says whether the point goes in. */
+/** No entry in use loses its place. A person says whether the point goes in. */
 function WhetherAtAll({ question, point, short, busy, decide }: PartProps) {
-  const { entries: gone, kind } = point;
-  const binds = gone.length === 0 && (kind === "decision" || kind === "convention");
+  const { entries, kind } = point;
+  const offers = offersOf(point);
+  const gone = entries.filter((one) => !losesPlace(one));
+  const binds = entries.length === 0 && (kind === "decision" || kind === "convention");
+
+  function sayPlaces(): string {
+    if (offers.length > 0) {
+      return ` ${offers.length === 1 ? "That one is" : "Those are"} out of date then.`;
+    }
+    return gone.length > 0 ? " No entry loses its place." : "";
+  }
+
   return (
     <>
       <h3>{binds ? "Should this hold for all later work?" : "Should this go into the memory?"}</h3>
@@ -228,9 +250,10 @@ function WhetherAtAll({ question, point, short, busy, decide }: PartProps) {
         ))}
         <Choice title={gone.length === 0 ? undefined : "New"}>
           <PointInCard point={point} short={short} />
+          <WhatGoes entries={offers} />
           <HintedButtons>
             <HintedButton
-              hint={`The agents of every thread can look it up.${gone.length > 0 ? " No entry loses its place." : ""}`}
+              hint={`The agents of every thread can look it up.${sayPlaces()}`}
               disabled={busy}
               onClick={() => {
                 decide({ answer: "take" }, "Taken in.");

@@ -242,6 +242,35 @@ test("an entry that is out of date takes its place back", async () => {
   expect(sent()).toEqual([["POST /api/points/7/use-again", { both_hold: true }]]);
 });
 
+test("an offer that its thread put in its place goes too", async () => {
+  const offer = anEntry(9, { text: "The fee is rounded down.", state: "offered" });
+  against(anEntry(7, OUT_OF_DATE), offer);
+  await open([anEntry(3)]);
+  await press("Out of date 0");
+  const row = await unfold("point 7");
+  const words = "It would take the place of this one. Nobody has decided on that yet:";
+  const goes = row.getByText(words).parentElement;
+  expect(goes?.textContent).toMatch(/FactThe fee is rounded down\..*offered$/);
+  expect(row.queryByText("This one has its place now:")).toBeNull();
+  expect(row.getByText("That one is out of date then.")).toBeTruthy();
+  await press("Use it again");
+  expect(sent()).toEqual([["POST /api/points/7/use-again", { both_hold: false }]]);
+
+  // Another entry can have its place in the project at the same time.
+  against(anEntry(7, { ...OUT_OF_DATE, replaced_by: 5 }), anEntry(5), offer);
+  await tell({ what: "memory", project_id: "parking" });
+  expect(row.getByText("This one has its place now:").parentElement?.textContent).toContain(
+    "point 5",
+  );
+  expect(row.getByText(/^It would also take the place of this one\./)).toBeTruthy();
+  expect(row.getByText("Those are out of date then.")).toBeTruthy();
+  // An offer does not hold. It only stays what it is.
+  fireEvent.click(row.getByRole("checkbox", { name: "Leave those as they are" }));
+  expect(row.getByText("The agents of every thread can look it up then.")).toBeTruthy();
+  await press("Use it again");
+  expect(sent()).toEqual([["POST /api/points/7/use-again", { both_hold: true }]]);
+});
+
 test("a person takes in a single point that was left out", async () => {
   const entry = anEntry(7, { state: "left_out", steps: [step("left_out", "coordinator", 12)] });
   const blocked = anEntry(3, { text: "Every page is in German.", state: "blocked" });

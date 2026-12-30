@@ -195,6 +195,22 @@ test("a card says when no entry loses its place", async () => {
   expect(sent()).toEqual([["POST /api/points/7/decision", { answer: "take" }]]);
 });
 
+test("a card says that an offer goes when the point is taken in", async () => {
+  const offer = aPoint(9, { level: "project", state: "offered", text: "There are 41 places." });
+  await open(asked(offered(7, [offer], { kind: "decision" })));
+  expect(page().getByRole("heading", { name: "Should this go into the memory?" })).toBeTruthy();
+  const words = "It would take the place of this one. Nobody has decided on that yet:";
+  expect(card().textContent).toContain(`${words}FactThere are 41 places.`);
+  expect(card().textContent).toContain(
+    "The agents of every thread can look it up. That one is out of date then.",
+  );
+  await press("I write the entry myself");
+  expect(card().textContent).toMatch(/as you write it, and takes the place of that one\./);
+  await press("Cancel");
+  await press("Take it in");
+  expect(sent()).toEqual([["POST /api/points/7/decision", { answer: "take" }]]);
+});
+
 test("a decision binds all later work", async () => {
   await open(asked(offered(7, [], { kind: "decision" })));
   const heading = "Should this hold for all later work?";
@@ -337,6 +353,23 @@ test("two new points can take the place of one entry together", async () => {
   expect(sent()).toEqual([
     ["POST /api/points/7/decision", { answer: "take" }],
     ["POST /api/points/8/decision", { answer: "take", both_hold: true }],
+  ]);
+});
+
+test("an offer that would lose its place has its own verdict in the same card", async () => {
+  const [older, newer] = [offered(7, []), offered(9, [])];
+  await open(aPointQuestion([offered(7, [newer]), offered(9, [older])]));
+  const words = /^It would take the place of this one\. Nobody has decided on that yet:$/;
+  expect(page().getAllByText(words)).toHaveLength(2);
+  await say("point 7", "Take it in");
+  await press("Decide on 1 of 2");
+  expect(sent()).toEqual([["POST /api/points/7/decision", { answer: "take" }]]);
+  await goesOn(aPointQuestion([offered(7, [newer]), offered(9, [older])]));
+  await say("point 9", "Leave it out");
+  await press("Decide");
+  expect(sent().slice(1)).toEqual([
+    ["POST /api/points/7/decision", { answer: "take", both_hold: true }],
+    ["POST /api/points/9/decision", { answer: "leave" }],
   ]);
 });
 

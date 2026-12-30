@@ -5,7 +5,7 @@ import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import { Picks } from "../blocks/Filters";
 import type { Step } from "../blocks/PageHead";
-import { decideOnPoint } from "../live/memory";
+import { decideOnPoint, losesPlace } from "../live/memory";
 import { useActing } from "./acting";
 import { showHidden } from "./hidden";
 import "./memory.css";
@@ -52,7 +52,7 @@ export function PointsToDecide({ question, way }: { question: PointQuestion; way
   function decide() {
     act(async () => {
       const { done, refused } = await oneByOne(decided, async ({ point, verdict }) => {
-        const beside = verdict === "take" && lostBefore(point, decided);
+        const beside = verdict === "take" && standsBeside(point, decided);
         await decideOnPoint(point.id, DECISIONS[beside ? "both" : verdict]);
       });
       return {
@@ -129,21 +129,25 @@ function isInUse({ state }: OpenPoint["entries"][number]): boolean {
 }
 
 /**
+ * Say whether a point that a person takes leaves all others in their place.
+ *
  * Two points can speak against the same entry, and a person takes both. The first one has
- * its place then. The second one stands beside the first and does not take its place.
+ * its place then, and the second one stands beside the first. An offer in the same card has
+ * a verdict of its own, and that one counts for it.
  */
-function lostBefore(point: OpenPoint, decided: { point: OpenPoint; verdict: Verdict }[]) {
+function standsBeside(point: OpenPoint, decided: { point: OpenPoint; verdict: Verdict }[]) {
   const before = decided.slice(
     0,
     decided.findIndex((one) => one.point === point),
   );
-  const lost = new Set(
-    before.flatMap(({ verdict, point: { entries } }) =>
-      verdict === "take" ? entries.filter(isInUse).map((one) => one.id) : [],
+  const settled = new Set([
+    ...decided.map((one) => one.point.id),
+    ...before.flatMap(({ verdict, point: { entries } }) =>
+      verdict === "take" ? entries.filter(losesPlace).map((one) => one.id) : [],
     ),
-  );
-  const against = point.entries.filter(isInUse);
-  return against.length > 0 && against.every((one) => lost.has(one.id));
+  ]);
+  const against = point.entries.filter(losesPlace);
+  return against.length > 0 && against.every((one) => settled.has(one.id));
 }
 
 /** Say what was decided, as in "2 taken in, 1 left out." */
