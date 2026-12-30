@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID, uuid4
 
-from agent_xt_common.messaging.memory import PointKind
+from agent_xt_common.messaging.memory import FindingOutcome, PointKind
 from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.points.pins import characters_over
@@ -43,6 +43,11 @@ class Decision:
         )
 
 
+def first_outcome(kind: PointKind) -> FindingOutcome | None:
+    """Return the outcome of a point that has a kind anew. Only a finding has one."""
+    return FindingOutcome.OPEN if kind == PointKind.FINDING else None
+
+
 async def set_fields(
     data: Transaction, decision: Decision, point: Point, what: PointChange, **new: Any
 ) -> None:
@@ -70,7 +75,8 @@ async def put_to_use(
     new: dict[str, Any] = {"state": PointState.IN_USE, "for_person": False}
     new |= {"replaced_by": None}
     new |= {} if text is None else {"text": text}
-    new |= {} if kind is None else {"kind": kind}
+    if kind is not None and kind != entry.kind:
+        new |= {"kind": kind, "outcome": first_outcome(kind), "outcome_reason": ""}
     if any(one.pinned for one in replaces):
         new["pinned"] = await characters_over(data, entry, **new) is None
     await set_fields(data, decision, entry, PointChange.PUT_TO_USE, **new)

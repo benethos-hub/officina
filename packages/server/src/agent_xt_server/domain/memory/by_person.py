@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Literal, TypedDict, Unpack
 from uuid import UUID
 
-from agent_xt_common.messaging.memory import Evidence, FindingOutcome, PointKind
+from agent_xt_common.messaging.memory import Evidence, PointKind
 from agent_xt_common.states import PointAuthor, PointChange, PointLevel, PointState
 from agent_xt_server.data.storage.database import Database, Transaction
 from agent_xt_server.domain.memory.clearing import Cleared, clear
@@ -18,6 +18,7 @@ from agent_xt_server.domain.memory.stories import UnknownPointError
 from agent_xt_server.domain.points.decisions import (
     Decision,
     block,
+    first_outcome,
     lose_place,
     put_to_use,
     set_fields,
@@ -131,7 +132,7 @@ class MemoryByPerson:
                     text=new.text,
                     reason=new.reason,
                     evidence=new.evidence,
-                    outcome=_outcome(new.kind),
+                    outcome=first_outcome(new.kind),
                 )
             )
             entry = await _of_project(data, number, project_id)
@@ -169,7 +170,8 @@ class MemoryByPerson:
             decision = Decision(by=PointAuthor.PERSON, reason=why)
             pinned = new.pop("pinned", None)
             if "kind" in new:
-                new["outcome"] = _outcome(wanted.kind)
+                new["outcome"] = first_outcome(wanted.kind)
+                new["outcome_reason"] = ""
             if new:
                 await set_fields(data, decision, entry, PointChange.REWORDED, **new)
             if pinned is not None:
@@ -254,11 +256,6 @@ def _refuse_too_many(over: tuple[int, int] | None) -> None:
         raise PointRefusedError(
             f"The pinned entries would have {count} characters. They may have {most}."
         )
-
-
-def _outcome(kind: PointKind) -> FindingOutcome | None:
-    """Only a finding has an outcome."""
-    return FindingOutcome.OPEN if kind == PointKind.FINDING else None
 
 
 async def _use(
