@@ -21,9 +21,10 @@ from agent_xt_server.domain.console.overview import (
     list_of_threads,
     standings,
 )
+from agent_xt_server.domain.console.repository import about_repository
 from agent_xt_server.domain.runs.notices import MAX_NOTICE
 from agent_xt_server.domain.texts import shortened
-from agent_xt_server.shared.records import Note, Notice, Run
+from agent_xt_server.shared.records import Note, Notice, Project, Run
 
 
 async def console_briefing(
@@ -45,7 +46,7 @@ async def console_briefing(
         summary_size=sizes.conversation if folds else sizes.run,
         notices=write_notices(notices) if notices else None,
         overview=write_overview(
-            project.repository,
+            project,
             await standings(data, project),
             await data.notes.every(thread.id),
         ),
@@ -56,28 +57,16 @@ async def console_briefing(
 
 
 def write_overview(
-    repository: str | None, threads: Sequence[Standing], notes: list[Note]
+    project: Project, threads: Sequence[Standing], notes: list[Note]
 ) -> str:
     """Write what the project has, how its threads stand and which notes there are.
 
     Of too many threads the last ones are left out. Every note is named.
     """
     of_notes = f"Your notes, each with its first line:\n{list_of_notes(notes)}"
-    has = _NO_REPOSITORY
-    if repository is not None:
-        has = f"The project has the repository {repository}."
-    before = f"{has}\n\nThe threads of the project:\n"
+    before = f"{about_repository(project)}\n\nThe threads of the project:\n"
     room = MAX_OVERVIEW - len(of_notes) - len(before) - 2
     return f"{before}{list_of_threads(threads, room)}\n\n{of_notes}"
-
-
-_NO_REPOSITORY = (
-    "The project has no repository. An agent whose type works on files has an empty"
-    " folder there, in which it can write files and run commands. The folder is removed"
-    " when the agent ends, so only its answer lasts. Do not hand a task to a thread"
-    " that needs a repository or a file that lasts. Tell the person that the project"
-    " has no repository and that this is why."
-)
 
 
 def write_notices(notices: Sequence[Notice]) -> str:

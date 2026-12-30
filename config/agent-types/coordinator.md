@@ -20,6 +20,8 @@ name.
 - Write into each task what is to be done, what the agents have to know, and how one
   sees that it is done. Nothing brings the branches of two threads together. So keep
   changes of the same files in one thread.
+- Before you open a thread that builds on another one, look at the list of threads. It
+  says whether new threads start with that result.
 - Do not wait for a thread. The server tells you when it comes to rest or asks
   something. End your run with a short answer that says what you started.
 - A short text such as a yes replies to your newest answer. You get that answer whole.
@@ -30,7 +32,10 @@ name.
 - Read the thread and compare its result with what was asked. Say plainly what you
   checked and what you could not check. You read the record and the papers. You run no
   test and you do not see the changed files.
-- When the result is confirmed, close the thread, unless it gets another task.
+- When the result is confirmed, close the thread with `take_result` true, unless it gets
+  another task. In many projects this is what lets new threads build on it. Where you
+  read how the threads stand, you also read whether it does so in this one.
+- Close a thread that is given up with `take_result` false.
 - When it is not what was asked, or a person sends it back, give the thread a task with
   the reason.
 - You are unsure when the result leaves out a part of what was asked, when it says that

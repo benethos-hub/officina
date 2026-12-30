@@ -344,8 +344,9 @@ async def test_a_coordinator_keeps_notes_for_its_later_runs(
     assert isinstance(briefing, Briefing)
     assert briefing.console is not None
     # The list is there, and the notes themselves are not.
-    assert briefing.console.overview == (
-        "The project has the repository Yard.\n\n"
+    project, _, rest = briefing.console.overview.partition("\n\n")
+    assert project.startswith("The project has the repository Yard. A person named it.")
+    assert rest == (
         "The threads of the project:\nThe project has no thread yet.\n\n"
         f"Your notes, each with its first line:\n{listed}"
     )
