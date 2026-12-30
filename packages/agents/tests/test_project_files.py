@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from io import BytesIO
@@ -13,6 +13,7 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import docx
+import openpyxl
 import pytest
 from PIL import Image
 from pydantic_ai import Agent, FunctionToolset
@@ -80,10 +81,24 @@ class Kept:
         self.copies: dict[str, str | None] = {}
         # The names of those that lay in the workplace, in the order of their saves.
         self.from_workplace: list[str] = []
+        # What the list says of every file.
+        self.thread: str | None = None
+        self.side = FileSide.RESULTS
+        # Why the server takes no file, and whether one goes with the next save.
+        self.refuses: str | None = None
+        self.goes = False
 
     async def listed(self) -> Listed:
         found = (
-            FileInList(name, len(all_of_it), len(all_of_it[-1]), WHEN, None)
+            FileInList(
+                name,
+                len(all_of_it),
+                len(all_of_it[-1]),
+                WHEN,
+                self.thread,
+                side=self.side,
+                copy_of=self.copies.get(name),
+            )
             for name, all_of_it in self.files.items()
         )
         return Listed(tuple(found))
@@ -95,6 +110,11 @@ class Kept:
         return FileContent(name, found, self.files[name][found - 1])
 
     async def save(self, new: NewVersion) -> int:
+        if self.refuses is not None:
+            raise ToolFailed(self.refuses)
+        if self.goes:
+            del self.files[new.name]
+            self.goes = False
         if self.others:
             self.files[new.name].append(self.others.pop(0))
         if new.made_from not in (None, len(self.files.get(new.name, []))):
@@ -163,6 +183,13 @@ def _word(*texts: str) -> bytes:
     return written.getvalue()
 
 
+def _excel(*values: str) -> bytes:
+    book, written = openpyxl.Workbook(), BytesIO()
+    book.worksheets[0].append(values)
+    book.save(written)
+    return written.getvalue()
+
+
 # A PDF that consists of plain characters alone.
 PLAIN_PDF = b"""%PDF-1.4
 1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
@@ -204,6 +231,10 @@ async def test_a_document_is_read_in_parts(
         "1\t[Page 1 of 1]",
         "2\tThe text",
     ]
+    kept.files["fees.xlsx"] = [_excel("Müller", "3 €")]
+    about, *_, row = (await read(context, "fees.xlsx")).splitlines()
+    assert about == "[This is the text of an Excel table, without its layout.]"
+    assert "Müller" in row
 
 
 async def test_a_text_in_another_encoding_is_read_and_not_changed(
@@ -475,56 +506,85 @@ async def _save(context: Any, name: str, text: str) -> str:
     return await tools.save_result(context, "mine", name, "temp")
 
 
-def _not_saved(name: str, known: int, newest: int, origin: str = "a person") -> str:
+async def _refused(saving: Awaitable[str]) -> str:
+    with pytest.raises(ToolFailed) as refused:
+        await saving
+    return refused.value.message
+
+
+def _newer(known: int, newest: int) -> str:
     return (
-        f"{name} is not saved, so that nothing gets lost. You know version {known} of"
-        f" it. Meanwhile version {newest} came from {origin}. Read or fetch that one,"
+        f"plan.md is not saved, so that nothing gets lost. You know version {known} of"
+        f" it. Meanwhile version {newest} came from a person. Read or fetch that one,"
         " make your changes in it and save it. If you cannot, save yours under another"
         " name and say so in your answer."
     )
 
 
+def _not_seen(newest: int, origin: str = "a person") -> str:
+    return (
+        f"plan.md is not saved, so that nothing gets lost. The project has version"
+        f" {newest} of it, from {origin}, and you have not seen that one. If yours is"
+        " the next version of the same document, read or fetch that one and keep what"
+        " it holds. If you cannot, or if yours is another document, save it under"
+        " another name."
+    )
+
+
 @pytest.mark.parametrize("save", [_save, tools.save_text])
 @pytest.mark.parametrize("look", [_read, _fetch])
-async def test_a_file_is_not_saved_over_one_that_an_agent_does_not_know(
+async def test_a_file_is_not_saved_over_a_newer_one(
     look: Any, save: Any, context: Any, kept: Kept
 ) -> None:
     kept.files["plan.md"] = [b"zero", b"one"]
     await look(context, "plan.md")
+    # Somebody saves it at the last moment. It stays refused until the agent has looked.
     kept.others = [b"by hand"]
-    # It stays so until the agent has looked.
     for _ in range(2):
-        with pytest.raises(ToolFailed) as refused:
-            await save(context, "plan.md", "two")
-        assert refused.value.message == _not_saved("plan.md", 2, 3)
+        assert await _refused(save(context, "plan.md", "two")) == _newer(2, 3)
     assert kept.files["plan.md"] == [b"zero", b"one", b"by hand"]
     await look(context, "plan.md")
     assert (await save(context, "plan.md", "by hand, two")).endswith("as version 4.")
     # The agent knows what it saved itself.
     assert (await save(context, "plan.md", "three")).endswith("as version 5.")
     kept.others = [b"again"]
-    with pytest.raises(ToolFailed, match="You know version 5 of it. .* version 6 came"):
-        await save(context, "plan.md", "four")
+    assert await _refused(save(context, "plan.md", "four")) == _newer(5, 6)
 
 
-async def test_only_the_newest_version_counts_as_known(
-    context: Any, kept: Kept
+@pytest.mark.parametrize("save", [_save, tools.save_text])
+async def test_a_file_is_not_saved_over_one_that_the_agent_has_not_seen(
+    save: Any, context: Any, kept: Kept
 ) -> None:
-    kept.files["plan.md"] = [b"one", b"two"]
-    # Nothing is known of a file that the agent did not look at.
-    kept.others = [b"three"]
-    assert (await _save(context, "plan.md", "four")).endswith("as version 4.")
-    context.deps.versions.clear()
-    # An older version is no reason to refuse, so that an agent can go back to it.
+    kept.files["plan.md"] = [b"one", b"by hand"]
+    assert await _refused(save(context, "plan.md", "new")) == _not_seen(2)
+    kept.thread = "Offer"
+    said = _not_seen(2, "the thread Offer")
+    assert await _refused(save(context, "plan.md", "new")) == said
+    # An older version does not count. To go back to it takes a look at the newest one.
     await _fetch(context, "plan.md", 1)
-    assert context.deps.versions == {}
-    assert (await _save(context, "plan.md", "one")).endswith("as version 5.")
-    await _read(context, "plan.md", 2)
-    assert context.deps.versions == {"plan.md": 5}
+    assert await _refused(save(context, "plan.md", "one")) == said
     # Its number can be named too.
-    kept.files["plan.md"].append(b"six")
-    await _read(context, "plan.md", 6)
-    assert context.deps.versions == {"plan.md": 6}
+    await _read(context, "plan.md", 2)
+    await _read(context, "plan.md", 1)
+    assert (await save(context, "plan.md", "one")).endswith("as version 3.")
+    assert (await save(context, "other.md", "new")).endswith("as version 1.")
+
+
+async def test_a_file_in_the_way_of_a_fetch_is_named(
+    context: Any, kept: Kept, parts: Parts
+) -> None:
+    kept.files["plan.md"] = [b"by hand"]
+    (parts.temp / "sub").mkdir()
+    for path in ("plan.md", "sub/plan.md"):
+        (parts.temp / path).write_text("new")
+    hint = " A fetch replaces your file in temp, so rename it first."
+    for path, place, ends in (
+        ("plan.md", "temp", hint),
+        ("../temp/sub/../plan.md", None, hint),
+        ("sub/plan.md", "temp", ""),
+    ):
+        said = await _refused(tools.save_result(context, path, place=place))  # type: ignore[arg-type]
+        assert said == _not_seen(1) + ends
 
 
 async def test_what_an_agent_did_not_get_is_not_known(context: Any, kept: Kept) -> None:
@@ -542,52 +602,96 @@ async def test_a_changed_passage_says_nothing_of_the_rest(
 ) -> None:
     kept.files["plan.md"] = [b"one"]
     await _change(context, "plan.md", "one", "one two")
-    assert context.deps.versions == {}
+    assert await _refused(tools.save_text(context, "plan.md", "all")) == _not_seen(2)
     await _read(context, "plan.md")
     await _change(context, "plan.md", "two", "2")
     assert context.deps.versions == {"plan.md": 3}
     kept.others = [b"one 2, by hand"]
     await _change(context, "plan.md", "2", "3")
     assert kept.files["plan.md"][-1] == b"one 3, by hand"
-    with pytest.raises(ToolFailed) as refused:
-        await tools.save_text(context, "plan.md", "all new")
-    assert refused.value.message == _not_saved("plan.md", 3, 5)
+    assert await _refused(tools.save_text(context, "plan.md", "all")) == _newer(3, 5)
 
 
-async def test_a_copy_is_saved_on_top(
-    context: Any, kept: Kept, parts: Parts, monkeypatch: pytest.MonkeyPatch
+async def test_a_copy_follows_one_of_the_same_file(
+    context: Any, kept: Kept, parts: Parts
 ) -> None:
-    (parts.of("working-copy") / "plan.md").write_text("in the repository")
+    (parts.working_copy / "docs").mkdir()
+    for path in ("README.md", "docs/README.md"):
+        (parts.working_copy / path).write_text(path)
     context.deps = replace(context.deps, in_repository=lambda path, size: True)
-    for _ in range(2):
-        kept.others = [b"by another agent"]
-        kept.files.setdefault("plan.md", [])
-        await tools.save_result(context, "plan.md")
-    assert len(kept.files["plan.md"]) == 4
-    assert context.deps.versions == {"plan.md": 4}
+
+    async def save(path: str) -> str:
+        return await tools.save_result(context, path, "plan.md")
+
+    assert (await save("README.md")).endswith("as version 1.")
+    # Another agent does not know that version. The repository decides on the same file.
+    context.deps.versions.clear()
+    assert await _refused(save("docs/README.md")) == _not_seen(1)
+    (parts.working_copy / "README.md").write_text("changed")
+    kept.others = [b"by another agent"]
+    assert (await save("README.md")).endswith("as version 3.")
+    assert kept.copies["plan.md"] == "README.md"
+    # What a person saved is no copy.
+    context.deps.versions.clear()
+    kept.copies["plan.md"] = None
+    (parts.working_copy / "README.md").write_text("changed once more")
+    assert await _refused(save("README.md")) == _not_seen(3)
+    await _read(context, "plan.md")
+    assert (await save("README.md")).endswith("as version 4.")
 
 
-async def test_a_file_that_was_removed_meanwhile_begins_anew(
-    context: Any, kept: Kept
+@pytest.mark.parametrize("belongs_to", FileSide)
+async def test_the_server_says_what_no_agent_changes(
+    belongs_to: FileSide, context: Any, kept: Kept
 ) -> None:
+    kept.files["plan.md"] = [b"one"]
+    # A text cannot follow a copy, and nothing follows what a person gave.
+    kept.side = belongs_to
+    kept.copies["plan.md"] = "plan.md" if belongs_to == FileSide.RESULTS else None
+    kept.refuses = "The server says why."
+    for look in (None, _read):
+        if look is not None:
+            await look(context, "plan.md")
+        assert await _refused(tools.save_text(context, "plan.md", "new")) == (
+            "The server says why."
+        )
+
+
+async def test_a_file_can_go_while_an_agent_works(context: Any, kept: Kept) -> None:
     kept.files["plan.md"] = [b"one", b"two"]
     await _read(context, "plan.md")
-    del kept.files["plan.md"]
+    # It goes at the last moment.
+    kept.goes = True
     assert (await _save(context, "plan.md", "three")).endswith("as version 1.")
     assert context.deps.versions == {"plan.md": 1}
 
 
-async def test_a_call_that_is_made_again_saves_nothing_twice(
-    context: Any, kept: Kept
-) -> None:
+async def test_the_same_content_makes_no_new_version(context: Any, kept: Kept) -> None:
     kept.files["plan.md"] = [b"one"]
     await _read(context, "plan.md")
     # The worker was lost before it could store what the first call gave back.
     kept.files["plan.md"].append(b"two")
-    said = "plan.md was saved to the files of the project as version 2."
+    said = (
+        "plan.md holds the same as version 2 in the files of the project. So there is"
+        " no new version."
+    )
     assert await _save(context, "plan.md", "two") == said
-    assert len(kept.files["plan.md"]) == 2
-    assert (await _save(context, "plan.md", "three")).endswith("as version 3.")
+    assert (await _save(context, "plan.md", "owt")).endswith("as version 3.")
+    context.deps.versions.clear()
+    assert await tools.save_text(context, "plan.md", "owt") == said.replace("2", "3")
+    assert kept.files["plan.md"] == [b"one", b"two", b"owt"]
+
+
+async def test_a_save_ends_when_others_do_not(
+    context: Any, kept: Kept, parts: Parts
+) -> None:
+    (parts.working_copy / "plan.md").write_text("mine")
+    context.deps = replace(context.deps, in_repository=lambda path, size: True)
+    kept.files["plan.md"], kept.copies["plan.md"] = [b"0"], "plan.md"
+    kept.others = [b"1", b"2", b"3", b"4"]
+    said = await _refused(tools.save_result(context, "plan.md"))
+    assert said == "Others change plan.md at this moment. Read it and try it again."
+    assert kept.others == [b"4"]
 
 
 async def test_the_stored_steps_hold_what_an_agent_knows(kept: Kept) -> None:

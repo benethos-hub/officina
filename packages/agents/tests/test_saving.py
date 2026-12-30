@@ -51,11 +51,15 @@ COPYING: tuple[tuple[Call, ...], ...] = (
     ),
     (
         ("save_text", {"name": "about.md", "text": "two"}),
+        ("write_file", {"path": "about.md", "text": "another"}),
+        ("save_result", {"path": "about.md"}),
+        ("write_file", {"path": "docs/Über uns.md", "text": "three"}),
+        ("save_result", {"path": "docs/Über uns.md", "name": "about.md"}),
         ("list_project_files", {}),
     ),
 )
 # A person works on the file while the agent waits for an answer. It saves, looks and
-# saves again.
+# saves again. The agent of the next run knows nothing of the file.
 OFFER = {"path": "offer.md", "place": "temp"}
 WAITING: tuple[tuple[Call, ...], ...] = (
     (
@@ -67,6 +71,11 @@ WAITING: tuple[tuple[Call, ...], ...] = (
         ("read_file", OFFER),
         ("write_file", {**OFFER, "text": "by hand, two"}),
         ("save_result", OFFER),
+    ),
+    (
+        ("write_file", {**OFFER, "text": "another offer"}),
+        ("save_result", OFFER),
+        ("save_result", {**OFFER, "name": "other-offer.md"}),
     ),
 )
 
@@ -178,12 +187,15 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
         disk=Disk(tmp_path / "files"),
     ):
         assert await line.ended() == ["finished"] * 2
-    first, _ = await line.runs()
+    first, second = await line.runs()
     assert {one["name"]: one["copy_of"] for one in first["files"]} == {
         "about.md": "docs/Über uns.md",
         "table.csv": None,
     }
-    refused, listed = agent.returned[-2:]
+    (again,) = second["files"]
+    assert (again["version"], again["copy_of"]) == (2, "docs/Über uns.md")
+    refused, _, of_another_file, *_, listed = agent.returned[-6:]
+    assert "version 1 of it, from the thread Count, and you have not" in of_another_file
     assert refused == (
         "about.md is a copy of docs/Über uns.md in the repository. A change here would"
         " not reach it. Save yours under another name, or say in your answer what has"
@@ -191,13 +203,13 @@ async def test_a_file_of_the_repository_is_saved_as_a_copy(
     )
     head, copied, other = listed.splitlines()
     assert head == "Results, which agents saved:"
-    assert copied.startswith("about.md (version 1, 3 bytes")
+    assert copied.startswith("about.md (version 2, 5 bytes")
     assert copied.endswith("Count, a copy of docs/Über uns.md in the repository)")
     assert other.endswith("by the thread Count)")
 
 
 @pytest.mark.parametrize("place", ["server", "disk"])
-async def test_what_a_person_saved_meanwhile_is_not_lost(
+async def test_what_others_saved_is_not_lost(
     place: str,
     api: httpx.AsyncClient,
     open_line: OpenLine,
@@ -211,7 +223,8 @@ async def test_what_a_person_saved_meanwhile_is_not_lost(
         name="fees", repository=trial_repository.name, files_at=place
     )
     agent = Agent(WAITING)
-    await line.enter("0", "engineer")
+    for number in range(len(WAITING)):
+        await line.enter(str(number), "engineer")
     (project,) = (await api.get("/api/projects")).json()
     files = f"/api/projects/{project['id']}/files"
     async with run_worker(
@@ -234,12 +247,16 @@ async def test_what_a_person_saved_meanwhile_is_not_lost(
             assert saved.status_code == 201, saved.text
         asks = f"/api/agents/{waiting[0]['agent_id']}/answer"
         assert (await api.post(asks, json={"answer": "I changed it."})).is_success
-        assert await line.ended() == ["finished"]
+        assert await line.ended() == ["finished"] * 2
     # The agent knew its own version from the turn before.
-    _, _, answered, refused, _, read, _, saved_last = agent.returned
+    _, _, answered, refused, _, read, _, saved_last, *of_next = agent.returned
     assert "I changed it." in answered
     assert (
         "You know version 1 of it. Meanwhile version 2 came from a person." in refused
     )
     assert read == "1\tby hand"
     assert saved_last.endswith("as version 3.")
+    _, not_seen, of_other = of_next
+    assert "version 3 of it, from the thread Count, and you have not seen" in not_seen
+    assert not_seen.endswith("A fetch replaces your file in temp, so rename it first.")
+    assert of_other.startswith("other-offer.md was saved")
