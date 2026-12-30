@@ -12,7 +12,6 @@ marks: |
   - a fact that the files do not say or that is hard to find
   - a convention of the project that nobody wrote down
   - a trap, and the way around it
-  - a question that stays open
 
   Leave out what a look into the files or their history shows at once, and what you only
   did. Most tasks have none to three such points. None is fine.

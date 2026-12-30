@@ -133,6 +133,7 @@ async def _serve(
             confirm_within=settings.task_confirm_within,
             max_requests=settings.requests_per_turn,
             summaries=summaries,
+            point_kinds=settings.point_kinds,
         )
         closing = Closing(database, live, tasks, catalog)
         results = Results(database, live, tasks, catalog)

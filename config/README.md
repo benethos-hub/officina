@@ -235,9 +235,9 @@ own for what helps only on the way, such as a script that it runs once.
 ### The memory
 
 An agent keeps points in a memory of its own at the server. A point is a decision, a
-fact, a convention, a warning, a question or a finding. The coordinator of a project
-also writes notes, which only it and a person read. The memory has three levels: an
-agent, a thread and a project. An agent writes into its own alone. When it ends, the
+fact, a convention, a warning or a finding. The coordinator of a project also writes
+notes, which only it and a person read. The memory has three levels: an agent, a thread
+and a project. An agent writes into its own alone. When it ends, the
 agent that spawned it gets its points beside the answer and decides on each one. At the
 end of a run the points of its first agent go into the memory of the thread. A thread
 that comes to rest offers its points to the project, and the coordinator decides on each
@@ -303,7 +303,8 @@ fits, behind the text of the type and before the instructions of the project.
   following it.
 - A point has at most 600 characters and a reason 400. An agent marks at most
   20 points in one turn. `AGENT_XT_SERVER_POINTS_PER_TURN` sets another limit, and
-  `AGENT_XT_SERVER_POINT_KINDS` names the kinds that are in use.
+  `AGENT_XT_SERVER_POINT_KINDS` names the kinds that are in use. The kind `question`, for
+  a question that stays open, is in use only when it stands there.
 - A text that has the form of a password, a token or a key is refused. A secret of another
   form is not told.
 

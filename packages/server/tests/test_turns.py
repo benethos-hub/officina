@@ -318,3 +318,14 @@ async def test_a_page_counts_as_found_for_every_agent_of_its_run(
     assert await turns.find_page(foreign) == PageLookedUp(found=False)
     over = ask.model_copy(update={"turn": 2})
     assert await turns.find_page(over) == TurnOver()
+
+
+async def test_an_agent_that_marks_points_is_told_the_kinds(
+    start: Start, turns: Turns, catalog: Catalog
+) -> None:
+    root = catalog.root
+    catalog._types[root.name] = root.model_copy(update={"tools": ("mark_point",)})
+    briefing = await turns.begin(_begin(await start("Read a file.")))
+    assert isinstance(briefing, Briefing)
+    kinds = ("decision", "fact", "convention", "warning", "finding")
+    assert briefing.point_kinds == kinds

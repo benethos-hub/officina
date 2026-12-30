@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from uuid import uuid4
 from agent_xt_common.messages import Refused, TurnOver
 from agent_xt_common.messaging.events import AgentFailed, AgentFailedData
 from agent_xt_common.messaging.links import ProjectLink
+from agent_xt_common.messaging.memory import PointKind
 from agent_xt_common.messaging.tree import CallResult, CallResults
 from agent_xt_common.messaging.turns import (
     MAX_STEP,
@@ -53,6 +55,7 @@ from agent_xt_server.domain.tasks import Tasks
 from agent_xt_server.domain.texts import shortened
 from agent_xt_server.domain.turns.events import store_event
 from agent_xt_server.domain.turns.skills import skills_for
+from agent_xt_server.shared.memory import KINDS_IN_USE
 from agent_xt_server.shared.records import Agent, Project, Run, StoredCall
 
 # The most steps in one answer. Each adds a little to the size of its message.
@@ -71,7 +74,8 @@ class Turns:
     ``confirm_within`` is the time in seconds after which a task that is not
     reported as in progress goes to another worker. ``max_requests`` is the
     most requests to a model in one turn. ``summaries`` is how long the texts can be
-    that a coordinator leaves for its later runs.
+    that a coordinator leaves for its later runs. ``point_kinds`` are the kinds of
+    points that an agent can mark.
     """
 
     def __init__(
@@ -84,6 +88,7 @@ class Turns:
         confirm_within: float,
         max_requests: int,
         summaries: SummarySizes,
+        point_kinds: Collection[PointKind] = KINDS_IN_USE,
     ) -> None:
         self._database = database
         self._live = live
@@ -92,6 +97,8 @@ class Turns:
         self._confirm_within = confirm_within
         self._max_requests = max_requests
         self._summaries = summaries
+        # A note has a request of its own.
+        self._point_kinds = tuple(one for one in point_kinds if one != PointKind.NOTE)
 
     async def begin(self, request: BeginTurn) -> Briefing | NothingToDo:
         """Begin the next turn of an agent, when its task still needs one.
@@ -255,6 +262,7 @@ class Turns:
         skills = skills_for(self._catalog, agent, project)
         # What the agent begins with is a part of its first step.
         begins = last_step == 0 and not (console and console.folds)
+        marks = "mark_point" in agent.type.tools
         return Briefing.model_validate(
             {
                 "turn": agent.turn,
@@ -262,6 +270,7 @@ class Turns:
                 "type": agent.type,
                 "system": self._catalog.system,
                 "memory": self._catalog.memory_text(agent.type),
+                "point_kinds": self._point_kinds if marks else (),
                 "task": agent.task,
                 "from_memory": await from_memory(data, agent) if begins else None,
                 "project_id": project and project.id,

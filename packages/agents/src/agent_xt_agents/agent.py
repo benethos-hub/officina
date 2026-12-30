@@ -19,6 +19,7 @@ from agent_xt_agents.tools.ending import (
     end_joining,
     end_run,
 )
+from agent_xt_agents.tools.memory import mark_point, take_kinds
 from agent_xt_agents.tools.skills import load_skill
 from agent_xt_agents.tools.striking import Struck
 from agent_xt_agents.tools.surroundings import Surroundings
@@ -55,7 +56,9 @@ def build_agent(briefing: Briefing, model: Model) -> RunnableAgent:
         # Two calls of one answer must not change a file at the same time, and a
         # thread has to be open before it gets another task.
         one_by_one = tool.__name__ in _ONE_BY_ONE or tool is load_skill
-        tools.add_function(tool, sequential=one_by_one)
+        by_kind = tool is mark_point and briefing.point_kinds
+        prepare = take_kinds(briefing.point_kinds) if by_kind else None
+        tools.add_function(tool, sequential=one_by_one, prepare=prepare)
     return Agent(
         model,
         name=briefing.type.name,
