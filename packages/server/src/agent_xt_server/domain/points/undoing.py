@@ -39,6 +39,7 @@ async def undo(data: Transaction, decision: Decision, point: Point) -> None:
     # What was before the first step of the decision is written last and stays.
     for step in reversed(done):
         fields[step.point_id] = fields.get(step.point_id, {}) | step.before
+    changed: list[tuple[Point, dict[str, Any]]] = []
     for number, before in sorted(fields.items()):
         steps = await _decided(data, number)
         if steps[-1].decision != newest.decision:
@@ -46,9 +47,12 @@ async def undo(data: Transaction, decision: Decision, point: Point) -> None:
                 f"Point {number} was changed with it and once more since. Take that"
                 " back first."
             )
-        changed = await data.points.lock(number)
-        if changed is not None and before:
-            await _restore(data, decision, changed, before)
+        one = await data.points.lock(number)
+        if one is not None and before:
+            changed.append((one, before))
+    # What takes a pin comes last. By then all that gives one up has done so.
+    for one, before in sorted(changed, key=lambda pair: _is_pinned_then(*pair)):
+        await _restore(data, decision, one, before)
 
 
 async def _decided(data: Transaction, number: int) -> list[Change]:
@@ -76,6 +80,10 @@ def _newest(point: Point, steps: list[Change]) -> Change:
     return last
 
 
+def _is_pinned_then(point: Point, before: dict[str, Any]) -> bool:
+    return bool(before.get("pinned", point.pinned))
+
+
 async def _restore(
     data: Transaction, decision: Decision, point: Point, before: dict[str, Any]
 ) -> None:
@@ -85,7 +93,7 @@ async def _restore(
     if successor is not None and await data.points.one(successor) is None:
         # A clearing of the archives removed it.
         before["replaced_by"] = None
-    if before.get("pinned"):
-        # Others can have been pinned meanwhile.
+    if _is_pinned_then(point, before):
+        # Others can have been pinned meanwhile, and its own words can be longer again.
         before["pinned"] = await characters_over(data, point, **before) is None
     await set_fields(data, decision, point, PointChange.UNDONE, **before)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import asdict
 from typing import Any
 from uuid import UUID
@@ -313,26 +313,32 @@ def _evidence(stored: list[dict[str, str]]) -> tuple[Evidence, ...]:
     return tuple(Evidence.model_validate(one) for one in stored)
 
 
-def _point(row: Row[*tuple[Any, ...]]) -> Point:
-    fields: dict[str, Any] = {
-        **row._mapping,
-        "level": PointLevel(row.level),
-        "kind": PointKind(row.kind),
-        "evidence": _evidence(row.evidence),
-        "state": PointState(row.state),
-        "outcome": None if row.outcome is None else FindingOutcome(row.outcome),
+def _typed(stored: Mapping[str, Any]) -> dict[str, Any]:
+    """Return fields of a point with the types that they have in one."""
+    return {
+        name: value if value is None or name not in _TYPES else _TYPES[name](value)
+        for name, value in stored.items()
     }
-    return Point(**fields)
+
+
+_TYPES: dict[str, Callable[[Any], Any]] = {
+    "level": PointLevel,
+    "kind": PointKind,
+    "state": PointState,
+    "outcome": FindingOutcome,
+    "evidence": _evidence,
+}
+
+
+def _point(row: Row[*tuple[Any, ...]]) -> Point:
+    return Point(**_typed(row._asdict()))
 
 
 def _change(row: Row[*tuple[Any, ...]]) -> Change:
-    before = dict(row.before)
-    if "evidence" in before:
-        before["evidence"] = _evidence(before["evidence"])
     fields: dict[str, Any] = {
         **row._mapping,
         "what": PointChange(row.what),
         "by": PointAuthor(row.by),
-        "before": before,
+        "before": _typed(row.before),
     }
     return Change(**fields)
