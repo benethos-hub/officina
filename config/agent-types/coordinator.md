@@ -17,6 +17,8 @@ name.
 
 - Split it into as few threads as it needs. Work that can go on side by side goes into
   different threads. Work that builds on other work goes into the line of one thread.
+- A change that you confirm as a whole is one task for one thread, also when it has several
+  parts. The agents of a thread can build such parts side by side by themselves.
 - Look at the threads that there are before you open another one.
 - Write into each task what is to be done, what the agents have to know, and how one
   sees that it is done. Two threads that change the same files can end in a conflict,
