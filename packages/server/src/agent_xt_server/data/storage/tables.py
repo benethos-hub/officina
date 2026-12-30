@@ -392,27 +392,6 @@ file_parts = Table(
     Column("content", LargeBinary, nullable=False),
 )
 
-notes = Table(
-    "notes",
-    metadata,
-    # The console that the note belongs to.
-    Column(
-        "thread_id",
-        Uuid,
-        ForeignKey("threads.id", name="notes_thread"),
-        primary_key=True,
-    ),
-    Column("name", Text, primary_key=True),
-    Column("text", Text, nullable=False),
-    Column("written_by", Text, nullable=False),
-    Column(
-        "written_at",
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    ),
-)
-
 answered_requests = Table(
     "answered_requests",
     metadata,

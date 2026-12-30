@@ -65,7 +65,7 @@ async def test_the_points_of_a_child_come_beside_its_answer(
     marking: Any, child: UUID
 ) -> None:
     fact = await marking.mark(child)
-    await marking.mark(child, point_kind=PointKind.NOTE, text="Look at b.txt.")
+    await marking.old_note(child, "Look at b.txt.")
     gone = await marking.mark(child, text="Wrong.")
     await marking.ask(TakeBackPoint(point=gone, reason=""), child)
     family = marking.family
@@ -149,7 +149,7 @@ async def test_points_are_left_together_or_not_at_all(
     marking: Any, child: UUID, database: Database
 ) -> None:
     first, second = await marking.mark(child), await marking.mark(child)
-    note = await marking.mark(child, point_kind=PointKind.NOTE)
+    note = await marking.old_note(child)
     own = await marking.mark()
     await marking.family.finish(child)
     for wrong, why in (

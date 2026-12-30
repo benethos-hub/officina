@@ -28,10 +28,7 @@ Tool = Literal[
     "answer_thread",
     "release_thread",
     "close_thread",
-    "list_notes",
-    "read_note",
     "write_note",
-    "remove_note",
     "read_run",
     "list_project_files",
     "read_project_file",
@@ -87,10 +84,6 @@ CONSOLE_TOOLS: Final[frozenset[Tool]] = frozenset(
         "answer_thread",
         "release_thread",
         "close_thread",
-        "list_notes",
-        "read_note",
-        "write_note",
-        "remove_note",
         "read_run",
     }
 )
@@ -101,6 +94,7 @@ OUTSIDE_TOOLS: Final[frozenset[Tool]] = frozenset({"search_web", "read_page"})
 MEMORY_TOOLS: Final[frozenset[Tool]] = frozenset(
     {
         "mark_point",
+        "write_note",
         "change_point",
         "take_back_point",
         "search_memory",
@@ -114,16 +108,15 @@ MEMORY_TOOLS: Final[frozenset[Tool]] = frozenset(
         "ask_about_point",
     }
 )
-# What a coordinator has while it folds the summaries of its runs. It marks points, but
-# it decides on none and asks nobody.
+# What a coordinator has while it folds the summaries of its runs. It marks points and
+# keeps its notes, but it decides on no point of others and asks nobody.
 FOLDING_TOOLS: Final[frozenset[Tool]] = frozenset(
     {
-        "list_notes",
-        "read_note",
         "write_note",
-        "remove_note",
         "read_run",
         "mark_point",
+        "change_point",
+        "take_back_point",
         "search_memory",
         "list_points",
         "read_point",

@@ -26,7 +26,7 @@ from agent_xt_common.descriptions.agent_types import (
 from agent_xt_common.descriptions.checks import Check
 from agent_xt_common.descriptions.workflows import Workflow
 from agent_xt_common.messages import TurnOver
-from agent_xt_common.messaging.console import ConsoleAnswer, Done
+from agent_xt_common.messaging.console import ConsoleAnswer, ConsoleBriefing, Done
 from agent_xt_common.messaging.events import (
     AgentFailed,
     AgentFailedData,
@@ -73,7 +73,7 @@ from agent_xt_common.messaging.turns import (
     RemoveReadingCopy,
     Task,
 )
-from agent_xt_common.states import PointState
+from agent_xt_common.states import PointLevel, PointState
 from agent_xt_common.texts import cut_text
 from agent_xt_server.data.messaging.connection import connect
 from agent_xt_server.data.messaging.stream import create_stream, stream_name
@@ -81,7 +81,6 @@ from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.memory.own import PointLimits
@@ -106,7 +105,7 @@ from agent_xt_server.domain.turns.closing import Closing
 from agent_xt_server.domain.turns.events import Events
 from agent_xt_server.domain.turns.skills import SkillsOfAgents
 from agent_xt_server.domain.turns.turns import Turns
-from agent_xt_server.shared.memory import Change, Point
+from agent_xt_server.shared.memory import Change, NewPoint, Point
 from agent_xt_server.web.app import create_app
 
 MakeEvent = Callable[..., Event]
@@ -127,7 +126,7 @@ async def database(tables: str) -> AsyncIterator[Database]:
     with psycopg.connect(tables) as connection:
         connection.execute(
             "TRUNCATE projects, credentials, files, file_parts, threads, runs, agents,"
-            " steps, tasks, calls, person_messages, notices, notes,"
+            " steps, tasks, calls, person_messages, notices,"
             " answered_requests, events, points, point_changes"
         )
     database = Database(tables)
@@ -335,11 +334,6 @@ def messages(database: Database, live: Live, tasks: Tasks) -> Messages:
 @pytest.fixture
 def verdicts(database: Database, live: Live, tasks: Tasks) -> Verdicts:
     return Verdicts(database, live, tasks)
-
-
-@pytest.fixture
-def notes(database: Database, live: Live) -> Notes:
-    return Notes(database, live)
 
 
 @pytest.fixture
@@ -670,7 +664,6 @@ async def api(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
-    notes: Notes,
     live: Live,
     database: Database,
     catalog: Catalog,
@@ -686,7 +679,6 @@ async def api(
         runs,
         messages,
         verdicts,
-        notes,
         PointStories(database),
         PointQuestions(database),
         MemoryByPerson(database, live),
@@ -834,8 +826,9 @@ def memory_types() -> list[AgentType]:
 class Marking:
     """The agents of one run and what they ask of the memory."""
 
-    def __init__(self, memory: Memory, family: Any) -> None:
+    def __init__(self, memory: Memory, family: Any, database: Database) -> None:
         self._memory = memory
+        self._database = database
         self.family = family
         self.root: UUID = family.root
         self._step = 10
@@ -880,6 +873,24 @@ class Marking:
         assert isinstance(answer, Done), answer
         return int(answer.text.split()[1])
 
+    async def old_note(self, agent_id: UUID | None = None, text: str = "a") -> int:
+        """Store a note at the level of an agent, as every agent once marked one."""
+        async with self._database.transaction() as data:
+            run = await data.runs.one(self.family.run_id)
+            assert run is not None
+            return await data.points.add(
+                NewPoint(
+                    level=PointLevel.AGENT,
+                    project_id=run.project_id,
+                    thread_id=run.thread_id,
+                    agent_id=agent_id or self.root,
+                    turn=1,
+                    kind=PointKind.NOTE,
+                    text=text,
+                    found_by=agent_id or self.root,
+                )
+            )
+
     async def told(self, request: MemoryRequest, agent_id: UUID | None = None) -> str:
         answer = await self.ask(request, agent_id)
         assert isinstance(answer, Done), answer
@@ -908,18 +919,20 @@ def by_person(database: Database, live: Live) -> MemoryByPerson:
 
 
 @pytest.fixture
-def marking_of(memory: Memory) -> Callable[[Any], Marking]:
-    return lambda family: Marking(memory, family)
+def marking_of(memory: Memory, database: Database) -> Callable[[Any], Marking]:
+    return lambda family: Marking(memory, family, database)
 
 
 @pytest.fixture
 async def marking(
-    memory: Memory, threads: Threads, console: UUID, work: Any
+    memory: Memory, threads: Threads, console: UUID, work: Any, database: Database
 ) -> Marking:
     """A run in a thread of a project."""
     project_id = (await threads.one(console)).project_id
     thread = await threads.open(project_id, "Fees", None)
-    return Marking(memory, await work(await threads.enter(thread.id, "a task")))
+    return Marking(
+        memory, await work(await threads.enter(thread.id, "a task")), database
+    )
 
 
 @pytest.fixture
@@ -972,18 +985,27 @@ class Memories:
         return [one.id for one in await self.entries() if one.id not in before]
 
     async def coordinate(self) -> tuple[Any, str]:
-        """Begin the run of the console that is next. Return it and what it is told.
+        """Begin the run of the console that is next. Return it and what it is told."""
+        run, console = await self.brief()
+        return run, console.points or ""
+
+    async def brief(self, *, go_on: bool = False) -> tuple[Any, ConsoleBriefing]:
+        """Begin the run of the console that is next. Return it and what it gets.
 
         Its first turn is lost, and the second one is told the same.
         """
         line = await self._threads.runs(self.console)
         waits = [one.id for one in line if one.state == "opened"]
-        run_id = waits[0] if waits else await self._threads.enter(self.console, "b")
+        run_id = (
+            waits[0]
+            if waits
+            else await self._threads.enter(self.console, "b", go_on=go_on)
+        )
         family = await self.work(run_id)
         briefing = await family.begin(family.root)
         assert isinstance(briefing, Briefing)
         assert briefing.console is not None
-        return self.marking_of(family), briefing.console.points or ""
+        return self.marking_of(family), briefing.console
 
     async def entries(self) -> list[Point]:
         async with self.database.transaction() as data:

@@ -15,20 +15,20 @@ from agent_xt_agents.tools.texts import refuse_unfit
 from agent_xt_agents.tools.tree import id_of
 from agent_xt_common.messaging.memory import (
     MAX_EVIDENCE,
-    MAX_NOTE_POINT,
+    MAX_NOTE,
     MAX_POINT,
     MAX_REASON,
     Evidence,
     FindingOutcome,
+    MarkedKind,
     PointKind,
-    most_characters,
 )
 from agent_xt_common.texts import MAX_NAME
 
 
 async def mark_point(
     context: Context,
-    kind: PointKind,
+    kind: MarkedKind,
     text: str,
     reason: str,
     evidence: list[Evidence] | None = None,
@@ -40,8 +40,7 @@ async def mark_point(
     whether to take it in. The answer names the number of the point.
 
     Args:
-        kind: What it is. A finding says that something is wrong or missing. A note is
-            for yourself: it may be longer, and it is not handed on.
+        kind: What it is. A finding says that something is wrong or missing.
         text: The point in a few sentences. It has to make sense without your task.
         reason: Why it matters.
         evidence: What it rests on, at most five things: the path of a file with the
@@ -49,7 +48,7 @@ async def mark_point(
         corrects: The number of a point above you that is wrong. Yours takes its place
             when it gets there.
     """
-    refuse_unfit("text", text, most_characters(kind))
+    refuse_unfit("text", text, MAX_POINT)
     fields = {
         "point_kind": kind,
         "text": text,
@@ -58,7 +57,7 @@ async def mark_point(
         "corrects": corrects,
     }
     _refuse_long_reason(reason)
-    _refuse_credential(context, [text, reason, *(one.text for one in evidence or [])])
+    refuse_credential(context, [text, reason, *(one.text for one in evidence or [])])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "mark_point", **fields
     )
@@ -73,6 +72,8 @@ async def change_point(
 ) -> str:
     """Word a point of your own memory anew. What you leave out stays as it is.
 
+    A coordinator changes its notes with it too. A note has a text alone.
+
     Args:
         point: The number of the point.
         text: The whole new text.
@@ -80,10 +81,10 @@ async def change_point(
         evidence: Everything that it rests on, in place of what stands there.
     """
     if text is not None:
-        refuse_unfit("text", text, MAX_NOTE_POINT)
+        refuse_unfit("text", text, MAX_NOTE)
     _refuse_long_reason(reason or "")
     given = [text or "", reason or "", *(one.text for one in evidence or [])]
-    _refuse_credential(context, given)
+    refuse_credential(context, given)
     fields = {
         "point": point,
         "text": text,
@@ -98,12 +99,14 @@ async def change_point(
 async def take_back_point(context: Context, point: int, reason: str) -> str:
     """Take back a point of your own memory that is wrong or needed no more.
 
+    A coordinator takes back its notes with it too.
+
     Args:
         point: The number of the point.
         reason: Why you take it back.
     """
     _refuse_long_reason(reason)
-    _refuse_credential(context, [reason])
+    refuse_credential(context, [reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "take_back_point", point=point, reason=reason
     )
@@ -134,7 +137,7 @@ async def list_points(
     Args:
         level: Whose points: your own, those of the agents above you in the tree of this
             run, those of this thread, or those of the project. Only a coordinator reads
-            those that threads offer to the project.
+            those that threads offer to the project. Its notes lie in its thread.
         kind: Leaves only the points of this kind.
         after: The number of the last point that you have, to go on behind it.
     """
@@ -162,7 +165,7 @@ async def read_point(context: Context, point: int) -> str:
 
 
 async def read_child(context: Context, agent_id: str, after: int | None = None) -> str:
-    """List the points of an agent that you spawned, its notes too.
+    """List the points of an agent that you spawned.
 
     Args:
         agent_id: The id of the agent.
@@ -196,7 +199,7 @@ async def take_in_point(
     if text is not None:
         refuse_unfit("text", text, MAX_POINT)
     _refuse_long_reason(reason)
-    _refuse_credential(context, [text or "", reason])
+    refuse_credential(context, [text or "", reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id),
         "take_in_point",
@@ -217,7 +220,7 @@ async def leave_points(context: Context, points: list[int], reason: str) -> str:
     if not points:
         return "You named no point, so nothing was left."
     refuse_unfit("reason", reason, MAX_REASON)
-    _refuse_credential(context, [reason])
+    refuse_credential(context, [reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "leave_points", points=tuple(points), reason=reason
     )
@@ -234,7 +237,7 @@ async def mark_out_of_date(context: Context, point: int, reason: str) -> str:
         reason: Why it does not hold.
     """
     refuse_unfit("reason", reason, MAX_REASON)
-    _refuse_credential(context, [reason])
+    refuse_credential(context, [reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id), "mark_out_of_date", point=point, reason=reason
     )
@@ -259,7 +262,7 @@ async def ask_about_point(
         against_instructions: Whether it speaks against the instructions of the project.
     """
     refuse_unfit("question", question, MAX_REASON)
-    _refuse_credential(context, [question])
+    refuse_credential(context, [question])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id),
         "ask_about_point",
@@ -284,7 +287,7 @@ async def set_outcome(
         reason: What was done, or why nothing is.
     """
     _refuse_long_reason(reason)
-    _refuse_credential(context, [reason])
+    refuse_credential(context, [reason])
     return await context.deps.tree.ask_memory(
         str(context.tool_call_id),
         "set_outcome",
@@ -305,7 +308,7 @@ def _refuse_long_reason(reason: str) -> None:
         raise ToolFailed(f"The reason is longer than {MAX_REASON} characters.")
 
 
-def _refuse_credential(context: Context, texts: Iterable[str]) -> None:
+def refuse_credential(context: Context, texts: Iterable[str]) -> None:
     """Refuse the credential for the remote. The server looks for other secrets."""
     strike = context.deps.strike
     if strike is not None and any(strike(text) != text for text in texts):

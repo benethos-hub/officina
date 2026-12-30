@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, NullPool, create_engine, inspect, text
 
@@ -17,6 +20,7 @@ from agent_xt_common.messaging.events import (
     BranchStoredData,
     ModelRespondedData,
 )
+from agent_xt_server.data.storage import revisions
 from agent_xt_server.data.storage.address import with_driver
 from agent_xt_server.data.storage.memory_tables import points
 from agent_xt_server.data.storage.revisions import upgrade
@@ -27,6 +31,16 @@ def engine(empty_postgres_url: str) -> Iterator[Engine]:
     engine = create_engine(with_driver(empty_postgres_url), poolclass=NullPool)
     yield engine
     engine.dispose()
+
+
+def _downgrade(engine: Engine, revision: str) -> None:
+    """Go back to a revision. The server itself never does so."""
+    config = Config()
+    folder = Path(revisions.__file__).parent / "migrations"
+    config.set_main_option("script_location", str(folder).replace("%", "%%"))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.downgrade(config, revision)
 
 
 def test_an_empty_database_gets_the_tables(
@@ -43,7 +57,6 @@ def test_an_empty_database_gets_the_tables(
         "events",
         "file_parts",
         "files",
-        "notes",
         "credentials",
         "notices",
         "person_messages",
@@ -414,3 +427,101 @@ def test_a_project_from_before_gets_limits_for_its_memory_and_every_skill(
             )
         ).one()
     assert tuple(project) == ("auto", 4_000, 2_000, 10_000_000, "all")
+
+
+def test_the_notes_from_before_become_points_and_go_back(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0043")
+    long = "a" * 8_000
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO projects (id, name, description, instructions,"
+                " makes_repository, lasting_branches, moves_start, notices,"
+                " threads_at_work, papers, results, questions, files_at, folders,"
+                " links, memory, pinned_size, thread_points_size, archive_size,"
+                " skills) VALUES (gen_random_uuid(), 'cars', '', '', false, false,"
+                " false, true, 3, '[]', 'auto', 'auto', 'server', '[]', '[]',"
+                " 'auto', 4000, 2000, 1000, '\"all\"')"
+            )
+        )
+        connection.execute(
+            text(
+                "WITH console AS (INSERT INTO threads (id, project_id, title, short,"
+                " state, kind, opened_by, notice_runs) SELECT gen_random_uuid(), id,"
+                " 'Console', 'console', 'open', 'console', 'server', 0 FROM projects"
+                " RETURNING id) INSERT INTO notes (thread_id, name, text, written_by,"
+                " written_at) SELECT id, name, words, writer, CAST(day AS timestamptz)"
+                " FROM console, (VALUES"
+                " ('plan', :long, 'person', '2026-12-29T10:00:00Z'),"
+                " ('goals', 'Know the cars.', 'coordinator', '2026-12-28T10:00:00Z'))"
+                " AS old (name, words, writer, day)"
+            ),
+            {"long": long},
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text(
+                "SELECT points.text, points.state, level, points.kind, what, by,"
+                " before, created_at = time AS same,"
+                " threads.project_id = points.project_id AS fits,"
+                " extract(day FROM time AT TIME ZONE 'UTC') AS day"
+                " FROM points JOIN point_changes ON point_id = points.id"
+                " JOIN threads ON threads.id = thread_id ORDER BY points.id"
+            )
+        ).all()
+    assert [tuple(one) for one in rows] == [
+        (
+            words,
+            "in_use",
+            "thread",
+            "note",
+            "written",
+            by,
+            {"state": "taken_back"},
+            True,
+            True,
+            day,
+        )
+        for words, by, day in (
+            ("goals\nKnow the cars.", "coordinator", 28),
+            (f"plan\n{long}", "person", 29),
+        )
+    ]
+    _downgrade(engine, "0043")
+    with engine.connect() as connection:
+        back = connection.execute(
+            text("SELECT name, text, written_by FROM notes ORDER BY written_at")
+        ).all()
+        left = connection.scalar(text("SELECT count(*) FROM points"))
+    assert [(one.text, one.written_by) for one in back] == [
+        ("goals\nKnow the cars.", "coordinator"),
+        (f"plan\n{long}", "person"),
+    ]
+    assert all(one.name.startswith("note-") for one in back)
+    assert left == 0
+
+
+def test_a_stored_type_loses_the_tools_for_the_old_notes(
+    engine: Engine, empty_postgres_url: str
+) -> None:
+    upgrade(empty_postgres_url, "0043")
+    tools = ["read_run", "list_notes", "write_note", "read_note", "remove_note"]
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "WITH run AS (INSERT INTO runs (id, task, state, entered_by) VALUES"
+                " (gen_random_uuid(), 'a task', 'opened', 'person') RETURNING id)"
+                " INSERT INTO agents (id, run_id, type, task, state, turn, turn_open,"
+                " lost_turns, input_tokens, output_tokens, has_copy, copy_counts)"
+                " SELECT id, id, CAST(:kind AS jsonb), 'a task', 'ready', 0, false, 0,"
+                " 0, 0, false, false FROM run"
+            ),
+            {"kind": json.dumps({"name": "coordinator", "tools": tools})},
+        )
+    upgrade(empty_postgres_url)
+    with engine.connect() as connection:
+        stored = connection.scalar(text("SELECT type FROM agents"))
+    assert stored == {"name": "coordinator", "tools": ["read_run", "write_note"]}

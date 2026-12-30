@@ -13,6 +13,7 @@ from agent_xt_server.shared.memory import Change, Point
 _DECISIONS = {
     PointChange.WRITTEN,
     PointChange.REWORDED,
+    PointChange.TAKEN_BACK,
     PointChange.PUT_TO_USE,
     PointChange.LEFT_OUT,
     PointChange.REPLACED,

@@ -40,7 +40,6 @@ from agent_xt_server.data.storage.database import Database
 from agent_xt_server.data.storage.revisions import upgrade
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
@@ -119,7 +118,6 @@ class Server:
                 runs,
                 self._messages,
                 self._verdicts,
-                Notes(database, live),
                 PointStories(database),
                 PointQuestions(database),
                 MemoryByPerson(database, live),
@@ -239,6 +237,14 @@ async def _use_the_memory(client: Client, project_id: UUID) -> None:
     assert await client.clear_memory_archive(project_id, wanted) == archive
 
 
+async def _use_notes(client: Client, project_id: UUID) -> None:
+    note = await client.write_note(project_id, "Know the cars.")
+    assert await client.notes(project_id) == [note]
+    gone = await client.take_back_note(note.id, "Known.")
+    assert gone.state == PointState.TAKEN_BACK
+    assert await client.notes(project_id) == []
+
+
 async def _use_lists(client: Client, thread: Thread) -> None:
     """Read the lists while a thread has two runs."""
     assert await client.points_of_thread(thread.id) == []
@@ -282,11 +288,7 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert not (await client.remove_credential(project.id)).has_credential
 
     await _use_files(client, project.id)
-    note = await client.write_note(project.id, "goals", "Know the cars.")
-    assert await client.notes(project.id) == [note]
-    await client.remove_note(project.id, "goals")
-    assert await client.notes(project.id) == []
-
+    await _use_notes(client, project.id)
     thread = await client.open_thread(project.id, "Count cars")
     first, console = await client.threads(project.id)
     assert (first, console.kind) == (thread, "console")
@@ -320,7 +322,6 @@ async def _use_a_project(client: Client) -> dict[str, str]:
     assert (await client.take_project_back(project.id, "lots")).name == "lots"
     return {
         str(project.id): "{project_id}",
-        "/notes/goals": "/notes/{name}",
         "/files/fees.csv": "/files/{name}",
         str(thread.id): "{thread_id}",
         str(begun.id): "{run_id}",
@@ -385,8 +386,8 @@ async def test_the_client_has_a_method_for_each_request_of_the_api(
     assert (await client.skills()).skills == []
 
     ids |= {str(run.id): "{run_id}", str(agent_id): "{agent_id}"}
-    ids["points/7"] = "points/{number}"
-    ids["points/1"] = "points/{number}"
+    for number in (1, 2, 7):
+        ids[f"points/{number}"] = "points/{number}"
     asked = set()
     for method, path in server.asked:
         for one, name in ids.items():

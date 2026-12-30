@@ -20,7 +20,6 @@ from agent_xt_common.messaging.turns import BeginTurn, Task
 from agent_xt_server.data.storage.database import Database
 from agent_xt_server.domain.catalog import Catalog
 from agent_xt_server.domain.console.conversation import SummarySizes
-from agent_xt_server.domain.console.notes import Notes
 from agent_xt_server.domain.memory.by_person import MemoryByPerson
 from agent_xt_server.domain.memory.questions import PointQuestions
 from agent_xt_server.domain.memory.stories import PointStories
@@ -75,7 +74,6 @@ async def system(
     runs: Runs,
     messages: Messages,
     verdicts: Verdicts,
-    notes: Notes,
     live: Live,
     events: Events,
     database: Database,
@@ -93,7 +91,6 @@ async def system(
         runs,
         messages,
         verdicts,
-        notes,
         PointStories(database),
         PointQuestions(database),
         MemoryByPerson(database, live),

@@ -138,7 +138,7 @@ async def test_a_change_that_does_not_fit_is_refused(marking: Any) -> None:
     long = "a" * 601
     reason = await marking.refused(_change(number, text=long))
     assert reason.startswith("A point has at most 600 characters.")
-    note = await marking.mark(point_kind=PointKind.NOTE)
+    note = await marking.old_note()
     assert isinstance(await marking.ask(_change(note, text=long)), Done)
 
 

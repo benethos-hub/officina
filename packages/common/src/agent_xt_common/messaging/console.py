@@ -27,11 +27,6 @@ from agent_xt_common.texts import (
     PlainName,
 )
 
-# In characters. A run of the console reads the notes that it needs.
-MAX_NOTE: Final = 8_000
-MAX_NOTES: Final = 30
-# What the notes of one console have together.
-MAX_ALL_NOTES: Final = 60_000
 MAX_PAPERS: Final = 20
 # What the server says to a coordinator at the begin of a run.
 MAX_NOTICES: Final = 12_000
@@ -148,28 +143,6 @@ class CloseThread(_OfThread):
     take_result: bool
 
 
-class ListNotes(Message):
-    kind: Literal["list_notes"] = "list_notes"
-
-
-class ReadNote(Message):
-    kind: Literal["read_note"] = "read_note"
-    name: PlainName
-
-
-class WriteNote(Message):
-    """Writes a note anew. One with the same name is replaced."""
-
-    kind: Literal["write_note"] = "write_note"
-    name: PlainName
-    text: Annotated[BoundedText, Field(min_length=1, max_length=MAX_NOTE)]
-
-
-class RemoveNote(Message):
-    kind: Literal["remove_note"] = "remove_note"
-    name: PlainName
-
-
 class ReadRun(Message):
     """Asks for an earlier run of the console, whole. A long one has parts."""
 
@@ -208,10 +181,6 @@ ConsoleRequest = Annotated[
     | AnswerThread
     | ReleaseThread
     | CloseThread
-    | ListNotes
-    | ReadNote
-    | WriteNote
-    | RemoveNote
     | ReadRun
     | SummarizeRun
     | SummarizeConversation,

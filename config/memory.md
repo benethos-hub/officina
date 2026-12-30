@@ -20,9 +20,6 @@ marks: |
   Word a point so that it makes sense without your task, and name what it rests on. When
   it puts right a point above you, give the number of that one as `corrects`.
 
-  For long work keep notes of the kind `note`: what you found, and what is still to do.
-  They stay with you.
-
   At your end the level above you gets your points and decides on each.
 spawns: |
   An agent that you spawned hands you its points with its answer. Decide on each one

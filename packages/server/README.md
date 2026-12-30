@@ -35,8 +35,8 @@ Two layers have folders of their own. `web` and `intake` are flat.
 
 | Folder | What it holds | Which neighbours it may import |
 |---|---|---|
-| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. The notes of the coordinator, and what it gets at the begin of a run | `memory`, `projects`, `runs`, `tree` |
-| `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
+| `domain/console` | do what the coordinator of a project asks: open a thread, give it a task, read it, write to it, answer it, let it go on and close it. What the coordinator gets at the begin of a run | `memory`, `projects`, `runs`, `tree` |
+| `domain/memory` | the points that agents keep: mark one, word it anew and take it back, search and list them, take in or leave what a child hands up, the notes of a coordinator, read points for a person, what a person decides on, how far an agent reads, how a point is written for it, and the refusal of a text that has the form of a secret | `points`, `runs`, `tree` |
 | `domain/points` | what happens to points without a request: a run hands them on, a thread offers them to its project, and an entry that loses its place takes the point of its thread along. How much is pinned, and how a decision is taken back | none |
 | `domain/projects` | enter a project, read the projects and change one, keep the credential for its Git remote and hand it to a worker, keep the files of a project, open a thread in it, the console, enter runs in the line of a thread, and write the record of a thread | `points`, `runs` |
 | `domain/runs` | start and stop a run, read the runs, the rules of the states, the line in which the runs of a thread follow each other, the notices for the console of a project, the news for open connections, and the signs of answers on their way | `points` |
@@ -201,12 +201,13 @@ is in no list, since it holds nobody up.
 |---|---|
 | `GET /api/runs/{id}/points` | the points of all agents of a run, the oldest first, also those that went no further |
 | `GET /api/threads/{id}/points` | the points of a thread, the oldest first, also those whose place another one took |
+| `GET /api/projects/{id}/notes` | the notes in use of the coordinator, the one changed last first. No other list has them. |
 | `GET /api/points/{number}` | one point, and in `originals` what it was made from, down to the first one |
 
 - Each point has `steps`: what was done with it, by whom, in which run, when and why. A
   step that changed the words has the earlier ones in `words_before`.
 - At every end of a run the server hands the points of its first agent on to the thread.
-  Notes and settled findings stay behind. A point that corrects one of the thread takes its
+  Settled findings stay behind. A point that corrects one of the thread takes its
   place.
 - `above` says what the level above did with a point that it was handed. An agent has
   `taken_in` it, `left` it or is `undecided`. The first agent of a run has its points
@@ -228,10 +229,12 @@ single one to a person.
 | `GET /api/projects/{id}/points` | lists the points of a project in pages, the newest first |
 | `POST /api/projects/{id}/points` | writes an entry, which is in use at once |
 | `POST /api/points/{number}/decision` | takes an offered point in or leaves it out |
-| `PATCH /api/points/{number}` | changes the words, the kind or the pin of an entry in use |
+| `PATCH /api/points/{number}` | changes the words, the kind or the pin of an entry in use, or the words of a note |
 | `POST /api/points/{number}/block` | keeps a point from every agent |
 | `POST /api/points/{number}/use-again` | puts a point to use that is out of date or was left out |
-| `POST /api/points/{number}/undo` | takes the newest decision on a point back |
+| `POST /api/points/{number}/undo` | takes the newest decision on a point or a note back |
+| `POST /api/projects/{id}/notes` | writes a note for the coordinator |
+| `POST /api/points/{number}/take-back` | takes a note back, which stays stored |
 
 - The list takes `state`, `kind`, `pinned`, `thread_id` and `text`. `by_state` and
   `by_kind` count under the other filters of the request.

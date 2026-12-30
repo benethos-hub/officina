@@ -23,7 +23,6 @@ from agent_xt_common.messages import (
 )
 from agent_xt_common.messaging.console import (
     CONSOLE_ANSWER,
-    MAX_NOTE,
     MAX_NOTICES,
     MAX_OVERVIEW,
     AddTask,
@@ -33,19 +32,15 @@ from agent_xt_common.messaging.console import (
     ConsoleBriefing,
     ConsoleRequest,
     Done,
-    ListNotes,
     ListThreads,
     MessageThread,
     Mode,
     OpenThread,
-    ReadNote,
     ReadRun,
     ReadThread,
     ReleaseThread,
-    RemoveNote,
     SummarizeConversation,
     SummarizeRun,
-    WriteNote,
 )
 from agent_xt_common.messaging.events import (
     BranchStoredData,
@@ -205,10 +200,6 @@ ASKED: tuple[ConsoleRequest, ...] = (
     AnswerThread(thread="count-cars", answer="All of them."),
     ReleaseThread(thread="count-cars"),
     CloseThread(thread="count-cars", take_result=True),
-    ListNotes(),
-    ReadNote(name="goals"),
-    WriteNote(name="goals", text="Know how many cars there are."),
-    RemoveNote(name="goals"),
     ReadRun(run=3),
     SummarizeRun(text="Cars were counted."),
     SummarizeConversation(text="Cars and bicycles were counted."),
@@ -440,8 +431,6 @@ def test_a_type_that_says_nothing_about_a_copy_changes_nothing() -> None:
         (OpenThread, {"title": "Cars", "task": ""}),
         (AddTask, {"thread": "Two words", "task": "Count."}),
         (MessageThread, {"thread": "cars", "text": "a" * (MAX_MESSAGE + 1)}),
-        (WriteNote, {"name": "../goals", "text": "One."}),
-        (WriteNote, {"name": "goals", "text": "a" * (MAX_NOTE + 1)}),
     ],
 )
 def test_a_request_of_a_coordinator_has_limits(

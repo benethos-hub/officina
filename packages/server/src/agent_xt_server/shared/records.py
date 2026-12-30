@@ -376,16 +376,6 @@ class Notice(NewNotice):
 
 
 @dataclass(frozen=True)
-class Note:
-    """A text that the coordinator of a project keeps for its later runs."""
-
-    name: str
-    text: str
-    written_by: Author
-    written_at: datetime
-
-
-@dataclass(frozen=True)
 class NewAgent:
     """An agent that is not stored yet."""
 

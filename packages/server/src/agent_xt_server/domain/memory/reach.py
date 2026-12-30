@@ -5,7 +5,7 @@ Its place in the tree and its type decide. An agent names no level that it is no
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from agent_xt_common.states import PointLevel, PointState, ThreadKind
@@ -28,6 +28,8 @@ class Reach:
     children: tuple[UUID, ...]
     # Whether it works in the console. It then reads what threads offer to the project.
     console: bool = False
+    # The console whose notes it reads and changes. Only the coordinator has one.
+    notes_in: UUID | None = None
 
     def holds(self, point: Point) -> bool:
         """Say whether a point lies in a level that the agent reads.
@@ -36,6 +38,8 @@ class Reach:
         """
         if point.level == PointLevel.AGENT and point.agent_id == self.agent_id:
             return True
+        if point.is_note:
+            return self.notes_in == point.thread_id and self.counts(point)
         return self.counts(point) and (
             self.is_above(point) or point.agent_id in self.children
         )
@@ -47,12 +51,16 @@ class Reach:
         )
 
     def is_above(self, point: Point) -> bool:
-        """Say whether a point belongs to a level above that the agent reads."""
+        """Say whether a point belongs to a level above that the agent reads.
+
+        A note belongs to the coordinator itself.
+        """
         match point.level:
             case PointLevel.AGENT:
                 return point.agent_id in self.agents_above
             case PointLevel.THREAD:
-                return self.thread_id is not None and point.thread_id == self.thread_id
+                is_here = point.thread_id == self.thread_id
+                return self.thread_id is not None and is_here and not point.is_note
             case PointLevel.PROJECT:
                 return (
                     self.project_id is not None and point.project_id == self.project_id
@@ -70,8 +78,26 @@ async def console_of(data: Transaction, agent: Agent) -> Project | None:
     return await data.projects.one(thread.project_id)
 
 
+async def console_for_notes(data: Transaction, agent: Agent) -> UUID | None:
+    """Return the console whose notes an agent keeps, if it is the coordinator there.
+
+    An agent that the coordinator spawned does not get at them.
+    """
+    if agent.parent_id is not None or agent.type.memory == "none":
+        return None
+    if await console_of(data, agent) is None:
+        return None
+    run = await data.runs.one(agent.run_id)
+    return None if run is None else run.thread_id
+
+
 async def reach_of(data: Transaction, agent: Agent) -> Reach:
     """Return how far an agent reads."""
+    reach = await _reach_of_type(data, agent)
+    return replace(reach, notes_in=await console_for_notes(data, agent))
+
+
+async def _reach_of_type(data: Transaction, agent: Agent) -> Reach:
     of_run = {one.id: one for one in await data.agents.of_run(agent.run_id)}
     children = tuple(one.id for one in of_run.values() if one.parent_id == agent.id)
     above, parent = [], agent.parent_id

@@ -9,11 +9,12 @@ import pytest
 from agent_xt_common.messages import ContractError, from_bytes, to_bytes
 from agent_xt_common.messaging.memory import (
     MAX_EVIDENCE,
-    MAX_NOTE_POINT,
+    MAX_NOTE,
     MAX_POINT,
     AskMemory,
     MarkPoint,
     PointKind,
+    WriteNote,
 )
 
 ASKED = {
@@ -48,7 +49,6 @@ def test_a_point_is_read_as_it_was_sent() -> None:
     [
         {"text": ""},
         {"text": "a" * (MAX_POINT + 1)},
-        {"point_kind": "note", "text": "a" * (MAX_NOTE_POINT + 1)},
         {"point_kind": "thought"},
         {"evidence": [{"sort": "file", "text": "a.py"}] * (MAX_EVIDENCE + 1)},
         {"evidence": [{"sort": "guess", "text": "a.py"}]},
@@ -61,7 +61,11 @@ def test_a_point_past_a_limit_is_refused(fields: dict[str, object]) -> None:
 
 
 def test_a_note_can_be_longer_than_another_point() -> None:
-    longer = "a" * (MAX_POINT + 1)
-    call = from_bytes(AskMemory, _mark(point_kind="note", text=longer))
-    assert isinstance(call.request, MarkPoint)
-    assert call.request.text == longer
+    def note(size: int) -> bytes:
+        request = {"kind": "write_note", "text": "a" * size}
+        return json.dumps(ASKED | {"request": request}).encode()
+
+    call = from_bytes(AskMemory, note(MAX_NOTE))
+    assert isinstance(call.request, WriteNote)
+    with pytest.raises(ContractError):
+        from_bytes(AskMemory, note(MAX_NOTE + 1))

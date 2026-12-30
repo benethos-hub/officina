@@ -25,12 +25,7 @@ from agent_xt_agents.tools.memory import (
     take_back_point,
     take_in_point,
 )
-from agent_xt_agents.tools.notes import (
-    list_notes,
-    read_note,
-    remove_note,
-    write_note,
-)
+from agent_xt_agents.tools.notes import write_note
 from agent_xt_agents.tools.project_files import (
     fetch_project_file,
     list_project_files,
@@ -73,10 +68,7 @@ _TOOLS: dict[Tool, ToolFunction] = {
     "answer_thread": answer_thread,
     "release_thread": release_thread,
     "close_thread": close_thread,
-    "list_notes": list_notes,
-    "read_note": read_note,
     "write_note": write_note,
-    "remove_note": remove_note,
     "read_run": read_run,
     "list_project_files": list_project_files,
     "read_project_file": read_project_file,

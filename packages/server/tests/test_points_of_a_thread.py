@@ -57,7 +57,7 @@ async def test_the_first_agent_leaves_its_points_to_the_thread(
     texts = ("Mended.", "Taste.", "Open.")
     found = [await marking.mark(child, point_kind=FINDING, text=text) for text in texts]
     own = await marking.mark(text="My own.")
-    note = await marking.mark(point_kind=PointKind.NOTE)
+    note = await marking.old_note()
     await marking.family.finish(child)
     for number, outcome in zip(found, ("settled", "dropped"), strict=False):
         sets = SetOutcome(

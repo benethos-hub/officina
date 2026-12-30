@@ -91,6 +91,7 @@ class Talk:
         assert set(briefing.type.tools) == FOLDING_TOOLS - MEMORY_TOOLS
         # Its type has no tool for the memory, so it is told of none.
         assert "mark_point" not in briefing.task
+        assert "a note" not in briefing.task
         return briefing.console
 
     async def answer(self, text: str, summary: str | None = None) -> None:

@@ -8,6 +8,7 @@ from uuid import UUID
 
 from agent_xt_common.messaging.memory import (
     ListPoints,
+    PointKind,
     ReadChild,
     ReadPoint,
     SearchMemory,
@@ -15,6 +16,12 @@ from agent_xt_common.messaging.memory import (
 from agent_xt_common.states import PointLevel, PointState
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.memory.errors import PointRefusedError
+from agent_xt_server.domain.memory.notes import (
+    Note,
+    note_in_a_list,
+    notes_in,
+    whole_note,
+)
 from agent_xt_server.domain.memory.reach import Reach, reach_of, readable
 from agent_xt_server.domain.memory.wording import (
     INFORMATION,
@@ -65,6 +72,8 @@ async def search(data: Transaction, agent: Agent, asked: SearchMemory) -> str:
 async def list_points(data: Transaction, agent: Agent, asked: ListPoints) -> str:
     """List the points in use of one level, the newest first."""
     reach = await reach_of(data, agent)
+    if asked.level == "thread" and reach.notes_in is not None:
+        return await _list_console(data, reach, reach.notes_in, asked)
     match asked.level:
         case "own":
             points = await data.points.in_use([agent.id])
@@ -96,6 +105,26 @@ async def list_points(data: Transaction, agent: Agent, asked: ListPoints) -> str
     return _page(points, reach, asked.after, origins, places, of_others=of_others)
 
 
+async def _list_console(
+    data: Transaction, reach: Reach, console_id: UUID, asked: ListPoints
+) -> str:
+    """List the notes of the coordinator, and behind them what else lies there.
+
+    All notes stand on the first page. Nobody else wrote them, but for a person.
+    """
+    notes = [] if asked.after is not None else await notes_in(data, console_id)
+    if asked.point_kind not in (None, PointKind.NOTE):
+        notes = []
+    # A type that does not read its thread gets the notes alone.
+    points = await data.points.in_use(thread_id=reach.thread_id)
+    if asked.point_kind is not None:
+        points = [one for one in points if one.kind == asked.point_kind]
+    lines = [note_in_a_list(one) for one in notes]
+    if points or not lines:
+        lines.append(_page(points, reach, asked.after, {}, of_others=True))
+    return "\n".join(lines)
+
+
 async def read_child(data: Transaction, agent: Agent, asked: ReadChild) -> str:
     """List the points in use of an agent that this one spawned."""
     reach = await reach_of(data, agent)
@@ -112,6 +141,9 @@ async def read_point(data: Transaction, agent: Agent, asked: ReadPoint) -> str:
     if point is None:
         # It does not say whether there is one that the agent may not read.
         raise PointRefusedError(f"There is no point {asked.point} that you can read.")
+    if point.is_note:
+        changes = await data.points.changes_of(point.id)
+        return whole_note(Note(point, tuple(changes)))
     found_by = [] if point.found_by is None else [point.found_by]
     origins = await data.points.origins(found_by)
     is_offer = point.state == PointState.OFFERED

@@ -12,7 +12,6 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from agent_xt_common.messaging.console import MAX_NOTE
 from agent_xt_common.messaging.events import Number
 from agent_xt_common.messaging.signs import Phase
 from agent_xt_common.projects import ProjectFile
@@ -134,23 +133,6 @@ class Notice(BaseModel):
     # The answer of the run or the question. It is empty for a run that was stopped.
     text: str
     time: datetime
-
-
-class Note(BaseModel):
-    """A text that the coordinator of a project keeps for its later runs."""
-
-    name: str
-    text: str
-    written_by: Author
-    written_at: datetime
-
-
-class NoteText(BaseModel):
-    """What a person writes into a note."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    text: Annotated[GivenText, Field(max_length=MAX_NOTE)]
 
 
 class Failure(BaseModel):
