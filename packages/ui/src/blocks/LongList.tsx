@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+
+import { Button } from "./Button";
+import "./longlist.css";
+
+/** How many rows a list shows at first, and how many each step adds. */
+const STEP = 20;
+
+/** How much of a long list a person asked for. */
+export interface SoFar {
+  /** How many rows a page shows, or asks the server for. */
+  most: number;
+  /** Ask for the rows behind those that stand there. */
+  further: (shown: number) => void;
+}
+
+interface Asked {
+  /** What narrows the list. Another filter begins anew. */
+  filter?: string;
+  /** How many rows there are, for a page that has all of them itself. */
+  all?: number;
+}
+
+/**
+ * Keep how much of a long list a person asked for. It stays when something new comes in.
+ * A page that has the whole list shows as many more then, so that no row goes away.
+ */
+export function useSoFar({ filter = "", all = 0 }: Asked = {}): SoFar {
+  const [asked, setAsked] = useState({ filter, most: STEP, of: all });
+  const now = asked.filter === filter ? asked : { filter, most: STEP, of: all };
+  if (now !== asked) setAsked(now);
+  return {
+    most: now.most + Math.max(0, all - now.of),
+    further: (shown) => {
+      setAsked({ filter, most: shown + STEP, of: all });
+    },
+  };
+}
+
+interface Props {
+  soFar: SoFar;
+  /** How many rows stand there. */
+  shown: number;
+  /** How many there are in all. */
+  of: number;
+  /** The newest stand at the end, as in a talk. The older ones come in above them. */
+  upwards?: boolean;
+  /** The list with its rows. */
+  children: ReactNode;
+}
+
+/**
+ * A list that can get long. It comes in parts of 20. At its end it says how much of it
+ * stands there, and a button brings the next part.
+ */
+export function LongList({ soFar, shown, of, upwards = false, children }: Props) {
+  const { way, goOn } = useWayOn(shown);
+  const rest = shown < of && (
+    <p ref={way} className="sofar">
+      {shown.toLocaleString()} of {of.toLocaleString()}
+      <Button
+        small
+        onClick={() => {
+          if (!upwards) goOn();
+          soFar.further(shown);
+        }}
+      >
+        Show more
+      </Button>
+    </p>
+  );
+  return (
+    <>
+      {upwards && rest}
+      {children}
+      {!upwards && rest}
+    </>
+  );
+}
+
+/**
+ * Whoever asks for more goes on with the first of the new rows. The button is below all of
+ * them then, or gone. `way` is the `ref` of the line with the button.
+ */
+function useWayOn(shown: number) {
+  const way = useRef<HTMLParagraphElement>(null);
+  /** The list in which the new rows are awaited, and how many it had. */
+  const awaited = useRef<{ list: Element; had: number } | null>(null);
+  useEffect(() => {
+    if (awaited.current === null) return;
+    const { list, had } = awaited.current;
+    const row = list.children[had];
+    if (row === undefined) return;
+    awaited.current = null;
+    // Meanwhile a person can have gone to another field.
+    const at = document.activeElement;
+    if (at !== document.body && !(way.current?.contains(at) ?? false)) return;
+    row.querySelector<HTMLElement>("a, button, summary")?.focus({ preventScroll: true });
+  }, [shown]);
+  return {
+    way,
+    goOn: () => {
+      const list = way.current?.previousElementSibling;
+      if (list) awaited.current = { list, had: list.children.length };
+    },
+  };
+}
