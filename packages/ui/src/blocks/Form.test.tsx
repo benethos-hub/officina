@@ -67,6 +67,26 @@ test("a form is sent with its button, and the page does not load anew", () => {
   expect(send).toHaveBeenCalledOnce();
 });
 
+test("a form that a person opened comes into sight as a whole", () => {
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const fields = <Input label="Name" value="" change={vi.fn()} />;
+  render(
+    <Form label="Always there" send={vi.fn()} alwaysThere>
+      {fields}
+    </Form>,
+  );
+  expect(scroll).not.toHaveBeenCalled();
+  render(
+    <Form label="Opened" send={vi.fn()}>
+      {fields}
+    </Form>,
+  );
+  expect(scroll.mock.contexts).toEqual([screen.getByRole("form", { name: "Opened" })]);
+  expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+  expect(document.activeElement).toBe(screen.getAllByLabelText("Name")[1]);
+  scroll.mockRestore();
+});
+
 test("a field for a file tells which file a person picked", () => {
   const pick = vi.fn();
   render(

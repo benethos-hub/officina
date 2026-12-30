@@ -3,6 +3,8 @@
   display: grid;
   gap: 6px;
   margin: 8px 0 0;
+  /* When it opens, the title of its card and the edge below it are in sight too. */
+  scroll-margin: 52px 0 24px;
 }
 
 .fields label {
