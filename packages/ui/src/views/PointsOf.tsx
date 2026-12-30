@@ -23,34 +23,33 @@ interface Props {
   agents: Agent[];
   /** The points of all of them. */
   known: Known;
+  /** The point that a link led to. */
+  led: number | undefined;
 }
 
 /** The memory of an agent: what it marked, what it took in and its notes. */
-export const PointsOf = memo(function PointsOf({ agent, agents, known }: Props) {
+export const PointsOf = memo(function PointsOf({ agent, agents, known, led }: Props) {
   const own = [...known.points.values()].filter((point) => point.agent?.id === agent.id);
   const marked = own.filter((point) => point.made_from === null);
   const takenIn = own.filter((point) => point.made_from !== null && isPlain(point));
+  const rest = { agent, known, led };
   return (
     <>
       <OfOneSort
-        known={known}
+        {...rest}
         title="Points it marked"
         hint={sayWay(agent, marked.filter(isPlain), known)}
         points={marked.filter(isPlain)}
       />
       <OfOneSort
-        known={known}
+        {...rest}
         title="Points it took in"
         hint={`${sayFrom(takenIn, known)} ${sayWay(agent, takenIn, known)}`}
         points={takenIn}
       />
+      <OfOneSort {...rest} title="Findings it got" points={findingsFor(agent, agents, known)} />
       <OfOneSort
-        known={known}
-        title="Findings it got"
-        points={findingsFor(agent, agents, known)}
-      />
-      <OfOneSort
-        known={known}
+        {...rest}
         title="Findings it made"
         hint={
           agent.parent_id === null ? "" : "The agent that gets them says what became of each."
@@ -58,7 +57,7 @@ export const PointsOf = memo(function PointsOf({ agent, agents, known }: Props) 
         points={marked.filter((point) => point.kind === "finding")}
       />
       <OfOneSort
-        known={known}
+        {...rest}
         title="Notes to itself"
         hint="A note helps an agent in a long run. It is not handed on."
         points={marked.filter((point) => point.kind === "note")}
@@ -119,10 +118,12 @@ interface OfOneSortProps {
   title: string;
   hint?: string;
   points: Point[];
+  agent: Agent;
   known: Known;
+  led: number | undefined;
 }
 
-function OfOneSort({ title, hint = "", points, known }: OfOneSortProps) {
+function OfOneSort({ title, hint = "", points, agent, known, led }: OfOneSortProps) {
   if (points.length === 0) return null;
   return (
     <section aria-label={title}>
@@ -141,12 +142,13 @@ function OfOneSort({ title, hint = "", points, known }: OfOneSortProps) {
                 (fateOf(point, known) ?? undefined)
               )
             }
+            led={point.id === led}
           >
             {lineOf(point) !== point.text && (
               <p className="quoted">{showHidden(point.text)}</p>
             )}
             <About point={point} known={known} />
-            <StoryOf point={point} known={known} />
+            <StoryOf point={point} known={known} agent={agent} />
           </Unfold>
         ))}
       </Unfolds>

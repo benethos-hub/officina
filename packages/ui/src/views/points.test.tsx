@@ -80,9 +80,9 @@ function page() {
   return within(screen.getByRole("main"));
 }
 
-async function open(points: Point[]) {
+async function open(points: Point[], address = "#/runs/one") {
   server.gives.set("/api/runs/one/points", points);
-  window.location.hash = "#/runs/one";
+  window.location.hash = address;
   render(<App />);
   await join();
   follow(...AGENTS);
@@ -152,7 +152,7 @@ test("the points of the agent that is picked stand below its card", async () => 
   expect(page().getByText("From 2 engineer.")).toBeTruthy();
 });
 
-test("a point that was taken in says what was done with it from the start", async () => {
+test("a way leads from a point that was taken in to its original, and back", async () => {
   await open([WARNING, ENTRY]);
   await pick("waits 1 dispatcher");
   const [entry] = rows("Points it took in");
@@ -162,7 +162,40 @@ test("a point that was taken in says what was done with it from the start", asyn
   expect(steps[0]).toContain("A date turns into a number.");
   expect(steps[1]).toContain("1 dispatcher took it in");
   expect(steps[1]).toContain("Later runs need it.");
+  const [there, ...others] = story.querySelectorAll("a");
+  expect(others).toHaveLength(0);
+  expect(there?.getAttribute("href")).toBe("#/runs/one/1");
+
+  await go("#/runs/one/1");
+  const [original] = rows("Points it marked");
+  expect(original?.open).toBe(true);
+  expect(document.activeElement).toBe(original?.querySelector("summary"));
+  expect(original?.querySelector("a")?.getAttribute("href")).toBe("#/runs/one/2");
+  // The page of the run stays, with the connection of its timeline.
+  const sockets = FakeSocket.all.filter((one) => one.url.includes("/api/live/runs/one"));
+  expect(sockets).toHaveLength(1);
+
+  // To pick the agent that is picked changes nothing.
+  await pick("finished 2 engineer");
+  expect(window.location.hash).toBe("#/runs/one/1");
+  expect(rows("Points it marked")[0]?.open).toBe(true);
+  // With another agent the address names no point any more.
+  await pick("finished 3 reviewer");
+  await vi.waitFor(() => {
+    expect(window.location.hash).toBe("#/runs/one");
+  });
+  expect(page().getByRole("region", { name: "The agent 3 reviewer" })).toBeTruthy();
 });
+
+async function go(address: string) {
+  await act(async () => {
+    window.location.hash = address;
+    await new Promise((resolve) => {
+      window.addEventListener("hashchange", resolve, { once: true });
+    });
+  });
+  await settle();
+}
 
 test("a finding shows its outcome at the agent that made it and at the one that got it", async () => {
   const settling = step("taken_in", "worker", { decision: "settling" });
@@ -213,6 +246,9 @@ test("a finding shows its outcome at the agent that made it and at the one that 
     ["The chart has no title.", "open"],
     ["No test holds the sheet.", "left"],
   ]);
+  const [settled, undecided] = rows("Findings it got");
+  expect(settled?.querySelector("a")?.getAttribute("href")).toBe("#/runs/one/5");
+  expect(undecided?.querySelector("a")?.getAttribute("href")).toBe("#/runs/one/6");
   // Nothing went to the first agent, so nothing is said of it.
   await pick("waits 1 dispatcher");
   expect(page().queryByRole("region", { name: /^Findings/ })).toBeNull();

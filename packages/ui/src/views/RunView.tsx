@@ -14,6 +14,7 @@ import {
   OVERVIEW,
   RUNS,
   projectAddress,
+  runAddress,
   threadAddress,
   threadsAddress,
 } from "./address";
@@ -43,8 +44,14 @@ const WHO: Record<Run["entered_by"], string> = {
   server: "the server",
 };
 
+interface Props {
+  runId: string;
+  /** The number of a point that a link led to. It stands open at its agent. */
+  point?: number | undefined;
+}
+
 /** One run: its agents, a timeline that grows, and the agent that is picked. */
-export function RunView({ runId }: { runId: string }) {
+export function RunView({ runId, point }: Props) {
   const timeline = useTimeline(runId);
   const { agents, unknown } = timeline;
   const run = useRun(runId);
@@ -53,8 +60,17 @@ export function RunView({ runId }: { runId: string }) {
   useProjectOfPage(run?.project_id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = agents.find((agent) => agent.parent_id === null);
+  const withPoint = point === undefined ? undefined : known.points.get(point)?.agent?.id;
   // Until a person picks one it is the agent that works.
-  const picked = agents.find((agent) => agent.id === chosen) ?? atWork(agents)[0] ?? root;
+  const picked =
+    agents.find((agent) => agent.id === (withPoint ?? chosen)) ?? atWork(agents)[0] ?? root;
+
+  function pick(id: string) {
+    setChosen(id);
+    // The address names a point of another agent. It would lead nowhere a second time.
+    if (point !== undefined && id !== withPoint) window.location.replace(runAddress(runId));
+  }
+
   if (unknown) return <Unknown what="run" />;
   return (
     <Page>
@@ -74,7 +90,7 @@ export function RunView({ runId }: { runId: string }) {
       </PageHead>
       <Columns three>
         <Talk>
-          <Timeline timeline={timeline} run={run} picked={picked} pick={setChosen} />
+          <Timeline timeline={timeline} run={run} picked={picked} pick={pick} />
           <Waiting timeline={timeline} picked={picked} />
           <Field picked={picked} agents={agents} />
         </Talk>
@@ -83,12 +99,12 @@ export function RunView({ runId }: { runId: string }) {
             <Beside label="The agents of the run" left>
               <section aria-label="Agents">
                 <h2>Agents</h2>
-                <AgentTree agents={agents} picked={picked.id} pick={setChosen} />
+                <AgentTree agents={agents} picked={picked.id} pick={pick} />
               </section>
             </Beside>
             <Beside label="The agent that is picked">
               <AgentCard agent={picked} name={known.names.get(picked.id) ?? ""} />
-              <PointsOf agent={picked} agents={agents} known={known} />
+              <PointsOf agent={picked} agents={agents} known={known} led={point} />
               <CommandsOf
                 events={timeline.events.filter((event) => event.agent_id === picked.id)}
               />

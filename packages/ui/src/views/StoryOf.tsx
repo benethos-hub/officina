@@ -1,5 +1,7 @@
-import type { Point, PointStep } from "../api/types";
+import type { Agent, Point, PointStep } from "../api/types";
+import { Link } from "../blocks/Link";
 import { Story, StoryStep } from "../blocks/Story";
+import { pointAddress } from "./address";
 import { showHidden } from "./hidden";
 import { storyOf } from "./ofPoints";
 import type { Known, StepOfStory } from "./ofPoints";
@@ -38,8 +40,15 @@ const BY: Record<Exclude<PointStep["by"], "agent">, string> = {
   server: "The server",
 };
 
+interface Props {
+  point: Point;
+  known: Known;
+  /** The agent whose points the page shows. A way leads to the points of others. */
+  agent: Agent;
+}
+
 /** What was done with a point, from the agent that marked it up to now. */
-export function StoryOf({ point, known }: { point: Point; known: Known }) {
+export function StoryOf({ point, known, agent }: Props) {
   return (
     <Story label="What was done with it">
       {storyOf(point, known).map((one, index) => (
@@ -47,7 +56,7 @@ export function StoryOf({ point, known }: { point: Point; known: Known }) {
           key={index}
           what={
             <>
-              {whoDid(one.step, known)} {whatWasDone(one)}
+              <Who one={one} known={known} agent={agent} /> {whatWasDone(one)}
               {one.words !== null && ", in these words"}
             </>
           }
@@ -61,9 +70,20 @@ export function StoryOf({ point, known }: { point: Point; known: Known }) {
   );
 }
 
-function whoDid({ by, agent }: PointStep, { names }: Known): string {
-  if (by !== "agent") return BY[by];
-  return agent === null ? "An agent" : (names.get(agent.id) ?? agent.type);
+interface WhoProps {
+  one: StepOfStory;
+  known: Known;
+  agent: Agent;
+}
+
+/** Who did it. An agent that has a point of its own for it leads there. */
+function Who({ one: { step, point }, known, agent }: WhoProps) {
+  if (step.by !== "agent") return BY[step.by];
+  if (step.agent === null) return "An agent";
+  const { id, type, run_id: run } = step.agent;
+  const name = known.names.get(id) ?? type;
+  if (id === agent.id || id !== point.agent?.id) return name;
+  return <Link href={pointAddress(run, point.id)}>{name}</Link>;
 }
 
 function whatWasDone({ step, point: { outcome, steps } }: StepOfStory): string {
