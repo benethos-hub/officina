@@ -931,9 +931,10 @@ documentation calls each of them a filter, not a security boundary.
   replaces text, adds and removes paragraphs and chapters, and changes
   values in tables. The format stays, and so does what a person changed
   by hand. It is built directly after the thirteenth slice.
-  Today the program of the skill makes a document and changes none. An
-  agent takes the newest version into its workplace, writes a program of
-  its own for the change and saves the file under the same name.
+  **Built** on that day. The program lists the paragraphs and tables of
+  a document with a number. It takes all changes in one file, makes all
+  of them or none, and compares the new document with the old one. Word
+  opened documents that were changed three times without a repair.
   **Put off,** and kept as ideas:
   - What a document was made from is kept, the text and the program. A
     large rebuild is easier there. It would belong to the version of
@@ -942,6 +943,9 @@ documentation calls each of them a filter, not a security boundary.
   - A program in the image draws the pages of a document. An agent then
     looks at them as pictures and mends what it sees, and the web
     interface can show them too.
+  **Idea, 2026-12-30.** A document can record who changes what. The
+  program does not mark its changes there and says so. When it marks
+  them, a person can accept or refuse each one in Word. Not ordered.
   **Measured** in the image for commands with a text of 442 lines: the
   program made the document in 0.3 seconds, and a change in place took
   0.2 seconds. What costs time and money are the requests to the model.
