@@ -76,6 +76,7 @@ Look at the files of the project before you decide. Which file you write to depe
 
 5. Read what it prints. It shows each place before and after the change. When one change does not fit, it makes none and names every wrong one. Mend these in the file and run it again.
 6. Save the new document. `save_result` takes the path `new.docx`, the place `temp` and the name `report.docx`. In a repository put it in the place of the old one, as with `mv ../temp/new.docx docs/report.docx`, and commit.
+7. When `save_result` says that somebody saved a newer version meanwhile, go back to step 1. Your changes can stay in their file. List the blocks of the newer document and correct the numbers.
 
 ### The changes
 

@@ -253,7 +253,12 @@ class OpenedDocument:
 
     def remarks(self) -> Iterator[str]:
         """Say what the program does not do for this document, or what it cannot."""
-        names = (_BY_REQUEST.get(one.name) for one in self.fields)
+        names = (
+            _BY_REQUEST.get(one.name)
+            for one in self.fields
+            # A table of contents refers to pages. That is no remark of its own.
+            if not any(around.name in _BY_REQUEST for around in one.inside)
+        )
         if fields := list(dict.fromkeys(name for name in names if name)):
             yield (
                 f"The document has {', '.join(fields)}. The program does not bring that"

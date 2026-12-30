@@ -15,7 +15,16 @@ from uuid import uuid4
 import docx
 import pytest
 from PIL import Image
+from pydantic_ai import Agent, FunctionToolset
 from pydantic_ai.exceptions import ToolFailed
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent_xt_agents.files.disk import Disk
 from agent_xt_agents.reading.program import texts
@@ -25,6 +34,7 @@ from agent_xt_agents.shared.errors import ServerConnectionError
 from agent_xt_agents.shared.parts import Parts
 from agent_xt_agents.tools import project_files as tools
 from agent_xt_agents.tools.encodings import decoded
+from agent_xt_agents.tools.striking import Struck
 from agent_xt_agents.tools.surroundings import (
     FileContent,
     FileInList,
@@ -34,6 +44,8 @@ from agent_xt_agents.tools.surroundings import (
     ProjectFiles,
     Surroundings,
 )
+from agent_xt_agents.tools.versions import Noted, versions_in
+from agent_xt_agents.turns.conversation import Conversation, Messages
 from agent_xt_agents.turns.files import FilesAtDisk, FilesAtServer
 from agent_xt_common.messaging.files import (
     FILE_PART,
@@ -50,6 +62,7 @@ from agent_xt_common.messaging.files import (
     SavePart,
 )
 from agent_xt_common.messaging.tree import NotAllowed
+from agent_xt_common.messaging.turns import Step
 from agent_xt_common.texts import MAX_TEXT
 
 WHEN = datetime(2026, 12, 29, tzinfo=UTC)
@@ -446,6 +459,185 @@ async def test_a_change_keeps_what_others_saved_meanwhile(
     with pytest.raises(ToolFailed, match="Others change plan.md at this moment"):
         await _change(context, "plan.md", "nothing", "1")
     assert kept.files["plan.md"][-1] == b"nothing"
+
+
+async def _read(context: Any, name: str, version: int | None = None) -> None:
+    await tools.read_project_file(context, name, version=version)
+
+
+async def _fetch(context: Any, name: str, version: int | None = None) -> None:
+    await tools.fetch_project_file(context, name, version)
+
+
+async def _save(context: Any, name: str, text: str) -> str:
+    """Save a text from the workplace, as the other tool saves one directly."""
+    context.deps.works_in.of("temp").joinpath("mine").write_text(text)
+    return await tools.save_result(context, "mine", name, "temp")
+
+
+def _not_saved(name: str, known: int, newest: int, origin: str = "a person") -> str:
+    return (
+        f"{name} is not saved, so that nothing gets lost. You know version {known} of"
+        f" it. Meanwhile version {newest} came from {origin}. Read or fetch that one,"
+        " make your changes in it and save it. If you cannot, save yours under another"
+        " name and say so in your answer."
+    )
+
+
+@pytest.mark.parametrize("save", [_save, tools.save_text])
+@pytest.mark.parametrize("look", [_read, _fetch])
+async def test_a_file_is_not_saved_over_one_that_an_agent_does_not_know(
+    look: Any, save: Any, context: Any, kept: Kept
+) -> None:
+    kept.files["plan.md"] = [b"zero", b"one"]
+    await look(context, "plan.md")
+    kept.others = [b"by hand"]
+    # It stays so until the agent has looked.
+    for _ in range(2):
+        with pytest.raises(ToolFailed) as refused:
+            await save(context, "plan.md", "two")
+        assert refused.value.message == _not_saved("plan.md", 2, 3)
+    assert kept.files["plan.md"] == [b"zero", b"one", b"by hand"]
+    await look(context, "plan.md")
+    assert (await save(context, "plan.md", "by hand, two")).endswith("as version 4.")
+    # The agent knows what it saved itself.
+    assert (await save(context, "plan.md", "three")).endswith("as version 5.")
+    kept.others = [b"again"]
+    with pytest.raises(ToolFailed, match="You know version 5 of it. .* version 6 came"):
+        await save(context, "plan.md", "four")
+
+
+async def test_only_the_newest_version_counts_as_known(
+    context: Any, kept: Kept
+) -> None:
+    kept.files["plan.md"] = [b"one", b"two"]
+    # Nothing is known of a file that the agent did not look at.
+    kept.others = [b"three"]
+    assert (await _save(context, "plan.md", "four")).endswith("as version 4.")
+    context.deps.versions.clear()
+    # An older version is no reason to refuse, so that an agent can go back to it.
+    await _fetch(context, "plan.md", 1)
+    assert context.deps.versions == {}
+    assert (await _save(context, "plan.md", "one")).endswith("as version 5.")
+    await _read(context, "plan.md", 2)
+    assert context.deps.versions == {"plan.md": 5}
+    # Its number can be named too.
+    kept.files["plan.md"].append(b"six")
+    await _read(context, "plan.md", 6)
+    assert context.deps.versions == {"plan.md": 6}
+
+
+async def test_what_an_agent_did_not_get_is_not_known(context: Any, kept: Kept) -> None:
+    # Nobody opens the second one for this agent.
+    kept.files = {"plan.md": [b"one"], "sign.png": [b"\x89PNG\0"]}
+    with pytest.raises(ToolFailed):
+        await tools.read_project_file(context, "plan.md", first_line=9)
+    with pytest.raises(ToolFailed):
+        await _read(context, "sign.png")
+    assert context.deps.versions == {}
+
+
+async def test_a_changed_passage_says_nothing_of_the_rest(
+    context: Any, kept: Kept
+) -> None:
+    kept.files["plan.md"] = [b"one"]
+    await _change(context, "plan.md", "one", "one two")
+    assert context.deps.versions == {}
+    await _read(context, "plan.md")
+    await _change(context, "plan.md", "two", "2")
+    assert context.deps.versions == {"plan.md": 3}
+    kept.others = [b"one 2, by hand"]
+    await _change(context, "plan.md", "2", "3")
+    assert kept.files["plan.md"][-1] == b"one 3, by hand"
+    with pytest.raises(ToolFailed) as refused:
+        await tools.save_text(context, "plan.md", "all new")
+    assert refused.value.message == _not_saved("plan.md", 3, 5)
+
+
+async def test_a_copy_is_saved_on_top(
+    context: Any, kept: Kept, parts: Parts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (parts.of("working-copy") / "plan.md").write_text("in the repository")
+    context.deps = replace(context.deps, in_repository=lambda path, size: True)
+    for _ in range(2):
+        kept.others = [b"by another agent"]
+        kept.files.setdefault("plan.md", [])
+        await tools.save_result(context, "plan.md")
+    assert len(kept.files["plan.md"]) == 4
+    assert context.deps.versions == {"plan.md": 4}
+
+
+async def test_a_file_that_was_removed_meanwhile_begins_anew(
+    context: Any, kept: Kept
+) -> None:
+    kept.files["plan.md"] = [b"one", b"two"]
+    await _read(context, "plan.md")
+    del kept.files["plan.md"]
+    assert (await _save(context, "plan.md", "three")).endswith("as version 1.")
+    assert context.deps.versions == {"plan.md": 1}
+
+
+async def test_a_call_that_is_made_again_saves_nothing_twice(
+    context: Any, kept: Kept
+) -> None:
+    kept.files["plan.md"] = [b"one"]
+    await _read(context, "plan.md")
+    # The worker was lost before it could store what the first call gave back.
+    kept.files["plan.md"].append(b"two")
+    said = "plan.md was saved to the files of the project as version 2."
+    assert await _save(context, "plan.md", "two") == said
+    assert len(kept.files["plan.md"]) == 2
+    assert (await _save(context, "plan.md", "three")).endswith("as version 3.")
+
+
+async def test_the_stored_steps_hold_what_an_agent_knows(kept: Kept) -> None:
+    kept.files = {"plan.md": [b"one"], "fees.md": [b"1", b"the token"]}
+    first = [("read_project_file", {"name": one}) for one in kept.files]
+    change = {"name": "plan.md", "passage": "one", "new": "two"}
+    plays = [first, [("list_project_files", {})], [("change_project_file", change)]]
+    seen: list[ModelMessage] = []
+
+    def answer(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+        seen[:] = messages
+        done = sum(isinstance(one, ModelResponse) for one in messages)
+        if done == len(plays):
+            return ModelResponse([TextPart("done")])
+        return ModelResponse([ToolCallPart(*call) for call in plays[done]])
+
+    toolset = FunctionToolset(
+        [tools.read_project_file, tools.list_project_files, tools.change_project_file]
+    )
+    agent = Agent(
+        FunctionModel(answer),
+        deps_type=Surroundings,
+        toolsets=[Noted(Struck(toolset))],
+    )
+    no_tree: Any = None
+    around = Surroundings(
+        None, no_tree, files=kept, strike=lambda text: text.replace("token", "***")
+    )
+    await agent.run("Go.", deps=around)
+    steps: list[Step] = []
+
+    async def store(step: Step, takes: Messages) -> Messages:
+        steps.append(step)
+        return ()
+
+    conversation = Conversation([], store)
+    for message in seen:
+        await conversation.add(message)
+    stored = Conversation(steps, store).messages
+    assert versions_in(stored) == {"plan.md": 2, "fees.md": 2} == around.versions
+    assert versions_in(stored[:3]) == {"plan.md": 1, "fees.md": 2}
+    assert versions_in(stored[3:5]) == {}
+    # The model gets the text alone, without the credential.
+    given = [
+        part.content
+        for message in stored
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+    assert given[:2] == ["1\tone", "1\tthe ***"]
 
 
 async def test_an_agent_without_a_workplace_or_without_files_is_told_so(
