@@ -430,7 +430,7 @@ A list that can get long shows 20 rows at first. The line at its end says how mu
 stands there, as in "20 of 57", and a button brings 20 more. `blocks/LongList.tsx` is the one
 place for that. It keeps how much a person asked for, begins anew with another filter and
 gives the first new row the focus. In a talk the older ones come in above, so the line stands
-there.
+there. What a person reads stays where it is then.
 
 `live/pages.ts` reads such a list up to the number that a page asks for, with at most 100 rows
 in one request. When something new comes in at the top, it reads as many more. So no row goes

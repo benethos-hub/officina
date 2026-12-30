@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "./Button";
@@ -62,14 +62,14 @@ interface Props {
  * stands there, and a button brings the next part.
  */
 export function LongList({ soFar, shown, of, upwards = false, children }: Props) {
-  const { way, goOn } = useWayOn(shown);
+  const { way, goOn } = useWayOn(shown, upwards);
   const rest = shown < of && (
     <p ref={way} className="sofar">
       {shown.toLocaleString()} of {of.toLocaleString()}
       <Button
         small
         onClick={() => {
-          if (!upwards) goOn();
+          goOn();
           soFar.further(shown);
         }}
       >
@@ -86,30 +86,55 @@ export function LongList({ soFar, shown, of, upwards = false, children }: Props)
   );
 }
 
+/** The row beside which the new ones come in, and how far down it stood before. */
+interface Awaited {
+  row: Element;
+  top: number;
+}
+
 /**
- * Whoever asks for more goes on with the first of the new rows. The button is below all of
- * them then, or gone. `way` is the `ref` of the line with the button.
+ * Whoever asks for more goes on with the new row beside those that stood there: the first one
+ * below a list, the last one above a talk. The button is far from it then, or gone. In a talk
+ * what a person reads stays where it is. `way` is the `ref` of the line with the button.
  */
-function useWayOn(shown: number) {
+function useWayOn(shown: number, upwards: boolean) {
   const way = useRef<HTMLParagraphElement>(null);
-  /** The list in which the new rows are awaited, and how many it had. */
-  const awaited = useRef<{ list: Element; had: number } | null>(null);
-  useEffect(() => {
+  const awaited = useRef<Awaited | null>(null);
+  // Before the browser draws the new rows, so that nothing jumps.
+  useLayoutEffect(() => {
     if (awaited.current === null) return;
-    const { list, had } = awaited.current;
-    const row = list.children[had];
-    if (row === undefined) return;
+    const { row, top } = awaited.current;
+    const next = upwards ? row.previousElementSibling : row.nextElementSibling;
+    if (next === null || next === way.current) return;
     awaited.current = null;
+    if (upwards) keepPlace(row, top);
     // Meanwhile a person can have gone to another field.
     const at = document.activeElement;
     if (at !== document.body && !(way.current?.contains(at) ?? false)) return;
-    row.querySelector<HTMLElement>("a, button, summary")?.focus({ preventScroll: true });
-  }, [shown]);
+    next.querySelector<HTMLElement>("a, button, summary")?.focus({ preventScroll: true });
+  }, [shown, upwards]);
   return {
     way,
     goOn: () => {
-      const list = way.current?.previousElementSibling;
-      if (list) awaited.current = { list, had: list.children.length };
+      const line = way.current;
+      const row = upwards
+        ? line?.nextElementSibling
+        : line?.previousElementSibling?.lastElementChild;
+      if (row) awaited.current = { row, top: row.getBoundingClientRect().top };
     },
   };
+}
+
+/** Scroll until a row stands where it did, whatever came in above it. */
+function keepPlace(row: Element, top: number) {
+  let part = row.parentElement;
+  while (part !== null && !scrolls(part)) part = part.parentElement;
+  if (part !== null) part.scrollTop += row.getBoundingClientRect().top - top;
+}
+
+/** In a narrow window a talk has its full height, and the page around it scrolls. */
+function scrolls(part: Element): boolean {
+  const { overflowY } = getComputedStyle(part);
+  const holdsMore = part.scrollHeight > part.clientHeight;
+  return holdsMore && (overflowY === "auto" || overflowY === "scroll");
 }
