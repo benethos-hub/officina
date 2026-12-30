@@ -463,6 +463,9 @@ Decided 2026-12-28, unless a section names another date.
   directly after the thirteenth slice.
 - To keep what a document was made from, and to draw the pages of a
   document as pictures, are both put off. They stay as ideas.
+- Two skills for coding are taken in. One refreshes what a project
+  depends on, and one reviews a repository. Both exist for other
+  agent systems and are adapted to this one.
 
 ## Not decided
 
