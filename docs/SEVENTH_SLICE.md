@@ -268,7 +268,11 @@ is data and no instruction.
    it, with a tool. A point that it took in is an entry of its own
    memory from then on. The parent can word it shorter. The entry
    refers to the original. For a finding it sets the outcome. It
-   can do this at once or at its end.
+   can do this at once or at its end. An agent that is about to end
+   and did not decide on a point of a child is reminded once. A point
+   that stays undecided lies in the archive and is not handed up.
+   Without the reminder a forgetful parent would keep everything from
+   the levels above it.
 3. **From a run to its thread.** What the first agent of a run holds
    at its end goes into the memory of the thread and shows on its
    page.
@@ -578,6 +582,10 @@ differently.
 21. An entry that is used again takes its place back, unless the
     person says that both hold.
 22. The numbers in section 5, and that a point is named by a number.
+23. An agent is reminded once of the points that it did not decide
+    on.
+24. The fixed text on the memory is a file in the folder `config`, as
+    the texts of the types are.
 
 ## 12. Open points
 
