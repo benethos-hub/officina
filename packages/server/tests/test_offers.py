@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 
-from agent_xt_common.messaging.console import AskConsole, CloseThread, Done
+from agent_xt_common.messaging.console import AskConsole, CloseThread, Done, Mode
 from agent_xt_common.messaging.memory import (
     FindingOutcome,
     LeavePoints,
@@ -24,6 +24,7 @@ from agent_xt_common.messaging.memory import (
 )
 from agent_xt_common.states import PointAuthor, PointLevel, PointState
 from agent_xt_server.domain.catalog import Catalog
+from agent_xt_server.domain.console.conversation import SummarySizes
 from agent_xt_server.domain.console.requests import Console
 from agent_xt_server.domain.points.decisions import Decision, block
 from agent_xt_server.domain.projects.projects import Projects
@@ -312,6 +313,36 @@ async def test_what_a_coordinator_marked_that_did_not_finish_is_only_offered(
     assert (offer.state, offer.for_person) == (PointState.OFFERED, False)
     _, told = await project.coordinate()
     assert "Three gates." in told
+
+
+@pytest.mark.parametrize(
+    "summaries", [SummarySizes(run=100, runs=100, conversation=150)], indirect=True
+)
+@pytest.mark.parametrize("by_person", [False, True])
+async def test_what_a_run_that_folds_marks_is_only_offered(
+    project: Any, projects: Projects, threads: Threads, by_person: bool
+) -> None:
+    if by_person:
+        await projects.change(project.project_id, memory=Mode.MANUAL)
+    for _ in range(2):
+        coordinator, _ = await project.coordinate()
+        await coordinator.family.finish(coordinator.root, "a" * 80)
+    fold, told = await project.coordinate()
+    run = (await threads.runs(project.console))[-1]
+    assert (run.id, run.folds_to, told) == (fold.family.run_id, 1, "")
+    assert "belongs in the memory of the project" in run.task
+    # It sees what the project has, and it takes nothing in.
+    await fold.told(SearchMemory(words="gates"))
+    mark = await fold.mark(text="Three gates.")
+    await fold.family.finish(fold.root)
+
+    (offer,) = await project.entries()
+    assert (offer.state, offer.for_person) == (PointState.OFFERED, by_person)
+    assert (offer.made_from, offer.found_by) == (mark, fold.root)
+    # No run is entered for it alone.
+    assert len(await threads.runs(project.console)) == 3
+    _, told = await project.coordinate()
+    assert ("Three gates." in told) is not by_person
 
 
 async def test_an_offer_names_the_entry_that_took_the_place_of_the_corrected_one(

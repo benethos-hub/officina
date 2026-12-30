@@ -122,8 +122,9 @@ for it.
 
 When these texts pass 6,000 characters together, the server enters a run of the console
 that folds the oldest into the summary of the conversation. It does so when nothing
-waits in the console. In that run the coordinator writes its notes first and then the
-summary, with at most 4,000 characters. The later runs get it in front of the summaries
+waits in the console. In that run the coordinator first writes its notes and marks points
+for the memory of the project. These points are only offered, and its next run decides on
+them. Then it writes the summary, with at most 4,000 characters. The later runs get it in front of the summaries
 that stayed. Until then they get every summary. A fold that fails holds nothing up. It is
 tried again after the next run. `AGENT_XT_SERVER_SUMMARIES_OF_RUNS` and
 `AGENT_XT_SERVER_SUMMARY_OF_CONVERSATION` set other limits.
@@ -223,8 +224,9 @@ rest offers its points to the project, and the coordinator decides on each one.
 | `none` | nothing. It keeps no memory, and its type can name none of these tools. |
 
 A type without the field reads every level. One that names `search_web`, `read_page` or
-`remote` then reads its own points alone, since what it read could leave with its next
-question. The example says otherwise for the engineer, the reader and the researcher.
+`network` then reads its own points alone, since what it read could leave with its next
+question or command. The example says otherwise for the engineer, the integrator, the
+integration-reviewer, the reader and the researcher.
 
 | Tool | What it does |
 |---|---|
@@ -258,7 +260,8 @@ fits, behind the text of the type and before the instructions of the project.
   The reminder costs one more request to the model.
 - For the coordinator `take_in_point` and `leave_points` decide on what threads offer. It
   gets the offers with its run and lists the open ones with the level `offered`. What it
-  marks itself goes into the memory of the project at the end of its run.
+  marks itself goes into the memory of the project at the end of its run. What it marks
+  while it folds the conversation is only offered.
 - An entry of a project says when the result of its thread is not brought in yet, or when
   that thread was given up.
 - The server decides what an agent reads, by its place in the tree and by its type. Agents

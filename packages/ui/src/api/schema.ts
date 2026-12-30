@@ -1838,6 +1838,16 @@ export interface components {
             data: components["schemas"]["PersonMessageData"];
         };
         /**
+         * MissingNeeds
+         * @description What a skill needs and the image for commands does not hold.
+         */
+        MissingNeeds: {
+            /** Programs */
+            programs: string[];
+            /** Python Packages */
+            python_packages: string[];
+        };
+        /**
          * MissingSkill
          * @description A name for which there is no skill. A type or a project names it.
          */
@@ -3124,7 +3134,7 @@ export interface components {
             agent_id: string;
             /** Loaded */
             loaded: boolean;
-            missing: components["schemas"]["agent_xt_common__skills__MissingNeeds"] | null;
+            missing: components["schemas"]["UnmetNeeds"] | null;
         };
         /** SkillLoadEnded */
         SkillLoadEnded: {
@@ -3178,7 +3188,7 @@ export interface components {
             skill: string;
             /** Loaded */
             loaded: boolean;
-            missing: components["schemas"]["agent_xt_common__messaging__events__MissingNeeds"] | null;
+            missing: components["schemas"]["MissingNeeds"] | null;
         };
         /**
          * Text
@@ -3490,6 +3500,16 @@ export interface components {
             succeeded: boolean;
             result: components["schemas"]["Text"];
         };
+        /**
+         * UnmetNeeds
+         * @description What the image for commands did not hold when an agent loaded a skill.
+         */
+        UnmetNeeds: {
+            /** Programs */
+            programs: string[];
+            /** Python Packages */
+            python_packages: string[];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3662,26 +3682,6 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
-        };
-        /**
-         * MissingNeeds
-         * @description What a skill needs and the image for commands does not hold.
-         */
-        agent_xt_common__messaging__events__MissingNeeds: {
-            /** Programs */
-            programs: string[];
-            /** Python Packages */
-            python_packages: string[];
-        };
-        /**
-         * MissingNeeds
-         * @description What the image for commands did not hold when an agent loaded a skill.
-         */
-        agent_xt_common__skills__MissingNeeds: {
-            /** Programs */
-            programs: string[];
-            /** Python Packages */
-            python_packages: string[];
         };
     };
     responses: never;

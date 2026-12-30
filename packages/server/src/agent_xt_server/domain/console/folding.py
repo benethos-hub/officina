@@ -7,10 +7,10 @@ runs of the console get every summary.
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from uuid import UUID, uuid4
 
-from agent_xt_common.descriptions.agent_types import FOLDING_TOOLS
+from agent_xt_common.descriptions.agent_types import FOLDING_TOOLS, Tool
 from agent_xt_common.states import Author, RunState, ThreadKind
 from agent_xt_server.data.storage.database import Transaction
 from agent_xt_server.domain.catalog import Catalog
@@ -23,16 +23,32 @@ from agent_xt_server.domain.runs.first_agents import (
 )
 from agent_xt_server.shared.records import NewRun, Run, RunOfConsole
 
-_TASK = (
+_BEGIN = (
     "The summaries of your earlier runs have become long. Fold those that you get here"
-    " into one summary of the conversation.\n\n"
-    "First write into your notes what later runs must know for longer: the goals that"
-    " are open, what the person decided and what you agreed on. Then end this run with"
-    " end_fold and the new summary. It takes the place of the conversation so far and"
-    " of every summary that you get here. Nothing else of them stays with you. Say"
-    " what was asked and decided and what is still open. Repeat a question or an offer"
-    " that nobody answered in its own words, with the number of its run."
+    " into one summary of the conversation."
 )
+_NOTES = (
+    "First write into your notes what later runs must know for longer: the goals that"
+    " are open, what the person decided and what you agreed on."
+)
+_NOTES_AND_POINTS = (
+    "First keep what must be known for longer.\n\n"
+    "- What the agents of every later thread have to know belongs in the memory of the"
+    " project, such as what the person decided for all work. Look there first, with"
+    " search_memory and with list_points for what is offered already. Mark what is"
+    " missing with mark_point. It is only offered. You decide on it in a later run, or"
+    " a person does.\n"
+    "- What you plan, the goals that are open and what you agreed on with the person"
+    " belongs in your notes."
+)
+_END = (
+    "Then end this run with end_fold and the new summary. It takes the place of the"
+    " conversation so far and of every summary that you get here. Nothing else of them"
+    " stays with you. Say what was asked and decided and what is still open. Repeat a"
+    " question or an offer that nobody answered in its own words, with the number of"
+    " its run."
+)
+_FOR_POINTS: frozenset[Tool] = frozenset({"mark_point", "search_memory", "list_points"})
 
 _log = logging.getLogger(__name__)
 
@@ -68,17 +84,24 @@ async def fold_when_long(
         return ()
     tools = tuple(tool for tool in kind.tools if tool in FOLDING_TOOLS)
     kind = kind.model_copy(update={"tools": tools})
+    task = _task(tools)
     new = NewRun(
         id=uuid4(),
-        task=_TASK,
+        task=task,
         state=RunState.OPENED,
         entered_by=Author.SERVER,
         thread_id=console.id,
         place=len(await data.runs.of_thread(console.id)) + 1,
         folds_to=leaving[-1].place,
     )
-    await add_run(data, new, first_agent(catalog, new.id, _TASK, kind))
+    await add_run(data, new, first_agent(catalog, new.id, task, kind))
     return (new.id,)
+
+
+def _task(tools: Collection[Tool]) -> str:
+    """Say what the coordinator does. Its type can leave out the tools for points."""
+    keeps = _NOTES_AND_POINTS if set(tools) >= _FOR_POINTS else _NOTES
+    return "\n\n".join([_BEGIN, keeps, _END])
 
 
 def those_that_leave(carried: Sequence[RunOfConsole], size: int) -> list[RunOfConsole]:

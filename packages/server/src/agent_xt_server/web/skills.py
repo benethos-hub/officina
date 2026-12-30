@@ -7,12 +7,12 @@ from dataclasses import asdict
 from fastapi import FastAPI
 
 from agent_xt_common.skills import (
-    MissingNeeds,
     MissingSkill,
     RefusedSkill,
     Skill,
     SkillList,
     SkillLoad,
+    UnmetNeeds,
 )
 from agent_xt_server.domain.projects import skills
 
@@ -54,7 +54,7 @@ def _skill_sent(one: skills.ListedSkill) -> Skill:
 
 
 def _load_sent(load: skills.SkillLoad) -> SkillLoad:
-    missing = MissingNeeds(
+    missing = UnmetNeeds(
         programs=list(load.programs), python_packages=list(load.python_packages)
     )
     return SkillLoad(

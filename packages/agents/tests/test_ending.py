@@ -19,7 +19,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from agent_xt_agents.agent import build_agent
 from agent_xt_agents.tools.calls import Tree
 from agent_xt_agents.tools.surroundings import Surroundings
-from agent_xt_common.descriptions.agent_types import AgentType
+from agent_xt_common.descriptions.agent_types import FOLDING_TOOLS, AgentType
 from agent_xt_common.messaging.console import (
     AskConsole,
     ConsoleBriefing,
@@ -29,6 +29,7 @@ from agent_xt_common.messaging.console import (
     SummarizeRun,
     WriteNote,
 )
+from agent_xt_common.messaging.memory import AskMemory, MarkPoint, PointKind
 from agent_xt_common.messaging.tree import NotAllowed
 from agent_xt_common.messaging.turns import Briefing
 
@@ -50,7 +51,7 @@ class Server:
     """Keeps what it is asked and refuses a summary over 20 characters."""
 
     def __init__(self) -> None:
-        self.asked: list[AskConsole] = []
+        self.asked: list[AskConsole | AskMemory] = []
 
     async def ask_console(self, request: AskConsole) -> Done | NotAllowed:
         self.asked.append(request)
@@ -59,6 +60,10 @@ class Server:
         if isinstance(asked, summaries) and len(asked.text) > 20:
             return NotAllowed(reason="The summary has too many characters.")
         return Done(text="Done.")
+
+    async def ask_memory(self, request: AskMemory) -> Done:
+        self.asked.append(request)
+        return Done(text="Point 1 is kept.")
 
 
 def _briefing(**fields: Any) -> Briefing:
@@ -162,6 +167,20 @@ async def test_a_run_that_folds_ends_with_the_summary_of_the_conversation() -> N
     calls = [[_fold("a" * 21, str(number))] for number in range(9)]
     ended, _ = await _run(server, folds, *calls)
     assert ended.startswith("Nothing was folded.")
+
+
+async def test_a_run_that_folds_marks_a_point_before_it_ends() -> None:
+    server = Server()
+    point = {"kind": "decision", "text": "Use euros.", "reason": "The person said so."}
+    calls = [ToolCallPart("mark_point", point, "point"), _fold("Cars.", "end")]
+    folds = _briefing(console=CONSOLE.model_copy(update={"folds": True}))
+    kind = folds.type.model_copy(update={"tools": tuple(FOLDING_TOOLS)})
+    ended, _ = await _run(server, folds.model_copy(update={"type": kind}), calls)
+    assert ended == "The summary of the conversation is written."
+    marked, summary = [one.request for one in server.asked]
+    assert isinstance(marked, MarkPoint)
+    assert (marked.point_kind, marked.text) == (PointKind.DECISION, "Use euros.")
+    assert summary == SummarizeConversation(text="Cars.")
 
 
 async def test_a_run_that_folds_asks_nobody_and_ends_in_no_other_way() -> None:

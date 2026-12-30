@@ -4882,6 +4882,38 @@
         ],
         "title": "MessageTaken"
       },
+      "MissingNeeds": {
+        "properties": {
+          "programs": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]*$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Programs"
+          },
+          "python_packages": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Python Packages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "programs",
+          "python_packages"
+        ],
+        "title": "MissingNeeds",
+        "description": "What a skill needs and the image for commands does not hold."
+      },
       "MissingSkill": {
         "properties": {
           "name": {
@@ -8567,7 +8599,7 @@
           "missing": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/agent_xt_common__skills__MissingNeeds"
+                "$ref": "#/components/schemas/UnmetNeeds"
               },
               {
                 "type": "null"
@@ -8677,7 +8709,7 @@
           "missing": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/agent_xt_common__messaging__events__MissingNeeds"
+                "$ref": "#/components/schemas/MissingNeeds"
               },
               {
                 "type": "null"
@@ -9394,6 +9426,31 @@
         ],
         "title": "ToolReturnedData"
       },
+      "UnmetNeeds": {
+        "properties": {
+          "programs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Programs"
+          },
+          "python_packages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Python Packages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "programs",
+          "python_packages"
+        ],
+        "title": "UnmetNeeds",
+        "description": "What the image for commands did not hold when an agent loaded a skill."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -9799,63 +9856,6 @@
         ],
         "title": "WebSearchedData",
         "description": "What left the system for a search of the web, and the pages it returned."
-      },
-      "agent_xt_common__messaging__events__MissingNeeds": {
-        "properties": {
-          "programs": {
-            "items": {
-              "type": "string",
-              "maxLength": 100,
-              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]*$"
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Programs"
-          },
-          "python_packages": {
-            "items": {
-              "type": "string",
-              "maxLength": 100,
-              "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$"
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Python Packages"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "programs",
-          "python_packages"
-        ],
-        "title": "MissingNeeds",
-        "description": "What a skill needs and the image for commands does not hold."
-      },
-      "agent_xt_common__skills__MissingNeeds": {
-        "properties": {
-          "programs": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Programs"
-          },
-          "python_packages": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Python Packages"
-          }
-        },
-        "type": "object",
-        "required": [
-          "programs",
-          "python_packages"
-        ],
-        "title": "MissingNeeds",
-        "description": "What the image for commands did not hold when an agent loaded a skill."
       }
     }
   }

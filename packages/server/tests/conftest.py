@@ -950,7 +950,7 @@ class Memories:
         self._threads = threads
         self.work = work
         self.marking_of = marking_of
-        self._console = console
+        self.console = console
         self.project_id = project_id
 
     async def thread(self, title: str = "Fees") -> UUID:
@@ -976,9 +976,9 @@ class Memories:
 
         Its first turn is lost, and the second one is told the same.
         """
-        line = await self._threads.runs(self._console)
+        line = await self._threads.runs(self.console)
         waits = [one.id for one in line if one.state == "opened"]
-        run_id = waits[0] if waits else await self._threads.enter(self._console, "b")
+        run_id = waits[0] if waits else await self._threads.enter(self.console, "b")
         family = await self.work(run_id)
         briefing = await family.begin(family.root)
         assert isinstance(briefing, Briefing)

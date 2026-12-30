@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
-class MissingNeeds(BaseModel):
+class UnmetNeeds(BaseModel):
     """What the image for commands did not hold when an agent loaded a skill."""
 
     programs: list[str]
@@ -24,7 +24,7 @@ class SkillLoad(BaseModel):
     # Whether the agent got the instructions.
     loaded: bool
     # Missing when nobody looked, as for an agent that runs no commands.
-    missing: MissingNeeds | None
+    missing: UnmetNeeds | None
 
 
 class Skill(BaseModel):
