@@ -128,6 +128,11 @@ every step with its time, from the agent that marked it to the newest one.
 another. The name of an agent in a step leads to the point of that agent. So there is a
 way from a point that was taken in to its original, and back.
 
+The timeline says in words what an agent did with the memory, and the filter "Points"
+shows these entries alone. A call that was refused is shown as the call of any other tool.
+What a search or a list found is a text that the server wrote for the agent.
+`views/FoundPoints.tsx` reads the points in it, and shows a line of another form as it is.
+
 The server tells no change of a point. The page loads the points again when an event of
 the run says that a tool changed one or that an agent ended.
 

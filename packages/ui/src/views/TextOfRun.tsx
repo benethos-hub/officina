@@ -50,11 +50,11 @@ export function Result({ event }: { event: ToolReturned }) {
 /** From here on a text is folded: more lines or more characters than these. */
 const LONG = { lines: 6, characters: 400 };
 
-function isLong(text: string): boolean {
+export function isLong(text: string): boolean {
   return text.length > LONG.characters || text.split("\n").length > LONG.lines;
 }
 
-function sayLines(text: string): string {
+export function sayLines(text: string): string {
   const lines = text.trimEnd().split("\n").length;
   return lines === 1 ? "1 line" : `${String(lines)} lines`;
 }

@@ -316,6 +316,53 @@ test("a point that an agent marks comes in without a reload", async () => {
   expect(rows("Points it marked")).toHaveLength(1);
 });
 
+function called(position: number, tool: string, given: unknown, succeeded = true): Event[] {
+  const frame = {
+    contract: 6 as const,
+    run_id: "one",
+    agent_id: "top",
+    turn: 1,
+    time: "2026-01-02T03:04:05Z",
+  };
+  const at = (place: number) => ({ position: place, id: `event-${String(place)}`, seq: place });
+  const call = { tool, call_id: `call-${String(position)}` };
+  const text = (value: string) => ({ text: value, cut: false });
+  return [
+    {
+      ...frame,
+      ...at(position),
+      kind: "tool_called",
+      data: { ...call, arguments: text(JSON.stringify(given)) },
+    },
+    {
+      ...frame,
+      ...at(position + 1),
+      kind: "tool_returned",
+      data: { ...call, succeeded, result: text("what the server said") },
+    },
+  ];
+}
+
+test("the timeline says what an agent did with points, and shows that alone", async () => {
+  await open([WARNING, ENTRY]);
+  follow(
+    ...called(1, "read_file", { path: "report.py" }),
+    ...called(3, "take_in_point", { point: 1, text: ENTRY.text, reason: "Later runs need it." }),
+    ...called(5, "leave_points", { points: [] }, false),
+  );
+  const titles = () =>
+    [...document.querySelectorAll(".event strong")].map((one) => one.textContent);
+  // What did nothing is shown as the call of any other tool, with the reason of the server.
+  const ofMemory = ["The agent took in a warning of 2 engineer", "Tool leave_points"];
+  expect(titles()).toEqual(["Tool read_file", ...ofMemory]);
+  expect(page().getByText("The call failed")).toBeTruthy();
+  const kinds = within(page().getByRole("group", { name: "Kind" }));
+  fireEvent.click(kinds.getByRole("button", { name: "Points" }));
+  expect(titles()).toEqual(ofMemory);
+  fireEvent.click(kinds.getByRole("button", { name: "Tools" }));
+  expect(titles()).toHaveLength(3);
+});
+
 test("a server that knows no points shows a run as before", async () => {
   await open([]);
   cleanup();

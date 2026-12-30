@@ -56,6 +56,7 @@ export function RunView({ runId, point }: Props) {
   const { agents, unknown } = timeline;
   const run = useRun(runId);
   const points = usePointsOfRun(runId, timeline.events);
+  // A long timeline draws anew what gets another one.
   const known = useMemo(() => knownOf(points, agents), [points, agents]);
   useProjectOfPage(run?.project_id ?? null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -90,7 +91,13 @@ export function RunView({ runId, point }: Props) {
       </PageHead>
       <Columns three>
         <Talk>
-          <Timeline timeline={timeline} run={run} picked={picked} pick={pick} />
+          <Timeline
+            timeline={timeline}
+            run={run}
+            known={known}
+            picked={picked}
+            pick={pick}
+          />
           <Waiting timeline={timeline} picked={picked} />
           <Field picked={picked} agents={agents} />
         </Talk>

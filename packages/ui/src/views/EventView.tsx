@@ -8,6 +8,8 @@ import { useAnswer } from "../live/signs";
 import { sayAnswer } from "./answers";
 import { Formatted } from "./Formatted";
 import { showHidden } from "./hidden";
+import { sayMemoryCall } from "./memoryCalls";
+import type { Known } from "./ofPoints";
 import { sayOutcome } from "./outcome";
 import { Block, Cut, Result } from "./TextOfRun";
 import { Time } from "./Time";
@@ -24,6 +26,8 @@ interface Props {
   last: boolean;
   /** The text of this answer is the result of the agent. The event at its end has it. */
   isResult?: boolean;
+  /** The memory of the run, for a call that has to do with it. */
+  known?: Known | undefined;
 }
 
 const THREAD_BRANCH = {
@@ -75,6 +79,7 @@ function describe({
   check,
   last,
   isResult = false,
+  known,
 }: Props): { title: string; body: ReactNode } {
   switch (event.kind) {
     case "agent_started":
@@ -120,8 +125,12 @@ function describe({
           </>
         ),
       };
-    case "tool_called":
-      return {
+    case "tool_called": {
+      const said =
+        known === undefined || result === undefined
+          ? null
+          : sayMemoryCall(event, result, known);
+      return said ?? {
         title: `Tool ${event.data.tool}`,
         body: (
           <>
@@ -134,6 +143,7 @@ function describe({
           </>
         ),
       };
+    }
     case "tool_returned":
       return {
         title: `Result of the tool ${event.data.tool}`,

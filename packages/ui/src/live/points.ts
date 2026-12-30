@@ -13,6 +13,14 @@ const CHANGING = new Set([
   "set_outcome",
 ]);
 
+/** The tools with which an agent only reads. */
+const READING = new Set(["search_memory", "list_points", "read_point", "read_child"]);
+
+/** Say whether a tool is one of the memory. */
+export function isOfMemory(tool: string): boolean {
+  return CHANGING.has(tool) || READING.has(tool);
+}
+
 /**
  * The points of all agents of a run, the oldest first. Null before the first load, and
  * for good at a server that is older than they are.
