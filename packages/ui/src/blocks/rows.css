@@ -183,11 +183,19 @@
   display: block;
 }
 
+/* A row too narrow for all buttons has them in two lines, so that none is out of reach. */
 .entrytools {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+@media (width < 700px) {
+  .entrytools {
+    gap: 6px;
+  }
 }
 
 /* What is open below a row belongs to it, so no line parts them. */
