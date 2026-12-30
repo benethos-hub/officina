@@ -249,8 +249,9 @@ its call.
   any other child and sees only the question. So its tokens and its
   answer stand in the tree.
 - Which tools an adviser has is a matter of its type. The example
-  has none. No type of the example set may spawn the adviser, so
-  the shipped example asks no larger model.
+  has none. In the second slice no type of the example set might
+  spawn the adviser. Since 2026-12-30 the architect and the
+  engineer may.
 - A further question goes up with the tool `ask_above`. The agent
   waits. Its parent gets the question as the result of its call.
 - The parent answers with the tool `answer_agent`. The child gets a

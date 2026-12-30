@@ -1,0 +1,334 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { App } from "../App";
+import type { Account, SignInEntry } from "../api/users";
+import { FakeServer, join, settle } from "../live/fakeServer";
+import { UserContext, page } from "../live/session";
+import { sayWhat } from "./SignIns";
+
+const ROBIN = { id: "u1", name: "Robin", administrator: true };
+const TIME = "2026-01-02T03:04:05Z";
+const SECRET = "maple orbit seven lantern";
+
+let server: FakeServer;
+
+beforeEach(() => {
+  server = new FakeServer();
+  give([anAccount("u1", "Robin", { administrator: true }), anAccount("u2", "Kim")]);
+  server.gives.set("/api/sign-ins", aRecord([]));
+  server.gives.set("/api/sign-ins?user=u1", aRecord([]));
+  server.gives.set("/api/sign-ins?user=u2", aRecord([]));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+function anAccount(id: string, name: string, changes: Partial<Account> = {}): Account {
+  return {
+    id,
+    name,
+    administrator: false,
+    state: "active",
+    one_time_until: null,
+    password_set_at: TIME,
+    last_sign_in: TIME,
+    sessions: 0,
+    tokens: [],
+    second_factors: [],
+    ...changes,
+  };
+}
+
+function anEntry(number: number, changes: Partial<SignInEntry> = {}): SignInEntry {
+  return {
+    number,
+    time: TIME,
+    kind: "signed_in",
+    user: { id: "u2", name: "Kim" },
+    address: "192.0.2.17",
+    by: null,
+    about: null,
+    ...changes,
+  };
+}
+
+function aRecord(entries: SignInEntry[]) {
+  return { entries, older: false, total: entries.length };
+}
+
+function give(users: Account[]) {
+  server.gives.set("/api/users", { users });
+}
+
+async function open(address: string, user = ROBIN) {
+  window.location.hash = address;
+  render(
+    <UserContext value={user}>
+      <App />
+    </UserContext>,
+  );
+  await join();
+}
+
+async function press(name: string | RegExp) {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await settle();
+}
+
+async function prove(button: string) {
+  fireEvent.change(screen.getByLabelText("Your own password"), {
+    target: { value: "my own long password" },
+  });
+  await press(button);
+}
+
+const PROOF = { password: "my own long password" };
+
+function card(title: string) {
+  return within(screen.getByRole("region", { name: title }));
+}
+
+test("the list names each user, how they stand and who one is", async () => {
+  give([
+    anAccount("u1", "Robin", { administrator: true }),
+    anAccount("u2", "Kim", { state: "switched_off" }),
+    anAccount("u3", "Sam", { state: "password_due", last_sign_in: null }),
+  ]);
+  await open("#/users");
+  const rows = within(screen.getByRole("list", { name: "Users" })).getAllByRole("link");
+  expect(rows.map((row) => row.getAttribute("href"))).toEqual([
+    "#/users/u1",
+    "#/users/u2",
+    "#/users/u3",
+  ]);
+  expect(rows[0]?.textContent).toMatch(/^Robin, youAdministratoractive/);
+  expect(rows[1]?.textContent).toMatch(/^Kimswitched off/);
+  expect(rows[2]?.textContent).toBe("Saminvitednever signed in");
+});
+
+test("a long list of users comes in parts", async () => {
+  give(Array.from({ length: 25 }, (_, at) => anAccount(`u${String(at)}`, `n${String(at)}`)));
+  await open("#/users");
+  const list = () => within(screen.getByRole("list", { name: "Users" })).getAllByRole("link");
+  expect(list()).toHaveLength(20);
+  await press("Show more");
+  expect(list()).toHaveLength(25);
+});
+
+test("a new user gets a one-time password that is shown once and stays nowhere", async () => {
+  await open("#/users");
+  await press("New user");
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Sam " } });
+  fireEvent.click(screen.getByLabelText("An administrator"));
+  server.answers.set("/api/users", {
+    status: 201,
+    body: { user: anAccount("u3", "Sam"), password: SECRET, until: TIME },
+  });
+  give([anAccount("u1", "Robin"), anAccount("u3", "Sam", { state: "password_due" })]);
+  await prove("Make the user");
+  expect(server.sent).toEqual([
+    {
+      method: "POST",
+      path: "/api/users",
+      body: { name: "Sam", administrator: true, proof: PROOF },
+    },
+  ]);
+  expect(card("Sam can sign in now").getByText(SECRET)).toBeDefined();
+  expect(screen.getByRole("link", { name: /^Sam/ })).toBeDefined();
+
+  await press("I have it");
+  const left = () => [
+    document.documentElement.outerHTML,
+    window.location.href,
+    JSON.stringify([localStorage, sessionStorage].map((kept) => Object.entries(kept))),
+    JSON.stringify([...server.gives.values()]),
+  ];
+  expect(left().join()).not.toContain(SECRET);
+  // Nothing brings it back, also not the same form.
+  await press("New user");
+  expect(left().join()).not.toContain(SECRET);
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("");
+  expect(screen.getByLabelText<HTMLInputElement>("Your own password").value).toBe("");
+});
+
+test("a wrong password is asked for again, and a name that is taken keeps it", async () => {
+  await open("#/users");
+  await press("New user");
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Kim" } });
+  server.answers.set("/api/users", { status: 409, body: { detail: "The name is taken." } });
+  await prove("Make the user");
+  expect(screen.getByRole("alert").textContent).toBe("The name is taken.");
+  const field = screen.getByLabelText<HTMLInputElement>("Your own password");
+  expect(field.value).toBe(PROOF.password);
+
+  server.answers.set("/api/users", {
+    status: 429,
+    body: { detail: "Too many wrong tries." },
+    headers: { "Retry-After": "60" },
+  });
+  await press("Make the user");
+  expect(field.value).toBe("");
+  expect(screen.getByText("The next try counts in 60 seconds.")).toBeDefined();
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Make the user" });
+  expect(button.disabled).toBe(true);
+});
+
+test("the page of a user gives them a new one-time password", async () => {
+  await open("#/users/u2");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Kim");
+  await press("Give a new one-time password");
+  server.answers.set("/api/users/u2/password", {
+    status: 200,
+    body: { password: SECRET, until: TIME },
+  });
+  give([anAccount("u2", "Kim", { state: "password_due", one_time_until: TIME })]);
+  await prove("Make the password");
+  expect(server.sent.at(-1)?.body).toEqual({ proof: PROOF });
+  const access = card("Access");
+  expect(access.getByText(SECRET)).toBeDefined();
+  expect(access.getByText(/a one-time password, until/)).toBeDefined();
+  await press("I have it");
+  expect(document.documentElement.outerHTML).not.toContain(SECRET);
+});
+
+test("the mark of an administrator changes with the own password", async () => {
+  await open("#/users/u2");
+  await press("Change whether this is an administrator");
+  give([anAccount("u2", "Kim", { administrator: true })]);
+  await prove("Make them an administrator");
+  expect(server.sent).toEqual([
+    { method: "PATCH", path: "/api/users/u2", body: { administrator: true, proof: PROOF } },
+  ]);
+  expect(card("Administrator").getByText(/^Yes\./)).toBeDefined();
+  expect(screen.queryByLabelText("Your own password")).toBeNull();
+});
+
+test("what a user has open is ended, and the second factor needs the password", async () => {
+  give([
+    anAccount("u2", "Kim", { sessions: 2, tokens: ["editor"], second_factors: ["Phone"] }),
+  ]);
+  await open("#/users/u2");
+  await press("End all sessions");
+  expect(server.sent).toEqual([]);
+  await press("End the sessions");
+  await press("Remove all tokens");
+  await press("Remove the tokens");
+  await press("Take the second factor away");
+  await prove("Take it away");
+  expect(server.sent).toEqual([
+    { method: "DELETE", path: "/api/users/u2/sessions", body: undefined },
+    { method: "DELETE", path: "/api/users/u2/tokens", body: undefined },
+    { method: "DELETE", path: "/api/users/u2/second-factor", body: { proof: PROOF } },
+  ]);
+});
+
+test("a user is switched off after a question and on again at once", async () => {
+  await open("#/users/u2");
+  await press("Switch off");
+  expect(server.sent).toEqual([]);
+  give([anAccount("u2", "Kim", { state: "switched_off" })]);
+  await press("Switch Kim off");
+  // Nobody who is switched off gets a password.
+  expect(screen.queryByRole("button", { name: "Give a new one-time password" })).toBeNull();
+  await press("Switch on again");
+  expect(server.sent.map(({ body }) => body)).toEqual([
+    { switched_off: true },
+    { switched_off: false },
+  ]);
+});
+
+test("a user is removed after a question, and the page leads back to the list", async () => {
+  await open("#/users/u2");
+  await press("Remove");
+  expect(screen.getByText(/^Remove Kim for good\?/)).toBeDefined();
+  await press("Remove Kim");
+  expect(server.sent).toEqual([{ method: "DELETE", path: "/api/users/u2", body: undefined }]);
+  expect(window.location.hash).toBe("#/users");
+});
+
+test("nobody ends, unmarks or resets the own user, but the own name can change", async () => {
+  const anew = vi.spyOn(page, "beginAnew").mockImplementation(() => undefined);
+  give([anAccount("u1", "Robin", { administrator: true, sessions: 1, tokens: ["editor"] })]);
+  await open("#/users/u1");
+  const sheet = screen.getByRole("main");
+  expect(
+    within(sheet)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent),
+  ).toEqual(["Change the name"]);
+  await press("Change the name");
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+    target: { value: "Robin B " },
+  });
+  await press("Keep");
+  expect(server.sent.at(-1)?.body).toEqual({ name: "Robin B" });
+  expect(anew).toHaveBeenCalledOnce();
+});
+
+test("an address of a user who is gone says so", async () => {
+  await open("#/users/u9");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("No such user");
+});
+
+test("the record says what happened, to whom and from where", async () => {
+  server.gives.set(
+    "/api/sign-ins",
+    aRecord([
+      anEntry(3),
+      anEntry(2, { kind: "refused", user: null }),
+      anEntry(1, { kind: "user_made", by: { id: "u1", name: "Robin" } }),
+    ]),
+  );
+  await open("#/sign-ins");
+  const rows = within(screen.getByRole("list", { name: "Record of the sign-ins" }))
+    .getAllByRole("listitem")
+    .map((row) => row.querySelector(".what")?.textContent);
+  expect(rows).toEqual([
+    "Kim signed infrom 192.0.2.17",
+    "A name that nobody has was refusedfrom 192.0.2.17",
+    "Kim was made by Robinfrom 192.0.2.17",
+  ]);
+});
+
+test("a long record comes in parts, and the one of a user leaves the name out", async () => {
+  const entries = Array.from({ length: 30 }, (_, at) => anEntry(30 - at));
+  server.gives.set("/api/sign-ins?user=u2", aRecord(entries));
+  await open("#/users/u2");
+  const rows = () =>
+    within(screen.getByRole("list", { name: "Record of the sign-ins" })).getAllByRole(
+      "listitem",
+    );
+  expect(rows()).toHaveLength(20);
+  expect(rows()[0]?.textContent).toMatch(/^Signed in/);
+  await press("Show more");
+  expect(rows()).toHaveLength(30);
+});
+
+test("each kind of entry has words, and an unknown one stands there as it is", () => {
+  expect(sayWhat(anEntry(1, { kind: "token_made", about: "editor" }))).toBe(
+    "made the token editor",
+  );
+  expect(sayWhat(anEntry(1, { kind: "passkey_renamed" }))).toBe("passkey renamed");
+});
+
+test.each(["#/users", "#/users/u2", "#/sign-ins"])(
+  "a user without the mark asks for nothing at %s",
+  async (address) => {
+    await open(address, { id: "u2", name: "Kim", administrator: false });
+    expect(screen.getByText("Only an administrator manages the users.")).toBeDefined();
+    expect(server.asked.filter((path) => /users|sign-ins/.test(path))).toEqual([]);
+    fireEvent.click(screen.getByTitle("Account"));
+    expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
+  },
+);
+
+test("the menu of the account leads an administrator to the users", async () => {
+  await open("#/overview");
+  fireEvent.click(screen.getByTitle("Account"));
+  expect(screen.getByRole("link", { name: "Users" }).getAttribute("href")).toBe("#/users");
+});

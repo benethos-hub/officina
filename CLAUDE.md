@@ -98,6 +98,9 @@ sign-in and the profile of a person.
 roles beside a change: a writer of documents, a product owner and a
 keeper of the memory. All six began as proposals. The ninth, the
 eleventh, the twelfth and the fourteenth are being built.
+[docs/MEMORY_DIRECTORY.md](docs/MEMORY_DIRECTORY.md) designs the
+directory of the memory that an agent gets with its task. Nothing
+of it is built.
 
 Drafts of the web interface are in the folder `docs/ui-draft`. Each
 is one page with made-up data. The rework of the web interface
@@ -599,5 +602,6 @@ docs/THIRTEENTH_SLICE.md and the thirteenth slice.
 docs/PROJECT_LEVEL.md and docs/EIGHTH_SLICE.md are proposals as a
 whole. docs/NINTH_SLICE.md, docs/ELEVENTH_SLICE.md,
 docs/TWELFTH_SLICE.md and docs/FOURTEENTH_SLICE.md are designs that
-are being built. What they
+are being built. docs/MEMORY_DIRECTORY.md is a design that is not
+built yet. What they
 say beyond the decisions listed above is no decision for the project.

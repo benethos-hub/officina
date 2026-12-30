@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from io import BytesIO
 from math import ceil
 from typing import Final, Literal
 
 from PIL import ExifTags, Image
 
+from benethos_officina_worker.reading.program import heic
 from benethos_officina_worker.reading.program.answers import Picture, RefusedError
+from benethos_officina_worker.reading.program.kinds import is_heic
 
 # A model makes a picture smaller that has a longer side or more fields. These are the
 # limits of the Claude models from 4.7 on. The older ones have lower limits. See
@@ -44,13 +47,15 @@ Image.MAX_IMAGE_PIXELS = None
 
 def prepared(content: bytes) -> tuple[Picture, bytes]:
     """Return a picture as a model gets it, or raise what the library raises."""
-    with Image.open(BytesIO(content), formats=_KINDS) as opened:
+    in_heic = is_heic(content)
+    with _opened(content, in_heic=in_heic) as opened:
         width, height = opened.size
-        # Nothing but the head of the file was read so far.
+        # Nothing but the head of the picture was read so far.
         if width * height > MOST_PIXELS:
             raise RefusedError("too_large")
-        mark = _mark_of(opened)
-        is_photo = opened.format in _PHOTOS
+        # A photo in HEIC is upright by now, whatever its notes say.
+        mark = 1 if in_heic else _mark_of(opened)
+        is_photo = in_heic or opened.format in _PHOTOS
         picture = _smaller(opened)
     if mark in _TURNS:
         picture = picture.transpose(_TURNS[mark])
@@ -60,6 +65,12 @@ def prepared(content: bytes) -> tuple[Picture, bytes]:
     picture.info = {}
     kind, data = _written(picture, as_photo=is_photo)
     return Picture(kind, (width, height), picture.size, mark in _TURNS), data
+
+
+def _opened(content: bytes, *, in_heic: bool) -> AbstractContextManager[Image.Image]:
+    if in_heic:
+        return heic.opened(content)
+    return Image.open(BytesIO(content), formats=_KINDS)
 
 
 def _mark_of(picture: Image.Image) -> int:

@@ -1,0 +1,14 @@
+/* A fact with a button at the end of its line. Each line is as high as one with a button. */
+.factline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 27px;
+}
+
+/* The name of such a fact stands at the height of its line. */
+.facts:has(.factline) {
+  align-items: center;
+}

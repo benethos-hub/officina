@@ -42,6 +42,14 @@ export class Content {
   constructor(readonly content: string | Uint8Array<ArrayBuffer>) {}
 }
 
+/** What a path gives when the server refuses it, as without a session. */
+export class Refusal {
+  constructor(
+    readonly status: number,
+    readonly body: unknown = null,
+  ) {}
+}
+
 /**
  * Gives what a test put under a path, and keeps what was sent. A test puts a long list whole
  * under its path with the filter alone. It is given in parts, as the server does it.
@@ -58,7 +66,10 @@ export class FakeServer {
     ["/api/waiting/points", []],
   ]);
   /** The answers to the requests that change something, by their path. */
-  readonly answers = new Map<string, { status: number; body?: unknown }>();
+  readonly answers = new Map<
+    string,
+    { status: number; body?: unknown; headers?: Record<string, string> }
+  >();
   readonly sent: Sent[] = [];
   readonly asked: string[] = [];
 
@@ -100,6 +111,9 @@ export class FakeServer {
       this.asked.push(path);
       const given = this.given(path);
       if (given === undefined) return new Response(null, { status: 404 });
+      if (given instanceof Refusal) {
+        return Response.json(given.body, { status: given.status });
+      }
       return given instanceof Content ? new Response(given.content) : Response.json(given);
     }
     // A file is sent as it is, everything else as JSON.
@@ -111,7 +125,7 @@ export class FakeServer {
     const answer = this.answers.get(path) ?? { status: 204 };
     return new Response(
       answer.body === undefined ? null : JSON.stringify(answer.body),
-      { status: answer.status },
+      { status: answer.status, headers: answer.headers },
     );
   }
 }
@@ -121,6 +135,7 @@ const LISTS = [
   ["points", "older"],
   ["threads", "older"],
   ["files", "more"],
+  ["entries", "older"],
 ] as const;
 
 /** The part of a long list that a request names. What is no list is given as it is. */
@@ -135,8 +150,8 @@ function partOf(whole: unknown, asked: URLSearchParams): unknown {
   const page = (whole ?? {}) as Record<string, unknown>;
   const [name, further] = LISTS.find(([one]) => Array.isArray(page[one])) ?? [];
   if (name === undefined) return whole;
-  const rows = page[name] as { id?: string | number }[];
-  const last = rows.findIndex(({ id }) => String(id) === asked.get("after"));
+  const rows = page[name] as { id?: string | number; number?: number }[];
+  const last = rows.findIndex(({ id, number }) => String(id ?? number) === asked.get("after"));
   const from = Number(asked.get("skip") ?? last + 1);
   const until = from + Number(asked.get("most") ?? 20);
   if (from === 0 && until >= rows.length) return whole;

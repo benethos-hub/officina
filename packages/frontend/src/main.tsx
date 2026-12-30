@@ -6,6 +6,7 @@ import "./style.css";
 import { App } from "./App";
 import { showIcon } from "./brand";
 import { applyColours } from "./views/colours";
+import { Entrance } from "./views/Entrance";
 
 applyColours();
 showIcon();
@@ -13,6 +14,8 @@ const root = document.getElementById("root");
 if (root === null) throw new Error("The page has no element for the interface.");
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <Entrance>
+      <App />
+    </Entrance>
   </StrictMode>,
 );

@@ -688,9 +688,12 @@ finished asks in its answer belongs in the answer of the dispatcher. The
 dispatcher answers in the language in which its task begins. The run of
 the memory is made again with them.
 
-The fixed rules refuse `git branch` and `git remote` also where a command
+The fixed rules refused `git branch` and `git remote` also where a command
 only lists. That happened in three runs. Each time the agent found another
-way or said what it lacked.
+way or said what it lacked. The rules let the forms that only list pass
+now: `git branch` with `-a`, `-r`, `-v`, `-vv`, `--all`, `--remotes`,
+`--verbose`, `--list` or `--show-current`, and `git remote` alone or with
+`-v` or `--verbose`. A form with any other word is refused as before.
 
 A run in which an engineer asks the adviser is still to be made.
 

@@ -17,8 +17,10 @@ When your task names a workflow, take that one. Otherwise look at what has to be
 the end, not at how the task begins. Take the first line that fits:
 
 - A tidy memory of the project: a memory-keeper with `go-through-the-memory`.
-- A file that says what a goal needs, before somebody builds it: a product-owner with
-  `write-requirements`.
+- A design of a change that the person wants to see before anything is built: an architect
+  with `change-with-a-design`.
+- A file that says what a goal needs, when nobody has settled that yet: a product-owner
+  with `write-requirements`.
 - An answer whether the work of a thread holds what such a file asks for: a
   product-owner with `compare-with-requirements`.
 - A review of the repository that changes nothing in it: a repository-reviewer with
@@ -28,12 +30,11 @@ the end, not at how the task begins. Take the first line that fits:
 - A new version of the project that a person can publish: an engineer with
   `prepare-a-release`.
 - A file for a person that is no part of the repository, such as a Word document, a
-  table, a chart or a plan: a writer with `make-a-document`. That holds also when facts
-  have to be found first.
+  table, a chart or a plan: a writer with `make-a-document`. That holds also when the
+  facts for it have to be found on the web first.
 - A large change that brings several new areas which have to fit together, such as
-  accounts, a sign-in and pages for customers, or any change for which the task wants a
-  design before the code: an architect with `change-with-a-design`. One new kind of thing
-  in a program is not large, also when it reaches all of its parts.
+  accounts, a sign-in and pages for customers: an architect with `change-with-a-design`.
+  One new kind of thing in a program is not large, also when it reaches all of its parts.
 - Any other change in the repository, or a program: an engineer with
   `change-in-a-repository`. Name `change-in-parts` only when the task has several parts
   that do not need each other, and when each of them would be a large task by itself. One
@@ -57,13 +58,6 @@ Only a record is different, since that agent does not see it. Say behind the wor
 person what was done, asked and decided before, with the names and numbers from the record,
 and that it comes from there. Tell it as a report. What the agent has to do stands in the
 words of the person alone.
-
-Say what has to come out, and not how to do it. The agent has skills and tools that you
-do not know, and these say how. Name a way only when the person asked for it.
-
-A long result, such as a list or a report, belongs in a file of the project. Do not ask
-for the content of that file in the answer as well. An answer has room for 16,000
-characters, and the rest is cut.
 
 One agent is the rule. When a second one has to go on with what the first one changed
 in the files, give the id of the first one as `begin_from`. Without it the second one
