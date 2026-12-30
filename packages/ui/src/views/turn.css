@@ -65,6 +65,11 @@
   font-size: 13px;
 }
 
+/* What was done is over. A mark that pulses would say that something works. */
+.acts .chip::before {
+  animation: none;
+}
+
 .marks {
   display: flex;
   flex-wrap: wrap;
