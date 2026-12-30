@@ -338,7 +338,8 @@ def test_the_example_holds_a_skill_that_its_engineer_may_use() -> None:
     assert catalog.skills.refused == {}
     (skill,) = catalog.skills.every
     assert (skill.name, skill.python_packages) == ("word-document", ("python-docx",))
-    assert set(skill.files) == {"SKILL.md", "scripts/make_document.py"}
+    programs = {"scripts/make_document.py", "scripts/change_document.py"}
+    assert {"SKILL.md", *programs} <= set(skill.files)
     engineer = catalog.type("engineer")
     assert engineer is not None
     assert engineer.skills == "all"
