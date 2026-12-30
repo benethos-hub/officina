@@ -16,11 +16,18 @@ export function waitsForPerson(entry: Point, { archived_at: archived }: Project)
   return entry.state === "offered" && entry.for_person && archived == null;
 }
 
+interface Props {
+  entry: Point;
+  project: Project;
+  /** What stands there for an entry in use, where the page is not that of the memory. */
+  inUse?: string;
+}
+
 /** How an entry of a project stands, in a few words. */
-export function EntryChip({ entry, project }: { entry: Point; project: Project }) {
+export function EntryChip({ entry, project, inUse }: Props) {
   if (waitsForPerson(entry, project)) {
     return <Chip look="wait">{entry.question === null ? "waits for you" : "asks you"}</Chip>;
   }
   const [look, words] = CHIPS[entry.state];
-  return <Chip look={look}>{words}</Chip>;
+  return <Chip look={look}>{entry.state === "in_use" ? (inUse ?? words) : words}</Chip>;
 }

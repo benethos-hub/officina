@@ -129,6 +129,15 @@ export function usePinned(projectId: string, filter: PointFilter, some: boolean)
   return usePageAt(projectId, some ? path : null).data;
 }
 
+/**
+ * What the project did with the points of a thread: its own points that were made from
+ * them, in every state and the newest first. Of a very long thread the oldest are missing.
+ */
+export function useEntriesFrom(projectId: string, threadId: string): Loaded<PointPage> {
+  const asked = new URLSearchParams({ thread_id: threadId, most: "100" });
+  return usePageAt(projectId, `${pathOfPoints(projectId)}?${asked.toString()}`);
+}
+
 /** How many characters all pinned entries of a project take together, or null at first. */
 export function usePinnedCharacters(projectId: string): number | null {
   // The counts come with every page of points, so one point is enough.

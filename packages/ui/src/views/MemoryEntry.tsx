@@ -10,7 +10,7 @@ import { FoundBy } from "./FoundBy";
 import { showHidden } from "./hidden";
 import { KindOf } from "./kinds";
 import "./memory.css";
-import { knownOf } from "./ofPoints";
+import { knownOf, stepTo } from "./ofPoints";
 import { Origin } from "./Origin";
 import { StoryOf } from "./StoryOf";
 import { UndoStep, WhatToDo } from "./WhatToDo";
@@ -50,11 +50,8 @@ export function MemoryEntry({ open = false, ...props }: Props) {
 
 /** The line below an entry. One that lost its place or was not taken in says why. */
 function About({ entry }: { entry: Point }) {
-  const { state, steps } = entry;
-  // What was done has the name of the state that it led to.
-  const step = steps.findLast(
-    ({ what }) => what === state || (state === "out_of_date" && what === "replaced"),
-  );
+  const { state } = entry;
+  const step = stepTo(entry);
   const reason = step === undefined ? "" : showHidden(step.reason);
   if (step?.what === "replaced") return "Out of date: another one took its place.";
   if (state === "out_of_date") {

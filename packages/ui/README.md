@@ -161,6 +161,10 @@ Each point names the agent and the run that it came from. The run leads to the p
 there, where every step stands. The page loads the points again when a run of the thread
 changes.
 
+A point also says what the project did with it: taken into its memory, left out, or not
+decided yet. `views/DoneByProject.tsx` names who decided it and leads to the entry. What the
+thread itself says of a point comes first, for example that a later run put it right.
+
 ## The memory of a project
 
 When a thread comes to rest, it offers its points to the project. The coordinator takes a
