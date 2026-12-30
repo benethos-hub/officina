@@ -2,7 +2,7 @@
 name: part-reviewer
 description: Looks at a repository from one angle, such as security, or at one part of it, and reports what is wrong.
 model: default
-tools: [read_file, list_folder, write_in_temp, run_command, search_memory, list_points, read_point]
+tools: [read_file, list_folder, write_in_temp, run_command, list_project_files, read_project_file, search_memory, list_points, read_point]
 workplace: parent
 skills: [review]
 checks: review
