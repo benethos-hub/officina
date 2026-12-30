@@ -1013,10 +1013,13 @@ documentation calls each of them a filter, not a security boundary.
   time (TOTP) and with passkeys, and OAuth. An entry from outside,
   such as an A2A address, waits for it. No order of building is set.
   **Proposed 2026-12-30.** [TWELFTH_SLICE.md](TWELFTH_SLICE.md) says
-  how a person signs in, which roles there are, how a program proves
-  who it is and what the server stores of who did what. It leaves
-  OAuth out and says where it fits in. **Open:** which use of OAuth
-  is meant.
+  how a person signs in, how a program proves who it is and what the
+  server stores of who did what. It leaves OAuth out and says where
+  it fits in.
+- **Direction given 2026-12-30.** No large set of roles and rights is
+  expected. What is needed of them is looked at later. **Proposed.**
+  Every user may do the same. One mark names the administrators, who
+  manage the users.
 - **Idea, 2026-12-29.** The server serves an interactive page of
   its API, such as Swagger UI. Today it serves the description of
   the API alone, under `/api/openapi.json`. The two pages that the
