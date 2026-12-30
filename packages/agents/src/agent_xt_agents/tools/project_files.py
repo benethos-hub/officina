@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
 from pathlib import Path
 from typing import Final
 
@@ -26,14 +25,19 @@ from agent_xt_agents.tools.files import (
 )
 from agent_xt_agents.tools.passages import encoded, replace_passage
 from agent_xt_agents.tools.pictures import picture_of
+from agent_xt_agents.tools.saving import (
+    files_of,
+    note,
+    origin_of,
+    save_changed,
+    save_whole,
+)
 from agent_xt_agents.tools.surroundings import (
     Context,
     FileContent,
     FileInList,
     Listed,
     NewVersion,
-    OutdatedError,
-    ProjectFiles,
     Surroundings,
 )
 from agent_xt_agents.tools.texts import refuse_unfit
@@ -43,13 +47,11 @@ from agent_xt_common.texts import MAX_FILE_NAME, MAX_TEXT, cut_name, is_file_nam
 # The room for the names in one answer. The rest is for the note at its end.
 _ROOM: Final = MAX_TEXT - 300
 _MOST: Final = f"{MAX_FILE // 1_000_000} megabytes"
-# How often a change is made anew when somebody saved the file meanwhile.
-_TRIES: Final = 3
-_WHAT_IT_IS: Final = {"pdf": "PDF", "word": "Word document", "excel": "Excel table"}
-_NO_FILES: Final = (
-    "This worker does not reach the files of the project. Go on without them and say so"
-    " in your answer."
-)
+_WHAT_IT_IS: Final = {
+    "pdf": "a PDF",
+    "word": "a Word document",
+    "excel": "an Excel table",
+}
 
 
 async def list_project_files(context: Context) -> str:
@@ -123,14 +125,15 @@ async def read_project_file(
     _refuse_version(version)
     file = await files_of(context.deps).read(name, version)
     shown = await _shown(context.deps, file, first_line, most_lines)
-    await _note(context.deps, file, version)
+    await note(context.deps, file, version)
     return shown
 
 
 async def save_text(context: Context, name: str, text: str) -> str:
     """Save a text as a file of the project. It lasts after your run.
 
-    A file that is there already gets a new version. The earlier ones stay.
+    A file that is there already gets a new version, and the earlier ones stay. Look at
+    the newest one first, so that nothing in it gets lost.
 
     Args:
         name: One word with an ending, such as parking-fees.md. The ending says what
@@ -144,7 +147,7 @@ async def save_text(context: Context, name: str, text: str) -> str:
         content = encoded(text)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
-    return await _save_whole(context, NewVersion(name, content))
+    return await save_whole(context, NewVersion(name, content))
 
 
 async def change_project_file(
@@ -162,21 +165,17 @@ async def change_project_file(
         new: The text that takes its place. An empty one removes the passage.
     """
     _refuse_no_text(name)
-    for _ in range(_TRIES):
-        file = await files_of(context.deps).read(name, None)
+
+    def changed(content: bytes) -> bytes:
         try:
-            text = replace_passage(file.content, name, passage, new)
-            content = encoded(text)
+            made = encoded(replace_passage(content, name, passage, new))
         except FileRefusedError as error:
             raise ToolFailed(str(error)) from None
-        if len(content) > MAX_FILE:
+        if len(made) > MAX_FILE:
             raise ToolFailed(f"{name} would be larger than {_MOST}. It is not changed.")
-        try:
-            return await _save(context, NewVersion(name, content, file.version))
-        except OutdatedError:
-            # Somebody saved the file meanwhile. That change must not get lost.
-            continue
-    raise ToolFailed(f"Others change {name} at this moment. Read it and try it again.")
+        return made
+
+    return await save_changed(context, name, changed)
 
 
 async def save_result(
@@ -184,7 +183,8 @@ async def save_result(
 ) -> str:
     """Save a file of your workplace as a file of the project. It lasts after your run.
 
-    A file that is there already gets a new version. The earlier ones stay.
+    A file that is there already gets a new version, and the earlier ones stay. Look at
+    the newest one first, so that nothing in it gets lost.
 
     Args:
         path: The path of the file, relative to the working directory or to the place.
@@ -200,10 +200,12 @@ async def save_result(
         directory = directory_of(context, place, path)
         content = await asyncio.to_thread(_content_of, directory, path)
         copy_of = await _in_repository(context, directory, path, len(content))
+        fetched_to = root_of(directory_of(context, TEMP)) / name
+        in_the_way = inside(directory, path) == fetched_to
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
     new = NewVersion(name, content, from_workplace=True, copy_of=copy_of)
-    return await _save_whole(context, new)
+    return await save_whole(context, new, in_the_way=in_the_way)
 
 
 async def fetch_project_file(
@@ -225,7 +227,7 @@ async def fetch_project_file(
         await asyncio.to_thread(put, directory, name, file.content)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
-    await _note(context.deps, file, version)
+    await note(context.deps, file, version)
     return (
         f"{name}, version {file.version}, lies in the part {TEMP} now. It has"
         f" {len(file.content)} bytes."
@@ -288,7 +290,7 @@ async def opened(
 
 
 def _about_document(document: Document) -> str:
-    about = f"This is the text of a {_WHAT_IT_IS[document.kind]}, without its layout."
+    about = f"This is the text of {_WHAT_IT_IS[document.kind]}, without its layout."
     if document.cut:
         about += f" The document is longer than this text. {BY_COMMAND}"
     return about
@@ -311,73 +313,6 @@ def _about_picture(file: FileContent, picture: Picture) -> str:
     return f"[{about}]"
 
 
-def files_of(around: Surroundings) -> ProjectFiles:
-    """Return the files of the project, or raise ``ToolFailed`` without them."""
-    if around.files is None:
-        raise ToolFailed(_NO_FILES)
-    return around.files
-
-
-async def _newest(around: Surroundings, name: str) -> FileInList | None:
-    """Return what the list says of a file, if the project has it."""
-    listed = await files_of(around).listed()
-    return next((one for one in listed.files if one.name == name), None)
-
-
-async def _note(around: Surroundings, file: FileContent, asked_for: int | None) -> None:
-    """Note that the agent knows a version of a file, unless there is a newer one."""
-    if asked_for is not None:
-        newest = await _newest(around, file.name)
-        if newest is None or newest.version != file.version:
-            return
-    around.versions[file.name] = file.version
-
-
-async def _save_whole(context: Context, new: NewVersion) -> str:
-    """Save a file, unless others saved a newer version than the agent knows.
-
-    What it saves holds nothing of that version. One that the agent does not know at all
-    is saved as the next one, and so is a copy. The repository decides on a copy.
-    """
-    known = None if new.copy_of else context.deps.versions.get(new.name)
-    try:
-        return await _save(context, replace(new, made_from=known))
-    except OutdatedError:
-        newest = await _newest(context.deps, new.name)
-    if newest is None:
-        # Somebody removed the file meanwhile. So there is nothing to take out.
-        return await _save(context, new)
-    file = await files_of(context.deps).read(new.name, newest.version)
-    if file.content == new.content:
-        # The worker was lost right after it saved this, and the call is made again.
-        context.deps.versions[new.name] = newest.version
-        return _saved(new.name, newest.version)
-    raise ToolFailed(
-        f"{new.name} is not saved, so that nothing gets lost. You know version {known}"
-        f" of it. Meanwhile version {newest.version} came from {_origin(newest)}. Read"
-        " or fetch that one, make your changes in it and save it. If you cannot, save"
-        " yours under another name and say so in your answer."
-    )
-
-
-async def _save(context: Context, new: NewVersion) -> str:
-    strike = context.deps.strike
-    # One character for each byte, so that a file of any kind can be looked at.
-    if strike is not None and strike(seen := new.content.decode("latin-1")) != seen:
-        raise ToolFailed(
-            "The file holds the credential for the remote. It is not saved."
-        )
-    version = await files_of(context.deps).save(new)
-    # An agent can change a passage of a version that it does not know as a whole.
-    if new.made_from in (None, context.deps.versions.get(new.name)):
-        context.deps.versions[new.name] = version
-    return _saved(new.name, version)
-
-
-def _saved(name: str, version: int) -> str:
-    return f"{name} was saved to the files of the project as version {version}."
-
-
 async def _in_repository(
     context: Context, directory: Path, path: str, size: int
 ) -> str | None:
@@ -393,14 +328,8 @@ async def _in_repository(
     return cut_name(place) if gets_there else None
 
 
-def _origin(file: FileInList) -> str:
-    if file.by_coordinator:
-        return "the coordinator"
-    return "a person" if file.thread is None else f"the thread {file.thread}"
-
-
 def _line(file: FileInList) -> str:
-    origin = _origin(file)
+    origin = origin_of(file)
     if file.copy_of is not None:
         origin += f", a copy of {file.copy_of} in the repository"
     return (

@@ -293,3 +293,34 @@ async def test_the_coordinator_writes_a_file_and_changes_it(
     assert (await yard.api.get(f"{url}/content")).text == "1. Fees\n2. Report\n"
     first = await yard.api.get(f"{url}/content", params={"version": 1})
     assert first.text == "1. Rates\n2. Report\n"
+
+
+class Rewriter:
+    """A coordinator that writes its file anew in its next run."""
+
+    async def __call__(
+        self, messages: list[ModelMessage], info: AgentInfo
+    ) -> ModelResponse:
+        plan = {"name": "plan.md"}
+        if _asked(messages).endswith("Write a plan."):
+            first = ToolCallPart("save_text", plan | {"text": "one"})
+            return _next(messages, [[first]], "Done.")
+        anew = ToolCallPart("save_text", plan | {"text": "two"})
+        look = ToolCallPart("read_project_file", plan)
+        return _next(messages, [[anew], [look], [anew]], "Anew.")
+
+
+async def test_the_coordinator_looks_at_its_file_before_it_writes_it_anew(
+    yard: Yard, run_worker: RunWorker, tmp_path: Path
+) -> None:
+    async with run_worker(Rewriter(), tmp_path):
+        for text in ("Write a plan.", "Write it anew."):
+            await yard.say(text)
+            await _until(yard.at_rest)
+    second = (await yard.runs("console"))[1]
+    assert [one["version"] for one in second["files"]] == [2]
+    events = (await yard.api.get(f"/api/runs/{second['id']}/events")).json()
+    told = [one["data"] for one in events if one["kind"] == "tool_returned"]
+    assert [one["succeeded"] for one in told] == [False, True, True]
+    said = "The project has version 1 of it, from the coordinator, and you have not"
+    assert said in told[0]["result"]["text"]

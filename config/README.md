@@ -344,12 +344,15 @@ with them when its type names these tools:
   `change_project_file` do not change a copy, since the change would not reach the
   repository. `save_result` makes the next version of it.
 - Two can change a file at the same time. `change_project_file` then makes its change
-  anew on the newer version, up to three times. `save_text` and `save_result` save
-  nothing when somebody saved a newer version than the one that the agent read, fetched
-  or saved last. The agent is told so and makes its changes in the newer one.
-- An agent that knows no version of a file saves on top of the newest one. So does an
-  agent that saves a copy of a file in the repository, since the repository decides on
-  that one.
+  anew on the newer version, up to three times.
+- `save_text` and `save_result` save a whole file. It comes on top of the newest version
+  only when the agent knows that one, since it read, fetched or saved it. Otherwise
+  nothing is saved. The agent is told from whom that version is, and that another
+  document needs another name.
+- A copy of a file in the repository also follows another copy of the same file, since
+  the repository decides there. It does not follow a version of a person that the agent
+  has not seen.
+- A file that holds the same as the newest version gets no new one.
 - A file has at most 20 megabytes.
 - The record that the next run of a thread gets names the files that a run saved.
 - An agent with a workplace of its own and the tool `save_result` can leave files behind.

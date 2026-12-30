@@ -70,9 +70,9 @@ An agent reads and saves the files of its project with tools. The README of the 
   ignores does not, nor one above the limit for a commit, nor one from the part `temp`.
   Such a file is saved without a path. So is one of which Git can say nothing.
 - An agent knows the version of a file that it read, fetched or saved as the newest one.
-  What it saves has to follow that version. The stored steps hold the number, and the
-  model does not see it. So it also counts after the agent has waited, or when another
-  worker goes on.
+  It saves a whole file only on top of a version that it knows. The stored steps hold the
+  number, and the model does not see it. So it also counts after the agent has waited, or
+  when another worker goes on.
 - A worker that does not reach the files of a project says so to the agent.
 - `read_project_file` reads a text that is not UTF-8 too. One that begins with the mark of
   UTF-16 is read as such. Any other is read as Windows-1252, when the ending of its name
