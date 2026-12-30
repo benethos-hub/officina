@@ -194,7 +194,9 @@ This is the state before the slice was built.
   sentences, a reason and its evidence: the file, the commit or the
   run that it rests on.
 - The kinds in this design are a decision, a fact, a convention, a
-  warning, an open question, a finding and a note.
+  warning, a finding and a note. An open question was a kind too, and
+  in 191 runs nobody marked one. What stays open stands in the answer
+  of an agent. A setting of the server switches the kind on again.
 - A note is what the coordinator writes for its later runs: the
   goals that are open and what it agreed on with the person. It may
   be longer than another point. It is private and is not offered to
@@ -919,4 +921,5 @@ It showed these weak places:
 
 Not seen with a real model were a question about a point that a person
 answers with a verdict, and a point that names the entry it corrects.
-Nobody marked a point of the kind `question`.
+Nobody marked a point of the kind `question`. It is not in use by
+default since then.
