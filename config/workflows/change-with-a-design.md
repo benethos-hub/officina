@@ -24,15 +24,16 @@ Work in six stages.
    When the instructions of the project name a folder for designs, write the design into a
    file there and commit it. Otherwise it is a part of the task of the engineer. Mark
    what the design decides for later work with `mark_point`, before you spawn the engineer.
-4. **Hand on.** End here when your task asks for a design before anything is built, or says
-   that a person has to agree to it. Commit the design as a file then, also when the project
-   names no folder for designs. The next task of the thread has it built. Answer with its
-   main points, the path of the file and what it leaves open. In every other case nobody has
-   to agree, so go on at once.
+4. **Hand on.** Have the design built at once, without waiting for a person. Spawn one
+   `engineer`. Give it the whole task and the design, or the path of its file. Name the
+   workflow `change-in-parts` when the parts can be built apart from each other and each of
+   them is large. Otherwise name `change-in-a-repository`.
 
-   Spawn one `engineer`. Give it the whole task and the design, or the path of its file.
-   Name the workflow `change-in-parts` when the parts can be built apart from each other and
-   each of them is large. Otherwise name `change-in-a-repository`.
+   Stop here instead when the person asks for a design first, or when something shows that
+   the person wants to approve it: your task, its record, the memory or the instructions of
+   the project. Commit the design as a file then, also when the project names no folder for
+   designs. Answer with its main points, the path of the file and what it leaves open, and
+   say that nothing is built yet. The next task of the thread has it built or changed.
 5. **Compare.** Merge the branch of the engineer with `git merge --no-edit` and its name.
    Read the change and go through the restrictions one after the other. When one is not
    met or a part is missing, spawn an engineer once more and give it that alone. Its copy

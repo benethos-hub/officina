@@ -109,8 +109,9 @@ def test_an_architect_has_its_design_built_and_builds_nothing(catalog: Catalog) 
     # A restriction of the design is no use when the reviewer does not know it.
     for way in ("change-in-a-repository", "change-in-parts"):
         assert "its restrictions belong to the task" in _text(catalog, way)
-    # A person can look at the design first. The next task of the thread has it built.
-    assert "asks for a design before anything is built" in text
+    # Nobody waits for a person who did not ask for that.
+    assert "without waiting for a person" in text
+    assert "Stop here instead when the person asks for a design first" in text
 
 
 def test_the_longest_way_fits_into_the_levels_of_a_tree(catalog: Catalog) -> None:

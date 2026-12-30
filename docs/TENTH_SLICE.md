@@ -59,6 +59,9 @@ Decided 2026-12-29 and 2026-12-30:
   that brings the packages together allow the network for their
   commands, as the engineer does. The architect works with the remote of
   a project as well. The risk is the same.
+- An architect has its design built without waiting for a person. It
+  stops after the design and waits when the person asks for a design
+  first, or when the context shows that the person wants to approve it.
 
 Directions given that are not decided:
 
@@ -181,8 +184,8 @@ It works in this order:
    offer each other, what stays as it is, the restrictions, and how
    each restriction can be checked.
 4. **Hand on.** It spawns one engineer and gives it the whole task and
-   the design. When the task asks for a design before anything is
-   built, it ends here. The next task of the thread has it built.
+   the design. It stops here instead when the person asks for a design
+   first or wants to approve it.
 5. **Compare.** The branch of the engineer lies in its copy. It
    brings it in, looks at the change and goes through the
    restrictions. When one is not met, it spawns an engineer once
@@ -193,8 +196,13 @@ It works in this order:
 - The design becomes a file in the repository when the instructions of
   the project name a folder for designs. The architect then writes and
   commits it before the engineer begins. Every agent below finds it in
-  its own copy. Otherwise the design is part of the task. When the
-  architect ends with the design, it is a file in any case.
+  its own copy. Otherwise the design is part of the task.
+- An architect that stops after the design ends its run. The design is a
+  file in any case then, and it lies in the branch of the thread, where a
+  person can read it. The next task of the thread has it built or
+  changed.
+- That a person wants to approve a design can stand in the task, in its
+  record, in the memory or in the instructions of the project.
 - The architect changes no other file. Its text says so. Nothing holds
   it.
 - What the design decided for later work the architect marks as
@@ -402,9 +410,9 @@ These came while it was built:
 17. An agent without a known branch is waited for, also when it changed
     nothing. The server cannot tell that from work that is still to
     come. It costs the moment that a worker needs to close a copy.
-18. The architect ends with the design when the task asks for one before
-    anything is built, or says that a person has to agree to it. In
-    every other case it goes on without asking.
+18. An architect that waits for a person ends its run. The other way is a
+    question to the level above. The design would then lie in an open
+    copy, and the person could not read the file.
 19. The architect gets the large changes with several new areas, and
     those for which a design is wanted. That it gets no smaller ones
     follows from the trial.
@@ -416,11 +424,7 @@ These came while it was built:
    agent speaks against it.
 2. Which model the architect gets. The decision names the cheapest one
    for all but the coordinator.
-3. Whether a person approves every design before the engineer begins.
-   The proposal is no. Who wants to see one first says so in the task.
-   The trial shows that this works and costs no more. The architect asks
-   when it is unsure.
-4. Whether the coordinator hands a goal to an architect directly, so
+3. Whether the coordinator hands a goal to an architect directly, so
    that the dispatcher falls away there.
-5. Whether a project can ask for a straight history, and what then
+4. Whether a project can ask for a straight history, and what then
    becomes of a start that is held as a commit.

@@ -551,8 +551,11 @@ Otherwise it is a part of the task of the engineer. This way takes four levels o
 which is what the server allows without another setting. The commands of the architect reach
 the network, and it works with the remote of the project, as the engineer does.
 
-A task can also ask for a design before anything is built. The architect then commits it as
-a file and ends. The next task of the thread says what to change in it, or has it built.
+The architect has its design built without waiting for a person. It stops after it when the
+person asks for a design first, or when the task, its record, the memory or the
+instructions of the project show that the person wants to approve it. The design is a file
+in the branch of the thread then. The next task of the thread says what to change in it, or
+has it built.
 
 To bring the dependencies of a repository up to date the dispatcher picks the workflow
 `refresh-dependencies`. The engineer works as the skill of that name says, and no reviewer
