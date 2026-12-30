@@ -80,6 +80,7 @@ async def system(
     events: Events,
     database: Database,
     catalog: Catalog,
+    system_of_api: Any,
 ) -> AsyncIterator[System]:
     system = System(stored_runs, live, events)
     app = create_app(
@@ -98,6 +99,7 @@ async def system(
         PointQuestions(database),
         MemoryByPerson(database, live),
         SkillLists(database, catalog),
+        system_of_api,
         live,
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=None)

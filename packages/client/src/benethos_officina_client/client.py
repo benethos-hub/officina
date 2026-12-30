@@ -48,6 +48,7 @@ from benethos_officina_common.projects import (
 from benethos_officina_common.skills import SkillList
 from benethos_officina_common.states import FileOrder, ProjectFilter, ThreadFilter
 from benethos_officina_common.stored_events import Event, StoredEvent
+from benethos_officina_common.system import Configuration, ServerState
 
 _PROJECTS = TypeAdapter(list[Project])
 _FILES = TypeAdapter(list[ProjectFile])
@@ -128,6 +129,14 @@ class Client(MemoryRequests):
     async def skills(self) -> SkillList:
         """Return the skills of the server, and what is wrong with others."""
         return SkillList.model_validate_json(await self._ask("GET", "/api/skills"))
+
+    async def configuration(self) -> Configuration:
+        """Return the types, the workflows and the checks of the server."""
+        return Configuration.model_validate_json(await self._ask("GET", "/api/config"))
+
+    async def state(self) -> ServerState:
+        """Return how the server stands, its workers and what none of them can do."""
+        return ServerState.model_validate_json(await self._ask("GET", "/api/state"))
 
     async def set_credential(
         self, project_id: UUID, secret: str, user: str | None = None

@@ -981,6 +981,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Configuration
+         * @description Show the agent types, the workflows and the checks.
+         *
+         *     The server read them from files when it started. The skills have a request of
+         *     their own.
+         */
+        get: operations["read_configuration_api_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read State
+         * @description Say how the server stands, which workers are there and what is missing.
+         *
+         *     `missing` names what a type or a project needs and no worker can do. Projects in
+         *     the archive do not count. It is `null` in the first 45 seconds after a start,
+         *     since the server may not have heard every worker by then.
+         */
+        get: operations["read_state_api_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/stop": {
         parameters: {
             query?: never;
@@ -1082,6 +1129,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Ability
+         * @description What an agent or a project can need of a worker.
+         * @enum {string}
+         */
+        Ability: "model" | "search" | "commands" | "disk" | "repository" | "folder";
         /** Agent */
         Agent: {
             /**
@@ -1350,6 +1403,57 @@ export interface components {
          * @enum {string}
          */
         AgentState: "ready" | "working" | "waiting" | "finished" | "failed" | "stopped";
+        /** AgentType */
+        AgentType: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Model */
+            model: string;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
+            /** Tools */
+            tools: ("read_file" | "list_folder" | "write_file" | "change_file" | "run_command" | "search_web" | "read_page" | "list_threads" | "open_thread" | "add_task" | "read_thread" | "message_thread" | "answer_thread" | "release_thread" | "close_thread" | "write_note" | "read_run" | "add_link" | "remove_link" | "add_folder" | "remove_folder" | "save_attachment" | "remove_attachment" | "remove_result" | "list_project_files" | "read_project_file" | "save_text" | "change_project_file" | "save_result" | "fetch_project_file" | "write_in_temp" | "mark_point" | "change_point" | "take_back_point" | "search_memory" | "list_points" | "read_point" | "read_child" | "take_in_point" | "leave_points" | "set_outcome" | "mark_out_of_date" | "ask_about_point")[];
+            /** Spawns */
+            spawns: string[];
+            /**
+             * Workplace
+             * @default none
+             * @enum {string}
+             */
+            workplace: "none" | "own" | "parent";
+            /**
+             * Keeps Work
+             * @default true
+             */
+            keeps_work: boolean;
+            /**
+             * Network
+             * @default false
+             */
+            network: boolean;
+            /**
+             * Remote
+             * @default false
+             */
+            remote: boolean;
+            /** Checks */
+            checks?: string | null;
+            /**
+             * Memory
+             * @default none
+             * @enum {string}
+             */
+            memory: "all" | "parent" | "own" | "none";
+            /**
+             * Skills
+             * @default []
+             */
+            skills: "all" | string[];
+            /** Instructions */
+            instructions: string;
+        };
         /** AgentWaits */
         AgentWaits: {
             /** Position */
@@ -1622,6 +1726,23 @@ export interface components {
             origin: string | null;
             thread: components["schemas"]["ThreadBranchData"] | null;
         };
+        /** Check */
+        Check: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Allow */
+            allow: string[];
+            /** Refuse */
+            refuse: string[];
+            /** Judge */
+            judge: string;
+            /** Person */
+            person: boolean;
+            /** Instructions */
+            instructions: string;
+        };
         /**
          * Checked
          * @description A second agent read what the first one did.
@@ -1728,6 +1849,18 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+        };
+        /**
+         * Configuration
+         * @description What the server read from its files when it started.
+         */
+        Configuration: {
+            /** Agent Types */
+            agent_types: components["schemas"]["AgentType"][];
+            /** Workflows */
+            workflows: components["schemas"]["Workflow"][];
+            /** Checks */
+            checks: components["schemas"]["Check"][];
         };
         /** CopyKept */
         CopyKept: {
@@ -2104,6 +2237,19 @@ export interface components {
             data: components["schemas"]["PersonMessageData"];
         };
         /**
+         * Missing
+         * @description Something that no worker can do, and who needs it.
+         */
+        Missing: {
+            ability: components["schemas"]["Ability"];
+            /** Name */
+            name: string | null;
+            /** Types */
+            types: string[];
+            /** Projects */
+            projects: components["schemas"]["NamedProject"][];
+        };
+        /**
          * MissingNeeds
          * @description What a skill needs and the image for commands does not hold.
          */
@@ -2239,6 +2385,16 @@ export interface components {
             thinking_tokens: number | null;
             /** Context Window */
             context_window?: number | null;
+        };
+        /** NamedProject */
+        NamedProject: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * NewCredential
@@ -3339,6 +3495,53 @@ export interface components {
          */
         RunState: "waiting" | "opened" | "running" | "finished" | "failed" | "stopped";
         /**
+         * SeenWorker
+         * @description A worker that sent a sign a short time ago.
+         */
+        SeenWorker: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Models */
+            models: string[];
+            /** Can */
+            can: components["schemas"]["Ability"][];
+        };
+        /** ServerState */
+        ServerState: {
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Database Revision */
+            database_revision: string | null;
+            /** Newest Revision */
+            newest_revision: string;
+            /** Nats Answers */
+            nats_answers: boolean;
+            /** Tasks Waiting */
+            tasks_waiting: number | null;
+            /** Tasks At Work */
+            tasks_at_work: number | null;
+            /** Workers */
+            workers: components["schemas"]["SeenWorker"][];
+            /** Missing */
+            missing: components["schemas"]["Missing"][] | null;
+        };
+        /**
          * Skill
          * @description A skill that the server read when it started.
          */
@@ -3940,6 +4143,19 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+        };
+        /** Workflow */
+        Workflow: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Lead */
+            lead: string;
+            /** Reviewer */
+            reviewer?: string | null;
+            /** Instructions */
+            instructions: string;
         };
     };
     responses: never;
@@ -6292,6 +6508,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkillList"];
+                };
+            };
+        };
+    };
+    read_configuration_api_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Configuration"];
+                };
+            };
+        };
+    };
+    read_state_api_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerState"];
                 };
             };
         };

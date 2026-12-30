@@ -14,6 +14,7 @@ from nats.js.client import JetStreamContext
 from benethos_officina_common.messages import from_bytes
 from benethos_officina_common.messaging.subjects import TASK_CONSUMER, tasks_stream
 from benethos_officina_common.messaging.turns import Task
+from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.queue import TaskQueue
 
 Pull = JetStreamContext.PullSubscription
@@ -104,3 +105,30 @@ async def test_a_second_start_keeps_the_tasks_and_takes_a_new_time(
     info = await nats_client.jetstream().consumer_info(stream, TASK_CONSUMER)
     assert info.config.ack_wait == 7
     assert info.num_pending == 1
+
+
+async def test_the_queue_says_how_many_tasks_there_are(
+    queue: TaskQueue, workers: list[Pull]
+) -> None:
+    assert await queue.load() == (0, 0)
+    for _ in range(3):
+        await queue.publish(_task())
+    assert await queue.load() == (3, 0)
+    (taken,) = await workers[0].fetch(1, timeout=2)
+    assert await queue.load() == (2, 1)
+    await taken.ack_sync()
+    assert await queue.load() == (2, 0)
+
+
+async def test_a_queue_that_cannot_be_asked_says_nothing(
+    nats_address: str, nats_server: tuple[str, str], subject_prefix: str
+) -> None:
+    async with connect(nats_address, *nats_server) as client:
+        queue = TaskQueue(client, subject_prefix)
+        # Nobody has opened it.
+        assert await queue.load() is None
+        await queue.open(confirm_within=1)
+        assert await queue.load() == (0, 0)
+        await client.jetstream().delete_stream(tasks_stream(subject_prefix))
+    # The connection is closed.
+    assert await queue.load() is None
