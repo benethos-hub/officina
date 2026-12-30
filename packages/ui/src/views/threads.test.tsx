@@ -357,7 +357,12 @@ test("a run shows the files that its agents saved, each version as a download", 
     aRunOf("cars", 2, { state: "running" }),
   ]);
   const first = within(page().getByRole("article", { name: "Run 1" }));
-  expect(first.getByText("Saved in the files of the project")).toBeTruthy();
+  expect(first.getByText(/^Saved in the/).textContent).toBe(
+    "Saved in the results of the project",
+  );
+  expect(first.getByRole("link", { name: "results" }).getAttribute("href")).toBe(
+    "#/projects/parking/results",
+  );
   const files = within(first.getByRole("list", { name: "Files of run 1" }));
   expect(files.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
     "fees.csvversion 2, 49 kB",

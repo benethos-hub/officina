@@ -1,7 +1,7 @@
 // The files of a project.
 
 import { post, postBytes } from "../api/post";
-import type { ProjectFile } from "../api/types";
+import type { FileSide, ProjectFile } from "../api/types";
 import { useLoaded } from "./loaded";
 
 /** The most bytes of one file, by the contract of the server. */
@@ -14,14 +14,23 @@ function pathOf(projectId: string, name?: string): string {
   return name === undefined ? files : `${files}/${encodeURIComponent(name)}`;
 }
 
-/** The newest version of each file, by name, or null before the first load. */
+/**
+ * On which side a file stands. The first save of a name decides that. A server of an
+ * earlier version does not say it, and who saved the newest version is the best guess then.
+ */
+export function sideOf(file: ProjectFile): FileSide {
+  return file.belongs_to ?? (file.run_id === null ? "attachments" : "results");
+}
+
+/** The newest version of each file of both sides, by name, or null before the first load. */
 export function useFiles(projectId: string): ProjectFile[] | null {
   return useFilesAt(projectId, pathOf(projectId));
 }
 
-/** How many files a project has, or null before the first load. */
-export function useCountOfFiles(projectId: string): number | null {
-  return useFilesAt(projectId, pathOf(projectId), true)?.length ?? null;
+/** How many files a person gave the project, or null before the first load. */
+export function useCountOfAttachments(projectId: string): number | null {
+  const files = useFilesAt(projectId, pathOf(projectId), true);
+  return files?.filter((file) => sideOf(file) === "attachments").length ?? null;
 }
 
 /** Every version of one file, the newest first, or null before the first load. */
@@ -43,9 +52,17 @@ export function contentAddress(projectId: string, file: ProjectFile): string {
   return `${pathOf(projectId, file.name)}/content?version=${String(file.version)}`;
 }
 
-/** Save a file under a name. A name that exists gets its next version. */
-export async function saveFile(projectId: string, name: string, content: Blob) {
-  await postBytes(pathOf(projectId, name), content);
+/**
+ * Save a file under a name. A name that exists gets its next version. The server refuses
+ * it when the name belongs to the other side.
+ */
+export async function saveFile(
+  projectId: string,
+  name: string,
+  content: Blob,
+  side: FileSide,
+) {
+  await postBytes(`${pathOf(projectId, name)}?belongs_to=${side}`, content);
 }
 
 /** Remove a file with all its versions. */

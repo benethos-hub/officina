@@ -472,7 +472,9 @@ test("a turn shows the files that the coordinator saved, as they come", async ()
   const plan = aFile("plan.md", { version: 2, size: 999, run_id: "talk-1", thread_id: "talk" });
   server.gives.set(LINE, [aRunOf("talk", 1, { state: "running", files: [plan] })]);
   await tell({ what: "project", project_id: "parking" });
-  expect(turn(1).getByText("Saved in the files of the project")).toBeTruthy();
+  expect(turn(1).getByText(/^Saved in the/).textContent).toBe(
+    "Saved in the results of the project",
+  );
   const files = within(turn(1).getByRole("list", { name: "Files of run 1" }));
   expect(files.getByRole("listitem").textContent).toBe("plan.mdversion 2, 999 bytes");
   expect(files.getByRole("link").getAttribute("href")).toBe(

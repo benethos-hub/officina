@@ -25,6 +25,7 @@ import {
   WORKING,
   memoryAddress,
   projectAddress,
+  resultsAddress,
   settingsAddress,
   threadsAddress,
 } from "./address";
@@ -131,6 +132,13 @@ export function SideBar({ page }: { page: Page }) {
                 projectId={chosen.id}
                 current={inProject(...OF_CONTEXT)}
                 waiting={countInMemory(waiting, chosen.id)}
+              />
+              <BarEntry
+                icon="results"
+                href={resultsAddress(chosen.id)}
+                label="Results"
+                title="Results of the project"
+                current={inProject("results")}
               />
               <BarEntry
                 icon="settings"

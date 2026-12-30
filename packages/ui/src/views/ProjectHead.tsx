@@ -5,7 +5,7 @@ import { Chip } from "../blocks/Chip";
 import { PageHead } from "../blocks/PageHead";
 import { Tabs } from "../blocks/Tabs";
 import type { Tab } from "../blocks/Tabs";
-import { useCountOfFiles } from "../live/files";
+import { useCountOfAttachments } from "../live/files";
 import { useCountInUse } from "../live/memory";
 import { useThreadCounts } from "../live/projects";
 import { useRunsAtWork } from "../live/runs";
@@ -18,6 +18,7 @@ import {
   instructionsAddress,
   memoryAddress,
   projectAddress,
+  resultsAddress,
   settingsAddress,
   skillsAddress,
   threadsAddress,
@@ -25,7 +26,7 @@ import {
 import { sayStanding, standingOf } from "./standing";
 import type { Standing } from "./standing";
 
-const PAGES = ["console", "threads", "context", "settings"] as const;
+const PAGES = ["console", "threads", "context", "results", "settings"] as const;
 type PageOfContext = (typeof OF_CONTEXT)[number];
 type Open = Exclude<(typeof PAGES)[number], "context"> | PageOfContext;
 
@@ -33,6 +34,7 @@ const NAMES = {
   console: "Console",
   threads: "Threads",
   context: "Context",
+  results: "Results",
   settings: "Settings",
   memory: "Memory",
   files: "Files",
@@ -45,6 +47,7 @@ const ADDRESSES = {
   threads: threadsAddress,
   // It is no page of its own and begins with the first of its pages.
   context: memoryAddress,
+  results: resultsAddress,
   settings: settingsAddress,
   memory: memoryAddress,
   files: filesAddress,
@@ -116,7 +119,7 @@ interface ContextTabsProps {
 function ContextTabs({ project: { id, name, skills }, open, mark }: ContextTabsProps) {
   const counts: Partial<Record<PageOfContext, number | null>> = {
     memory: useCountInUse(id),
-    files: useCountOfFiles(id),
+    files: useCountOfAttachments(id),
     skills: useCountOfSkills(skills),
   };
   return (

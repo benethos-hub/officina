@@ -57,9 +57,10 @@ stands at Context too, so that nobody misses it on another page.
 | the console of a project | `#/projects/<id>` | talk to the coordinator, see what it did and decide on what waits in the project. The first page of a project. |
 | the threads of a project | `#/projects/<id>/threads` | list its threads and open one |
 | the memory of a project | `#/projects/<id>/memory` | what the project has learned: find an entry, read why it is there and how it got there, write, change, pin or block one, and see what is offered, left out, out of date or blocked. A part that folds says how much of it goes along with a task and how much is kept. The notes of the coordinator stand below that. `#/projects/<id>/memory/<number>` shows the entry or the note of that number alone. `#/projects/<id>/memory/<id of a thread>` shows what came from that thread. `#/projects/<id>/memory/notes` leads to the notes. |
-| the files of a project | `#/projects/<id>/files` | list its files, see the versions of one, add one, load one and remove one |
+| the files of a project | `#/projects/<id>/files` | list the files that a person gave it, see the versions of one, add one, load one and remove one |
 | the instructions of a project | `#/projects/<id>/instructions` | read and change what every agent of the project is told |
 | the skills of a project | `#/projects/<id>/skills` | see what skills there are, how each one stands, and choose those that the agents of the project may load |
+| the results of a project | `#/projects/<id>/results` | find a file that its agents saved, load it, see its versions, give it a new one and remove it |
 | the settings of a project | `#/projects/<id>/settings` | its description, its coordinator, its repository, the folders and the links that its agents read, the place of its files and its archive |
 | a thread | `#/threads/<id>` | its runs in their order with the files that each one saved, the points that they left, the next task, a message to the agent at work. `#/threads/<id>/<number>` opens the point of that number. |
 | runs without a project | `#/runs` | list them and start one |
@@ -313,24 +314,33 @@ server answered, also when the card is gone by then.
 
 ## The files of a project
 
-The page of the files lists the newest version of each file, with its size, its kind
-and who saved it: a person, the coordinator in a run of the console, or the thread of an
-agent. The versions of a file are loaded when a person asks for them. A file is handed out as a download. The page shows
-no file inside itself, also no picture.
+A file belongs to one of two sides, and the first save of its name decides which. What a
+person gave the project is an attachment. What an agent saved is a result. Each side has a
+page of its own. The server lists both together and says at each file where it belongs.
+`sideOf` in `live/files.ts` reads that.
 
-A person adds a file with a form. The name of a file is one word with an ending, and
-`views/fileName.ts` holds that rule as the server has it. For a name with spaces or
-marks the form offers one that fits, and a person can change it. The form checks the
-name and the size before it sends. How much all files of a project hold together is
-known to the server alone, and the form shows what the server answers.
+A page lists the newest version of each file, with its size, its kind and its time. A result
+also says who saved it: a person, the coordinator in a run of the console, or the thread of
+an agent. The versions of a file are loaded when a person asks for them. A file is handed
+out as a download. No page shows a file inside itself, also no picture.
+
+A person adds an attachment with a form. The name of a file is one word with an ending, and
+`views/fileName.ts` holds that rule as the server has it. For a name with spaces or marks
+the form offers one that fits, and a person can change it. A name that a result has is
+refused, since a name stands once in a project. The form checks the name and the size
+before it sends. How much all files of a project hold together is known to the server
+alone, and the form shows what the server answers.
+
+Each file has a form for its next version, on both pages. A result with a version of a
+person stays a result.
 
 A file is removed after a question, since it goes with all its versions.
 
 The files of a project lie at the server or on a disk of the workers. The form for a
 new project asks for the place. The card for files in the settings changes it while
-the project has no files. With a disk the page of the files shows the list alone. It
-takes no file and hands none out. A removal takes a file out of the list and leaves it
-on the disk.
+the project has no files. With a disk the server knows what agents saved there and nothing
+else. So the results are a list alone, and the page of the files says where they lie. A
+removal takes a result out of the list and leaves it on the disk.
 
 The pages of a thread and of a console show at each run the versions that it saved. A turn
 of the console also says which file the coordinator could not save, and why.

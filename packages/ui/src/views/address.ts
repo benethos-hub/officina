@@ -5,7 +5,10 @@ export type Page =
   // `entering` is the overview with the form for a new project.
   | { name: "overview" | "entering" | "waiting" | "working" | "runs" | "unknown" }
   // The pages of a project are known by the id of the project.
-  | { name: "console" | "files" | "instructions" | "skills" | "settings"; id: string }
+  | {
+      name: "console" | "files" | "instructions" | "skills" | "results" | "settings";
+      id: string;
+    }
   // `entry` is the number of the one entry that the page shows. `from` is the id of a
   // thread, of which it shows everything that came into the memory. `notes` begins with
   // the notes of the coordinator.
@@ -44,6 +47,7 @@ const OF_PROJECT = new Map<string, Single>([
   ["files", "files"],
   ["instructions", "instructions"],
   ["skills", "skills"],
+  ["results", "results"],
   ["settings", "settings"],
 ]);
 
@@ -143,6 +147,10 @@ export function instructionsAddress(projectId: string): string {
 
 export function skillsAddress(projectId: string): string {
   return `#/projects/${projectId}/skills`;
+}
+
+export function resultsAddress(projectId: string): string {
+  return `#/projects/${projectId}/results`;
 }
 
 export function settingsAddress(projectId: string): string {

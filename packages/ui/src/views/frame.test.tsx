@@ -72,6 +72,7 @@ test("each address leads to one page", () => {
   expect(pageOf(notesAddress("a"))).toEqual({ name: "memory", id: "a", notes: true });
   expect(pageOf("#/projects/a/instructions")).toEqual({ name: "instructions", id: "a" });
   expect(pageOf("#/projects/a/skills")).toEqual({ name: "skills", id: "a" });
+  expect(pageOf("#/projects/a/results")).toEqual({ name: "results", id: "a" });
   expect(pageOf("#/projects/a/settings")).toEqual({ name: "settings", id: "a" });
   // The memory had a card in the settings once.
   expect(pageOf("#/projects/a/settings/memory")).toEqual({ name: "memory", id: "a" });
@@ -174,12 +175,13 @@ test("the bar belongs to one project, also on a page above the projects", async 
     ["Console", "#/projects/parking"],
     ["Threads", "#/projects/parking/threads"],
     ["Context", "#/projects/parking/memory"],
+    ["Results", "#/projects/parking/results"],
     ["Settings", "#/projects/parking/settings"],
   ]);
   const settings = project.getByRole("link", { name: "Settings" });
   expect(settings.getAttribute("aria-current")).toBe("page");
   await go("#/waiting");
-  expect(links(project)).toHaveLength(4);
+  expect(links(project)).toHaveLength(5);
   expect(project.getByTitle("Change the project").textContent).toContain("parking");
   expect(settings.getAttribute("aria-current")).toBeNull();
   // The browser keeps it.
@@ -195,14 +197,25 @@ function row(name: string) {
     .map((tab) => `${tab.textContent}${tab.getAttribute("aria-current") === null ? "" : "*"}`);
 }
 
+/** The first row of the pages of a project while nothing waits, with one that is open. */
+function firstRow(open: string) {
+  const pages = ["Console", "Threads", "Context", "Results", "Settings"];
+  return pages.map((one) => (one === open ? `${one}*` : one));
+}
+
 test("the pages with what the agents are given stand in a second row", async () => {
   server.gives.set("/api/projects", [aProject("parking")]);
   server.gives.set("/api/projects/parking", aProject("parking"));
-  server.gives.set("/api/projects/parking/files", [aFile("fees.csv"), aFile("plan.md")]);
+  // What an agent saved is none of it.
+  server.gives.set("/api/projects/parking/files", [
+    aFile("fees.csv"),
+    aFile("plan.md"),
+    aFile("report.docx", { run_id: "r" }),
+  ]);
   const inUse = "/api/projects/parking/points?state=in_use&most=1";
   server.gives.set(inUse, aPointPage([aPoint(1), aPoint(2), aPoint(3)]));
   await open("#/projects/parking/files");
-  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context*", "Settings"]);
+  expect(row("Pages of parking")).toEqual(firstRow("Context"));
   expect(row("Context of parking")).toEqual(["Memory 3", "Files 2*", "Instructions", "Skills"]);
   // The bar shows nothing of the second row.
   const context = bar().getByRole("link", { name: "Context" });
@@ -211,7 +224,7 @@ test("the pages with what the agents are given stand in a second row", async () 
   expect(row("Context of parking")).toEqual(["Memory 3*", "Files 2", "Instructions", "Skills"]);
   expect(context.getAttribute("aria-current")).toBe("page");
   await go("#/projects/parking/settings");
-  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context", "Settings*"]);
+  expect(row("Pages of parking")).toEqual(firstRow("Settings"));
   expect(page().queryByRole("navigation", { name: "Context of parking" })).toBeNull();
   expect(context.getAttribute("aria-current")).toBeNull();
 });
@@ -230,7 +243,8 @@ test("a mark shows the way to what waits in the memory", async () => {
   // A question of an agent waits in the console and in its thread.
   server.gives.set("/api/waiting", [aQuestion("a", inParking)]);
   await open("#/projects/parking/files");
-  expect(row("Pages of parking")).toEqual(["Console", "Threads", "Context 2*", "Settings"]);
+  const pages = ["Console", "Threads", "Context 2*", "Results", "Settings"];
+  expect(row("Pages of parking")).toEqual(pages);
   expect(row("Context of parking")).toEqual(["Memory 2", "Files*", "Instructions", "Skills"]);
   const marks = screen.getAllByText("2").map((one) => [one.className, one.closest("a")?.title]);
   expect(marks).toEqual([

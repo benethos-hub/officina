@@ -317,12 +317,21 @@ test("the place of the files is changed while the project has none", async () =>
 
 test("the place of the files stays once the project has files", async () => {
   giveProject();
-  server.gives.set(`${PATH}/files`, [aFile("fees.csv"), aFile("notes.md")]);
+  server.gives.set(`${PATH}/files`, [
+    aFile("fees.csv"),
+    aFile("notes.md"),
+    aFile("report.docx", { run_id: "r" }),
+  ]);
   await open();
   expect(card("Files").queryByRole("button", { name: "Change" })).toBeNull();
   expect(card("Files").getByText(/stays as it is, since the project has files/)).toBeTruthy();
-  const files = card("Files").getByRole("link", { name: "2 files" });
-  expect(files.getAttribute("href")).toBe("#/projects/parking/files");
+  // Each of the two pages is named with how many it lists.
+  expect(card("Files").getByText(/in Attachments/).closest("dd")?.textContent).toBe(
+    "2 in Attachments, 1 in Results",
+  );
+  const [attached, results] = card("Files").getAllByRole("link");
+  expect(attached?.getAttribute("href")).toBe("#/projects/parking/files");
+  expect(results?.getAttribute("href")).toBe("#/projects/parking/results");
 });
 
 test("the card says why the server refused another place", async () => {

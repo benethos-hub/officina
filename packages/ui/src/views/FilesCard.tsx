@@ -1,20 +1,15 @@
 import { useState } from "react";
 
-import type { FilePlace, Project } from "../api/types";
+import type { FilePlace, Project, ProjectFile } from "../api/types";
 import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Form, Select } from "../blocks/Form";
 import { Link } from "../blocks/Link";
-import { useFiles } from "../live/files";
+import { sideOf, useFiles } from "../live/files";
 import { changeProject } from "../live/projects";
-import { filesAddress } from "./address";
+import { filesAddress, resultsAddress } from "./address";
 import { ON_PLACES, PLACES } from "./filePlace";
 import { useSending } from "./sending";
-
-/** Say a number of files in words. */
-function sayFiles(count: number): string {
-  return count === 1 ? "1 file" : `${String(count)} files`;
-}
 
 /** Where the files of the project lie. That can change while the project has none. */
 export function FilesCard({ project }: { project: Project }) {
@@ -54,13 +49,7 @@ export function FilesCard({ project }: { project: Project }) {
           <Facts>
             <Fact name="Place">{PLACES.find(([one]) => one === place)?.[1]}</Fact>
             <Fact name="Files">
-              {files === null ? (
-                "loading"
-              ) : has ? (
-                <Link href={filesAddress(project.id)}>{sayFiles(files.length)}</Link>
-              ) : (
-                "none"
-              )}
+              {files === null ? "loading" : has ? <OnPages id={project.id} files={files} /> : "none"}
             </Fact>
           </Facts>
           <p className="hint">
@@ -71,6 +60,19 @@ export function FilesCard({ project }: { project: Project }) {
         </>
       )}
     </Card>
+  );
+}
+
+/** How many files each of the two pages lists, with the ways there. */
+function OnPages({ id, files }: { id: string; files: ProjectFile[] }) {
+  const attached = files.filter((file) => sideOf(file) === "attachments").length;
+  const results = files.length - attached;
+  return (
+    <>
+      {attached > 0 && <Link href={filesAddress(id)}>{attached} in Attachments</Link>}
+      {attached > 0 && results > 0 && ", "}
+      {results > 0 && <Link href={resultsAddress(id)}>{results} in Results</Link>}
+    </>
   );
 }
 

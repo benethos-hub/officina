@@ -13,6 +13,7 @@ import { FilesView } from "./views/FilesView";
 import { InstructionsView } from "./views/InstructionsView";
 import { MemoryView } from "./views/MemoryView";
 import { Overview } from "./views/Overview";
+import { ResultsView } from "./views/ResultsView";
 import { RunList } from "./views/RunList";
 import { RunView } from "./views/RunView";
 import { SettingsView } from "./views/SettingsView";
@@ -112,6 +113,12 @@ function show(page: Page) {
       return (
         <OfProject id={page.id}>
           <SkillsView projectId={page.id} />
+        </OfProject>
+      );
+    case "results":
+      return (
+        <OfProject id={page.id}>
+          <ResultsView projectId={page.id} />
         </OfProject>
       );
     case "settings":
