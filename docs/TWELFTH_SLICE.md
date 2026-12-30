@@ -111,7 +111,9 @@ Directions given that are not decided:
 ## 6. Users and roles
 
 A user has a name for the sign-in, a name that is shown, a role and a
-state. No mail address is stored.
+state. No mail address is stored. The name for the sign-in has small
+letters, digits and hyphens, and it is not changed later. Each user
+can change the one that is shown.
 
 | Right | reader | member | administrator |
 |---|---|---|---|
@@ -127,7 +129,11 @@ state. No mail address is stored.
   can be added without touching the paths.
 - The role is read with each request. A change of it counts at once.
 - A user who is switched off cannot sign in. Their sessions and
-  tokens end.
+  tokens end, and switching on again brings none of them back.
+- An administrator can give another user a new first password. It ends
+  the sessions of that user and leaves the second factor. An
+  administrator can also end the sessions and the tokens of a user
+  alone.
 - A user who is removed loses the name, the password, the devices
   and the tokens. What they did stays and names a person who is gone.
 - The last administrator can be neither switched off nor removed nor
@@ -154,7 +160,8 @@ way in for an administrator who lost everything.
    wrong tries and reaches nothing else.
 3. The server begins a session.
 4. A password that holds once has to be changed before anything else
-   opens.
+   opens. After it a second factor is added, when one is asked for.
+5. The page opens that the person asked for.
 
 **The password** has at least 15 characters and may have up to 200.
 It needs no mix of kinds of characters, and it does not run out after
@@ -193,11 +200,16 @@ one address. Browsers make one under a name with HTTPS and under
 **Both:**
 
 - A user can have up to ten of each, with names of their own.
-- Adding or removing one asks for the password, and for a second
-  factor when there is one. It ends the other sessions of the user.
+- Adding or removing one ends the other sessions of the user.
+- As long as a second factor is asked of a user, the last one cannot
+  be removed. The new one is added first.
 - With the first one come ten recovery codes, shown once. Each
   counts once in place of a second factor. The server stores their
-  hashes. The page says how many are left.
+  hashes. The page says how many are left and warns at three. New ones
+  can be made at any time and take the place of all old ones. With the
+  last second factor the codes go too.
+- The page draws the picture for the app from its secret. It asks no
+  service for that.
 - An administrator can take the second factor of another user away
   and cannot add one.
 
@@ -217,12 +229,30 @@ one address. Browsers make one under a name with HTTPS and under
 - A new password ends the other sessions of the user.
 - The person sees the own sessions, with their begin, their last use
   and the browser, and can end each of them.
+- A request without a session that counts gets the status 401, and one
+  that the role does not allow gets 403. No other refusal uses the
+  two, and the live connection closes with a code of its own. So the
+  page knows when a sign-in is needed.
+
+**What outlasts the session** asks for the password again, and for a
+second factor when there is one:
+
+- a new password, a second factor that is added or removed, and new
+  recovery codes
+- a token
+- a new user, another role and a new first password for someone else
+
+Such a proof counts for one act and for at most five minutes. So
+somebody who took over an open session cannot make a lasting way in
+from it.
 
 ## 10. Programs that call the API
 
 A user makes a token on their own page, with a name, a role and an end.
 The role is at most their own. The end is at most a year away. The page
-shows the token once, and the database holds its hash.
+shows the token once, and the database holds its hash. A token can
+outlast the session that made it, so making one asks for the password
+again.
 
 - A program sends it in the header `Authorization: Bearer`. A token
   is not taken from an address, since addresses end up in logs.
@@ -273,11 +303,18 @@ shows the token once, and the database holds its hash.
   the sessions, the tokens and the own part of the record.
 - **Users,** for administrators: the list with role, state and last
   sign-in, the form for a new user, and the page of one user.
+- **The session ended:** the sign-in lies over the open page and
+  hides it, so nobody reads there what stood on it. The same user goes
+  on where they were, and a text that was not sent is still there. For
+  another user the page begins anew.
+- **The sign-in is off:** one page takes the place of the profile and
+  the users. It says what that means and how to switch it on.
 - The menu of the account gets its two entries. It shows the name and
   the role.
 - A control that the role does not allow is not shown. The server
   refuses the request in any case.
-- The pages get a draft with made-up data before they are built.
+- The pages were drawn with made-up data on 2026-12-30, outside of
+  the repository.
 
 ## 13. On one machine without a sign-in
 
@@ -316,12 +353,15 @@ before a machine from outside reaches the system:
 |---|---|
 | `GET /api/session` | says who is signed in and whether there is a sign-in |
 | `POST /api/session`, `/code`, `/passkey` | the two steps of the sign-in |
+| `POST /api/session/proof` | the password again, before an act that outlasts the session |
 | `DELETE /api/session` | signs out |
 | `GET /api/me`, `PATCH` | the own user |
 | `PUT /api/me/password` | a new password |
 | `/api/me/second-factor`, `/sessions`, `/tokens` | what belongs to the own user |
 | `GET /api/users`, `POST`, `PATCH`, `DELETE` | the users, for administrators |
+| `POST /api/users/{id}/password` | a new first password for another user |
 | `DELETE /api/users/{id}/second-factor` | takes it away from another user |
+| `DELETE /api/users/{id}/sessions`, `/tokens` | ends them for another user |
 | `GET /api/sign-ins` | the record |
 
 The check for a user stands in front of all paths, in one place. The
@@ -384,6 +424,11 @@ differently.
 9. A token is made by hand and has at most the role of its user.
 10. The secret of an app is sealed with the key for credentials, and
     no second key file is needed.
+11. The acts that ask for the password again, and that such a proof
+    counts once.
+12. The page is hidden once its session ended, and not only locked.
+13. The picture for the app is drawn on the page. A small library or
+    code of its own does that.
 
 ## 18. Open points
 
@@ -400,3 +445,10 @@ differently.
    alone. The proposal is yes.
 7. When it is built. The proposal is before anything outside of its
    own machine reaches the server.
+8. Whether the rule of section 1 gets an exception. A first password,
+   the secret of an app, the recovery codes and a token have to reach
+   their person once. The proposal is yes. Each stands in the one
+   response that makes it and in none after it, and that response says
+   that nothing may store it. In the other way the page makes the four
+   itself and only sends them. Then none stands in a response, and the
+   server takes over what a browser chose.
