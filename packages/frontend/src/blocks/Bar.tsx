@@ -117,6 +117,48 @@ export function BarEntry(props: EntryProps) {
   );
 }
 
+interface ListedProps {
+  href: string;
+  label: string;
+  /** The page it leads to is open. */
+  current?: boolean;
+}
+
+/**
+ * One of many under a title, such as a chat. It has no sign and stands a little in.
+ * A narrow bar leaves it out, since it has room for a sign alone.
+ */
+export function BarListed({ href, label, current = false }: ListedProps) {
+  return (
+    <a
+      className="item listed"
+      href={href}
+      title={label}
+      aria-current={current ? "page" : undefined}
+    >
+      <span className="label">{label}</span>
+    </a>
+  );
+}
+
+/**
+ * The way to all of them, below the ones that the bar lists. A narrow bar shows it
+ * with its sign, in place of the list.
+ */
+export function BarAll({ icon, href, label, current = false }: ListedProps & { icon: IconName }) {
+  return (
+    <a
+      className="item listed all"
+      href={href}
+      title={label}
+      aria-current={current ? "page" : undefined}
+    >
+      <Icon name={icon} />
+      <span className="label">{label}</span>
+    </a>
+  );
+}
+
 /** A line at the foot of the bar that says how something stands. */
 export function BarState({ look, children }: { look: "ok" | "bad"; children: string }) {
   return (

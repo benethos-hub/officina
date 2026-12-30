@@ -117,6 +117,8 @@ class NewVersion:
     from_workplace: bool = False
     # The file in the repository, when this is a copy of one.
     copy_of: str | None = None
+    # Whether it goes among the attachments.
+    as_attachment: bool = False
 
 
 class OutdatedError(Exception):

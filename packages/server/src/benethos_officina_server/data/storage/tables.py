@@ -366,6 +366,8 @@ files = Table(
         nullable=False,
     ),
     Column("name", Text, nullable=False),
+    # Among the attachments or the results. The same for every version of a name.
+    Column("belongs_to", Text, nullable=False),
     # Missing until all parts are there.
     Column("version", BigInteger),
     Column("size", BigInteger, nullable=False),

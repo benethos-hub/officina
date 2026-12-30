@@ -154,14 +154,34 @@ async def save_text(context: Context, name: str, text: str) -> str:
             the file is.
         text: The whole text of the file.
     """
+    return await save_whole(context, NewVersion(name, _as_file(name, text)))
+
+
+async def save_attachment(context: Context, name: str, text: str) -> str:
+    """Save a text as an attachment of the project, when the person asks for it.
+
+    Every agent is told of it at its start and reads it, and no other agent changes it.
+    One that is there already gets a new version, and the earlier ones stay. Read the
+    newest one first, so that nothing in it gets lost.
+
+    Args:
+        name: One word with an ending, such as opening-hours.md. The ending says what
+            the file is.
+        text: The whole text of the file.
+    """
+    new = NewVersion(name, _as_file(name, text), as_attachment=True)
+    return await save_whole(context, new)
+
+
+def _as_file(name: str, text: str) -> bytes:
+    """Return a text as the content of a file, or raise ``ToolFailed``."""
     _refuse_name(name)
     _refuse_no_text(name)
     refuse_unfit("text", text, MAX_FILE)
     try:
-        content = encoded(text)
+        return encoded(text)
     except FileRefusedError as error:
         raise ToolFailed(str(error)) from None
-    return await save_whole(context, NewVersion(name, content))
 
 
 async def change_project_file(

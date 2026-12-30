@@ -228,7 +228,8 @@ From earlier decisions:
 ## 7. Pictures
 
 - `read_project_file` returns a picture itself, as PNG, JPEG, GIF or
-  WebP, when the model of the agent can see.
+  WebP, when the model of the agent can see. A photo as HEIC, the
+  format of many phones, was added right after the slice.
 - `read_file` does the same with a picture in the workplace, in the
   repository or in a folder of the project. So an agent looks at a
   chart that it just made without saving it first. This was added

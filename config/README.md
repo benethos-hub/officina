@@ -125,16 +125,24 @@ These tools are for the coordinator. The server answers each of them at once.
 | `read_run` | returns an earlier run of the console whole, by its number |
 | `add_link` | adds a link to the project, or gives one a new address |
 | `remove_link` | removes a link of the project |
+| `add_folder` | adds a folder to the project, by the name that it has at the workers |
+| `remove_folder` | takes a folder away from the project. It stays where it lies. |
+| `save_attachment` | saves a text among the attachments of the project |
+| `remove_attachment` | removes a file among the attachments, with all its versions |
 | `remove_result` | removes a file that an agent saved, with all its versions |
 
-The last three work only in a run in which a person took part: one began it, wrote to the
-coordinator or answered a question of it. A new address has to stand in what that person
-wrote, or in a question or the newest answer that the person got. The same holds for the
-name of a file that is to go, since nobody can bring it back.
+The last seven work only in a run in which a person took part: one began it, wrote to the
+coordinator or answered a question of it. The same holds when the coordinator changes an
+attachment with `change_project_file` or `save_text`.
+
+What opens something new, or cannot be taken back, takes more. A new address has to stand
+in what that person wrote, or in a question or the newest answer that the person got. The
+same holds for the name of a folder that is added, and for the name of a file that is to
+go.
 
 The coordinator cannot let a link lead into the network of the workers. A link that gets a
-new address loses the mark for that. The coordinator removes no file that a person gave
-the project, and none on a disk.
+new address loses the mark for that. When the files of the project lie on a disk, the
+coordinator changes no attachment and removes no file.
 
 A project with a repository can name papers, which are files and folders there. The
 coordinator reads them with `read_file` and `list_folder`, when its type names these
@@ -342,7 +350,7 @@ with them when its type names these tools:
 | `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long. Of a PDF, a Word document and an Excel table it returns the text. It shows a picture to an agent whose model can see. |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
 | `save_text` | saves a text under a name. The ending has to be one of a text file. |
-| `change_project_file` | replaces one passage of a text file and saves it as a new version |
+| `change_project_file` | replaces one passage of a text file and saves it as a new version. Only the coordinator does so with an attachment. |
 | `save_result` | saves a file of the workplace under a name |
 
 - An agent hears with its first message what persons gave the project: the 30 files saved

@@ -3,8 +3,9 @@
 An agent can run shell commands. Each of them runs in a container, and this is the
 first image for it. It holds Git, Python and
 [uv](https://docs.astral.sh/uv/), a tool that manages Python environments and
-packages. It also holds libraries for documents, tables, charts and pictures. A
-repository that needs other tools needs an image of its own.
+packages. It also holds libraries for documents, tables, charts and pictures, and a
+program that opens the photos of many phones. A repository that needs other tools needs
+an image of its own.
 
 Docker is required. Build the image from the root of the repository:
 
@@ -14,7 +15,8 @@ sh containers/commands/build.sh
 
 The build reaches the registries of the two base images, the package servers of Debian
 and the package index of Python. Both base images are pinned by their digest. The
-version of Git is the one that Debian offers at the time of the build.
+versions of Git and of the program for photos are those that Debian offers at the time of
+the build.
 
 The image does not run as root. It holds no credential.
 
@@ -26,8 +28,9 @@ worker. An image of your own needs the commands `sh`, `sleep`, `timeout`, `chmod
 The worker also has a program of its own that makes a picture or a document ready for a
 model. The [README of the worker](../../packages/worker/README.md#pictures-and-documents)
 describes it. For that an image needs `python3` in version 3.13 or newer and the
-libraries below apart from `matplotlib`. Without a library the kind of file that needs it
-is not read.
+libraries below apart from `matplotlib`. A photo in the format HEIC needs
+`heif-thumbnailer` as well. Without a library or that program the kind of file that needs
+it is not read.
 
 A container of a worker carries the label `officina=commands`. It goes with the
 working copy that it was started for. This lists what is left when a worker was
@@ -58,7 +61,7 @@ its next container, without a restart.
 - `openpyxl` calculates no formula. An office program does so when it opens the file.
 - They belong to the Python of the image. The environment of a repository does not see
   them, so they do not stand in the place of a package that is missing there.
-- The image has 689 megabytes by the count of `docker image ls`, 303 of them for the
+- The image has 697 megabytes by the count of `docker image ls`, 303 of them for the
   libraries. The first chart in a container takes about 0.8 seconds.
 - `libraries.txt` was made for Linux on an x86 processor. For newer versions run this in
   the folder and build the image again:
@@ -66,6 +69,30 @@ its next container, without a restart.
 ```
 uv pip compile --upgrade --generate-hashes --only-binary :all: --python-version 3.15 --python-platform x86_64-manylinux_2_28 --custom-compile-command "see README.md" libraries.in -o libraries.txt
 ```
+
+## The photos of a phone
+
+Many phones store a photo in the format HEIC, and the library `pillow` does not read it.
+The program `heif-thumbnailer` turns such a photo into a PNG. It is a package of Debian,
+and these packages come with it. They need about 6 megabytes.
+
+| Package | What for | Licence |
+|---|---|---|
+| heif-thumbnailer | the program | MIT, and LGPL 3 or later |
+| libheif1, libheif-plugin-libde265, libheif-plugin-dav1d | read the file | LGPL 3 or later |
+| libde265-0 | unpacks the photo | LGPL 3 or later |
+| libdav1d7 | unpacks pictures of another format, and libheif asks for it | BSD, 2 clauses |
+| libpng16-16t64 | writes the PNG | libpng |
+| libsharpyuv0 | converts colours | BSD, 3 clauses |
+
+- The licences are those that Debian names for the files in these packages, read on
+  2026-12-30.
+- The image can read such a photo and write none. Debian recommends an encoder with
+  libheif that is under the GPL, and the build leaves out what is only recommended.
+- `heif-dec` of the package `libheif-examples` can do more. It brings the library
+  `libjbig0`, which is under the GPL, so it is not in the image.
+- An agent can call the program in a command as well. This gives a photo in its whole size,
+  upright: `heif-thumbnailer -p -s 100000 photo.heic photo.png`.
 
 ## Tests
 

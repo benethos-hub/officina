@@ -9,6 +9,10 @@ allow:
   # into such an option. The same holds for a pattern of file names, since a
   # file can be named like an option, and for a word that begins with @.
   - 'git (status|diff|log|show)( (--|-[a-z0-9]+|--(stat|cached|staged|short|oneline|name-only|name-status)|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
+  # The forms of these two that only list. A word behind them is not among these, since
+  # it names a branch or a remote to make, to change or to remove.
+  - 'git branch( +(-a|-r|-v|-vv|--all|--remotes|--verbose|--list|--show-current))*'
+  - 'git remote( +(-v|--verbose))?'
   # The branch that the threads of a project start from, by the one name that every
   # copy has for it.
   - 'git merge( --no-edit)? officina/start( --no-edit)?'
@@ -17,7 +21,9 @@ allow:
   - '(python3? -m (unittest|pytest)|pytest)( (-[vqx]+|[^-@\s"''\\*?\[][^\s"''\\*?\[]*))*'
 refuse:
   # Each counts at the beginning and behind an operator of the shell.
-  - '(.*[;&|(\n] *)?git +(pull|clone|remote|submodule)\b.*'
+  - '(.*[;&|(\n] *)?git +(pull|clone|submodule)\b.*'
+  # A remote is only listed. What follows such a command is checked like any other.
+  - '(.*[;&|(\n] *)?git +remote\b(?!( +(-v|--verbose))?[ \t]*(2>&1[ \t]*)?(;|&&|\|\|?|\n|$)).*'
   - '(.*[;&|(\n] *)?(curl|wget|ssh|scp|sftp|rsync|nc|telnet)\b.*'
   - '(.*[;&|(\n] *)?(sudo|su|docker|podman)\b.*'
 judge: default

@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as insert_or_skip
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from benethos_officina_common.messaging.files import FileSide
 from benethos_officina_common.states import ThreadKind
 from benethos_officina_server.data.storage.tables import (
     file_parts,
@@ -21,17 +22,6 @@ from benethos_officina_server.data.storage.tables import (
 )
 from benethos_officina_server.shared.files import NewFile, StoredFile
 
-_FIRST = files.alias()
-# Whether a person saved the first version of a name. It has no run then. The versions
-# of a name are removed together, so the first one is there.
-_BEGUN_BY_PERSON = (
-    select(_FIRST.c.run_id.is_(None))
-    .where(_FIRST.c.project_id == files.c.project_id, _FIRST.c.name == files.c.name)
-    .where(_FIRST.c.version.is_not(None))
-    .order_by(_FIRST.c.version)
-    .limit(1)
-    .scalar_subquery()
-)
 _FILES = (
     select(
         files,
@@ -40,10 +30,6 @@ _FILES = (
         threads.c.title.label("thread"),
         # A file of a person has no thread.
         threads.c.kind.is_not_distinct_from(ThreadKind.CONSOLE).label("by_coordinator"),
-        # A file whose parts follow can be the first one of its name.
-        func.coalesce(_BEGUN_BY_PERSON, files.c.run_id.is_(None)).label(
-            "begun_by_person"
-        ),
     )
     .outerjoin(runs, runs.c.id == files.c.run_id)
     .outerjoin(threads, threads.c.id == runs.c.thread_id)
@@ -201,4 +187,7 @@ class FileTable:
 
     async def _all(self, query: Select[*tuple[Any, ...]]) -> list[StoredFile]:
         rows = await self._connection.execute(query)
-        return [StoredFile(**row._mapping) for row in rows]
+        return [
+            StoredFile(**{**row._mapping, "belongs_to": FileSide(row.belongs_to)})
+            for row in rows
+        ]
