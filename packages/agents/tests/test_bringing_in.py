@@ -184,6 +184,46 @@ def test_what_an_agent_did_on_its_own_is_to_be_checked(
     assert found == Brought(start, "brought_in")
 
 
+@pytest.mark.parametrize("removed_by", ["start", "work"])
+def test_a_conflict_that_is_solved_as_git_leaves_it_is_to_be_checked(
+    trial_repository: Path, git: Git, start: str, removed_by: str
+) -> None:
+    """Git writes the file of one side for these conflicts, without any marks."""
+    logo, gone = trial_repository / "logo.bin", trial_repository / "gone.txt"
+
+    def commit(side: str) -> str:
+        logo.write_bytes(b"\0" + side.encode())
+        if side == removed_by:
+            gone.unlink()
+        else:
+            gone.write_text(side)
+        git("add", "--all")
+        git("commit", "--quiet", "--message", side)
+        return git("rev-parse", "HEAD")
+
+    commit("before")
+    git("switch", "--quiet", "--create", "work")
+    work = commit("work")
+    git("switch", "--quiet", start)
+    known = commit("start")
+    # The agent takes the picture of the start and keeps the file that one side removed.
+    git("switch", "--quiet", "--create", "joined", work)
+    merge = ["git", "merge", "--no-edit", start]
+    subprocess.run(merge, cwd=trial_repository, capture_output=True)
+    git("checkout", "--theirs", "logo.bin")
+    git("add", "logo.bin", "gone.txt")
+    git("commit", "--quiet", "--message", "Bring both together")
+    joined = git("rev-parse", "HEAD")
+    git("switch", "--quiet", start)
+    # The two trees are equal, so that they alone do not show the conflicts.
+    merge = ["git", "merge-tree", "--write-tree", "--no-messages", start, work]
+    done = subprocess.run(merge, cwd=trial_repository, capture_output=True, text=True)
+    assert done.stdout.split()[0] == git("rev-parse", f"{joined}^{{tree}}")
+    found = bring_in(trial_repository, joined, start, with_files=True, joins=work)
+    assert found == Brought(start, "to_check", known, ("gone.txt", "logo.bin"))
+    assert git("rev-parse", start) == known
+
+
 def test_a_doubt_is_looked_at_although_git_does_the_same(
     trial_repository: Path, git: Git, start: str, both: Both
 ) -> None:

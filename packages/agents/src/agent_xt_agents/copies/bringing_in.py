@@ -109,16 +109,18 @@ def _own_files(
 ) -> tuple[str, ...]:
     """Return the files in which a merge differs from the one that Git makes.
 
-    A file with a conflict is always one of them. The merge of Git is made to compare
-    and for nothing else. No file of the repository changes.
+    A file with a conflict is always one of them. For some conflicts Git takes the
+    file of one side as it is, and an agent can have decided the same. So the files
+    that Git names count too. The merge of Git is made to compare and for nothing else.
+    No file of the repository changes.
     """
-    merge = ("merge-tree", "--write-tree", "--name-only", "--no-messages")
+    merge = ("merge-tree", "--write-tree", "-z", "--name-only", "--no-messages")
     # It ends with 1 when there is a conflict, and names the files behind the tree.
     said = repository.git(*merge, start, work, or_ends_with=1)
-    tree = said.split("\n", maxsplit=1)[0]
+    tree, *in_conflict = said.split("\0")
     differs = ("diff-tree", "-r", "-z", "--name-only", "--no-renames")
-    names = repository.git(*differs, tree, joined)
-    return tuple(name for name in names.split("\0") if name)
+    changed = repository.git(*differs, tree, joined).split("\0")
+    return tuple(sorted({name for name in (*in_conflict, *changed) if name}))
 
 
 def _places_of(repository: OnMachine, branch: str) -> list[Path]:
