@@ -1,0 +1,52 @@
+/* What happened to something. The steps hang on one line. */
+.story {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story > li {
+  position: relative;
+  padding: 0 0 10px 19px;
+}
+
+.story > li:last-child {
+  padding-bottom: 0;
+}
+
+.story > li::before {
+  position: absolute;
+  top: 7px;
+  left: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+  content: "";
+}
+
+.story > li:not(:last-child)::after {
+  position: absolute;
+  top: 17px;
+  bottom: -5px;
+  left: 4px;
+  width: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.story .step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+.story small {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.story .quoted {
+  margin: 3px 0 0;
+}
