@@ -35,6 +35,7 @@ Tool = Literal[
     "list_project_files",
     "read_project_file",
     "save_text",
+    "change_project_file",
     "save_result",
     "fetch_project_file",
     "write_in_temp",
@@ -65,7 +66,9 @@ CHANGING_TOOLS: Final[frozenset[Tool]] = frozenset(
 )
 # Those that save a file of the project, and all that work with these files. Only a run
 # of a project has them.
-SAVING_TOOLS: Final[frozenset[Tool]] = frozenset({"save_text", "save_result"})
+SAVING_TOOLS: Final[frozenset[Tool]] = frozenset(
+    {"save_text", "change_project_file", "save_result"}
+)
 PROJECT_FILE_TOOLS: Final[frozenset[Tool]] = SAVING_TOOLS | {
     "list_project_files",
     "read_project_file",

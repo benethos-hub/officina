@@ -51,6 +51,17 @@ def kind_of(name: str) -> str:
     return _KINDS.get(ending, "application/octet-stream")
 
 
+# Files of these kinds are no text, so nobody can write one as a text.
+_NO_TEXT: Final = frozenset(
+    {"pdf", "docx", "xlsx", "pptx", "png", "jpg", "jpeg", "gif", "zip"}
+)
+
+
+def can_be_text(name: str) -> bool:
+    """Say whether a text can be a file of the kind that its ending says."""
+    return name.rpartition(".")[2].lower() not in _NO_TEXT
+
+
 def parts_of(size: int) -> int:
     """Return in how many parts a file travels. An empty one has a part too."""
     return max(1, -(-size // FILE_PART))
@@ -65,6 +76,8 @@ class ProjectFile(Message):
     saved_at: datetime
     # The title of the thread whose run saved it. Without one a person did.
     thread: BoundedText | None
+    # The thread is the console of the project then.
+    by_coordinator: bool
 
 
 class SavePart(Message):
@@ -82,6 +95,8 @@ class SavePart(Message):
     size: FileSize
     number: Number
     content: bytes
+    # The version that this one was made from. It has to be the newest one still.
+    made_from: Number | None = None
 
     @model_validator(mode="after")
     def _has_its_length(self) -> Self:
@@ -113,6 +128,12 @@ class FileSaved(Message):
 
     outcome: Literal["saved"] = "saved"
     version: Number
+
+
+class Outdated(Message):
+    """The file is not saved. The version that it was made from is not the newest."""
+
+    outcome: Literal["outdated"] = "outdated"
 
 
 class ListFiles(Message):
@@ -149,7 +170,7 @@ class PartRead(Message):
 
 
 SaveAnswer = Annotated[
-    PartKept | FileSaved | NotAllowed | TurnOver | Refused,
+    PartKept | FileSaved | Outdated | NotAllowed | TurnOver | Refused,
     Field(discriminator="outcome"),
 ]
 SAVE_ANSWER: TypeAdapter[SaveAnswer] = TypeAdapter(SaveAnswer)

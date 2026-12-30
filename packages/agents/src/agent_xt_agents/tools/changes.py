@@ -16,6 +16,7 @@ from agent_xt_agents.tools.files import (
     refusal,
     refusal_of_any,
 )
+from agent_xt_agents.tools.passages import replace_passage
 from agent_xt_agents.tools.surroundings import Context
 
 
@@ -93,31 +94,9 @@ def write_text(directory: Path, path: str, text: str) -> str:
 
 def change_text(directory: Path, path: str, passage: str, new: str) -> str:
     """Replace the one place where a passage stands and say so."""
-    if not passage:
-        raise FileRefusedError("The passage is empty.")
-    try:
-        # Every end of a line stays as it is.
-        text = content_of(directory, path).decode()
-    except UnicodeDecodeError:
-        raise FileRefusedError(f"{path} is no text file.") from None
-    if "\r\n" in text:
-        # The tool that reads a file does not show this end of a line.
-        passage, new = _with_crlf(passage), _with_crlf(new)
-    # Places that overlap count too.
-    first = text.find(passage)
-    if first < 0:
-        raise FileRefusedError(f"The passage does not stand in {path}.")
-    if text.find(passage, first + 1) >= 0:
-        raise FileRefusedError(
-            f"The passage stands in {path} more than once. Give more of the text"
-            " around it."
-        )
-    _write(directory, path, text[:first] + new + text[first + len(passage) :])
+    text = replace_passage(content_of(directory, path), path, passage, new)
+    _write(directory, path, text)
     return f"{path} was changed."
-
-
-def _with_crlf(text: str) -> str:
-    return text.replace("\r\n", "\n").replace("\n", "\r\n")
 
 
 def content_of(directory: Path, path: str, most: int = -1) -> bytes:

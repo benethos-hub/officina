@@ -14,6 +14,10 @@ from agent_xt_server.shared.records import LinkFields, Project
 
 LinkRequest = AddLink | RemoveLink
 
+# The page of the console reads two things out of the answers: an earlier address, which
+# stands alone in the last line, and the sentence on the network of the workers. Whoever
+# changes them changes the page too.
+
 
 async def do_with_links(
     data: Transaction, project: Project, person: Person, request: LinkRequest

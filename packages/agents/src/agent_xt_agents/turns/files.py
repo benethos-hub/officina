@@ -5,19 +5,32 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Protocol
 from uuid import UUID, uuid4
 
 from pydantic_ai.exceptions import ToolFailed
 
-from agent_xt_agents.files.disk import Disk, DiskError, FileOnDisk, FilesOnDisk
+from agent_xt_agents.files.disk import (
+    Disk,
+    DiskError,
+    FileOnDisk,
+    FilesOnDisk,
+    NewerOnDiskError,
+)
 from agent_xt_agents.shared.errors import ServerConnectionError, TurnOverError
-from agent_xt_agents.tools.surroundings import FileContent, FileInList, ProjectFiles
+from agent_xt_agents.tools.surroundings import (
+    FileContent,
+    FileInList,
+    OutdatedError,
+    ProjectFiles,
+)
 from agent_xt_common.messaging.files import (
     FILE_PART,
     FileSaved,
     FilesListed,
     ListFiles,
+    Outdated,
     PartKept,
     PartRead,
     ReadPart,
@@ -41,7 +54,7 @@ class FileServer(Reports, Protocol):
 
     async def save_part(
         self, request: SavePart
-    ) -> PartKept | FileSaved | NotAllowed: ...
+    ) -> PartKept | FileSaved | Outdated | NotAllowed: ...
 
     async def list_files(self, request: ListFiles) -> FilesListed | NotAllowed: ...
 
@@ -79,7 +92,14 @@ class FilesAtServer:
         if isinstance(answer, NotAllowed):
             raise ToolFailed(answer.reason)
         found = [
-            FileInList(one.name, one.version, one.size, one.saved_at, one.thread)
+            FileInList(
+                one.name,
+                one.version,
+                one.size,
+                one.saved_at,
+                one.thread,
+                one.by_coordinator,
+            )
             for one in answer.files
         ]
         return found, answer.left_out
@@ -99,7 +119,9 @@ class FilesAtServer:
         self._last = FileContent(name, version, b"".join(parts))
         return self._last
 
-    async def save(self, name: str, content: bytes) -> int:
+    async def save(
+        self, name: str, content: bytes, made_from: int | None = None
+    ) -> int:
         file_id = uuid4()
         for number in range(1, parts_of(len(content)) + 1):
             answer = await self.server.save_part(
@@ -111,10 +133,13 @@ class FilesAtServer:
                     size=len(content),
                     number=number,
                     content=content[(number - 1) * FILE_PART : number * FILE_PART],
+                    made_from=made_from,
                 )
             )
             if isinstance(answer, NotAllowed):
                 raise ToolFailed(answer.reason)
+            if isinstance(answer, Outdated):
+                raise OutdatedError(name)
             if isinstance(answer, FileSaved):
                 return answer.version
         raise ServerConnectionError("The server did not say that the file is whole.")
@@ -149,15 +174,17 @@ class FilesAtDisk:
         async with self._opened() as files:
             found = await asyncio.to_thread(files.newest)
         listed, _ = await self._listed.newest()
-        origins = {(one.name, one.version): one.thread for one in listed}
-        return [_in_list(one, origins) for one in found], 0
+        known = {(one.name, one.version): one for one in listed}
+        return [_in_list(one, known.get((one.name, one.version))) for one in found], 0
 
     async def read(self, name: str, version: int | None) -> FileContent:
         async with self._opened() as files:
             version, content = await asyncio.to_thread(files.read, name, version)
         return FileContent(name, version, content)
 
-    async def save(self, name: str, content: bytes) -> int:
+    async def save(
+        self, name: str, content: bytes, made_from: int | None = None
+    ) -> int:
         async with self._opened() as files:
             return await save_on_disk(
                 files,
@@ -166,22 +193,25 @@ class FilesAtDisk:
                 self._listed.turn,
                 name,
                 content,
+                made_from,
             )
 
     @asynccontextmanager
     async def _opened(self) -> AsyncIterator[FilesOnDisk]:
         try:
             yield await asyncio.to_thread(self._disk.of, self._folder, self._project_id)
+        except NewerOnDiskError as error:
+            raise OutdatedError(str(error)) from None
         except DiskError as error:
             raise ToolFailed(str(error)) from None
 
 
-def _in_list(
-    file: FileOnDisk, origins: dict[tuple[str, int], str | None]
-) -> FileInList:
-    # What the server does not know a person put there.
-    thread = origins.get((file.name, file.version))
-    return FileInList(file.name, file.version, file.size, file.saved_at, thread)
+def _in_list(file: FileOnDisk, known: FileInList | None) -> FileInList:
+    found = FileInList(file.name, file.version, file.size, file.saved_at, thread=None)
+    if known is None:
+        # What the server does not know a person put there.
+        return found
+    return replace(found, thread=known.thread, by_coordinator=known.by_coordinator)
 
 
 async def save_on_disk(
@@ -191,13 +221,14 @@ async def save_on_disk(
     turn: int,
     name: str,
     content: bytes,
+    made_from: int | None = None,
 ) -> int:
     """Save a file, report it to the server and return its version.
 
     What the server does not take is removed again. Raise ``DiskError`` then, or
     ``TurnOverError``.
     """
-    version = await asyncio.to_thread(files.save, name, content)
+    version = await asyncio.to_thread(files.save, name, content, made_from)
     report = ReportFile(
         agent_id=agent_id, turn=turn, name=name, version=version, size=len(content)
     )

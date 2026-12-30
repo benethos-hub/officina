@@ -193,6 +193,8 @@ class ProjectFile(BaseModel):
     run_id: UUID | None
     thread_id: UUID | None
     thread: str | None
+    # The thread is the console of the project then, and the run is one of it.
+    by_coordinator: bool
 
 
 class NewCredential(BaseModel):

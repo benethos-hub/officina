@@ -37,6 +37,7 @@ from agent_xt_common.messaging.files import (
     FileSaved,
     FilesListed,
     ListFiles,
+    Outdated,
     PartKept,
     PartRead,
     ReadPart,
@@ -168,7 +169,9 @@ class Requests:
             raise TurnOverError
         return answer
 
-    async def save_part(self, request: SavePart) -> PartKept | FileSaved | NotAllowed:
+    async def save_part(
+        self, request: SavePart
+    ) -> PartKept | FileSaved | Outdated | NotAllowed:
         """Hand over a part of a file, or raise ``TurnOverError``."""
         subject = subjects.save_file(self._prefix)
         answer = _accepted(await self._ask(subject, request, SAVE_ANSWER))

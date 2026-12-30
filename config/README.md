@@ -35,7 +35,7 @@ The text holds the instructions of the agent.
 | `description` | one sentence for the agent that chooses a type |
 | `model` | the logical name of its model. The settings of the worker say what stands behind it. |
 | `effort` | how much work the model puts into its answers: `low`, `medium`, `high`, `xhigh` or `max`. May be left out. |
-| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `save_result`, those for the memory and those of the coordinator, which both stand below. May be left out. |
+| `tools` | the names of its tools: `read_file`, `list_folder`, `write_file`, `change_file`, `write_in_temp`, `run_command`, `search_web`, `read_page`, `list_project_files`, `read_project_file`, `fetch_project_file`, `save_text`, `change_project_file`, `save_result`, those for the memory and those of the coordinator, which both stand below. May be left out. |
 | `spawns` | the names of the types it may spawn. May be left out. |
 | `workplace` | where the agent works: `own`, `parent` or `none`. Without it `none` holds. A file with the earlier name of the field, `working_copy`, is refused. |
 | `network` | `true` when its commands may reach the network. Without it they may not. |
@@ -309,7 +309,8 @@ with them when its type names these tools:
 | `list_project_files` | lists the newest version of each file, with its size, its kind and who saved it |
 | `read_project_file` | returns a text file with the numbers of its lines, in parts when it is long |
 | `fetch_project_file` | copies a file into the part `temp` of the workplace |
-| `save_text` | saves a text under a name |
+| `save_text` | saves a text under a name. The ending has to be one of a text file. |
+| `change_project_file` | replaces one passage of a text file and saves it as a new version |
 | `save_result` | saves a file of the workplace under a name |
 
 - `fetch_project_file` and `save_result` need a workplace. The others work without one.
@@ -317,6 +318,9 @@ with them when its type names these tools:
   without a project has none of these tools.
 - A name is one word with an ending. A file that is saved again gets a new version, and
   the earlier ones stay. An agent removes no file.
+- Two can change a file at the same time. `change_project_file` then makes its change
+  anew on the newer version, up to three times. The other tools save without a look at
+  what came meanwhile. The version of the other one stays below the new one.
 - A file has at most 20 megabytes.
 - The record that the next run of a thread gets names the files that a run saved.
 - An agent with a workplace of its own and the tool `save_result` can leave files behind.

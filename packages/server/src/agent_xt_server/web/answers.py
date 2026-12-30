@@ -29,6 +29,7 @@ def file_sent(file: files.StoredFile) -> project_forms.ProjectFile:
         run_id=file.run_id,
         thread_id=file.thread_id,
         thread=file.thread,
+        by_coordinator=file.by_coordinator,
     )
 
 

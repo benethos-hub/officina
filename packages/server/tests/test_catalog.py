@@ -316,7 +316,7 @@ def test_no_type_of_the_repository_spawns_the_larger_model() -> None:
     assert not any(larger & set(one.spawns) for one in types)
 
 
-def test_the_coordinator_of_the_repository_changes_no_files() -> None:
+def test_the_coordinator_of_the_repository_changes_no_repository() -> None:
     coordinator = read_catalog(SHIPPED).type("coordinator")
     assert coordinator is not None
     assert set(coordinator.tools) == CONSOLE_TOOLS | {
@@ -335,6 +335,8 @@ def test_the_coordinator_of_the_repository_changes_no_files() -> None:
         "list_folder",
         "list_project_files",
         "read_project_file",
+        "save_text",
+        "change_project_file",
     }
     assert coordinator.model == "opus"
 

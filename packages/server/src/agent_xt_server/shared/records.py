@@ -151,6 +151,8 @@ class StoredFile(NewFile):
     # The thread of the run, and its title.
     thread_id: UUID | None
     thread: str | None
+    # Whether that is the console of the project.
+    by_coordinator: bool
 
 
 @dataclass(frozen=True)
