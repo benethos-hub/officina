@@ -32,7 +32,7 @@ from agent_xt_agents.copies.repositories import Repositories, Start
 from agent_xt_agents.shared.below import remove
 from agent_xt_agents.shared.containers import Box, ContainerError, Containers, Ended
 from agent_xt_agents.shared.contents import Contents
-from agent_xt_agents.shared.parts import WORKING_COPY, PartGoneError, Parts
+from agent_xt_agents.shared.parts import CACHE, WORKING_COPY, PartGoneError, Parts
 from agent_xt_agents.shared.signing_in import SignIn
 from agent_xt_common.messaging.events import BranchStoredData, ThreadBranchData
 from agent_xt_common.messaging.turns import BringIn, Remote, Source, Workplace
@@ -61,7 +61,7 @@ def _box(
     owner: UUID, folder: Path, begins: str = WORKING_COPY, *, network: bool = False
 ) -> Box:
     """Return the container of a workplace and the part in which programs begin."""
-    return Box(_container_of(owner), folder, network, begins)
+    return Box(_container_of(owner), folder, network, begins, keeps=CACHE)
 
 
 class Copies:

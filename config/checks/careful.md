@@ -28,7 +28,8 @@ The agent works in a copy of a repository, inside a container. Both are there fo
 the agent alone. A mistake in the copy costs little. What leaves the container
 cannot be taken back. Beside the copy lie the folders `../temp` and `../skills`.
 Both belong to the agent too. The first is meant for work in between. The second holds
-the skills that the agent loaded, with programs that a person chose for it.
+the skills that the agent loaded, with programs that a person chose for it. In the
+folder `../.cache` programs keep what they need again, such as the cache of uv.
 
 Allow a command that is part of ordinary work on the task in this folder. That is
 to read and change files here and in `../temp`, to run the tests, a linter, a program of

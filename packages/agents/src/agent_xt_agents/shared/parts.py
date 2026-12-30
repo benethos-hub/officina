@@ -22,6 +22,10 @@ TEMP: Final = "temp"
 # The files of the skills that the agent loaded.
 SKILLS: Final = "skills"
 
+# This one is no part that an agent works in. Programs keep here what they need again,
+# such as a cache. The name keeps it out of a plain list of the parts.
+CACHE: Final = ".cache"
+
 
 class PartGoneError(Exception):
     """A part of a workplace is no folder of it any more."""
@@ -59,9 +63,9 @@ class Parts:
         return self._looked_at(SKILLS)
 
     def make(self) -> None:
-        """Make the parts that begin empty, unless they are there."""
-        self._make(TEMP)
-        self._make(SKILLS)
+        """Make the folders that begin empty, unless they are there."""
+        for name in (TEMP, SKILLS, CACHE):
+            self._make(name)
 
     def _make(self, name: str) -> None:
         # An agent that tidies up can remove them. A closed workplace stays closed.
