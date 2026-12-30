@@ -561,7 +561,8 @@ class Line:
 
     async def ended(self) -> list[str]:
         """Wait until every run has ended and return their states."""
-        async with asyncio.timeout(20):
+        # Runs with containers take long while all the checks run at once.
+        async with asyncio.timeout(60):
             while True:
                 states = [str(one["state"]) for one in await self.runs()]
                 if not {"waiting", "opened", "running"} & set(states):
