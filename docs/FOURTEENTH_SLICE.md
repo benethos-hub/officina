@@ -77,6 +77,11 @@ Decided 2026-12-30:
   cases. The point speaks against an entry or against the
   instructions of the project. Or it binds all later work and came
   from an agent. This was settled for the seventh slice, for now.
+- The architect and the engineer may ask the adviser, which uses
+  Claude Sonnet 5.6. No number of its own limits how often. The limits
+  of a run hold.
+- The coordinator corrects an entry of the memory by itself when a file
+  of the repository shows that it is wrong.
 
 Directions given that are not decided:
 
@@ -114,7 +119,7 @@ This is the state before the slice.
   rule at the server for the memory.
 - The type `adviser` answers a question with a larger model. No type
   may spawn it, and a test holds that. The reason is the cost, as the
-  README of the folder `config` says. So a small model that has a
+  README of the folder `config` said then. So a small model that has a
   question cannot ask a larger one in the example.
 - The first agent of a run is the dispatcher. A request to the API can
   name another type. The tools of the coordinator and the web interface
@@ -130,7 +135,7 @@ This is the state before the slice.
 | Documents, tables, charts and plans | a new type, `writer` |
 | What is needed, and whether a result holds it | a new type, `product-owner` |
 | The memory of a project | a new type, `memory-keeper` |
-| Advice from other models | the type `adviser`, which exists, and a second one beside it |
+| Advice from other models | the type `adviser`, which exists. A second one beside it is open. |
 | A release | a workflow that the engineer leads |
 
 1. The engineer is left with the repository. Files for a person come from
@@ -357,7 +362,8 @@ each other and looks into the repository where an entry speaks of it.
 - A point is in the language of the entry that it corrects. The answer is
   in the language of the task.
 - The coordinator asks a person about a point that speaks against an
-  entry. One run of the keeper can offer several of them. The coordinator
+  entry, unless a file of the repository shows that the entry is wrong.
+  One run of the keeper can offer several such points. The coordinator
   puts them into one question with their numbers, and not one after the
   other.
 
@@ -377,59 +383,61 @@ has a tool for that.
 
 ## 10. Advisers
 
+One adviser is being built. A round of two is a proposal that waits.
+
 **What it costs.** By the prices in the file of the gateway one opinion
 of `anthropic/sonnet` costs about one cent, with 1,700 tokens in and 800
-out. This is calculated and not measured. So it matters how often somebody
-asks. The files stay as they are until the cost is settled.
+out. This is calculated and not measured.
 
 **Who may ask.** The architect and the engineer. What they decide binds
 others. A builder below an architect stands on the last level of the tree
 and can spawn nobody. It asks its engineer. The coordinator has one of
 the strongest models itself.
 
-**One adviser** is for a technical question that neither the files nor the
-memory answer, or for a fault that two tries did not mend. So a small
-model asks a larger one first, as section 1 says. When the opinion does
-not settle it, the agent asks the level above and passes the opinion on.
-A question about what somebody wants goes up at once, since no model knows
-that. For this reason the three types of this design ask no adviser.
+**When.** The adviser is for a technical question that neither the files
+nor the memory answer, or for a fault that two tries did not mend. The
+architect asks it before it settles something that is hard to take back.
+So a small model asks a larger one first, as section 1 says. When the
+opinion does not settle it, the agent asks the level above and passes the
+opinion on. A question about what somebody wants goes up at once, since no
+model knows that. For this reason the three types of this design ask no
+adviser.
 
-**A round** is for a choice that binds others and is hard to take back.
-The agent spawns two advisers in one answer. They do not see each other. A
-type names one model, and a call of `spawn_agent` cannot name another. So
-a second type is needed, `second-adviser`. Its model comes from another
-family, since models of one family tend to err alike. Which model that is
-is open, and without one there is no round.
+**The question** says what is to be decided, what holds, which ways there
+are and what speaks for each. It quotes the passage or the message that it
+is about, and no more of the files. It holds no secret and no name of a
+person. The adviser sees nothing else.
 
-**The question** is a problem that makes sense without the project. It
-says what is to be decided, what holds, which ways there are and what
-speaks for each. It holds no code, no name of a file, of a person or of a
-customer, and nothing private.
-
-**The opinion** has a fixed form:
+**The opinion** has a fixed form, and the text of the type names it:
 
 - what the adviser would do
 - the reasons
 - what can go wrong with it
 - how sure it is, and what would change its mind
-- what is missing in the question
+- what the question leaves out, and what the adviser assumed in its place
 
-An adviser asks back only when it can say nothing at all. Today its text
-tells it to ask when something is missing. Such a question costs two more
-requests. In a round an opinion that names what it assumes is of more
-use.
+The adviser does not ask for what is missing. Such a question costs two
+more requests, and an opinion that names what it assumes is of more use.
+It asks back only when it cannot tell what the question is.
 
-**What follows.** The agent decides and stays responsible. It is no vote.
-When both are sure and recommend the opposite, the agent asks the level
-above and passes both opinions on. A decision that binds others becomes a
-point with its reason.
+**What follows.** The agent decides and stays responsible. Its answer says
+what it asked and what it did with the opinion. A decision that binds
+others becomes a point with its reason.
 
-**How often.** Four opinions in a run at most. The texts say so. Nothing
-holds it but the limit of agents in a run.
+**How often.** No number of its own limits it. A run has at most 20
+agents, and an adviser is one of them. The texts of the two types say that
+an opinion costs more than their own work.
 
-The model of `second-adviser` needs an entry in the settings of each
-worker. Without it the adviser fails, and the agent goes on with one
-opinion.
+**A round of two** would be for a choice that binds others and is hard to
+take back. The agent would spawn two advisers in one answer, and they
+would not see each other. A type names one model, and a call of
+`spawn_agent` cannot name another. So a second type is needed,
+`second-adviser`, with a model from another family, since models of one
+family tend to err alike. Such a question would have to make sense without
+the project and hold no code, since it leaves for another provider. When
+both are sure and recommend the opposite, the agent would ask the level
+above and pass both opinions on. Which model the second adviser gets is
+open, and without one there is no round.
 
 ## 11. A release
 
@@ -573,9 +581,10 @@ word a line anew.
 - Where a person decides on every point of the memory, the coordinator
   cannot mark an entry as out of date. The person does so on the page of
   the memory.
-- Two models of different families can make the same mistake. A second
-  opinion is no proof.
-- The abstract question can leave out the detail that matters.
+- An opinion is no proof. The adviser sees the question alone, and the
+  question can leave out the detail that matters.
+- That an agent asks seldom stands in a text. Only the limits of a run
+  hold it.
 - That the engineer sets no tag stands in a text. The judge and a person
   hold it only where a command pushes one.
 - The list of the dispatcher grows with every way, and its model is
@@ -598,16 +607,16 @@ Each part can stand without the ones behind it.
 7. One run for each way with the cheapest model: a table with a chart, a
    file with requirements and a comparison in which one of them is not
    met, a memory with faults that were put in, and a release.
-8. The advisers, once their cost is settled.
+8. The adviser: the form of its opinion, and the lines for the architect
+   and the engineer.
 
 Nearly all of it is files in the folder `config`, with their tests. Before
 part 5 the new types work for whoever names one in a request to the API.
 The dispatcher sees the way to a release at once, since the engineer
 leads it. Part 5 reaches a system in use after the trial of part 6.
 
-Parts 1 to 5 are built. No run with a model was made with them so far.
-Part 8 waits for the answer to the first of the
-[open points](#16-open-points).
+Parts 1 to 5 are built. Of part 8 the form of the opinion is built. The
+lines for the two types follow.
 
 ## 15. Choices of this design
 
@@ -637,13 +646,13 @@ differently.
    begins only when a person wants that.
 9. A release is led by the engineer. It changes files, runs the tests and
    commits, as every change does.
-10. One adviser for a question, and two from two families for a choice
-    that binds others. Each has a type of its own.
+10. One adviser for a question. Two from two families for a choice that
+    binds others, each with a type of its own, wait for a second model.
 11. The dispatcher gets one line for each way, with the type and the
     workflow. The descriptions of both say much the same. A small model
     then has one place that settles it.
-12. The numbers: four opinions in a run, two tries before a question, and
-    three tries for each task of the trial.
+12. The numbers: two tries before a question to the adviser, and three
+    tries for each task of the trial.
 
 These came while it was built:
 
@@ -653,20 +662,22 @@ These came while it was built:
 14. The page of the memory names the types that do not read all of it, and
     no longer those that do. So a new type that reads all of it needs no
     change there.
+15. A question to the adviser quotes the passage of code that it is about.
+    The adviser has a model of the provider that the agents use already.
 
 ## 16. Open points
 
-1. Whether the architect and the engineer may ask the adviser, with
-   `anthropic/sonnet`. The proposal is yes. That is one more exception
-   from the cheapest Claude model. Which model the second adviser gets is
-   open too.
+1. Which model a second adviser gets, and with it whether there is a
+   round of two. That the architect and the engineer may ask the adviser
+   was decided on 2026-12-30.
 2. Whether the product owner gets the network for its commands, so that it
    can add what the tests of a project need. The proposal is to wait for
    the first trial. It would be the same state for trials with the same
    risk as with the engineer.
-3. Whether the coordinator decides by itself on a point that corrects an
-   entry when a file of the repository shows it. Until that is settled it
-   asks a person, with one question for all points of a run.
+3. Settled on 2026-12-30: the coordinator decides by itself on a point
+   that corrects an entry when a file of the repository shows it. For the
+   other points that speak against an entry it asks a person, with one
+   question for all points of a run.
 4. Whether the coordinator can name the type or the workflow when it opens
    a thread or adds a task. Then the product owner, the keeper or an
    architect is the first agent of its run. That saves one agent and one

@@ -201,8 +201,9 @@ one of them. A coordinator reaches the threads of its own project alone.
 
 ### An adviser with a larger model
 
-The type `adviser` answers a hard question with a larger model. It has no tools
-and sees the question alone. When something is missing it asks back. A larger model
+The type `adviser` gives its opinion on a hard question with a larger model. It has no
+tools and sees the question alone. Its answer has five parts: what it would do, why, what
+can go wrong, how sure it is and what the question leaves out. A larger model
 costs more, so no type of the example may spawn an adviser. In the example only the
 agent that leads the review of a repository is spawned with a larger model. To give a
 type an adviser:
