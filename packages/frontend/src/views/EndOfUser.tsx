@@ -4,6 +4,7 @@ import { removeUser, switchOff } from "../api/users";
 import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { USERS } from "./address";
+import { ProofForm } from "./ProofForm";
 import { Removing } from "./Removing";
 import { useSending } from "./sending";
 import type { OfUser } from "./UserView";
@@ -64,16 +65,22 @@ export function EndOfUser({ user, changed }: OfUser) {
         />
       )}
       {asking === "remove" && (
-        <Removing
-          question={`Remove ${user.name} for good? The name, the password, the devices and the tokens are deleted. What they did stays, as that of a person who is gone. Nobody can take this back.`}
+        <ProofForm
+          label={`Remove ${user.name}`}
           button={`Remove ${user.name}`}
-          stay="Cancel"
-          remove={async () => {
-            await removeUser(user.id);
+          risk
+          cancel={close}
+          send={async (proof) => {
+            await removeUser(user.id, proof);
             window.location.hash = USERS;
           }}
-          keep={close}
-        />
+        >
+          <p>
+            Remove {user.name} for good? The name, the password, the devices and the tokens are
+            deleted. What they did stays, as that of a person who is gone. Nobody can take this
+            back.
+          </p>
+        </ProofForm>
       )}
       {failed !== null && <p role="alert">{failed}</p>}
     </Card>

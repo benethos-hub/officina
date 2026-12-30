@@ -102,6 +102,7 @@ export async function endAll(id: string, what: "sessions" | "tokens") {
   await post(pathOf(id, `/${what}`), undefined, "DELETE");
 }
 
-export async function removeUser(id: string) {
-  await post(pathOf(id), undefined, "DELETE");
+/** Nothing brings the user back, so an open session alone is not enough for it. */
+export async function removeUser(id: string, proof: Proof) {
+  await post(pathOf(id), { proof }, "DELETE");
 }

@@ -242,12 +242,24 @@ test("a user is switched off after a question and on again at once", async () =>
   ]);
 });
 
-test("a user is removed after a question, and the page leads back to the list", async () => {
+test("a user is removed with the own password, and the page leads back to the list", async () => {
   await open("#/users/u2");
   await press("Remove");
   expect(screen.getByText(/^Remove Kim for good\?/)).toBeDefined();
-  await press("Remove Kim");
-  expect(server.sent).toEqual([{ method: "DELETE", path: "/api/users/u2", body: undefined }]);
+  server.answers.set("/api/users/u2", {
+    status: 403,
+    body: { detail: "The password is wrong." },
+  });
+  await prove("Remove Kim");
+  expect(screen.getByRole("alert").textContent).toBe("The password is wrong.");
+  expect(window.location.hash).toBe("#/users/u2");
+  server.answers.delete("/api/users/u2");
+  await prove("Remove Kim");
+  expect(server.sent.at(-1)).toEqual({
+    method: "DELETE",
+    path: "/api/users/u2",
+    body: { proof: PROOF },
+  });
   expect(window.location.hash).toBe("#/users");
 });
 

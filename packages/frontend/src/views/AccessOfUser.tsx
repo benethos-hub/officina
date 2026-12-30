@@ -78,7 +78,8 @@ export function AccessOfUser({ user, own, changed }: OfUser) {
         >
           <p>
             {user.name} gets a one-time password. The one that they have holds no longer, and
-            their sessions end. The second factor stays.
+            their sessions end. The second factor stays, and so do the tokens. Remove those as
+            well when somebody else got into the account.
           </p>
         </ProofForm>
       )}
